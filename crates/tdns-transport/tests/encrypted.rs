@@ -615,11 +615,11 @@ async fn doq_stop_sending_cancels_an_active_lookup_and_connection_stays_usable()
 }
 
 #[tokio::test]
-async fn doh3_lookup_deadline_releases_work_after_a_response_stream_reset() {
+async fn doh3_stop_sending_cancels_an_active_lookup_and_connection_stays_usable() {
     timeout(WINDOW, async {
         let (identity, cert) = certificate();
         let limits = IngressLimits {
-            request_timeout: Duration::from_millis(200),
+            request_timeout: Duration::from_secs(30),
             ..IngressLimits::default()
         };
         let server = QuicListener::bind(loopback(), QuicProtocol::Doh3, &identity, limits).unwrap();

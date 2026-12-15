@@ -10,7 +10,7 @@ publish = false
 base64.workspace = true
 bytes.workspace = true
 h2.workspace = true
-h3.workspace = true
+h3 = { workspace = true, features = ["i-implement-a-third-party-backend-and-opt-into-breaking-changes"] }
 h3-quinn.workspace = true
 http.workspace = true
 ipnet.workspace = true

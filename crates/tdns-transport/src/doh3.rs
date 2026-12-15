@@ -1,9 +1,11 @@
-use std::future::Future;
+mod quinn_adapter;
+
+use std::future::{Future, poll_fn};
 use std::net::SocketAddr;
 use std::sync::Arc;
 
 use bytes::{Buf, Bytes};
-use h3::{error::Code, server::RequestResolver};
+use h3::{error::Code, frame::FrameStream, server::RequestResolver, stream::BufRecvStream};
 use http::StatusCode;
 use quinn::{Connection, VarInt};
 use tokio::task::JoinSet;
@@ -28,7 +30,7 @@ pub(crate) async fn serve_connection<F, Reply>(
     builder.max_field_section_size(u64::from(max_headers(limits)));
     let Ok(Ok(mut connection)) = timeout(
         limits.frame_timeout,
-        builder.build::<_, Bytes>(h3_quinn::Connection::new(quic.clone())),
+        builder.build::<_, Bytes>(quinn_adapter::Connection::new(quic.clone())),
     )
     .await
     else {
@@ -47,14 +49,30 @@ pub(crate) async fn serve_connection<F, Reply>(
             }
             // Quinn bounds open request streams. Completion can reopen short streams before
             // their dispatch tasks finish, so also bound the number of tasks on this connection.
-            incoming = connection.accept(), if streams.len() < MAX_STREAMS as usize => {
-                let Ok(Some(resolver)) = incoming else { break };
+            incoming = poll_fn(|cx| connection.poll_accept_request_stream(cx)), if streams.len() < MAX_STREAMS as usize => {
+                let request = match incoming {
+                    Ok(Some(request)) => request,
+                    Ok(None) => {
+                        let _ = timeout(limits.frame_timeout, connection.shutdown(0)).await;
+                        break;
+                    }
+                    Err(_) => break,
+                };
                 let remote = quic.remote_address();
                 if remote.ip() != peer.ip() {
                     quic.close(VarInt::from_u32(Code::H3_GENERAL_PROTOCOL_ERROR.value() as u32), b"peer address changed");
                     break;
                 }
-                streams.spawn(handle_request(resolver, remote, listener, limits, Arc::clone(&handler)));
+                let stopped = request.stopped();
+                let resolver = connection.create_resolver(FrameStream::new(BufRecvStream::new(request)));
+                let handler = Arc::clone(&handler);
+                streams.spawn(async move {
+                    tokio::select! {
+                        biased;
+                        _ = stopped => {}
+                        _ = handle_request(resolver, remote, listener, limits, handler) => {}
+                    }
+                });
             }
         }
     }
@@ -62,7 +80,7 @@ pub(crate) async fn serve_connection<F, Reply>(
 }
 
 async fn handle_request<F, Reply>(
-    resolver: RequestResolver<h3_quinn::Connection, Bytes>,
+    resolver: RequestResolver<quinn_adapter::Connection, Bytes>,
     peer: SocketAddr,
     listener: SocketAddr,
     limits: IngressLimits,
