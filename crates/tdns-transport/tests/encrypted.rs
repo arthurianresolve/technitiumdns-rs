@@ -358,6 +358,21 @@ async fn doh3_serves_wire_get_and_post_and_rejects_bad_requests_before_dispatch(
             .await
             .unwrap();
         let driver = tokio::spawn(async move { driver.wait_idle().await });
+        let mut incomplete = client
+            .send_request(
+                Request::post("https://localhost/dns-query")
+                    .header(header::CONTENT_TYPE, DNS_TYPE)
+                    .body(())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        incomplete
+            .send_data(Bytes::from_static(&[0, 0]))
+            .await
+            .unwrap();
+        incomplete.stop_stream(h3::error::Code::H3_REQUEST_CANCELLED);
+        incomplete.stop_sending(h3::error::Code::H3_REQUEST_CANCELLED);
         for HttpCase {
             request,
             data,
@@ -442,4 +457,159 @@ async fn doq_fin_and_message_id_gate_dispatch_on_each_stream() {
         listener.await.unwrap().unwrap();
         assert!(log.try_recv().is_err());
     }).await.unwrap();
+}
+
+#[test]
+fn rejects_mismatched_certificate_and_key_when_loading_identity() {
+    let (_, certificate) = certificate();
+    let unrelated = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+    let key = PrivateKeyDer::try_from(unrelated.signing_key.serialize_der()).unwrap();
+    let result = TlsIdentity::from_der(vec![certificate], key);
+    assert!(matches!(result, Err(error) if error.kind() == std::io::ErrorKind::InvalidInput));
+}
+
+#[derive(Default)]
+struct PendingLookup {
+    entered: tokio::sync::Notify,
+    cancelled: tokio::sync::Notify,
+}
+
+impl PendingLookup {
+    async fn dispatch(self: Arc<Self>, request: ClientRequest) -> Option<Vec<u8>> {
+        struct ObserveDrop<'a>(&'a tokio::sync::Notify);
+
+        impl Drop for ObserveDrop<'_> {
+            fn drop(&mut self) {
+                self.0.notify_one();
+            }
+        }
+
+        if request.payload.get(13) == Some(&b'c') {
+            let _observe = ObserveDrop(&self.cancelled);
+            self.entered.notify_one();
+            std::future::pending().await
+        } else {
+            Some(answer(request.payload))
+        }
+    }
+}
+
+fn pending_query() -> Vec<u8> {
+    let mut query = query(0);
+    query[13] = b'c';
+    query
+}
+
+#[tokio::test]
+async fn doh2_reset_cancels_an_active_lookup_and_connection_stays_usable() {
+    timeout(WINDOW, async {
+        let (identity, cert) = certificate();
+        let server = TcpListener::bind(loopback()).await.unwrap();
+        let local = server.local_addr().unwrap();
+        let (stop, wait) = oneshot::channel();
+        let observer = Arc::new(PendingLookup::default());
+        let handler = observer.clone();
+        let listener = tokio::spawn(async move {
+            serve_doh2(
+                server,
+                &identity,
+                IngressLimits::default(),
+                move |request| handler.clone().dispatch(request),
+                async {
+                    let _ = wait.await;
+                },
+            )
+            .await
+            .unwrap();
+        });
+        let client = tls_client(client_config(cert, b"h2"), local).await.unwrap();
+        let (client, connection) = h2::client::handshake(client).await.unwrap();
+        let driver = tokio::spawn(connection);
+
+        let pending = format!(
+            "https://localhost/dns-query?dns={}",
+            URL_SAFE_NO_PAD.encode(pending_query())
+        );
+        let mut client = client.ready().await.unwrap();
+        let (response, mut send) = client
+            .send_request(Request::get(pending).body(()).unwrap(), true)
+            .unwrap();
+        observer.entered.notified().await;
+        send.send_reset(h2::Reason::CANCEL);
+        assert!(response.await.unwrap_err().is_reset());
+        let prompt_cancel = Duration::from_secs(1);
+        timeout(prompt_cancel, observer.cancelled.notified())
+            .await
+            .unwrap();
+
+        let next = format!(
+            "https://localhost/dns-query?dns={}",
+            URL_SAFE_NO_PAD.encode(query(701))
+        );
+        let (response, _) = client
+            .ready()
+            .await
+            .unwrap()
+            .send_request(Request::get(next).body(()).unwrap(), true)
+            .unwrap();
+        let mut response = response.await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let mut received = Vec::new();
+        while let Some(chunk) = response.body_mut().data().await {
+            received.extend_from_slice(&chunk.unwrap());
+        }
+        assert_eq!(received, answer(query(701)));
+        stop.send(()).unwrap();
+        listener.await.unwrap();
+        driver.abort();
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn doq_stop_sending_cancels_an_active_lookup_and_connection_stays_usable() {
+    timeout(WINDOW, async {
+        let (identity, cert) = certificate();
+        let server = QuicListener::bind(
+            loopback(),
+            QuicProtocol::Doq,
+            &identity,
+            IngressLimits::default(),
+        )
+        .unwrap();
+        let local = server.local_addr().unwrap();
+        let (stop, wait) = oneshot::channel();
+        let observer = Arc::new(PendingLookup::default());
+        let handler = observer.clone();
+        let listener = tokio::spawn(server.serve(
+            move |request| handler.clone().dispatch(request),
+            async {
+                let _ = wait.await;
+            },
+        ));
+        let endpoint = quic_client(cert, b"doq");
+        let client = endpoint.connect(local, "localhost").unwrap().await.unwrap();
+
+        let (mut send, mut receive) = client.open_bi().await.unwrap();
+        send.write_all(&dns_frame(&pending_query())).await.unwrap();
+        send.finish().unwrap();
+        observer.entered.notified().await;
+        receive.stop(3u8.into()).unwrap();
+        timeout(Duration::from_secs(1), observer.cancelled.notified())
+            .await
+            .unwrap();
+
+        let (mut send, mut receive) = client.open_bi().await.unwrap();
+        send.write_all(&dns_frame(&query(0))).await.unwrap();
+        send.finish().unwrap();
+        assert_eq!(
+            receive.read_to_end(512).await.unwrap(),
+            dns_frame(&answer(query(0)))
+        );
+        stop.send(()).unwrap();
+        listener.await.unwrap().unwrap();
+    })
+    .await
+    .unwrap();
 }

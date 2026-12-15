@@ -3,8 +3,10 @@ use std::io;
 use std::sync::Arc;
 
 use rustls::ServerConfig;
+use rustls::crypto::CryptoProvider;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+use rustls::sign::{CertifiedKey, SingleCertAndKey};
 use tokio::net::TcpListener;
 use tokio::time::timeout;
 use tokio_rustls::TlsAcceptor;
@@ -13,8 +15,8 @@ use crate::ingress::{ClientRequest, IngressLimits, Transport, serve_connections,
 
 /// An explicitly configured certificate and private key for encrypted listeners.
 pub struct TlsIdentity {
-    certificates: Vec<CertificateDer<'static>>,
-    key: PrivateKeyDer<'static>,
+    provider: Arc<CryptoProvider>,
+    certificate: Arc<SingleCertAndKey>,
 }
 
 impl TlsIdentity {
@@ -40,9 +42,13 @@ impl TlsIdentity {
         certificates: Vec<CertificateDer<'static>>,
         key: PrivateKeyDer<'static>,
     ) -> io::Result<Self> {
-        let identity = Self { certificates, key };
-        identity.server_config(b"dot", false)?;
-        Ok(identity)
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        let certificate = CertifiedKey::from_der(certificates, key, &provider)
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
+        Ok(Self {
+            provider,
+            certificate: Arc::new(SingleCertAndKey::from(certificate)),
+        })
     }
 
     pub(crate) fn server_config(&self, alpn: &[u8], quic: bool) -> io::Result<ServerConfig> {
@@ -51,16 +57,11 @@ impl TlsIdentity {
         } else {
             rustls::DEFAULT_VERSIONS
         };
-        let mut config = ServerConfig::builder_with_provider(Arc::new(
-            rustls::crypto::aws_lc_rs::default_provider(),
-        ))
-        .with_protocol_versions(versions)
-        .and_then(|builder| {
-            builder
-                .with_no_client_auth()
-                .with_single_cert(self.certificates.clone(), self.key.clone_key())
-        })
-        .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
+        let mut config = ServerConfig::builder_with_provider(Arc::clone(&self.provider))
+            .with_protocol_versions(versions)
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?
+            .with_no_client_auth()
+            .with_cert_resolver(self.certificate.clone());
         config.alpn_protocols = vec![alpn.to_vec()];
         Ok(config)
     }

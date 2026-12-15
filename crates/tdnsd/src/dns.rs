@@ -13,6 +13,7 @@ use tdns_wire::datagram::Datagram;
 use tokio::net::{TcpListener, UdpSocket};
 use tokio::sync::watch;
 use tokio::task::JoinSet;
+use zeroize::Zeroizing;
 
 use crate::wait_for_shutdown;
 
@@ -96,11 +97,11 @@ impl Config {
     }
 }
 
-fn read_pem(path: PathBuf, kind: &str) -> io::Result<Vec<u8>> {
+fn read_pem(path: PathBuf, kind: &str) -> io::Result<Zeroizing<Vec<u8>>> {
     const LIMIT: u64 = 1024 * 1024;
     let file = std::fs::File::open(&path)
         .map_err(|error| io::Error::new(error.kind(), format!("TLS {kind}: {error}")))?;
-    let mut bytes = Vec::new();
+    let mut bytes = Zeroizing::new(Vec::new());
     file.take(LIMIT + 1).read_to_end(&mut bytes)?;
     if bytes.len() as u64 > LIMIT {
         return Err(io::Error::new(
