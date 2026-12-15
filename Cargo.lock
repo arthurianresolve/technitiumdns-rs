@@ -214,6 +214,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tdns-wire"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tdns-testkit",
+]
+
+[[package]]
 name = "tdnsd"
 version = "0.1.0"
 dependencies = [

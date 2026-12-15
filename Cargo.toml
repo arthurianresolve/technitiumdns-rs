@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/tdns-testkit", "crates/tdnsd"]
+members = ["crates/tdns-testkit", "crates/tdnsd", "crates/tdns-wire"]
 resolver = "3"
 
 [workspace.package]
