@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::fmt::Write;
 use std::net::Ipv4Addr;
 use std::sync::Arc;
 use std::time::Duration;
@@ -91,6 +92,18 @@ fn service(messages: Arc<BTreeMap<u16, Datagram>>) -> impl Fn(ClientRequest) -> 
     }
 }
 
+fn within_udp_budget(packet: &[u8], limit: u16) -> bool {
+    packet.len() <= usize::from(limit)
+}
+
+fn wire_hex(packet: &[u8]) -> String {
+    let mut hex = String::with_capacity(packet.len() * 2);
+    for byte in packet {
+        write!(hex, "{byte:02x}").unwrap();
+    }
+    hex
+}
+
 async fn udp_exchange(
     client: &UdpSocket,
     listener: std::net::SocketAddr,
@@ -114,6 +127,42 @@ async fn tcp_exchange(client: &mut TcpStream, request: &[u8]) -> Vec<u8> {
     let mut bytes = vec![0; usize::from(size)];
     client.read_exact(&mut bytes).await.unwrap();
     bytes
+}
+
+#[test]
+fn s03_udp_002_seeded_txt_responses_stay_within_the_effective_budget() {
+    let mut random = 0x8e71_30b5u32;
+    for id in 1..=512u16 {
+        random ^= random << 13;
+        random ^= random >> 17;
+        random ^= random << 5;
+        let advertised = u16::try_from(400 + random % 1250).unwrap();
+        let limit = advertised.clamp(512, SERVER_CAP);
+        let offset = i16::try_from((random >> 16) % 65).unwrap() - 32;
+        let size = limit.checked_add_signed(offset).unwrap();
+        let query = request(id, RecordType::TXT, Some(advertised));
+        let request = Datagram::decode(&request_bytes(&query, Some(advertised))).unwrap();
+        let full = txt_reply(&query, usize::from(size)).to_vec().unwrap();
+        let response = Datagram::decode(&full).unwrap();
+        let observed = response.encode_public_udp(&request, SERVER_CAP).unwrap();
+        assert!(
+            within_udp_budget(&observed, limit),
+            "seed state {random:#x}"
+        );
+        let parsed = Message::from_vec(&observed).unwrap();
+        assert_eq!(parsed.metadata.id, id, "seed state {random:#x}");
+        assert_eq!(
+            parsed.metadata.truncation,
+            offset > 0,
+            "seed state {random:#x}"
+        );
+        assert_eq!(
+            parsed.answers.len(),
+            usize::from(offset <= 0),
+            "seed state {random:#x}"
+        );
+        assert_eq!(response.encode_public().unwrap(), full);
+    }
 }
 
 #[tokio::test]
@@ -173,7 +222,7 @@ async fn s03_udp_002_near_limit_responses_and_tcp_retry() {
 
         for (id, query, expected, limit, size, advertised) in cases {
             let bytes = udp_exchange(&udp_client, listener, &query).await;
-            assert!(bytes.len() <= usize::from(limit));
+            assert!(within_udp_budget(&bytes, limit));
             let got = Message::from_vec(&bytes).unwrap();
             assert_eq!(got.metadata.id, id);
             assert_eq!(got.metadata.truncation, size > limit);
@@ -191,10 +240,41 @@ async fn s03_udp_002_near_limit_responses_and_tcp_retry() {
                 assert!(got.authorities.is_empty());
                 // Independent negative control: the input was exactly one byte over.
                 assert_eq!(expected.len(), usize::from(limit) + 1);
+                assert!(!within_udp_budget(&expected, limit));
             } else {
                 assert_eq!(bytes, expected);
             }
-            assert_eq!(tcp_exchange(&mut tcp_client, &query).await, expected);
+            let tcp_bytes = tcp_exchange(&mut tcp_client, &query).await;
+            assert_eq!(tcp_bytes, expected);
+            let advertised =
+                advertised.map_or_else(|| "null".to_owned(), |value| value.to_string());
+            let opt = got
+                .edns
+                .as_ref()
+                .map_or_else(|| "null".to_owned(), |edns| edns.max_payload().to_string());
+            let udp_size = bytes.len();
+            let tcp_size = tcp_bytes.len();
+            println!(
+                concat!(
+                    "{{\"id\":{},\"advertised\":{},\"limit\":{},\"wanted\":{},",
+                    "\"udp_size\":{},\"udp_tc\":{},\"udp_id\":{},\"udp_answer\":{},",
+                    "\"udp_rcode\":\"NoError\",\"udp_opt\":{},\"tcp_size\":{},\"tcp_id\":{},",
+                    "\"udp_hex\":\"{}\",\"tcp_hex\":\"{}\"}}"
+                ),
+                id,
+                advertised,
+                limit,
+                size,
+                udp_size,
+                got.metadata.truncation,
+                got.metadata.id,
+                got.answers.len(),
+                opt,
+                tcp_size,
+                id,
+                wire_hex(&bytes),
+                wire_hex(&tcp_bytes),
+            );
         }
         stop.send(true).unwrap();
         udp.await.unwrap().unwrap();
@@ -215,11 +295,49 @@ fn service_data(kind: RecordType, index: u8) -> RData {
     }
 }
 
+fn text_name(name: &Name) -> String {
+    name.to_ascii().trim_end_matches('.').to_owned()
+}
+
+fn section_keys(records: &[Record]) -> Vec<String> {
+    let mut keys: Vec<_> = records
+        .iter()
+        .map(|record| {
+            let data = match &record.data {
+                RData::A(A(ip)) => ip.to_string(),
+                RData::MX(mx) => format!("{} {}", mx.preference, text_name(&mx.exchange)),
+                RData::SRV(srv) => format!(
+                    "{} {} {} {}",
+                    srv.priority,
+                    srv.weight,
+                    srv.port,
+                    text_name(&srv.target)
+                ),
+                RData::SVCB(svcb) | RData::HTTPS(HTTPS(svcb)) if svcb.svc_params.is_empty() => {
+                    format!("{} {}", svcb.svc_priority, text_name(&svcb.target_name))
+                }
+                data => panic!("unexpected service fixture record {data:?}"),
+            };
+            let owner = text_name(&record.name);
+            let ttl = record.ttl;
+            let class = record.dns_class;
+            if matches!(record.data, RData::A(_)) {
+                format!("{owner} {ttl} {class} {data}")
+            } else {
+                format!("{owner} {ttl} {class} {} {data}", record.record_type())
+            }
+        })
+        .collect();
+    keys.sort();
+    keys
+}
+
 #[tokio::test]
 async fn s03_udp_002_service_replies_drop_glue_before_truncating_answers() {
     timeout(Duration::from_secs(3), async {
         let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let listener = udp.local_addr().unwrap();
+        let tcp = TcpListener::bind(listener).await.unwrap();
         let mut expected = BTreeMap::new();
         let mut cases = Vec::new();
         for kind in [
@@ -253,7 +371,18 @@ async fn s03_udp_002_service_replies_drop_glue_before_truncating_answers() {
             }
         }
         let (stop, mut wait) = watch::channel(false);
-        let handler = service(Arc::new(expected));
+        let mut tcp_stop = stop.subscribe();
+        let expected = Arc::new(expected);
+        let handler = service(Arc::clone(&expected));
+        let tcp_handler = service(expected);
+        let tcp = tokio::spawn(serve_tcp(
+            tcp,
+            IngressLimits::default(),
+            move |r| std::future::ready(tcp_handler(r)),
+            async move {
+                let _ = tcp_stop.changed().await;
+            },
+        ));
         let udp = tokio::spawn(serve_udp(
             udp,
             IngressLimits::default(),
@@ -263,6 +392,7 @@ async fn s03_udp_002_service_replies_drop_glue_before_truncating_answers() {
             },
         ));
         let client = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let mut stream = TcpStream::connect(listener).await.unwrap();
         for (query, expected, large_answers) in cases {
             let bytes = udp_exchange(&client, listener, &query).await;
             assert!(bytes.len() <= 512);
@@ -276,9 +406,43 @@ async fn s03_udp_002_service_replies_drop_glue_before_truncating_answers() {
             } else {
                 assert_eq!(got.answers, expected.answers);
             }
+            let full = tcp_exchange(&mut stream, &query).await;
+            let tcp_reply = Message::from_vec(&full).unwrap();
+            assert_eq!(tcp_reply, expected);
+            let option_size = |reply: &Message| {
+                reply
+                    .edns
+                    .as_ref()
+                    .map_or_else(|| "null".to_owned(), |edns| edns.max_payload().to_string())
+            };
+            println!(
+                concat!(
+                    "{{\"service_id\":{},\"rr_type\":\"{}\",\"oversized\":{},",
+                    "\"udp_size\":{},\"udp_tc\":{},\"udp_opt\":{},\"udp_authority\":{},",
+                    "\"udp_service\":{:?},\"udp_glue\":{:?},",
+                    "\"tcp_size\":{},\"tcp_tc\":{},\"tcp_opt\":{},\"tcp_authority\":{},",
+                    "\"tcp_service\":{:?},\"tcp_glue\":{:?}}}"
+                ),
+                got.metadata.id,
+                got.queries[0].query_type,
+                large_answers,
+                bytes.len(),
+                got.metadata.truncation,
+                option_size(&got),
+                got.authorities.len(),
+                section_keys(&got.answers),
+                section_keys(&got.additionals),
+                full.len(),
+                tcp_reply.metadata.truncation,
+                option_size(&tcp_reply),
+                tcp_reply.authorities.len(),
+                section_keys(&tcp_reply.answers),
+                section_keys(&tcp_reply.additionals),
+            );
         }
         stop.send(true).unwrap();
         udp.await.unwrap().unwrap();
+        tcp.await.unwrap().unwrap();
     })
     .await
     .unwrap();
@@ -314,7 +478,7 @@ async fn s03_udp_001_soa_names_and_following_rr_agree_over_udp_and_tcp() {
             assert!(Datagram::decode(&shifted).is_err());
             let expected = Message::from_vec(&fixture.response).unwrap();
             responses.insert(id, Datagram::decode(&fixture.response).unwrap());
-            queries.push((fixture.query, expected));
+            queries.push((fixture.query, expected, length));
         }
         let responses = Arc::new(responses);
         let udp_handler = service(Arc::clone(&responses));
@@ -339,11 +503,36 @@ async fn s03_udp_001_soa_names_and_following_rr_agree_over_udp_and_tcp() {
         ));
         let udp_client = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let mut tcp_client = TcpStream::connect(listener).await.unwrap();
-        for (query, expected) in queries {
+        for (query, expected, input_rdlength) in queries {
             let udp = udp_exchange(&udp_client, listener, &query).await;
             let tcp = tcp_exchange(&mut tcp_client, &query).await;
-            assert_eq!(Message::from_vec(&udp).unwrap(), expected);
+            let observed = Message::from_vec(&udp).unwrap();
+            assert_eq!(observed, expected);
             assert_eq!(Message::from_vec(&tcp).unwrap(), expected);
+            let records = &observed.answers;
+            let (RData::SOA(soa), RData::A(A(ipv4))) = (&records[0].data, &records[1].data) else {
+                panic!("unexpected SOA layout fixture response");
+            };
+            println!(
+                concat!(
+                    "{{\"soa_id\":{},\"input_rdlength\":{},\"question\":\"{}\",",
+                    "\"mname\":\"{}\",\"rname\":\"{}\",\"serial\":{},\"refresh\":{},",
+                    "\"retry\":{},\"expire\":{},\"minimum\":{},\"next_owner\":\"{}\",",
+                    "\"next_ipv4\":\"{}\",\"shifted_boundary_rejected\":true}}"
+                ),
+                observed.metadata.id,
+                input_rdlength,
+                text_name(&observed.queries[0].name),
+                text_name(&soa.mname),
+                text_name(&soa.rname),
+                soa.serial,
+                soa.refresh,
+                soa.retry,
+                soa.expire,
+                soa.minimum,
+                text_name(&records[1].name),
+                ipv4
+            );
             // Owner compression can change the layout. Validate the following RR
             // against an independent parse of the original fixture instead of
             // assuming that its absolute message offset is unchanged.
