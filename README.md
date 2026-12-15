@@ -19,6 +19,13 @@ Run `tools/check_rust_advisories.sh` with `cargo-audit` 0.23.0 on PATH to
 check the committed Rust lockfile against current RustSec advisories. The
 check requires network access and treats advisory warnings as failures.
 
+The [Rust dependency advisory workflow](.github/workflows/rust-advisory.yml)
+runs the same script in GitHub Actions. It starts on pull requests and pushes
+to `dev` that change `Cargo.lock` or the workflow, every Monday at 07:23 UTC
+against `dev`, and on manual dispatch. It downloads the pinned `cargo-audit`
+0.23.0 release and verifies its SHA-256 digest before use. The check stays
+separate from the `Verify` workflow's MSRV build.
+
 Encrypted listeners are opt-in. Configure `--dot-listen`, `--doh2-listen`,
 `--doh3-listen` or `--doq-listen` with a concrete `IP:PORT` and provide a PEM
 certificate chain and matching private key with `--tls-cert` and `--tls-key`.
