@@ -1,0 +1,980 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "AdvancedBlockingApp, Version=11.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "fce8af7fe355614ff2b381b947d909c1187f4f7189eacf27259cff7454587401"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "case_id": "S04-LISTS-002",
+      "variant": "empty",
+      "feed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "core": {
+        "allowed": [],
+        "blocked": []
+      },
+      "advanced_plain": {
+        "blocked": []
+      },
+      "advanced_adblock": {
+        "allowed": [],
+        "blocked": []
+      },
+      "observations": [
+        {
+          "name": "plain.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.plain.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "host.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "ipv6.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "two.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "ignored.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "wild.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.wild.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "adblock.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "AdBlock.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.AdBlock.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "document.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "all.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "except.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.except.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "doc-except.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "ignored-except.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "unterminated.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "abbreviated.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "hex.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "octal.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "scoped.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "127.1",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "999.1",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "allow_child.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "path/label.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        }
+      ]
+    },
+    {
+      "case_id": "S04-LISTS-002",
+      "variant": "invalid",
+      "feed_sha256": "5d8fdce21bcde7f9fd08b8dfcb2a7979b9fedc7f2ab77dfd075a8bf524f004ae",
+      "core": {
+        "allowed": [],
+        "blocked": []
+      },
+      "advanced_plain": {
+        "blocked": []
+      },
+      "advanced_adblock": {
+        "allowed": [],
+        "blocked": []
+      },
+      "observations": [
+        {
+          "name": "plain.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.plain.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "host.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "ipv6.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "two.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "ignored.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "wild.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.wild.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "adblock.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "AdBlock.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.AdBlock.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "document.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "all.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "except.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.except.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "doc-except.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "ignored-except.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "unterminated.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "abbreviated.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "hex.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "octal.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "scoped.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "127.1",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "999.1",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "allow_child.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "path/label.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        }
+      ]
+    },
+    {
+      "case_id": "S04-LISTS-002",
+      "variant": "mixed",
+      "feed_sha256": "bdaf1dfc83246fad666a7e668d58a5a5c20ddfe34cdbab2197f017a4dad5c3f9",
+      "core": {
+        "allowed": [
+          "except.lab.example.com",
+          "doc-except.lab.example.com"
+        ],
+        "blocked": [
+          "plain.lab.example.com",
+          "host.lab.example.com",
+          "ipv6.lab.example.com",
+          "two.lab.example.com",
+          "wild.lab.example.com",
+          "plain.lab.example.com",
+          "adblock.lab.example.com",
+          "document.lab.example.com",
+          "all.lab.example.com",
+          "unterminated.lab.example.com"
+        ]
+      },
+      "advanced_plain": {
+        "blocked": [
+          "plain.lab.example.com",
+          "host.lab.example.com",
+          "ipv6.lab.example.com",
+          "two.lab.example.com",
+          "wild.lab.example.com",
+          "plain.lab.example.com"
+        ]
+      },
+      "advanced_adblock": {
+        "allowed": [
+          "except.lab.example.com",
+          "doc-except.lab.example.com"
+        ],
+        "blocked": [
+          "AdBlock.lab.example.com",
+          "document.lab.example.com",
+          "all.lab.example.com",
+          "unterminated.lab.example.com"
+        ]
+      },
+      "observations": [
+        {
+          "name": "plain.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "plain.lab.example.com",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.plain.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "plain.lab.example.com",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "host.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "host.lab.example.com",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "ipv6.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "ipv6.lab.example.com",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "two.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "two.lab.example.com",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "ignored.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "wild.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "wild.lab.example.com",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.wild.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "wild.lab.example.com",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "adblock.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "AdBlock.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": "AdBlock.lab.example.com"
+        },
+        {
+          "name": "child.AdBlock.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": "AdBlock.lab.example.com"
+        },
+        {
+          "name": "document.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": "document.lab.example.com"
+        },
+        {
+          "name": "all.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": "all.lab.example.com"
+        },
+        {
+          "name": "except.lab.example.com",
+          "core_allowed": true,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": "except.lab.example.com",
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.except.lab.example.com",
+          "core_allowed": true,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": "except.lab.example.com",
+          "adblock_blocked": null
+        },
+        {
+          "name": "doc-except.lab.example.com",
+          "core_allowed": true,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": "doc-except.lab.example.com",
+          "adblock_blocked": null
+        },
+        {
+          "name": "ignored-except.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "unterminated.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": "unterminated.lab.example.com"
+        },
+        {
+          "name": "abbreviated.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "hex.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "octal.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "scoped.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "127.1",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "999.1",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "allow_child.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "path/label.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        }
+      ]
+    },
+    {
+      "case_id": "S04-LISTS-002",
+      "variant": "hosts-addresses",
+      "feed_sha256": "3857670c37b1f938ec4552e4e6ef7f0ada6f7db7041a28c70cc8857c2c2c92ae",
+      "core": {
+        "allowed": [],
+        "blocked": [
+          "abbreviated.lab.example.com",
+          "hex.lab.example.com",
+          "octal.lab.example.com",
+          "scoped.lab.example.com",
+          "999.1",
+          "allow_child.lab.example.com",
+          "path/label.lab.example.com"
+        ]
+      },
+      "advanced_plain": {
+        "blocked": [
+          "abbreviated.lab.example.com",
+          "hex.lab.example.com",
+          "octal.lab.example.com",
+          "scoped.lab.example.com",
+          "999.1",
+          "allow_child.lab.example.com",
+          "path/label.lab.example.com"
+        ]
+      },
+      "advanced_adblock": {
+        "allowed": [],
+        "blocked": []
+      },
+      "observations": [
+        {
+          "name": "plain.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.plain.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "host.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "ipv6.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "two.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "ignored.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "wild.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.wild.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "adblock.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "AdBlock.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.AdBlock.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "document.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "all.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "except.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "child.except.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "doc-except.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "ignored-except.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "unterminated.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "abbreviated.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "abbreviated.lab.example.com",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "hex.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "hex.lab.example.com",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "octal.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "octal.lab.example.com",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "scoped.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "scoped.lab.example.com",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "127.1",
+          "core_allowed": false,
+          "core_blocked": false,
+          "plain_blocked": null,
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "999.1",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "999.1",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "allow_child.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "allow_child.lab.example.com",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        },
+        {
+          "name": "path/label.lab.example.com",
+          "core_allowed": false,
+          "core_blocked": true,
+          "plain_blocked": "path/label.lab.example.com",
+          "adblock_allowed": null,
+          "adblock_blocked": null
+        }
+      ]
+    }
+  ],
+  "input_sha256": "69902a71063cb8c3242c3e4ba2a5c04ab7139a9f92476e2f1932cc6b05461915",
+  "controls_rejected": [
+    "removed parsed marker",
+    "duplicated process"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "case": "S04-LISTS-002",
+  "variants": {
+    "empty": "",
+    "invalid": "! comment\n# comment\n<invalid>\nbogus value.lab.example.com\n||script.lab.example.com^$script\n",
+    "mixed": "\ufeff! header\r\n# comment\r\nPlain.Lab.Example.Com\r\n  0.0.0.0 HOST.lab.example.com # comment\r\n:: IPV6.lab.example.com\r\n192.0.2.1 two.lab.example.com ignored.lab.example.com\r\n*.wild.lab.example.com.\r\nplain.lab.example.com\r\nlocalhost\r\n192.0.2.1\r\n||AdBlock.lab.example.com^\r\n||document.lab.example.com^$document\r\n||all.lab.example.com^$all\r\n||ignored.lab.example.com^$script\r\n@@||except.lab.example.com^\r\n@@||doc-except.lab.example.com^$doc\r\n@@||ignored-except.lab.example.com^$image\r\n||unterminated.lab.example.com\r\n<invalid>\r\n",
+    "hosts-addresses": "127.1 abbreviated.lab.example.com\r0x7f000001 hex.lab.example.com\r0177.0.0.1 octal.lab.example.com\rfe80::1%12 scoped.lab.example.com\r127.1\r999.1\rallow_child.lab.example.com\rpath/label.lab.example.com\r"
+  },
+  "queries": [
+    "plain.lab.example.com",
+    "child.plain.lab.example.com",
+    "host.lab.example.com",
+    "ipv6.lab.example.com",
+    "two.lab.example.com",
+    "ignored.lab.example.com",
+    "wild.lab.example.com",
+    "child.wild.lab.example.com",
+    "adblock.lab.example.com",
+    "AdBlock.lab.example.com",
+    "child.AdBlock.lab.example.com",
+    "document.lab.example.com",
+    "all.lab.example.com",
+    "except.lab.example.com",
+    "child.except.lab.example.com",
+    "doc-except.lab.example.com",
+    "ignored-except.lab.example.com",
+    "unterminated.lab.example.com",
+    "abbreviated.lab.example.com",
+    "hex.lab.example.com",
+    "octal.lab.example.com",
+    "scoped.lab.example.com",
+    "127.1",
+    "999.1",
+    "allow_child.lab.example.com",
+    "path/label.lab.example.com"
+  ]
+}
