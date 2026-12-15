@@ -102,6 +102,28 @@ fn truncated_and_trailing_octets_are_rejected() {
     ));
 }
 
+#[test]
+fn q021_empty_opaque_decode_preserves_the_extended_rcode() {
+    // RFC 6891 section 6.1.3. The extended RCODE byte is the first octet
+    // of the OPT TTL field. A value of 1 with a zero header RCODE encodes 16.
+    let opt = [0, 0, 41, 4, 208, 1, 0, 0, 0, 0, 0];
+    for data in [&[][..], &[0xff][..]] {
+        let mut packet = vec![0x21, 0x09, 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 1];
+        put_rr(&mut packet, "example", 65_003, data);
+        packet.extend_from_slice(&opt);
+
+        assert_eq!(
+            u16::from(Datagram::decode(&packet).unwrap().response_code()),
+            16
+        );
+        packet.push(0);
+        assert_eq!(
+            Datagram::decode(&packet).unwrap_err(),
+            WireError::TrailingBytes
+        );
+    }
+}
+
 fn exact_size_txt(size: usize, edns: Option<u16>) -> Vec<u8> {
     let extra_header = u8::from(edns.is_some());
     let mut packet = vec![0x21, 0x09, 0x84, 0, 0, 0, 0, 1, 0, 0, 0, extra_header];
