@@ -1,0 +1,343 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "AdvancedBlockingApp, Version=11.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "fce8af7fe355614ff2b381b947d909c1187f4f7189eacf27259cff7454587401"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ]
+  },
+  "selections": [
+    {
+      "snapshot": "wildcard-first",
+      "id": "ipv4-broad",
+      "group": "broad4",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=broad4; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "ipv4-narrow",
+      "group": "narrow4",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=narrow4; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "ipv6-broad",
+      "group": "broad6",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=broad6; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "ipv6-narrow",
+      "group": "narrow6",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=narrow6; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "client-none",
+      "group": null,
+      "allowed": false,
+      "reports": []
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "ipv4-mapped",
+      "group": null,
+      "allowed": false,
+      "reports": []
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "ip-port-exact",
+      "group": "ip-wild",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=ip-wild; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "ip-port-changed",
+      "group": "ip-wild",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=ip-wild; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "ip-address-changed",
+      "group": "narrow4",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=narrow4; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "ipv6-listener",
+      "group": "ipv6-listener",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=ipv6-listener; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "dot-exact",
+      "group": "dot-wild",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=dot-wild; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "dot-port-changed",
+      "group": "dot-wild",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=dot-wild; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "dot-host-changed",
+      "group": "ip-wild",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=ip-wild; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "doh-exact",
+      "group": "doh-exact",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=doh-exact; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "doh-port-changed",
+      "group": "ip-wild",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=ip-wild; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "doh-host-changed",
+      "group": "ip-wild",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=ip-wild; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "allow-by-group",
+      "group": "narrow4",
+      "allowed": true,
+      "reports": []
+    },
+    {
+      "snapshot": "wildcard-first",
+      "id": "same-name-other-group",
+      "group": "broad4",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=broad4; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "ipv4-broad",
+      "group": "broad4",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=broad4; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "ipv4-narrow",
+      "group": "narrow4",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=narrow4; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "ipv6-broad",
+      "group": "broad6",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=broad6; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "ipv6-narrow",
+      "group": "narrow6",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=narrow6; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "client-none",
+      "group": null,
+      "allowed": false,
+      "reports": []
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "ipv4-mapped",
+      "group": null,
+      "allowed": false,
+      "reports": []
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "ip-port-exact",
+      "group": "ip-exact",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=ip-exact; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "ip-port-changed",
+      "group": "ip-wild",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=ip-wild; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "ip-address-changed",
+      "group": "narrow4",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=narrow4; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "ipv6-listener",
+      "group": "ipv6-listener",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=ipv6-listener; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "dot-exact",
+      "group": "dot-exact",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=dot-exact; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "dot-port-changed",
+      "group": "dot-wild",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=dot-wild; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "dot-host-changed",
+      "group": "ip-tls",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=ip-tls; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "doh-exact",
+      "group": "doh-exact",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=doh-exact; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "doh-port-changed",
+      "group": "ip-https",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=ip-https; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "doh-host-changed",
+      "group": "ip-wild",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=ip-wild; domain=policy.lab.example.com"
+      ]
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "allow-by-group",
+      "group": "narrow4",
+      "allowed": true,
+      "reports": []
+    },
+    {
+      "snapshot": "exact-first",
+      "id": "same-name-other-group",
+      "group": "broad4",
+      "allowed": false,
+      "reports": [
+        "source=advanced-blocking-app; group=broad4; domain=policy.lab.example.com"
+      ]
+    }
+  ],
+  "input_sha256": "172a5cb96c36dc45a5afdb808fb767dbba1a95b5dfed1810612b690c20af4cfd",
+  "controls_rejected": [
+    "changed selected group with unchanged TXT response",
+    "duplicated process"
+  ]
+}

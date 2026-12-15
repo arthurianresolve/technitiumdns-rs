@@ -1,0 +1,40 @@
+{
+  "case": "S04-LISTENER",
+  "snapshots": ["wildcard-first", "exact-first"],
+  "listener_rules": [
+    {"kind":"ip","address":"192.0.2.53","port":0,"group":"ip-wild"},
+    {"kind":"ip","address":"192.0.2.53","port":53,"group":"ip-exact"},
+    {"kind":"ip","address":"192.0.2.53","port":853,"group":"ip-tls"},
+    {"kind":"ip","address":"192.0.2.53","port":443,"group":"ip-https"},
+    {"kind":"ip","address":"2001:db8::53","port":53,"group":"ipv6-listener"},
+    {"kind":"host","address":"dot.fixture.example","port":0,"group":"dot-wild"},
+    {"kind":"host","address":"dot.fixture.example","port":853,"group":"dot-exact"},
+    {"kind":"host","address":"doh.fixture.example","port":8443,"group":"doh-exact"}
+  ],
+  "client_rules": {
+    "192.0.2.0/24":"broad4",
+    "192.0.2.64/26":"narrow4",
+    "2001:db8::/32":"broad6",
+    "2001:db8:1::/48":"narrow6"
+  },
+  "queries": [
+    {"id":"ipv4-broad","client":"192.0.2.5"},
+    {"id":"ipv4-narrow","client":"192.0.2.70"},
+    {"id":"ipv6-broad","client":"2001:db8:2::7"},
+    {"id":"ipv6-narrow","client":"2001:db8:1::7"},
+    {"id":"client-none","client":"198.51.100.5"},
+    {"id":"ipv4-mapped","client":"::ffff:192.0.2.70"},
+    {"id":"ip-port-exact","client":"192.0.2.70","ip":"192.0.2.53","port":53},
+    {"id":"ip-port-changed","client":"192.0.2.70","ip":"192.0.2.53","port":5353},
+    {"id":"ip-address-changed","client":"192.0.2.70","ip":"192.0.2.54","port":53},
+    {"id":"ipv6-listener","client":"2001:db8:1::7","ip":"2001:db8::53","port":53},
+    {"id":"dot-exact","client":"192.0.2.70","ip":"192.0.2.53","port":853,"host":"DOT.fixture.example"},
+    {"id":"dot-port-changed","client":"192.0.2.70","ip":"192.0.2.53","port":8853,"host":"dot.fixture.example"},
+    {"id":"dot-host-changed","client":"192.0.2.70","ip":"192.0.2.53","port":853,"host":"other.fixture.example"},
+    {"id":"doh-exact","client":"192.0.2.70","ip":"192.0.2.53","port":8443,"doh":"https://DOH.fixture.example:8443/dns-query"},
+    {"id":"doh-port-changed","client":"192.0.2.70","ip":"192.0.2.53","port":443,"doh":"https://doh.fixture.example/dns-query"},
+    {"id":"doh-host-changed","client":"192.0.2.70","ip":"192.0.2.53","port":8443,"doh":"https://other.fixture.example:8443/dns-query"},
+    {"id":"allow-by-group","client":"192.0.2.70","name":"allowed.policy.lab.example.com"},
+    {"id":"same-name-other-group","client":"192.0.2.5","name":"allowed.policy.lab.example.com"}
+  ]
+}

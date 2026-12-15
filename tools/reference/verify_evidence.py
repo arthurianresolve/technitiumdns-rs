@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 from compare import compare, ROOT
 from compare_policy_report import validate_reports
+from compare_policy_selector import validate_selectors
 from compare_policy_wire import validate_packets
 
 folder = ROOT / 'evidence/s00'
@@ -58,6 +59,7 @@ for inputs_name, report_name in (
     ('list-refresh-inputs.json', 'list-refresh-reference.json'),
     ('core-wire-inputs.json', 'core-wire-reference.json'),
     ('core-report-inputs.json', 'core-report-reference.json'),
+    ('advanced-select-inputs.json', 'advanced-select-reference.json'),
 ):
     inputs_bytes = (s04 / inputs_name).read_bytes()
     inputs = json.loads(inputs_bytes)
@@ -70,9 +72,9 @@ for inputs_name, report_name in (
         raise ValueError(f'S04 loaded assembly identity mismatch: {report_name}')
     policy_reports.append((inputs, report))
 
-(parse_inputs, parse_report), (refresh_inputs, refresh_report), (wire_inputs, wire_report), (report_inputs, core_reports) = policy_reports
-if any(report['provenance'] != parse_report['provenance'] for report in (refresh_report, wire_report, core_reports)):
-    raise ValueError('S04 parser, refresh and wire provenance differ')
+(parse_inputs, parse_report), (refresh_inputs, refresh_report), (wire_inputs, wire_report), (report_inputs, core_reports), (selector_inputs, selector_report) = policy_reports
+if any(report['provenance'] != parse_report['provenance'] for _, report in policy_reports[1:]):
+    raise ValueError('S04 capture provenance differs')
 if [row['variant'] for row in parse_report['variants']] != list(parse_inputs['variants']):
     raise ValueError('S04 parser fixtures are incomplete')
 for variant in parse_report['variants']:
@@ -94,4 +96,5 @@ if any([item['name'] for item in row['matched']] != refresh_inputs['names'] for 
     raise ValueError('S04 refresh fixture membership is incomplete')
 validate_packets(wire_report['packets'], wire_inputs)
 validate_reports(core_reports['reports'], report_inputs)
-print('S04 input digests, pinned assembly identities, parser cases, refresh states, blocking packets and core reports agree.')
+validate_selectors(selector_report['selections'], selector_inputs)
+print('S04 input digests, pinned assembly identities, parser cases, refresh states, blocking packets, reports and selectors agree.')

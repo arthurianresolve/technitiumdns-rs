@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Mail;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Security.Cryptography;
@@ -34,6 +35,12 @@ string scratch = args[0];
 if (args.Length == 7 && args[6] == "core-wire")
 {
     await CoreWire.RunAsync(scratch, args[3]);
+    RejectExcludedAssembly();
+    return;
+}
+if (args.Length == 7 && args[6] == "advanced-select")
+{
+    await AdvancedSelector.RunAsync(scratch, args[3]);
     RejectExcludedAssembly();
     return;
 }
@@ -141,6 +148,9 @@ public class ListServer : DispatchProxy
     protected override object? Invoke(MethodInfo? method, object?[]? args) => method?.Name switch
     {
         "get_ApplicationFolder" => Folder,
+        "get_ServerDomain" => "fixture.example",
+        "get_ResponsiblePerson" => new MailAddress("hostadmin@fixture.example"),
+        "get_UdpPayloadSize" => (ushort)1232,
         "get_IPv6Mode" => IPv6Mode.Disabled,
         "get_Proxy" => null,
         "WriteLog" when !args!.Any(arg => arg is Exception) => null,
