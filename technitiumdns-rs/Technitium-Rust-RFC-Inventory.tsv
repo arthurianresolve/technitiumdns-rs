@@ -1,0 +1,83 @@
+source_line	area	standard	title	test_status
+7	DNS	RFC 1034	Domain names - concepts and facilities	listed by upstream; implementation/conformance untested
+8	DNS	RFC 1035	Domain names - implementation and specification	listed by upstream; implementation/conformance untested
+9	DNS	RFC 1183	New DNS RR Definitions	listed by upstream; implementation/conformance untested
+10	DNS	RFC 1982	Serial Number Arithmetic	listed by upstream; implementation/conformance untested
+11	DNS	RFC 1995	Incremental Zone Transfer in DNS	listed by upstream; implementation/conformance untested
+12	DNS	RFC 1996	A Mechanism for Prompt Notification of Zone Changes (DNS NOTIFY)	listed by upstream; implementation/conformance untested
+13	DNS	RFC 1886	DNS Extensions to support IP version 6	listed by upstream; implementation/conformance untested
+14	DNS	RFC 2136	Dynamic Updates in the Domain Name System (DNS UPDATE)	listed by upstream; implementation/conformance untested
+15	DNS	RFC 2308	Negative Caching of DNS Queries (DNS NCACHE)	listed by upstream; implementation/conformance untested
+16	DNS	RFC 2782	A DNS RR for specifying the location of services (DNS SRV)	listed by upstream; implementation/conformance untested
+17	DNS	RFC 2845	Secret Key Transaction Authentication for DNS (TSIG)	listed by upstream; implementation/conformance untested
+18	DNS	RFC 2915	The Naming Authority Pointer (NAPTR) DNS Resource Record	listed by upstream; implementation/conformance untested
+19	DNS	RFC 3123	A DNS RR Type for Lists of Address Prefixes (APL RR)	listed by upstream; implementation/conformance untested
+20	DNS	RFC 3225	Indicating Resolver Support of DNSSEC	listed by upstream; implementation/conformance untested
+21	DNS	RFC 3596	DNS Extensions to Support IP Version 6	listed by upstream; implementation/conformance untested
+22	DNS	RFC 3597	Handling of Unknown DNS Resource Record (RR) Types	listed by upstream; implementation/conformance untested
+23	DNS	RFC 4033	DNS Security Introduction and Requirements	listed by upstream; implementation/conformance untested
+24	DNS	RFC 4034	Resource Records for the DNS Security Extensions	listed by upstream; implementation/conformance untested
+25	DNS	RFC 4035	Protocol Modifications for the DNS Security Extensions	listed by upstream; implementation/conformance untested
+26	DNS	RFC 4255	Using DNS to Securely Publish Secure Shell (SSH) Key Fingerprints	listed by upstream; implementation/conformance untested
+27	DNS	RFC 4509	Use of SHA-256 in DNSSEC Delegation Signer (DS) Resource Records (RRs)	listed by upstream; implementation/conformance untested
+28	DNS	RFC 4592	The Role of Wildcards in the Domain Name System	listed by upstream; implementation/conformance untested
+29	DNS	RFC 4635	HMAC SHA (Hashed Message Authentication Code, Secure Hash Algorithm) TSIG Algorithm Identifiers	listed by upstream; implementation/conformance untested
+30	DNS	RFC 4697	Observed DNS Resolution Misbehavior	listed by upstream; implementation/conformance untested
+31	DNS	RFC 5155	DNS Security (DNSSEC) Hashed Authenticated Denial of Existence	listed by upstream; implementation/conformance untested
+32	DNS	RFC 5452	Measures for Making DNS More Resilient against Forged Answers	listed by upstream; implementation/conformance untested
+33	DNS	RFC 5702	Use of SHA-2 Algorithms with RSA in DNSKEY and RRSIG Resource Records for DNSSEC	listed by upstream; implementation/conformance untested
+34	DNS	RFC 5782	DNS Blacklists and Whitelists	listed by upstream; implementation/conformance untested
+35	DNS	RFC 5891	Internationalized Domain Names in Applications (IDNA): Protocol	listed by upstream; implementation/conformance untested
+36	DNS	RFC 5936	DNS Zone Transfer Protocol (AXFR)	listed by upstream; implementation/conformance untested
+37	DNS	RFC 5966	DNS Transport over TCP - Implementation Requirements	listed by upstream; implementation/conformance untested
+38	DNS	RFC 6147	DNS64: DNS Extensions for Network Address Translation from IPv6 Clients to IPv4 Servers	listed by upstream; implementation/conformance untested
+39	DNS	RFC 6303	Locally Served DNS Zones	listed by upstream; implementation/conformance untested
+40	DNS	RFC 6594	Use of the SHA-256 Algorithm with RSA, Digital Signature Algorithm (DSA), and Elliptic Curve DSA (ECDSA) in SSHFP Resource Records	listed by upstream; implementation/conformance untested
+41	DNS	RFC 6605	Elliptic Curve Digital Signature Algorithm (DSA) for DNSSEC	listed by upstream; implementation/conformance untested
+42	DNS	RFC 6672	DNAME Redirection in the DNS	listed by upstream; implementation/conformance untested
+43	DNS	RFC 6698	The DNS-Based Authentication of Named Entities (DANE) Transport Layer Security (TLS) Protocol: TLSA	listed by upstream; implementation/conformance untested
+44	DNS	RFC 6761	Special-Use Domain Names	listed by upstream; implementation/conformance untested
+45	DNS	RFC 6781	DNSSEC Operational Practices, Version 2	listed by upstream; implementation/conformance untested
+46	DNS	RFC 6840	Clarifications and Implementation Notes for DNS Security (DNSSEC)	listed by upstream; implementation/conformance untested
+47	DNS	RFC 6844	DNS Certification Authority Authorization (CAA) Resource Record	listed by upstream; implementation/conformance untested
+48	DNS	RFC 6891	Extension Mechanisms for DNS (EDNS(0))	listed by upstream; implementation/conformance untested
+49	DNS	RFC 7129	Authenticated Denial of Existence in the DNS	listed by upstream; implementation/conformance untested
+50	DNS	RFC 7218	Adding Acronyms to Simplify Conversations about DNS-Based Authentication of Named Entities (DANE)	listed by upstream; implementation/conformance untested
+51	DNS	RFC 7314	Extension Mechanisms for DNS (EDNS) EXPIRE Option	listed by upstream; implementation/conformance untested
+52	DNS	RFC 7479	Using Ed25519 in SSHFP Resource Records	listed by upstream; implementation/conformance untested
+53	DNS	RFC 7553	The Uniform Resource Identifier (URI) DNS Resource Record	listed by upstream; implementation/conformance untested
+54	DNS	RFC 7583	DNSSEC Key Rollover Timing Considerations	listed by upstream; implementation/conformance untested
+55	DNS	RFC 7671	The DNS-Based Authentication of Named Entities (DANE) Protocol: Updates and Operational Guidance	listed by upstream; implementation/conformance untested
+56	DNS	RFC 7766	DNS Transport over TCP - Implementation Requirements	listed by upstream; implementation/conformance untested
+57	DNS	RFC 7793	Adding 100.64.0.0/10 Prefixes to the IPv4 Locally-Served DNS Zones Registry	listed by upstream; implementation/conformance untested
+58	DNS	RFC 7816	DNS Query Name Minimisation to Improve Privacy	listed by upstream; implementation/conformance untested
+59	DNS	RFC 7830	The EDNS(0) Padding Option	listed by upstream; implementation/conformance untested
+60	DNS	RFC 7871	Client Subnet in DNS Queries	listed by upstream; implementation/conformance untested
+61	DNS	RFC 7858	Specification for DNS over Transport Layer Security (TLS)	listed by upstream; implementation/conformance untested
+62	DNS	RFC 8080	Edwards-Curve Digital Security Algorithm (EdDSA) for DNSSEC	listed by upstream; implementation/conformance untested
+63	DNS	RFC 8109	Initializing a DNS Resolver with Priming Queries	listed by upstream; implementation/conformance untested
+64	DNS	RFC 8375	Special-Use Domain 'home.arpa.'	listed by upstream; implementation/conformance untested
+65	DNS	RFC 8484	DNS Queries over HTTPS (DoH)	listed by upstream; implementation/conformance untested
+66	DNS	RFC 8709	Ed25519 and Ed448 Public Key Algorithms for the Secure Shell (SSH) Protocol	listed by upstream; implementation/conformance untested
+67	DNS	RFC 8767	Serving Stale Data to Improve DNS Resiliency	listed by upstream; implementation/conformance untested
+68	DNS	RFC 8806	Running a Root Server Local to a Resolver	listed by upstream; implementation/conformance untested
+69	DNS	RFC 8914	Extended DNS Errors	listed by upstream; implementation/conformance untested
+70	DNS	RFC 8945	Secret Key Transaction Authentication for DNS (TSIG)	listed by upstream; implementation/conformance untested
+71	DNS	RFC 8976	Message Digest for DNS Zones	listed by upstream; implementation/conformance untested
+72	DNS	RFC 9103	DNS Zone Transfer over TLS	listed by upstream; implementation/conformance untested
+73	DNS	RFC 9156	DNS Query Name Minimisation to Improve Privacy	listed by upstream; implementation/conformance untested
+74	DNS	RFC 9250	DNS over Dedicated QUIC Connections	listed by upstream; implementation/conformance untested
+75	DNS	RFC 9276	Guidance for NSEC3 Parameter Settings	listed by upstream; implementation/conformance untested
+76	DNS	RFC 9432	DNS Catalog Zones	listed by upstream; implementation/conformance untested
+77	DNS	RFC 9520	Negative Caching of DNS Resolution Failures	listed by upstream; implementation/conformance untested
+78	DNS	RFC 9460	Service Binding and Parameter Specification via the DNS (SVCB and HTTPS Resource Records)	listed by upstream; implementation/conformance untested
+79	DNS	RFC 9609	Initializing a DNS Resolver with Priming Queries	listed by upstream; implementation/conformance untested
+80	DNS	draft-vixie-dnsext-dns0x20	Use of Bit 0x20 in DNS Labels to Improve Transaction Identity	listed by upstream; implementation/conformance untested
+86	DHCPv4	RFC 2131	Dynamic Host Configuration Protocol	listed by upstream; implementation/conformance untested
+87	DHCPv4	RFC 2132	DHCP Options and BOOTP Vendor Extensions	listed by upstream; implementation/conformance untested
+88	DHCPv4	RFC 3396	Encoding Long Options in the Dynamic Host Configuration Protocol (DHCPv4)	listed by upstream; implementation/conformance untested
+89	DHCPv4	RFC 3397	Dynamic Host Configuration Protocol (DHCP) Domain Search Option	listed by upstream; implementation/conformance untested
+90	DHCPv4	RFC 3442	The Classless Static Route Option for Dynamic Host Configuration Protocol (DHCP) version 4	listed by upstream; implementation/conformance untested
+91	DHCPv4	RFC 4702	Client Fully Qualified Domain Name(FQDN) Option	listed by upstream; implementation/conformance untested
+92	DHCPv4	RFC 5417	Control And Provisioning of Wireless Access Points (CAPWAP) Access Controller DHCP Option	listed by upstream; implementation/conformance untested
+93	DHCPv4	RFC 5859	TFTP Server Address Option for DHCPv4	listed by upstream; implementation/conformance untested
