@@ -56,3 +56,12 @@ script puts build-script profiles in its scratch directory immediately. Use
 the commit recorded in the pair report to reproduce the retained run. The
 replay checks the recorded lockfile against that checkout. Run
 `python3 tools/decision-coverage/s03_udp.py` for the UDP glue observations.
+
+## S04 dispatcher rerun
+
+The recursion collector reran on `586ce590029b30c02e145075d0628c2cd1bd3ad1`
+after the production dispatch path gained opt-in policy and the resolver
+availability bit. Both guard pairs reproduced against the new compiled site.
+All eight collector controls rejected the intended change. The historical S03
+and current S04 binary observations remain separately identified.
+[Compiled rerun](recursion-policy-replay.json)

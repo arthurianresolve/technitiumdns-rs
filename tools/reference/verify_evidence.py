@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 from compare import compare, ROOT
+from compare_policy_report import validate_reports
 from compare_policy_wire import validate_packets
 
 folder = ROOT / 'evidence/s00'
@@ -56,6 +57,7 @@ for inputs_name, report_name in (
     ('list-inputs.json', 'list-parser-reference.json'),
     ('list-refresh-inputs.json', 'list-refresh-reference.json'),
     ('core-wire-inputs.json', 'core-wire-reference.json'),
+    ('core-report-inputs.json', 'core-report-reference.json'),
 ):
     inputs_bytes = (s04 / inputs_name).read_bytes()
     inputs = json.loads(inputs_bytes)
@@ -68,8 +70,8 @@ for inputs_name, report_name in (
         raise ValueError(f'S04 loaded assembly identity mismatch: {report_name}')
     policy_reports.append((inputs, report))
 
-(parse_inputs, parse_report), (refresh_inputs, refresh_report), (wire_inputs, wire_report) = policy_reports
-if any(report['provenance'] != parse_report['provenance'] for report in (refresh_report, wire_report)):
+(parse_inputs, parse_report), (refresh_inputs, refresh_report), (wire_inputs, wire_report), (report_inputs, core_reports) = policy_reports
+if any(report['provenance'] != parse_report['provenance'] for report in (refresh_report, wire_report, core_reports)):
     raise ValueError('S04 parser, refresh and wire provenance differ')
 if [row['variant'] for row in parse_report['variants']] != list(parse_inputs['variants']):
     raise ValueError('S04 parser fixtures are incomplete')
@@ -91,4 +93,5 @@ if refresh_report['case'] != refresh_inputs['case'] or sorted(observed_scope) !=
 if any([item['name'] for item in row['matched']] != refresh_inputs['names'] for row in refresh_report['states']):
     raise ValueError('S04 refresh fixture membership is incomplete')
 validate_packets(wire_report['packets'], wire_inputs)
-print('S04 input digests, pinned assembly identities, parser cases, refresh states and blocking packets agree.')
+validate_reports(core_reports['reports'], report_inputs)
+print('S04 input digests, pinned assembly identities, parser cases, refresh states, blocking packets and core reports agree.')

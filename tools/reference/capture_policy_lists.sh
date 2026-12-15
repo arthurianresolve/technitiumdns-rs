@@ -5,8 +5,8 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
 mode=${1:-parse}
-if [[ $# -gt 1 || ( $mode != parse && $mode != --refresh && $mode != --core-wire ) ]]; then
-    echo 'usage: tools/reference/capture_policy_lists.sh [--refresh | --core-wire]' >&2
+if [[ $# -gt 1 || ( $mode != parse && $mode != --refresh && $mode != --core-wire && $mode != --core-report ) ]]; then
+    echo 'usage: tools/reference/capture_policy_lists.sh [--refresh | --core-wire | --core-report]' >&2
     exit 2
 fi
 mkdir -p .reference/policy-list-runs
@@ -69,6 +69,10 @@ if [[ $mode == --core-wire ]]; then
     inputs="$root/evidence/s04/core-wire-inputs.json"
     extra=(core-wire)
     compare=compare_policy_wire.py
+elif [[ $mode == --core-report ]]; then
+    inputs="$root/evidence/s04/core-report-inputs.json"
+    extra=(core-wire)
+    compare=compare_policy_report.py
 fi
 for capture in a b; do
     mkdir "$record/config-$capture"

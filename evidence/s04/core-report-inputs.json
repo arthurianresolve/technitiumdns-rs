@@ -1,0 +1,18 @@
+{
+  "case": "S04-EXPLAIN-001",
+  "server_domain": "fixture.example",
+  "sources": {
+    "http://a.fixture.example/core.txt": "||shared.lab.example.com^\n",
+    "http://b.fixture.example/core.txt": "||shared.lab.example.com^\n"
+  },
+  "queries": [
+    {"id": 701, "name": "child.shared.lab.example.com", "type": "A", "edns": false, "cd": false, "remove_second_source": false},
+    {"id": 702, "name": "child.shared.lab.example.com", "type": "A", "edns": true, "cd": false, "remove_second_source": false},
+    {"id": 703, "name": "child.shared.lab.example.com", "type": "TXT", "edns": false, "cd": false, "remove_second_source": false},
+    {"id": 704, "name": "child.shared.lab.example.com", "type": "A", "edns": true, "cd": false, "remove_second_source": false},
+    {"id": 705, "name": "child.shared.lab.example.com", "type": "A", "edns": false, "cd": false, "remove_second_source": true},
+    {"id": 706, "name": "child.shared.lab.example.com", "type": "A", "edns": true, "cd": false, "remove_second_source": true},
+    {"id": 707, "name": "child.shared.lab.example.com", "type": "TXT", "edns": false, "cd": false, "remove_second_source": true},
+    {"id": 708, "name": "child.shared.lab.example.com", "type": "A", "edns": true, "cd": false, "remove_second_source": true}
+  ]
+}
