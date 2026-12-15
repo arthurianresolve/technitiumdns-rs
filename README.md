@@ -23,8 +23,9 @@ startup, and readiness is reported after every configured listener is bound.
 
 A dedicated reverse proxy endpoint can be configured with
 `--proxy-udp-listen IP:PORT` or `--proxy-tcp-listen IP:PORT`. Supply each
-trusted proxy's source address with `--proxy-trust IP`. TCP accepts PROXY v1
-and v2. UDP requires a PROXY v2 header on every datagram and sends plain DNS
+proxy rule with `--proxy-trust IP_OR_PREFIX`. A rule prefixed by `!` denies
+matching peers. The first matching rule applies and unmatched peers are
+denied. TCP accepts PROXY v1 and v2. UDP requires a PROXY v2 header on every datagram and sends plain DNS
 replies to the immediate proxy. The dispatcher sees the forwarded client
 while transport admission and UDP routing use the kernel peer.
 

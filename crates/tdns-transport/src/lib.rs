@@ -12,6 +12,6 @@ mod tls;
 pub use doh::serve_doh2;
 pub use egress::OutboundSources;
 pub use ingress::{ClientRequest, Ingress, IngressLimits, Transport, serve_tcp, serve_udp};
-pub use proxy::{ProxyTrust, serve_proxy_tcp, serve_proxy_udp};
+pub use proxy::{ProxyRule, ProxyTrust, serve_proxy_tcp, serve_proxy_udp};
 pub use quic::{QuicListener, QuicProtocol};
 pub use tls::{TlsIdentity, serve_dot};

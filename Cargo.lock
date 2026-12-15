@@ -1204,6 +1204,7 @@ dependencies = [
  "h3-quinn",
  "hickory-proto",
  "http",
+ "ipnet",
  "quinn",
  "rcgen",
  "rustls",

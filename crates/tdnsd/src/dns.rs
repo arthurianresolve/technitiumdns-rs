@@ -1,13 +1,13 @@
 use std::future::Future;
 use std::io::{self, Read, Write};
-use std::net::{IpAddr, SocketAddr};
+use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use tdns_engine::{Dispatcher, Lookup};
 use tdns_transport::{
-    ClientRequest, Ingress, IngressLimits, ProxyTrust, QuicListener, QuicProtocol, TlsIdentity,
-    serve_doh2, serve_dot, serve_proxy_tcp, serve_proxy_udp, serve_tcp, serve_udp,
+    ClientRequest, Ingress, IngressLimits, ProxyRule, ProxyTrust, QuicListener, QuicProtocol,
+    TlsIdentity, serve_doh2, serve_dot, serve_proxy_tcp, serve_proxy_udp, serve_tcp, serve_udp,
 };
 use tdns_wire::datagram::Datagram;
 use tokio::net::{TcpListener, UdpSocket};
@@ -26,7 +26,7 @@ pub(crate) struct Config {
     pub(crate) doq: Option<SocketAddr>,
     pub(crate) proxy_udp: Option<SocketAddr>,
     pub(crate) proxy_tcp: Option<SocketAddr>,
-    pub(crate) proxy_peers: Vec<IpAddr>,
+    pub(crate) proxy_rules: Vec<ProxyRule>,
     pub(crate) certificate: Option<PathBuf>,
     pub(crate) private_key: Option<PathBuf>,
 }
@@ -37,7 +37,7 @@ impl Config {
             .iter()
             .any(Option::is_some);
         let proxy_enabled = self.proxy_udp.is_some() || self.proxy_tcp.is_some();
-        if proxy_enabled == self.proxy_peers.is_empty() {
+        if proxy_enabled == self.proxy_rules.is_empty() {
             return Err("PROXY listeners and --proxy-trust must be configured together");
         }
         match (encrypted, &self.certificate, &self.private_key) {
@@ -54,8 +54,8 @@ impl Config {
             let udp = UdpSocket::bind(tcp.local_addr()?).await?;
             listeners.push(Listener::Dns(tcp, udp));
         }
-        if !self.proxy_peers.is_empty() {
-            let trust = ProxyTrust::new(self.proxy_peers)?;
+        if !self.proxy_rules.is_empty() {
+            let trust = ProxyTrust::from_rules(self.proxy_rules)?;
             if let Some(addr) = self.proxy_udp {
                 listeners.push(Listener::ProxyUdp(
                     UdpSocket::bind(addr).await?,

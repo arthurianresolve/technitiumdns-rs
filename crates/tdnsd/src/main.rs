@@ -15,7 +15,7 @@ use lifecycle::{Config, serve};
 const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-listen IP:PORT]\n\
     [--dot-listen IP:PORT] [--doh2-listen IP:PORT] [--doh3-listen IP:PORT] [--doq-listen IP:PORT]\n\
     [--tls-cert PEM_PATH --tls-key PEM_PATH]\n\
-    [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust IP]...";
+    [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust RULE]...";
 
 struct Args {
     admin: Config,
@@ -53,12 +53,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                 dns.proxy_tcp = Some(dns_address_arg(&mut args)?);
             }
             "--proxy-trust" => {
-                dns.proxy_peers.push(
-                    args.next()
-                        .ok_or(USAGE)?
-                        .parse()
-                        .map_err(|error: std::net::AddrParseError| error.to_string())?,
-                );
+                let rule = args.next().ok_or(USAGE)?;
+                dns.proxy_rules
+                    .push(rule.parse().map_err(|error: io::Error| error.to_string())?);
             }
             "--tls-cert" if dns.certificate.is_none() => {
                 dns.certificate = Some(args.next().ok_or(USAGE)?.into());
