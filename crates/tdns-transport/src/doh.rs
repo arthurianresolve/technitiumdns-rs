@@ -7,14 +7,14 @@ use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use bytes::Bytes;
 use h2::RecvStream;
 use h2::server::{Builder, SendResponse};
-use http::{Method, Request, Response, StatusCode, header};
+use http::{Method, Request, Response, StatusCode, Uri, header};
 use tokio::net::TcpListener;
 use tokio::task::JoinSet;
 use tokio::time::{timeout, timeout_at};
 use tokio_rustls::{TlsAcceptor, server::TlsStream};
 
 use crate::ingress::{
-    ClientRequest, DNS_HEADER, Ingress, IngressLimits, Transport, serve_connections,
+    ClientRequest, DNS_HEADER, Ingress, IngressLimits, ListenerName, Transport, serve_connections,
 };
 use crate::tls::TlsIdentity;
 
@@ -97,6 +97,21 @@ where
 
 pub(crate) fn max_headers(limits: IngressLimits) -> u32 {
     u32::from(limits.max_request_bytes).div_ceil(3) * 4 + 1024
+}
+
+pub(crate) fn listener_name(uri: &Uri) -> Option<ListenerName> {
+    let authority = uri.authority()?;
+    let host = authority.host();
+    let suffix = authority.as_str().strip_prefix(host)?;
+    let port = if suffix.is_empty() {
+        443
+    } else {
+        suffix.strip_prefix(':')?.parse().ok()?
+    };
+    Some(ListenerName::Https {
+        host: host.into(),
+        port,
+    })
 }
 
 pub(crate) enum WireBody {
@@ -217,6 +232,7 @@ pub(crate) async fn dns_reply<F, Reply>(
     payload: Vec<u8>,
     peer: SocketAddr,
     listener: SocketAddr,
+    listener_name: Option<ListenerName>,
     transport: Transport,
     limits: IngressLimits,
     handler: &F,
@@ -235,7 +251,9 @@ where
         transport,
         deadline,
     };
-    match timeout_at(deadline, handler(ClientRequest { ingress, payload })).await {
+    let mut request = ClientRequest::new(ingress, payload);
+    request.listener_name = listener_name;
+    match timeout_at(deadline, handler(request)).await {
         Ok(Some(bytes)) if (DNS_HEADER..=usize::from(u16::MAX)).contains(&bytes.len()) => Ok(bytes),
         Ok(_) => Err(StatusCode::SERVICE_UNAVAILABLE),
         Err(_) => Err(StatusCode::GATEWAY_TIMEOUT),
@@ -254,11 +272,12 @@ async fn handle_h2<F, Reply>(
     Reply: Future<Output = Option<Vec<u8>>>,
 {
     let maximum = usize::from(limits.max_request_bytes);
+    let name = listener_name(request.uri());
     let response = match timeout(limits.frame_timeout, read_h2(request, maximum)).await {
         Ok(Ok(payload)) => tokio::select! {
             biased;
             _ = poll_fn(|cx| respond.poll_reset(cx)) => return,
-            reply = dns_reply(payload, peer, listener, Transport::Doh2, limits, &*handler) => reply,
+            reply = dns_reply(payload, peer, listener, name, Transport::Doh2, limits, &*handler) => reply,
         },
         Ok(Err(status)) => Err(status),
         Err(_) => Err(StatusCode::REQUEST_TIMEOUT),

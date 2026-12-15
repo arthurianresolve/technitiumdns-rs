@@ -12,7 +12,8 @@ use tokio::task::JoinSet;
 use tokio::time::timeout;
 
 use crate::doh::{
-    MAX_STREAMS, WireBody, dns_reply, dns_request, dns_response, max_headers, validate_dns_size,
+    MAX_STREAMS, WireBody, dns_reply, dns_request, dns_response, listener_name, max_headers,
+    validate_dns_size,
 };
 use crate::ingress::{ClientRequest, IngressLimits, Transport};
 
@@ -95,6 +96,7 @@ async fn handle_request<F, Reply>(
         return;
     };
     let maximum = usize::from(limits.max_request_bytes);
+    let name = listener_name(request.uri());
     let reading = async {
         let wire = dns_request(&request, maximum)?;
         let mut bytes = match &wire {
@@ -131,7 +133,16 @@ async fn handle_request<F, Reply>(
     };
     let response = match timeout(limits.frame_timeout, reading).await {
         Ok(Ok(payload)) => {
-            dns_reply(payload, peer, listener, Transport::Doh3, limits, &*handler).await
+            dns_reply(
+                payload,
+                peer,
+                listener,
+                name,
+                Transport::Doh3,
+                limits,
+                &*handler,
+            )
+            .await
         }
         Ok(Err(status)) => Err(status),
         Err(_) => Err(StatusCode::REQUEST_TIMEOUT),

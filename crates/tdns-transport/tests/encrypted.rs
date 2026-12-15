@@ -9,8 +9,8 @@ use quinn::crypto::rustls::QuicClientConfig;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName};
 use rustls::{ClientConfig, RootCertStore};
 use tdns_transport::{
-    ClientRequest, Ingress, IngressLimits, QuicListener, QuicProtocol, TlsIdentity, Transport,
-    serve_doh2, serve_dot,
+    ClientRequest, Ingress, IngressLimits, ListenerName, QuicListener, QuicProtocol, TlsIdentity,
+    Transport, serve_doh2, serve_dot,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -91,27 +91,39 @@ fn dns_frame(packet: &[u8]) -> Vec<u8> {
 }
 
 fn echo(
-    seen: mpsc::UnboundedSender<Ingress>,
+    seen: mpsc::UnboundedSender<(Ingress, Option<ListenerName>)>,
 ) -> impl Fn(ClientRequest) -> std::future::Ready<Option<Vec<u8>>> {
     move |request| {
-        seen.send(request.ingress).unwrap();
+        seen.send((request.ingress, request.listener_name)).unwrap();
         std::future::ready(Some(answer(request.payload)))
     }
 }
 
 async fn assert_ingress(
-    log: &mut mpsc::UnboundedReceiver<Ingress>,
+    log: &mut mpsc::UnboundedReceiver<(Ingress, Option<ListenerName>)>,
     local: SocketAddr,
     peer: SocketAddr,
     protocol: Transport,
     count: usize,
 ) {
-    for _ in 0..count {
-        let ingress = log.recv().await.unwrap();
+    for index in 0..count {
+        let (ingress, name) = log.recv().await.unwrap();
         assert_eq!(
             (ingress.listener, ingress.peer, ingress.transport),
             (local, peer, protocol)
         );
+        let expected = match protocol {
+            Transport::Doh2 | Transport::Doh3 if index == 0 => ListenerName::Https {
+                host: "localhost".into(),
+                port: 443,
+            },
+            Transport::Doh2 | Transport::Doh3 => ListenerName::Https {
+                host: "policy.example".into(),
+                port: 8443,
+            },
+            _ => ListenerName::Tls("localhost".into()),
+        };
+        assert_eq!(name, Some(expected));
     }
 }
 
@@ -193,7 +205,7 @@ fn http_cases() -> Vec<HttpCase> {
             answer(first),
         ),
         (
-            post()
+            Request::post("https://policy.example:8443/dns-query")
                 .header(header::CONTENT_TYPE, DNS_TYPE)
                 .header(header::CONTENT_LENGTH, second.len()),
             Bytes::from(second.clone()),

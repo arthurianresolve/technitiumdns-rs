@@ -7,7 +7,9 @@ use tokio::task::JoinSet;
 use tokio::time::{timeout, timeout_at};
 
 use crate::doh::MAX_STREAMS;
-use crate::ingress::{ClientRequest, DNS_HEADER, Ingress, IngressLimits, Transport, write_frame};
+use crate::ingress::{
+    ClientRequest, DNS_HEADER, Ingress, IngressLimits, ListenerName, Transport, write_frame,
+};
 
 const INTERNAL_ERROR: VarInt = VarInt::from_u32(1);
 const PROTOCOL_ERROR: VarInt = VarInt::from_u32(2);
@@ -24,6 +26,15 @@ pub(crate) async fn serve_connection<F, Reply>(
     F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
     Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
 {
+    let name = connection
+        .handshake_data()
+        .and_then(|data| data.downcast::<quinn::crypto::rustls::HandshakeData>().ok())
+        .and_then(|data| data.server_name)
+        .map(|name| ListenerName::Tls(name.into()));
+    let handler = Arc::new(move |mut request: ClientRequest| {
+        request.listener_name = name.clone();
+        handler(request)
+    });
     let mut streams = JoinSet::new();
     loop {
         tokio::select! {
@@ -108,10 +119,7 @@ async fn serve_query<F, Reply>(
         transport: Transport::Doq,
         deadline,
     };
-    let request = ClientRequest {
-        ingress,
-        payload: payload.to_vec(),
-    };
+    let request = ClientRequest::new(ingress, payload.to_vec());
     let reply = tokio::select! {
         biased;
         _ = send.stopped() => return,

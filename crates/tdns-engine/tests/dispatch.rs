@@ -66,16 +66,16 @@ fn query(id: u16, rd: bool, kind: RecordType) -> Message {
 }
 
 fn request(packet: &Message) -> ClientRequest {
-    ClientRequest {
-        ingress: Ingress {
+    ClientRequest::new(
+        Ingress {
             proxy_peer: None,
             listener: "127.0.0.1:53".parse().unwrap(),
             peer: "127.0.0.1:53001".parse().unwrap(),
             transport: Transport::Udp,
             deadline: Instant::now() + Duration::from_secs(2),
         },
-        payload: packet.to_vec().unwrap(),
-    }
+        packet.to_vec().unwrap(),
+    )
 }
 
 async fn q009_dispatch(case: u16, rd: bool, allowed: bool, expected: ResponseCode, calls: u64) {

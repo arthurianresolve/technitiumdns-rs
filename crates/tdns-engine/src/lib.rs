@@ -90,7 +90,9 @@ where
     }
 
     pub async fn dispatch(&self, request: ClientRequest) -> Option<Vec<u8>> {
-        let ClientRequest { ingress, payload } = request;
+        let ClientRequest {
+            ingress, payload, ..
+        } = request;
         let allowed = (self.recursion_policy)(ingress);
         let recursion_available = allowed && self.has_resolver;
         let query = match Datagram::decode(&payload) {

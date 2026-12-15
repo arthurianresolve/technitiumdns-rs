@@ -11,7 +11,9 @@ use tokio::net::TcpListener;
 use tokio::time::timeout;
 use tokio_rustls::TlsAcceptor;
 
-use crate::ingress::{ClientRequest, IngressLimits, Transport, serve_connections, serve_stream};
+use crate::ingress::{
+    ClientRequest, IngressLimits, ListenerName, Transport, serve_connections, serve_stream,
+};
 
 /// An explicitly configured certificate and private key for encrypted listeners.
 pub struct TlsIdentity {
@@ -90,6 +92,15 @@ where
             Some(async move {
                 if let Ok(Ok(stream)) = timeout(limits.frame_timeout, acceptor.accept(stream)).await
                 {
+                    let name = stream
+                        .get_ref()
+                        .1
+                        .server_name()
+                        .map(|name| ListenerName::Tls(name.into()));
+                    let handle = |mut request: ClientRequest| {
+                        request.listener_name = name.clone();
+                        handler(request)
+                    };
                     let _ = serve_stream(
                         stream,
                         peer,
@@ -97,7 +108,7 @@ where
                         None,
                         Transport::Dot,
                         limits,
-                        &*handler,
+                        &handle,
                     )
                     .await;
                 }

@@ -40,6 +40,24 @@ pub struct Ingress {
 pub struct ClientRequest {
     pub ingress: Ingress,
     pub payload: Vec<u8>,
+    pub listener_name: Option<ListenerName>,
+}
+
+impl ClientRequest {
+    pub fn new(ingress: Ingress, payload: Vec<u8>) -> Self {
+        Self {
+            ingress,
+            payload,
+            listener_name: None,
+        }
+    }
+}
+
+/// Client-supplied listener metadata. Admission uses the socket peer.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ListenerName {
+    Https { host: Arc<str>, port: u16 },
+    Tls(Arc<str>),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -162,7 +180,7 @@ where
                 let payload = payload.to_vec();
                 active.start(kernel_peer.ip(), async move {
                     let _ = timeout_at(ingress.deadline, async {
-                        if let Some(reply) = handler(ClientRequest { ingress, payload }).await
+                        if let Some(reply) = handler(ClientRequest::new(ingress, payload)).await
                             && reply.len() >= DNS_HEADER
                         {
                             let _ = socket.send_to(&reply, kernel_peer).await;
@@ -286,7 +304,7 @@ where
             deadline: limits.deadline()?,
         };
         timeout_at(ingress.deadline, async {
-            if let Some(reply) = handler(ClientRequest { ingress, payload }).await {
+            if let Some(reply) = handler(ClientRequest::new(ingress, payload)).await {
                 write_frame(&mut stream, &reply).await?;
             }
             Ok::<_, io::Error>(())

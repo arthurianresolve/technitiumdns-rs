@@ -356,16 +356,16 @@ async fn core_feed_policy_runs_after_authority_and_before_recursive_work() {
         let mut question = Message::new(500, MessageType::Query, OpCode::Query);
         question.metadata.recursion_desired = rd;
         question.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
-        let request = ClientRequest {
-            ingress: Ingress {
+        let request = ClientRequest::new(
+            Ingress {
                 peer: peer.parse().unwrap(),
                 proxy_peer: None,
                 listener: "127.0.0.1:53".parse().unwrap(),
                 transport: Transport::Udp,
                 deadline: tokio::time::Instant::now() + Duration::from_secs(3),
             },
-            payload: question.to_vec().unwrap(),
-        };
+            question.to_vec().unwrap(),
+        );
         let answer = Message::from_vec(&dispatcher.dispatch(request).await.unwrap()).unwrap();
         assert_eq!(answer.metadata.response_code, response_code, "{name}");
         assert_eq!(calls.load(Ordering::Relaxed) - before, entries, "{name}");
