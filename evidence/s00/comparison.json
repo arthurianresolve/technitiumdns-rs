@@ -1,0 +1,28 @@
+{
+  "matches": 24,
+  "reference_sha256": "15947a45075f814465dc214849a0a0d871c56d3e911ea8091edb5c59882109e1",
+  "observed_sha256": "15947a45075f814465dc214849a0a0d871c56d3e911ea8091edb5c59882109e1",
+  "controls": [
+    {
+      "control": "one-second",
+      "rejected": true,
+      "reason": "S02-TTL-001: seconds differs"
+    },
+    {
+      "control": "missing-id",
+      "rejected": true,
+      "reason": "S02-TTL-024: missing ID"
+    },
+    {
+      "control": "duplicate-id",
+      "rejected": true,
+      "reason": "S02-TTL-001: duplicate ID"
+    },
+    {
+      "control": "error-to-value",
+      "rejected": true,
+      "reason": "S02-TTL-008: error differs"
+    }
+  ],
+  "review": "pending; equality alone does not freeze expectations"
+}

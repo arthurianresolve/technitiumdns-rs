@@ -1,0 +1,29 @@
+{
+  "slice": "S00",
+  "status": "open",
+  "functional_execution": "passed",
+  "reviewer": null,
+  "review_date": null,
+  "decision": null,
+  "checklist": {
+    "pinned_sources_and_576_blobs": "pass",
+    "matched_reference_build": "pass",
+    "five_reference_identities": "pass",
+    "actual_loaded_assemblies": "pass",
+    "clean_rebuild_six_project_assemblies": "pass, same SDK and directory",
+    "independent_capture_processes_24_cases": "pass",
+    "culture_and_overflow_recorded": "pass",
+    "four_comparator_controls": "pass",
+    "assembly_digest_rejection": "pass",
+    "license_inventory_and_build_sbom": "present; scope and licence review limits documented",
+    "api_plan_consistency_with_pinned_server": "pass",
+    "Q001_Q007_reviewed_closure": "pending",
+    "reviewed_frozen_expectations": "pending"
+  },
+  "blockers": [
+    "Review synthetic observations, exception category and Q001-Q007 answers; record reviewer/date/decision and freeze the exact expected-result digest.",
+    "Review intended Rust overflow policy separately from reference wraparound; carry decision into S02."
+  ],
+  "next_slice": "S01 may begin only after S00 reviewed acceptance",
+  "production_rust_started": false
+}

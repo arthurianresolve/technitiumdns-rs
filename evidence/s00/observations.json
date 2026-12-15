@@ -1,0 +1,448 @@
+{
+  "schema": 1,
+  "scope": "Structurally reviewed synthetic observations extracted from local raw captures; pending baseline freeze and acceptance review.",
+  "source": {
+    "repository": "TechnitiumLibrary",
+    "commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+    "path": "TechnitiumLibrary.Net/Dns/ZoneFile.cs",
+    "symbols": [
+      "ParseTtl",
+      "GetTtlString"
+    ],
+    "rfc": "not applicable: application zone-file conversion contract"
+  },
+  "cases": [
+    {
+      "input": {
+        "id": "S02-TTL-001",
+        "operation": "parse",
+        "input": "0"
+      },
+      "requirement": "Q002",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-001",
+        "seconds": 0
+      },
+      "b": {
+        "id": "S02-TTL-001",
+        "seconds": 0
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-002",
+        "operation": "parse",
+        "input": "60"
+      },
+      "requirement": "Q002",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-002",
+        "seconds": 60
+      },
+      "b": {
+        "id": "S02-TTL-002",
+        "seconds": 60
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-003",
+        "operation": "parse",
+        "input": "1h30m"
+      },
+      "requirement": "Q003",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-003",
+        "seconds": 5400
+      },
+      "b": {
+        "id": "S02-TTL-003",
+        "seconds": 5400
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-004",
+        "operation": "parse",
+        "input": "1H30M"
+      },
+      "requirement": "Q003",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-004",
+        "seconds": 5400
+      },
+      "b": {
+        "id": "S02-TTL-004",
+        "seconds": 5400
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-005",
+        "operation": "parse",
+        "input": "1h30"
+      },
+      "requirement": "Q003",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-005",
+        "seconds": 3630
+      },
+      "b": {
+        "id": "S02-TTL-005",
+        "seconds": 3630
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-006",
+        "operation": "parse",
+        "input": "1w2d3h4m5s"
+      },
+      "requirement": "Q003",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-006",
+        "seconds": 788645
+      },
+      "b": {
+        "id": "S02-TTL-006",
+        "seconds": 788645
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-007",
+        "operation": "parse",
+        "input": " 60 "
+      },
+      "requirement": "Q002",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-007",
+        "seconds": 60
+      },
+      "b": {
+        "id": "S02-TTL-007",
+        "seconds": 60
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-008",
+        "operation": "parse",
+        "input": "1h 30m"
+      },
+      "requirement": "Q002",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-008",
+        "error": "System.FormatException"
+      },
+      "b": {
+        "id": "S02-TTL-008",
+        "error": "System.FormatException"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-009",
+        "operation": "parse",
+        "input": ""
+      },
+      "requirement": "Q004",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-009",
+        "error": "System.FormatException"
+      },
+      "b": {
+        "id": "S02-TTL-009",
+        "error": "System.FormatException"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-010",
+        "operation": "parse",
+        "input": "1x"
+      },
+      "requirement": "Q004",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-010",
+        "error": "System.FormatException"
+      },
+      "b": {
+        "id": "S02-TTL-010",
+        "error": "System.FormatException"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-011",
+        "operation": "parse",
+        "input": "-1"
+      },
+      "requirement": "Q004",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-011",
+        "error": "System.FormatException"
+      },
+      "b": {
+        "id": "S02-TTL-011",
+        "error": "System.FormatException"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-012",
+        "operation": "parse",
+        "input": "4294967295"
+      },
+      "requirement": "Q005",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-012",
+        "seconds": 4294967295
+      },
+      "b": {
+        "id": "S02-TTL-012",
+        "seconds": 4294967295
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-013",
+        "operation": "parse",
+        "input": "4294967296"
+      },
+      "requirement": "Q005",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-013",
+        "error": "System.FormatException"
+      },
+      "b": {
+        "id": "S02-TTL-013",
+        "error": "System.FormatException"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-014",
+        "operation": "parse",
+        "input": "4294967295s1s"
+      },
+      "requirement": "Q006",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-014",
+        "seconds": 0
+      },
+      "b": {
+        "id": "S02-TTL-014",
+        "seconds": 0
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-015",
+        "operation": "format",
+        "input": 0
+      },
+      "requirement": "Q007",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-015",
+        "text": "0s"
+      },
+      "b": {
+        "id": "S02-TTL-015",
+        "text": "0s"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-016",
+        "operation": "format",
+        "input": 59
+      },
+      "requirement": "Q007",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-016",
+        "text": "59s"
+      },
+      "b": {
+        "id": "S02-TTL-016",
+        "text": "59s"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-017",
+        "operation": "format",
+        "input": 60
+      },
+      "requirement": "Q007",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-017",
+        "text": "1m"
+      },
+      "b": {
+        "id": "S02-TTL-017",
+        "text": "1m"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-018",
+        "operation": "format",
+        "input": 3600
+      },
+      "requirement": "Q007",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-018",
+        "text": "1h"
+      },
+      "b": {
+        "id": "S02-TTL-018",
+        "text": "1h"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-019",
+        "operation": "format",
+        "input": 3630
+      },
+      "requirement": "Q007",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-019",
+        "text": "1h30s"
+      },
+      "b": {
+        "id": "S02-TTL-019",
+        "text": "1h30s"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-020",
+        "operation": "format",
+        "input": 5400
+      },
+      "requirement": "Q007",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-020",
+        "text": "1h30m"
+      },
+      "b": {
+        "id": "S02-TTL-020",
+        "text": "1h30m"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-021",
+        "operation": "format",
+        "input": 86400
+      },
+      "requirement": "Q007",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-021",
+        "text": "1d"
+      },
+      "b": {
+        "id": "S02-TTL-021",
+        "text": "1d"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-022",
+        "operation": "format",
+        "input": 604800
+      },
+      "requirement": "Q007",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-022",
+        "text": "1w"
+      },
+      "b": {
+        "id": "S02-TTL-022",
+        "text": "1w"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-023",
+        "operation": "format",
+        "input": 788645
+      },
+      "requirement": "Q007",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-023",
+        "text": "1w2d3h4m5s"
+      },
+      "b": {
+        "id": "S02-TTL-023",
+        "text": "1w2d3h4m5s"
+      }
+    },
+    {
+      "input": {
+        "id": "S02-TTL-024",
+        "operation": "format",
+        "input": 4294967295
+      },
+      "requirement": "Q007",
+      "initial_state": "pure static conversion; no DNS state",
+      "clock_seed": "not applicable",
+      "a": {
+        "id": "S02-TTL-024",
+        "text": "7101w3d6h28m15s"
+      },
+      "b": {
+        "id": "S02-TTL-024",
+        "text": "7101w3d6h28m15s"
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "method": "skills/list",
+  "matches": [
+    {
+      "name": "technitium-rust-migration",
+      "description": "Use for arthurianresolve/technitiumdns-rs and its working copies when planning, reviewing, implementing or verifying the Rust port of Technitium DNS Server. Covers S00\u2013S15, behaviour questions and case IDs, reference capture, offline replay, DNS and API compatibility, MSRV 1.99.1 and MC/DC. Exclude general Rust work and administration of running DNS servers.",
+      "interface": {
+        "displayName": "Technitium Rust Migration",
+        "shortDescription": "Plan, implement and verify Technitium DNS in Rust",
+        "iconSmall": null,
+        "iconLarge": null,
+        "iconSmallUrl": null,
+        "iconLargeUrl": null,
+        "brandColor": null,
+        "defaultPrompt": "Use $technitium-rust-migration to review the next unverified behaviour in technitiumdns-rs and report the evidence and smallest next step without editing files."
+      },
+      "path": "$PROJECT/.agents/skills/technitium-rust-migration/SKILL.md",
+      "scope": "repo",
+      "enabled": true,
+      "pluginId": null
+    },
+    {
+      "name": "technitium-rust-migration",
+      "description": "Use for arthurianresolve/technitiumdns-rs and its working copies when planning, reviewing, implementing or verifying the Rust port of Technitium DNS Server. Covers S00\u2013S15, behaviour questions and case IDs, reference capture, offline replay, DNS and API compatibility, MSRV 1.99.1 and MC/DC. Exclude general Rust work and administration of running DNS servers.",
+      "interface": {
+        "displayName": "Technitium Rust Migration",
+        "shortDescription": "Plan, implement and verify Technitium DNS in Rust",
+        "iconSmall": null,
+        "iconLarge": null,
+        "iconSmallUrl": null,
+        "iconLargeUrl": null,
+        "brandColor": null,
+        "defaultPrompt": "Use $technitium-rust-migration to review the next unverified behaviour in technitiumdns-rs and report the evidence and smallest next step without editing files."
+      },
+      "path": "$CODEX_USER/skills/technitium-rust-migration/SKILL.md",
+      "scope": "user",
+      "enabled": true,
+      "pluginId": null
+    }
+  ]
+}

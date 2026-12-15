@@ -1,0 +1,160 @@
+[
+  {
+    "id": "Q001",
+    "revision": 1,
+    "case_ids": [
+      "S00-BUILD-001"
+    ],
+    "closure_test": "A build manifest reconciles all five references and the loaded TTL library. A changed digest fails verification.",
+    "answer": "All five build outputs match server ResolveReferences, server copies and explicitly loaded identities; actual ZoneFile binding matches Net. A changed Net digest rejects before output.",
+    "status": "observed; closure review pending",
+    "support": [
+      "build.json",
+      "observations.json",
+      "comparison.json",
+      "process-a.json",
+      "process-b.json",
+      "assembly-control.json"
+    ],
+    "reviewer": null,
+    "decision": null
+  },
+  {
+    "id": "Q002",
+    "revision": 1,
+    "case_ids": [
+      "S02-TTL-001",
+      "S02-TTL-002",
+      "S02-TTL-007",
+      "S02-TTL-008"
+    ],
+    "closure_test": "Two captures agree per input on seconds or a typed error without trimming by the runner.",
+    "answer": "0 -> 0; 60 -> 60; surrounding spaces around 60 are accepted; embedded space in 1h 30m throws System.FormatException.",
+    "status": "observed; closure review pending",
+    "support": [
+      "build.json",
+      "observations.json",
+      "comparison.json",
+      "process-a.json",
+      "process-b.json",
+      "assembly-control.json"
+    ],
+    "reviewer": null,
+    "decision": null
+  },
+  {
+    "id": "Q003",
+    "revision": 1,
+    "case_ids": [
+      "S02-TTL-003",
+      "S02-TTL-004",
+      "S02-TTL-005",
+      "S02-TTL-006"
+    ],
+    "closure_test": "Both runs agree for every ID. Preserve any distinction between trailing digits and explicit minutes.",
+    "answer": "1h30m and 1H30M -> 5400; 1h30 -> 3630; 1w2d3h4m5s -> 788645.",
+    "status": "observed; closure review pending",
+    "support": [
+      "build.json",
+      "observations.json",
+      "comparison.json",
+      "process-a.json",
+      "process-b.json",
+      "assembly-control.json"
+    ],
+    "reviewer": null,
+    "decision": null
+  },
+  {
+    "id": "Q004",
+    "revision": 1,
+    "case_ids": [
+      "S02-TTL-009",
+      "S02-TTL-010",
+      "S02-TTL-011"
+    ],
+    "closure_test": "Both runs agree and each observed exception has a reviewed category. A runner fault cannot supply a category.",
+    "answer": "Empty, unsupported unit 1x and negative -1 each throw System.FormatException. Only this actual exception category occurs.",
+    "status": "observed; closure review pending",
+    "support": [
+      "build.json",
+      "observations.json",
+      "comparison.json",
+      "process-a.json",
+      "process-b.json",
+      "assembly-control.json"
+    ],
+    "reviewer": null,
+    "decision": null
+  },
+  {
+    "id": "Q005",
+    "revision": 1,
+    "case_ids": [
+      "S02-TTL-012",
+      "S02-TTL-013"
+    ],
+    "closure_test": "Both runs agree for each input. Retain the distinct cases separately from arithmetic overflow.",
+    "answer": "4294967295 -> 4294967295; 4294967296 throws System.FormatException (conversion failure, not OverflowException).",
+    "status": "observed; closure review pending",
+    "support": [
+      "build.json",
+      "observations.json",
+      "comparison.json",
+      "process-a.json",
+      "process-b.json",
+      "assembly-control.json"
+    ],
+    "reviewer": null,
+    "decision": null
+  },
+  {
+    "id": "Q006",
+    "revision": 1,
+    "case_ids": [
+      "S02-TTL-014"
+    ],
+    "closure_test": "Two runs agree on the value or exception. Review the intended Rust policy separately from the observed result.",
+    "answer": "4294967295s1s -> 0 in both runs. Library CheckForOverflowUnderflow=false. Rust policy is deliberately undecided until review.",
+    "status": "observed; closure review pending",
+    "support": [
+      "build.json",
+      "observations.json",
+      "comparison.json",
+      "process-a.json",
+      "process-b.json",
+      "assembly-control.json"
+    ],
+    "reviewer": null,
+    "decision": null
+  },
+  {
+    "id": "Q007",
+    "revision": 1,
+    "case_ids": [
+      "S02-TTL-015",
+      "S02-TTL-016",
+      "S02-TTL-017",
+      "S02-TTL-018",
+      "S02-TTL-019",
+      "S02-TTL-020",
+      "S02-TTL-021",
+      "S02-TTL-022",
+      "S02-TTL-023",
+      "S02-TTL-024"
+    ],
+    "closure_test": "All ten IDs agree across both runs. Retain literal text for replay even when other spellings parse equally.",
+    "answer": "Ten exact texts agree, including 0s, 1h30s, 1h30m and 7101w3d6h28m15s; literal text is retained in observations.json.",
+    "status": "observed; closure review pending",
+    "support": [
+      "build.json",
+      "observations.json",
+      "comparison.json",
+      "process-a.json",
+      "process-b.json",
+      "assembly-control.json"
+    ],
+    "reviewer": null,
+    "decision": null
+  }
+]

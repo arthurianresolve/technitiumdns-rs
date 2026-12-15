@@ -1,0 +1,11 @@
+{
+  "TechnitiumLibrary": {
+    "commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+    "tree": "6a8a612d77cba2dc5230f01f054525b0b7269c8b"
+  },
+  "DnsServer": {
+    "commit": "9c16176002f17d88a255180d2668169411dc39e7",
+    "tree": "d79e3a8ea5e5f3a8d5956876e1cd45c6c4ce92bc"
+  },
+  "ledger_blobs_verified": 576
+}

@@ -1,0 +1,20 @@
+{
+  "scope": "same SDK, dependencies and absolute build directory; full Rebuild, no restore",
+  "matched": 6,
+  "before": {
+    "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.Net.dll": "e5f10f6fe4e0cffe71a3414e06b0b92cc33feb3ce7a8e03556f34ced5658bd5a",
+    "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.IO.dll": "cd7dadf843daf5d256cf6663bf10f9019d8728f97c327662ba874e18d3504597",
+    "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.dll": "4ceeabe68b5165b878c9cf6ef7148de0c4da1bcc11e471ff2d731f6920c14e44",
+    "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.ByteTree.dll": "53380a47bca0ed9fdbbde016c08f9a2db702a474aceac4d73c57a8629feaf4d8",
+    "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.Security.OTP.dll": "c0528aeeffd8ebae485fdacc73bc1129350b5792afe3b599b5fce4185f0fa285",
+    "$PROJECT/.reference/DnsServer/DnsServerCore/bin/Release/DnsServerCore.dll": "23e58ea89dd1104aa82d9d67fcf28b782847e5d7f28c1456392a7f1964d21895"
+  },
+  "after": {
+    "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.Net.dll": "e5f10f6fe4e0cffe71a3414e06b0b92cc33feb3ce7a8e03556f34ced5658bd5a",
+    "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.IO.dll": "cd7dadf843daf5d256cf6663bf10f9019d8728f97c327662ba874e18d3504597",
+    "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.dll": "4ceeabe68b5165b878c9cf6ef7148de0c4da1bcc11e471ff2d731f6920c14e44",
+    "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.ByteTree.dll": "53380a47bca0ed9fdbbde016c08f9a2db702a474aceac4d73c57a8629feaf4d8",
+    "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.Security.OTP.dll": "c0528aeeffd8ebae485fdacc73bc1129350b5792afe3b599b5fce4185f0fa285",
+    "$PROJECT/.reference/DnsServer/DnsServerCore/bin/Release/DnsServerCore.dll": "23e58ea89dd1104aa82d9d67fcf28b782847e5d7f28c1456392a7f1964d21895"
+  }
+}

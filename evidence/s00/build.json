@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "source": {
+    "TechnitiumLibrary": {
+      "commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+      "tree": "6a8a612d77cba2dc5230f01f054525b0b7269c8b"
+    },
+    "DnsServer": {
+      "commit": "9c16176002f17d88a255180d2668169411dc39e7",
+      "tree": "d79e3a8ea5e5f3a8d5956876e1cd45c6c4ce92bc"
+    },
+    "ledger_blobs_verified": 576
+  },
+  "sdk": "10.0.405",
+  "flags": [
+    "-c",
+    "Release",
+    "-p:Platform=AnyCPU",
+    "-p:Deterministic=true",
+    "-p:RestorePackagesWithLockFile=true",
+    "-p:RestoreLockedMode=true",
+    "-p:PathMap=$PROJECT/.reference=/_/reference%2C$PROJECT/tools/reference/Runner=/_/runner"
+  ],
+  "library_checked_arithmetic": false,
+  "assemblies": [
+    {
+      "name": "TechnitiumLibrary",
+      "path": "TechnitiumLibrary/bin/TechnitiumLibrary.dll",
+      "sha256": "4ceeabe68b5165b878c9cf6ef7148de0c4da1bcc11e471ff2d731f6920c14e44",
+      "server_copy": "DnsServer/DnsServerCore/bin/Release/TechnitiumLibrary.dll",
+      "server_sha256": "4ceeabe68b5165b878c9cf6ef7148de0c4da1bcc11e471ff2d731f6920c14e44",
+      "resolved_path": "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.dll"
+    },
+    {
+      "name": "TechnitiumLibrary.IO",
+      "path": "TechnitiumLibrary/bin/TechnitiumLibrary.IO.dll",
+      "sha256": "cd7dadf843daf5d256cf6663bf10f9019d8728f97c327662ba874e18d3504597",
+      "server_copy": "DnsServer/DnsServerCore/bin/Release/TechnitiumLibrary.IO.dll",
+      "server_sha256": "cd7dadf843daf5d256cf6663bf10f9019d8728f97c327662ba874e18d3504597",
+      "resolved_path": "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.IO.dll"
+    },
+    {
+      "name": "TechnitiumLibrary.Net",
+      "path": "TechnitiumLibrary/bin/TechnitiumLibrary.Net.dll",
+      "sha256": "e5f10f6fe4e0cffe71a3414e06b0b92cc33feb3ce7a8e03556f34ced5658bd5a",
+      "server_copy": "DnsServer/DnsServerCore/bin/Release/TechnitiumLibrary.Net.dll",
+      "server_sha256": "e5f10f6fe4e0cffe71a3414e06b0b92cc33feb3ce7a8e03556f34ced5658bd5a",
+      "resolved_path": "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.Net.dll"
+    },
+    {
+      "name": "TechnitiumLibrary.ByteTree",
+      "path": "TechnitiumLibrary/bin/TechnitiumLibrary.ByteTree.dll",
+      "sha256": "53380a47bca0ed9fdbbde016c08f9a2db702a474aceac4d73c57a8629feaf4d8",
+      "server_copy": "DnsServer/DnsServerCore/bin/Release/TechnitiumLibrary.ByteTree.dll",
+      "server_sha256": "53380a47bca0ed9fdbbde016c08f9a2db702a474aceac4d73c57a8629feaf4d8",
+      "resolved_path": "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.ByteTree.dll"
+    },
+    {
+      "name": "TechnitiumLibrary.Security.OTP",
+      "path": "TechnitiumLibrary/bin/TechnitiumLibrary.Security.OTP.dll",
+      "sha256": "c0528aeeffd8ebae485fdacc73bc1129350b5792afe3b599b5fce4185f0fa285",
+      "server_copy": "DnsServer/DnsServerCore/bin/Release/TechnitiumLibrary.Security.OTP.dll",
+      "server_sha256": "c0528aeeffd8ebae485fdacc73bc1129350b5792afe3b599b5fce4185f0fa285",
+      "resolved_path": "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.Security.OTP.dll"
+    }
+  ],
+  "server": {
+    "path": "DnsServer/DnsServerCore/bin/Release/DnsServerCore.dll",
+    "sha256": "23e58ea89dd1104aa82d9d67fcf28b782847e5d7f28c1456392a7f1964d21895"
+  },
+  "runner_sha256": "7545b09171aa6f9109f332592a96b7a660559abf1c1ef5c80db922b4674da454"
+}

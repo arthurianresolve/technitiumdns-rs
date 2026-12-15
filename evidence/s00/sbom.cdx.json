@@ -1,0 +1,293 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "S00-reference-build",
+      "version": "0.7"
+    }
+  },
+  "components": [
+    {
+      "type": "framework",
+      "name": "Microsoft.NETCore.App",
+      "version": "10.0.16"
+    },
+    {
+      "type": "framework",
+      "name": "Microsoft.AspNetCore.App",
+      "version": "10.0.16"
+    },
+    {
+      "type": "application",
+      "name": "dotnet-sdk",
+      "version": "10.0.405"
+    },
+    {
+      "type": "library",
+      "name": "TechnitiumLibrary",
+      "version": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+      "purl": "pkg:github/TechnitiumSoftware/TechnitiumLibrary@e977ca5c56e0eda080b17fcd6eb4291c108be7db"
+    },
+    {
+      "type": "library",
+      "name": "DnsServer",
+      "version": "9c16176002f17d88a255180d2668169411dc39e7",
+      "purl": "pkg:github/TechnitiumSoftware/DnsServer@9c16176002f17d88a255180d2668169411dc39e7"
+    },
+    {
+      "type": "library",
+      "name": "BouncyCastle.Cryptography",
+      "version": "2.7.0",
+      "purl": "pkg:nuget/BouncyCastle.Cryptography@2.7.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "89c51e6b51c6d804b0ca2bfc55e00e797ef5e5d79656680d769616995832efc1"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.AspNetCore.Authentication.OpenIdConnect",
+      "version": "10.0.13",
+      "purl": "pkg:nuget/Microsoft.AspNetCore.Authentication.OpenIdConnect@10.0.13",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7fbf55659da6de74d608860ec2d768c8a8dc843b0d17dad66ff010d246546750"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.Bcl.Cryptography",
+      "version": "10.0.2",
+      "purl": "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "800f66eb2f30b229597ab0d86e497efa8471c6217823e4b74186c4b863361750"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.IdentityModel.Abstractions",
+      "version": "8.19.2",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.19.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "766df156c128e6edda934f6f326634cdd630440b3345c5b03407eae70c9069c8"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.IdentityModel.JsonWebTokens",
+      "version": "8.19.2",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.JsonWebTokens@8.19.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c9396ad70e1de4fe6e799406a0d3b759027cbc7c0722fbd789df786208c85120"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.IdentityModel.Logging",
+      "version": "8.19.2",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Logging@8.19.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c301e4aee42dedefaa5389fd7402a126e7b395de765000cc70040deb4a4268ec"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.IdentityModel.Protocols.OpenIdConnect",
+      "version": "8.19.2",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Protocols.OpenIdConnect@8.19.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2ff853e86300ed83bd8016d83d1ad824e2a6b05e8eff88e90eeae6d8549f2b5e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.IdentityModel.Protocols",
+      "version": "8.19.2",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Protocols@8.19.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c176a90da6a7f61745daa5bcb3a7d0843235e2bd4a3fee5edab283041b588ab8"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.IdentityModel.Tokens",
+      "version": "8.19.2",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Tokens@8.19.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6dcf230a7f5b2c08ed6b6af4e0b68db65392480f23496a76931848b7272a5a0a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.Win32.SystemEvents",
+      "version": "6.0.0",
+      "purl": "pkg:nuget/Microsoft.Win32.SystemEvents@6.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "104184b74b481fd16650a799f70450a352d80bbf5c9663b2a13e2056ea5852f9"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "QRCoder",
+      "version": "1.8.1",
+      "purl": "pkg:nuget/QRCoder@1.8.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4e8211b4746800fb80a698dab062491a9f1d7f0abdcfcf343d4285ba3460acd5"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "System.DirectoryServices.Protocols",
+      "version": "10.0.13",
+      "purl": "pkg:nuget/System.DirectoryServices.Protocols@10.0.13",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3e294e1d81d88adc061cac28e5729db0100b20e1ec5906a3984b9be60e571319"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "System.Drawing.Common",
+      "version": "6.0.0",
+      "purl": "pkg:nuget/System.Drawing.Common@6.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ee6e3c79a2f4799b4bb6026d5ca994aeea22b5a37442c0824891208ad8b33844"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "System.IdentityModel.Tokens.Jwt",
+      "version": "8.19.2",
+      "purl": "pkg:nuget/System.IdentityModel.Tokens.Jwt@8.19.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "eb8d8d16aa5d2da73b62d0f77281cf54d29854fca29b3515b0e1405e7874daec"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hash-scope",
+          "value": "NuGet nuspec metadata"
+        }
+      ]
+    }
+  ]
+}

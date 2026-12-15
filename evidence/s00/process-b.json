@@ -1,0 +1,151 @@
+{
+  "process_id": 130433,
+  "culture": "en-US",
+  "runtime": ".NET 10.0.16",
+  "runner_checked": true,
+  "loaded": [
+    {
+      "name": "TechnitiumLibrary",
+      "identity": "TechnitiumLibrary, Version=7.2.0.0, Culture=neutral, PublicKeyToken=null",
+      "path": "$PROJECT/tools/reference/Runner/bin/Release/net10.0/TechnitiumLibrary.dll",
+      "sha256": "4ceeabe68b5165b878c9cf6ef7148de0c4da1bcc11e471ff2d731f6920c14e44"
+    },
+    {
+      "name": "TechnitiumLibrary.IO",
+      "identity": "TechnitiumLibrary.IO, Version=8.1.0.0, Culture=neutral, PublicKeyToken=null",
+      "path": "$PROJECT/tools/reference/Runner/bin/Release/net10.0/TechnitiumLibrary.IO.dll",
+      "sha256": "cd7dadf843daf5d256cf6663bf10f9019d8728f97c327662ba874e18d3504597"
+    },
+    {
+      "name": "TechnitiumLibrary.Net",
+      "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+      "path": "$PROJECT/tools/reference/Runner/bin/Release/net10.0/TechnitiumLibrary.Net.dll",
+      "sha256": "e5f10f6fe4e0cffe71a3414e06b0b92cc33feb3ce7a8e03556f34ced5658bd5a"
+    },
+    {
+      "name": "TechnitiumLibrary.ByteTree",
+      "identity": "TechnitiumLibrary.ByteTree, Version=7.1.0.0, Culture=neutral, PublicKeyToken=null",
+      "path": "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.ByteTree.dll",
+      "sha256": "53380a47bca0ed9fdbbde016c08f9a2db702a474aceac4d73c57a8629feaf4d8"
+    },
+    {
+      "name": "TechnitiumLibrary.Security.OTP",
+      "identity": "TechnitiumLibrary.Security.OTP, Version=2.1.1.0, Culture=neutral, PublicKeyToken=null",
+      "path": "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.Security.OTP.dll",
+      "sha256": "c0528aeeffd8ebae485fdacc73bc1129350b5792afe3b599b5fce4185f0fa285"
+    }
+  ],
+  "all_loaded": [
+    {
+      "identity": "System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e",
+      "path": "$PROJECT/.reference/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Private.CoreLib.dll",
+      "sha256": "cf83ea343eff6c46193cfc4dce02480338cb34a620e00e8d47452424d3ae52d8"
+    },
+    {
+      "identity": "Runner, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "path": "$PROJECT/tools/reference/Runner/bin/Release/net10.0/Runner.dll",
+      "sha256": "7545b09171aa6f9109f332592a96b7a660559abf1c1ef5c80db922b4674da454"
+    },
+    {
+      "identity": "System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "path": "$PROJECT/.reference/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Runtime.dll",
+      "sha256": "0a8b9c66b190e0ea3ba58a47555b1f71f38d4c46645408f0f35beaa8169c787c"
+    },
+    {
+      "identity": "System.Text.Json, Version=10.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51",
+      "path": "$PROJECT/.reference/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Text.Json.dll",
+      "sha256": "023505668d941d292d6cbdb1eacb6bea92948f2b29046dfcc6ee39a7239265bb"
+    },
+    {
+      "identity": "System.Collections, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "path": "$PROJECT/.reference/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Collections.dll",
+      "sha256": "47936fe51b516c454e5c7023f17d43d58a9690d5f5e233455e2650b3bd5f9ae0"
+    },
+    {
+      "identity": "System.Security.Cryptography, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "path": "$PROJECT/.reference/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Security.Cryptography.dll",
+      "sha256": "a338270ead0498250264c239620b774953dafbbe6e947167ffaaff49e8339621"
+    },
+    {
+      "identity": "System.Linq, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "path": "$PROJECT/.reference/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Linq.dll",
+      "sha256": "de3e6350f916945d3afb98f02c7e6b6176b1cfe752d123daafa5c52200bbb5e1"
+    },
+    {
+      "identity": "System.Runtime.Loader, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "path": "$PROJECT/.reference/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Runtime.Loader.dll",
+      "sha256": "8cd16a60497db62ac50b3a7c8956b94ce62fe9e761a7692ec6dd3eaec2541530"
+    },
+    {
+      "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+      "path": "$PROJECT/tools/reference/Runner/bin/Release/net10.0/TechnitiumLibrary.Net.dll",
+      "sha256": "e5f10f6fe4e0cffe71a3414e06b0b92cc33feb3ce7a8e03556f34ced5658bd5a"
+    },
+    {
+      "identity": "System.Console, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "path": "$PROJECT/.reference/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Console.dll",
+      "sha256": "6e1d29bea4b2b09b0e744e327821fcb772e70147d62608e9a63114246eb5a626"
+    },
+    {
+      "identity": "System.Memory, Version=10.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51",
+      "path": "$PROJECT/.reference/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Memory.dll",
+      "sha256": "8506f30e95d8262fa52d4f489979faeec0b59484cd667edd2fcc32c3fe185f2c"
+    },
+    {
+      "identity": "System.Text.Encoding.Extensions, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "path": "$PROJECT/.reference/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Text.Encoding.Extensions.dll",
+      "sha256": "6ef704eee8c7b956192cf7cd645cc5047aa9f7c35f9586a4c91014dd729fdc19"
+    },
+    {
+      "identity": "System.Collections.Concurrent, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "path": "$PROJECT/.reference/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Collections.Concurrent.dll",
+      "sha256": "3d5341ef9f43c96138e973ef5c7f728b4a5ea527c1dc5856c5fc424e0f8f0f73"
+    },
+    {
+      "identity": "System.Runtime.InteropServices, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "path": "$PROJECT/.reference/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.Runtime.InteropServices.dll",
+      "sha256": "9f27168625d77aed68543d61718530e313f90638093436f0ffd6d85083f7a017"
+    },
+    {
+      "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+      "path": "$PROJECT/.reference/DnsServer/DnsServerCore/bin/Release/DnsServerCore.dll",
+      "sha256": "23e58ea89dd1104aa82d9d67fcf28b782847e5d7f28c1456392a7f1964d21895"
+    },
+    {
+      "identity": "TechnitiumLibrary, Version=7.2.0.0, Culture=neutral, PublicKeyToken=null",
+      "path": "$PROJECT/tools/reference/Runner/bin/Release/net10.0/TechnitiumLibrary.dll",
+      "sha256": "4ceeabe68b5165b878c9cf6ef7148de0c4da1bcc11e471ff2d731f6920c14e44"
+    },
+    {
+      "identity": "TechnitiumLibrary.IO, Version=8.1.0.0, Culture=neutral, PublicKeyToken=null",
+      "path": "$PROJECT/tools/reference/Runner/bin/Release/net10.0/TechnitiumLibrary.IO.dll",
+      "sha256": "cd7dadf843daf5d256cf6663bf10f9019d8728f97c327662ba874e18d3504597"
+    },
+    {
+      "identity": "TechnitiumLibrary.ByteTree, Version=7.1.0.0, Culture=neutral, PublicKeyToken=null",
+      "path": "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.ByteTree.dll",
+      "sha256": "53380a47bca0ed9fdbbde016c08f9a2db702a474aceac4d73c57a8629feaf4d8"
+    },
+    {
+      "identity": "TechnitiumLibrary.Security.OTP, Version=2.1.1.0, Culture=neutral, PublicKeyToken=null",
+      "path": "$PROJECT/.reference/TechnitiumLibrary/bin/TechnitiumLibrary.Security.OTP.dll",
+      "sha256": "c0528aeeffd8ebae485fdacc73bc1129350b5792afe3b599b5fce4185f0fa285"
+    },
+    {
+      "identity": "System.IO.Pipelines, Version=10.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51",
+      "path": "$PROJECT/.reference/dotnet/shared/Microsoft.NETCore.App/10.0.16/System.IO.Pipelines.dll",
+      "sha256": "6880e6868b031cf4d935022d63a0474ef09a9df57768f374cca8cbd0ef17924d"
+    }
+  ],
+  "ttl_binding": {
+    "path": "$PROJECT/tools/reference/Runner/bin/Release/net10.0/TechnitiumLibrary.Net.dll",
+    "sha256": "e5f10f6fe4e0cffe71a3414e06b0b92cc33feb3ce7a8e03556f34ced5658bd5a"
+  },
+  "identity_only_references": [
+    "TechnitiumLibrary",
+    "TechnitiumLibrary.IO",
+    "TechnitiumLibrary.ByteTree",
+    "TechnitiumLibrary.Security.OTP"
+  ],
+  "note": "Five references explicitly loaded for identity verification; TTL may not use all of them. Server is never instantiated."
+}

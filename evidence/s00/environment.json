@@ -1,0 +1,27 @@
+{
+  "platform": "Linux x86_64",
+  "plan_commit": "d744ca5",
+  "plan_revision": "0.7",
+  "harness_commit": "3f8efa8",
+  "rust": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "rust_default": "stable-x86_64-unknown-linux-gnu; unchanged",
+  "sdk": "10.0.405",
+  "runtime": "10.0.16",
+  "culture": "en-US",
+  "sdk_scope": "$PROJECT/.reference/dotnet; not on host PATH",
+  "skill_validation": "quick_validate.py: Skill is valid!; diff -r: no differences",
+  "installer_sha256": "082f7685e156738a1b2e2ed8381a621870d4ce8e8c59278034556f05c186eb2e",
+  "no_production_services_started": true,
+  "build_scope": "original library projects and DnsServerCore dependency graph; no published-release identity claim",
+  "not_run": [
+    "Rust workspace checks (S01 workspace does not exist)",
+    "external API client source comparison",
+    "cross-host or cross-SDK binary reproducibility"
+  ],
+  "raw_evidence": "$PROJECT/.reference/evidence; excluded from Git",
+  "superseded_run": {
+    "location": "$PROJECT/.reference/evidence-initial",
+    "reason": "Added deterministic path mapping, clean rebuild verification and complete loaded-assembly inventory; no TTL outcome change",
+    "comparison_sha256": "a94c32863ea27f7307906218a68911ce803553737990dcbac94227eceb84f416"
+  }
+}
