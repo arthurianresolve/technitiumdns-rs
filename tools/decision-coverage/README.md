@@ -21,3 +21,21 @@ count is a valid skip in this probe only when the source map contains the
 branch and the function was independently observed exactly once. Native MC/DC
 records and condition pairing need separate validation before they can support
 product coverage. The pattern example currently has no condition mapping.
+
+## S03 recursion pair rule
+
+Run `python3 tools/decision-coverage/s03_recursion.py` to take one profile
+and one independent socket observation per recursion case. Use `--replay`
+with the printed run directory to regenerate the pair report in a new
+directory from its binary, profiles and application observations.
+
+For `unique-cause-compatible/recursion-v1`, both cases must change the
+evaluated target condition and the refusal outcome in the same compiled guard.
+The other operand normally must have the same evaluated value. The only
+allowed completion is the skipped `!allowed` operand. The observer must
+record the same kernel peer and the same permission result for both requests.
+In this fixture the recursion callback bases its permission solely on kernel
+peer IP, and `Dispatcher::dispatch` passes that Boolean by value to `route`.
+Reading it at the guard has no side effects. Keep the skipped operand marked
+as skipped in the compiled trace and use the independent observation solely
+to establish that the input stayed fixed.

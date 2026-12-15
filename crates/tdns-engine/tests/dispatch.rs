@@ -155,9 +155,17 @@ async fn q009_dispatch(case: u16, rd: bool, allowed: bool, expected: ResponseCod
             ZeroCallVerdict::CallsObserved(calls)
         };
         assert_eq!(compare_zero_calls(Some(observation)), expected_verdict);
-        assert_eq!(
-            *permissions.lock().unwrap(),
-            [(client.local_addr().unwrap(), allowed)]
+        let permissions = permissions.lock().unwrap();
+        assert_eq!(*permissions, [(client.local_addr().unwrap(), allowed)]);
+        let (client, policy_result) = permissions[0];
+        println!(
+            "recursion-observation {} {} {} {} {} {}",
+            response.metadata.id,
+            client.ip(),
+            sent.metadata.recursion_desired,
+            policy_result,
+            response.metadata.response_code.low(),
+            observed,
         );
     })
     .await
