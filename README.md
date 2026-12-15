@@ -30,7 +30,7 @@ while transport admission and UDP routing use the kernel peer.
 
 See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv). It checks the reference binaries. Q002–Q007 group all 24 TTL inputs by the behaviour they test. The [verification rules](technitiumdns-rs/Technitium-Rust-Architecture.md#evidence-for-each-assertion) explain how to handle incomplete observations.
 
-Use the [decision coverage plan](technitiumdns-rs/Technitium-Rust-Decision-Coverage.md) and [source-linked test areas](technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv) to design tests. Coverage is unmeasured.
+Use the [decision coverage plan](technitiumdns-rs/Technitium-Rust-Decision-Coverage.md) and [source-linked test areas](technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv) to design tests. The [S03 exit review](evidence/s03/EXIT.md) tracks the measured paths and remaining coverage gaps.
 
 Revision 0.7 adds [ten operational resilience cases](technitiumdns-rs/Technitium-Rust-Operational-Resilience.md) for Q029–Q033. Use them to test listener rollback, cluster recovery, outbound address changes, DHCP reservations and conditional forwarding.
 
