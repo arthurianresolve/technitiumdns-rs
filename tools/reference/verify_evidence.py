@@ -46,3 +46,46 @@ for directory, fixture in [('private-records', 'records.tsv'), ('legacy-zone', '
     if len(content.splitlines()) != manifest['case_count']:
         raise ValueError(f'S02 fixture case count mismatch: {fixture}')
 print('S02 private record and early-zone fixture digests and case counts agree.')
+
+s04 = ROOT / 'evidence/s04'
+reproduction = json.loads((folder / 'review-2026-12-15/reproduction.json').read_text())
+core = {name: reproduction['build_sha256'][name] for name in ('DnsServerCore', 'TechnitiumLibrary.Net')}
+policy_reports = []
+for inputs_name, report_name in (
+    ('list-inputs.json', 'list-parser-reference.json'),
+    ('list-refresh-inputs.json', 'list-refresh-reference.json'),
+):
+    inputs_bytes = (s04 / inputs_name).read_bytes()
+    inputs = json.loads(inputs_bytes)
+    report = json.loads((s04 / report_name).read_text())
+    if hashlib.sha256(inputs_bytes).hexdigest() != report['input_sha256']:
+        raise ValueError(f'S04 input digest mismatch: {inputs_name}')
+    assemblies = report['provenance']['assemblies']
+    by_name = {row['identity'].split(', ', 1)[0]: row['sha256'] for row in assemblies}
+    if len(assemblies) != 4 or len(by_name) != 4 or any(by_name.get(name) != sha for name, sha in core.items()):
+        raise ValueError(f'S04 loaded assembly identity mismatch: {report_name}')
+    policy_reports.append((inputs, report))
+
+(parse_inputs, parse_report), (refresh_inputs, refresh_report) = policy_reports
+if parse_report['provenance'] != refresh_report['provenance']:
+    raise ValueError('S04 parsing and refresh provenance differ')
+if [row['variant'] for row in parse_report['variants']] != list(parse_inputs['variants']):
+    raise ValueError('S04 parser fixtures are incomplete')
+for variant in parse_report['variants']:
+    requested = parse_inputs['variants'][variant['variant']].encode()
+    if variant['case_id'] != parse_inputs['case'] or variant['feed_sha256'] != hashlib.sha256(requested).hexdigest():
+        raise ValueError('S04 parser fixture input differs')
+    if [row['name'] for row in variant['observations']] != parse_inputs['queries']:
+        raise ValueError('S04 parser fixture membership is incomplete')
+refresh_scope = {
+    (backend, variant, stage)
+    for backend in ('core', 'advanced')
+    for variant in refresh_inputs['variants']
+    for stage in ('initial', 'updated', 'restart')
+}
+observed_scope = [(row['backend'], row['variant'], row['stage']) for row in refresh_report['states']]
+if refresh_report['case'] != refresh_inputs['case'] or sorted(observed_scope) != sorted(refresh_scope):
+    raise ValueError('S04 refresh fixture states are incomplete')
+if any([item['name'] for item in row['matched']] != refresh_inputs['names'] for row in refresh_report['states']):
+    raise ValueError('S04 refresh fixture membership is incomplete')
+print('S04 input digests, pinned assembly identities, parser cases and refresh states agree.')

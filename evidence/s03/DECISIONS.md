@@ -52,6 +52,7 @@ scratch directory for the build and separate raw profiles. The initial manual
 instrumentation command left build-script profiles in the checkout root. Those
 profiles were retained under the ignored run directory. The reproducible
 script puts build-script profiles in its scratch directory immediately. Use
-`python3 tools/decision-coverage/s03_recursion.py --replay RECURSION_DIR` to
-reproduce the retained run. Run `python3 tools/decision-coverage/s03_udp.py`
-for the UDP glue observations.
+`python3 tools/decision-coverage/s03_recursion.py --replay RECURSION_DIR` from
+the commit recorded in the pair report to reproduce the retained run. The
+replay checks the recorded lockfile against that checkout. Run
+`python3 tools/decision-coverage/s03_udp.py` for the UDP glue observations.
