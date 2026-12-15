@@ -1,0 +1,108 @@
+# Decision coverage for the Technitium Rust port
+
+[Architecture and gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [TTL inputs](Technitium-Rust-TTL-Inputs.jsonl)
+
+**MC/DC is unmeasured at revision 0.3.** The project has reference inputs and prospective test designs. There is no Rust decision inventory, measured denominator or accepted pair yet. Start S00 with the original .NET build.
+
+Modified condition/decision coverage (MC/DC) asks whether each condition can independently change the result of its decision. Target **100% of in-scope, project-owned critical condition occurrences** for each declared release configuration. Report behavioural parity, standards conformance, structural coverage and performance separately. A pair alone says nothing about whether the resulting DNS answer was correct.
+
+## Scope before measurement
+
+Use the [scope table](Technitium-Rust-Decision-Scope.tsv) to plan the first cases. Its rows point to audited C# methods. The prefix identifies the slice responsible for the check. Carry earlier cases forward, for example from S09 restore to S14 interrupted migration. One area may map to many Rust decisions. Count each compiled occurrence once even when several areas exercise it.
+
+| Scope | Action |
+|---|---|
+| `pilot` | Calibrate the method on TTL formatting. Keep these results outside critical totals. |
+| `critical` | Find all Rust decisions implementing that responsibility, including those in shared helpers. Link each to its requirements and cases. |
+| `review` | At design review, identify any critical decisions in the area. Record remaining boundaries and rationale. An unresolved classification keeps the inventory open. |
+
+Apply the critical scope across every slice, even in areas absent from the table. Include recursion permission, policy precedence, isolation of views and in-flight work, DNSSEC status, update and transfer authorisation, authentication, privileged writes and migration. Exercise third-party behaviour through its adapter and include the project's own checks. Keep dependency internals outside the project total.
+
+Before viewing coverage results, review the actual Rust code for the selected target and features.
+
+1. Assign each decision a stable ID and version its source location, enclosing symbol and ordered expression. Include Boolean values returned, assigned or passed to another function. Keep repeated operands distinct. Count one condition occurrence per compiled decision and configuration. Track callers separately so that several callers of a shared helper do not multiply its obligations.
+2. Number conditions in evaluation order. Record negation, nesting, short-circuit edges and possible outcomes. Start with Boolean values, comparisons, `!`, `&&` and `||`. For a single condition require both outcomes. Track those singleton decisions separately so that tools omitting them cannot hide gaps.
+3. Review patterns, guards, `?`, macros, async code, generics and optimised-away decisions against the available mapping. Record an unsupported or ambiguous site explicitly. Avoid changing working code just to make a measuring tool accept it.
+4. Compare the reviewed inventory with the instrumented build in both directions. Resolve every missing, extra or multiply mapped site. A decision hidden by a feature belongs in the relevant configuration. A compiled but unobserved decision remains open.
+
+## Evidence for one pair
+
+Use **unique-cause-compatible MC/DC** as the proposed primary rule. Agree the rule and any treatment of short-circuiting before collecting results. For a target condition, require two distinct case IDs from the same build, compiled decision and rule version. Each case must supply a distinct runtime evaluation.
+
+- Start with two passing application cases. Check the behaviour against independently reviewed expectations, including any approved difference and post-state. Retain the specific invocation within each case, especially for loops, retries and concurrent requests.
+- Reconstruct both paths from the ordered expression. Record each occurrence as `T`, `F` or `–` (skipped). A missing event, ambiguous attribution, overflow or incomplete run invalidates the observation. Never replace such a gap with `–`.
+- Both runs must evaluate the target. Its value and the decision outcome must both change. Other inputs to the decision must stay fixed. For a skipped non-target, retain `–` in the trace. Accept a logical completion only under a separately validated rule with independent proof that the input is pure, fixed by the stimulus and unchanged. Otherwise leave the pair open. Do not infer the result of an uncalled lookup, a read of changing state or a timed operation.
+- Keep optional masking results in their own report. Show that toggling only the target changes the result at each endpoint. Prove that other changes are masked, including their combined effect. Never combine policies to fill gaps in either total.
+- For coupled or infeasible conditions, retain the constraint, attempted tests and independent review. An exception can explain a gap without adding a covered occurrence.
+
+## First exercise with the TTL formatter
+
+In [ZoneFile.GetTtlString](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ZoneFile.cs#L218-L260), a zero check inside the final `else` is already implied by the preceding positive check on an unsigned remainder. Copying that branch structure would introduce a condition that cannot vary on that path.
+
+Suppose the Rust formatter emits larger units first and then appends seconds when `remaining > 0 || output.is_empty()`. Let A and B be the left and right conditions. These are **predicted paths for that design only**. S00 still obtains exact strings from the original implementation.
+
+| Existing case ID | Seconds | State before this decision | A | B | Append seconds |
+|---|---:|---|:---:|:---:|:---:|
+| `S02-TTL-018` | 3600 | Larger unit emitted, zero remainder | F | F | F |
+| `S02-TTL-019` | 3630 | Larger unit emitted, 30 seconds left | T | – | T |
+| `S02-TTL-015` | 0 | Empty output, zero remainder | F | T | T |
+
+- **B** has a candidate pair in 018/015. A remains false.
+- **A** has a candidate pair in 018/019. B is skipped in 019. Require independent evidence for the same nonempty prefix and an accepted completion rule. Leave A open if either is missing. A passing string comparison cannot establish that B was evaluated.
+- As a negative control, reject 015/019 as a pair for either condition because both decision outcomes are true. If Rust instead uses separate guards, replace the proposed pairs with tests for those actual guards.
+
+## First DNS exercise
+
+For `S03-RECURSE`, use a cold, ordinary IN A query with no authoritative answer and no blocking rule. In S03 use a controlled authority miss and a resolver stub that counts calls. In S05 use a controlled upstream with a fixed answer. The [reference dispatch](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2933-L2950) checks recursion desired (RD) and permission after querying local authority.
+
+| Proposed case | RD | Permitted | What to verify in the reference and candidate |
+|---|:---:|:---:|---|
+| `S03-RECURSE-001` | Yes | Yes | Recursive dispatch and the expected response. Verify upstream work from S05 |
+| `S03-RECURSE-002` | No | Yes | REFUSED, no recursive call |
+| `S03-RECURSE-003` | Yes | No | REFUSED, no recursive call |
+| `S03-RECURSE-004` | No | No | REFUSED, no recursive call. Both inputs change relative to 001 |
+
+Check RCODE, RD, RA, dispatch path and call count. For a Rust guard shaped like `!rd || !permitted`, 001/003 exercises permission with RD fixed. In 001/002 the second operand is skipped in 002. Require independent evidence of the same precomputed permission under the completion rule before counting the RD pair. Reject 001/004 for unique cause because both inputs change.
+
+In S06 repeat the miss against the real authority, then add a positive local answer. An earlier authoritative return exercises a different path and earns no credit for a bypassed recursion guard.
+
+## Tool evaluation and acceptance
+
+Treat `rust-MCDC` as an optional engineering prototype. Keep production, locked Rust 1.99.1 CI and offline replay independent of it. Any alternative measurement method must meet the same evidence rules. Record the version and limits actually demonstrated for each construct and target. A matching workspace version alone cannot establish compiler or collector compatibility.
+
+| Stage | Required work | If evidence is insufficient |
+|---|---|---|
+| S00 | Link scope to reference behaviour. Capture the TTL strings twice and test the comparator as specified in the architecture. | Keep S00 open for missing reference evidence. Rust coverage does not apply yet. |
+| S01 | Define the decision record and a separate, opt-in measurement job. Hand-check small compiled examples covering negation, singleton, repeated operands, nested short-circuiting, a returned Boolean and an unsupported construct. | Record which constructs the method can measure. Keep ordinary builds independent of tool availability. |
+| S02 | Compare actual TTL paths with the worked exercise. Check instrumented and ordinary runs against the same expectations. Start critical measurement on legacy import guards. | Record missing capabilities and a follow-up. A pilot result cannot certify import logic. |
+| S03–S14 | Inventory changed decisions, execute required cases in isolation and reproduce selected pairs from the raw evidence. Repeat integrated cases as adapters replace test doubles. | Carry unresolved critical items by ID into the slice record. Keep the affected coverage claim open. |
+| S15 | Reconcile every declared target and feature set with the release candidate. Have a second reviewer reproduce the report and inspect remaining gaps. | Withhold a full-coverage claim if any obligation lacks proof. Require an explicit release decision for residual gaps. |
+
+Before trusting a collector, demonstrate that the process rejects a wrong binary or source map, merged profiles without case identity, a lost event presented as a skip, a failed application test with plausible vectors and a pair crossing two builds. Remove one necessary test from a known complete example and verify that the expected occurrence reopens. A demo, successful tool exit or percentage from a line report cannot establish MC/DC.
+
+For concurrency, follow a single request through its tasks. Keep per-request traces separate from stress tests. If the collector cannot attribute observations, use a controlled test of the actual decision and retain the independent integration test. Do not infer the decision from coincident replies.
+
+## Record and reconcile results
+
+Keep these linked records in the test evidence store. Use stable IDs across reruns and preserve earlier revisions. Publish only reviewed, sanitised summaries.
+
+| Record | Minimum fields |
+|---|---|
+| Build | Build ID, candidate commit, lockfile digest, target, features, cfg, profile, compiler and LLVM identities, collector revision, options, executable and mapping digests, rule version |
+| Obligation | Obligation ID, requirement, slice, area, source revision, Rust path and symbol, decision ID, ordered expression, build ID, compiled occurrence ID, condition ID, scope rationale |
+| Observation | Observation ID, build and compiled occurrence IDs, case and run IDs, invocation ID, fixture digest, application verdict, ordered condition IDs and states, decision outcome, raw trace digest |
+| Pair | Pair ID, obligation ID, policy and version, two observation IDs, non-target justification and any completion proof, reviewer and verdict |
+| Gap | Gap ID, obligation ID or unresolved site, reason, supporting evidence, owner, next action, review decision and recheck trigger |
+
+Assign each in-scope occurrence one current state per configuration and policy.
+
+- **Covered** requires a reviewed pair. Apply the same two-case, same-build and application checks to a singleton, recording both outcomes.
+- **Uncovered** means valid measurement lacks the necessary observations.
+- **Blocked** includes unsupported constructs, incomplete analysis, invalid evidence and unresolved mapping.
+- **Reviewed gap** records an accepted limitation or proven infeasibility. It contributes no coverage.
+
+With a complete inventory, reconcile `total = covered + uncovered + blocked + reviewed gaps`. Show counts separately for compound conditions and singletons. Calculate each rate as `covered / total` only with a known, nonzero total. If the scope is incomplete or lost evidence obscures the denominator, show known counts and **unmeasured**. For a verified empty scope report **not applicable**. Never average configurations or round a partial result to 100%.
+
+Rebuild totals from retained evidence in a clean directory without reading the earlier report. Require identical classifications and pair IDs. Reopen affected records when source, features, target, compiler, optimisation, mapping, collection, fixtures, application expectations or proof rules change. Preserve the earlier result and explain what superseded it. An instrumented run establishes only the tested build's behaviour. Repeat functional checks on the uninstrumented release build.
+
+See the [Rust compiler coverage guide](https://doc.rust-lang.org/rustc/instrument-coverage.html) and [LLVM's explanation of condition independence](https://clang.llvm.org/docs/SourceBasedCodeCoverage.html#interpreting-reports). Use these for background only. Apply the project rules above to the measured Rust build.

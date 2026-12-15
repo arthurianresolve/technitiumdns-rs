@@ -1,8 +1,8 @@
 # Rust-native Technitium DNS architecture and implementation plan
 
-**Revision 0.2** · 15 December 2026 · Proposed design
+**Revision 0.3** · 15 December 2026 · Proposed design
 
-Start with a reproducible .NET reference build in S00. Its first deliverable is a reviewed set of expected results for 24 TTL inputs. S02 tests the Rust implementation against those results. [Section 5](#5-implementation-slices-and-release-gates) defines the slices and [section 6](#6-behavioural-verification) defines how to verify each one. No slice is claimed complete.
+Start with a reproducible .NET reference build in S00. Its first deliverable is a reviewed set of expected results for 24 TTL inputs. S02 tests the Rust implementation against those results. [Section 5](#5-implementation-slices-and-release-gates) defines the slices and [section 6](#6-behavioural-verification) defines how to verify each one. The [decision coverage plan](Technitium-Rust-Decision-Coverage.md) explains how to measure critical Rust conditions. No slice is claimed complete.
 
 The [source audit](Technitium-Rust-Source-Audit.md), [file ledger](Technitium-Rust-File-Audit.tsv), [API inventory](Technitium-Rust-API-Route-Inventory.tsv) and [RFC inventory](Technitium-Rust-RFC-Inventory.tsv) describe the audited snapshots. Keep those historical records separate from implementation results.
 
@@ -169,6 +169,8 @@ The libraries below are candidates for evaluation. Each selected version and fea
 
 **Migration tooling decision.** Borrow the record, replay and drift-checking ideas from [Rust Anything](https://github.com/erkamyaman/rust-anything/tree/v6.1.0/skills/rust-anything). The project owns its fixtures, comparators and acceptance rules. Exclude `rust-anything` from development, build, CI and runtime dependencies. No agent skill, MCP service, generated bindings or C# fallback is required. Run the original software separately in an isolated reference environment. The Rust service answers each test request itself.
 
+**Coverage tooling.** Evaluate `rust-MCDC` separately on small, compiled examples. Keep it optional. Neither a private checkout nor an instrumented compiler belongs in the daemon, Cargo dependency graph, ordinary CI or offline replay. Keep the candidate's Rust 1.99.1 build intact. Use separate build directories and record the actual instrumented compiler, collector, target and features. Follow the [tool evaluation criteria](Technitium-Rust-Decision-Coverage.md#tool-evaluation-and-acceptance) before relying on any measurement.
+
 | Dependency | Use | Gate |
 |---|---|---|
 | hickory-proto | high-priority candidate for standard DNS wire/model and DNSSEC record primitives | Numeric private RR differences, compression, TSIG, unknown data, ECS/EDE, record/zone parser differential tests |
@@ -190,24 +192,41 @@ Pin release v0.26.4 (after dependency/advisory verification) and create two inte
 
 The file ledger maps source paths to proposed slices. S00 establishes the reference and the first testable contract before production coding. Each later slice adds cases for its own scope before implementing the corresponding behaviour. Close a slice only when its exit criteria and the [shared acceptance rules](#acceptance-and-upstream-changes) hold.
 
-| Slice | Deliverable | Exit gate |
-|---|---|---|
-| S00 | Build the matched .NET reference, record build provenance and licence/SBOM inventory, map source/API/RFC scope and capture the TTL pilot | Both projects build together with recorded source and assembly identities. Two captures agree on all 24 IDs and the comparator rejects all four negative controls. Resolve open requirements for this pilot. |
-| S01 | Rust workspace, daemon lifecycle, Linux test package, CI, lints, resource budgets and offline fixture reader | Locked workspace builds and tests pass on 1.99.1. Replay self-tests reject invalid evidence without .NET or a live server. Verify bounded shutdown and private administration defaults. |
-| S02 | TTL parser and formatter, DNS wire and private record codecs, suffix index and legacy reader skeleton | Replay the TTL pilot and independent boundary cases. Verify private and unknown record bytes and binary version branches. Fuzz malformed inputs and reject panics. |
-| S03 | UDP/TCP/DoT/DoH/DoQ, request context and ordered hooks | Exercise framing, truncation, retries, proxy trust, limits, cancellation and hook order over real sockets. Check TLS, HTTP and QUIC behaviour. |
-| S04 | Core policy, advanced blocking and forwarding, independent client groups, domain and regex lists | Import a synthetic configuration. Replay overlapping IPv4/IPv6 groups, listener precedence, allow/block and CNAME decisions. A failed list refresh retains the last valid rules. |
-| S05 | Resolver, forwarding, DNSSEC validation, delegation, negative cache, stale serving and prefetch | Resolve the Hickory decision first. Compare signed and unsigned chains, concurrent views, expiry, cancellation, validation failures and EDE. Enforce memory and work limits. |
-| S06 | Authoritative zone types, special zones, lookup, metadata and catalog basics | authoritative response parity with wildcards/delegations/negative answers and zone read/write roundtrip |
-| S07 | NOTIFY/UPDATE/AXFR/IXFR, secondary refresh, TSIG complex cases | RFC/prerequisite/serial and transfer interoperability; authenticated negative path; fault-injected recovery |
-| S08 | Metrics, query logs, stats, dashboard data, structured error diagnostics | provenance and counters verified against fixtures; queue overload bounded; privacy and retention tests |
-| S09 | v15 management API, distinct UI, RBAC, tokens, TOTP, LDAP, OIDC and import/export | Account for every method/path and the fallback. Compare permissions, responses and post-state, including denied writes. Rehearse restore and API client interoperability. |
-| S10 | Authoritative signing, key lifecycle and denial proofs | signed-zone interoperability; key rollover/time/retirement + recovery fixtures; original key material migration verified |
-| S11 | DHCPv4 scope/lease/options, dynamic DNS | isolated test segment only; lease and DNS consistency across crashes/renewal/expiry; original scope import |
-| S12 | Full first-party app parity, app config schemas, optional extension runtime | per-app hook/config tests; explicit ABI and unsupported plugin report; quotas/timeout/crash isolation tests for external runtime |
-| S13 | Cluster primary-secondary, replication/catalog, cross-version promotion | identity/cert, sync idempotence, staged config, failure and promotion; mixed deployment only if separately demonstrated |
-| S14 | Linux/ARM64 packaging, Windows parity if in scope, migrations/rollback | clean install, upgrade, backup/recovery, least privileges, documented unsupported platform functionality |
-| S15 | Release hardening, independent conformance, differential and performance reports | Reconcile all mandatory cases and reviewed differences against the release build. Verify upstream drift, resource limits, independent security review, SBOM, signed artefacts and rehearsed rollback. |
+**Current work is S00.** The source inventories and TTL input file exist. The paired build manifest, two independent captures, comparator control results and reviewed expectations remain outstanding. Start by identifying both source revisions and the actual assemblies loaded by the runner. Coverage measurement starts after Rust code exists.
+
+Use `open` for the current unaccepted work, `planned` for later work, `blocked` for a named unmet prerequisite and `accepted` only with a linked review record. Update this table and its supporting record together. Keep the evidence for any reopened slice, explain what changed and reassess dependent slices. A prototype or successful command alone cannot change a status.
+
+| Slice | Status | Deliverable | Exit gate |
+|---|---|---|---|
+| S00 | open | Build the matched .NET reference, record build provenance and licence/SBOM inventory, map source/API/RFC scope and capture the TTL pilot | Both projects build together with recorded source and assembly identities. Two captures agree on all 24 IDs and the comparator rejects all four negative controls. Review and freeze the results and resolve open requirements for this pilot. |
+| S01 | planned | Rust workspace, daemon lifecycle, Linux test package, CI, lints, resource budgets and offline fixture reader | Locked workspace builds and tests pass on 1.99.1. Replay self-tests reject invalid evidence without .NET or a live server. Verify bounded shutdown and private administration defaults. Define decision records and test the optional measurement process on small examples. Record any unavailable capabilities. |
+| S02 | planned | TTL parser and formatter, DNS wire and private record codecs, suffix index and legacy reader skeleton | Replay the TTL pilot and independent boundary cases. Verify private and unknown record bytes and binary version branches. Fuzz malformed inputs and reject panics. Compare the [TTL exercise](Technitium-Rust-Decision-Coverage.md#first-exercise-with-the-ttl-formatter) with actual Rust guards. Inventory legacy format decisions separately. |
+| S03 | planned | UDP/TCP/DoT/DoH/DoQ, request context and ordered hooks | Exercise framing, truncation, retries, proxy trust, limits, cancellation and hook order over real sockets. Check TLS, HTTP and QUIC behaviour. Trace the [recursion gate](Technitium-Rust-Decision-Coverage.md#first-dns-exercise) through dispatch. |
+| S04 | planned | Core policy, advanced blocking and forwarding, independent client groups, domain and regex lists | Import a synthetic configuration. Replay overlapping IPv4/IPv6 groups, listener precedence, allow/block and CNAME decisions. Vary listener port and address separately. Verify a failed list refresh retains the last valid rules. |
+| S05 | planned | Resolver, forwarding, DNSSEC validation, delegation, negative cache, stale serving and prefetch | Resolve the Hickory decision first. Compare signed and unsigned chains, concurrent views, expiry, cancellation, validation failures and EDE. Vary view and validation state independently. Check upstream calls and cached state even when replies match. Enforce memory and work limits. |
+| S06 | planned | Authoritative zone types, special zones, lookup, metadata and catalog basics | Compare wildcards, delegations and negative answers. Round-trip zone files and rerun recursion and view tests with real local authority. |
+| S07 | planned | NOTIFY/UPDATE/AXFR/IXFR, secondary refresh, TSIG complex cases | Test prerequisites, serials, peer authorisation and transfer interoperability. Confirm refused updates leave RRsets and serials unchanged. Recover interrupted transfers. |
+| S08 | planned | Metrics, query logs, stats, dashboard data, structured error diagnostics | Verify provenance and counters, bound queue overload and exercise retention and privacy settings. |
+| S09 | planned | v15 management API, distinct UI, RBAC, tokens, TOTP, LDAP, OIDC and import/export | Account for every method/path and the fallback. Test authentication and operation permissions independently. Compare responses and post-state, including denied writes. Rehearse restore and API client interoperability. |
+| S10 | planned | Authoritative signing, key lifecycle and denial proofs | Check signed-zone interoperability, rollover eligibility, retirement, recovery and migration of test keys. |
+| S11 | planned | DHCPv4 scope/lease/options, dynamic DNS | Use an isolated segment. Import a test scope and reconcile leases and DNS after renewal, expiry and restart. |
+| S12 | planned | Full first-party app parity, app config schemas, optional extension runtime | Verify hook order and configuration for each app. Report ABI gaps. Test quotas, timeouts and worker failure where applicable. |
+| S13 | planned | Cluster primary-secondary, replication/catalog, cross-version promotion | Verify identity, certificates, repeated sync, staged configuration, failure and promotion. Demonstrate mixed-version operation separately. |
+| S14 | planned | Linux/ARM64 packaging, Windows parity if in scope, migrations/rollback | Test clean install, upgrade, restore and interrupted migration with least privilege. Verify rollback and disclose platform gaps. |
+| S15 | planned | Release hardening, independent conformance, differential and performance reports | Reconcile all mandatory cases and reviewed differences against the release build. Rebuild decision totals for each release configuration and review every open gap. Verify upstream drift, resource limits, independent security review, SBOM, signed artefacts and rehearsed rollback. |
+
+### Slice acceptance record
+
+Link the status cell to a reviewed, versioned record when accepting a slice. Use a short Markdown record or an equivalent machine-readable record with the following fields.
+
+| Field | Required information |
+|---|---|
+| Identity and inputs | Slice, scope, tested commit, prerequisite evidence, target and feature set, reference and fixture digests |
+| Reproduction | Toolchain, lockfile digest where applicable, commands, environment and links or hashes for the results |
+| Verdicts | Each exit criterion, mandatory case reconciliation, approved differences, conformance results and decision coverage by build. Explain anything inapplicable. |
+| Review and handoff | Reviewer, date, decision, unresolved items with owners and retest triggers, next behaviour and any earlier record superseded |
+
+Starting with S01, check the [decision scope](Technitium-Rust-Decision-Scope.tsv) and the actual Rust changes at each review. Record any unmeasured behaviour. A missing measurement tool leaves a coverage gap, while functional tests can proceed independently. Keep any affected mandatory exit criterion open. An accepted functional slice cannot confer a coverage result.
 
 Use a controlled authority in S04 and S05 until S06 supplies the real implementation. Rerun those scenarios through S06 before a pilot. Keep this integration requirement open while a test double is in use.
 
@@ -264,7 +283,9 @@ For the 82 RFC and draft inventory entries, record applicability, supersession a
 
 ## 7. Independent quality and release checks
 
-**Decision coverage.** Identify the conditions governing recursion access, policy precedence, view isolation, DNSSEC status, update and transfer authorisation, migration and authentication. Target 100% MC/DC for these project-owned decisions. Validate `rust-MCDC` on representative constructs and report unsupported decisions separately. Keep coverage results separate from replay results.
+**Decision coverage.** Target 100% modified condition/decision coverage (MC/DC) for critical project-owned decisions in each release configuration. Apply the [decision coverage plan](Technitium-Rust-Decision-Coverage.md) to recursion, policy, view isolation, DNSSEC status, update and transfer authorisation, migration, authentication and privileged writes. Trace each requirement through actual Rust condition occurrences to passing cases and their observed paths. Keep skipped operands distinct from missing data. Record unsupported sites and reviewed gaps without credit. Report **unmeasured** while the inventory is incomplete.
+
+**Release review.** Reproduce the coverage report from the retained evidence. Verify that every gap has a disposition and that no required functional test is outstanding. If the coverage target is missed, retain the shortfall and require an explicit, scoped risk decision before accepting S15. A waiver cannot change a measured result or authorise deployment.
 
 **Conformance.** Run applicable standards tests and independently selected Hickory fixtures after licence review. Add property tests and bounded fuzzing for DNS and private records, EDNS/TSIG, policy lists, legacy formats, archives, API input and DHCP options.
 
