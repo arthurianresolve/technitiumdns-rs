@@ -1,7 +1,7 @@
-# S01 technical review
+# S01 acceptance
 
 Codex reviewed the Linux x86_64 Rust workspace at
-`cb4080e6abee4b2fb17fec6b788365a38122d7c8` on 2026-12-15 UTC.
+`cb4080e6abee4b2fb17fec6b788365a38122d7c8` on 2026-12-15 UTC and accepted the slice after the hosted checks passed.
 Its Cargo lockfile SHA-256 was
 `809ba79569a2531d7ab7bfeaf024e7fa84c4e91482d97239169c47edae0ab845`.
 The reviewed [S00 acceptance](../s00/review-2026-12-15/ACCEPTANCE.md) binds
@@ -16,7 +16,7 @@ Rust 1.99.1 and does not invoke the reference runtime.
 | Lifecycle | The tests verified a loopback default, rejection of wildcard and public configuration, a 2048-byte read budget, admission after one of 32 connection slots clears, and bounded SIGTERM with an incomplete client. The daemon has a three-second connection deadline and 250 ms drain budget. |
 | Linux test bundle | Built twice and compared byte for byte. Extracted binary reported version 0.1.0 and dynamically linked only to the observed Linux / C runtime libraries. Tar SHA-256 was `7ea5ef8a425f3f0ae3efb6f0f1bc2f73a5350d3e1095881053ead66cbb7b68f7`. |
 | Dependency audit | The initial lock included yanked `pin-project-lite` 0.2.17. Updating to 0.2.19 cleared the audit with `--deny warnings`. |
-| Plan CI | The offline API checker passed locally with 287 pairs and one fallback. The workflow includes that command. Hosted execution remains pending after GitHub rejected the workflow commit for missing OAuth `workflow` scope. |
+| Plan CI | The offline API checker passed locally with 287 pairs and one fallback. The same step passed in the hosted MSRV job, alongside offline build, test, lints, evidence verification and Linux package smoke. The initial HTTPS push was rejected because its OAuth credential lacked workflow scope. The GitHub connector published the exact commit by fast-forwarding `dev`. [Hosted Verify run](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49640150220) |
 | Decision measurement | The optional standalone job ran 18 isolated Rust examples. Fifteen had expected per-case branch paths. Three pattern cases passed functionally with no condition map. LLVM exported no native MC/DC records. The record format and limits are documented in the probe README. Candidate MC/DC is unmeasured. |
 
 Observed commands from the workspace root:
@@ -40,8 +40,7 @@ shutdown checks. The first compilation also detected an unsupported hexadecimal
 formatting trait in SHA-256 0.11. The reader now explicitly encodes the 32 digest
 bytes and checks the exact expected digest. There are no approved deviations.
 
-S01 remains open for publication and hosted CI. Once the workflow is pushed,
-the maintainer should verify it at the published revision and revisit the gate.
-S02 reference preparation and TTL candidate replay can proceed using the
-accepted S00 baseline. DNS wire compatibility, real dispatcher observations
-and critical MC/DC remain outside this review.
+S02 can proceed using the accepted S00 baseline. The maintainer must revisit
+this gate if the MSRV, fixture identity, resource contract or observer changes.
+DNS wire compatibility, real dispatcher observations and critical MC/DC
+remain outside this review.
