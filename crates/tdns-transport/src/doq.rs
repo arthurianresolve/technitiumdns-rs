@@ -1,0 +1,133 @@
+use std::future::Future;
+use std::net::SocketAddr;
+use std::sync::Arc;
+
+use quinn::{Connection, ReadToEndError, RecvStream, SendStream, VarInt};
+use tokio::task::JoinSet;
+use tokio::time::{timeout, timeout_at};
+
+use crate::doh::MAX_STREAMS;
+use crate::ingress::{ClientRequest, DNS_HEADER, Ingress, IngressLimits, Transport, write_frame};
+
+const INTERNAL_ERROR: VarInt = VarInt::from_u32(1);
+const PROTOCOL_ERROR: VarInt = VarInt::from_u32(2);
+const REQUEST_CANCELLED: VarInt = VarInt::from_u32(3);
+const EXCESSIVE_LOAD: VarInt = VarInt::from_u32(4);
+
+pub(crate) async fn serve_connection<F, Reply>(
+    connection: Connection,
+    peer: SocketAddr,
+    listener: SocketAddr,
+    limits: IngressLimits,
+    handler: Arc<F>,
+) where
+    F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
+    Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
+{
+    let mut streams = JoinSet::new();
+    loop {
+        tokio::select! {
+            biased;
+            Some(done) = streams.join_next(), if !streams.is_empty() => {
+                if done.is_err() {
+                    connection.close(INTERNAL_ERROR, b"stream handler failed");
+                    break;
+                }
+            }
+            incoming = connection.accept_bi() => {
+                let Ok((mut send, mut receive)) = incoming else { break };
+                let remote = connection.remote_address();
+                if remote.ip() != peer.ip() {
+                    connection.close(PROTOCOL_ERROR, b"peer address changed");
+                    break;
+                }
+                if streams.len() >= MAX_STREAMS as usize {
+                    let _ = send.reset(EXCESSIVE_LOAD);
+                    let _ = receive.stop(EXCESSIVE_LOAD);
+                    continue;
+                }
+                let handler = Arc::clone(&handler);
+                let connection = connection.clone();
+                streams.spawn(serve_query(send, receive, connection, remote, listener, limits, handler));
+            }
+        }
+    }
+    streams.shutdown().await;
+}
+
+async fn serve_query<F, Reply>(
+    mut send: SendStream,
+    mut receive: RecvStream,
+    connection: Connection,
+    peer: SocketAddr,
+    listener: SocketAddr,
+    limits: IngressLimits,
+    handler: Arc<F>,
+) where
+    F: Fn(ClientRequest) -> Reply,
+    Reply: Future<Output = Option<Vec<u8>>>,
+{
+    // One query per stream. Wait for FIN before invoking the resolver.
+    let bytes = match timeout(
+        limits.frame_timeout,
+        receive.read_to_end(usize::from(limits.max_request_bytes) + 2),
+    )
+    .await
+    {
+        Ok(Ok(bytes)) => bytes,
+        Ok(Err(ReadToEndError::TooLong)) => {
+            connection.close(EXCESSIVE_LOAD, b"query exceeds the stream limit");
+            return;
+        }
+        _ => {
+            let _ = send.reset(REQUEST_CANCELLED);
+            let _ = receive.stop(REQUEST_CANCELLED);
+            return;
+        }
+    };
+    let Some((length, payload)) = bytes.split_first_chunk::<2>() else {
+        connection.close(PROTOCOL_ERROR, b"missing DNS length");
+        return;
+    };
+    if payload.len() != usize::from(u16::from_be_bytes(*length))
+        || payload.len() < DNS_HEADER
+        || payload[..2] != [0, 0]
+    {
+        connection.close(PROTOCOL_ERROR, b"invalid DNS frame");
+        return;
+    }
+
+    let Ok(deadline) = limits.deadline() else {
+        let _ = send.reset(INTERNAL_ERROR);
+        return;
+    };
+    let ingress = Ingress {
+        peer,
+        listener,
+        transport: Transport::Doq,
+        deadline,
+    };
+    let request = ClientRequest {
+        ingress,
+        payload: payload.to_vec(),
+    };
+    let reply = tokio::select! {
+        biased;
+        _ = send.stopped() => return,
+        reply = timeout_at(deadline, handler(request)) => reply,
+    };
+    let Ok(Some(reply)) = reply else {
+        let _ = send.reset(INTERNAL_ERROR);
+        return;
+    };
+    if !reply.starts_with(&[0, 0])
+        || !matches!(
+            timeout_at(deadline, write_frame(&mut send, &reply)).await,
+            Ok(Ok(()))
+        )
+    {
+        let _ = send.reset(INTERNAL_ERROR);
+        return;
+    }
+    let _ = send.finish();
+}

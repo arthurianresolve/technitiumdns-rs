@@ -86,7 +86,7 @@ fn service(messages: Arc<BTreeMap<u16, Datagram>>) -> impl Fn(ClientRequest) -> 
                 let request = Datagram::decode(&incoming.payload).unwrap();
                 response.encode_public_udp(&request, SERVER_CAP).ok()
             }
-            Transport::Tcp => response.encode_public().ok(),
+            _ => response.encode_public().ok(),
         }
     }
 }

@@ -1,30 +1,29 @@
+mod dns;
 mod lifecycle;
 
 use std::io::{self, Write};
 use std::net::SocketAddr;
 use std::process::ExitCode;
-use std::sync::Arc;
 
-use tdns_engine::{Dispatcher, Lookup};
-use tdns_transport::{Ingress, IngressLimits, serve_tcp, serve_udp};
-use tdns_wire::datagram::Datagram;
-use tokio::net::{TcpListener, UdpSocket};
+use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::watch;
 use tokio::task::JoinSet;
 
 use lifecycle::{Config, serve};
 
-const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-listen IP:PORT]";
+const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-listen IP:PORT]\n\
+    [--dot-listen IP:PORT] [--doh2-listen IP:PORT] [--doh3-listen IP:PORT] [--doq-listen IP:PORT]\n\
+    [--tls-cert PEM_PATH --tls-key PEM_PATH]";
 
 struct Args {
     admin: Config,
-    dns: Option<SocketAddr>,
+    dns: dns::Config,
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
     let mut admin = None;
-    let mut dns = None;
+    let mut dns = dns::Config::default();
     while let Some(flag) = args.next() {
         match flag.as_str() {
             "--help" | "-h" => {
@@ -41,16 +40,21 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                         .map_err(|error| error.to_string())?,
                 );
             }
-            "--dns-listen" if dns.is_none() => {
-                let addr = address_arg(&mut args)?;
-                if addr.ip().is_unspecified() {
-                    return Err("DNS ingress requires a concrete listen address".into());
-                }
-                dns = Some(addr);
+            "--dns-listen" if dns.dns.is_none() => dns.dns = Some(dns_address_arg(&mut args)?),
+            "--dot-listen" if dns.dot.is_none() => dns.dot = Some(dns_address_arg(&mut args)?),
+            "--doh2-listen" if dns.doh2.is_none() => dns.doh2 = Some(dns_address_arg(&mut args)?),
+            "--doh3-listen" if dns.doh3.is_none() => dns.doh3 = Some(dns_address_arg(&mut args)?),
+            "--doq-listen" if dns.doq.is_none() => dns.doq = Some(dns_address_arg(&mut args)?),
+            "--tls-cert" if dns.certificate.is_none() => {
+                dns.certificate = Some(args.next().ok_or(USAGE)?.into());
+            }
+            "--tls-key" if dns.private_key.is_none() => {
+                dns.private_key = Some(args.next().ok_or(USAGE)?.into());
             }
             _ => return Err(USAGE.to_owned()),
         }
     }
+    dns.validate()?;
     Ok(Some(Args {
         admin: admin.unwrap_or_default(),
         dns,
@@ -62,6 +66,14 @@ fn address_arg(args: &mut impl Iterator<Item = String>) -> Result<SocketAddr, St
         .ok_or_else(|| USAGE.to_owned())?
         .parse::<SocketAddr>()
         .map_err(|error| error.to_string())
+}
+
+fn dns_address_arg(args: &mut impl Iterator<Item = String>) -> Result<SocketAddr, String> {
+    let addr = address_arg(args)?;
+    if addr.ip().is_unspecified() {
+        return Err("DNS ingress requires a concrete listen address".into());
+    }
+    Ok(addr)
 }
 
 #[tokio::main(flavor = "current_thread")]
@@ -83,15 +95,6 @@ async fn main() -> ExitCode {
     }
 }
 
-/// No configured zones or upstream resolver are available yet.
-struct Unconfigured;
-
-impl Lookup for Unconfigured {
-    async fn lookup(&self, _: &Datagram, _: Ingress) -> Option<Datagram> {
-        None
-    }
-}
-
 async fn wait_for_shutdown(mut stop: watch::Receiver<bool>) {
     let _ = stop.wait_for(|requested| *requested).await;
 }
@@ -101,54 +104,18 @@ async fn run(config: Args) -> io::Result<()> {
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut terminate = signal(SignalKind::terminate())?;
     let admin = TcpListener::bind(config.admin.admin_addr()).await?;
-    let dns = match config.dns {
-        Some(addr) => {
-            let tcp = TcpListener::bind(addr).await?;
-            let udp = UdpSocket::bind(tcp.local_addr()?).await?;
-            Some((tcp, udp))
+    let listeners = config.dns.bind().await?;
+    {
+        let mut out = io::stdout().lock();
+        writeln!(out, "admin listening on {}", admin.local_addr()?)?;
+        for listener in &listeners {
+            listener.announce(&mut out)?;
         }
-        None => None,
-    };
-    writeln!(
-        io::stdout().lock(),
-        "admin listening on {}",
-        admin.local_addr()?
-    )?;
+    }
     let (stop, watch) = watch::channel(false);
     let mut services = JoinSet::new();
     services.spawn(serve(admin, wait_for_shutdown(watch.clone())));
-    if let Some((tcp, udp)) = dns {
-        writeln!(
-            io::stdout().lock(),
-            "DNS listening on {}",
-            tcp.local_addr()?
-        )?;
-        let dispatcher = Arc::new(Dispatcher::new(
-            Unconfigured,
-            Unconfigured,
-            |_| false,
-            1232,
-        )?);
-        let udp_dispatcher = Arc::clone(&dispatcher);
-        services.spawn(serve_tcp(
-            tcp,
-            IngressLimits::default(),
-            move |request| {
-                let engine = Arc::clone(&dispatcher);
-                async move { engine.dispatch(request).await }
-            },
-            wait_for_shutdown(watch.clone()),
-        ));
-        services.spawn(serve_udp(
-            udp,
-            IngressLimits::default(),
-            move |request| {
-                let engine = Arc::clone(&udp_dispatcher);
-                async move { engine.dispatch(request).await }
-            },
-            wait_for_shutdown(watch),
-        ));
-    }
+    dns::start(listeners, &mut services, watch)?;
     let first = tokio::select! {
         _ = interrupt.recv() => Ok(()),
         _ = terminate.recv() => Ok(()),

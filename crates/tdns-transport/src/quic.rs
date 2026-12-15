@@ -1,0 +1,119 @@
+use std::future::Future;
+use std::io;
+use std::net::SocketAddr;
+use std::sync::Arc;
+
+use quinn::crypto::rustls::QuicServerConfig;
+use quinn::{Endpoint, VarInt};
+use tokio::time::timeout;
+
+use crate::doh::MAX_STREAMS;
+use crate::ingress::{ClientRequest, IngressLimits, Tasks};
+use crate::tls::TlsIdentity;
+use crate::{doh3, doq};
+
+/// The application protocol advertised by a QUIC DNS listener.
+#[derive(Clone, Copy)]
+pub enum QuicProtocol {
+    Doq,
+    Doh3,
+}
+
+/// A bound QUIC endpoint using TLS 1.3 without early data.
+pub struct QuicListener {
+    endpoint: Endpoint,
+    protocol: QuicProtocol,
+    limits: IngressLimits,
+}
+
+impl QuicListener {
+    pub fn bind(
+        addr: SocketAddr,
+        protocol: QuicProtocol,
+        identity: &TlsIdentity,
+        limits: IngressLimits,
+    ) -> io::Result<Self> {
+        limits.validate()?;
+        if addr.ip().is_unspecified() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "QUIC ingress requires a concrete address",
+            ));
+        }
+        let (alpn, unidirectional_streams, receive_window): (&[u8], u32, u32) = match protocol {
+            QuicProtocol::Doq => (b"doq", 0, u32::from(limits.max_request_bytes) + 2),
+            QuicProtocol::Doh3 => (b"h3", 8, 128 * 1024),
+        };
+        let crypto = QuicServerConfig::try_from(identity.server_config(alpn, true)?)
+            .map_err(io::Error::other)?;
+        let mut server = quinn::ServerConfig::with_crypto(Arc::new(crypto));
+        server.migration(false);
+        let mut transport = quinn::TransportConfig::default();
+        transport
+            .max_concurrent_bidi_streams(VarInt::from_u32(MAX_STREAMS))
+            .max_concurrent_uni_streams(VarInt::from_u32(unidirectional_streams))
+            .datagram_receive_buffer_size(None)
+            .stream_receive_window(VarInt::from_u32(receive_window))
+            .max_idle_timeout(Some(
+                limits.frame_timeout.try_into().map_err(io::Error::other)?,
+            ));
+        server.transport_config(Arc::new(transport));
+        Ok(Self {
+            endpoint: Endpoint::server(server, addr)?,
+            protocol,
+            limits,
+        })
+    }
+
+    pub fn local_addr(&self) -> io::Result<SocketAddr> {
+        self.endpoint.local_addr()
+    }
+
+    pub async fn serve<F, Reply>(
+        self,
+        handler: F,
+        shutdown: impl Future<Output = ()>,
+    ) -> io::Result<()>
+    where
+        F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
+        Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
+    {
+        let listener = self.local_addr()?;
+        let limits = self.limits;
+        let protocol = self.protocol;
+        let mut active = Tasks::new(limits);
+        let handler = Arc::new(handler);
+        tokio::pin!(shutdown);
+        loop {
+            tokio::select! {
+                biased;
+                _ = &mut shutdown => break,
+                Some(done) = active.pending.join_next(), if !active.pending.is_empty() => active.finish(done)?,
+                incoming = self.endpoint.accept() => {
+                    let Some(incoming) = incoming else { break };
+                    let peer = incoming.remote_address();
+                    if !active.has_slot(peer.ip()) {
+                        incoming.refuse();
+                        continue;
+                    }
+                    let handler = Arc::clone(&handler);
+                    active.start(peer.ip(), async move {
+                        if let Ok(Ok(connection)) = timeout(limits.frame_timeout, incoming.into_future()).await {
+                            match protocol {
+                                QuicProtocol::Doq => doq::serve_connection(connection, peer, listener, limits, handler).await,
+                                QuicProtocol::Doh3 => doh3::serve_connection(connection, peer, listener, limits, handler).await,
+                            }
+                        }
+                    });
+                }
+            }
+        }
+        let code = match protocol {
+            QuicProtocol::Doq => VarInt::from_u32(0),
+            QuicProtocol::Doh3 => VarInt::from_u32(0x100),
+        };
+        self.endpoint.close(code, b"listener stopped");
+        active.pending.shutdown().await;
+        Ok(())
+    }
+}

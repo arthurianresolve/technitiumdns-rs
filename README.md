@@ -14,6 +14,14 @@ loopback DNS listener on UDP and TCP. It currently refuses ordinary queries
 because authority and recursion are not configured. The offline TTL reader is available through
 `cargo +1.99.1 run -p tdns-testkit -- path/to/observed.jsonl`.
 
+Encrypted listeners are opt-in. Configure `--dot-listen`, `--doh2-listen`,
+`--doh3-listen` or `--doq-listen` with a concrete `IP:PORT` and provide a PEM
+certificate chain and matching private key with `--tls-cert` and `--tls-key`.
+The DoH listeners accept GET and POST at `/dns-query` using DNS wire messages.
+DoH3 and DoQ use separate UDP endpoints. Keys and certificates are loaded at
+startup, and readiness is reported after every configured listener is bound.
+
+
 See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv). It checks the reference binaries. Q002–Q007 group all 24 TTL inputs by the behaviour they test. The [verification rules](technitiumdns-rs/Technitium-Rust-Architecture.md#evidence-for-each-assertion) explain how to handle incomplete observations.
 
 Use the [decision coverage plan](technitiumdns-rs/Technitium-Rust-Decision-Coverage.md) and [source-linked test areas](technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv) to design tests. Coverage is unmeasured.

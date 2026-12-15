@@ -156,7 +156,11 @@ where
         }
         match transport {
             Transport::Udp => answer.encode_public_udp(query, self.udp_limit),
-            Transport::Tcp => answer.encode_public(),
+            Transport::Tcp
+            | Transport::Dot
+            | Transport::Doh2
+            | Transport::Doh3
+            | Transport::Doq => answer.encode_public(),
         }
         .ok()
     }

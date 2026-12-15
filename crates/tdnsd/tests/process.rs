@@ -148,3 +148,54 @@ fn explicit_dns_listener_answers_on_both_udp_and_tcp() {
 
     stop(&mut daemon);
 }
+
+#[test]
+fn encrypted_listeners_require_an_identity_and_concrete_address() {
+    for flag in [
+        "--dot-listen",
+        "--doh2-listen",
+        "--doh3-listen",
+        "--doq-listen",
+    ] {
+        let missing = Command::new(DAEMON)
+            .args([flag, "127.0.0.1:0"])
+            .output()
+            .unwrap();
+        assert_eq!(missing.status.code(), Some(2));
+        assert!(missing.stdout.is_empty());
+        assert!(
+            String::from_utf8_lossy(&missing.stderr)
+                .contains("require both --tls-cert and --tls-key")
+        );
+
+        let wildcard = Command::new(DAEMON)
+            .args([flag, "0.0.0.0:0"])
+            .output()
+            .unwrap();
+        assert_eq!(wildcard.status.code(), Some(2));
+        assert!(wildcard.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&wildcard.stderr).contains("requires a concrete"));
+    }
+}
+
+#[test]
+fn encrypted_configuration_failure_does_not_publish_readiness() {
+    // The test executable is an existing regular file that cannot parse as PEM.
+    let binary = std::env::current_exe().unwrap();
+    let output = Command::new(DAEMON)
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dot-listen",
+            "127.0.0.1:0",
+            "--tls-cert",
+        ])
+        .arg(&binary)
+        .arg("--tls-key")
+        .arg(&binary)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("TLS certificate"));
+}

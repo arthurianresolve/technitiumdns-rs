@@ -1,0 +1,445 @@
+use std::net::{Ipv4Addr, SocketAddr};
+use std::sync::Arc;
+use std::time::Duration;
+
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use bytes::{Buf, Bytes};
+use http::{Request, StatusCode, header};
+use quinn::crypto::rustls::QuicClientConfig;
+use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName};
+use rustls::{ClientConfig, RootCertStore};
+use tdns_transport::{
+    ClientRequest, Ingress, IngressLimits, QuicListener, QuicProtocol, TlsIdentity, Transport,
+    serve_doh2, serve_dot,
+};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::{mpsc, oneshot};
+use tokio::time::timeout;
+use tokio_rustls::TlsConnector;
+
+const WINDOW: Duration = Duration::from_secs(8);
+const DNS_TYPE: &str = "application/dns-message";
+
+fn loopback() -> SocketAddr {
+    (Ipv4Addr::LOCALHOST, 0).into()
+}
+
+fn certificate() -> (TlsIdentity, CertificateDer<'static>) {
+    let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+    let cert = pair.cert.der().clone();
+    let key = PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap();
+    (
+        TlsIdentity::from_der(vec![cert.clone()], key).unwrap(),
+        cert,
+    )
+}
+
+fn client_config(cert: CertificateDer<'static>, alpn: &[u8]) -> ClientConfig {
+    let mut store = RootCertStore::empty();
+    store.add(cert).unwrap();
+    let mut config = ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_root_certificates(store)
+    .with_no_client_auth();
+    config.alpn_protocols.push(alpn.to_vec());
+    config
+}
+
+async fn tls_client(
+    config: ClientConfig,
+    address: SocketAddr,
+) -> std::io::Result<tokio_rustls::client::TlsStream<TcpStream>> {
+    let client = TcpStream::connect(address).await?;
+    TlsConnector::from(Arc::new(config))
+        .connect(ServerName::try_from("localhost").unwrap(), client)
+        .await
+}
+
+fn quic_client(cert: CertificateDer<'static>, alpn: &[u8]) -> quinn::Endpoint {
+    let crypto = QuicClientConfig::try_from(client_config(cert, alpn)).unwrap();
+    let mut endpoint = quinn::Endpoint::client(loopback()).unwrap();
+    endpoint.set_default_client_config(quinn::ClientConfig::new(Arc::new(crypto)));
+    endpoint
+}
+
+fn query(id: u16) -> Vec<u8> {
+    [
+        id.to_be_bytes().as_slice(),
+        b"\x01\0\0\x01\0\0\0\0\0\0\x01x\x07example\0\0\x01\0\x01",
+    ]
+    .concat()
+}
+
+fn answer(mut query: Vec<u8>) -> Vec<u8> {
+    query[2] |= 0x80;
+    query
+}
+
+fn dns_frame(packet: &[u8]) -> Vec<u8> {
+    [
+        u16::try_from(packet.len())
+            .unwrap()
+            .to_be_bytes()
+            .as_slice(),
+        packet,
+    ]
+    .concat()
+}
+
+fn echo(
+    seen: mpsc::UnboundedSender<Ingress>,
+) -> impl Fn(ClientRequest) -> std::future::Ready<Option<Vec<u8>>> {
+    move |request| {
+        seen.send(request.ingress).unwrap();
+        std::future::ready(Some(answer(request.payload)))
+    }
+}
+
+async fn assert_ingress(
+    log: &mut mpsc::UnboundedReceiver<Ingress>,
+    local: SocketAddr,
+    peer: SocketAddr,
+    protocol: Transport,
+    count: usize,
+) {
+    for _ in 0..count {
+        let ingress = log.recv().await.unwrap();
+        assert_eq!(
+            (ingress.listener, ingress.peer, ingress.transport),
+            (local, peer, protocol)
+        );
+    }
+}
+
+#[tokio::test]
+async fn dot_checks_trust_and_reuses_authenticated_tcp() {
+    timeout(WINDOW, async {
+        let (identity, cert) = certificate();
+        let server = TcpListener::bind(loopback()).await.unwrap();
+        let local = server.local_addr().unwrap();
+        let (stop, wait) = oneshot::channel();
+        let (seen, mut log) = mpsc::unbounded_channel();
+        let listener = tokio::spawn(async move {
+            serve_dot(
+                server,
+                &identity,
+                IngressLimits::default(),
+                echo(seen),
+                async {
+                    let _ = wait.await;
+                },
+            )
+            .await
+            .unwrap();
+        });
+
+        let (_, other_cert) = certificate();
+        assert!(
+            tls_client(client_config(other_cert, b"dot"), local)
+                .await
+                .is_err()
+        );
+        assert!(
+            tls_client(client_config(cert.clone(), b"h2"), local)
+                .await
+                .is_err()
+        );
+        let mut client = tls_client(client_config(cert, b"dot"), local)
+            .await
+            .unwrap();
+        assert_eq!(client.get_ref().1.alpn_protocol(), Some(b"dot".as_slice()));
+        let peer = client.get_ref().0.local_addr().unwrap();
+        for id in [42, 43] {
+            let packet = query(id);
+            client.write_all(&dns_frame(&packet)).await.unwrap();
+            let size = usize::from(client.read_u16().await.unwrap());
+            let mut response = vec![0; size];
+            client.read_exact(&mut response).await.unwrap();
+            assert_eq!(response, answer(packet));
+        }
+        assert_ingress(&mut log, local, peer, Transport::Dot, 2).await;
+        stop.send(()).unwrap();
+        listener.await.unwrap();
+        assert!(log.try_recv().is_err());
+    })
+    .await
+    .unwrap();
+}
+
+struct HttpCase {
+    request: Request<()>,
+    data: Bytes,
+    status: StatusCode,
+    expected: Vec<u8>,
+}
+
+fn http_cases() -> Vec<HttpCase> {
+    let first = query(101);
+    let second = query(102);
+    let get = format!(
+        "https://localhost/dns-query?dns={}",
+        URL_SAFE_NO_PAD.encode(&first)
+    );
+    let post = || Request::post("https://localhost/dns-query");
+    [
+        (
+            Request::get(get),
+            Bytes::new(),
+            StatusCode::OK,
+            answer(first),
+        ),
+        (
+            post()
+                .header(header::CONTENT_TYPE, DNS_TYPE)
+                .header(header::CONTENT_LENGTH, second.len()),
+            Bytes::from(second.clone()),
+            StatusCode::OK,
+            answer(second),
+        ),
+        (
+            Request::get("https://localhost/dns-query?dns=AA%3D%3D"),
+            Bytes::new(),
+            StatusCode::BAD_REQUEST,
+            vec![],
+        ),
+        (
+            Request::get("https://localhost/dns-query?dns=AAAA&dns=AAAA"),
+            Bytes::new(),
+            StatusCode::BAD_REQUEST,
+            vec![],
+        ),
+        (
+            post().header(header::CONTENT_TYPE, "application/json"),
+            Bytes::new(),
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            vec![],
+        ),
+        (
+            post()
+                .header(header::CONTENT_TYPE, DNS_TYPE)
+                .header(header::CONTENT_LENGTH, 100),
+            Bytes::new(),
+            StatusCode::PAYLOAD_TOO_LARGE,
+            vec![],
+        ),
+        (
+            post().header(header::CONTENT_TYPE, DNS_TYPE),
+            Bytes::from(vec![0; 65]),
+            StatusCode::PAYLOAD_TOO_LARGE,
+            vec![],
+        ),
+        (
+            Request::get("https://localhost/healthz"),
+            Bytes::new(),
+            StatusCode::NOT_FOUND,
+            vec![],
+        ),
+        (
+            Request::delete("https://localhost/dns-query"),
+            Bytes::new(),
+            StatusCode::METHOD_NOT_ALLOWED,
+            vec![],
+        ),
+    ]
+    .into_iter()
+    .map(|(request, data, status, expected)| HttpCase {
+        request: request.body(()).unwrap(),
+        data,
+        status,
+        expected,
+    })
+    .collect()
+}
+
+fn assert_http(response: &http::Response<impl Sized>, expected: StatusCode, length: usize) {
+    assert_eq!(response.status(), expected);
+    assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+    assert_eq!(
+        response.headers()[header::CONTENT_LENGTH],
+        length.to_string()
+    );
+    if expected == StatusCode::OK {
+        assert_eq!(response.headers()[header::CONTENT_TYPE], DNS_TYPE);
+    }
+    if expected == StatusCode::METHOD_NOT_ALLOWED {
+        assert_eq!(response.headers()[header::ALLOW], "GET, POST");
+    }
+}
+
+#[tokio::test]
+async fn doh2_serves_wire_get_and_post_and_rejects_bad_requests_before_dispatch() {
+    timeout(WINDOW, async {
+        let (identity, cert) = certificate();
+        let server = TcpListener::bind(loopback()).await.unwrap();
+        let local = server.local_addr().unwrap();
+        let (stop, wait) = oneshot::channel();
+        let (seen, mut log) = mpsc::unbounded_channel();
+        let limits = IngressLimits {
+            max_request_bytes: 64,
+            ..IngressLimits::default()
+        };
+        let listener = tokio::spawn(async move {
+            serve_doh2(server, &identity, limits, echo(seen), async {
+                let _ = wait.await;
+            })
+            .await
+            .unwrap();
+        });
+
+        let client = tls_client(client_config(cert, b"h2"), local).await.unwrap();
+        assert_eq!(client.get_ref().1.alpn_protocol(), Some(b"h2".as_slice()));
+        let peer = client.get_ref().0.local_addr().unwrap();
+        let (mut client, connection) = h2::client::handshake(client).await.unwrap();
+        let driver = tokio::spawn(connection);
+        for HttpCase {
+            request,
+            data,
+            status,
+            expected,
+        } in http_cases()
+        {
+            client = client.ready().await.unwrap();
+            // The h2 client itself enforces Content-Length accounting. Supply the complete
+            // rejected body when testing a declared length larger than the server's limit.
+            let data = if request
+                .headers()
+                .get(header::CONTENT_LENGTH)
+                .is_some_and(|len| len == "100")
+            {
+                Bytes::from(vec![0; 100])
+            } else {
+                data
+            };
+            let (response, mut body) = client.send_request(request, data.is_empty()).unwrap();
+            if !data.is_empty() {
+                body.send_data(data, true).unwrap();
+            }
+            let mut response = response.await.unwrap();
+            assert_http(&response, status, expected.len());
+            let mut bytes = Vec::new();
+            while let Some(chunk) = response.body_mut().data().await {
+                bytes.extend_from_slice(&chunk.unwrap());
+            }
+            assert_eq!(bytes, expected);
+        }
+        assert_ingress(&mut log, local, peer, Transport::Doh2, 2).await;
+        stop.send(()).unwrap();
+        listener.await.unwrap();
+        driver.abort();
+        assert!(log.try_recv().is_err());
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn doh3_serves_wire_get_and_post_and_rejects_bad_requests_before_dispatch() {
+    timeout(WINDOW, async {
+        let (identity, cert) = certificate();
+        let limits = IngressLimits {
+            max_request_bytes: 64,
+            ..IngressLimits::default()
+        };
+        let server = QuicListener::bind(loopback(), QuicProtocol::Doh3, &identity, limits).unwrap();
+        let local = server.local_addr().unwrap();
+        let (stop, wait) = oneshot::channel();
+        let (seen, mut log) = mpsc::unbounded_channel();
+        let listener = tokio::spawn(server.serve(echo(seen), async {
+            let _ = wait.await;
+        }));
+
+        let endpoint = quic_client(cert, b"h3");
+        let quic = endpoint.connect(local, "localhost").unwrap().await.unwrap();
+        let (mut driver, mut client) = h3::client::new(h3_quinn::Connection::new(quic))
+            .await
+            .unwrap();
+        let driver = tokio::spawn(async move { driver.wait_idle().await });
+        for HttpCase {
+            request,
+            data,
+            status,
+            expected,
+        } in http_cases()
+        {
+            let mut stream = client.send_request(request).await.unwrap();
+            if !data.is_empty() {
+                stream.send_data(data).await.unwrap();
+            }
+            stream.finish().await.unwrap();
+            let response = stream.recv_response().await.unwrap();
+            assert_http(&response, status, expected.len());
+            let mut bytes = Vec::new();
+            while let Some(mut chunk) = stream.recv_data().await.unwrap() {
+                bytes.extend_from_slice(&chunk.copy_to_bytes(chunk.remaining()));
+            }
+            assert_eq!(bytes, expected);
+        }
+        assert_ingress(
+            &mut log,
+            local,
+            endpoint.local_addr().unwrap(),
+            Transport::Doh3,
+            2,
+        )
+        .await;
+        stop.send(()).unwrap();
+        listener.await.unwrap().unwrap();
+        driver.abort();
+        assert!(log.try_recv().is_err());
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn doq_fin_and_message_id_gate_dispatch_on_each_stream() {
+    timeout(WINDOW, async {
+        let (identity, cert) = certificate();
+        let server = QuicListener::bind(loopback(), QuicProtocol::Doq, &identity, IngressLimits::default()).unwrap();
+        let local = server.local_addr().unwrap();
+        let (stop, wait) = oneshot::channel();
+        let (seen, mut log) = mpsc::unbounded_channel();
+        let listener = tokio::spawn(server.serve(echo(seen), async {
+            let _ = wait.await;
+        }));
+
+        let wrong_protocol = quic_client(cert.clone(), b"h3");
+        assert!(wrong_protocol.connect(local, "localhost").unwrap().await.is_err());
+        let endpoint = quic_client(cert, b"doq");
+        let client = endpoint.connect(local, "localhost").unwrap().await.unwrap();
+        let (mut first, mut first_reply) = client.open_bi().await.unwrap();
+        let (mut second, mut second_reply) = client.open_bi().await.unwrap();
+        let mut other_query = query(0);
+        other_query[13] = b'y';
+        first.write_all(&dns_frame(&query(0))).await.unwrap();
+        second.write_all(&dns_frame(&other_query)).await.unwrap();
+        second.finish().unwrap();
+        assert_eq!(second_reply.read_to_end(512).await.unwrap(), dns_frame(&answer(other_query)));
+        assert_ingress(&mut log, local, endpoint.local_addr().unwrap(), Transport::Doq, 1).await;
+        assert!(log.try_recv().is_err());
+        first.finish().unwrap();
+        assert_eq!(first_reply.read_to_end(512).await.unwrap(), dns_frame(&answer(query(0))));
+        assert_ingress(&mut log, local, endpoint.local_addr().unwrap(), Transport::Doq, 1).await;
+        drop(client);
+
+        let bad_inputs = [
+            dns_frame(&query(552)),
+            [dns_frame(&query(0)), dns_frame(&query(0))].concat(),
+            vec![0, 25, 0, 0],
+        ];
+        for invalid in bad_inputs {
+            let client = endpoint.connect(local, "localhost").unwrap().await.unwrap();
+            let (mut send, _) = client.open_bi().await.unwrap();
+            send.write_all(&invalid).await.unwrap();
+            send.finish().unwrap();
+            assert!(matches!(client.closed().await, quinn::ConnectionError::ApplicationClosed(close) if close.error_code == 2u8.into()));
+        }
+        stop.send(()).unwrap();
+        listener.await.unwrap().unwrap();
+        assert!(log.try_recv().is_err());
+    }).await.unwrap();
+}

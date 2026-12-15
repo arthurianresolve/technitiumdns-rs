@@ -1,0 +1,138 @@
+use std::future::Future;
+use std::net::SocketAddr;
+use std::sync::Arc;
+
+use bytes::{Buf, Bytes};
+use h3::{error::Code, server::RequestResolver};
+use http::StatusCode;
+use quinn::{Connection, VarInt};
+use tokio::task::JoinSet;
+use tokio::time::timeout;
+
+use crate::doh::{
+    MAX_STREAMS, WireBody, dns_reply, dns_request, dns_response, max_headers, validate_dns_size,
+};
+use crate::ingress::{ClientRequest, IngressLimits, Transport};
+
+pub(crate) async fn serve_connection<F, Reply>(
+    quic: Connection,
+    peer: SocketAddr,
+    listener: SocketAddr,
+    limits: IngressLimits,
+    handler: Arc<F>,
+) where
+    F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
+    Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
+{
+    let mut builder = h3::server::builder();
+    builder.max_field_section_size(u64::from(max_headers(limits)));
+    let Ok(Ok(mut connection)) = timeout(
+        limits.frame_timeout,
+        builder.build::<_, Bytes>(h3_quinn::Connection::new(quic.clone())),
+    )
+    .await
+    else {
+        return;
+    };
+    let mut streams = JoinSet::new();
+    loop {
+        tokio::select! {
+            biased;
+            _ = quic.closed() => break,
+            Some(done) = streams.join_next(), if !streams.is_empty() => {
+                if done.is_err() {
+                    quic.close(VarInt::from_u32(Code::H3_INTERNAL_ERROR.value() as u32), b"stream handler failed");
+                    break;
+                }
+            }
+            // Quinn bounds open request streams. Completion can reopen short streams before
+            // their dispatch tasks finish, so also bound the number of tasks on this connection.
+            incoming = connection.accept(), if streams.len() < MAX_STREAMS as usize => {
+                let Ok(Some(resolver)) = incoming else { break };
+                let remote = quic.remote_address();
+                if remote.ip() != peer.ip() {
+                    quic.close(VarInt::from_u32(Code::H3_GENERAL_PROTOCOL_ERROR.value() as u32), b"peer address changed");
+                    break;
+                }
+                streams.spawn(handle_request(resolver, remote, listener, limits, Arc::clone(&handler)));
+            }
+        }
+    }
+    streams.shutdown().await;
+}
+
+async fn handle_request<F, Reply>(
+    resolver: RequestResolver<h3_quinn::Connection, Bytes>,
+    peer: SocketAddr,
+    listener: SocketAddr,
+    limits: IngressLimits,
+    handler: Arc<F>,
+) where
+    F: Fn(ClientRequest) -> Reply,
+    Reply: Future<Output = Option<Vec<u8>>>,
+{
+    let Ok(Ok((request, mut stream))) =
+        timeout(limits.frame_timeout, resolver.resolve_request()).await
+    else {
+        return;
+    };
+    let maximum = usize::from(limits.max_request_bytes);
+    let reading = async {
+        let wire = dns_request(&request, maximum)?;
+        let mut bytes = match &wire {
+            WireBody::Uri(_) => Vec::new(),
+            WireBody::Stream(declared) => Vec::with_capacity(declared.unwrap_or(0)),
+        };
+        while let Some(mut chunk) = stream
+            .recv_data()
+            .await
+            .map_err(|_| StatusCode::BAD_REQUEST)?
+        {
+            if matches!(wire, WireBody::Uri(_)) && chunk.has_remaining() {
+                return Err(StatusCode::BAD_REQUEST);
+            }
+            if chunk.remaining() > maximum - bytes.len() {
+                return Err(StatusCode::PAYLOAD_TOO_LARGE);
+            }
+            bytes.extend_from_slice(&chunk.copy_to_bytes(chunk.remaining()));
+        }
+        stream
+            .recv_trailers()
+            .await
+            .map_err(|_| StatusCode::BAD_REQUEST)?;
+        match wire {
+            WireBody::Uri(payload) => Ok(payload),
+            WireBody::Stream(declared) => {
+                if declared.is_some_and(|declared| declared != bytes.len()) {
+                    return Err(StatusCode::BAD_REQUEST);
+                }
+                validate_dns_size(bytes.len(), maximum)?;
+                Ok(bytes)
+            }
+        }
+    };
+    let response = match timeout(limits.frame_timeout, reading).await {
+        Ok(Ok(payload)) => {
+            dns_reply(payload, peer, listener, Transport::Doh3, limits, &*handler).await
+        }
+        Ok(Err(status)) => Err(status),
+        Err(_) => Err(StatusCode::REQUEST_TIMEOUT),
+    };
+    let writing = async {
+        match response {
+            Ok(bytes) => {
+                stream
+                    .send_response(dns_response(StatusCode::OK, bytes.len()))
+                    .await?;
+                stream.send_data(Bytes::from(bytes)).await?;
+            }
+            Err(status) => {
+                stream.send_response(dns_response(status, 0)).await?;
+            }
+        }
+        stream.finish().await
+    };
+    if timeout(limits.frame_timeout, writing).await.is_err() {
+        stream.stop_stream(Code::H3_REQUEST_CANCELLED);
+    }
+}

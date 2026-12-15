@@ -7,17 +7,21 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
-use tokio::net::{TcpListener, UdpSocket};
+use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::task::{JoinError, JoinSet};
 use tokio::time::{Instant, timeout, timeout_at};
 
-const DNS_HEADER: usize = 12;
+pub(crate) const DNS_HEADER: usize = 12;
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Transport {
     Udp,
     Tcp,
+    Dot,
+    Doh2,
+    Doh3,
+    Doq,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -56,7 +60,7 @@ impl Default for IngressLimits {
 }
 
 impl IngressLimits {
-    fn validate(self) -> io::Result<()> {
+    pub(crate) fn validate(self) -> io::Result<()> {
         if usize::from(self.max_request_bytes) < DNS_HEADER
             || self.frame_timeout.is_zero()
             || self.request_timeout.is_zero()
@@ -69,7 +73,7 @@ impl IngressLimits {
         Ok(())
     }
 
-    fn deadline(self) -> io::Result<Instant> {
+    pub(crate) fn deadline(self) -> io::Result<Instant> {
         Instant::now()
             .checked_add(self.request_timeout)
             .ok_or_else(|| {
@@ -149,8 +153,33 @@ where
     F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
     Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
 {
-    limits.validate()?;
     let handler = Arc::new(handler);
+    serve_connections(
+        listener,
+        limits,
+        move |stream, peer, listener| {
+            let handler = Arc::clone(&handler);
+            async move {
+                let _ =
+                    serve_stream(stream, peer, listener, Transport::Tcp, limits, &*handler).await;
+            }
+        },
+        shutdown,
+    )
+    .await
+}
+
+pub(crate) async fn serve_connections<C, Session>(
+    listener: TcpListener,
+    limits: IngressLimits,
+    serve: C,
+    shutdown: impl Future<Output = ()>,
+) -> io::Result<()>
+where
+    C: Fn(TcpStream, SocketAddr, SocketAddr) -> Session,
+    Session: Future<Output = ()> + Send + 'static,
+{
+    limits.validate()?;
     let mut active = Tasks::new(limits);
     let mut retry_at = Instant::now();
     tokio::pin!(shutdown);
@@ -171,10 +200,7 @@ where
                     if stream.set_nodelay(true).is_err() {
                         continue;
                     }
-                    let handler = Arc::clone(&handler);
-                    active.start(peer.ip(), async move {
-                        let _ = serve_stream(stream, peer, listener, limits, &*handler).await;
-                    });
+                    active.start(peer.ip(), serve(stream, peer, listener));
                 }
                 Err(error) if matches!(error.kind(), io::ErrorKind::Interrupted | io::ErrorKind::ConnectionAborted | io::ErrorKind::WouldBlock) => {
                     retry_at = Instant::now() + ACCEPT_BACKOFF;
@@ -188,10 +214,11 @@ where
     Ok(())
 }
 
-async fn serve_stream<F, Reply>(
+pub(crate) async fn serve_stream<F, Reply>(
     mut stream: impl AsyncRead + AsyncWrite + Unpin,
     peer: SocketAddr,
     listener: SocketAddr,
+    transport: Transport,
     limits: IngressLimits,
     handler: &F,
 ) -> io::Result<()>
@@ -208,7 +235,7 @@ where
         let ingress = Ingress {
             peer,
             listener,
-            transport: Transport::Tcp,
+            transport,
             deadline: limits.deadline()?,
         };
         timeout_at(ingress.deadline, async {
@@ -222,7 +249,7 @@ where
     Ok(())
 }
 
-async fn read_frame(
+pub(crate) async fn read_frame(
     stream: &mut (impl AsyncRead + Unpin),
     maximum: u16,
 ) -> io::Result<Option<Vec<u8>>> {
@@ -244,7 +271,10 @@ async fn read_frame(
     Ok(Some(payload))
 }
 
-async fn write_frame(stream: &mut (impl AsyncWrite + Unpin), payload: &[u8]) -> io::Result<()> {
+pub(crate) async fn write_frame(
+    stream: &mut (impl AsyncWrite + Unpin),
+    payload: &[u8],
+) -> io::Result<()> {
     let length = u16::try_from(payload.len()).map_err(|_| io::ErrorKind::InvalidData)?;
     if payload.len() < DNS_HEADER {
         return Err(io::ErrorKind::InvalidData.into());
@@ -264,14 +294,14 @@ async fn write_frame(stream: &mut (impl AsyncWrite + Unpin), payload: &[u8]) -> 
     Ok(())
 }
 
-struct Tasks {
-    pending: JoinSet<IpAddr>,
+pub(crate) struct Tasks {
+    pub(crate) pending: JoinSet<IpAddr>,
     peers: HashMap<IpAddr, usize>,
     limits: IngressLimits,
 }
 
 impl Tasks {
-    fn new(limits: IngressLimits) -> Self {
+    pub(crate) fn new(limits: IngressLimits) -> Self {
         Self {
             pending: JoinSet::new(),
             peers: HashMap::new(),
@@ -279,12 +309,12 @@ impl Tasks {
         }
     }
 
-    fn has_slot(&self, ip: IpAddr) -> bool {
+    pub(crate) fn has_slot(&self, ip: IpAddr) -> bool {
         self.pending.len() < self.limits.slots.get()
             && self.peers.get(&ip).copied().unwrap_or_default() < self.limits.slots_per_peer.get()
     }
 
-    fn start(&mut self, ip: IpAddr, task: impl Future<Output = ()> + Send + 'static) {
+    pub(crate) fn start(&mut self, ip: IpAddr, task: impl Future<Output = ()> + Send + 'static) {
         *self.peers.entry(ip).or_default() += 1;
         self.pending.spawn(async move {
             task.await;
@@ -292,7 +322,7 @@ impl Tasks {
         });
     }
 
-    fn finish(&mut self, finished: Result<IpAddr, JoinError>) -> io::Result<()> {
+    pub(crate) fn finish(&mut self, finished: Result<IpAddr, JoinError>) -> io::Result<()> {
         let ip = finished.map_err(io::Error::other)?;
         let std::collections::hash_map::Entry::Occupied(mut active) = self.peers.entry(ip) else {
             return Err(io::Error::other(

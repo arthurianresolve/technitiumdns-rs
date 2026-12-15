@@ -1,0 +1,178 @@
+use std::future::Future;
+use std::io::{self, Read, Write};
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use tdns_engine::{Dispatcher, Lookup};
+use tdns_transport::{
+    ClientRequest, Ingress, IngressLimits, QuicListener, QuicProtocol, TlsIdentity, serve_doh2,
+    serve_dot, serve_tcp, serve_udp,
+};
+use tdns_wire::datagram::Datagram;
+use tokio::net::{TcpListener, UdpSocket};
+use tokio::sync::watch;
+use tokio::task::JoinSet;
+
+use crate::wait_for_shutdown;
+
+#[derive(Default)]
+pub(crate) struct Config {
+    pub(crate) dns: Option<SocketAddr>,
+    pub(crate) dot: Option<SocketAddr>,
+    pub(crate) doh2: Option<SocketAddr>,
+    pub(crate) doh3: Option<SocketAddr>,
+    pub(crate) doq: Option<SocketAddr>,
+    pub(crate) certificate: Option<PathBuf>,
+    pub(crate) private_key: Option<PathBuf>,
+}
+
+impl Config {
+    pub(crate) fn validate(&self) -> Result<(), &'static str> {
+        let encrypted = [self.dot, self.doh2, self.doh3, self.doq]
+            .iter()
+            .any(Option::is_some);
+        match (encrypted, &self.certificate, &self.private_key) {
+            (true, Some(_), Some(_)) | (false, None, None) => Ok(()),
+            (true, _, _) => Err("encrypted DNS listeners require both --tls-cert and --tls-key"),
+            (false, _, _) => Err("TLS identity requires an encrypted DNS listener"),
+        }
+    }
+
+    pub(crate) async fn bind(self) -> io::Result<Vec<Listener>> {
+        let mut listeners = Vec::new();
+        if let Some(addr) = self.dns {
+            let tcp = TcpListener::bind(addr).await?;
+            let udp = UdpSocket::bind(tcp.local_addr()?).await?;
+            listeners.push(Listener::Dns(tcp, udp));
+        }
+        if let (Some(cert), Some(key)) = (self.certificate, self.private_key) {
+            let cert = read_pem(cert, "certificate")?;
+            let key = read_pem(key, "private key")?;
+            let identity = Arc::new(TlsIdentity::from_pem(&cert, &key)?);
+            if let Some(addr) = self.dot {
+                listeners.push(Listener::Dot(
+                    TcpListener::bind(addr).await?,
+                    Arc::clone(&identity),
+                ));
+            }
+            if let Some(addr) = self.doh2 {
+                listeners.push(Listener::Doh2(
+                    TcpListener::bind(addr).await?,
+                    Arc::clone(&identity),
+                ));
+            }
+            for (addr, protocol, name) in [
+                (self.doh3, QuicProtocol::Doh3, "DoH3"),
+                (self.doq, QuicProtocol::Doq, "DoQ"),
+            ] {
+                if let Some(addr) = addr {
+                    let listener =
+                        QuicListener::bind(addr, protocol, &identity, IngressLimits::default())?;
+                    listeners.push(Listener::Quic(listener, name));
+                }
+            }
+        }
+        Ok(listeners)
+    }
+}
+
+fn read_pem(path: PathBuf, kind: &str) -> io::Result<Vec<u8>> {
+    const LIMIT: u64 = 1024 * 1024;
+    let file = std::fs::File::open(&path)
+        .map_err(|error| io::Error::new(error.kind(), format!("TLS {kind}: {error}")))?;
+    let mut bytes = Vec::new();
+    file.take(LIMIT + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > LIMIT {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("TLS {kind} exceeds 1 MiB"),
+        ));
+    }
+    Ok(bytes)
+}
+
+pub(crate) enum Listener {
+    Dns(TcpListener, UdpSocket),
+    Dot(TcpListener, Arc<TlsIdentity>),
+    Doh2(TcpListener, Arc<TlsIdentity>),
+    Quic(QuicListener, &'static str),
+}
+
+impl Listener {
+    pub(crate) fn announce(&self, mut out: impl Write) -> io::Result<()> {
+        let (name, addr) = match self {
+            Self::Dns(tcp, _) => ("DNS", tcp.local_addr()?),
+            Self::Dot(tcp, _) => ("DoT", tcp.local_addr()?),
+            Self::Doh2(tcp, _) => ("DoH2", tcp.local_addr()?),
+            Self::Quic(quic, name) => (*name, quic.local_addr()?),
+        };
+        writeln!(out, "{name} listening on {addr}")
+    }
+
+    fn spawn<F, Reply>(
+        self,
+        services: &mut JoinSet<io::Result<()>>,
+        handler: F,
+        stop: watch::Receiver<bool>,
+    ) where
+        F: Fn(ClientRequest) -> Reply + Clone + Send + Sync + 'static,
+        Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
+    {
+        let limits = IngressLimits::default();
+        match self {
+            Self::Dns(tcp, udp) => {
+                services.spawn(serve_tcp(
+                    tcp,
+                    limits,
+                    handler.clone(),
+                    wait_for_shutdown(stop.clone()),
+                ));
+                services.spawn(serve_udp(udp, limits, handler, wait_for_shutdown(stop)));
+            }
+            Self::Dot(tcp, identity) => {
+                services.spawn(async move {
+                    serve_dot(tcp, &identity, limits, handler, wait_for_shutdown(stop)).await
+                });
+            }
+            Self::Doh2(tcp, identity) => {
+                services.spawn(async move {
+                    serve_doh2(tcp, &identity, limits, handler, wait_for_shutdown(stop)).await
+                });
+            }
+            Self::Quic(quic, _) => {
+                services.spawn(quic.serve(handler, wait_for_shutdown(stop)));
+            }
+        }
+    }
+}
+
+/// No configured zones or upstream resolver are available yet.
+struct Unconfigured;
+
+impl Lookup for Unconfigured {
+    async fn lookup(&self, _: &Datagram, _: Ingress) -> Option<Datagram> {
+        None
+    }
+}
+
+pub(crate) fn start(
+    listeners: Vec<Listener>,
+    services: &mut JoinSet<io::Result<()>>,
+    stop: watch::Receiver<bool>,
+) -> io::Result<()> {
+    let dispatcher = Arc::new(Dispatcher::new(
+        Unconfigured,
+        Unconfigured,
+        |_| false,
+        1232,
+    )?);
+    let handler = move |request| {
+        let dispatcher = Arc::clone(&dispatcher);
+        async move { dispatcher.dispatch(request).await }
+    };
+    for listener in listeners {
+        listener.spawn(services, handler.clone(), stop.clone());
+    }
+    Ok(())
+}
