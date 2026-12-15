@@ -1,0 +1,15 @@
+{
+  "slice": "S02",
+  "upstream": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+  "method": "DnsResourceRecord.WriteTo / isolated synthetic values",
+  "assembly_sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+  "dotnet_sdk": "10.0.405",
+  "capture_command": [
+    "bash",
+    "tools/reference/capture_private_records.sh"
+  ],
+  "independent_processes": 2,
+  "case_count": 6,
+  "raw_capture_sha256": "ef5718820dbc434115fcb87e0370c127e6d73ecc5ef798964e75ee2664f371b8",
+  "reviewed_fixture_sha256": "9f075b859c4d1dff9ec35851410cdd9b5b9c5f5e19a5c4acf402f9160002065a"
+}

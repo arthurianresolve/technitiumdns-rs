@@ -6,6 +6,8 @@ use hickory_proto::op::{Header, Message};
 use hickory_proto::rr::{RData, Record};
 use hickory_proto::serialize::binary::{BinDecodable, BinDecoder};
 
+use crate::private_rdata::{PrivateRdata, PrivateRdataError};
+
 const MAX_DNS_PAYLOAD: usize = u16::MAX as usize;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -63,8 +65,18 @@ impl fmt::Display for WireError {
 
 impl std::error::Error for WireError {}
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Datagram(Message);
+
+impl fmt::Debug for Datagram {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Datagram")
+            .field("id", &self.0.metadata.id)
+            .field("questions", &self.0.queries.len())
+            .field("records", &self.records().count())
+            .finish_non_exhaustive()
+    }
+}
 
 impl Datagram {
     /// Decode exactly one DNS payload, without TCP framing.
@@ -85,6 +97,16 @@ impl Datagram {
         self.records().filter_map(|record| match &record.data {
             RData::Unknown { code, rdata } => Some((u16::from(*code), rdata.anything.as_slice())),
             _ => None,
+        })
+    }
+
+    /// Decode private records for migration without exposing them to the client boundary.
+    pub fn private_records(
+        &self,
+    ) -> impl Iterator<Item = (PrivateType, Result<PrivateRdata<'_>, PrivateRdataError>)> {
+        self.opaque_records().filter_map(|(code, bytes)| {
+            let kind = PrivateType::from_code(code)?;
+            Some((kind, PrivateRdata::decode(kind, bytes)))
         })
     }
 
