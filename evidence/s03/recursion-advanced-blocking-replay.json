@@ -1,0 +1,204 @@
+{
+  "build": {
+    "compiler": [
+      "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+      "binary: rustc",
+      "commit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+      "commit-date: 2026-11-08",
+      "host: x86_64-unknown-linux-gnu",
+      "release: 1.102.0-nightly",
+      "LLVM version: 23.1.5"
+    ],
+    "target": "x86_64-unknown-linux-gnu",
+    "llvm_cov": [
+      "LLVM (http://llvm.org/):",
+      "  LLVM version 23.1.5-rust-1.102.0-nightly",
+      "  Optimized build."
+    ],
+    "flags": "-C instrument-coverage -Z coverage-options=condition"
+  },
+  "commit": "01c76a8ae3e0b76bcfd2cbb7be876dda814deb8f",
+  "inputs": {
+    "source_sha256": "d037653f50895b463b83df95acc4ac2fb1b6314b8ad91e0dc64b656c292e420f",
+    "test_sha256": "64b2993376bd1c751ae797a853a080463fd3904a58911a8b24272b1f4d024e26",
+    "lock_sha256": "6a7ac99e567f6e9a132222084828aec6a554118a364fb5ef47cfd6983de41103",
+    "collector_sha256": "2cf4b0c6bc0f543c8c73f0dbf57319e29eae48f2a37a9b8655f3370e2d877428"
+  },
+  "binary_sha256": "f0198b75dc5c6ab0d9be6fdeb6d3a39a289117690c0ee9a67ccdb19bea70f02b",
+  "profile": "test, default features",
+  "source": "crates/tdns-engine/src/lib.rs",
+  "line": 194,
+  "decision": "S03-RECURSE.guard",
+  "condition_order": [
+    "!query.recursion_desired()",
+    "!allowed"
+  ],
+  "observations": [
+    {
+      "case": "S03-RECURSE-001",
+      "test": "q009_001_rd_and_permission_enter_the_resolver",
+      "build": "f0198b75dc5c6ab0d9be6fdeb6d3a39a289117690c0ee9a67ccdb19bea70f02b",
+      "compiled_occurrence": "_RNCNvMCs0o0FJC6ebcx_11tdns_engineINtB4_10DispatcherNtCse12BiZP1Fh5_8dispatch9AuthorityNtBP_8ResolverNCNCNCNvBP_13q009_dispatch000E5route0BP_",
+      "evaluation": "c6d38db47a7080e8f2ef27a795cb64cefe0c8d528c1b5d510a0ee570233612a1",
+      "inputs": {
+        "reply_id": 1,
+        "policy_peer": "127.0.0.1",
+        "rd": true,
+        "allowed": true,
+        "rcode": 0,
+        "resolver_entries": 1
+      },
+      "application": "pass",
+      "branch_counts_true_false": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "path": [
+        "F",
+        "F"
+      ],
+      "refused": false,
+      "native_records_on_symbol": 0,
+      "coverage_export_sha256": "58b4e9198fda4370f19d983f47096223be99457a00ddb30b1481c01448f8361d"
+    },
+    {
+      "case": "S03-RECURSE-002",
+      "test": "q009_002_permission_without_rd_refuses",
+      "build": "f0198b75dc5c6ab0d9be6fdeb6d3a39a289117690c0ee9a67ccdb19bea70f02b",
+      "compiled_occurrence": "_RNCNvMCs0o0FJC6ebcx_11tdns_engineINtB4_10DispatcherNtCse12BiZP1Fh5_8dispatch9AuthorityNtBP_8ResolverNCNCNCNvBP_13q009_dispatch000E5route0BP_",
+      "evaluation": "f443fcbcdcb1078bccf98710bd47338d0aa8992851276bc1131924fcf6454320",
+      "inputs": {
+        "reply_id": 2,
+        "policy_peer": "127.0.0.1",
+        "rd": false,
+        "allowed": true,
+        "rcode": 5,
+        "resolver_entries": 0
+      },
+      "application": "pass",
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "path": [
+        "T",
+        "-"
+      ],
+      "refused": true,
+      "native_records_on_symbol": 0,
+      "coverage_export_sha256": "c434bd501c2af93181baac463fe0f29844d5ad59bba8131b9b1dff009f2df8e3"
+    },
+    {
+      "case": "S03-RECURSE-003",
+      "test": "q009_003_rd_without_permission_refuses",
+      "build": "f0198b75dc5c6ab0d9be6fdeb6d3a39a289117690c0ee9a67ccdb19bea70f02b",
+      "compiled_occurrence": "_RNCNvMCs0o0FJC6ebcx_11tdns_engineINtB4_10DispatcherNtCse12BiZP1Fh5_8dispatch9AuthorityNtBP_8ResolverNCNCNCNvBP_13q009_dispatch000E5route0BP_",
+      "evaluation": "b5049178a2777b6bf94c1bd342c66aa74d377c165b36d403e77f3a72f1bb94a6",
+      "inputs": {
+        "reply_id": 3,
+        "policy_peer": "127.0.0.2",
+        "rd": true,
+        "allowed": false,
+        "rcode": 5,
+        "resolver_entries": 0
+      },
+      "application": "pass",
+      "branch_counts_true_false": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "path": [
+        "F",
+        "T"
+      ],
+      "refused": true,
+      "native_records_on_symbol": 0,
+      "coverage_export_sha256": "bc27a14ce7acff9f87d6219aaed0fa9ea9225874d133591a4458bc8dbecca16a"
+    },
+    {
+      "case": "S03-RECURSE-004",
+      "test": "q009_004_no_rd_or_permission_refuses",
+      "build": "f0198b75dc5c6ab0d9be6fdeb6d3a39a289117690c0ee9a67ccdb19bea70f02b",
+      "compiled_occurrence": "_RNCNvMCs0o0FJC6ebcx_11tdns_engineINtB4_10DispatcherNtCse12BiZP1Fh5_8dispatch9AuthorityNtBP_8ResolverNCNCNCNvBP_13q009_dispatch000E5route0BP_",
+      "evaluation": "17ae8297868e983dce8834bc8c9ff86bc4b8ce16b5d33b523f974b49405f86a2",
+      "inputs": {
+        "reply_id": 4,
+        "policy_peer": "127.0.0.2",
+        "rd": false,
+        "allowed": false,
+        "rcode": 5,
+        "resolver_entries": 0
+      },
+      "application": "pass",
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "path": [
+        "T",
+        "-"
+      ],
+      "refused": true,
+      "native_records_on_symbol": 0,
+      "coverage_export_sha256": "06fb4b592917c2977ed41bd8dfe099c46152dc4f500ef639f23c9bf7aa796aaf"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "S03-RECURSE.guard.C1.S03-RECURSE-001.S03-RECURSE-002",
+      "condition": "!query.recursion_desired()",
+      "evaluations": [
+        "c6d38db47a7080e8f2ef27a795cb64cefe0c8d528c1b5d510a0ee570233612a1",
+        "f443fcbcdcb1078bccf98710bd47338d0aa8992851276bc1131924fcf6454320"
+      ],
+      "non_target_proof": "independently observed the same precomputed permission from the same kernel peer",
+      "verdict": "eligible",
+      "rule": "unique-cause-compatible/recursion-v1"
+    },
+    {
+      "id": "S03-RECURSE.guard.C2.S03-RECURSE-001.S03-RECURSE-003",
+      "condition": "!allowed",
+      "evaluations": [
+        "c6d38db47a7080e8f2ef27a795cb64cefe0c8d528c1b5d510a0ee570233612a1",
+        "b5049178a2777b6bf94c1bd342c66aa74d377c165b36d403e77f3a72f1bb94a6"
+      ],
+      "non_target_proof": "evaluated and held fixed",
+      "verdict": "eligible",
+      "rule": "unique-cause-compatible/recursion-v1"
+    }
+  ],
+  "controls_rejected": [
+    "wrong binary",
+    "wrong source map",
+    "merged cases",
+    "missing condition mistaken for skip",
+    "failed application test",
+    "cross-build pair",
+    "remove RD case",
+    "change both inputs"
+  ]
+}

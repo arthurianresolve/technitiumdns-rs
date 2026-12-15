@@ -71,3 +71,11 @@ oversized DNS replies gained EDE removal ahead of the budget retry. All four
 socket observations reproduced their earlier operand paths and outcomes.
 Both recorded glue-retry pairs remain eligible on the new compiled site.
 [Compiled UDP rerun](udp-policy-replay.json)
+
+Both collectors reran on `01c76a8ae3e0b76bcfd2cbb7be876dda814deb8f` after
+the dispatcher gained Advanced Blocking. Each recorded four observations
+and confirmed the two eligible pairs at its compiled site. The recursion
+collector repeated its eight rejection controls. These observations cover
+the existing recursion guard and glue retry. Advanced Blocking decisions
+still need their own structural coverage.
+[Recursion rerun](recursion-advanced-blocking-replay.json) · [UDP rerun](udp-advanced-blocking-replay.json)
