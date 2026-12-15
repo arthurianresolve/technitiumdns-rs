@@ -26,6 +26,7 @@ jobs:
       - name: Smoke test Linux package
         run: |
           archive=$(python3 packaging/linux/package.py)
+          bundle=${archive##*/}
           unpacked=$(mktemp -d)
           tar -xzf "$archive" -C "$unpacked"
-          "$unpacked"/tdnsd-*/bin/tdnsd --version
+          "$unpacked/${bundle%.tar.gz}/bin/tdnsd" --version
