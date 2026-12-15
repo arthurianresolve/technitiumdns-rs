@@ -627,6 +627,17 @@ name = "tdns-authority"
 version = "0.1.0"
 
 [[package]]
+name = "tdns-engine"
+version = "0.1.0"
+dependencies = [
+ "hickory-proto",
+ "tdns-testkit",
+ "tdns-transport",
+ "tdns-wire",
+ "tokio",
+]
+
+[[package]]
 name = "tdns-legacy"
 version = "0.1.0"
 dependencies = [
@@ -643,6 +654,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tdns-transport"
+version = "0.1.0"
+dependencies = [
+ "hickory-proto",
+ "tdns-testkit",
+ "tdns-wire",
+ "tokio",
+]
+
+[[package]]
 name = "tdns-wire"
 version = "0.1.0"
 dependencies = [
@@ -655,6 +676,9 @@ dependencies = [
 name = "tdnsd"
 version = "0.1.0"
 dependencies = [
+ "tdns-engine",
+ "tdns-transport",
+ "tdns-wire",
  "tokio",
 ]
 

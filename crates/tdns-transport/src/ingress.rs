@@ -1,0 +1,309 @@
+use std::collections::HashMap;
+use std::future::Future;
+use std::io::{self, IoSlice};
+use std::net::{IpAddr, SocketAddr};
+use std::num::NonZeroUsize;
+use std::sync::Arc;
+use std::time::Duration;
+
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::net::{TcpListener, UdpSocket};
+use tokio::task::{JoinError, JoinSet};
+use tokio::time::{Instant, timeout, timeout_at};
+
+const DNS_HEADER: usize = 12;
+const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Transport {
+    Udp,
+    Tcp,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Ingress {
+    /// Kernel-observed peer address. No user-supplied proxy metadata is used.
+    pub peer: SocketAddr,
+    pub listener: SocketAddr,
+    pub transport: Transport,
+    pub deadline: Instant,
+}
+
+pub struct ClientRequest {
+    pub ingress: Ingress,
+    pub payload: Vec<u8>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct IngressLimits {
+    pub slots: NonZeroUsize,
+    pub slots_per_peer: NonZeroUsize,
+    pub max_request_bytes: u16,
+    pub frame_timeout: Duration,
+    pub request_timeout: Duration,
+}
+
+impl Default for IngressLimits {
+    fn default() -> Self {
+        Self {
+            slots: NonZeroUsize::new(128).unwrap(),
+            slots_per_peer: NonZeroUsize::new(16).unwrap(),
+            max_request_bytes: 4096,
+            frame_timeout: Duration::from_secs(5),
+            request_timeout: Duration::from_secs(3),
+        }
+    }
+}
+
+impl IngressLimits {
+    fn validate(self) -> io::Result<()> {
+        if usize::from(self.max_request_bytes) < DNS_HEADER
+            || self.frame_timeout.is_zero()
+            || self.request_timeout.is_zero()
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "invalid DNS ingress limits",
+            ));
+        }
+        Ok(())
+    }
+
+    fn deadline(self) -> io::Result<Instant> {
+        Instant::now()
+            .checked_add(self.request_timeout)
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "DNS request deadline overflows",
+                )
+            })
+    }
+}
+
+/// Serve UDP on a concrete address so replies have the configured source identity.
+/// Oversized and overloaded requests are dropped before allocating a task.
+pub async fn serve_udp<F, Reply>(
+    socket: UdpSocket,
+    limits: IngressLimits,
+    handler: F,
+    shutdown: impl Future<Output = ()>,
+) -> io::Result<()>
+where
+    F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
+    Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
+{
+    limits.validate()?;
+    let listener = socket.local_addr()?;
+    if listener.ip().is_unspecified() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "UDP ingress requires a concrete source address",
+        ));
+    }
+    let socket = Arc::new(socket);
+    let handler = Arc::new(handler);
+    let maximum = usize::from(limits.max_request_bytes);
+    let mut buffer = vec![0; maximum + 1];
+    let mut active = Tasks::new(limits);
+    tokio::pin!(shutdown);
+    loop {
+        tokio::select! {
+            biased;
+            _ = &mut shutdown => break,
+            Some(done) = active.pending.join_next(), if !active.pending.is_empty() => active.finish(done)?,
+            incoming = socket.recv_from(&mut buffer) => {
+                let (length, peer) = incoming?;
+                if !(DNS_HEADER..=maximum).contains(&length) || !active.has_slot(peer.ip()) {
+                    continue;
+                }
+                let socket = Arc::clone(&socket);
+                let handler = Arc::clone(&handler);
+                let ingress = Ingress { peer, listener, transport: Transport::Udp, deadline: limits.deadline()? };
+                let payload = buffer[..length].to_vec();
+                active.start(peer.ip(), async move {
+                    let _ = timeout_at(ingress.deadline, async {
+                        if let Some(reply) = handler(ClientRequest { ingress, payload }).await
+                            && reply.len() >= DNS_HEADER
+                        {
+                            let _ = socket.send_to(&reply, peer).await;
+                        }
+                    }).await;
+                });
+            }
+        }
+    }
+    active.pending.shutdown().await;
+    Ok(())
+}
+
+/// Accept DNS-over-TCP on an existing listener. Connections have their own
+/// admission slots and handle pipelined frames in order.
+pub async fn serve_tcp<F, Reply>(
+    listener: TcpListener,
+    limits: IngressLimits,
+    handler: F,
+    shutdown: impl Future<Output = ()>,
+) -> io::Result<()>
+where
+    F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
+    Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
+{
+    limits.validate()?;
+    let handler = Arc::new(handler);
+    let mut active = Tasks::new(limits);
+    let mut retry_at = Instant::now();
+    tokio::pin!(shutdown);
+    loop {
+        tokio::select! {
+            biased;
+            _ = &mut shutdown => break,
+            Some(done) = active.pending.join_next(), if !active.pending.is_empty() => active.finish(done)?,
+            incoming = async {
+                tokio::time::sleep_until(retry_at).await;
+                listener.accept().await
+            }, if active.pending.len() < limits.slots.get() => match incoming {
+                Ok((stream, peer)) => {
+                    let Ok(listener) = stream.local_addr() else { continue };
+                    if !active.has_slot(peer.ip()) {
+                        continue;
+                    }
+                    if stream.set_nodelay(true).is_err() {
+                        continue;
+                    }
+                    let handler = Arc::clone(&handler);
+                    active.start(peer.ip(), async move {
+                        let _ = serve_stream(stream, peer, listener, limits, &*handler).await;
+                    });
+                }
+                Err(error) if matches!(error.kind(), io::ErrorKind::Interrupted | io::ErrorKind::ConnectionAborted | io::ErrorKind::WouldBlock) => {
+                    retry_at = Instant::now() + ACCEPT_BACKOFF;
+                }
+                Err(error) => return Err(error),
+            },
+        }
+    }
+    drop(listener);
+    active.pending.shutdown().await;
+    Ok(())
+}
+
+async fn serve_stream<F, Reply>(
+    mut stream: impl AsyncRead + AsyncWrite + Unpin,
+    peer: SocketAddr,
+    listener: SocketAddr,
+    limits: IngressLimits,
+    handler: &F,
+) -> io::Result<()>
+where
+    F: Fn(ClientRequest) -> Reply,
+    Reply: Future<Output = Option<Vec<u8>>>,
+{
+    while let Some(payload) = timeout(
+        limits.frame_timeout,
+        read_frame(&mut stream, limits.max_request_bytes),
+    )
+    .await??
+    {
+        let ingress = Ingress {
+            peer,
+            listener,
+            transport: Transport::Tcp,
+            deadline: limits.deadline()?,
+        };
+        timeout_at(ingress.deadline, async {
+            if let Some(reply) = handler(ClientRequest { ingress, payload }).await {
+                write_frame(&mut stream, &reply).await?;
+            }
+            Ok::<_, io::Error>(())
+        })
+        .await??;
+    }
+    Ok(())
+}
+
+async fn read_frame(
+    stream: &mut (impl AsyncRead + Unpin),
+    maximum: u16,
+) -> io::Result<Option<Vec<u8>>> {
+    let mut prefix = [0; 2];
+    let first = stream.read(&mut prefix).await?;
+    if first == 0 {
+        return Ok(None);
+    }
+    stream.read_exact(&mut prefix[first..]).await?;
+    let length = usize::from(u16::from_be_bytes(prefix));
+    if !(DNS_HEADER..=usize::from(maximum)).contains(&length) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid DNS TCP frame length",
+        ));
+    }
+    let mut payload = vec![0; length];
+    stream.read_exact(&mut payload).await?;
+    Ok(Some(payload))
+}
+
+async fn write_frame(stream: &mut (impl AsyncWrite + Unpin), payload: &[u8]) -> io::Result<()> {
+    let length = u16::try_from(payload.len()).map_err(|_| io::ErrorKind::InvalidData)?;
+    if payload.len() < DNS_HEADER {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    // Pass the length field and payload together, including when a partial
+    // write leaves bytes from either slice pending.
+    let prefix = length.to_be_bytes();
+    let mut buffer = [IoSlice::new(&prefix), IoSlice::new(payload)];
+    let mut remaining = buffer.as_mut_slice();
+    while !remaining.is_empty() {
+        let written = stream.write_vectored(remaining).await?;
+        if written == 0 {
+            return Err(io::ErrorKind::WriteZero.into());
+        }
+        IoSlice::advance_slices(&mut remaining, written);
+    }
+    Ok(())
+}
+
+struct Tasks {
+    pending: JoinSet<IpAddr>,
+    peers: HashMap<IpAddr, usize>,
+    limits: IngressLimits,
+}
+
+impl Tasks {
+    fn new(limits: IngressLimits) -> Self {
+        Self {
+            pending: JoinSet::new(),
+            peers: HashMap::new(),
+            limits,
+        }
+    }
+
+    fn has_slot(&self, ip: IpAddr) -> bool {
+        self.pending.len() < self.limits.slots.get()
+            && self.peers.get(&ip).copied().unwrap_or_default() < self.limits.slots_per_peer.get()
+    }
+
+    fn start(&mut self, ip: IpAddr, task: impl Future<Output = ()> + Send + 'static) {
+        *self.peers.entry(ip).or_default() += 1;
+        self.pending.spawn(async move {
+            task.await;
+            ip
+        });
+    }
+
+    fn finish(&mut self, finished: Result<IpAddr, JoinError>) -> io::Result<()> {
+        let ip = finished.map_err(io::Error::other)?;
+        let std::collections::hash_map::Entry::Occupied(mut active) = self.peers.entry(ip) else {
+            return Err(io::Error::other(
+                "ingress task did not have an admission slot",
+            ));
+        };
+        if *active.get() == 1 {
+            active.remove();
+        } else {
+            *active.get_mut() -= 1;
+        }
+        Ok(())
+    }
+}

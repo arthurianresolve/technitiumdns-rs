@@ -37,7 +37,7 @@ def package():
         shutil.copy2(build_root / target / "release" / "tdnsd", bundle / "bin")
         shutil.copy2(ROOT / "LICENSE", bundle)
         shutil.copy2(ROOT / "packaging/linux/README.md", bundle)
-        copy_notices(bundle / "notices", daemon["id"], graph, packages)
+        copy_notices(bundle / "notices", daemon["id"], graph, packages, set(metadata["workspace_members"]))
         archive = temporary / (name + ".tar.gz")
         with archive.open("wb") as file, gzip.GzipFile(fileobj=file, filename="", mode="wb", mtime=0) as compressed:
             with tarfile.open(fileobj=compressed, mode="w") as tar:
@@ -54,7 +54,8 @@ def normalize(entry):
     return entry
 
 
-def copy_notices(destination, root, graph, packages):
+def copy_notices(destination, root, graph, packages, workspace_members):
+    destination.mkdir()
     seen = {root}
     pending = list(graph[root]["deps"])
     inventory = []
@@ -68,6 +69,11 @@ def copy_notices(destination, root, graph, packages):
         seen.add(package_id)
         pending.extend(graph[package_id]["deps"])
         item = packages[package_id]
+        inventory.append({"name": item["name"], "version": item["version"],
+                          "license": item["license"], "source": item["source"]})
+        if package_id in workspace_members:
+            # Workspace members share the root licence packaged with the daemon.
+            continue
         crate_root = Path(item["manifest_path"]).parent
         directory = destination / f"{item['name']}-{item['version']}"
         candidates = [p for p in crate_root.iterdir()
@@ -79,8 +85,6 @@ def copy_notices(destination, root, graph, packages):
         directory.mkdir(parents=True, exist_ok=True)
         for notice in sorted(set(candidates)):
             shutil.copyfile(notice, directory / notice.name)
-        inventory.append({"name": item["name"], "version": item["version"],
-                          "license": item["license"], "source": item["source"]})
     (destination / "dependencies.json").write_text(json.dumps(sorted(inventory, key=lambda p: p["name"]), indent=2) + "\n")
 
 

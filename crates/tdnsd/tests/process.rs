@@ -1,5 +1,5 @@
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{SocketAddr, TcpStream};
+use std::net::{SocketAddr, TcpStream, UdpSocket};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
@@ -78,6 +78,10 @@ fn loopback_readiness_size_limit_and_sigterm() {
 
     let mut unfinished = connect(addr);
     unfinished.write_all(b"GET /healthz HTTP/1.1\r\n").unwrap();
+    stop(&mut daemon);
+}
+
+fn stop(daemon: &mut Daemon) {
     assert!(
         Command::new("kill")
             .args(["-TERM", &daemon.0.id().to_string()])
@@ -94,4 +98,53 @@ fn loopback_readiness_size_limit_and_sigterm() {
         assert!(Instant::now() < deadline, "daemon exceeded SIGTERM budget");
         thread::sleep(Duration::from_millis(10));
     }
+}
+
+#[test]
+fn explicit_dns_listener_answers_on_both_udp_and_tcp() {
+    let child = Command::new(DAEMON)
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+        ])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut daemon = Daemon(child);
+    let stdout = daemon.0.stdout.take().unwrap();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let line = BufReader::new(stdout).lines().nth(1).unwrap().unwrap();
+        let _ = sender.send(line);
+    });
+    let line = receiver.recv_timeout(Duration::from_secs(5)).unwrap();
+    let listener: SocketAddr = line
+        .strip_prefix("DNS listening on ")
+        .unwrap()
+        .parse()
+        .unwrap();
+    let query = b"\x8b\x2a\x01\0\0\x01\0\0\0\0\0\0\x01x\x07example\0\0\x01\0\x01";
+
+    let udp = UdpSocket::bind("127.0.0.1:0").unwrap();
+    udp.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    udp.send_to(query, listener).unwrap();
+    let mut response = [0; 512];
+    let (len, peer) = udp.recv_from(&mut response).unwrap();
+    assert_eq!(peer, listener);
+    assert_eq!(len, query.len());
+    assert_eq!(&response[..2], &query[..2]);
+    assert_eq!(&response[2..4], &[0x81, 5]); // QR, RD, and REFUSED. Recursion is unavailable.
+    assert_eq!(&response[4..len], &query[4..]);
+
+    let mut tcp = connect(listener);
+    let prefix = u16::try_from(query.len()).unwrap().to_be_bytes();
+    tcp.write_all(&[prefix.as_slice(), query].concat()).unwrap();
+    let mut tcp_response = vec![0; len + 2];
+    tcp.read_exact(&mut tcp_response).unwrap();
+    assert_eq!(&tcp_response[..2], &prefix);
+    assert_eq!(&tcp_response[2..], &response[..len]);
+
+    stop(&mut daemon);
 }

@@ -9,7 +9,9 @@ reference TTL observations. The Rust workspace builds on Linux with
 `cargo +1.99.1 build --workspace --locked` and runs its checks with
 `cargo +1.99.1 test --workspace --locked`. The current daemon exposes a local
 readiness endpoint. Run `cargo +1.99.1 run -p tdnsd -- --admin-listen 127.0.0.1:0`
-to start it on a disposable port. The offline TTL reader is available through
+to start it on a disposable port. Add `--dns-listen 127.0.0.1:0` to enable a
+loopback DNS listener on UDP and TCP. It currently refuses ordinary queries
+because authority and recursion are not configured. The offline TTL reader is available through
 `cargo +1.99.1 run -p tdns-testkit -- path/to/observed.jsonl`.
 
 See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv). It checks the reference binaries. Q002–Q007 group all 24 TTL inputs by the behaviour they test. The [verification rules](technitiumdns-rs/Technitium-Rust-Architecture.md#evidence-for-each-assertion) explain how to handle incomplete observations.

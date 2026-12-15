@@ -7,9 +7,9 @@ license.workspace = true
 publish = false
 
 [dependencies]
-tokio.workspace = true
-
-[dev-dependencies]
+tdns-engine = { path = "../tdns-engine" }
+tdns-transport = { path = "../tdns-transport" }
+tdns-wire = { path = "../tdns-wire" }
 tokio = { workspace = true, features = ["sync"] }
 
 [lints]

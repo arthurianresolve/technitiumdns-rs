@@ -2,12 +2,18 @@
 
 use std::fmt;
 
-use hickory_proto::op::{Header, Message, OpCode, Query};
+use hickory_proto::ProtoError;
+use hickory_proto::op::{Edns, Header, Message, MessageType, OpCode, Query};
 use hickory_proto::rr::rdata::NULL;
-use hickory_proto::rr::{RData, Record, RecordType};
-use hickory_proto::serialize::binary::{BinDecodable, BinDecoder, DecodeError};
+use hickory_proto::rr::{Name, RData, Record};
+use hickory_proto::serialize::binary::{
+    BinDecodable, BinDecoder, BinEncodable, BinEncoder, DecodeError,
+};
 
 use crate::private_rdata::{PrivateRdata, PrivateRdataError};
+
+pub use hickory_proto::op::ResponseCode;
+pub use hickory_proto::rr::{DNSClass, RecordType};
 
 const MAX_DNS_PAYLOAD: usize = u16::MAX as usize;
 
@@ -44,6 +50,7 @@ pub enum WireError {
     TrailingBytes,
     CannotEncode,
     SignedMessage,
+    InvalidUdpLimit,
     PrivateRecord(PrivateType),
 }
 
@@ -55,6 +62,9 @@ impl fmt::Display for WireError {
             Self::TrailingBytes => f.write_str("trailing bytes after DNS sections"),
             Self::CannotEncode => f.write_str("cannot encode DNS message"),
             Self::SignedMessage => f.write_str("signed DNS message requires its original encoding"),
+            Self::InvalidUdpLimit => {
+                f.write_str("DNS UDP payload limit must be at least 512 bytes")
+            }
             Self::PrivateRecord(kind) => write!(
                 f,
                 "record type {} belongs to internal DNS policy",
@@ -100,6 +110,97 @@ impl Datagram {
         Ok(Self(message))
     }
 
+    pub fn id(&self) -> u16 {
+        self.0.metadata.id
+    }
+
+    pub fn is_request(&self) -> bool {
+        self.0.metadata.message_type == MessageType::Query
+    }
+
+    pub fn is_standard_query(&self) -> bool {
+        self.0.metadata.op_code == OpCode::Query
+    }
+
+    pub fn recursion_desired(&self) -> bool {
+        self.0.metadata.recursion_desired
+    }
+
+    pub fn single_question(&self) -> Option<(&Name, DNSClass, RecordType)> {
+        let [question] = self.0.queries.as_slice() else {
+            return None;
+        };
+        Some((&question.name, question.query_class, question.query_type))
+    }
+
+    pub fn edns_version(&self) -> Option<u8> {
+        self.0.edns.as_ref().map(Edns::version)
+    }
+
+    pub fn is_signed(&self) -> bool {
+        self.0.signature.is_some()
+            || self
+                .0
+                .additionals
+                .iter()
+                .any(|record| matches!(record.record_type(), RecordType::TSIG | RecordType::SIG))
+    }
+
+    pub fn is_answer_to(&self, request: &Self) -> bool {
+        !self.is_request()
+            && request.is_request()
+            && self.id() == request.id()
+            && self.0.metadata.op_code == request.0.metadata.op_code
+            && self.0.queries == request.0.queries
+    }
+
+    pub fn reply(&self, status: ResponseCode, recursion_available: bool, udp_limit: u16) -> Self {
+        let mut reply = Self::error_from_header(&self.0.metadata, status, recursion_available);
+        reply.0.queries.clone_from(&self.0.queries);
+        reply.0.edns = self.0.edns.as_ref().map(|_| {
+            let mut edns = Edns::new();
+            edns.set_max_payload(udp_limit);
+            edns
+        });
+        reply
+    }
+
+    pub fn response_code(&self) -> ResponseCode {
+        self.0.metadata.response_code
+    }
+
+    pub fn truncated_reply(
+        &self,
+        status: ResponseCode,
+        authoritative: bool,
+        recursion_available: bool,
+        udp_limit: u16,
+    ) -> Self {
+        let mut reply = self.reply(status, recursion_available, udp_limit);
+        reply.0.metadata.truncation = true;
+        reply.0.metadata.authoritative = authoritative;
+        reply
+    }
+
+    pub fn format_error(bytes: &[u8], recursion_available: bool) -> Option<Self> {
+        let header = Header::read(&mut BinDecoder::new(bytes)).ok()?;
+        (header.metadata.message_type == MessageType::Query).then(|| {
+            Self::error_from_header(&header.metadata, ResponseCode::FormErr, recursion_available)
+        })
+    }
+
+    fn error_from_header(
+        header: &hickory_proto::op::Metadata,
+        status: ResponseCode,
+        recursion_available: bool,
+    ) -> Self {
+        let mut reply = Message::error_msg(header.id, header.op_code, status);
+        reply.metadata.recursion_desired = header.recursion_desired;
+        reply.metadata.recursion_available = recursion_available;
+        reply.metadata.checking_disabled = header.checking_disabled;
+        Self(reply)
+    }
+
     /// Retain the numeric type and original RDATA bytes for unknown records.
     pub fn opaque_records(&self) -> impl Iterator<Item = (u16, &[u8])> {
         self.records()
@@ -118,10 +219,23 @@ impl Datagram {
 
     /// Encode unsigned records for offline migration or replay.
     pub fn encode_internal(&self) -> Result<Vec<u8>, WireError> {
-        if self.0.signature.is_some() {
+        self.encode_exact(u16::MAX)
+    }
+
+    fn encode_exact(&self, limit: u16) -> Result<Vec<u8>, WireError> {
+        if self.is_signed() {
             return Err(WireError::SignedMessage);
         }
-        let encoded = self.0.to_vec().map_err(|_| WireError::CannotEncode)?;
+        let mut encoded = Vec::with_capacity(512.min(usize::from(limit)));
+        let mut encoder = BinEncoder::new(&mut encoded);
+        encoder.set_max_size(limit);
+        self.0.emit(&mut encoder).map_err(|error| {
+            if matches!(error, ProtoError::MaxBufferSizeExceeded(_)) {
+                WireError::Oversized
+            } else {
+                WireError::CannotEncode
+            }
+        })?;
         // Hickory's encoder can emit a truncated packet if recompression grows
         // beyond its buffer limit. Replay must preserve each record.
         let header =
@@ -139,12 +253,60 @@ impl Datagram {
 
     /// Reject private policy records before they can leave the ordinary client boundary.
     pub fn encode_public(&self) -> Result<Vec<u8>, WireError> {
+        self.check_public()?;
+        self.encode_internal()
+    }
+
+    /// Encode an unsigned UDP reply within the request's negotiated payload size.
+    /// For MX, SRV, SVCB and HTTPS, retry without glue before setting TC.
+    pub fn encode_public_udp(
+        &self,
+        request: &Self,
+        server_limit: u16,
+    ) -> Result<Vec<u8>, WireError> {
+        if server_limit < 512 {
+            return Err(WireError::InvalidUdpLimit);
+        }
+        if !self.is_answer_to(request) {
+            return Err(WireError::InvalidMessage);
+        }
+        self.check_public()?;
+        let limit = server_limit.min(request.0.max_payload());
+        match self.encode_exact(limit) {
+            Err(WireError::Oversized) => {}
+            result => return result,
+        }
+        if !self.0.additionals.is_empty()
+            && self.0.queries.first().is_some_and(|query| {
+                matches!(
+                    query.query_type,
+                    RecordType::MX | RecordType::SRV | RecordType::SVCB | RecordType::HTTPS
+                )
+            })
+        {
+            let mut answer = self.0.clone();
+            answer.additionals.clear();
+            match Self(answer).encode_exact(limit) {
+                Err(WireError::Oversized) => {}
+                result => return result,
+            }
+        }
+        let mut truncated = self.0.truncate();
+        truncated.edns = request.0.edns.as_ref().map(|_| {
+            let mut edns = Edns::new();
+            edns.set_max_payload(server_limit);
+            edns
+        });
+        Self(truncated).encode_exact(limit)
+    }
+
+    fn check_public(&self) -> Result<(), WireError> {
         for record in self.records() {
             if let Some(kind) = PrivateType::from_code(record.record_type().into()) {
                 return Err(WireError::PrivateRecord(kind));
             }
         }
-        self.encode_internal()
+        Ok(())
     }
 
     fn records(&self) -> impl Iterator<Item = &Record> {

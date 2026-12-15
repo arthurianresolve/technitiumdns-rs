@@ -4,53 +4,7 @@ use hickory_proto::op::Message;
 use hickory_proto::rr::RData;
 use tdns_wire::datagram::{Datagram, PrivateType, WireError};
 
-fn put_name(p: &mut Vec<u8>, name: &str) {
-    for label in name.split('.') {
-        p.push(u8::try_from(label.len()).unwrap());
-        p.extend_from_slice(label.as_bytes());
-    }
-    p.push(0);
-}
-
-fn put_u16(p: &mut Vec<u8>, value: u16) {
-    p.extend_from_slice(&value.to_be_bytes());
-}
-
-fn put_rr(p: &mut Vec<u8>, owner: &str, code: u16, data: &[u8]) -> usize {
-    put_name(p, owner);
-    put_u16(p, code);
-    put_u16(p, 1);
-    p.extend_from_slice(&300u32.to_be_bytes());
-    let length_offset = p.len();
-    put_u16(p, u16::try_from(data.len()).unwrap());
-    p.extend_from_slice(data);
-    length_offset
-}
-
-fn fixture_soa(leading_label: &str, compressed: bool) -> (Vec<u8>, usize) {
-    let mut packet = vec![0x21, 0x09, 0x84, 0, 0, 1, 0, 2, 0, 0, 0, 0];
-    let example_offset = packet.len() + 1 + leading_label.len();
-    put_name(&mut packet, &format!("{leading_label}.example"));
-    put_u16(&mut packet, 6);
-    put_u16(&mut packet, 1);
-    let mut soa = Vec::new();
-    if compressed {
-        for label in ["ns", "hostmaster"] {
-            soa.push(u8::try_from(label.len()).unwrap());
-            soa.extend_from_slice(label.as_bytes());
-            put_u16(&mut soa, 0xc000 | u16::try_from(example_offset).unwrap());
-        }
-    } else {
-        put_name(&mut soa, "ns.example");
-        put_name(&mut soa, "hostmaster.example");
-    }
-    for value in [127u32, 3600, 600, 86_400, 900] {
-        soa.extend_from_slice(&value.to_be_bytes());
-    }
-    let rdlength = put_rr(&mut packet, "example", 6, &soa);
-    put_rr(&mut packet, "marker.example", 1, &[192, 0, 2, 19]);
-    (packet, rdlength)
-}
+use tdns_testkit::dns_fixtures::{SoaFixture, fixture_soa, put_rr, put_u16};
 
 #[test]
 fn q021_compression_layout_and_record_boundaries() {
@@ -61,7 +15,11 @@ fn q021_compression_layout_and_record_boundaries() {
         ("probe", true, 38),
         ("longer-probe", true, 38),
     ] {
-        let (packet, offset) = fixture_soa(leading_label, compressed);
+        let SoaFixture {
+            response: packet,
+            rdlength: offset,
+            ..
+        } = fixture_soa(leading_label, compressed);
         assert_eq!(
             u16::from_be_bytes(packet[offset..offset + 2].try_into().unwrap()),
             length
@@ -125,7 +83,7 @@ fn private_codes_preserve_bytes_but_cannot_leave_as_client_records() {
 
 #[test]
 fn truncated_and_trailing_octets_are_rejected() {
-    let (packet, _) = fixture_soa("probe", true);
+    let packet = fixture_soa("probe", true).response;
     for end in 0..packet.len() {
         assert!(
             Datagram::decode(&packet[..end]).is_err(),
@@ -202,8 +160,8 @@ fn q021_prepares_exact_payload_sizes_and_edns_boundaries() {
 #[test]
 fn bounded_mutations_do_not_panic_the_decoder() {
     let seeds = [
-        fixture_soa("probe", true).0,
-        fixture_soa("probe", false).0,
+        fixture_soa("probe", true).response,
+        fixture_soa("probe", false).response,
         exact_size_txt(513, Some(400)),
     ];
     for packet in seeds {

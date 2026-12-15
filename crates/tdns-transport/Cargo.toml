@@ -1,0 +1,19 @@
+[package]
+name = "tdns-transport"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+tokio.workspace = true
+
+[dev-dependencies]
+hickory-proto.workspace = true
+tdns-wire = { path = "../tdns-wire" }
+tdns-testkit = { path = "../tdns-testkit" }
+tokio = { workspace = true, features = ["sync"] }
+
+[lints]
+workspace = true
