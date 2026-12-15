@@ -86,4 +86,3 @@ def copy_notices(destination, root, graph, packages):
 
 if __name__ == "__main__":
     package()
-
