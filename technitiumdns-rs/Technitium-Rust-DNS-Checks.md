@@ -1,0 +1,92 @@
+# DNS policy and resolver verification
+
+**Revision 0.6 · Planned · Q021–Q028**
+[Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
+
+Use these 16 cases to compare the Rust port with the pinned Technitium server and library. Other projects supply test ideas only. The cases add no service, crate, CI dependency or management endpoint.
+
+## How to run the cases
+
+- Use two isolated reference instances, synthetic names under `.test`, disposable peers and independent observers. Restore initial state between variants. Record the input, case and variant IDs, build, policy and route generations, clock, observer window and peer counts. Repeat the reference capture before freezing the reviewed expectations. Follow the [evidence rules](Technitium-Rust-Architecture.md#evidence-for-each-assertion).
+- For concurrent cases, use peer barriers and timestamp dispatch, joining, deadlines, resolution, cache publication and cleanup. Record per-client DNS IDs and worker IDs separately. A missed ordering or incomplete observer leaves that assertion open. A timeout alone does not establish a deliberate drop.
+- The numbered question belongs to its first gate. Link later integration reruns to the same IDs with a new run and backend label. Keep candidate-only resource requirements and optional features separate from observed .NET behaviour.
+- Each **control** below changes a disposable result. Require the comparator to reject it for the named reason. Preserve the reference intact.
+
+## Q021 · UDP size and record encoding
+
+**S02 preparation, S03 socket gate, S07 transfer rerun.** Use the [SOA codec](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ResourceRecords/DnsSOARecordData.cs#L82-L101), [record lengths](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ResourceRecords/DnsResourceRecordData.cs#L84-L109) and [UDP reply paths](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2035-L2099). Adapt Numa's [response size test](https://github.com/razvandimescu/numa/blob/1b4e36783d644c97bc883cb0b8da0be3d04a9ad0/fuzz/fuzz_targets/serialize_budget.rs#L19-L85) and [compressed SOA example](https://github.com/razvandimescu/numa/blob/1b4e36783d644c97bc883cb0b8da0be3d04a9ad0/tests/soa_compression_bug.rs#L77).
+
+- `S03-UDP-001`. Encode the same SOA with compressed and uncompressed primary and mailbox names, followed by a distinct record. Move the names by changing the earlier layout. Reparse independently and check both names, all five numbers, encoded RDLENGTH and the next record. Compare semantics across valid compression layouts. Check TCP framing separately.
+- `S03-UDP-002`. Generate valid responses one byte below, exactly at and one byte above the effective limit. Vary absent EDNS, advertised sizes below 512 and sizes on either side of the configured server cap. Measure the final datagram length, TC, RCODE, OPT and section contents. Exercise MX, SRV, SVCB and HTTPS with removable glue and with an answer still too large. Compare with TCP. Fuzz the serializer over these inputs with a bounded seed set and retain reduced failures.
+- In S07 vary TSIG independently. Compare equal-serial IXFR with an older serial and an oversized delta. A single SOA with TC clear can be ambiguous. Record both serials and have the driver explicitly request the TCP transfer. Check [delta construction](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/AuthZoneManager.cs#L2602-L2670).
+
+**Control.** Reject a shifted record boundary and a datagram exceeding the negotiated limit by one byte.
+
+## Q022 · Partial list refresh
+
+**S04.** Exercise the [core refresh](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L606-L678) and [Advanced Blocking refresh](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L1210-L1319) separately. Use the distinctions in [Pi-hole list status](https://docs.pi-hole.net/database/domain-database/) and [AdGuard Home update tests](https://github.com/AdguardTeam/AdGuardHome/blob/16b274dc17dddf2219cfb8bf20f5e2be68cc006e/internal/filtering/filter_internal_test.go#L54-L142).
+
+- `S04-LISTS-001`. Give feeds A and B unique names and a shared marker. Change A while B returns 304, identical bytes with 200, or an error. Repeat an unavailable B with no prior file. Check each file digest, check time, modification time, parsed entries and active answers before refresh, after publication and after restart.
+- `S04-LISTS-002`. Serve empty, wholly invalid and partially valid 200 responses independently. Include a plain domain, a hosts entry, an Adblock exception and a rule with a modifier. Record accepted and ignored examples, duplicate handling, and decisions for the name and a child. Compare [core parsing](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L370-L414) with [app parsing](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L1612-L1684). Keep transport success, parser acceptance and publication separate.
+
+**Control.** Leave the aggregate refresh result intact and remove B's previously retained marker from one captured state. Detect the per-feed discrepancy. Review any proposed last-valid policy that differs from the original.
+
+## Q023 · Explain the filtering decision
+
+**S04, repeat in S08.** Compare [core reports](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L860-L892) with [group and rule reports](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L578-L632). Adapt [AdGuard Home's client and type selection](https://github.com/AdguardTeam/AdGuardHome/blob/16b274dc17dddf2219cfb8bf20f5e2be68cc006e/internal/filtering/http.go#L506-L595) and [TelltaleDNS's comparison with the serving path](https://github.com/paimonsoror/telltaledns/blob/590beb273a19640bc174c5bf62c67bba3ee881f9/crates/telltale/src/explain/tests.rs#L195-L252).
+
+- `S04-EXPLAIN-001`. Block one name through two feeds, remove just one source and repeat with a warm cache. Check the decision, matching sources and number of answers or extended DNS errors (EDE) independently.
+- `S04-EXPLAIN-002`. Hold the blocked address fixed while varying group, explicit domain, list, regex and an allow exception. Compare A with and without EDNS and a separate TXT query. Toggle reporting. Record the winning rule, group and route internally and compare actual disclosure on the wire and in redacted S08 output.
+
+**Control.** Swap source labels while retaining the same answer. Fail attribution. Keep diagnostic traces test-only and use synthetic list URLs.
+
+## Q024 · Configuration impact
+
+**S04 comparison, optional S09 preview.** Follow [group selection](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L283-L355) and [forwarding decisions](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedForwardingApp/App.cs#L173-L214). Adapt the [TelltaleDNS route and no-change checks](https://github.com/paimonsoror/telltaledns/blob/590beb273a19640bc174c5bf62c67bba3ee881f9/crates/telltale/src/simulate/tests.rs#L355-L390).
+
+- `S04-IMPACT-001`. Replay a fixed synthetic corpus under the same snapshot twice. Include overlapping groups, local records and a forwarding rule. Require no changes. Mark entries with missing client or listener context unknown and report their count.
+- `S04-IMPACT-002`. Change one list exception, route or local answer per variant. Compare before and after decisions per query and group. Count newly allowed, newly blocked, route changes, answer changes, unchanged and unknown. Report overlapping changes as flags and count each changed query once. Include a route change with equal answer bytes. Verify affected and unaffected groups through isolated execution. Repeat local answers in S06.
+
+**Control.** Suppress a route change with equal answers. Require a mismatch. The mandatory test compares two configurations using the test harness. If an operator preview is built, evaluate immutable snapshots offline without upstream traffic, live cache access or publication. Compare its predictions with those independent runs. Missing data stays unknown. Do not predict latency, DNSSEC results or future traffic. Deferring the preview leaves the existing v15 contract intact.
+
+## Q025 · Admission under load
+
+**S05, repeat local answers in S06.** Use [Technitium's queue and task map](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5000-L5025). Adapt [Numa's admission tests](https://github.com/razvandimescu/numa/blob/1b4e36783d644c97bc883cb0b8da0be3d04a9ad0/src/ctx.rs#L4194-L4286) with Technitium's policy views.
+
+- `S05-ADMISSION-001`. Hold a cold miss at a controlled peer with a small, declared work limit. Join an eligible same-view request on another transport. Repeat with a different view and a distinct name. Record map entries, active and queued work, waiting clients, peer calls and each outcome. Check independent bounds for workers and waiters. Confirm that rejected work leaves no orphaned entry. Capture the reference's actual saturation point and response, including possible silence.
+- `S05-ADMISSION-002`. At the limit, request a warm answer and local data. Release the peer, observe cleanup, then retry a previously excluded miss. Repeat with cancellation. Use a deterministic capacity barrier in the adapter test and observe actual queue occupancy in the integrated run.
+
+**Control.** Keep client replies unchanged and leave one occupied slot after cleanup. Require detection before the recovery run. A test double cannot establish reference overload behaviour.
+
+## Q026 · Client deadlines on a shared lookup
+
+**S05.** Compare [per-client waits](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5026-L5092) and [worker cleanup](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5280-L5283). Adapt [TelltaleDNS's late waiter scenarios](https://github.com/paimonsoror/telltaledns/blob/590beb273a19640bc174c5bf62c67bba3ee881f9/crates/telltale/src/pipeline_flight_tests.rs#L324-L405) without prescribing retry counts.
+
+- `S05-SHARING-001`. Admit client A, then B for the same eligible lookup. Give them different IDs. Release the peer after A's deadline and before B's. Repeat with stale data available. Check the original deadlines, observed replies, retry attempts and the point at which the worker finishes.
+- `S05-SHARING-002`. In separate variants disconnect A, cancel B, then let all clients expire. Distinguish client disconnect from observed server cancellation. Check that one caller leaving does not discard work still required by another. After completion inspect the map and issue a new uncached request with its full budget.
+
+**Control.** Exchange client IDs or restart B's timeout at A's expiry. Both must fail even if the answer data matches.
+
+## Q027 · Stale answer followed by recovery
+
+**S05.** Adapt [Unbound's delayed reply sequence](https://github.com/NLnetLabs/unbound/blob/bb1fdb1c50bdfda3c5f75d1c57dbf6225e7061f9/testdata/serve_expired_client_timeout.rpl#L83-L130). Compare [short waits](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5026-L5057), [early failure](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5188-L5198) and [expiry reset and EDE](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs#L1042-L1066).
+
+- `S05-STALE-001`. Disable prefetch, prime `age.test` with `192.0.2.1`, then expire the entry inside the stale window. Hold a fresh `192.0.2.2` reply until after the first stale response while the worker remains active. Release it and observe completion. Query again before the fresh TTL expires. Record both answers, TTL, EDE, validation status, cache generation and peer count.
+- `S05-STALE-002`. Restore and vary early success, early failure, absence of stale data and expiry beyond the stale limit. Compare effective expiry before and after each run. Reuse the validation controls from `S05-VALIDATION`. Keep the wait threshold, stale lifetime and TTL returned to clients distinct.
+
+**Control.** Retain the first reply but discard a captured successful cache refresh. The next read must expose the discrepancy.
+
+## Q028 · Origin of blocked answers
+
+**S08.** Use [Pi-hole's CNAME diagnostics](https://docs.pi-hole.net/database/query-database/) as a prompt. Trace [classification](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsDatagram.cs#L917-L968), [CNAME handling and response tags](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L4774-L4859) and [counter updates](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/StatsManager.cs#L2195-L2218).
+
+- `S08-ORIGIN-001`. Return `0.0.0.0` first from a local policy and separately from a controlled peer. Repeat with `::`, then compare ordinary NXDOMAIN with NXDOMAIN carrying a blocked EDE. With stale and prefetch off, compare cold, warm and post-expiry queries. Record flags, TTL, cache status, peer counts, response tags and separate blocked, recursive and cached counter deltas.
+- `S08-ORIGIN-002`. Serve a complete `alias.test` → `middle.test` → `end.test` chain with a normal terminal A. Block only the final target locally, then allow the middle name as a control. Compare the ordered chain, original query name, triggering target, visible reports and peer calls. A blocked tag alone cannot prove zero upstream work. Observe statistics consumption before reading counters. A missing event leaves the affected delta unverified.
+
+**Control.** Exchange cold and warm origin labels or remove a recursive increment while retaining the total blocked count. Reject both.
+
+## Performance and release replay
+
+At S05 record operating limits and repeat Q025–Q027 at S15 using the [benchmark protocol](Technitium-Rust-Architecture.md#7-independent-quality-and-release-checks). Separate baseline, saturation and recovery windows. Compare a fixed number of identical questions with the same number of distinct names, then mix in cached and local queries. Record active, queued and waiting peaks, peer attempts, errors, loss, tail latency, memory high-water mark and time to return to the agreed baseline. Include zero-load cleanup and a successful post-load lookup.
+
+Measure allocation count and bytes per completed query separately for warm hits, policy decisions and misses. Report totals and rejected requests alongside the denominator. Profile each build separately from timing runs. Record allocator, runtime and sampling method. Compare like measurements within a runtime and use process-level metrics across runtimes. Set limits and recovery windows before testing. Keep missing measurements visible.

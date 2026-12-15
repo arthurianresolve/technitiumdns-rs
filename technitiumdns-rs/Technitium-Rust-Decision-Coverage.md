@@ -2,7 +2,7 @@
 
 [Architecture and gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [TTL inputs](Technitium-Rust-TTL-Inputs.jsonl)
 
-**MC/DC is unmeasured at revision 0.5.** The project has reference inputs and prospective test designs. There is no Rust decision inventory, measured denominator or accepted pair yet. Start S00 with the original .NET build.
+**MC/DC is unmeasured at revision 0.6.** The project has reference inputs and prospective test designs. There is no Rust decision inventory, measured denominator or accepted pair yet. Start S00 with the original .NET build.
 
 Modified condition/decision coverage (MC/DC) asks whether each condition can independently change the result of its decision. Target **100% of in-scope, project-owned critical condition occurrences** for each declared release configuration. Report behavioural parity, standards conformance, structural coverage and performance separately. A pair alone says nothing about whether the resulting DNS answer was correct.
 
@@ -26,6 +26,23 @@ Before viewing coverage results, review the actual Rust code for the selected ta
 4. Compare the reviewed inventory with the instrumented build in both directions. Resolve every missing, extra or multiply mapped site. A decision hidden by a feature belongs in the relevant configuration. A compiled but unobserved decision remains open.
 
 For S09, use the [API scenarios](Technitium-Rust-API-Checks.md#mandatory-scenarios) to identify decisions about permissions, field presence and default selection. Link the method, path and variant to the observed Rust decision. A pair of HTTP responses alone cannot show which condition changed the decision. Report API compatibility and MC/DC separately.
+
+### DNS decisions added in revision 0.6
+
+Use the [Q021–Q028 cases](Technitium-Rust-DNS-Checks.md) to locate decisions. Split each variant used for a pair into separately identified test inputs before capture. The two parent cases per question organise the work. They do not imply a valid independence pair.
+
+| Area | Conditions to vary while holding other inputs fixed |
+|---|---|
+| `S03-UDP` | Advertised size, effective limit, ability to fit after glue removal and signed response handling |
+| `S04-LISTS` | Prior file present, update available, parse result and publication decision for one source |
+| `S04-EXPLAIN` | Group selection, matching source, report enabled, TXT question and EDNS presence |
+| `S04-IMPACT` | Review changes to group, route and local data. Count shared production policy decisions once. Keep test-only comparison logic outside the daemon total |
+| `S05-ADMISSION` | Eligible work already present, view equivalence, queue capacity and waiter capacity |
+| `S05-SHARING` | Caller deadline reached, remaining eligible callers and worker completion |
+| `S05-STALE` | Stale entry eligible, wait expired, validation status and late cache update |
+| `S08-ORIGIN` | Review upstream classification, cached status, local CNAME handling and disclosure decisions |
+
+For example, hold an eligible miss at a peer and keep the view, name, deadline and waiter count constant. Change only the available worker capacity. Check the actual Rust branch before crediting a pair. A joined request may skip the capacity check entirely. If two timings changed or worker identity cannot be recovered, leave that occurrence open.
 
 ## Evidence for one pair
 

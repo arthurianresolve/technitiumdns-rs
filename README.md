@@ -8,4 +8,6 @@ See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour
 
 Use the [decision coverage plan](technitiumdns-rs/Technitium-Rust-Decision-Coverage.md) and [source-linked test areas](technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv) to design tests. Coverage is unmeasured.
 
+Revision 0.6 adds [16 DNS policy and resolver cases](technitiumdns-rs/Technitium-Rust-DNS-Checks.md) for Q021–Q028. They cover packet sizing, list updates, policy explanations, configuration changes, overload, shared requests, stale cache recovery and blocked-answer attribution. The operator preview is optional.
+
 For S09, use the [287 management API cases](technitiumdns-rs/Technitium-Rust-API-Contracts.tsv) and [eight regression scenarios](technitiumdns-rs/Technitium-Rust-API-Checks.md). Run `python3 tools/check_api_plan.py` from the repository root to check the plan. [Compare local upstream sources](technitiumdns-rs/Technitium-Rust-API-Checks.md#offline-drift-check) before accepting a new baseline. Runtime compatibility remains unverified.
