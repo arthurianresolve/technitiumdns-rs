@@ -29,7 +29,7 @@ impl ManagedFeed {
         format: FeedFormat,
         byte_limit: usize,
     ) -> io::Result<Self> {
-        let cache = FeedCache::open(path, format, byte_limit)?;
+        let cache = FeedCache::open_for_source(path, format, byte_limit, source.digest())?;
         let (readers, _) = watch::channel(cache.published().map(|feed| Arc::clone(feed.rules())));
         Ok(Self {
             source,

@@ -74,6 +74,35 @@ pub struct FeedCache {
 }
 
 impl FeedCache {
+    /// Bind one cache slot to its source and parser so configuration edits start with the correct state.
+    pub fn open_for_source(
+        slot: PathBuf,
+        format: FeedFormat,
+        byte_limit: usize,
+        source_digest: [u8; 32],
+    ) -> io::Result<Self> {
+        let name = slot.file_name().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "feed cache slot needs a file name",
+            )
+        })?;
+        let mut name = name.to_os_string();
+        name.push(format!(".{}-", format_byte(format)));
+        let hex = b"0123456789abcdef";
+        let digest: String = source_digest
+            .into_iter()
+            .flat_map(|byte| {
+                [
+                    hex[usize::from(byte >> 4)] as char,
+                    hex[usize::from(byte & 0x0f)] as char,
+                ]
+            })
+            .collect();
+        name.push(digest);
+        Self::open(slot.with_file_name(name), format, byte_limit)
+    }
+
     /// A missing file starts with no published rules. A corrupt file is reported to the caller.
     pub fn open(path: PathBuf, format: FeedFormat, byte_limit: usize) -> io::Result<Self> {
         let published = match File::open(&path) {

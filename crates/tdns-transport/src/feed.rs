@@ -6,11 +6,19 @@ use std::time::{Duration, SystemTime};
 
 use reqwest::header::{ACCEPT_ENCODING, CONTENT_ENCODING, IF_MODIFIED_SINCE, LAST_MODIFIED};
 use reqwest::{Client, ClientBuilder, StatusCode, Url};
+use sha2::{Digest, Sha256};
 
 #[cfg(test)]
 mod tests;
 
 pub struct FeedUrl(Url);
+
+impl FeedUrl {
+    /// Identify the canonical URL without exposing its contents in cache paths.
+    pub fn digest(&self) -> [u8; 32] {
+        Sha256::digest(self.0.as_str()).into()
+    }
+}
 
 impl FromStr for FeedUrl {
     type Err = FeedFetchError;

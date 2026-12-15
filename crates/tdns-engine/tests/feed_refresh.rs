@@ -15,6 +15,7 @@ use tokio::sync::oneshot;
 use tokio::time::timeout;
 
 const CACHE_PATH: &str = "TDNS_S04_REFRESH_PROBE_DIR";
+const PEER_ADDR: &str = "TDNS_S04_REFRESH_PROBE_ADDR";
 const OLD: &str = "Mon, 14 Dec 2026 10:00:00 GMT";
 const NEW: &str = "Mon, 14 Dec 2026 11:00:00 GMT";
 const FORMAT: FeedFormat = FeedFormat::Core(Action::Block);
@@ -148,10 +149,17 @@ async fn q022_http_refreshes_publish_independently_and_recover_in_a_new_process(
         peer.await.unwrap();
         drop((a, b, a_reader, b_reader));
 
+        for (replacement, format) in [
+            (format!("http://{address}/other?token=synthetic-secret"), FORMAT),
+            (format!("http://{address}/a"), FeedFormat::AdvancedAdblock),
+        ] {
+            let replaced = ManagedFeed::open(replacement.parse().unwrap(), scratch.0.join("a"), format, 1024).unwrap();
+            assert!(replaced.subscribe().current().is_none());
+        }
         let path = scratch.0.clone();
         let result = tokio::task::spawn_blocking(move || {
             Command::new(std::env::current_exe()?).args(["--ignored", "--exact", "q022_restart_probe"])
-                .env(CACHE_PATH, path).output()
+                .env(CACHE_PATH, path).env(PEER_ADDR, address.to_string()).output()
         }).await.unwrap().unwrap();
         assert!(result.status.success(), "{}\n{}", String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr));
         assert!(String::from_utf8_lossy(&result.stdout).contains("1 passed"));
@@ -162,9 +170,10 @@ async fn q022_http_refreshes_publish_independently_and_recover_in_a_new_process(
 #[ignore = "fresh-process recovery probe launched by the Q022 loopback test"]
 fn q022_restart_probe() -> io::Result<()> {
     let directory = PathBuf::from(std::env::var_os(CACHE_PATH).expect("probe directory"));
-    let source = || "http://127.0.0.1:1/unreachable".parse().unwrap();
-    let a = ManagedFeed::open(source(), directory.join("a"), FORMAT, 1024)?;
-    let b = ManagedFeed::open(source(), directory.join("b"), FORMAT, 1024)?;
+    let address = std::env::var(PEER_ADDR).expect("probe peer address");
+    let source = |feed| format!("http://{address}/{feed}").parse().unwrap();
+    let a = ManagedFeed::open(source("a"), directory.join("a"), FORMAT, 1024)?;
+    let b = ManagedFeed::open(source("b"), directory.join("b"), FORMAT, 1024)?;
     assert_rules(
         &a.subscribe(),
         &["a-new.lab.example.com", "shared.lab.example.com"],

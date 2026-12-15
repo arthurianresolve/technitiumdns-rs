@@ -1471,6 +1471,7 @@ dependencies = [
  "rcgen",
  "reqwest",
  "rustls",
+ "sha2",
  "tdns-testkit",
  "tdns-wire",
  "tokio",
