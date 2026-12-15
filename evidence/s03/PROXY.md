@@ -1,3 +1,5 @@
+> Later original-server comparisons and their limits are recorded in the [transport interoperability review](TRANSPORT-INTEROP.md).
+
 # Trusted PROXY ingress
 
 Linux x86_64 socket and process tests on Rust 1.99.1 passed at

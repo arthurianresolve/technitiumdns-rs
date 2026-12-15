@@ -1,0 +1,174 @@
+{
+  "reference_runtimes": [
+    {
+      "runtime": "10.0.16",
+      "process": 245717,
+      "quic_listener": true,
+      "quic_connection": true
+    },
+    {
+      "runtime": "10.0.16",
+      "process": 245791,
+      "quic_listener": true,
+      "quic_connection": true
+    }
+  ],
+  "reference_assemblies": [
+    {
+      "assembly": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+      "digest": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+    },
+    {
+      "assembly": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+      "digest": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+    }
+  ],
+  "client_runtime_in_candidate_namespace": {
+    "runtime": "10.0.16",
+    "process": 246168,
+    "quic_listener": true,
+    "quic_connection": true
+  },
+  "rust_binary_sha256": "8f4146a3c0f5c870a863748f3e8eec0b2e2669416146ed486b368784dc679b7a",
+  "matching_exchanges": 8,
+  "exchanges": [
+    {
+      "transport": "dot",
+      "operation": "tcp",
+      "dns_id": 405,
+      "negotiated": "",
+      "dns_sha256": "54c0c096d65d3889283d8717faf8d3892e90ff4b2d58befdcf0d6d9bae59032b",
+      "reference_cache_control": null,
+      "rust_cache_control": null
+    },
+    {
+      "transport": "dot",
+      "operation": "tcp",
+      "dns_id": 406,
+      "negotiated": "",
+      "dns_sha256": "0e0b74cf7924df95f099cc7b4bcac37e3719ce36a29e804178ccd1b96c47aedc",
+      "reference_cache_control": null,
+      "rust_cache_control": null
+    },
+    {
+      "transport": "doh2",
+      "operation": "GET",
+      "dns_id": 407,
+      "negotiated": "2.0",
+      "dns_sha256": "efaa88e5b3a7f833eccd764e138355f236387a346df9deff7f22d688ded0c613",
+      "reference_cache_control": null,
+      "rust_cache_control": "no-store"
+    },
+    {
+      "transport": "doh2",
+      "operation": "POST",
+      "dns_id": 408,
+      "negotiated": "2.0",
+      "dns_sha256": "b4a1575a4cffd71f7e22e0ff7ec5aa73f387dc555659a936d7e93a3d6a2e55c4",
+      "reference_cache_control": null,
+      "rust_cache_control": "no-store"
+    },
+    {
+      "transport": "doh3",
+      "operation": "GET",
+      "dns_id": 409,
+      "negotiated": "3.0",
+      "dns_sha256": "de9ea16907176f754157ff2748ebcbbf6501daba3cb838416aceaaf2a1bbd77f",
+      "reference_cache_control": null,
+      "rust_cache_control": "no-store"
+    },
+    {
+      "transport": "doh3",
+      "operation": "POST",
+      "dns_id": 410,
+      "negotiated": "3.0",
+      "dns_sha256": "9856193d028fa1362ef8baebf2316ce7dde5ace6c44d97af383ecb415529e0b4",
+      "reference_cache_control": null,
+      "rust_cache_control": "no-store"
+    },
+    {
+      "transport": "doq",
+      "operation": "stream-0",
+      "dns_id": 0,
+      "negotiated": "doq",
+      "dns_sha256": "df21456ba3c6cf5503ffd972b89ce36405ef9dec3ad7a1dd6eb1639219760b37",
+      "reference_cache_control": null,
+      "rust_cache_control": null
+    },
+    {
+      "transport": "doq",
+      "operation": "stream-1",
+      "dns_id": 0,
+      "negotiated": "doq",
+      "dns_sha256": "df21456ba3c6cf5503ffd972b89ce36405ef9dec3ad7a1dd6eb1639219760b37",
+      "reference_cache_control": null,
+      "rust_cache_control": null
+    }
+  ],
+  "proxy_exchanges": [
+    {
+      "case": 501,
+      "transport": "proxy-udp",
+      "reference_outcome": "reply",
+      "rust_outcome": "reply",
+      "reference_dns_sha256": "896400a24520156756fd2957563ac45ff5b837d74fb76c257cc8beb3e9820ab8",
+      "observed_window_ms": null
+    },
+    {
+      "case": 502,
+      "transport": "proxy-udp",
+      "reference_outcome": "reply",
+      "rust_outcome": "reply",
+      "reference_dns_sha256": "adad2588d0249fd427dbd24bc4e3e9f87a52290495a59fa2d0357bb0e8a63a96",
+      "observed_window_ms": null
+    },
+    {
+      "case": 503,
+      "transport": "proxy-udp",
+      "reference_outcome": "untrusted",
+      "rust_outcome": "untrusted",
+      "reference_dns_sha256": null,
+      "observed_window_ms": 300
+    },
+    {
+      "case": 504,
+      "transport": "proxy-udp",
+      "reference_outcome": "reply",
+      "rust_outcome": "v1",
+      "reference_dns_sha256": "8a3af99e6be986b1e491b7a938361240c12753c9af54cec9250649920a1bfca2",
+      "observed_window_ms": 300
+    },
+    {
+      "case": 505,
+      "transport": "proxy-tcp",
+      "reference_outcome": "reply",
+      "rust_outcome": "reply",
+      "reference_dns_sha256": "026a643da17a939a0c20db4a960522b930e80acc12ed7336aa288f721a96747e",
+      "observed_window_ms": null
+    },
+    {
+      "case": 506,
+      "transport": "proxy-tcp",
+      "reference_outcome": "reply",
+      "rust_outcome": "reply",
+      "reference_dns_sha256": "20ff27d38c3f4659a17e64922d7e8062871bcb2911c4ad4ce34ec991d0e484f4",
+      "observed_window_ms": null
+    },
+    {
+      "case": 507,
+      "transport": "proxy-tcp",
+      "reference_outcome": "untrusted",
+      "rust_outcome": "untrusted",
+      "reference_dns_sha256": null,
+      "observed_window_ms": null
+    },
+    {
+      "case": 508,
+      "transport": "proxy-udp",
+      "reference_outcome": "reply",
+      "rust_outcome": "reply",
+      "reference_dns_sha256": "977f4685ceba4644562e9be9304072fbf309cea10c21a24564d5fe3cb7a45d70",
+      "observed_window_ms": null
+    }
+  ]
+}

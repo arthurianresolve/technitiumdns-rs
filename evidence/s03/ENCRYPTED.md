@@ -1,3 +1,5 @@
+> Later original-server comparisons and their limits are recorded in the [transport interoperability review](TRANSPORT-INTEROP.md).
+
 # Encrypted DNS listener verification
 
 The loopback observations apply to `ee4962d492f6d3f5fe98568df45d8e1ad47a06c9`.
