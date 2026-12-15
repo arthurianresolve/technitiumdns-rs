@@ -26,13 +26,13 @@ The last row is a proposed, explicitly tested compatibility difference for
 file and drop B's rules. The candidate retains the last valid representation
 so an empty or unusable download cannot remove active policy. Removing a feed
 from configuration is the intended route for explicitly clearing all its
-rules. The rule has implementation-side review. Integrated HTTP and DNS
-replay and the slice decision are open. A change to this retention rule or
+rules. The rule has implementation-side review. The [loopback integration](FEED-PUBLICATION.md) exercises the real Rust
+HTTP path. Integrated DNS replay and the slice decision are open. A change to this retention rule or
 supported parser input requires repeating the comparison.
 
 A forced rename failure preserved the prior immutable reader snapshot and
-removed the staging file. The cache rejects changed body bytes, an invalid
-format or a file exceeding the configured limit. A completed fetch time is
+removed the staging file. The cache rejects changed metadata or body bytes, an invalid format or a
+file exceeding the configured limit. A completed fetch time is
 recorded in memory. Restart restores the accepted representation time and
 validator from the cache. An attempt that left the representation unchanged
 has no durable timestamp. This avoids disk writes for failures and 304s.

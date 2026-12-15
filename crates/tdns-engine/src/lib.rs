@@ -1,5 +1,7 @@
 //! Standard-query dispatch. Authority and recursion are separate injected paths.
 
+pub mod feeds;
+
 use std::{future::Future, io};
 
 use tdns_transport::{ClientRequest, Ingress, Transport};

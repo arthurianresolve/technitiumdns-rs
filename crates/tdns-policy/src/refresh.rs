@@ -11,12 +11,14 @@ use sha2::{Digest, Sha256};
 
 use crate::{Action, DomainFeed, DomainZones, FeedError, FeedFormat};
 
-const MAGIC: &[u8; 8] = b"TDNSBL1\0";
+const MAGIC: &[u8; 8] = b"TDNSBL2\0";
+const HEADER_BYTES: usize = 57;
 const NO_LAST_MODIFIED: u64 = u64::MAX;
 static STAGING_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 pub enum Fetch<'a> {
     Failed,
+    Rejected(FeedError),
     NotModified,
     Downloaded {
         bytes: &'a [u8],
@@ -110,6 +112,7 @@ impl FeedCache {
         self.last_checked = Some(checked_at);
         let (bytes, last_modified) = match fetch {
             Fetch::Failed => return Ok(RefreshOutcome::FetchFailed),
+            Fetch::Rejected(error) => return Ok(RefreshOutcome::Rejected(error)),
             Fetch::NotModified => {
                 return Ok(if self.published.is_some() {
                     RefreshOutcome::NotModified
@@ -192,19 +195,22 @@ fn format_byte(format: FeedFormat) -> u8 {
 }
 
 fn restore(mut file: File, format: FeedFormat, byte_limit: usize) -> io::Result<PublishedFeed> {
-    let mut prefix = [0; 9];
-    file.read_exact(&mut prefix)?;
-    if &prefix[..8] != MAGIC || prefix[8] != format_byte(format) {
+    let header = read_array::<HEADER_BYTES>(&mut file)?;
+    if &header[..8] != MAGIC || header[8] != format_byte(format) {
         return Err(invalid("feed cache version or format differs"));
     }
-    let accepted_at = utc_time(u64::from_le_bytes(read_array(&mut file)?))?;
-    let modified = u64::from_le_bytes(read_array(&mut file)?);
+    if read_array::<32>(&mut file)? != <[u8; 32]>::from(Sha256::digest(header)) {
+        return Err(invalid("feed cache metadata checksum differs"));
+    }
+    let mut fields = &header[9..];
+    let accepted_at = utc_time(u64::from_le_bytes(read_array(&mut fields)?))?;
+    let modified = u64::from_le_bytes(read_array(&mut fields)?);
     let last_modified = if modified == NO_LAST_MODIFIED {
         None
     } else {
         Some(utc_time(modified)?)
     };
-    let digest = read_array(&mut file)?;
+    let digest = read_array(&mut fields)?;
     let mut bytes = Vec::new();
     file.take((byte_limit as u64).saturating_add(1))
         .read_to_end(&mut bytes)?;
@@ -226,9 +232,9 @@ fn restore(mut file: File, format: FeedFormat, byte_limit: usize) -> io::Result<
     })
 }
 
-fn read_array<const N: usize>(file: &mut File) -> io::Result<[u8; N]> {
+fn read_array<const N: usize>(reader: &mut impl Read) -> io::Result<[u8; N]> {
     let mut bytes = [0; N];
-    file.read_exact(&mut bytes)?;
+    reader.read_exact(&mut bytes)?;
     Ok(bytes)
 }
 
@@ -247,11 +253,14 @@ fn persist(
     let directory = File::open(parent)?;
     let (staging, mut file) = staged_file(parent)?;
     let result = (|| {
-        file.write_all(MAGIC)?;
-        file.write_all(&[format_byte(format)])?;
-        file.write_all(&accepted.to_le_bytes())?;
-        file.write_all(&modified.unwrap_or(NO_LAST_MODIFIED).to_le_bytes())?;
-        file.write_all(&digest)?;
+        let mut header = [0; HEADER_BYTES];
+        header[..8].copy_from_slice(MAGIC);
+        header[8] = format_byte(format);
+        header[9..17].copy_from_slice(&accepted.to_le_bytes());
+        header[17..25].copy_from_slice(&modified.unwrap_or(NO_LAST_MODIFIED).to_le_bytes());
+        header[25..].copy_from_slice(&digest);
+        file.write_all(&header)?;
+        file.write_all(&Sha256::digest(header))?;
         file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);

@@ -37,7 +37,7 @@ cmp evidence/s04/list-refresh-reference.json .reference/policy-list-runs/run.XXX
 The reviewed process pairs were 290916/291066 and 291223/291377. HTTP, raw logs,
 absolute check times and original config files remain in the ignored run
 folders. The empty and invalid responses establish the reference difference
-that the proposed Rust last-valid policy must address. Q022 stays open until
-the Rust refresh path, last-valid disposition, persisted state and integrated
-DNS answers are reviewed. The [parser replay](LIST-PARSING.md) covers the
+that the proposed Rust last-valid policy must address. The [Rust publication record](FEED-PUBLICATION.md) covers the cache and
+HTTP integration. Q022 stays open for integrated DNS answers and the final
+review of the last-valid behavior. The [parser replay](LIST-PARSING.md) covers the
 separate parser and membership gate.

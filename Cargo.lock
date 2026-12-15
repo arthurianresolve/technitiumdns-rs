@@ -1422,6 +1422,7 @@ name = "tdns-engine"
 version = "0.1.0"
 dependencies = [
  "hickory-proto",
+ "tdns-policy",
  "tdns-testkit",
  "tdns-transport",
  "tdns-wire",

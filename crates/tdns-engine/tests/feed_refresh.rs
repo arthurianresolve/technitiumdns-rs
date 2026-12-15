@@ -1,0 +1,241 @@
+use std::io;
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
+
+use tdns_engine::feeds::{FeedRules, ManagedFeed};
+use tdns_policy::refresh::RefreshOutcome;
+use tdns_policy::{Action, FeedFormat};
+use tdns_transport::feed::{FeedDownloader, FeedFetchError};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::oneshot;
+use tokio::time::timeout;
+
+const CACHE_PATH: &str = "TDNS_S04_REFRESH_PROBE_DIR";
+const OLD: &str = "Mon, 14 Dec 2026 10:00:00 GMT";
+const NEW: &str = "Mon, 14 Dec 2026 11:00:00 GMT";
+const FORMAT: FeedFormat = FeedFormat::Core(Action::Block);
+static SCRATCH_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new() -> Self {
+        loop {
+            let nonce = SCRATCH_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+            let path =
+                std::env::temp_dir().join(format!("tdns-refresh-{}-{nonce}", std::process::id()));
+            match std::fs::create_dir(&path) {
+                Ok(()) => return Self(path),
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+                Err(error) => panic!("cannot create the feed test directory: {error}"),
+            }
+        }
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+async fn request(listener: &TcpListener, path: &str, validator: Option<&str>) -> TcpStream {
+    let (stream, _) = timeout(Duration::from_secs(3), listener.accept())
+        .await
+        .unwrap()
+        .unwrap();
+    let mut reader = BufReader::new(stream);
+    let mut line = String::new();
+    timeout(Duration::from_secs(3), reader.read_line(&mut line))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(line, format!("GET {path} HTTP/1.1\r\n"));
+    let mut observed = None;
+    loop {
+        line.clear();
+        let bytes = timeout(Duration::from_secs(3), reader.read_line(&mut line))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_ne!(bytes, 0);
+        if line == "\r\n" {
+            break;
+        }
+        if let Some((name, value)) = line.split_once(':')
+            && name.eq_ignore_ascii_case("if-modified-since")
+        {
+            assert!(observed.replace(value.trim().to_owned()).is_none());
+        }
+    }
+    assert_eq!(observed.as_deref(), validator);
+    reader.into_inner()
+}
+
+async fn reply(mut stream: TcpStream, status: &str, modified: Option<&str>, body: &str) {
+    let header = modified
+        .map(|value| format!("Last-Modified: {value}\r\n"))
+        .unwrap_or_default();
+    let message = format!(
+        "HTTP/1.1 {status}\r\n{header}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    stream.write_all(message.as_bytes()).await.unwrap();
+    stream.shutdown().await.unwrap();
+}
+
+fn assert_rules(read: &FeedRules, present: &[&str], absent: &[&str]) {
+    let rules = read.current().expect("expected published rules");
+    for name in present {
+        assert!(rules.find(name, Action::Block).is_some(), "missing {name}");
+    }
+    for name in absent {
+        assert!(
+            rules.find(name, Action::Block).is_none(),
+            "unexpected {name}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn q022_http_refreshes_publish_independently_and_recover_in_a_new_process() {
+    timeout(Duration::from_secs(12), async {
+        let scratch = Scratch::new();
+        let peer = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = peer.local_addr().unwrap();
+        let a = ManagedFeed::open(format!("http://{address}/a").parse().unwrap(), scratch.0.join("a"), FORMAT, 1024).unwrap();
+        let b = ManagedFeed::open(format!("http://{address}/b").parse().unwrap(), scratch.0.join("b"), FORMAT, 1024).unwrap();
+        let a_reader = a.subscribe();
+        let b_reader = b.subscribe();
+        assert!(a_reader.current().is_none() && b_reader.current().is_none());
+        let downloader = FeedDownloader::new(Duration::from_secs(4)).unwrap();
+        let (b_held, holding) = oneshot::channel();
+        let peer = tokio::spawn(async move {
+            reply(request(&peer, "/a", None).await, "200 OK", Some(OLD), "||a-old.lab.example.com^\n||shared.lab.example.com^\n").await;
+            reply(request(&peer, "/b", None).await, "200 OK", Some(OLD), "||b-old.lab.example.com^\n||shared.lab.example.com^\n").await;
+            let b_stream = request(&peer, "/b", Some(OLD)).await;
+            b_held.send(()).unwrap();
+            reply(request(&peer, "/a", Some(OLD)).await, "200 OK", Some(NEW), "||a-new.lab.example.com^\n||shared.lab.example.com^\n").await;
+            reply(b_stream, "503 Service Unavailable", None, "").await;
+            reply(request(&peer, "/b", Some(OLD)).await, "200 OK", Some(NEW), "<invalid>\n").await;
+            reply(request(&peer, "/b", Some(OLD)).await, "304 Not Modified", None, "").await;
+        });
+        for feed in [&a, &b] {
+            let report = feed.refresh(&downloader).await.unwrap();
+            assert_eq!(report.outcome, RefreshOutcome::Published);
+            assert!(report.fetch_error.is_none());
+        }
+        let retained_b = b_reader.current().unwrap();
+        assert_rules(&a_reader, &["a-old.lab.example.com"], &["a-new.lab.example.com"]);
+        let b_failed = async { b.refresh(&downloader).await.unwrap() };
+        let a_changed = async {
+            holding.await.unwrap();
+            assert_rules(&b_reader, &["shared.lab.example.com", "child.b-old.lab.example.com"], &["b-new.lab.example.com"]);
+            a.refresh(&downloader).await.unwrap()
+        };
+        let (failed, changed) = tokio::join!(b_failed, a_changed);
+        assert!(matches!(failed.fetch_error, Some(FeedFetchError::Status(status)) if status.as_u16() == 503));
+        assert_eq!(failed.outcome, RefreshOutcome::FetchFailed);
+        assert_eq!(changed.outcome, RefreshOutcome::Published);
+        assert_rules(&a_reader, &["a-new.lab.example.com", "shared.lab.example.com"], &["a-old.lab.example.com"]);
+        assert_eq!(b.refresh(&downloader).await.unwrap().outcome, RefreshOutcome::NoUsableRules);
+        assert_eq!(b.refresh(&downloader).await.unwrap().outcome, RefreshOutcome::NotModified);
+        assert!(Arc::ptr_eq(&retained_b, &b_reader.current().unwrap()));
+        peer.await.unwrap();
+        drop((a, b, a_reader, b_reader));
+
+        let path = scratch.0.clone();
+        let result = tokio::task::spawn_blocking(move || {
+            Command::new(std::env::current_exe()?).args(["--ignored", "--exact", "q022_restart_probe"])
+                .env(CACHE_PATH, path).output()
+        }).await.unwrap().unwrap();
+        assert!(result.status.success(), "{}\n{}", String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr));
+        assert!(String::from_utf8_lossy(&result.stdout).contains("1 passed"));
+    }).await.unwrap();
+}
+
+#[test]
+#[ignore = "fresh-process recovery probe launched by the Q022 loopback test"]
+fn q022_restart_probe() -> io::Result<()> {
+    let directory = PathBuf::from(std::env::var_os(CACHE_PATH).expect("probe directory"));
+    let source = || "http://127.0.0.1:1/unreachable".parse().unwrap();
+    let a = ManagedFeed::open(source(), directory.join("a"), FORMAT, 1024)?;
+    let b = ManagedFeed::open(source(), directory.join("b"), FORMAT, 1024)?;
+    assert_rules(
+        &a.subscribe(),
+        &["a-new.lab.example.com", "shared.lab.example.com"],
+        &["a-old.lab.example.com"],
+    );
+    assert_rules(
+        &b.subscribe(),
+        &["child.b-old.lab.example.com", "shared.lab.example.com"],
+        &["b-new.lab.example.com"],
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn q022_serializes_same_feed_refresh_and_cancellation_releases_the_writer() {
+    timeout(Duration::from_secs(8), async {
+        let scratch = Scratch::new();
+        let peer = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let source = format!("http://{}/feed", peer.local_addr().unwrap())
+            .parse()
+            .unwrap();
+        let feed =
+            Arc::new(ManagedFeed::open(source, scratch.0.join("list"), FORMAT, 1024).unwrap());
+        let read = feed.subscribe();
+        let downloader = Arc::new(FeedDownloader::new(Duration::from_secs(3)).unwrap());
+        let (stalled, waiting) = oneshot::channel();
+        let peer = tokio::spawn(async move {
+            reply(
+                request(&peer, "/feed", None).await,
+                "200 OK",
+                Some(OLD),
+                "prior.example",
+            )
+            .await;
+            reply(
+                request(&peer, "/feed", Some(OLD)).await,
+                "200 OK",
+                Some(NEW),
+                "updated.example",
+            )
+            .await;
+            let stalled_request = request(&peer, "/feed", Some(NEW)).await;
+            stalled.send(()).unwrap();
+            reply(
+                request(&peer, "/feed", Some(NEW)).await,
+                "304 Not Modified",
+                None,
+                "",
+            )
+            .await;
+            drop(stalled_request);
+        });
+        let (first, second) =
+            tokio::join!(biased; feed.refresh(&downloader), feed.refresh(&downloader));
+        assert_eq!(first.unwrap().outcome, RefreshOutcome::Published);
+        assert_eq!(second.unwrap().outcome, RefreshOutcome::Published);
+        assert_rules(&read, &["updated.example"], &["prior.example"]);
+
+        let updater = feed.clone();
+        let client = downloader.clone();
+        let interrupted = tokio::spawn(async move { updater.refresh(&client).await });
+        waiting.await.unwrap();
+        interrupted.abort();
+        assert!(interrupted.await.err().unwrap().is_cancelled());
+        assert_eq!(
+            feed.refresh(&downloader).await.unwrap().outcome,
+            RefreshOutcome::NotModified
+        );
+        peer.await.unwrap();
+        assert_rules(&read, &["updated.example"], &["prior.example"]);
+    })
+    .await
+    .unwrap();
+}

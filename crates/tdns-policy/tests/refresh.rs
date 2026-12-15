@@ -349,6 +349,12 @@ fn cache_restore_detects_bad_data_and_rejected_fetches_leave_no_cache() {
         matches!(FeedCache::open(path.clone(), format, 5), Err(error) if error.kind() == io::ErrorKind::InvalidData)
     );
     let mut blob = fs::read(&path).unwrap();
+    let mut bad_metadata = blob.clone();
+    bad_metadata[17] ^= 1;
+    fs::write(&path, bad_metadata).unwrap();
+    assert!(
+        matches!(FeedCache::open(path.clone(), format, 16), Err(error) if error.to_string() == "feed cache metadata checksum differs")
+    );
     *blob.last_mut().unwrap() = b'x';
     fs::write(&path, blob).unwrap();
     assert!(
