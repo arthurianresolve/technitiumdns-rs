@@ -1,58 +1,54 @@
 # Slice checks
 
-Use the relevant row with the exit criteria in section 5 of the project architecture. Treat these probes as starting points. Link each assertion to evidence from the selected revision.
+Use this index to find the relevant project files, then use the selected plan's actual exit criteria. The mapping below reflects revision 0.7. Recompute counts and links if the revision changes. All filenames below start with `technitiumdns-rs/Technitium-Rust-` unless stated otherwise.
 
-## Reference and workspace
+## Choose the evidence source
 
-**S00.** From the same plan revision, read the paired DnsServer and TechnitiumLibrary pins. Resolve project references, resources, local DLLs and package versions. Build the original .NET 10 projects together. Record SDK, runtime, flags, culture, checked arithmetic, source and loaded assembly identities, licence inventory and SBOM. A source build alone cannot establish equivalence to a published binary.
+| Need | Read |
+|---|---|
+| Scope, gates and acceptance | `Architecture.md` sections 5–8, `Behaviour-Questions.tsv` and linked review records |
+| Pinned behaviour | `Source-Audit.md` for limitations, `File-Audit.tsv` for the commit, blob and symbol. Read the actual implementation before claiming its behaviour |
+| Standards | `RFC-Inventory.tsv`, then current primary documents for the applicable section, updates and supersession |
+| Q001–Q007 | `TTL-Inputs.jsonl` and the build and capture procedure in `Architecture.md` |
+| Q008–Q012 | Observer controls, recursion, view isolation, local authority and record expiry in `Architecture.md` |
+| Q013–Q020 | `API-Route-Inventory.tsv`, `API-Contracts.tsv` and `API-Checks.md` |
+| Q021–Q028 | `DNS-Checks.md` for wire, policy, resolver and provenance tests |
+| Q029–Q033 | `Operational-Resilience.md` for state transitions, integration reruns and controls |
+| Structural evidence | `Decision-Scope.tsv` and `Decision-Coverage.md`. The area list guides review of actual Rust code |
 
-Locate `TechnitiumLibrary.Net/Dns/ZoneFile.cs` in the pinned library and verify the source blob against the file ledger. Call `ZoneFile.ParseTtl` and `ZoneFile.GetTtlString` directly. Use all 14 parse and 10 format seeds, preserving whitespace, case, trailing digits (`1h30` vs `1h30m`) and overflow. Capture outcomes twice. Check a one-second mutation, removal, duplicate and error replaced by a value. If no observed error or successful parse exists, leave the corresponding control open. Resolve open pilot requirements before accepting the baseline. The `S02-TTL-` prefix identifies the future Rust tests. For example, link `S02-TTL-003` and `S02-TTL-005` to the same trailing-unit requirement. Keep both observations even if one seems surprising.
+The question's gate is its first required decision. Keep later integration results separate under the same case ID with a backend and run identifier. Search the exit rows and specialist documents as well as the register. A slice without a new question can still have mandatory work.
 
-**S01.** Verify manifest inheritance, locked builds, supported features, offline reader and the four controls. Exercise bounded queues, startup failure, shutdown with outstanding work, private management defaults and Linux test packaging. Run replay with the reference service absent.
+## First checks and follow-through
 
-## Behaviour probes
+| Slice | Start here |
+|---|---|
+| S00 | Check Q001 binary identity before outcome capture. Group Q002–Q007 by behaviour. Follow the [TTL procedure](evidence.md#ttl-pilot). |
+| S01 | Verify workspace inheritance and locked builds, offline replay, comparator controls and missing evidence handling (Q008). Check lifecycle, private administration defaults, bounded work and API plan consistency. |
+| S02 | Replay real Rust TTL code. Check held-out boundaries and unsigned values. Round-trip private ANAME 65280, FWD 65281, APP 65282 and opaque unknown records. Check legacy versions and prepare Q021 compressed SOA inputs. |
+| S03 | Use real sockets for framing, transport, limits and Q009 recursion. Check Q021 packet budgets. Q031 needs an isolated non-loopback peer for IPv4/IPv6 source selection and connection reuse. |
+| S04 | Vary group, listener and prefix independently. Run Q022–Q024 for partial list updates, rule attribution and before/after decisions. Capture core and app behaviour separately. Prepare Q033 routing fixtures. |
+| S05 | Before choosing a resolver, compare the pinned Hickory candidate and a mock through an adapter. Document missing capabilities and follow the plan's approval step before custom iteration. Run Q010, Q025–Q027, Q031 and Q033. Check positive, negative, failed and DNSSEC outcomes independently. |
+| S06 | Repeat the authority and recursion checks with the real backend. Cover Q011, Q024, Q025 and Q033. Compare complete answers, referrals, special zones, wildcards, metadata and reload. |
+| S07 | Exercise NOTIFY, UPDATE prerequisites, authorisation, transfer recovery and serials. Repeat Q021 with TSIG and IXFR. Compare a single SOA against both serials and the explicit TCP follow-up. |
+| S08 | Check Q028 blocked origin, peer counts, cache and counter deltas. Repeat Q023 for redaction. Measure queue loss and retention independently. |
+| S09 | Follow the API procedure below. Include Q012 expiry across restart, Q013–Q020, Q029 activation and rollback and the Q031 settings rerun. The operator preview for Q024 is optional. |
+| S10 | Test signing separately from resolver validation. Advance a controlled clock across rollover, retirement and recovery. Verify denial proofs and imported test keys. |
+| S11 | Isolate DHCPv4. For Q032 inspect reservations, leases and both forward and reverse owners before first use, after release, expiry, explicit deletion and restart. |
+| S12 | Verify app order, scoped capabilities, configuration and extension failure handling. Repeat S09-API-008 with the actual app. Record compatibility limits. |
+| S13 | Use a disposable primary and secondary. Q030 separates local identity, shared TTL, saved DNS state and the cluster checkpoint. Verify interruption, normal retry, promotion and mixed versions independently. |
+| S14 | Rehearse installation, upgrade, selective restore (S09-API-006), interruption and rollback. Repeat Q029 and Q030 under the installed service. |
+| S15 | Reconcile every gate and required rerun. Separate conformance, MC/DC, replay, resource and release evidence. Inspect upstream drift, SBOM, signatures, independent review and rollback. |
 
-| Slice | First meaningful test and evidence |
-| --- | --- |
-| S02 | Replay real TTL code. Check `parse(format(t)) == t` with reproducible boundary values and held-out inputs. Test wire TTL and cache time separately. Round-trip ANAME 65280, FWD 65281, APP 65282 and opaque unknown records with exact type and payload bytes. Check suffix selection, legacy versions, unchanged import sources and malformed inputs. |
-| S03 | Use real loopback sockets for UDP, TCP, DoT, DoH and DoQ. Verify framing, proxy trust, truncation, retry, limits, cancellation and hook order. Distinguish intentional drop from timeout. Check correlation before normalising IDs and verify signatures over original bytes. |
-| S04 | Exercise overlapping IPv4 and IPv6 groups, listener precedence, allow before block, CNAME, regex differences and a failed refresh retaining the last valid rules. Include the two-view test below. |
-| S05 | Before choosing a resolver, compare the pinned stable Hickory candidate and a mock through one adapter. Document delegation, forwarding, view, cache, cancellation, EDE and validation gaps. Seek the planned approval before custom iteration. Test positive, NODATA, NXDOMAIN, failure, prefetch, stale bounds and secure, insecure and bogus DNSSEC chains. |
-| S06 | Compare local authority before recursive fallback, wildcards, delegation, negative answers, special zones, metadata and catalog state after reload. Repeat S04/S05 with the real authority before a pilot. |
-| S07 | On isolated peers check NOTIFY, UPDATE prerequisites, serial changes, TSIG acceptance and rejection, AXFR/IXFR ordering and interrupted secondary recovery. Rejected actions must preserve state. |
-| S08 | Reconcile response provenance with counters and dashboard totals. Saturate the log queue, then verify resource bounds, loss accounting, retention and redaction. |
-| S09 | Expand registrations by method and include the fallback. On fresh disposable instances exercise permitted, denied and invalid requests. Compare status, relevant headers, typed payload or download bytes and state. Rehearse restore and cover the distinct UI and identity flows. |
-| S10 | Test signing independently of S05 validation. Advance a controlled clock across rollover, retirement and recovery. Verify denial proofs, imported test keys and signed-zone interoperability. |
-| S11 | Use only an isolated DHCPv4 segment. Compare lease, A and PTR state through import, renewal, expiry, failure and restart. |
-| S12 | Trace first-party hook order and configuration migration per app. Record ABI limits. Check quotas, timeout and worker crash containment for optional runtimes. |
-| S13 | Exercise identity, certificate changes, repeated and interrupted replication, catalog generations and promotion in a disposable cluster. Prove mixed-version operation separately. |
-| S14 | Rehearse clean installation, upgrade, backup, restore and rollback on target Linux architectures with least privilege. Disclose platform gaps. |
-| S15 | Reconcile the complete required case set against the release build. Review upstream drift, independent conformance and security reviews, SBOM, signatures, resource budgets and rollback evidence. |
+## DNS fixtures
 
-## Two-view DNS test
+Use a privately served `lab.example.com` for upstream cases with no public DNS path. First observe an uncached control question at each intended peer. Technitium can handle `.test` locally. Reserve it for deliberate special-zone and local authority cases. Keep live DNS, DHCP and clusters untouched.
 
-Use controlled authorities before S06. Give the same name and type two distinct answers in two groups without public ECS. Issue concurrent cold requests, repeat warm, reverse arrival order, then change only one route. Track the internal policy view, route and validation generation separately from genuine ECS. Observe upstream calls, cache entries, request coalescing, response flags, RCODE, owner, class, type, RRsets, TTL, EDE and validation. Check that internal routing metadata stays private. Cancel one of two same-view waiters. The remaining waiter must complete. Advance time across expiry and the stale deadline. Record cold, warm and post-change results separately.
+For Q010 hold concurrent misses at two peers. Give both the same answer, then different answers. Prove overlap, peer identity, internal view, route and validation generation independently of public ECS. Repeat warm, reverse arrival order and change a single route. Distinguish shared work from shared answers. Check per-caller deadlines, cancellation, stale replies, late refresh and recovery. Report missing observations separately from measured zero events.
 
-## API and standards accounting
+## API and release checks
 
-At plan revision 0.2, 142 dual-method registrations and three POST-only registrations give 287 method/path pairs plus a fallback. Recompute from the selected inventory. Classify side effects even for GET. For `/api/zones/records/add` exercise each method separately with synthetic roles. After each action use an independent read-authorised identity at `/api/zones/records/get` to check the difference from the initial zone. Verify no change for a denied write. Track an explicit disposition for every pair and the fallback.
+For S09 recompute method/path pairs from actual registrations. Revision 0.7 has 287 explicit pairs and one separate fallback. A registration or client path match is metadata. Use independent HTTP requests against both implementations with synthetic identities, disposable state and read-back after allowed and denied writes. GET can mutate state. Keep typed fields, missing values, headers, downloads and effects distinct. Never mirror a production write.
 
-For each applicable entry in the RFC and draft inventory (82 in revision 0.2), record document status, successor, normative section, scope, test and observed result. Distinguish conformance from upstream behaviour. Keep unresolved conflicts visible for review.
+From the matching plan checkout run `python3 tools/check_api_plan.py`. Use `--server "$DNS_SERVER_SOURCE"` for an upstream review. Use `--client "$TECHNITIUM_CRATE_SOURCE"` only with the separately unpacked client. Report skipped source comparisons. If inspecting a different ref, do not run the candidate's checker against a different plan or execute a retrieved script without reviewing it.
 
-## Decision coverage
-
-Target 100% MC/DC for project-owned recursion access, policy precedence, view isolation, DNSSEC status, update and transfer authorisation, migration and authentication decisions. Enumerate decisions from actual Rust expressions. Assign condition occurrence IDs, record evaluated, skipped and infeasible paths separately, and link each independence pair to executed test IDs and a candidate revision.
-
-For example, for a hypothetical `permitted && same_view` decision, plan the following inputs. The underlying second input stays true in A even though evaluation short-circuits.
-
-| Test | permitted | same_view input | Evaluated result |
-| --- | --- | --- | --- |
-| A | false | true (skipped) | false |
-| B | true | true | true |
-| C | true | false | false |
-
-A/B targets `permitted` and B/C targets `same_view`. State the MC/DC variant and justify treatment of skipped operands and coupled conditions. A planned truth table earns no coverage. Validate `rust-MCDC` against representative compiled expressions before relying on it. Keep any instrumented toolchain separate from the MSRV build. Synthetic demonstrations and line coverage earn no MC/DC credit. Report verified pairs, unsupported decisions and outstanding gaps explicitly.
-
-## Pilot and measurement
-
-Require S00–S06 plus the relevant S08/S09 and S14/S15 checks for the declared pilot scope. Keep DHCP and cluster participation disabled until separately verified. Run reference and candidate benchmarks as separate processes on the same dedicated host with matched CPU, workloads, transports, DNSSEC, upstreams, policy and cache conditions. Record repeated cold and warm runs, confidence intervals, throughput, latency percentiles, CPU, peak RSS, hits and errors. Compare against agreed budgets. Never extrapolate performance from a replay pass.
+Require S00–S06 plus the relevant S08/S09 and S14/S15 work for a pilot. Keep DHCP and cluster participation disabled until separately verified. Compare the reference and candidate on matched hosts and workloads. Report cold and warm runs, confidence intervals, latency percentiles, CPU, peak RSS, loss, overload and recovery. Profile allocations separately from latency. A pilot review does not grant deployment permission.
