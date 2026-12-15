@@ -2,7 +2,7 @@
 
 [Architecture and gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [TTL inputs](Technitium-Rust-TTL-Inputs.jsonl)
 
-**MC/DC is unmeasured at revision 0.6.** The project has reference inputs and prospective test designs. There is no Rust decision inventory, measured denominator or accepted pair yet. Start S00 with the original .NET build.
+**MC/DC is unmeasured at revision 0.7.** The project has reference inputs and prospective test designs. There is no Rust decision inventory, measured denominator or accepted pair yet. Start S00 with the original .NET build.
 
 Modified condition/decision coverage (MC/DC) asks whether each condition can independently change the result of its decision. Target **100% of in-scope, project-owned critical condition occurrences** for each declared release configuration. Report behavioural parity, standards conformance, structural coverage and performance separately. A pair alone says nothing about whether the resulting DNS answer was correct.
 
@@ -43,6 +43,20 @@ Use the [Q021–Q028 cases](Technitium-Rust-DNS-Checks.md) to locate decisions. 
 | `S08-ORIGIN` | Review upstream classification, cached status, local CNAME handling and disclosure decisions |
 
 For example, hold an eligible miss at a peer and keep the view, name, deadline and waiter count constant. Change only the available worker capacity. Check the actual Rust branch before crediting a pair. A joined request may skip the capacity check entirely. If two timings changed or worker identity cannot be recovered, leave that occurrence open.
+
+### Operational decisions added in revision 0.7
+
+Map the [operational cases](Technitium-Rust-Operational-Resilience.md) to actual Rust decisions. Keep separate case IDs for variants used as pair evidence. Derive pairs only after observing the compiled expression and each evaluated condition.
+
+| Area | Decisions to inspect |
+|---|---|
+| `S09-REVERT` | Candidate listener activation, eligibility of the old endpoint, address scope and required TLS mode |
+| `S13-SYNC` | Applying a shared field, retaining local identity, committing the checkpoint and replaying an interrupted change |
+| `S03-EGRESS` | Reusable connection, eligible address family, available source and connection replacement |
+| `S11-RESERVATION` | Named reservation, forced removal, conflicting static record and dynamic overwrite permission |
+| `S05-FORWARD` | Exact and wildcard matches, local authority, selected transport, per-forwarder validation and extended error reporting |
+
+For Q032, hold a named reservation and lease constant and vary only the forced-removal input at the decision boundary. A release followed by deletion may also change reservation state. Use fresh snapshots and record the actual inputs. For Q030, two different interruption times demonstrate recovery paths. They cannot by themselves show the independent effect of a Boolean condition.
 
 ## Evidence for one pair
 
