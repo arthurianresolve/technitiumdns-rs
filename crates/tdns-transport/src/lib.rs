@@ -4,6 +4,7 @@ mod doh;
 mod doh3;
 mod doq;
 mod egress;
+pub mod feed;
 mod ingress;
 mod proxy;
 mod quic;
