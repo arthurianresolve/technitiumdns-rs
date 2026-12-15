@@ -1,0 +1,18 @@
+{
+  "cases": [
+    "S03-EGRESS-001",
+    "S03-EGRESS-002"
+  ],
+  "observed_queries": 34,
+  "accepted_connections": 20,
+  "queries_by_protocol": {
+    "tcp": 12,
+    "udp": 10,
+    "dot": 12
+  },
+  "queries_by_family": {
+    "4": 17,
+    "6": 17
+  },
+  "negative_control": "query 1007 source expected 192.0.2.11, observed 192.0.2.10"
+}
