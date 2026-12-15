@@ -1,0 +1,42 @@
+name: Rust dependency advisory check
+
+on:
+  pull_request:
+    paths:
+      - Cargo.lock
+      - .github/workflows/rust-advisory.yml
+  push:
+    branches: [dev]
+    paths:
+      - Cargo.lock
+      - .github/workflows/rust-advisory.yml
+  schedule:
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  advisory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.sha }}
+      - name: Audit the committed Cargo lockfile
+        shell: bash
+        env:
+          AUDIT_VERSION: '0.23.0'
+          AUDIT_ARCHIVE_SHA256: b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59
+        run: |
+          audit_dir=$(mktemp -d)
+          asset="cargo-audit-x86_64-unknown-linux-gnu-v${AUDIT_VERSION}"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v${AUDIT_VERSION}/${asset}.tgz" \
+            --output "$audit_dir/$asset.tgz"
+          printf '%s  %s\n' "$AUDIT_ARCHIVE_SHA256" "$audit_dir/$asset.tgz" | sha256sum --check
+          tar -xzf "$audit_dir/$asset.tgz" -C "$audit_dir"
+          PATH="$audit_dir/$asset:$PATH" tools/check_rust_advisories.sh
