@@ -46,10 +46,11 @@ internal static class AdvancedWire
                     .Select(rule => Text(feeds[Text(rule, "id")], "url")).ToArray(),
                 blockListUrls = UrlEntries(members, feeds, "advanced_hosts"),
                 adblockListUrls = UrlEntries(members, feeds, "advanced_adblock"),
-                allowedRegex = Array.Empty<string>(),
-                blockedRegex = Array.Empty<string>(),
-                regexAllowListUrls = Array.Empty<string>(),
-                regexBlockListUrls = Array.Empty<string>(),
+                allowedRegex = Strings(group, "allow_regex"),
+                blockedRegex = Strings(group, "block_regex"),
+                regexAllowListUrls = members.Where(rule => Matches(feeds[Text(rule, "id")], "advanced_regex", true))
+                    .Select(rule => Text(feeds[Text(rule, "id")], "url")).ToArray(),
+                regexBlockListUrls = UrlEntries(members, feeds, "advanced_regex"),
             };
         }).ToArray();
         var networkGroupMap = advanced.GetProperty("networks").EnumerateArray()
@@ -90,7 +91,10 @@ internal static class AdvancedWire
 
     private static async Task WaitForListsAsync(App app, int expected)
     {
-        object[] lists = new[] { "_allAllowListZones", "_allBlockListZones", "_allAdBlockListZones" }
+        object[] lists = new[] {
+                "_allAllowListZones", "_allBlockListZones", "_allAdBlockListZones",
+                "_allRegexAllowListZones", "_allRegexBlockListZones"
+            }
             .SelectMany(field => ((IDictionary)typeof(App).GetField(field, PrivateInstance)!.GetValue(app)!).Values.Cast<object>())
             .ToArray();
         if (lists.Length != expected)

@@ -57,10 +57,18 @@ def main():
     inputs = json.loads(input_bytes)
     result = compare(first, second, inputs)
     changed = copy.deepcopy(second)
-    row = next(item for item in changed[1] if item['id'] == 413)
+    control = inputs.get('attribution_control', {
+        'id': 413,
+        'source': 'https://hosts.fixture.example/',
+        'replacement': 'https://other.fixture.example/',
+    })
+    row = next(item for item in changed[1] if item['id'] == control['id'])
     packet = bytes.fromhex(row['response_hex'])
-    require(packet.count(b'https://hosts.fixture.example/') == 1, 'missing positive source control')
-    row['response_hex'] = packet.replace(b'https://hosts.fixture.example/', b'https://other.fixture.example/').hex()
+    before = control['source'].encode('ascii')
+    after = control['replacement'].encode('ascii')
+    require(len(before) == len(after) and before != after, 'invalid source mutation')
+    require(packet.count(before) == 1, 'missing positive source control')
+    row['response_hex'] = packet.replace(before, after).hex()
     for control, expected in ((changed, 'replies differ'), (first, 'independent processes')):
         try:
             compare(first, control, inputs)
@@ -70,7 +78,8 @@ def main():
             raise ValueError(f'negative control accepted: {expected}')
     result['input_sha256'] = hashlib.sha256(input_bytes).hexdigest()
     result['controls_rejected'] = ['changed list attribution with the same address answer', 'duplicated process']
-    (args.run / 'advanced-wire-comparison.json').write_text(json.dumps(result, indent=2) + '\n')
+    filename = args.inputs.stem.removesuffix('-inputs') + '-comparison.json'
+    (args.run / filename).write_text(json.dumps(result, indent=2) + '\n')
     print(f"{len(result['packets'])} Advanced Blocking wire cases matched in processes {first[0]['process']} and {second[0]['process']}")
 
 

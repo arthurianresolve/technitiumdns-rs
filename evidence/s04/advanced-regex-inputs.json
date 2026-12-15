@@ -1,0 +1,68 @@
+{
+  "case": "S04-EXPLAIN-002",
+  "config": {
+    "cache_directory": "feeds",
+    "server_name": "fixture.example",
+    "refresh_seconds": 3600,
+    "feeds": [
+      {"id":"adblock", "url":"https://adblock.fixture.example/list.txt", "format":"advanced_adblock"},
+      {"id":"hosts", "url":"https://hosts.fixture.example/list.txt", "format":"advanced_hosts"},
+      {"id":"regex", "url":"https://regex.fixture.example/list.txt", "format":"advanced_regex"},
+      {"id":"regex-backup", "url":"https://other.fixture.example/list.txt", "format":"advanced_regex"},
+      {"id":"regex-allow", "url":"https://allow.fixture.example/list.txt", "format":"advanced_regex", "mode":"allow"}
+    ],
+    "advanced": {
+      "networks": [
+        {"network":"127.0.0.0/8", "group":"report"},
+        {"network":"127.0.0.2/32", "group":"silent"}
+      ],
+      "groups": [
+        {
+          "name": "report", "reporting": true,
+          "block": ["explicit-override.lab.example.com"],
+          "allow_regex": ["^safe[0-9]+\\.ads\\.lab\\.example\\.com$"],
+          "block_regex": ["^AD[0-9]+\\.", "(^|\\.)ads\\.lab\\.example\\.com$", "^host-override\\.", "^explicit-override\\.", "^overlap\\."],
+          "feeds": [{"id":"adblock"}, {"id":"regex"}, {"id":"regex-backup"}, {"id":"hosts"}, {"id":"regex-allow"}],
+          "response": {"kind":"addresses", "ipv4":["192.0.2.77"], "ipv6":["2001:db8::77"]}
+        },
+        {
+          "name": "silent", "reporting": false,
+          "block_regex": ["^AD[0-9]+\\."],
+          "response": {"kind":"addresses", "ipv4":["192.0.2.77"], "ipv6":["2001:db8::77"]}
+        }
+      ]
+    }
+  },
+  "feed_bodies": {
+    "adblock": "||only-adblock.lab.example.com^\n||feed123.lab.example.com^\n@@||safe-adblock.ads.lab.example.com^\n",
+    "hosts": "0.0.0.0 host-override.lab.example.com\n",
+    "regex": "# synthetic regex feed\n\t ^FEED[0-9]+\\.\n^feed\n^overlap\\.\n^only-regex\\.\n",
+    "regex-backup": "^feed\n^backup-marker\\.\n",
+    "regex-allow": "^allowfeed\\.feed[0-9]+\\.\n"
+  },
+  "queries": [
+    {"id":501, "client":"127.0.0.1", "name":"ad42.ads.lab.example.com", "type":"A", "edns":false},
+    {"id":502, "client":"127.0.0.1", "name":"AD42.ads.lab.example.com", "type":"A", "edns":true},
+    {"id":503, "client":"127.0.0.1", "name":"ad42.ads.lab.example.com", "type":"TXT", "edns":true},
+    {"id":504, "client":"127.0.0.1", "name":"feed123.lab.example.com", "type":"A", "edns":false},
+    {"id":505, "client":"127.0.0.1", "name":"feed123.lab.example.com", "type":"A", "edns":true},
+    {"id":506, "client":"127.0.0.1", "name":"feed123.lab.example.com", "type":"TXT", "edns":false},
+    {"id":507, "client":"127.0.0.1", "name":"safe7.ads.lab.example.com", "type":"A", "edns":true},
+    {"id":508, "client":"127.0.0.1", "name":"allowfeed.feed123.lab.example.com", "type":"A", "edns":true},
+    {"id":509, "client":"127.0.0.1", "name":"safe-adblock.ads.lab.example.com", "type":"A", "edns":true},
+    {"id":510, "client":"127.0.0.1", "name":"host-override.lab.example.com", "type":"A", "edns":true},
+    {"id":511, "client":"127.0.0.1", "name":"explicit-override.lab.example.com", "type":"A", "edns":true},
+    {"id":512, "client":"127.0.0.1", "name":"overlap.lab.example.com", "type":"A", "edns":true},
+    {"id":513, "client":"127.0.0.1", "name":"only-regex.lab.example.com", "type":"SOA", "edns":true},
+    {"id":514, "client":"127.0.0.1", "name":"only-adblock.lab.example.com", "type":"A", "edns":true},
+    {"id":515, "client":"127.0.0.2", "name":"ad42.ads.lab.example.com", "type":"A", "edns":true},
+    {"id":516, "client":"127.0.0.2", "name":"ad42.ads.lab.example.com", "type":"TXT", "edns":true},
+    {"id":517, "client":"127.0.0.2", "name":"feed123.lab.example.com", "type":"A", "edns":true},
+    {"id":518, "client":"127.0.0.1", "name":"backup-marker.lab.example.com", "type":"A", "edns":true}
+  ],
+  "attribution_control": {
+    "id": 505,
+    "source": "https://regex.fixture.example/",
+    "replacement": "https://other.fixture.example/"
+  }
+}
