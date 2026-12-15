@@ -1,0 +1,12 @@
+{
+  "case": "S04-LISTS-001",
+  "server_domain": "fixture.example",
+  "feed": "||blocked.lab.example.com^\n||specific.blocked.lab.example.com^\n||standalone^\n",
+  "queries": [
+    {"id": 601, "name": "blocked.lab.example.com", "type": "A", "edns": false, "cd": false},
+    {"id": 602, "name": "child.blocked.lab.example.com", "type": "AAAA", "edns": true, "cd": false},
+    {"id": 603, "name": "child.specific.blocked.lab.example.com", "type": "A", "edns": true, "cd": true},
+    {"id": 604, "name": "standalone", "type": "TXT", "edns": false, "cd": false},
+    {"id": 605, "name": "CHILD.Blocked.lab.example.com", "type": "MX", "edns": false, "cd": false}
+  ]
+}

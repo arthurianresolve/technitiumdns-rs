@@ -5,8 +5,8 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
 mode=${1:-parse}
-if [[ $# -gt 1 || ( $mode != parse && $mode != --refresh ) ]]; then
-    echo 'usage: tools/reference/capture_policy_lists.sh [--refresh]' >&2
+if [[ $# -gt 1 || ( $mode != parse && $mode != --refresh && $mode != --core-wire ) ]]; then
+    echo 'usage: tools/reference/capture_policy_lists.sh [--refresh | --core-wire]' >&2
     exit 2
 fi
 mkdir -p .reference/policy-list-runs
@@ -63,10 +63,18 @@ if [[ $mode == --refresh ]]; then
 fi
 
 inputs="$root/evidence/s04/list-inputs.json"
+extra=()
+compare=compare_policy_lists.py
+if [[ $mode == --core-wire ]]; then
+    inputs="$root/evidence/s04/core-wire-inputs.json"
+    extra=(core-wire)
+    compare=compare_policy_wire.py
+fi
 for capture in a b; do
     mkdir "$record/config-$capture"
-    timeout 20 unshare --user --map-root-user --net -- "$dotnet" "$record/bin/PolicyLists.dll" \
-        "$record/config-$capture" "$outer_ns" "$manifest" "$inputs" "$app_sha" "$common_sha" \
+    timeout 20 unshare --user --map-root-user --net -- bash -ec 'ip link set lo up; exec "$@"' policy-probe \
+        "$dotnet" "$record/bin/PolicyLists.dll" "$record/config-$capture" "$outer_ns" "$manifest" \
+        "$inputs" "$app_sha" "$common_sha" "${extra[@]}" \
         >"$record/reference-$capture.jsonl" 2>"$record/reference-$capture.stderr"
 done
-python3 tools/reference/compare_policy_lists.py "$record" "$inputs"
+python3 "tools/reference/$compare" "$record" "$inputs"
