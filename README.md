@@ -15,6 +15,10 @@ mode when blocking is configured. Other ordinary queries return REFUSED.
 The offline TTL reader is available through
 `cargo +1.99.1 run -p tdns-testkit -- path/to/observed.jsonl`.
 
+Run `tools/check_rust_advisories.sh` with `cargo-audit` 0.23.0 on PATH to
+check the committed Rust lockfile against current RustSec advisories. The
+check requires network access and treats advisory warnings as failures.
+
 Encrypted listeners are opt-in. Configure `--dot-listen`, `--doh2-listen`,
 `--doh3-listen` or `--doq-listen` with a concrete `IP:PORT` and provide a PEM
 certificate chain and matching private key with `--tls-cert` and `--tls-key`.
