@@ -24,8 +24,9 @@ creation. The corrected same-feed and two-feed scenarios both passed.
 
 The [cache matrix](LIST-CACHE.md) independently replays all 42 pinned states
 through the real Rust cache using typed fetch outcomes. The loopback integration
-covers the core feed path. Application-layer DNS answers, advanced group
-integration and the S04 acceptance review remain open. The [S04-LISTS critical
+covers the core feed path. The [daemon replay](CORE-DAEMON.md) exercises the
+same policy on DNS listeners. Advanced group integration and the S04
+acceptance review remain open. The [S04-LISTS critical
 decision inventory](../../technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv)
 includes HTTP status and size limits, prior-file recovery, usable-rule checks,
 unchanged-body handling, durable replacement and publication. Compiler

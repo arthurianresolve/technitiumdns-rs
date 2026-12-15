@@ -15,6 +15,7 @@ use tokio::sync::watch;
 use tokio::task::JoinSet;
 use zeroize::Zeroizing;
 
+use crate::blocking::ActivePolicy;
 use crate::wait_for_shutdown;
 
 #[derive(Default)]
@@ -202,13 +203,27 @@ pub(crate) fn start(
     listeners: Vec<Listener>,
     services: &mut JoinSet<io::Result<()>>,
     stop: watch::Receiver<bool>,
+    policy: Option<ActivePolicy>,
 ) -> io::Result<()> {
-    let dispatcher = Arc::new(Dispatcher::new(
+    let (clients, blocking) = match policy {
+        Some(policy) => (policy.clients, Some(policy.blocking)),
+        None => (Vec::new(), None),
+    };
+    let dispatcher = Dispatcher::new(
         Unconfigured,
         Unconfigured,
-        |_| false,
+        move |ingress: Ingress| {
+            clients
+                .iter()
+                .any(|network| network.contains(&ingress.peer.ip().to_canonical()))
+        },
         1232,
-    )?);
+    )?
+    .without_resolver();
+    let dispatcher = Arc::new(match blocking {
+        Some(blocking) => dispatcher.with_core_feed_policy(blocking),
+        None => dispatcher,
+    });
     let handler = move |request| {
         let dispatcher = Arc::clone(&dispatcher);
         async move { dispatcher.dispatch(request).await }

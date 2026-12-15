@@ -1491,7 +1491,12 @@ dependencies = [
 name = "tdnsd"
 version = "0.1.0"
 dependencies = [
+ "hickory-proto",
+ "ipnet",
+ "serde",
+ "serde_json",
  "tdns-engine",
+ "tdns-policy",
  "tdns-transport",
  "tdns-wire",
  "tokio",

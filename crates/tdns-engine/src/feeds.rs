@@ -20,6 +20,7 @@ pub struct ManagedFeed {
     source: FeedUrl,
     writer: Arc<Mutex<FeedCache>>,
     readers: watch::Sender<Option<Arc<DomainZones>>>,
+    rejected_cache: Option<io::Error>,
 }
 
 impl ManagedFeed {
@@ -29,13 +30,27 @@ impl ManagedFeed {
         format: FeedFormat,
         byte_limit: usize,
     ) -> io::Result<Self> {
-        let cache = FeedCache::open_for_source(path, format, byte_limit, source.digest())?;
+        let (cache, rejected_cache) =
+            FeedCache::open_for_source(path, format, byte_limit, source.digest())?;
         let (readers, _) = watch::channel(cache.published().map(|feed| Arc::clone(feed.rules())));
         Ok(Self {
             source,
             writer: Arc::new(Mutex::new(cache)),
             readers,
+            rejected_cache,
         })
+    }
+
+    pub fn rejected_cache(&self) -> Option<&io::Error> {
+        self.rejected_cache.as_ref()
+    }
+
+    pub async fn accepted_at(&self) -> Option<SystemTime> {
+        self.writer
+            .lock()
+            .await
+            .published()
+            .map(|feed| feed.accepted_at())
     }
 
     /// Readers can clone the current immutable rules without waiting for HTTP or disk work.

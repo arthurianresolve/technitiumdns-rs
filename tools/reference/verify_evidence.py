@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 from compare import compare, ROOT
+from compare_policy_wire import validate_packets
 
 folder = ROOT / 'evidence/s00'
 index = json.loads((folder / 'sha256.json').read_text())
@@ -54,6 +55,7 @@ policy_reports = []
 for inputs_name, report_name in (
     ('list-inputs.json', 'list-parser-reference.json'),
     ('list-refresh-inputs.json', 'list-refresh-reference.json'),
+    ('core-wire-inputs.json', 'core-wire-reference.json'),
 ):
     inputs_bytes = (s04 / inputs_name).read_bytes()
     inputs = json.loads(inputs_bytes)
@@ -66,9 +68,9 @@ for inputs_name, report_name in (
         raise ValueError(f'S04 loaded assembly identity mismatch: {report_name}')
     policy_reports.append((inputs, report))
 
-(parse_inputs, parse_report), (refresh_inputs, refresh_report) = policy_reports
-if parse_report['provenance'] != refresh_report['provenance']:
-    raise ValueError('S04 parsing and refresh provenance differ')
+(parse_inputs, parse_report), (refresh_inputs, refresh_report), (wire_inputs, wire_report) = policy_reports
+if any(report['provenance'] != parse_report['provenance'] for report in (refresh_report, wire_report)):
+    raise ValueError('S04 parser, refresh and wire provenance differ')
 if [row['variant'] for row in parse_report['variants']] != list(parse_inputs['variants']):
     raise ValueError('S04 parser fixtures are incomplete')
 for variant in parse_report['variants']:
@@ -88,4 +90,5 @@ if refresh_report['case'] != refresh_inputs['case'] or sorted(observed_scope) !=
     raise ValueError('S04 refresh fixture states are incomplete')
 if any([item['name'] for item in row['matched']] != refresh_inputs['names'] for row in refresh_report['states']):
     raise ValueError('S04 refresh fixture membership is incomplete')
-print('S04 input digests, pinned assembly identities, parser cases and refresh states agree.')
+validate_packets(wire_report['packets'], wire_inputs)
+print('S04 input digests, pinned assembly identities, parser cases, refresh states and blocking packets agree.')

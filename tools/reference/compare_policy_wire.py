@@ -11,24 +11,37 @@ import struct
 from compare_policy_lists import read_capture, require
 
 
+def validate_packets(results, inputs):
+    required_ids = [case['id'] for case in inputs['queries']]
+    require([row['id'] for row in results] == required_ids, 'case IDs changed')
+    for row, case in zip(results, inputs['queries']):
+        request = bytes.fromhex(row['query_hex'])
+        header = struct.pack('!6H', case['id'], 0x110 if case['cd'] else 0x100,
+                             1, 0, 0, int(case['edns']))
+        labels = [label.encode('ascii') for label in case['name'].split('.')]
+        question = b''.join(bytes([len(label)]) + label for label in labels) + b'\x00'
+        record_type = {'A': 1, 'MX': 15, 'TXT': 16, 'AAAA': 28}[case['type']]
+        question += struct.pack('!HH', record_type, 1)
+        opt = bytes.fromhex('00002904d0000000000000') if case['edns'] else b''
+        require(request == header + question + opt, 'request differs from its input case')
+        for key in ('udp_hex', 'tcp_hex'):
+            payload = bytes.fromhex(row[key])
+            identifier, flags, questions, answers, authority, additionals = struct.unpack_from('!6H', payload)
+            require(identifier == row['id'], 'response ID differs')
+            require(flags == 0x8183 and (questions, answers, authority, additionals) == (1, 0, 1, int(case['edns'])),
+                    'blocking response was not NXDOMAIN with one SOA')
+            require(payload[12:12 + len(question)] == question, 'reply question differs from the original')
+        require(row['udp_hex'] == row['tcp_hex'], 'original transports disagree')
+
+
 def compare(first, second, inputs):
     left, first_rows = first
     right, second_rows = second
     require(left['process'] != right['process'], 'capture did not use independent processes')
     provenance = {key: value for key, value in left.items() if key != 'process'}
     require(provenance == {key: value for key, value in right.items() if key != 'process'}, 'process provenance drift')
-    required_ids = [case['id'] for case in inputs['queries']]
     for results in (first_rows, second_rows):
-        require([row['id'] for row in results] == required_ids, 'case IDs changed')
-        for row in results:
-            request = bytes.fromhex(row['query_hex'])
-            require(int.from_bytes(request[:2], 'big') == row['id'], 'request ID differs')
-            for key in ('udp_hex', 'tcp_hex'):
-                payload = bytes.fromhex(row[key])
-                identifier, flags, questions, answers, authority, _ = struct.unpack_from('!6H', payload)
-                require(identifier == row['id'], 'response ID differs')
-                require(flags & 0x800F == 0x8003 and (questions, answers, authority) == (1, 0, 1), 'blocking response was not NXDOMAIN with one SOA')
-            require(row['udp_hex'] == row['tcp_hex'], 'original transports disagree')
+        validate_packets(results, inputs)
     require(first_rows == second_rows, 'original wire observations differ')
     return {'provenance': provenance, 'packets': first_rows}
 

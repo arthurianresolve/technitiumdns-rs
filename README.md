@@ -10,8 +10,9 @@ reference TTL observations. The Rust workspace builds on Linux with
 `cargo +1.99.1 test --workspace --locked`. The current daemon exposes a local
 readiness endpoint. Run `cargo +1.99.1 run -p tdnsd -- --admin-listen 127.0.0.1:0`
 to start it on a disposable port. Add `--dns-listen 127.0.0.1:0` to enable a
-loopback DNS listener on UDP and TCP. It currently refuses ordinary queries
-because authority and recursion are not configured. The offline TTL reader is available through
+loopback DNS listener on UDP and TCP. The daemon currently serves in policy-only
+mode when blocking is configured. Other ordinary queries return REFUSED.
+The offline TTL reader is available through
 `cargo +1.99.1 run -p tdns-testkit -- path/to/observed.jsonl`.
 
 Encrypted listeners are opt-in. Configure `--dot-listen`, `--doh2-listen`,
@@ -28,6 +29,30 @@ matching peers. The first matching rule applies and unmatched peers are
 denied. TCP accepts PROXY v1 and v2. UDP requires a PROXY v2 header on every datagram and sends plain DNS
 replies to the immediate proxy. The dispatcher sees the forwarded client
 while transport admission and UDP routing use the kernel peer.
+
+Core list blocking is opt-in. Add `--blocking-config policy.json` alongside a
+DNS listener. The following example uses a disposable loopback HTTP feed.
+
+```json
+{
+  "cache_directory": "feed-cache",
+  "server_name": "fixture.example",
+  "ttl": 30,
+  "refresh_seconds": 86400,
+  "clients": ["127.0.0.0/8", "::1/128"],
+  "feeds": [
+    { "id": "example", "url": "http://127.0.0.1:8081/hosts", "mode": "block" }
+  ]
+}
+```
+
+Relative cache paths resolve beside the JSON file. Feed IDs are unique. Feed
+mode can be `block` or `allow` and defaults to `block`. The example values for
+TTL, refresh period and client scope are the defaults. Clients must request
+recursion to receive a synthesized NXDOMAIN. Allow rules take precedence.
+RA stays clear until a resolver is configured. The daemon serves saved valid
+rules while individual feeds are unavailable or return unusable content.
+[Core DNS replay](evidence/s04/CORE-DAEMON.md)
 
 See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv). It checks the reference binaries. Q002–Q007 group all 24 TTL inputs by the behaviour they test. The [verification rules](technitiumdns-rs/Technitium-Rust-Architecture.md#evidence-for-each-assertion) explain how to handle incomplete observations.
 

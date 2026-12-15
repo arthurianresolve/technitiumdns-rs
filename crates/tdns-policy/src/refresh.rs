@@ -80,7 +80,7 @@ impl FeedCache {
         format: FeedFormat,
         byte_limit: usize,
         source_digest: [u8; 32],
-    ) -> io::Result<Self> {
+    ) -> io::Result<(Self, Option<io::Error>)> {
         let name = slot.file_name().ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -100,7 +100,28 @@ impl FeedCache {
             })
             .collect();
         name.push(digest);
-        Self::open(slot.with_file_name(name), format, byte_limit)
+        let path = slot.with_file_name(name);
+        match Self::open(path.clone(), format, byte_limit) {
+            Ok(cache) => Ok((cache, None)),
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::InvalidData | io::ErrorKind::UnexpectedEof
+                ) =>
+            {
+                Ok((
+                    Self {
+                        path,
+                        format,
+                        byte_limit,
+                        published: None,
+                        last_checked: None,
+                    },
+                    Some(error),
+                ))
+            }
+            Err(error) => Err(error),
+        }
     }
 
     /// A missing file starts with no published rules. A corrupt file is reported to the caller.
