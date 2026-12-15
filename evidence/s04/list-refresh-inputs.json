@@ -1,0 +1,16 @@
+{
+  "case": "S04-LISTS-001",
+  "names": ["a-old.lab.example.com", "a-new.lab.example.com", "b-old.lab.example.com", "b-new.lab.example.com", "shared.lab.example.com", "child.b-old.lab.example.com", "plain-new.lab.example.com"],
+  "a_initial": "||a-old.lab.example.com^\n||shared.lab.example.com^\n",
+  "a_update": "||a-new.lab.example.com^\n||shared.lab.example.com^\n",
+  "b_initial": "||b-old.lab.example.com^\n||shared.lab.example.com^\n",
+  "variants": {
+    "not-modified": {"initial": 200, "update": 304},
+    "identical": {"initial": 200, "update": 200, "body": "initial"},
+    "error-with-cache": {"initial": 200, "update": 503},
+    "error-without-cache": {"initial": 503, "update": 503},
+    "empty": {"initial": 200, "update": 200, "body": ""},
+    "invalid": {"initial": 200, "update": 200, "body": "<invalid>\n||ignored.lab.example.com^$script\n"},
+    "mixed": {"initial": 200, "update": 200, "body": "||b-new.lab.example.com^\nplain-new.lab.example.com\n<invalid>\n"}
+  }
+}

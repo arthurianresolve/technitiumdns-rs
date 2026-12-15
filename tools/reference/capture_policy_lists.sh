@@ -4,6 +4,11 @@ set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
+mode=${1:-parse}
+if [[ $# -gt 1 || ( $mode != parse && $mode != --refresh ) ]]; then
+    echo 'usage: tools/reference/capture_policy_lists.sh [--refresh]' >&2
+    exit 2
+fi
 mkdir -p .reference/policy-list-runs
 record=$(mktemp -d "$root/.reference/policy-list-runs/run.XXXXXX")
 printf 'Q022 list parser capture directory %s\n' "$record"
@@ -28,8 +33,36 @@ test ! -e "$record/bin/Microsoft.Bcl.Cryptography.dll"
 app_sha=$(sha256sum "$record/app/AdvancedBlockingApp.dll" | cut -d ' ' -f1)
 common_sha=$(sha256sum "$reference/DnsServerCore.ApplicationCommon.dll" | cut -d ' ' -f1)
 manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
-inputs="$root/evidence/s04/list-inputs.json"
 outer_ns=$(readlink /proc/self/ns/net)
+if [[ $mode == --refresh ]]; then
+    inputs="$root/evidence/s04/list-refresh-inputs.json"
+    for capture in a b; do
+        mkdir "$record/config-$capture"
+        timeout 35 unshare --user --map-root-user --net -- bash -ec '
+            run=$1; inputs=$2; dotnet=$3; program=$4; outer_ns=$5; manifest=$6; app_sha=$7; common_sha=$8
+            ip link set lo up
+            python3 tools/reference/policy_list_peer.py "$inputs" "$run" >"$run/peer.log" 2>&1 &
+            peer=$!
+            trap '\''kill "$peer" 2>/dev/null || true; wait "$peer" 2>/dev/null || true'\'' EXIT
+            for attempt in {1..100}; do
+                [[ ! -s $run/peer-port ]] || break
+                kill -0 "$peer"
+                sleep 0.02
+            done
+            endpoint=http://127.0.0.1:$(cat "$run/peer-port")
+            unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+            for phase in refresh restart; do
+                "$dotnet" "$program" "$run" "$outer_ns" "$manifest" "$inputs" "$app_sha" "$common_sha" \
+                    "$phase" "$endpoint" >"$run/$phase.jsonl" 2>"$run/$phase.stderr"
+            done
+        ' policy-refresh "$record/config-$capture" "$inputs" "$dotnet" "$record/bin/PolicyLists.dll" \
+            "$outer_ns" "$manifest" "$app_sha" "$common_sha"
+    done
+    python3 tools/reference/compare_policy_refresh.py "$record" "$inputs"
+    exit
+fi
+
+inputs="$root/evidence/s04/list-inputs.json"
 for capture in a b; do
     mkdir "$record/config-$capture"
     timeout 20 unshare --user --map-root-user --net -- "$dotnet" "$record/bin/PolicyLists.dll" \

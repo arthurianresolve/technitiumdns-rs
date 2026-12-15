@@ -43,5 +43,6 @@ the current compatibility boundaries. Other original text encodings and
 interface-name scopes remain unverified. `tdns-policy` uses the Rust standard
 library in production. The daemon wiring is pending the combined policy cases.
 
-Q022 remains open for conditional HTTP responses, per-feed cache metadata,
-refresh recovery, restart and integrated DNS answers.
+The [original refresh review](LIST-REFRESH.md) records the HTTP, per-feed
+cache and restart baseline. Q022 remains open for Rust refresh, persisted
+state and integrated DNS comparison.

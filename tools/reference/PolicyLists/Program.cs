@@ -11,7 +11,7 @@ using DnsServerCore.Dns;
 using TechnitiumLibrary.Net.Dns;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
-if (args.Length != 6 || new FileInfo("/proc/self/ns/net").LinkTarget == args[1])
+if (args.Length is not (6 or 8) || new FileInfo("/proc/self/ns/net").LinkTarget == args[1])
     throw new ArgumentException("Supply a scratch folder and run in a fresh network namespace");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
     ? throw new FileNotFoundException("Excluded advisory dependency from list probe")
@@ -31,6 +31,12 @@ Console.WriteLine(JsonSerializer.Serialize(new {
 }));
 
 string scratch = args[0];
+if (args.Length == 8)
+{
+    await RefreshCases.RunAsync(scratch, args[6], args[7], args[3]);
+    RejectExcludedAssembly();
+    return;
+}
 using var inputs = JsonDocument.Parse(File.ReadAllText(args[3]));
 var input = inputs.RootElement;
 string caseId = input.GetProperty("case").GetString()!;
@@ -81,8 +87,13 @@ foreach (var variant in input.GetProperty("variants").EnumerateObject())
         observations
     }));
 }
-if (AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "Microsoft.Bcl.Cryptography"))
-    throw new InvalidOperationException("Advisory dependency loaded");
+RejectExcludedAssembly();
+
+static void RejectExcludedAssembly()
+{
+    if (AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "Microsoft.Bcl.Cryptography"))
+        throw new InvalidOperationException("Advisory dependency loaded");
+}
 
 static object AppList(string name, IDnsServer server, Uri uri, string source, params object[] extra)
 {
@@ -117,12 +128,25 @@ static object AssemblyIdentity(Assembly assembly, string expected)
 public class ListServer : DispatchProxy
 {
     public string Folder { get; set; } = "";
+    public bool ObserveHttpErrors { get; set; }
+    public int HttpErrors => _httpErrors;
+    private int _httpErrors;
 
     protected override object? Invoke(MethodInfo? method, object?[]? args) => method?.Name switch
     {
         "get_ApplicationFolder" => Folder,
+        "get_IPv6Mode" => IPv6Mode.Disabled,
+        "get_Proxy" => null,
         "WriteLog" when !args!.Any(arg => arg is Exception) => null,
+        "WriteLog" when ObserveHttpErrors && args!.Any(arg => arg is HttpRequestException) =>
+            CountHttpError(),
         "WriteLog" => throw new InvalidOperationException("Original app reported a list error", args!.OfType<Exception>().Single()),
         _ => throw new NotSupportedException(method?.Name)
     };
+
+    private object? CountHttpError()
+    {
+        Interlocked.Increment(ref _httpErrors);
+        return null;
+    }
 }
