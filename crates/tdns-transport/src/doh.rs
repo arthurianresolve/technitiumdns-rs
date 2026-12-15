@@ -41,13 +41,13 @@ where
         move |stream, peer, listener| {
             let acceptor = acceptor.clone();
             let handler = Arc::clone(&handler);
-            async move {
+            Some(async move {
                 if let Ok(Ok(stream)) = timeout(limits.frame_timeout, acceptor.accept(stream)).await
                     && stream.get_ref().1.alpn_protocol() == Some(b"h2")
                 {
                     let _ = serve_h2(stream, peer, listener, limits, handler).await;
                 }
-            }
+            })
         },
         shutdown,
     )
@@ -230,6 +230,7 @@ where
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let ingress = Ingress {
         peer,
+        proxy_peer: None,
         listener,
         transport,
         deadline,

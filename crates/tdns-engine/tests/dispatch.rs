@@ -68,6 +68,7 @@ fn query(id: u16, rd: bool, kind: RecordType) -> Message {
 fn request(packet: &Message) -> ClientRequest {
     ClientRequest {
         ingress: Ingress {
+            proxy_peer: None,
             listener: "127.0.0.1:53".parse().unwrap(),
             peer: "127.0.0.1:53001".parse().unwrap(),
             transport: Transport::Udp,

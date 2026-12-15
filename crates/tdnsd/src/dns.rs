@@ -1,13 +1,13 @@
 use std::future::Future;
 use std::io::{self, Read, Write};
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use tdns_engine::{Dispatcher, Lookup};
 use tdns_transport::{
-    ClientRequest, Ingress, IngressLimits, QuicListener, QuicProtocol, TlsIdentity, serve_doh2,
-    serve_dot, serve_tcp, serve_udp,
+    ClientRequest, Ingress, IngressLimits, ProxyTrust, QuicListener, QuicProtocol, TlsIdentity,
+    serve_doh2, serve_dot, serve_proxy_tcp, serve_proxy_udp, serve_tcp, serve_udp,
 };
 use tdns_wire::datagram::Datagram;
 use tokio::net::{TcpListener, UdpSocket};
@@ -23,6 +23,9 @@ pub(crate) struct Config {
     pub(crate) doh2: Option<SocketAddr>,
     pub(crate) doh3: Option<SocketAddr>,
     pub(crate) doq: Option<SocketAddr>,
+    pub(crate) proxy_udp: Option<SocketAddr>,
+    pub(crate) proxy_tcp: Option<SocketAddr>,
+    pub(crate) proxy_peers: Vec<IpAddr>,
     pub(crate) certificate: Option<PathBuf>,
     pub(crate) private_key: Option<PathBuf>,
 }
@@ -32,6 +35,10 @@ impl Config {
         let encrypted = [self.dot, self.doh2, self.doh3, self.doq]
             .iter()
             .any(Option::is_some);
+        let proxy_enabled = self.proxy_udp.is_some() || self.proxy_tcp.is_some();
+        if proxy_enabled == self.proxy_peers.is_empty() {
+            return Err("PROXY listeners and --proxy-trust must be configured together");
+        }
         match (encrypted, &self.certificate, &self.private_key) {
             (true, Some(_), Some(_)) | (false, None, None) => Ok(()),
             (true, _, _) => Err("encrypted DNS listeners require both --tls-cert and --tls-key"),
@@ -45,6 +52,18 @@ impl Config {
             let tcp = TcpListener::bind(addr).await?;
             let udp = UdpSocket::bind(tcp.local_addr()?).await?;
             listeners.push(Listener::Dns(tcp, udp));
+        }
+        if !self.proxy_peers.is_empty() {
+            let trust = ProxyTrust::new(self.proxy_peers)?;
+            if let Some(addr) = self.proxy_udp {
+                listeners.push(Listener::ProxyUdp(
+                    UdpSocket::bind(addr).await?,
+                    trust.clone(),
+                ));
+            }
+            if let Some(addr) = self.proxy_tcp {
+                listeners.push(Listener::ProxyTcp(TcpListener::bind(addr).await?, trust));
+            }
         }
         if let (Some(cert), Some(key)) = (self.certificate, self.private_key) {
             let cert = read_pem(cert, "certificate")?;
@@ -96,6 +115,8 @@ pub(crate) enum Listener {
     Dns(TcpListener, UdpSocket),
     Dot(TcpListener, Arc<TlsIdentity>),
     Doh2(TcpListener, Arc<TlsIdentity>),
+    ProxyTcp(TcpListener, ProxyTrust),
+    ProxyUdp(UdpSocket, ProxyTrust),
     Quic(QuicListener, &'static str),
 }
 
@@ -105,6 +126,8 @@ impl Listener {
             Self::Dns(tcp, _) => ("DNS", tcp.local_addr()?),
             Self::Dot(tcp, _) => ("DoT", tcp.local_addr()?),
             Self::Doh2(tcp, _) => ("DoH2", tcp.local_addr()?),
+            Self::ProxyTcp(tcp, _) => ("PROXY TCP", tcp.local_addr()?),
+            Self::ProxyUdp(udp, _) => ("PROXY UDP", udp.local_addr()?),
             Self::Quic(quic, name) => (*name, quic.local_addr()?),
         };
         writeln!(out, "{name} listening on {addr}")
@@ -139,6 +162,24 @@ impl Listener {
                 services.spawn(async move {
                     serve_doh2(tcp, &identity, limits, handler, wait_for_shutdown(stop)).await
                 });
+            }
+            Self::ProxyTcp(tcp, trust) => {
+                services.spawn(serve_proxy_tcp(
+                    tcp,
+                    trust,
+                    limits,
+                    handler,
+                    wait_for_shutdown(stop),
+                ));
+            }
+            Self::ProxyUdp(udp, trust) => {
+                services.spawn(serve_proxy_udp(
+                    udp,
+                    trust,
+                    limits,
+                    handler,
+                    wait_for_shutdown(stop),
+                ));
             }
             Self::Quic(quic, _) => {
                 services.spawn(quic.serve(handler, wait_for_shutdown(stop)));

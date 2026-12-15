@@ -14,7 +14,8 @@ use lifecycle::{Config, serve};
 
 const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-listen IP:PORT]\n\
     [--dot-listen IP:PORT] [--doh2-listen IP:PORT] [--doh3-listen IP:PORT] [--doq-listen IP:PORT]\n\
-    [--tls-cert PEM_PATH --tls-key PEM_PATH]";
+    [--tls-cert PEM_PATH --tls-key PEM_PATH]\n\
+    [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust IP]...";
 
 struct Args {
     admin: Config,
@@ -45,6 +46,20 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--doh2-listen" if dns.doh2.is_none() => dns.doh2 = Some(dns_address_arg(&mut args)?),
             "--doh3-listen" if dns.doh3.is_none() => dns.doh3 = Some(dns_address_arg(&mut args)?),
             "--doq-listen" if dns.doq.is_none() => dns.doq = Some(dns_address_arg(&mut args)?),
+            "--proxy-udp-listen" if dns.proxy_udp.is_none() => {
+                dns.proxy_udp = Some(dns_address_arg(&mut args)?);
+            }
+            "--proxy-tcp-listen" if dns.proxy_tcp.is_none() => {
+                dns.proxy_tcp = Some(dns_address_arg(&mut args)?);
+            }
+            "--proxy-trust" => {
+                dns.proxy_peers.push(
+                    args.next()
+                        .ok_or(USAGE)?
+                        .parse()
+                        .map_err(|error: std::net::AddrParseError| error.to_string())?,
+                );
+            }
             "--tls-cert" if dns.certificate.is_none() => {
                 dns.certificate = Some(args.next().ok_or(USAGE)?.into());
             }

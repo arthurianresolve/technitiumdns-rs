@@ -86,13 +86,21 @@ where
         move |stream, peer, listener| {
             let acceptor = acceptor.clone();
             let handler = Arc::clone(&handler);
-            async move {
+            Some(async move {
                 if let Ok(Ok(stream)) = timeout(limits.frame_timeout, acceptor.accept(stream)).await
                 {
-                    let _ = serve_stream(stream, peer, listener, Transport::Dot, limits, &*handler)
-                        .await;
+                    let _ = serve_stream(
+                        stream,
+                        peer,
+                        listener,
+                        None,
+                        Transport::Dot,
+                        limits,
+                        &*handler,
+                    )
+                    .await;
                 }
-            }
+            })
         },
         shutdown,
     )

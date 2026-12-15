@@ -199,3 +199,80 @@ fn encrypted_configuration_failure_does_not_publish_readiness() {
     assert!(output.stdout.is_empty());
     assert!(String::from_utf8_lossy(&output.stderr).contains("TLS certificate"));
 }
+
+#[test]
+fn explicit_proxy_listeners_dispatch_wire_dns_on_both_transports() {
+    let child = Command::new(DAEMON)
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--proxy-udp-listen",
+            "127.0.0.1:0",
+            "--proxy-tcp-listen",
+            "127.0.0.1:0",
+            "--proxy-trust",
+            "127.0.0.1",
+        ])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut daemon = Daemon(child);
+    let stdout = daemon.0.stdout.take().unwrap();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        for line in BufReader::new(stdout).lines().skip(1).take(2) {
+            sender.send(line.unwrap()).unwrap();
+        }
+    });
+    let addresses: Vec<SocketAddr> = ["PROXY UDP listening on ", "PROXY TCP listening on "]
+        .into_iter()
+        .map(|prefix| {
+            receiver
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap()
+                .strip_prefix(prefix)
+                .unwrap()
+                .parse()
+                .unwrap()
+        })
+        .collect();
+    let query = b"\x97\x22\x01\0\0\x01\0\0\0\0\0\0\x01x\x07example\0\0\x01\0\x01";
+
+    let udp = UdpSocket::bind("127.0.0.1:0").unwrap();
+    udp.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let local_v2 = b"\r\n\r\n\0\r\nQUIT\n\x20\0\0\0";
+    udp.send_to(&[local_v2.as_slice(), query].concat(), addresses[0])
+        .unwrap();
+    let mut answer = [0; 512];
+    let (size, from) = udp.recv_from(&mut answer).unwrap();
+    assert_eq!(from, addresses[0]);
+    assert_eq!(size, query.len());
+    assert_eq!(&answer[..2], &query[..2]);
+    assert_eq!(&answer[2..4], &[0x81, 5]);
+    assert_eq!(&answer[4..size], &query[4..]);
+
+    let mut tcp = connect(addresses[1]);
+    let forwarded_v1 = b"PROXY TCP4 192.0.2.20 192.0.2.40 1234 53\r\n";
+    let length = u16::try_from(query.len()).unwrap().to_be_bytes();
+    tcp.write_all(&[forwarded_v1.as_slice(), length.as_slice(), query].concat())
+        .unwrap();
+    let mut reply = vec![0; size + 2];
+    tcp.read_exact(&mut reply).unwrap();
+    assert_eq!(&reply[..2], &length);
+    assert_eq!(&reply[2..], &answer[..size]);
+    stop(&mut daemon);
+}
+
+#[test]
+fn proxy_configuration_requires_both_a_listener_and_trusted_peer() {
+    for flags in [
+        ["--proxy-udp-listen", "127.0.0.1:0"],
+        ["--proxy-tcp-listen", "127.0.0.1:0"],
+        ["--proxy-trust", "127.0.0.1"],
+    ] {
+        let output = Command::new(DAEMON).args(flags).output().unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        assert!(output.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("must be configured together"));
+    }
+}

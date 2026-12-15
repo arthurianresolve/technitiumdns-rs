@@ -103,6 +103,7 @@ async fn serve_query<F, Reply>(
     };
     let ingress = Ingress {
         peer,
+        proxy_peer: None,
         listener,
         transport: Transport::Doq,
         deadline,

@@ -11,6 +11,8 @@ use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::task::{JoinError, JoinSet};
 use tokio::time::{Instant, timeout, timeout_at};
 
+use crate::proxy::{MAX_HEADER_BYTES, ProxyTrust};
+
 pub(crate) const DNS_HEADER: usize = 12;
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
 
@@ -26,8 +28,10 @@ pub enum Transport {
 
 #[derive(Clone, Copy, Debug)]
 pub struct Ingress {
-    /// Kernel-observed peer address. No user-supplied proxy metadata is used.
+    /// Client address supplied by an allowed proxy, or the kernel peer.
     pub peer: SocketAddr,
+    /// Kernel peer for traffic admitted to an explicit PROXY listener.
+    pub proxy_peer: Option<SocketAddr>,
     pub listener: SocketAddr,
     pub transport: Transport,
     pub deadline: Instant,
@@ -97,6 +101,20 @@ where
     F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
     Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
 {
+    serve_datagrams(socket, None, limits, handler, shutdown).await
+}
+
+pub(crate) async fn serve_datagrams<F, Reply>(
+    socket: UdpSocket,
+    proxy: Option<ProxyTrust>,
+    limits: IngressLimits,
+    handler: F,
+    shutdown: impl Future<Output = ()>,
+) -> io::Result<()>
+where
+    F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
+    Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
+{
     limits.validate()?;
     let listener = socket.local_addr()?;
     if listener.ip().is_unspecified() {
@@ -108,7 +126,8 @@ where
     let socket = Arc::new(socket);
     let handler = Arc::new(handler);
     let maximum = usize::from(limits.max_request_bytes);
-    let mut buffer = vec![0; maximum + 1];
+    let allowance = if proxy.is_some() { MAX_HEADER_BYTES } else { 0 };
+    let mut buffer = vec![0; maximum + allowance + 1];
     let mut active = Tasks::new(limits);
     tokio::pin!(shutdown);
     loop {
@@ -117,20 +136,36 @@ where
             _ = &mut shutdown => break,
             Some(done) = active.pending.join_next(), if !active.pending.is_empty() => active.finish(done)?,
             incoming = socket.recv_from(&mut buffer) => {
-                let (length, peer) = incoming?;
-                if !(DNS_HEADER..=maximum).contains(&length) || !active.has_slot(peer.ip()) {
+                let (length, kernel_peer) = incoming?;
+                if !active.has_slot(kernel_peer.ip()) {
+                    continue;
+                }
+                let datagram = &buffer[..length];
+                let (peer, payload) = if let Some(trust) = &proxy {
+                    let Some(datagram) = trust.datagram(kernel_peer, datagram) else { continue };
+                    datagram
+                } else {
+                    (kernel_peer, datagram)
+                };
+                if !(DNS_HEADER..=maximum).contains(&payload.len()) {
                     continue;
                 }
                 let socket = Arc::clone(&socket);
                 let handler = Arc::clone(&handler);
-                let ingress = Ingress { peer, listener, transport: Transport::Udp, deadline: limits.deadline()? };
-                let payload = buffer[..length].to_vec();
-                active.start(peer.ip(), async move {
+                let ingress = Ingress {
+                    peer,
+                    proxy_peer: proxy.as_ref().map(|_| kernel_peer),
+                    listener,
+                    transport: Transport::Udp,
+                    deadline: limits.deadline()?,
+                };
+                let payload = payload.to_vec();
+                active.start(kernel_peer.ip(), async move {
                     let _ = timeout_at(ingress.deadline, async {
                         if let Some(reply) = handler(ClientRequest { ingress, payload }).await
                             && reply.len() >= DNS_HEADER
                         {
-                            let _ = socket.send_to(&reply, peer).await;
+                            let _ = socket.send_to(&reply, kernel_peer).await;
                         }
                     }).await;
                 });
@@ -159,10 +194,18 @@ where
         limits,
         move |stream, peer, listener| {
             let handler = Arc::clone(&handler);
-            async move {
-                let _ =
-                    serve_stream(stream, peer, listener, Transport::Tcp, limits, &*handler).await;
-            }
+            Some(async move {
+                let _ = serve_stream(
+                    stream,
+                    peer,
+                    listener,
+                    None,
+                    Transport::Tcp,
+                    limits,
+                    &*handler,
+                )
+                .await;
+            })
         },
         shutdown,
     )
@@ -176,7 +219,7 @@ pub(crate) async fn serve_connections<C, Session>(
     shutdown: impl Future<Output = ()>,
 ) -> io::Result<()>
 where
-    C: Fn(TcpStream, SocketAddr, SocketAddr) -> Session,
+    C: Fn(TcpStream, SocketAddr, SocketAddr) -> Option<Session>,
     Session: Future<Output = ()> + Send + 'static,
 {
     limits.validate()?;
@@ -200,7 +243,9 @@ where
                     if stream.set_nodelay(true).is_err() {
                         continue;
                     }
-                    active.start(peer.ip(), serve(stream, peer, listener));
+                    if let Some(session) = serve(stream, peer, listener) {
+                        active.start(peer.ip(), session);
+                    }
                 }
                 Err(error) if matches!(error.kind(), io::ErrorKind::Interrupted | io::ErrorKind::ConnectionAborted | io::ErrorKind::WouldBlock) => {
                     retry_at = Instant::now() + ACCEPT_BACKOFF;
@@ -218,6 +263,7 @@ pub(crate) async fn serve_stream<F, Reply>(
     mut stream: impl AsyncRead + AsyncWrite + Unpin,
     peer: SocketAddr,
     listener: SocketAddr,
+    proxy_peer: Option<SocketAddr>,
     transport: Transport,
     limits: IngressLimits,
     handler: &F,
@@ -234,6 +280,7 @@ where
     {
         let ingress = Ingress {
             peer,
+            proxy_peer,
             listener,
             transport,
             deadline: limits.deadline()?,
