@@ -332,6 +332,110 @@ fn section_keys(records: &[Record]) -> Vec<String> {
     keys
 }
 
+fn add_glue(reply: &mut Message, count: u8) {
+    let owner = Name::from_ascii("host0.fixture.example.").unwrap();
+    for index in 0..count {
+        reply.add_additional(Record::from_rdata(
+            owner.clone(),
+            60,
+            RData::A(A(Ipv4Addr::new(192, 0, 2, index))),
+        ));
+    }
+}
+
+async fn inspect_glue_decision(
+    id: u16,
+    kind: RecordType,
+    answer_count: u8,
+    glue_count: u8,
+    truncated: bool,
+) {
+    timeout(Duration::from_secs(3), async {
+        let request = request(id, kind, Some(512));
+        let owner = request.queries[0].name.clone();
+        let mut answer = reply_to(&request);
+        for index in 0..answer_count {
+            let data = if kind == RecordType::TXT {
+                RData::TXT(TXT::try_new(std::iter::once(b"fixture".to_vec())).unwrap())
+            } else {
+                service_data(kind, index)
+            };
+            answer.add_answer(Record::from_rdata(owner.clone(), 60, data));
+        }
+        add_glue(&mut answer, glue_count);
+        let full = answer.to_vec().unwrap();
+        assert!(full.len() > 512);
+        let responses = BTreeMap::from([(id, Datagram::decode(&full).unwrap())]);
+        let handler = service(Arc::new(responses));
+        let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let listener = socket.local_addr().unwrap();
+        let (stop, mut shutdown) = watch::channel(false);
+        let server = tokio::spawn(serve_udp(
+            socket,
+            IngressLimits::default(),
+            move |request| std::future::ready(handler(request)),
+            async move {
+                let _ = shutdown.changed().await;
+            },
+        ));
+        let client = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let bytes = udp_exchange(&client, listener, &request_bytes(&request, Some(512))).await;
+        stop.send(true).unwrap();
+        server.await.unwrap().unwrap();
+
+        assert!(within_udp_budget(&bytes, 512));
+        let reply = Message::from_vec(&bytes).unwrap();
+        assert_eq!(reply.metadata.id, id);
+        assert_eq!(reply.metadata.response_code.low(), 0);
+        assert_eq!(reply.metadata.truncation, truncated);
+        assert_eq!(reply.queries, answer.queries);
+        assert_eq!(reply.edns.as_ref().map(Edns::max_payload), Some(SERVER_CAP));
+        assert!(reply.metadata.authoritative);
+        assert!(reply.additionals.is_empty());
+        assert_eq!(
+            reply.answers,
+            if truncated {
+                Vec::new()
+            } else {
+                answer.answers
+            }
+        );
+
+        println!(
+            "glue-observation {} {} {} {} {} {} {}",
+            reply.metadata.id,
+            reply.queries[0].query_type,
+            answer.additionals.len(),
+            full.len(),
+            bytes.len(),
+            reply.metadata.truncation,
+            reply.answers.len(),
+        );
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn s03_udp_glue_mx_with_glue_and_oversized_answers() {
+    inspect_glue_decision(401, RecordType::MX, 40, 40, true).await;
+}
+
+#[tokio::test]
+async fn s03_udp_glue_mx_without_glue_and_oversized_answers() {
+    inspect_glue_decision(402, RecordType::MX, 40, 0, true).await;
+}
+
+#[tokio::test]
+async fn s03_udp_glue_txt_with_glue_truncates() {
+    inspect_glue_decision(403, RecordType::TXT, 1, 40, true).await;
+}
+
+#[tokio::test]
+async fn s03_udp_glue_mx_with_glue_and_fitting_answer() {
+    inspect_glue_decision(404, RecordType::MX, 1, 40, false).await;
+}
+
 #[tokio::test]
 async fn s03_udp_002_service_replies_drop_glue_before_truncating_answers() {
     timeout(Duration::from_secs(3), async {
@@ -357,13 +461,7 @@ async fn s03_udp_002_service_replies_drop_glue_before_truncating_answers() {
                         service_data(kind, n),
                     ));
                 }
-                for n in 0..40 {
-                    answer.add_additional(Record::from_rdata(
-                        Name::from_ascii("host0.fixture.example.").unwrap(),
-                        60,
-                        RData::A(A(Ipv4Addr::new(192, 0, 2, n))),
-                    ));
-                }
+                add_glue(&mut answer, 40);
                 let encoded = answer.to_vec().unwrap();
                 assert!(encoded.len() > 512);
                 expected.insert(id, Datagram::decode(&encoded).unwrap());

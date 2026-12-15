@@ -39,3 +39,19 @@ peer IP, and `Dispatcher::dispatch` passes that Boolean by value to `route`.
 Reading it at the guard has no side effects. Keep the skipped operand marked
 as skipped in the compiled trace and use the independent observation solely
 to establish that the input stayed fixed.
+
+## S03 UDP glue retry decision
+
+Run `python3 tools/decision-coverage/s03_udp.py` for the four isolated
+S03-UDP-002 glue trials. Every trial begins with a response larger than the
+negotiated 512-byte UDP budget. The observer tests the actual UDP result and
+records the request type and additional count independently of LLVM.
+
+The left condition is whether the prepared response has additional records.
+The right condition is whether the first question has one of the service
+types eligible for a retry without glue. Permit completion of the skipped
+right condition only with the same single observed question type in both
+trials. The prepared response carries the same immutable question as the
+request. The left condition is always evaluated. Compare the fallback body's
+counter with the two condition paths. Equal external truncation outcomes
+are possible even when the internal retry decision differs.
