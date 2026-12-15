@@ -44,6 +44,12 @@ if (args.Length == 7 && args[6] == "advanced-select")
     RejectExcludedAssembly();
     return;
 }
+if (args.Length == 7 && args[6] == "advanced-wire")
+{
+    await AdvancedWire.RunAsync(scratch, args[3]);
+    RejectExcludedAssembly();
+    return;
+}
 if (args.Length == 8)
 {
     await RefreshCases.RunAsync(scratch, args[6], args[7], args[3]);

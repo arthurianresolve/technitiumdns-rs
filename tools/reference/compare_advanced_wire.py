@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Verify two independent Advanced Blocking captures and freeze the synthetic replies."""
+
+import argparse
+import copy
+import hashlib
+import json
+from pathlib import Path
+import struct
+
+from compare_policy_lists import read_capture, require
+
+
+def validate_wire(results, inputs):
+    queries = inputs['queries']
+    require(len(results) == len(queries), 'capture is missing query cases')
+    groups = {group['name'] for group in inputs['config']['advanced']['groups']}
+    types = {'A': 1, 'NS': 2, 'SOA': 6, 'MX': 15, 'TXT': 16, 'AAAA': 28}
+    for row, query in zip(results, queries):
+        require(row['id'] == query['id'], 'case IDs changed')
+        require(row['group'] in groups, 'unexpected group')
+        require(type(row['allowed']) is bool, 'missing allow decision')
+        labels = [label.encode('ascii') for label in query['name'].split('.')]
+        question = b''.join(bytes([len(label)]) + label for label in labels) + b'\x00'
+        question += struct.pack('!HH', types[query['type']], 1)
+        opt = bytes.fromhex('00002904d0000000000000') if query['edns'] else b''
+        header = struct.pack('!6H', row['id'], 0x100, 1, 0, 0, int(query['edns']))
+        require(bytes.fromhex(row['query_hex']) == header + question + opt, 'query differs from its pinned input')
+        if row['response_hex'] is None:
+            continue
+        require(not row['allowed'], 'reply conflicts with an allow decision')
+        payload = bytes.fromhex(row['response_hex'])
+        identifier, flags, questions, _, _, _ = struct.unpack_from('!6H', payload)
+        require(identifier == row['id'] and questions == 1 and flags & 0x8000, 'reply header differs')
+        require(payload[12:12 + len(question)] == question, 'reply question differs')
+
+
+def compare(first, second, inputs):
+    left, first_rows = first
+    right, second_rows = second
+    require(left['process'] != right['process'], 'capture did not use independent processes')
+    provenance = {key: value for key, value in left.items() if key != 'process'}
+    require(provenance == {key: value for key, value in right.items() if key != 'process'}, 'process provenance drift')
+    validate_wire(first_rows, inputs)
+    validate_wire(second_rows, inputs)
+    require(first_rows == second_rows, 'original Advanced Blocking replies differ')
+    return {'provenance': provenance, 'packets': first_rows}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('run', type=Path)
+    parser.add_argument('inputs', type=Path)
+    args = parser.parse_args()
+    first, second = [read_capture(args.run / f'reference-{capture}.jsonl') for capture in ('a', 'b')]
+    input_bytes = args.inputs.read_bytes()
+    inputs = json.loads(input_bytes)
+    result = compare(first, second, inputs)
+    changed = copy.deepcopy(second)
+    row = next(item for item in changed[1] if item['id'] == 413)
+    packet = bytes.fromhex(row['response_hex'])
+    require(packet.count(b'https://hosts.fixture.example/') == 1, 'missing positive source control')
+    row['response_hex'] = packet.replace(b'https://hosts.fixture.example/', b'https://other.fixture.example/').hex()
+    for control, expected in ((changed, 'replies differ'), (first, 'independent processes')):
+        try:
+            compare(first, control, inputs)
+        except ValueError as error:
+            require(expected in str(error), f'control failed for the wrong reason: {error}')
+        else:
+            raise ValueError(f'negative control accepted: {expected}')
+    result['input_sha256'] = hashlib.sha256(input_bytes).hexdigest()
+    result['controls_rejected'] = ['changed list attribution with the same address answer', 'duplicated process']
+    (args.run / 'advanced-wire-comparison.json').write_text(json.dumps(result, indent=2) + '\n')
+    print(f"{len(result['packets'])} Advanced Blocking wire cases matched in processes {first[0]['process']} and {second[0]['process']}")
+
+
+if __name__ == '__main__':
+    main()

@@ -5,13 +5,13 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
 mode=${1:-parse}
-if [[ $# -gt 1 || ( $mode != parse && $mode != --refresh && $mode != --core-wire && $mode != --core-report && $mode != --advanced-select ) ]]; then
-    echo 'usage: tools/reference/capture_policy_lists.sh [--refresh | --core-wire | --core-report | --advanced-select]' >&2
+if [[ $# -gt 1 || ( $mode != parse && $mode != --refresh && $mode != --core-wire && $mode != --core-report && $mode != --advanced-select && $mode != --advanced-wire ) ]]; then
+    echo 'usage: tools/reference/capture_policy_lists.sh [--refresh | --core-wire | --core-report | --advanced-select | --advanced-wire]' >&2
     exit 2
 fi
 mkdir -p .reference/policy-list-runs
 record=$(mktemp -d "$root/.reference/policy-list-runs/run.XXXXXX")
-printf 'Q022 list parser capture directory %s\n' "$record"
+printf 'S04 policy capture directory %s\n' "$record"
 
 export DOTNET_ROOT="$root/.reference/dotnet" DOTNET_CLI_HOME="$root/.reference/cli"
 export NUGET_PACKAGES="$root/.reference/packages"
@@ -38,6 +38,8 @@ if [[ $mode == --refresh ]]; then
     inputs="$root/evidence/s04/list-refresh-inputs.json"
     for capture in a b; do
         mkdir "$record/config-$capture"
+        # Expand variables in the child shell after entering the network namespace.
+        # shellcheck disable=SC2016
         timeout 35 unshare --user --map-root-user --net -- bash -ec '
             run=$1; inputs=$2; dotnet=$3; program=$4; outer_ns=$5; manifest=$6; app_sha=$7; common_sha=$8
             ip link set lo up
@@ -77,6 +79,10 @@ elif [[ $mode == --advanced-select ]]; then
     inputs="$root/evidence/s04/advanced-select-inputs.json"
     extra=(advanced-select)
     compare=compare_policy_selector.py
+elif [[ $mode == --advanced-wire ]]; then
+    inputs="$root/evidence/s04/advanced-wire-inputs.json"
+    extra=(advanced-wire)
+    compare=compare_advanced_wire.py
 fi
 for capture in a b; do
     mkdir "$record/config-$capture"

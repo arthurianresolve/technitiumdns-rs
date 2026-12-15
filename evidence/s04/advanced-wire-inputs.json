@@ -1,0 +1,74 @@
+{
+  "case": "S04-EXPLAIN-002",
+  "config": {
+    "cache_directory": "feeds",
+    "server_name": "fixture.example",
+    "refresh_seconds": 3600,
+    "feeds": [
+      {"id":"adblock", "url":"https://adblock.fixture.example/list.txt", "format":"advanced_adblock"},
+      {"id":"hosts", "url":"https://hosts.fixture.example/list.txt", "format":"advanced_hosts"},
+      {"id":"second", "url":"https://second.fixture.example/list.txt", "format":"advanced_hosts"},
+      {"id":"allow", "url":"https://allow.fixture.example/list.txt", "format":"advanced_hosts", "mode":"allow"}
+    ],
+    "advanced": {
+      "networks": [
+        {"network":"127.0.0.0/8", "group":"report"},
+        {"network":"127.0.0.2/32", "group":"silent"},
+        {"network":"127.0.0.3/32", "group":"isolated"}
+      ],
+      "groups": [
+        {
+          "name": "report", "reporting": true,
+          "allow": ["safe.policy.lab.example.com"],
+          "block": ["policy.lab.example.com"],
+          "feeds": [
+            {"id":"adblock"},
+            {"id":"hosts", "response":{"kind":"addresses", "ipv4":["192.0.2.77"]}},
+            {"id":"second", "response":{"kind":"nx_domain"}},
+            {"id":"allow"}
+          ],
+          "response": {"kind":"addresses", "ipv4":["192.0.2.77"], "ipv6":["2001:db8::77"]}
+        },
+        {
+          "name": "silent", "reporting": false,
+          "block": ["policy.lab.example.com"],
+          "response": {"kind":"addresses", "ipv4":["192.0.2.77"], "ipv6":["2001:db8::77"]}
+        },
+        {
+          "name": "isolated", "reporting": true,
+          "feeds": [{"id":"second", "response":{"kind":"nx_domain"}}]
+        }
+      ]
+    }
+  },
+  "feed_bodies": {
+    "adblock": "||only-adblock.lab.example.com^\n||shared.lab.example.com^\n@@||safe.shared.lab.example.com^\n",
+    "hosts": "0.0.0.0 shared.lab.example.com\nfeed-marker.lab.example.com\npolicy.lab.example.com\n",
+    "second": "shared.lab.example.com\nsecond-marker.lab.example.com\n",
+    "allow": "allowed.shared.lab.example.com\n"
+  },
+  "queries": [
+    {"id":401, "client":"127.0.0.1", "name":"policy.lab.example.com", "type":"A", "edns":false},
+    {"id":402, "client":"127.0.0.1", "name":"policy.lab.example.com", "type":"A", "edns":true},
+    {"id":403, "client":"127.0.0.1", "name":"policy.lab.example.com", "type":"TXT", "edns":true},
+    {"id":404, "client":"127.0.0.1", "name":"chILd.policy.lab.example.com", "type":"AAAA", "edns":true},
+    {"id":405, "client":"127.0.0.1", "name":"policy.lab.example.com", "type":"NS", "edns":false},
+    {"id":406, "client":"127.0.0.1", "name":"child.policy.lab.example.com", "type":"NS", "edns":false},
+    {"id":407, "client":"127.0.0.1", "name":"child.policy.lab.example.com", "type":"SOA", "edns":true},
+    {"id":408, "client":"127.0.0.1", "name":"child.policy.lab.example.com", "type":"MX", "edns":false},
+    {"id":409, "client":"127.0.0.2", "name":"policy.lab.example.com", "type":"A", "edns":true},
+    {"id":410, "client":"127.0.0.2", "name":"policy.lab.example.com", "type":"TXT", "edns":true},
+    {"id":411, "client":"127.0.0.1", "name":"safe.policy.lab.example.com", "type":"A", "edns":true},
+    {"id":412, "client":"127.0.0.1", "name":"shared.lab.example.com", "type":"A", "edns":false},
+    {"id":413, "client":"127.0.0.1", "name":"shared.lab.example.com", "type":"A", "edns":true},
+    {"id":414, "client":"127.0.0.1", "name":"shared.lab.example.com", "type":"TXT", "edns":false},
+    {"id":415, "client":"127.0.0.1", "name":"safe.shared.lab.example.com", "type":"A", "edns":true},
+    {"id":416, "client":"127.0.0.1", "name":"allowed.shared.lab.example.com", "type":"A", "edns":true},
+    {"id":417, "client":"127.0.0.1", "name":"only-adblock.lab.example.com", "type":"A", "edns":true},
+    {"id":418, "client":"127.0.0.3", "name":"shared.lab.example.com", "type":"A", "edns":true},
+    {"id":419, "client":"127.0.0.3", "name":"shared.lab.example.com", "type":"TXT", "edns":false},
+    {"id":420, "client":"127.0.0.3", "name":"feed-marker.lab.example.com", "type":"A", "edns":true},
+    {"id":421, "client":"127.0.0.2", "name":"shared.lab.example.com", "type":"A", "edns":false},
+    {"id":422, "client":"127.0.0.1", "name":"shared.lab.example.com", "type":"AAAA", "edns":true}
+  ]
+}
