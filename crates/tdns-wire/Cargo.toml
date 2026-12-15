@@ -6,6 +6,9 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
+[dependencies]
+hickory-proto.workspace = true
+
 [dev-dependencies]
 tdns-testkit = { path = "../tdns-testkit" }
 serde_json.workspace = true
