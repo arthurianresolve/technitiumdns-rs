@@ -5,4 +5,5 @@ Send SIGTERM or use Ctrl+C to stop it. The binary has no .NET runtime dependency
 The matching source and Cargo lockfile are in the technitiumdns-rs repository.
 Build from the revision that produced the archive using
 `cargo +1.99.1 build --release --locked -p tdnsd`. The notices directory records
-the resolved target dependencies and ships their upstream licence files.
+the packages compiled by the release build, including build tools, and ships
+their upstream licence files.

@@ -21,9 +21,11 @@ def package():
     if not target.endswith("-unknown-linux-gnu"):
         raise SystemExit(f"Linux GNU test packaging requires a Linux GNU host, got {target}")
     metadata = json.loads(cargo("metadata", "--locked", "--format-version=1", "--filter-platform", target))
-    cargo("build", "--release", "--locked", "-p", "tdnsd", "--target", target)
+    build_messages = cargo("build", "--release", "--locked", "-p", "tdnsd", "--target", target,
+                           "--message-format=json-render-diagnostics")
+    built = {message["package_id"] for message in map(json.loads, build_messages.splitlines())
+             if message["reason"] == "compiler-artifact"}
     packages = {p["id"]: p for p in metadata["packages"]}
-    graph = {node["id"]: node for node in metadata["resolve"]["nodes"]}
     daemon = next(packages[p] for p in metadata["workspace_members"] if packages[p]["name"] == "tdnsd")
     build_root = Path(metadata["target_directory"])
     name = f"tdnsd-{daemon['version']}-{target}"
@@ -37,7 +39,7 @@ def package():
         shutil.copy2(build_root / target / "release" / "tdnsd", bundle / "bin")
         shutil.copy2(ROOT / "LICENSE", bundle)
         shutil.copy2(ROOT / "packaging/linux/README.md", bundle)
-        copy_notices(bundle / "notices", daemon["id"], graph, packages, set(metadata["workspace_members"]))
+        copy_notices(bundle / "notices", built - {daemon["id"]}, packages, set(metadata["workspace_members"]))
         archive = temporary / (name + ".tar.gz")
         with archive.open("wb") as file, gzip.GzipFile(fileobj=file, filename="", mode="wb", mtime=0) as compressed:
             with tarfile.open(fileobj=compressed, mode="w") as tar:
@@ -54,20 +56,10 @@ def normalize(entry):
     return entry
 
 
-def copy_notices(destination, root, graph, packages, workspace_members):
+def copy_notices(destination, built, packages, workspace_members):
     destination.mkdir()
-    seen = {root}
-    pending = list(graph[root]["deps"])
     inventory = []
-    while pending:
-        edge = pending.pop()
-        if all(kind["kind"] == "dev" for kind in edge["dep_kinds"]):
-            continue
-        package_id = edge["pkg"]
-        if package_id in seen:
-            continue
-        seen.add(package_id)
-        pending.extend(graph[package_id]["deps"])
+    for package_id in sorted(built):
         item = packages[package_id]
         inventory.append({"name": item["name"], "version": item["version"],
                           "license": item["license"], "source": item["source"]})
