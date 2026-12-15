@@ -1,0 +1,33 @@
+{
+  "scope": "Held-out S02 TTL boundaries selected before Rust TTL implementation",
+  "reviewer": "Codex implementation reviewer",
+  "reviewed_at": "2026-12-15",
+  "upstream_reference": "../../s00/review-2026-12-15/reproduction.json",
+  "seed_sha256": "1592d10f54d942b1616fd767dd8716eef372449151e71fb0ec6b08eeb1d13dce",
+  "outcome_sha256": "bec6ed91c98773e01d533a4ef667e8cbd28a0d3fd64a1be4a709f417b254c5b6",
+  "case_count": 26,
+  "capture_command": [
+    ".reference/dotnet/dotnet",
+    "tools/reference/Runner/bin/Release/net10.0/Runner.dll",
+    ".reference/build.json",
+    "evidence/s02/ttl/boundary-inputs.jsonl",
+    ".reference/s02-ttl/process-<run>.json"
+  ],
+  "processes": [
+    {
+      "process_id": 140986,
+      "culture": "en-US",
+      "runtime": ".NET 10.0.16",
+      "runner_checked": true,
+      "ttl_library_sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+    },
+    {
+      "process_id": 140995,
+      "culture": "en-US",
+      "runtime": ".NET 10.0.16",
+      "runner_checked": true,
+      "ttl_library_sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+    }
+  ],
+  "comparison": "Byte equality across both independent process outputs. Each result ID reconciled with its seed."
+}
