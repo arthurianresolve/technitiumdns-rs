@@ -2,7 +2,7 @@
 
 [Architecture and gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [TTL inputs](Technitium-Rust-TTL-Inputs.jsonl)
 
-**MC/DC is unmeasured at revision 0.3.** The project has reference inputs and prospective test designs. There is no Rust decision inventory, measured denominator or accepted pair yet. Start S00 with the original .NET build.
+**MC/DC is unmeasured at revision 0.4.** The project has reference inputs and prospective test designs. There is no Rust decision inventory, measured denominator or accepted pair yet. Start S00 with the original .NET build.
 
 Modified condition/decision coverage (MC/DC) asks whether each condition can independently change the result of its decision. Target **100% of in-scope, project-owned critical condition occurrences** for each declared release configuration. Report behavioural parity, standards conformance, structural coverage and performance separately. A pair alone says nothing about whether the resulting DNS answer was correct.
 
@@ -29,7 +29,7 @@ Before viewing coverage results, review the actual Rust code for the selected ta
 
 Use **unique-cause-compatible MC/DC** as the proposed primary rule. Agree the rule and any treatment of short-circuiting before collecting results. For a target condition, require two distinct case IDs from the same build, compiled decision and rule version. Each case must supply a distinct runtime evaluation.
 
-- Start with two passing application cases. Check the behaviour against independently reviewed expectations, including any approved difference and post-state. Retain the specific invocation within each case, especially for loops, retries and concurrent requests.
+- Start with two passing application cases. Check the [required assertions](Technitium-Rust-Architecture.md#evidence-for-each-assertion) for both case IDs. An incomplete observer leaves a required assertion unverified and the pair ineligible. Check the behaviour against independently reviewed expectations, including any approved difference and post-state. Retain the specific invocation within each case, especially for loops, retries and concurrent requests.
 - Reconstruct both paths from the ordered expression. Record each occurrence as `T`, `F` or `–` (skipped). A missing event, ambiguous attribution, overflow or incomplete run invalidates the observation. Never replace such a gap with `–`.
 - Both runs must evaluate the target. Its value and the decision outcome must both change. Other inputs to the decision must stay fixed. For a skipped non-target, retain `–` in the trace. Accept a logical completion only under a separately validated rule with independent proof that the input is pure, fixed by the stimulus and unchanged. Otherwise leave the pair open. Do not infer the result of an uncalled lookup, a read of changing state or a timed operation.
 - Keep optional masking results in their own report. Show that toggling only the target changes the result at each endpoint. Prove that other changes are masked, including their combined effect. Never combine policies to fill gaps in either total.
@@ -53,7 +53,7 @@ Suppose the Rust formatter emits larger units first and then appends seconds whe
 
 ## First DNS exercise
 
-For `S03-RECURSE`, use a cold, ordinary IN A query with no authoritative answer and no blocking rule. In S03 use a controlled authority miss and a resolver stub that counts calls. In S05 use a controlled upstream with a fixed answer. The [reference dispatch](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2933-L2950) checks recursion desired (RD) and permission after querying local authority.
+For `S03-RECURSE`, apply the [Q008 observer controls and Q009 dispatch checks](Technitium-Rust-Architecture.md#evidence-for-each-assertion). Use a cold, ordinary IN A query with no authoritative answer and no blocking rule. In S03 use a controlled authority miss and a resolver stub that counts calls. In S05 use a controlled upstream with a fixed answer. The [reference dispatch](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2933-L2950) checks recursion desired (RD) and permission after querying local authority.
 
 | Proposed case | RD | Permitted | What to verify in the reference and candidate |
 |---|:---:|:---:|---|

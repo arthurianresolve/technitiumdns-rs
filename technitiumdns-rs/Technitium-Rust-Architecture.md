@@ -1,8 +1,8 @@
 # Rust-native Technitium DNS architecture and implementation plan
 
-**Revision 0.3** · 15 December 2026 · Proposed design
+**Revision 0.4** · 15 December 2026 · Proposed design
 
-Start with a reproducible .NET reference build in S00. Its first deliverable is a reviewed set of expected results for 24 TTL inputs. S02 tests the Rust implementation against those results. [Section 5](#5-implementation-slices-and-release-gates) defines the slices and [section 6](#6-behavioural-verification) defines how to verify each one. The [decision coverage plan](Technitium-Rust-Decision-Coverage.md) explains how to measure critical Rust conditions. No slice is claimed complete.
+Start with a reproducible .NET reference build in S00. Its first deliverable is a reviewed set of expected results for 24 TTL inputs. S02 tests the Rust implementation against those results. [Section 5](#5-implementation-slices-and-release-gates) defines the slices and [section 6](#6-behavioural-verification) defines how to verify each one. The [decision coverage plan](Technitium-Rust-Decision-Coverage.md) explains how to measure critical Rust conditions. The [behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) list the checks still owed, starting with the build and all 24 TTL inputs. No slice is claimed complete.
 
 The [source audit](Technitium-Rust-Source-Audit.md), [file ledger](Technitium-Rust-File-Audit.tsv), [API inventory](Technitium-Rust-API-Route-Inventory.tsv) and [RFC inventory](Technitium-Rust-RFC-Inventory.tsv) describe the audited snapshots. Keep those historical records separate from implementation results.
 
@@ -81,7 +81,7 @@ Arrows represent proposed component dependencies/data flow, not a reconstruction
 | `tdns-dhcp4` | Lease/scope store and DHCP option codecs, state machine, local DNS updates through command interface. |
 | `tdns-cluster` | Membership, catalog, certificate trust, versioned synchronization, staged apply, promotion. |
 | `tdnsd` | Runtime wiring, configuration and listener lifecycle, signals, graceful shutdown, packaging. |
-| `tdns-testkit` | Development-only Rust replay, protocol comparators, controlled servers, deterministic clocks, concurrency tests and benchmarks. Read reviewed fixtures offline. Keep the .NET reference runner outside the production dependency graph. |
+| `tdns-testkit` | Development-only replay, protocol comparators, controlled peers, clocks and benchmarks. Collect responses, peer calls and post-state independently. Keep the .NET runner outside the production dependency graph. |
 
 Crate boundaries are provisional. Coalesce trivial crates into modules if ownership overhead exceeds benefit. Maintain dependency direction and forbid cycles. The logical model matters more than a specific crate count.
 
@@ -169,6 +169,8 @@ The libraries below are candidates for evaluation. Each selected version and fea
 
 **Migration tooling decision.** Borrow the record, replay and drift-checking ideas from [Rust Anything](https://github.com/erkamyaman/rust-anything/tree/v6.1.0/skills/rust-anything). The project owns its fixtures, comparators and acceptance rules. Exclude `rust-anything` from development, build, CI and runtime dependencies. No agent skill, MCP service, generated bindings or C# fallback is required. Run the original software separately in an isolated reference environment. The Rust service answers each test request itself.
 
+**Verification design.** Adapt the distinction between [the origin and completeness of an observation](https://github.com/storytold/craft-anything/blob/d03b11f1a7361717001bfb235e186ab22a7fb4e8/crates/evidence/src/lib.rs#L203-L226) and [the questions that still need evidence](https://github.com/storytold/craft-anything/blob/d03b11f1a7361717001bfb235e186ab22a7fb4e8/crates/evidence/src/unknown.rs#L27-L89) from Craft Anything. Its [handling of incomplete checks](https://github.com/storytold/craft-anything/blob/d03b11f1a7361717001bfb235e186ab22a7fb4e8/crates/ai/src/rebuild/self_check.rs#L133-L148) informs the acceptance rules below. The project owns the implementation. No Craft Anything installation, service or dependency is required.
+
 **Coverage tooling.** Evaluate `rust-MCDC` separately on small, compiled examples. Keep it optional. Neither a private checkout nor an instrumented compiler belongs in the daemon, Cargo dependency graph, ordinary CI or offline replay. Keep the candidate's Rust 1.99.1 build intact. Use separate build directories and record the actual instrumented compiler, collector, target and features. Follow the [tool evaluation criteria](Technitium-Rust-Decision-Coverage.md#tool-evaluation-and-acceptance) before relying on any measurement.
 
 | Dependency | Use | Gate |
@@ -198,22 +200,22 @@ Use `open` for the current unaccepted work, `planned` for later work, `blocked` 
 
 | Slice | Status | Deliverable | Exit gate |
 |---|---|---|---|
-| S00 | open | Build the matched .NET reference, record build provenance and licence/SBOM inventory, map source/API/RFC scope and capture the TTL pilot | Both projects build together with recorded source and assembly identities. Two captures agree on all 24 IDs and the comparator rejects all four negative controls. Review and freeze the results and resolve open requirements for this pilot. |
-| S01 | planned | Rust workspace, daemon lifecycle, Linux test package, CI, lints, resource budgets and offline fixture reader | Locked workspace builds and tests pass on 1.99.1. Replay self-tests reject invalid evidence without .NET or a live server. Verify bounded shutdown and private administration defaults. Define decision records and test the optional measurement process on small examples. Record any unavailable capabilities. |
+| S00 | open | Build the matched .NET reference, record build provenance and licence/SBOM inventory, map source/API/RFC scope and capture the TTL pilot | Both projects build together with recorded source and assembly identities. Two captures agree on all 24 IDs and the comparator rejects all four negative controls. Review and freeze the results. Resolve Q001–Q007 and any further pilot requirements. |
+| S01 | planned | Rust workspace, daemon lifecycle, Linux test package, CI, lints, resource budgets and offline fixture reader | Locked workspace builds and tests pass on 1.99.1. Offline self-tests reject invalid evidence and distinguish no events from missing observation (Q008). Verify bounded shutdown and private administration defaults. Define decision records and test the optional measurement process on small examples. Record any unavailable capabilities. |
 | S02 | planned | TTL parser and formatter, DNS wire and private record codecs, suffix index and legacy reader skeleton | Replay the TTL pilot and independent boundary cases. Verify private and unknown record bytes and binary version branches. Fuzz malformed inputs and reject panics. Compare the [TTL exercise](Technitium-Rust-Decision-Coverage.md#first-exercise-with-the-ttl-formatter) with actual Rust guards. Inventory legacy format decisions separately. |
-| S03 | planned | UDP/TCP/DoT/DoH/DoQ, request context and ordered hooks | Exercise framing, truncation, retries, proxy trust, limits, cancellation and hook order over real sockets. Check TLS, HTTP and QUIC behaviour. Trace the [recursion gate](Technitium-Rust-Decision-Coverage.md#first-dns-exercise) through dispatch. |
+| S03 | planned | UDP/TCP/DoT/DoH/DoQ, request context and ordered hooks | Exercise framing, truncation, retries, proxy trust, limits, cancellation and hook order over real sockets. Check TLS, HTTP and QUIC behaviour. Trace the [recursion gate](Technitium-Rust-Decision-Coverage.md#first-dns-exercise) through dispatch with a working call observer (Q009). |
 | S04 | planned | Core policy, advanced blocking and forwarding, independent client groups, domain and regex lists | Import a synthetic configuration. Replay overlapping IPv4/IPv6 groups, listener precedence, allow/block and CNAME decisions. Vary listener port and address separately. Verify a failed list refresh retains the last valid rules. |
-| S05 | planned | Resolver, forwarding, DNSSEC validation, delegation, negative cache, stale serving and prefetch | Resolve the Hickory decision first. Compare signed and unsigned chains, concurrent views, expiry, cancellation, validation failures and EDE. Vary view and validation state independently. Check upstream calls and cached state even when replies match. Enforce memory and work limits. |
-| S06 | planned | Authoritative zone types, special zones, lookup, metadata and catalog basics | Compare wildcards, delegations and negative answers. Round-trip zone files and rerun recursion and view tests with real local authority. |
+| S05 | planned | Resolver, forwarding, DNSSEC validation, delegation, negative cache, stale serving and prefetch | Resolve the Hickory decision first. Compare signed and unsigned chains, concurrent views, expiry, cancellation, validation failures and EDE. Vary view and validation state independently. Prove which peer handled each view even with identical answers (Q010). Enforce memory and work limits. |
+| S06 | planned | Authoritative zone types, special zones, lookup, metadata and catalog basics | Compare wildcards, delegations and negative answers. Round-trip zone files and rerun recursion and view tests with real local authority (Q011). |
 | S07 | planned | NOTIFY/UPDATE/AXFR/IXFR, secondary refresh, TSIG complex cases | Test prerequisites, serials, peer authorisation and transfer interoperability. Confirm refused updates leave RRsets and serials unchanged. Recover interrupted transfers. |
 | S08 | planned | Metrics, query logs, stats, dashboard data, structured error diagnostics | Verify provenance and counters, bound queue overload and exercise retention and privacy settings. |
-| S09 | planned | v15 management API, distinct UI, RBAC, tokens, TOTP, LDAP, OIDC and import/export | Account for every method/path and the fallback. Test authentication and operation permissions independently. Compare responses and post-state, including denied writes. Rehearse restore and API client interoperability. |
+| S09 | planned | v15 management API, distinct UI, RBAC, tokens, TOTP, LDAP, OIDC and import/export | Account for every method/path and the fallback. Test authentication and operation permissions independently. Compare responses and post-state, including denied writes. Test [record expiry across restart](#record-expiry-across-restart) (Q012), restore and API client interoperability. |
 | S10 | planned | Authoritative signing, key lifecycle and denial proofs | Check signed-zone interoperability, rollover eligibility, retirement, recovery and migration of test keys. |
 | S11 | planned | DHCPv4 scope/lease/options, dynamic DNS | Use an isolated segment. Import a test scope and reconcile leases and DNS after renewal, expiry and restart. |
 | S12 | planned | Full first-party app parity, app config schemas, optional extension runtime | Verify hook order and configuration for each app. Report ABI gaps. Test quotas, timeouts and worker failure where applicable. |
 | S13 | planned | Cluster primary-secondary, replication/catalog, cross-version promotion | Verify identity, certificates, repeated sync, staged configuration, failure and promotion. Demonstrate mixed-version operation separately. |
 | S14 | planned | Linux/ARM64 packaging, Windows parity if in scope, migrations/rollback | Test clean install, upgrade, restore and interrupted migration with least privilege. Verify rollback and disclose platform gaps. |
-| S15 | planned | Release hardening, independent conformance, differential and performance reports | Reconcile all mandatory cases and reviewed differences against the release build. Rebuild decision totals for each release configuration and review every open gap. Verify upstream drift, resource limits, independent security review, SBOM, signed artefacts and rehearsed rollback. |
+| S15 | planned | Release hardening, independent conformance, differential and performance reports | Reconcile all mandatory cases, unresolved questions and reviewed differences against the release build. Rebuild decision totals for each release configuration and review every open gap. Verify upstream drift, resource limits, independent security review, SBOM, signed artefacts and rehearsed rollback. |
 
 ### Slice acceptance record
 
@@ -223,7 +225,7 @@ Link the status cell to a reviewed, versioned record when accepting a slice. Use
 |---|---|
 | Identity and inputs | Slice, scope, tested commit, prerequisite evidence, target and feature set, reference and fixture digests |
 | Reproduction | Toolchain, lockfile digest where applicable, commands, environment and links or hashes for the results |
-| Verdicts | Each exit criterion, mandatory case reconciliation, approved differences, conformance results and decision coverage by build. Explain anything inapplicable. |
+| Verdicts | Each exit criterion, required assertions checked versus planned, unverified observations, question IDs and revisions, approved differences, conformance and decision coverage by build. |
 | Review and handoff | Reviewer, date, decision, unresolved items with owners and retest triggers, next behaviour and any earlier record superseded |
 
 Starting with S01, check the [decision scope](Technitium-Rust-Decision-Scope.tsv) and the actual Rust changes at each review. Record any unmeasured behaviour. A missing measurement tool leaves a coverage gap, while functional tests can proceed independently. Keep any affected mandatory exit criterion open. An accepted functional slice cannot confer a coverage result.
@@ -236,10 +238,14 @@ A pilot requires S00–S06, the necessary telemetry and administration from S08/
 
 ### S00 reference build and first capture
 
-1. Build the [library](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/TechnitiumLibrary.Net.csproj) and [server](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/DnsServerCore.csproj) through their original .NET 10 projects. Resolve sibling projects, local DLLs, framework references and resources. Record both source revisions, SDK/runtime, build flags, package versions and hashes of the assemblies actually loaded. Distinguish a reproducible source build from a verified match to a published release.
-2. Build a test-only command-line runner that calls the real [ZoneFile methods](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ZoneFile.cs#L137-L260). Feed it [24 synthetic input records](Technitium-Rust-TTL-Inputs.jsonl), one JSON object per line. Each `parse` input is a string for `ParseTtl`. Each `format` input is an unsigned 32-bit integer for `GetTtlString`. Keep the runner free of duplicate parsing logic.
+**Q001. Establish binary identity (`S00-BUILD-001`).** The [server project](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/DnsServerCore.csproj#L27-L47) references five DLLs through the sibling `TechnitiumLibrary/bin` directory. The [network library](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/TechnitiumLibrary.Net.csproj#L43-L46) references the base and IO projects. Include [ByteTree](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.ByteTree/TechnitiumLibrary.ByteTree.csproj#L16-L18) and [Security.OTP](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Security.OTP/TechnitiumLibrary.Security.OTP.csproj#L7-L9) explicitly.
+
+1. Build the [library](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/TechnitiumLibrary.Net.csproj) and [server](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/DnsServerCore.csproj) through their original .NET 10 projects. Use clean sibling checkouts and build the library projects in Release for AnyCPU before the server. Resolve framework references and resources. Record both source revisions, SDK/runtime, build flags and package versions. Match the five output hashes to the files selected by the server build. Keep claims about the source build separate from any comparison with a published release.
+2. Build a test-only command-line runner that calls the real [ZoneFile methods](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ZoneFile.cs#L137-L260). Feed it [24 synthetic input records](Technitium-Rust-TTL-Inputs.jsonl), one JSON object per line. Each `parse` input is a string for `ParseTtl`. Each `format` input is an unsigned 32-bit integer for `GetTtlString`. Keep the runner free of duplicate parsing logic. Record hashes for the assemblies actually loaded and list unused build references separately. Check the loaded `TechnitiumLibrary.Net.dll` against the build manifest. Change its expected digest in a disposable copy and require rejection before capture.
 3. Capture each ID twice in fresh processes under a recorded culture and checked-arithmetic configuration. Store either the typed result or the exception category. Keep diagnostic text separate unless it forms part of the public contract. Compare seconds and formatted text exactly. Preserve the difference between trailing digits in `1h30` and the explicit minutes in `1h30m`. Record how arithmetic overflow behaves before deciding the Rust contract.
 4. Compare the runs by ID. Verify the comparator catches a one-second change in a successful result, a missing ID, a duplicate ID and an error replaced with a value. Use disposable copies for these checks. Preserve the original output. Investigate disagreement before promoting any capture to an expected result.
+
+**Q002–Q007. Check the inputs by behaviour.** Read the groups in the [question register](Technitium-Rust-Behaviour-Questions.tsv). In particular, `S02-TTL-013` tests a decimal beyond the unsigned 32-bit range. `S02-TTL-014` exercises addition of two individually valid terms. Record the library build’s overflow setting and both observed outcomes before selecting a Rust error or arithmetic policy. Keep the comparison controls in step 4 separate from the manifest control.
 
 The seed file contains inputs only. For each output, retain its ID and exactly one typed value (`seconds` or `text`) or an `error` category. Record the mapping between reference exceptions and Rust errors in the comparison rules. A crash or timeout is a harness failure and cannot match a reference exception.
 
@@ -259,6 +265,42 @@ Maintain a small machine-readable case index alongside the fixtures as S00 progr
 
 For a new behaviour, capture the original first, implement a small Rust change, then replay the affected cases and the existing slice suite. Keep the expected data read-only during replay. Debug a mismatch with the smallest reproducible case. Run independent boundary, property and conformance tests before closure. Keep a regression case for each confirmed discrepancy. When the original conflicts with a correctness or safety requirement, test the intended behaviour and document the difference without requiring the Rust port to reproduce the defect. Preserve the original observation even if an RFC or the agreed product contract calls for different behaviour.
 
+### Evidence for each assertion
+
+Define the required assertions for a case before capture. For example, a refusal code and no recursive dispatch are separate claims. Attach the following fields to the existing reference or run record. Reuse its manifest and case IDs.
+
+| Field | Rule |
+|---|---|
+| Identity | Run ID, case ID, step, assertion ID, observer and observation window. Check uniqueness and reconcile against the planned list. |
+| Origin | Identify the reference process, candidate, independent peer, state reader or source location. Identify test doubles explicitly. |
+| Basis | Mark a direct reading as `observed`. For `derived` values, link the input evidence and the deterministic rule. An `inferred` expectation guides a new test and cannot supply a passing result. |
+| Completeness | Record `complete`, `partial` or `unknown`, the limits encountered, units checked and total where known. Preserve an unknown count separately from zero. |
+| Result | Keep the typed observation, or a reference to it with a SHA-256 digest, alongside the comparison rule and verdict. Bind evidence IDs to immutable content. Retain the original when superseding a record. |
+
+An assertion can pass only with complete evidence for its stated scope. Reading a source branch establishes how it is written. Only an attributed run can establish that a specific request took it. A derived result inherits any relevant gaps in its inputs. Keep a confirmed mismatch visible even if other checks are incomplete. List unverified assertions alongside failures. An exact case match requires every mandatory assertion to match. A reviewed difference applies to its named field only. If the planned assertion set is missing or empty, report the gap and withhold acceptance.
+
+**Q008 and Q009. Test the observer.** For [recursion refusal](Technitium-Rust-Decision-Coverage.md#first-dns-exercise), start the observer before dispatch, correlate the request and wait for tracked work to finish within a declared deadline. Check that the permitted case produces a counted call. Exercise the following three inputs offline in S01, then repeat against the S03 dispatcher.
+
+| S01 case | Evidence alongside a matching REFUSED reply | Verdict for zero recursive calls |
+|---|---|---|
+| `S01-EVIDENCE-001` | Healthy observer, complete request window, zero calls | Match |
+| `S01-EVIDENCE-002` | Observer stopped before work finished, zero calls recorded so far | Unverified |
+| `S01-EVIDENCE-003` | No observer record | Unverified |
+
+Q008 passes when the harness accepts 001 and correctly withholds the zero-call verdict for 002 and 003. These synthetic controls earn no application or MC/DC credit. Q009 closes on the controlled S03 dispatcher. Link separate reruns through the S05 upstream and the S06 authority before the pilot.
+
+A correlated call disproves the zero-call assertion even if a later event is lost. An empty upstream log alone cannot settle whether the server entered its resolver. Use the dispatch observer for that claim.
+
+### Open behaviour questions
+
+Use [the register](Technitium-Rust-Behaviour-Questions.tsv) for unresolved behaviour, including contradictory observations. It tracks selected uncertainties independently of the feature inventories. Each `gate` is the first slice whose acceptance requires an answer. The TTL IDs retain their S02 names because S00 captures their reference results. Other case IDs in the register describe planned tests. A dash means no evidence or review has been recorded.
+
+1. Record a precise question, a distinguishing probe, case IDs and a closure test. Use one stable ID. A later question does not hold up an earlier slice unless it invalidates a prerequisite.
+2. Keep the question `open` while evidence is missing. Mark conflicting observations `disputed`. Retain both sets of IDs and investigate the difference in inputs, build or observation method. A later successful run cannot erase a conflict. Summaries must report omitted rows and link the full list.
+3. Mark it `resolved` only with supporting evidence and a review reference giving the answer, reviewer, date, limits and disposition of conflicts. Check the row revision before updating and increment it on each change. If a relevant input changes, reopen the question and any affected acceptance decision. Retain the prior review in history.
+
+A resolved reference question establishes what was observed on that build. Rust parity still requires candidate replay. A gate remains open while any question required by that gate lacks a current reviewed answer.
+
 ### Compare what the client observes
 
 | Boundary | Test design and comparison |
@@ -273,12 +315,34 @@ The API inventory lists 142 GET/POST registrations and three POST-only registrat
 
 For the 82 RFC and draft inventory entries, record applicability, supersession and testable sections. Track conformance separately from matching the reference. Registration counts and source-file counts measure inventory size only.
 
+### Checks across DNS components
+
+**Q010. Separate routing from answer equality.** Give two isolated policy views different controlled peers. Use the same name and type, no public ECS, cold caches and overlapping requests. For `S05-VIEW-001` both peers return the same unsigned answer. Join each incoming request to the selected peer using a test trace and an independent count at that peer. Hold the first peer response until both requests enter lookup. Require trace evidence of overlapping misses and bound the wait. Mark the concurrency check unverified if the harness ran the requests serially. Two calls in aggregate cannot establish correct routing. Inspect the cache partition and peer counts on warm repeats. For `S05-VIEW-002` give the peers different answers and reverse arrival order. Repeat both orders from reset state. On a disposable result, swap the peer labels without changing the responses. Require a route mismatch. Equal RRsets alone cannot establish view isolation.
+
+**Q011. Replace the test double.** Repeat the permitted recursion case against the S06 authority. In `S06-LOCAL-001` establish a miss with no applicable local zone. In `S06-LOCAL-002` add a complete local A answer for that name. Reset caches between runs. Check AA, RCODE and the answer alongside separate dispatch and peer counts. Keep the S03 stub and S05 peer results, but only the integrated run settles the authority question.
+
+### Record expiry across restart
+
+**Q012. Distinguish the wire TTL from deletion of an authoritative record.** The server reads [two TTL fields](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/WebServiceZonesApi.cs#L3839-L3842), records [modification time and expiry](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/WebServiceZonesApi.cs#L4216-L4220) and [persists both](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ResourceRecords/GenericRecordInfo.cs#L64-L116). Inspect [timer setup on load](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/AuthZoneManager.cs#L295-L362) and [deletion and save](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/ApexZone.cs#L557-L604). These code paths motivate the test. The actual timing and outcomes still need reference captures.
+
+1. For each case restore a fresh, isolated primary `ttl.test` with no wildcard. Use POST `/api/zones/records/add` to add `age.ttl.test`, type A, address `192.0.2.10` and `ttl=10s`. Set `expiryTtl=1m` for `S09-ZONE-EXPIRY-001` and `expiryTtl=0` for `S09-ZONE-EXPIRY-002`. Keep other inputs fixed.
+2. Use an independent reader at `/api/zones/records/get` and send uncached, non-recursive queries directly to the authority. Record the write response, persisted modification time, record presence, expiry metadata, RCODE, AA, RRset and wire TTL as separate assertions. Use the initial [`lastModified` field](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/WebServiceZonesApi.cs#L845-L848) as the time origin throughout, even if a later read differs.
+3. For the proposed schedule, check at 15 seconds, restart at 20 seconds, check again at 50 and 65 seconds, then restart again and recheck. The 15-second read tests survival past the wire TTL. The 65-second read is intended to distinguish the original 60-second deadline from a new minute starting at restart. Keep the post-expiry observation before that second possible deadline.
+4. Measure clock skew, restart duration and timer variation on both references. Set the observation window from repeatable evidence before replay. If timing cannot distinguish the two paths, widen the separation between events and recapture. Do not claim a precise deletion instant from polling. Check the zero-expiry control throughout.
+5. Reject a disposable replay in which the write response matches but the expired record reappears after the second restart. Preserve any reference discrepancy and review the intended behaviour separately.
+
+### Resolving a discrepancy
+
+First distinguish a product mismatch from an incomplete observation, a broken harness or a changed reference. Repair the failing check before changing product code when the observer is at fault. If repeating a run gives the same gap without new information, record the missing evidence and change the probe.
+
+For a reproducible Rust defect, freeze the input, pre-state, clock, expectations and comparator. Demonstrate that the regression test fails on the affected revision **at the disputed assertion**, then passes on the corrected revision. Link both run IDs, the change and a fresh slice replay. A compilation failure or unavailable old build leaves reproduction unverified. Report that limit explicitly. Never regenerate expected results to make the correction pass.
+
 ### Acceptance and upstream changes
 
 - **Reproducibility.** Use two isolated reference nodes for server scenarios. Control clocks, seeds and upstream responses where possible. If a field varies, document its comparison rule, reason and bound per case. Check that a difference outside the bound fails. Never discard an entire response section to hide variation.
 - **CI.** Once S01 exists, run `cargo +1.99.1 build --workspace --locked` and `cargo +1.99.1 test --workspace --locked`, including offline replay of the reviewed fixtures. Test the supported feature combinations. Keep reference capture in a separate job with explicit inputs. Verify no reference executable or service is required by the release build.
 - **Completeness.** Reconcile the required case IDs with the run. Fail on missing, duplicate, unexpected, skipped, stale or unstable mandatory cases, unexplained differences, or a harness error. Report exact matches and reviewed deviations separately. A deviation applies only to its listed field and intended value. An unexpected return to the reference behaviour also requires review.
-- **Drift.** A change to the reference build, input, state setup or comparison rule invalidates the affected evidence. Re-run the old and proposed references on shared inputs. Review that diff separately from the Rust comparison, version the replacement fixtures and replay the candidate. Keep removed cases and the reason for retirement in the review history. A candidate-only change requires fresh replay against the same baseline.
+- **Drift.** A change to the reference build, input, state setup or comparison rule invalidates the affected evidence. Re-run the old and proposed references on shared inputs. Review that diff separately from the Rust comparison, version the replacement fixtures and replay the candidate. Keep removed cases and the reason for retirement in the review history. A candidate-only change requires fresh replay against the same baseline. On resumption verify the input, build, observer and comparator digests before reusing evidence. A failed, interrupted or incomplete check requires a fresh run. The two mandatory reference captures must always execute independently. Preserve prior attempts and identify any assertions still unobserved.
 - **Handoff.** At each slice boundary record the tested commit, commands, results, open differences, evidence links and next unverified behaviour. Keep raw captures and local configuration outside version control. Publish only reviewed synthetic inputs, expected results and redacted reports.
 
 ## 7. Independent quality and release checks
