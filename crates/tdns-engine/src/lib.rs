@@ -1,11 +1,14 @@
 //! Standard-query dispatch. Authority and recursion are separate injected paths.
 
+pub mod blocking;
 pub mod feeds;
 
 use std::{future::Future, io};
 
 use tdns_transport::{ClientRequest, Ingress, Transport};
 use tdns_wire::datagram::{DNSClass, Datagram, RecordType, ResponseCode};
+
+use crate::blocking::CoreFeedPolicy;
 
 pub trait Lookup: Send + Sync {
     fn lookup(
@@ -29,6 +32,8 @@ pub struct Dispatcher<A, R, P> {
     authority: A,
     resolver: R,
     recursion_policy: P,
+    has_resolver: bool,
+    blocking: Option<CoreFeedPolicy>,
     udp_limit: u16,
     controllers: Vec<Controller>,
     postprocessors: Vec<Postprocessor>,
@@ -51,10 +56,23 @@ where
             authority,
             resolver,
             recursion_policy,
+            has_resolver: true,
+            blocking: None,
             udp_limit,
             controllers: Vec::new(),
             postprocessors: Vec::new(),
         })
+    }
+
+    pub fn with_core_feed_policy(mut self, blocking: CoreFeedPolicy) -> Self {
+        self.blocking = Some(blocking);
+        self
+    }
+
+    /// Permit local policy responses while recursive resolution is unavailable.
+    pub fn without_resolver(mut self) -> Self {
+        self.has_resolver = false;
+        self
     }
 
     pub fn add_controller(
@@ -74,10 +92,11 @@ where
     pub async fn dispatch(&self, request: ClientRequest) -> Option<Vec<u8>> {
         let ClientRequest { ingress, payload } = request;
         let allowed = (self.recursion_policy)(ingress);
+        let recursion_available = allowed && self.has_resolver;
         let query = match Datagram::decode(&payload) {
             Ok(query) => query,
             Err(_) => {
-                return Datagram::format_error(&payload, allowed)?
+                return Datagram::format_error(&payload, recursion_available)?
                     .encode_public()
                     .ok();
             }
@@ -91,25 +110,34 @@ where
                 Control::Continue => {}
                 Control::Drop => return None,
                 Control::Refuse => {
-                    let refused = query.reply(ResponseCode::Refused, allowed, self.udp_limit);
+                    let refused =
+                        query.reply(ResponseCode::Refused, recursion_available, self.udp_limit);
                     return self.encode(&query, refused, ingress.transport);
                 }
             }
         }
         if query.edns_version().is_some_and(|version| version != 0) {
-            let error = query.reply(ResponseCode::BADVERS, allowed, self.udp_limit);
+            let error = query.reply(ResponseCode::BADVERS, recursion_available, self.udp_limit);
             return self.encode(&query, error, ingress.transport);
         }
 
-        let mut answer = self.route(&query, ingress, allowed).await;
+        let mut answer = self
+            .route(&query, ingress, allowed, recursion_available)
+            .await;
         for postprocess in &self.postprocessors {
             answer = postprocess(&query, ingress, answer)?;
         }
         self.encode(&query, answer, ingress.transport)
     }
 
-    async fn route(&self, query: &Datagram, ingress: Ingress, allowed: bool) -> Datagram {
-        let error = |code| query.reply(code, allowed, self.udp_limit);
+    async fn route(
+        &self,
+        query: &Datagram,
+        ingress: Ingress,
+        allowed: bool,
+        recursion_available: bool,
+    ) -> Datagram {
+        let error = |code| query.reply(code, recursion_available, self.udp_limit);
         if !query.is_standard_query() {
             return error(ResponseCode::NotImp);
         }
@@ -136,7 +164,12 @@ where
         let any_udp = ingress.transport == Transport::Udp && kind == RecordType::ANY;
         if let Some(local) = self.authority.lookup(query, ingress).await {
             if any_udp {
-                return query.truncated_reply(local.response_code(), true, allowed, self.udp_limit);
+                return query.truncated_reply(
+                    local.response_code(),
+                    true,
+                    recursion_available,
+                    self.udp_limit,
+                );
             }
             return local;
         }
@@ -144,7 +177,22 @@ where
             return error(ResponseCode::Refused);
         }
         if any_udp {
-            return query.truncated_reply(ResponseCode::NoError, false, allowed, self.udp_limit);
+            return query.truncated_reply(
+                ResponseCode::NoError,
+                false,
+                recursion_available,
+                self.udp_limit,
+            );
+        }
+        if let Some(reply) = self
+            .blocking
+            .as_ref()
+            .and_then(|policy| policy.reply(query, recursion_available, self.udp_limit))
+        {
+            return reply;
+        }
+        if !self.has_resolver {
+            return error(ResponseCode::Refused);
         }
         self.resolver
             .lookup(query, ingress)

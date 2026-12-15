@@ -248,3 +248,126 @@ async fn q022_serializes_same_feed_refresh_and_cancellation_releases_the_writer(
     .await
     .unwrap();
 }
+
+#[tokio::test]
+async fn core_feed_policy_runs_after_authority_and_before_recursive_work() {
+    use hickory_proto::op::{Message, MessageType, OpCode, Query};
+    use hickory_proto::rr::{Name, RecordType};
+    use tdns_engine::blocking::CoreFeedPolicy;
+    use tdns_engine::{Dispatcher, Lookup};
+    use tdns_transport::{ClientRequest, Ingress, Transport};
+    use tdns_wire::datagram::{BlockingSoa, Datagram, ResponseCode};
+
+    struct Authority;
+    impl Lookup for Authority {
+        async fn lookup(&self, request: &Datagram, _: Ingress) -> Option<Datagram> {
+            (request.feed_name()?.as_str() == "local.blocked.example")
+                .then(|| request.reply(ResponseCode::NoError, true, 1232))
+        }
+    }
+
+    struct Resolver(Arc<AtomicU64>);
+    impl Lookup for Resolver {
+        async fn lookup(&self, request: &Datagram, _: Ingress) -> Option<Datagram> {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            Some(request.reply(ResponseCode::NoError, true, 1232))
+        }
+    }
+
+    let scratch = Scratch::new();
+    let peer = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let source = format!("http://{}/rules", peer.local_addr().unwrap())
+        .parse()
+        .unwrap();
+    let provider = tokio::spawn(async move {
+        reply(
+            request(&peer, "/rules", None).await,
+            "200 OK",
+            Some(OLD),
+            "||blocked.example^\n@@||allowed.blocked.example^\n",
+        )
+        .await;
+    });
+    let feed = ManagedFeed::open(source, scratch.0.join("list"), FORMAT, 1024).unwrap();
+    let downloader = FeedDownloader::new(Duration::from_secs(3)).unwrap();
+    assert_eq!(
+        feed.refresh(&downloader).await.unwrap().outcome,
+        RefreshOutcome::Published
+    );
+    provider.await.unwrap();
+    let calls = Arc::new(AtomicU64::new(0));
+    let dispatcher = Dispatcher::new(
+        Authority,
+        Resolver(calls.clone()),
+        |ingress: Ingress| ingress.peer.ip().is_loopback(),
+        1232,
+    )
+    .unwrap()
+    .with_core_feed_policy(CoreFeedPolicy::new(
+        vec![feed.subscribe()],
+        BlockingSoa::new("fixture.example", 30).unwrap(),
+    ));
+    let cases = [
+        (
+            "local.blocked.example.",
+            true,
+            "127.0.0.1:53001",
+            ResponseCode::NoError,
+            0,
+        ),
+        (
+            "child.blocked.example.",
+            true,
+            "127.0.0.1:53002",
+            ResponseCode::NXDomain,
+            0,
+        ),
+        (
+            "child.blocked.example.",
+            false,
+            "127.0.0.1:53003",
+            ResponseCode::Refused,
+            0,
+        ),
+        (
+            "child.blocked.example.",
+            true,
+            "192.0.2.1:53004",
+            ResponseCode::Refused,
+            0,
+        ),
+        (
+            "child.allowed.blocked.example.",
+            true,
+            "127.0.0.1:53005",
+            ResponseCode::NoError,
+            1,
+        ),
+        (
+            "ordinary.example.",
+            true,
+            "127.0.0.1:53006",
+            ResponseCode::NoError,
+            1,
+        ),
+    ];
+    for (name, rd, peer, response_code, entries) in cases {
+        let before = calls.load(Ordering::Relaxed);
+        let mut question = Message::new(500, MessageType::Query, OpCode::Query);
+        question.metadata.recursion_desired = rd;
+        question.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
+        let request = ClientRequest {
+            ingress: Ingress {
+                peer: peer.parse().unwrap(),
+                proxy_peer: None,
+                listener: "127.0.0.1:53".parse().unwrap(),
+                transport: Transport::Udp,
+                deadline: tokio::time::Instant::now() + Duration::from_secs(3),
+            },
+            payload: question.to_vec().unwrap(),
+        };
+        let answer = Message::from_vec(&dispatcher.dispatch(request).await.unwrap()).unwrap();
+        assert_eq!(answer.metadata.response_code, response_code, "{name}");
+        assert_eq!(calls.load(Ordering::Relaxed) - before, entries, "{name}");
+    }
+}
