@@ -1,3 +1,5 @@
+> The Rust-only submission is superseded for Q031 closure by the [paired egress review](EGRESS-PAIRED.md).
+
 # Q031 outbound source selection
 
 The transport adapter was verified at
