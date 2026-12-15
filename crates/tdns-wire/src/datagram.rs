@@ -5,6 +5,7 @@ use std::fmt;
 use hickory_proto::ProtoError;
 use hickory_proto::op::{Edns, Header, Message, MessageType, OpCode, Query};
 use hickory_proto::rr::rdata::NULL;
+use hickory_proto::rr::rdata::opt::EdnsCode;
 use hickory_proto::rr::{Name, RData, Record};
 use hickory_proto::serialize::binary::{
     BinDecodable, BinDecoder, BinEncodable, BinEncoder, DecodeError,
@@ -261,7 +262,7 @@ impl Datagram {
     }
 
     /// Encode an unsigned UDP reply within the request's negotiated payload size.
-    /// For MX, SRV, SVCB and HTTPS, retry without glue before setting TC.
+    /// Drop extended diagnostics first. For MX, SRV, SVCB and HTTPS, retry without glue.
     pub fn encode_public_udp(
         &self,
         request: &Self,
@@ -278,6 +279,22 @@ impl Datagram {
         match self.encode_exact(limit) {
             Err(WireError::Oversized) => {}
             result => return result,
+        }
+        // RFC 8914 puts supplemental EDE after other response data when truncating.
+        // Removing every EDE option bounds this retry to one pass.
+        let ede = EdnsCode::Unknown(policy::EDE_OPTION);
+        if self
+            .0
+            .edns
+            .as_ref()
+            .is_some_and(|edns| edns.options().get(ede).is_some())
+        {
+            let mut answer = self.clone();
+            if let Some(edns) = answer.0.edns.as_mut() {
+                edns.options_mut().remove(ede);
+            }
+            answer.0.metadata.truncation = true;
+            return answer.encode_public_udp(request, server_limit);
         }
         if !self.0.additionals.is_empty()
             && self.0.queries.first().is_some_and(|query| {

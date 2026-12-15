@@ -253,7 +253,7 @@ async fn q022_serializes_same_feed_refresh_and_cancellation_releases_the_writer(
 async fn core_feed_policy_runs_after_authority_and_before_recursive_work() {
     use hickory_proto::op::{Message, MessageType, OpCode, Query};
     use hickory_proto::rr::{Name, RecordType};
-    use tdns_engine::blocking::CoreFeedPolicy;
+    use tdns_engine::blocking::{CoreFeedPolicy, ReportSource};
     use tdns_engine::{Dispatcher, Lookup};
     use tdns_transport::{ClientRequest, Ingress, Transport};
     use tdns_wire::datagram::{BlockingSoa, Datagram, ResponseCode};
@@ -304,7 +304,7 @@ async fn core_feed_policy_runs_after_authority_and_before_recursive_work() {
     )
     .unwrap()
     .with_core_feed_policy(CoreFeedPolicy::new(
-        vec![feed.subscribe()],
+        vec![(feed.subscribe(), ReportSource::FeedId("rules".into()))],
         BlockingSoa::new("fixture.example", 30).unwrap(),
     ));
     let cases = [

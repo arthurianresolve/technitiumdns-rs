@@ -11,7 +11,7 @@ use std::time::{Duration, SystemTime};
 
 use ipnet::IpNet;
 use serde::Deserialize;
-use tdns_engine::blocking::CoreFeedPolicy;
+use tdns_engine::blocking::{CoreFeedPolicy, ReportSource};
 use tdns_engine::feeds::ManagedFeed;
 use tdns_policy::refresh::RefreshOutcome;
 use tdns_policy::{Action, FeedFormat};
@@ -41,6 +41,8 @@ struct Config {
     refresh_seconds: NonZeroU32,
     #[serde(default = "loopback_clients")]
     clients: Vec<String>,
+    #[serde(default)]
+    reporting: bool,
     feeds: Vec<Source>,
 }
 
@@ -49,6 +51,7 @@ struct Config {
 struct Source {
     id: String,
     url: String,
+    report_url: Option<String>,
     #[serde(default)]
     mode: Mode,
 }
@@ -138,11 +141,20 @@ impl Service {
                 ));
             }
             let url = source.url.parse::<FeedUrl>().map_err(invalid)?;
+            let report = match source.report_url {
+                Some(text) => {
+                    let label = text.parse::<FeedUrl>().map_err(invalid)?;
+                    let label = label.report_label().ok_or_else(||
+                        invalid("blocking report URL must be at most 1024 bytes and have no query string"))?;
+                    ReportSource::PublicUrl(label.to_owned())
+                }
+                None => ReportSource::FeedId(source.id.clone()),
+            };
             let format = FeedFormat::Core(match source.mode {
                 Mode::Block => Action::Block,
                 Mode::Allow => Action::Allow,
             });
-            sources.push((source.id, url, format));
+            sources.push((source.id, url, format, report));
         }
         let parent = path.parent().unwrap_or_else(|| Path::new("."));
         let cache = parent.join(config.cache_directory);
@@ -152,19 +164,19 @@ impl Service {
             .create(&cache)?;
         let mut feeds = Vec::with_capacity(sources.len());
         let mut readers = Vec::with_capacity(sources.len());
-        for (id, url, format) in sources {
+        for (id, url, format, report) in sources {
             let feed = ManagedFeed::open(url, cache.join(&id), format, MAX_FEED_BYTES)?;
             if let Some(error) = feed.rejected_cache() {
                 eprintln!("tdnsd: blocking feed {id} rejected its cached file: {error}");
             }
-            readers.push(feed.subscribe());
+            readers.push((feed.subscribe(), report));
             feeds.push((id, feed));
         }
         let downloader = FeedDownloader::new(FETCH_TIMEOUT).map_err(io::Error::other)?;
         Ok(Self {
             policy: ActivePolicy {
                 clients,
-                blocking: CoreFeedPolicy::new(readers, authority),
+                blocking: CoreFeedPolicy::new(readers, authority).with_reporting(config.reporting),
             },
             feeds,
             downloader,

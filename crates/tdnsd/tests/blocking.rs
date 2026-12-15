@@ -487,3 +487,126 @@ fn core_q022_serves_last_valid_rules_through_refresh_and_restart() {
     observe(recovered, "child.b-old.lab.example.com.", pass);
     third.stop();
 }
+
+#[derive(Deserialize)]
+struct CapturedReports {
+    reports: Vec<ReportCase>,
+}
+
+#[derive(Deserialize)]
+struct ReportCase {
+    packet: WireCase,
+}
+
+fn ede_report(message: &Message) -> Vec<&hickory_proto::rr::rdata::opt::EdnsOption> {
+    use hickory_proto::rr::rdata::opt::EdnsCode;
+    message
+        .edns
+        .as_ref()
+        .map(|edns| edns.options().get_all(EdnsCode::Unknown(15)))
+        .unwrap_or_default()
+}
+
+fn wait_for_reports(addr: SocketAddr, packet: &[u8], count: usize) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let response = udp("127.0.0.1:0", addr, packet);
+        if ede_report(&response).len() == count {
+            assert_eq!(response.metadata.response_code, ResponseCode::NXDomain);
+            return;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "timed out waiting for {count} blocking reports"
+        );
+        thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn core_q023_reports_the_winning_sources_and_hides_download_urls() {
+    let scratch = Scratch::new();
+    let config = scratch.0.join("policy.json");
+    let captured: CapturedReports = serde_json::from_str(include_str!(
+        "../../../evidence/s04/core-report-reference.json"
+    ))
+    .unwrap();
+    let peer = Peer::start(|request| {
+        if request.stage == 1
+            && request.path.starts_with("/b?")
+            && request.validator.as_deref() == Some(OLD)
+        {
+            FeedReply::body("||unrelated.example^\n", NEW)
+        } else if request.validator.is_none() {
+            FeedReply::body("||shared.lab.example.com^\n", OLD)
+        } else {
+            FeedReply::status("304 Not Modified")
+        }
+    });
+    let mut configured = json!({
+        "cache_directory":"feeds", "server_name":"fixture.example", "refresh_seconds": 1,
+        "reporting":true,
+        "feeds":[
+            {"id":"a", "url":format!("http://{}/a?token=synthetic-secret", peer.address), "report_url":"http://a.fixture.example/core.txt"},
+            {"id":"b", "url":format!("http://{}/b?token=synthetic-secret", peer.address), "report_url":"http://b.fixture.example/core.txt"}
+        ]
+    });
+    std::fs::write(&config, serde_json::to_vec(&configured).unwrap()).unwrap();
+    let (daemon, address) = Daemon::start(&config);
+    assert_eq!(captured.reports.len(), 8);
+    let probe = hex(&captured.reports[1].packet.query_hex);
+    wait_for_reports(address, &probe, 2);
+    for (index, case) in captured.reports.iter().enumerate() {
+        if index == 4 {
+            peer.stage.store(1, Ordering::Release);
+            wait_for_reports(address, &probe, 1);
+        }
+        let query = hex(&case.packet.query_hex);
+        for (reference, observed) in [
+            (&case.packet.udp_hex, udp("127.0.0.1:0", address, &query)),
+            (&case.packet.tcp_hex, tcp(address, &query)),
+        ] {
+            let reference = Message::from_vec(&hex(reference)).unwrap();
+            assert_eq!(ede_report(&observed), ede_report(&reference));
+            assert_eq!(observed, reference);
+        }
+    }
+    daemon.stop();
+
+    configured["feeds"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("report_url");
+    configured["feeds"][1]["report_url"] =
+        json!(format!("http://b.fixture.example/{}", "x".repeat(915)));
+    configured["refresh_seconds"] = json!(3600);
+    std::fs::write(&config, serde_json::to_vec(&configured).unwrap()).unwrap();
+    let (daemon, address) = Daemon::start(&config);
+    let redacted = tcp(address, &probe);
+    assert_eq!(ede_report(&redacted).len(), 1);
+    let data = redacted.to_vec().unwrap();
+    assert!(
+        data.windows(b"feedId=a".len())
+            .any(|window| window == b"feedId=a")
+    );
+    assert!(
+        !data
+            .windows(b"synthetic-secret".len())
+            .any(|window| window == b"synthetic-secret")
+    );
+    daemon.stop();
+
+    configured["feeds"][0]["report_url"] = configured["feeds"][1]["report_url"].clone();
+    std::fs::write(&config, serde_json::to_vec(&configured).unwrap()).unwrap();
+    let (daemon, address) = Daemon::start(&config);
+    let mut query = Message::from_vec(&probe).unwrap();
+    query.edns.as_mut().unwrap().set_max_payload(512);
+    let packet = query.to_vec().unwrap();
+    let limited = udp("127.0.0.1:0", address, &packet);
+    assert!(limited.metadata.truncation);
+    assert_eq!(limited.metadata.response_code, ResponseCode::NXDomain);
+    assert_eq!(limited.authorities.len(), 1);
+    assert!(ede_report(&limited).is_empty());
+    assert_eq!(ede_report(&tcp(address, &packet)).len(), 1);
+    daemon.stop();
+}

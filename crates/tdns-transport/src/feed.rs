@@ -18,6 +18,11 @@ impl FeedUrl {
     pub fn digest(&self) -> [u8; 32] {
         Sha256::digest(self.0.as_str()).into()
     }
+
+    /// Only separately configured, bounded URLs without a query string belong in reports.
+    pub fn report_label(&self) -> Option<&str> {
+        (self.0.query().is_none() && self.0.as_str().len() <= 1024).then(|| self.0.as_str())
+    }
 }
 
 impl FromStr for FeedUrl {

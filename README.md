@@ -54,6 +54,12 @@ RA stays clear until a resolver is configured. The daemon serves saved valid
 rules while individual feeds are unavailable or return unusable content.
 [Core DNS replay](evidence/s04/CORE-DAEMON.md)
 
+Set `"reporting": true` to enable core TXT and EDNS blocking reports for
+the configured clients. Reports use the feed ID by default. A feed may supply
+an explicit `report_url` to use the Technitium URL field for that public label.
+Report URLs must use HTTP or HTTPS and omit credentials, fragments and query
+strings. The download URL is kept separate. [Core report replay](evidence/s04/CORE-REPORT.md)
+
 See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv). It checks the reference binaries. Q002–Q007 group all 24 TTL inputs by the behaviour they test. The [verification rules](technitiumdns-rs/Technitium-Rust-Architecture.md#evidence-for-each-assertion) explain how to handle incomplete observations.
 
 Use the [decision coverage plan](technitiumdns-rs/Technitium-Rust-Decision-Coverage.md) and [source-linked test areas](technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv) to design tests. The [S03 exit review](evidence/s03/EXIT.md) tracks the measured paths and remaining coverage gaps.

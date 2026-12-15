@@ -1,9 +1,13 @@
 //! DNS wire representation of a synthesized core block response.
 
-use hickory_proto::rr::rdata::SOA;
-use hickory_proto::rr::{Name, RData, Record};
+use hickory_proto::rr::rdata::opt::EdnsOption;
+use hickory_proto::rr::rdata::{SOA, TXT};
+use hickory_proto::rr::{Name, RData, Record, RecordType};
 
 use super::{Datagram, ResponseCode, WireError};
+
+pub(super) const EDE_OPTION: u16 = 15;
+const EDE_BLOCKED: u16 = 15;
 
 pub struct BlockingSoa {
     data: SOA,
@@ -26,20 +30,46 @@ impl BlockingSoa {
         })
     }
 
-    pub fn nxdomain(
+    pub fn reply(
         &self,
         query: &Datagram,
         parent_labels: usize,
         recursion_available: bool,
         udp_limit: u16,
+        reports: Option<&[String]>,
     ) -> Option<Datagram> {
-        let (name, class, _) = query.single_question()?;
+        let (name, class, record_type) = query.single_question()?;
+        if record_type == RecordType::TXT
+            && let Some(reports) = reports
+        {
+            let mut reply = query.reply(ResponseCode::NoError, false, udp_limit);
+            reply.0.metadata.checking_disabled = false;
+            for report in reports {
+                let data = TXT::try_new(report.as_bytes().chunks(255)).ok()?;
+                let mut record = Record::from_rdata(name.clone(), self.ttl, RData::TXT(data));
+                record.dns_class = class;
+                reply.0.add_answer(record);
+            }
+            return Some(reply);
+        }
         let owner = name.trim_to(parent_labels).to_lowercase();
         let mut record = Record::from_rdata(owner, self.ttl, RData::SOA(self.data.clone()));
         record.dns_class = class;
-        let mut reply = query.reply(ResponseCode::NXDomain, recursion_available, udp_limit);
+        let mut reply = query.reply(
+            ResponseCode::NXDomain,
+            recursion_available && reports.is_none(),
+            udp_limit,
+        );
         reply.0.metadata.checking_disabled = false;
         reply.0.add_authority(record);
+        if let (Some(edns), Some(reports)) = (reply.0.edns.as_mut(), reports) {
+            for report in reports {
+                let mut data = EDE_BLOCKED.to_be_bytes().to_vec();
+                data.extend_from_slice(report.as_bytes());
+                edns.options_mut()
+                    .insert(EdnsOption::Unknown(EDE_OPTION, data));
+            }
+        }
         Some(reply)
     }
 }
