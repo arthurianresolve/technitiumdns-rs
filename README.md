@@ -21,14 +21,12 @@ The DoH listeners accept GET and POST at `/dns-query` using DNS wire messages.
 DoH3 and DoQ use separate UDP endpoints. Keys and certificates are loaded at
 startup, and readiness is reported after every configured listener is bound.
 
-
 A dedicated reverse proxy endpoint can be configured with
 `--proxy-udp-listen IP:PORT` or `--proxy-tcp-listen IP:PORT`. Supply each
 trusted proxy's source address with `--proxy-trust IP`. TCP accepts PROXY v1
 and v2. UDP requires a PROXY v2 header on every datagram and sends plain DNS
 replies to the immediate proxy. The dispatcher sees the forwarded client
 while transport admission and UDP routing use the kernel peer.
-
 
 See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv). It checks the reference binaries. Q002–Q007 group all 24 TTL inputs by the behaviour they test. The [verification rules](technitiumdns-rs/Technitium-Rust-Architecture.md#evidence-for-each-assertion) explain how to handle incomplete observations.
 
