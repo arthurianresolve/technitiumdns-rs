@@ -12,7 +12,7 @@ use tdns_transport::{ClientRequest, Ingress, IngressLimits, Transport, serve_udp
 use tdns_wire::datagram::{Datagram, ResponseCode};
 use tokio::{
     net::UdpSocket,
-    sync::oneshot,
+    sync::{Notify, oneshot},
     time::{Instant, timeout},
 };
 
@@ -78,21 +78,31 @@ fn request(packet: &Message) -> ClientRequest {
     }
 }
 
-#[tokio::test]
-async fn q009_recursion_entry_and_refusal_are_observed_independently() {
+async fn q009_dispatch(case: u16, rd: bool, allowed: bool, expected: ResponseCode, calls: u64) {
     timeout(Duration::from_secs(3), async {
         let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let listener = socket.local_addr().unwrap();
-        let clients = [
-            UdpSocket::bind("127.0.0.1:0").await.unwrap(),
-            UdpSocket::bind("127.0.0.2:0").await.unwrap(),
-        ];
+        let client_addr = if allowed {
+            "127.0.0.1:0"
+        } else {
+            "127.0.0.2:0"
+        };
+        let client = UdpSocket::bind(client_addr).await.unwrap();
         let log = Log::default();
+        let permissions = Arc::new(Mutex::new(Vec::new()));
+        let observed_permissions = permissions.clone();
         let dispatcher = Arc::new(
             Dispatcher::new(
                 Authority(log.clone()),
                 Resolver(log.clone()),
-                |ingress: Ingress| ingress.peer.ip() == Ipv4Addr::LOCALHOST,
+                move |ingress: Ingress| {
+                    let allowed = ingress.peer.ip() == Ipv4Addr::LOCALHOST;
+                    observed_permissions
+                        .lock()
+                        .unwrap()
+                        .push((ingress.peer, allowed));
+                    allowed
+                },
                 1232,
             )
             .unwrap(),
@@ -110,59 +120,145 @@ async fn q009_recursion_entry_and_refusal_are_observed_independently() {
             },
         ));
 
+        let sent = query(case, rd, RecordType::A);
+        client
+            .send_to(&sent.to_vec().unwrap(), listener)
+            .await
+            .unwrap();
         let mut buffer = [0; 512];
-        for (case, rd, allowed, expected, calls) in [
-            (1, true, true, ResponseCode::NoError, 1),
-            (2, false, true, ResponseCode::Refused, 0),
-            (3, true, false, ResponseCode::Refused, 0),
-            (4, false, false, ResponseCode::Refused, 0),
-        ] {
-            let client = &clients[usize::from(!allowed)];
-            let request = query(case, rd, RecordType::A);
-            client
-                .send_to(&request.to_vec().unwrap(), listener)
-                .await
-                .unwrap();
-            let (len, peer) = client.recv_from(&mut buffer).await.unwrap();
-            assert_eq!(peer, listener);
-            let response = Message::from_vec(&buffer[..len]).unwrap();
-            assert_eq!(response.metadata.id, case);
-            assert_eq!(response.metadata.response_code, expected);
-            assert_eq!(response.metadata.recursion_desired, rd);
-            assert_eq!(response.metadata.recursion_available, allowed);
-            assert!(!response.metadata.authoritative);
-            assert_eq!(response.queries, request.queries);
-            assert_eq!(response.answers.len(), calls);
-            let events = log.lock().unwrap();
-            assert!(events.contains(&Event::Authority(case)));
-            let observed = events
-                .iter()
-                .filter(|&&e| e == Event::Resolver(case))
-                .count();
-            assert_eq!(observed, calls);
-            // The test resolver records entry synchronously and never spawns work.
-            if expected == ResponseCode::Refused {
-                let observation = CallObservation::Complete {
-                    calls: observed as u64,
-                };
-                assert_eq!(
-                    compare_zero_calls(Some(observation)),
-                    ZeroCallVerdict::Match
-                );
-            }
-        }
+        let (len, peer) = client.recv_from(&mut buffer).await.unwrap();
+        assert_eq!(peer, listener);
+        let response = Message::from_vec(&buffer[..len]).unwrap();
+        assert_eq!(response.metadata.id, case);
+        assert_eq!(response.metadata.response_code, expected);
+        assert_eq!(response.metadata.recursion_desired, rd);
+        assert_eq!(response.metadata.recursion_available, allowed);
+        assert!(!response.metadata.authoritative);
+        assert_eq!(response.queries, sent.queries);
+        assert_eq!(response.answers.len() as u64, calls);
         stop.send(()).unwrap();
         task.await.unwrap().unwrap();
+
+        // The resolver records entry synchronously and never spawns additional work.
+        let events = log.lock().unwrap();
+        let observed = events
+            .iter()
+            .filter(|&&e| e == Event::Resolver(case))
+            .count() as u64;
+        assert_eq!(events[0], Event::Authority(case));
+        assert_eq!(events.len() as u64, 1 + observed);
+        assert_eq!(observed, calls);
+        let observation = CallObservation::Complete { calls: observed };
+        let expected_verdict = if calls == 0 {
+            ZeroCallVerdict::Match
+        } else {
+            ZeroCallVerdict::CallsObserved(calls)
+        };
+        assert_eq!(compare_zero_calls(Some(observation)), expected_verdict);
         assert_eq!(
-            *log.lock().unwrap(),
-            [
-                Event::Authority(1),
-                Event::Resolver(1),
-                Event::Authority(2),
-                Event::Authority(3),
-                Event::Authority(4),
-            ]
+            *permissions.lock().unwrap(),
+            [(client.local_addr().unwrap(), allowed)]
         );
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn q009_001_rd_and_permission_enter_the_resolver() {
+    q009_dispatch(1, true, true, ResponseCode::NoError, 1).await;
+}
+
+#[tokio::test]
+async fn q009_002_permission_without_rd_refuses() {
+    q009_dispatch(2, false, true, ResponseCode::Refused, 0).await;
+}
+
+#[tokio::test]
+async fn q009_003_rd_without_permission_refuses() {
+    q009_dispatch(3, true, false, ResponseCode::Refused, 0).await;
+}
+
+#[tokio::test]
+async fn q009_004_no_rd_or_permission_refuses() {
+    q009_dispatch(4, false, false, ResponseCode::Refused, 0).await;
+}
+
+#[tokio::test]
+async fn q009_interrupted_or_missing_observation_cannot_certify_refused_reply() {
+    struct GatedMiss {
+        entered: Arc<Notify>,
+        release: Arc<Notify>,
+    }
+
+    impl Lookup for GatedMiss {
+        async fn lookup(&self, _: &Datagram, _: Ingress) -> Option<Datagram> {
+            self.entered.notify_one();
+            self.release.notified().await;
+            None
+        }
+    }
+
+    timeout(Duration::from_secs(3), async {
+        let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let listener = socket.local_addr().unwrap();
+        let client = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let entered = Arc::new(Notify::new());
+        let release = Arc::new(Notify::new());
+        let log = Log::default();
+        let dispatcher = Arc::new(
+            Dispatcher::new(
+                GatedMiss {
+                    entered: entered.clone(),
+                    release: release.clone(),
+                },
+                Resolver(log.clone()),
+                |_| true,
+                1232,
+            )
+            .unwrap(),
+        );
+        let (stop, wait) = oneshot::channel();
+        let task = tokio::spawn(serve_udp(
+            socket,
+            IngressLimits::default(),
+            move |r| {
+                let dispatcher = dispatcher.clone();
+                async move { dispatcher.dispatch(r).await }
+            },
+            async {
+                let _ = wait.await;
+            },
+        ));
+
+        let sent = query(51, false, RecordType::A);
+        client
+            .send_to(&sent.to_vec().unwrap(), listener)
+            .await
+            .unwrap();
+        entered.notified().await;
+        let interrupted = CallObservation::Interrupted {
+            calls: log.lock().unwrap().len() as u64,
+        };
+        assert_eq!(interrupted, CallObservation::Interrupted { calls: 0 });
+        release.notify_one();
+
+        let mut buffer = [0; 512];
+        let (len, peer) = client.recv_from(&mut buffer).await.unwrap();
+        let reply = Message::from_vec(&buffer[..len]).unwrap();
+        assert_eq!(peer, listener);
+        assert_eq!(reply.metadata.id, sent.metadata.id);
+        assert_eq!(reply.metadata.response_code, ResponseCode::Refused);
+        assert_eq!(reply.queries, sent.queries);
+        assert_eq!(
+            compare_zero_calls(Some(interrupted)),
+            ZeroCallVerdict::Incomplete
+        );
+        assert_eq!(compare_zero_calls(None), ZeroCallVerdict::Missing);
+
+        stop.send(()).unwrap();
+        task.await.unwrap().unwrap();
+        assert!(log.lock().unwrap().is_empty());
     })
     .await
     .unwrap();
