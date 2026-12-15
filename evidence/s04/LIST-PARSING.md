@@ -27,11 +27,21 @@ rejected a removed parsed marker and a reused process. An exploratory build
 failed on two missing C# imports. The corrected build and both processes
 completed cleanly. The runner stages the given bytes in each app's private
 cache and invokes its real parser and list lookup. It invokes the original
-core's parser, list publication and zone membership. These observations cover
-parsing and membership only. The HTTP peer, conditional responses, feed
-metadata, refresh recovery, restart and combined answers remain open under
-Q022.
+core's parser, list publication and zone membership.
 
 [Pinned core parser](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L333-L480)
 · [Pinned Advanced Blocking hosts parser](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L1375-L1489)
 · [Pinned Advanced Blocking Adblock parser](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L1612-L1723)
+
+## Rust replay
+
+`cargo +1.99.1 test -p tdns-policy --locked --offline` compares all captured
+parser queues and 520 membership fields across four variants and 26 names.
+The parser uses a caller-supplied byte limit and rejects an invalid UTF-8
+feed before returning rules. Strict UTF-8 and numeric IPv6 scope parsing are
+the current compatibility boundaries. Other original text encodings and
+interface-name scopes remain unverified. `tdns-policy` uses the Rust standard
+library in production. The daemon wiring is pending the combined policy cases.
+
+Q022 remains open for conditional HTTP responses, per-feed cache metadata,
+refresh recovery, restart and integrated DNS answers.
