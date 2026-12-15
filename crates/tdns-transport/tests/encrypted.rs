@@ -613,3 +613,70 @@ async fn doq_stop_sending_cancels_an_active_lookup_and_connection_stays_usable()
     .await
     .unwrap();
 }
+
+#[tokio::test]
+async fn doh3_lookup_deadline_releases_work_after_a_response_stream_reset() {
+    timeout(WINDOW, async {
+        let (identity, cert) = certificate();
+        let limits = IngressLimits {
+            request_timeout: Duration::from_millis(200),
+            ..IngressLimits::default()
+        };
+        let server = QuicListener::bind(loopback(), QuicProtocol::Doh3, &identity, limits).unwrap();
+        let local = server.local_addr().unwrap();
+        let (stop, wait) = oneshot::channel();
+        let observer = Arc::new(PendingLookup::default());
+        let handler = observer.clone();
+        let listener = tokio::spawn(server.serve(
+            move |request| handler.clone().dispatch(request),
+            async {
+                let _ = wait.await;
+            },
+        ));
+        let endpoint = quic_client(cert, b"h3");
+        let quic = endpoint.connect(local, "localhost").unwrap().await.unwrap();
+        let (mut driver, mut client) = h3::client::new(h3_quinn::Connection::new(quic))
+            .await
+            .unwrap();
+        let driver = tokio::spawn(async move { driver.wait_idle().await });
+
+        let pending = format!(
+            "https://localhost/dns-query?dns={}",
+            URL_SAFE_NO_PAD.encode(pending_query())
+        );
+        let mut stream = client
+            .send_request(Request::get(pending).body(()).unwrap())
+            .await
+            .unwrap();
+        stream.finish().await.unwrap();
+        observer.entered.notified().await;
+        stream.stop_sending(h3::error::Code::H3_REQUEST_CANCELLED);
+        timeout(Duration::from_secs(1), observer.cancelled.notified())
+            .await
+            .unwrap();
+
+        let next = format!(
+            "https://localhost/dns-query?dns={}",
+            URL_SAFE_NO_PAD.encode(query(702))
+        );
+        let mut response = client
+            .send_request(Request::get(next).body(()).unwrap())
+            .await
+            .unwrap();
+        response.finish().await.unwrap();
+        assert_eq!(
+            response.recv_response().await.unwrap().status(),
+            StatusCode::OK
+        );
+        let mut wire = Vec::new();
+        while let Some(mut chunk) = response.recv_data().await.unwrap() {
+            wire.extend_from_slice(&chunk.copy_to_bytes(chunk.remaining()));
+        }
+        assert_eq!(wire, answer(query(702)));
+        stop.send(()).unwrap();
+        listener.await.unwrap().unwrap();
+        driver.abort();
+    })
+    .await
+    .unwrap();
+}
