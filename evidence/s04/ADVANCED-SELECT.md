@@ -20,11 +20,19 @@ comparator rejected a changed group with the same TXT response and reuse of a
 process. The first exploratory config omitted required empty list arrays and
 failed initialization. The corrected original config supplies those arrays.
 This probe controls listener metadata without starting a DoT or DoH service.
-It covers the selector and an explicit allow rule. Routing and live transport
-integration, regex/list precedence and the remaining `S04-EXPLAIN-002` cases
-remain open.
+It covers the selector and an explicit allow rule.
+
+## Rust replay
+
+The Rust policy selector matches all 36 original group selections. The replay
+passes the declared host, numeric listener and client network separately. It
+keeps IPv4-mapped clients in their original address family and applies host
+before socket before network selection. The result is a group identifier.
+Daemon integration, original group-specific answers, regex/list precedence
+and the remaining `S04-EXPLAIN-002` cases remain open.
 
 ```sh
 tools/reference/capture_policy_lists.sh --advanced-select
 python3 tools/reference/verify_evidence.py
+cargo +1.99.1 test -p tdns-policy --test selector --locked --offline
 ```

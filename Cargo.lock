@@ -1440,6 +1440,8 @@ dependencies = [
 name = "tdns-policy"
 version = "0.1.0"
 dependencies = [
+ "http",
+ "ipnet",
  "serde",
  "serde_json",
  "sha2",

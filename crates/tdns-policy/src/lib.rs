@@ -1,6 +1,7 @@
 //! Domain list parsing and membership for the filtering policy.
 
 pub mod refresh;
+pub mod selector;
 
 use std::borrow::Cow;
 use std::collections::HashSet;
