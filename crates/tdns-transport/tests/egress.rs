@@ -285,3 +285,29 @@ async fn unspecified_or_multicast_source_is_invalid_and_loopback_uses_kernel_rou
     assert_eq!(peer, client.local_addr().unwrap());
     assert_eq!(peer.ip(), Ipv4Addr::LOCALHOST);
 }
+
+#[tokio::test]
+async fn expired_egress_deadline_rejects_a_fresh_socket() {
+    let source = OutboundSources::default();
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let deadline = Instant::now() - Duration::from_secs(1);
+    let expired = source
+        .connect_udp(socket.local_addr().unwrap(), deadline)
+        .await;
+    assert_eq!(expired.unwrap_err().kind(), io::ErrorKind::TimedOut);
+}
+
+#[tokio::test]
+async fn expired_egress_deadline_does_not_open_a_tcp_connection() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let deadline = Instant::now() - Duration::from_secs(1);
+    let expired = OutboundSources::default()
+        .connect_tcp(listener.local_addr().unwrap(), deadline)
+        .await;
+    assert_eq!(expired.unwrap_err().kind(), io::ErrorKind::TimedOut);
+    assert!(
+        timeout(Duration::from_millis(100), listener.accept())
+            .await
+            .is_err()
+    );
+}

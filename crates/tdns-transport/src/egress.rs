@@ -1,9 +1,10 @@
+use std::future::Future;
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV6};
 
 use rustls::pki_types::ServerName;
 use tokio::net::{TcpSocket, TcpStream, UdpSocket};
-use tokio::time::{Instant, timeout_at};
+use tokio::time::{Instant, sleep_until};
 use tokio_rustls::{TlsConnector, client::TlsStream};
 
 /// Selected source addresses for newly opened upstream sockets.
@@ -55,7 +56,7 @@ impl OutboundSources {
         deadline: Instant,
     ) -> io::Result<UdpSocket> {
         let upstream = canonical_upstream(upstream);
-        timeout_at(deadline, async {
+        connect_before(deadline, async {
             let local = self.source(upstream).unwrap_or_else(|| {
                 if upstream.is_ipv4() {
                     SocketAddr::from(([0; 4], 0))
@@ -67,7 +68,7 @@ impl OutboundSources {
             socket.connect(upstream).await?;
             Ok(socket)
         })
-        .await?
+        .await
     }
 
     /// Open a stream from the configured source. A failed explicit bind is returned to the caller.
@@ -77,7 +78,7 @@ impl OutboundSources {
         deadline: Instant,
     ) -> io::Result<TcpStream> {
         let upstream = canonical_upstream(upstream);
-        timeout_at(deadline, async {
+        connect_before(deadline, async {
             let socket = if upstream.is_ipv4() {
                 TcpSocket::new_v4()?
             } else {
@@ -89,7 +90,7 @@ impl OutboundSources {
             socket.set_nodelay(true)?;
             socket.connect(upstream).await
         })
-        .await?
+        .await
     }
 
     /// Authenticate an upstream DNS-over-TLS peer within the same connection deadline.
@@ -101,7 +102,7 @@ impl OutboundSources {
         deadline: Instant,
     ) -> io::Result<TlsStream<TcpStream>> {
         let stream = self.connect_tcp(upstream, deadline).await?;
-        let stream = timeout_at(deadline, tls.connect(name, stream)).await??;
+        let stream = connect_before(deadline, tls.connect(name, stream)).await?;
         if stream
             .get_ref()
             .1
@@ -114,6 +115,22 @@ impl OutboundSources {
             ));
         }
         Ok(stream)
+    }
+}
+
+// An expired attempt must not initiate I/O, even if the operation could complete
+// immediately. Prefer the timer when both branches become ready together.
+async fn connect_before<T>(
+    deadline: Instant,
+    operation: impl Future<Output = io::Result<T>>,
+) -> io::Result<T> {
+    if deadline <= Instant::now() {
+        return Err(io::ErrorKind::TimedOut.into());
+    }
+    tokio::select! {
+        biased;
+        _ = sleep_until(deadline) => Err(io::ErrorKind::TimedOut.into()),
+        result = operation => result,
     }
 }
 
