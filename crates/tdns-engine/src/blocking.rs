@@ -1,10 +1,22 @@
-//! Core list policy on the recursive path.
+//! Core and Advanced Blocking policy on the recursive path.
+
+mod advanced;
 
 use tdns_policy::Action;
 use tdns_wire::datagram::{BlockingSoa, Datagram, RecordType};
 
 use crate::feeds::FeedRules;
 
+pub(crate) use advanced::PolicyQuery;
+pub use advanced::{AdvancedFeed, AdvancedGroup, AdvancedPolicy};
+
+pub(crate) enum Decision {
+    Pass,
+    Allow,
+    Block(Datagram),
+}
+
+#[derive(Clone)]
 pub enum ReportSource {
     FeedId(String),
     PublicUrl(String),
@@ -12,11 +24,15 @@ pub enum ReportSource {
 
 impl ReportSource {
     fn text(&self, domain: &str) -> String {
-        let (field, value) = match self {
+        let (field, value) = self.field();
+        format!("source=block-list-zone; {field}={value}; domain={domain}")
+    }
+
+    fn field(&self) -> (&str, &str) {
+        match self {
             Self::FeedId(value) => ("feedId", value),
             Self::PublicUrl(value) => ("blockListUrl", value),
-        };
-        format!("source=block-list-zone; {field}={value}; domain={domain}")
+        }
     }
 }
 
@@ -40,15 +56,14 @@ impl CoreFeedPolicy {
         self
     }
 
-    pub(crate) fn reply(
+    pub(crate) fn decide(
         &self,
         query: &Datagram,
+        name: &str,
+        kind: RecordType,
         recursion_available: bool,
         udp_limit: u16,
-    ) -> Option<Datagram> {
-        let mut name = query.feed_name()?;
-        name.make_ascii_lowercase();
-        let (_, _, kind) = query.single_question()?;
+    ) -> Decision {
         let include_source =
             self.reporting && (query.edns_version().is_some() || kind == RecordType::TXT);
         let mut most_specific = None;
@@ -57,10 +72,10 @@ impl CoreFeedPolicy {
             let Some(rules) = feed.current() else {
                 continue;
             };
-            if rules.find(&name, Action::Allow).is_some() {
-                return None;
+            if rules.find(name, Action::Allow).is_some() {
+                return Decision::Allow;
             }
-            let Some(rule) = rules.find(&name, Action::Block) else {
+            let Some(rule) = rules.find(name, Action::Block) else {
                 continue;
             };
             if most_specific.is_none_or(|length| rule.len() > length) {
@@ -71,7 +86,9 @@ impl CoreFeedPolicy {
                 sources.push(source);
             }
         }
-        let length = most_specific?;
+        let Some(length) = most_specific else {
+            return Decision::Pass;
+        };
         let rule = &name[name.len() - length..];
         let parent_labels = rule.bytes().filter(|byte| *byte == b'.').count();
         let reports: Option<Vec<_>> = self.reporting.then(|| {
@@ -80,12 +97,14 @@ impl CoreFeedPolicy {
                 .map(|source| source.text(rule))
                 .collect()
         });
-        self.authority.reply(
-            query,
-            parent_labels,
-            recursion_available,
-            udp_limit,
-            reports.as_deref(),
-        )
+        self.authority
+            .reply(
+                query,
+                parent_labels,
+                recursion_available,
+                udp_limit,
+                reports.as_deref(),
+            )
+            .map_or(Decision::Pass, Decision::Block)
     }
 }

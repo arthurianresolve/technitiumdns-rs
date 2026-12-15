@@ -5,10 +5,10 @@ pub mod feeds;
 
 use std::{future::Future, io};
 
-use tdns_transport::{ClientRequest, Ingress, Transport};
+use tdns_transport::{ClientRequest, Ingress, ListenerName, Transport};
 use tdns_wire::datagram::{DNSClass, Datagram, RecordType, ResponseCode};
 
-use crate::blocking::CoreFeedPolicy;
+use crate::blocking::{AdvancedPolicy, CoreFeedPolicy, Decision, PolicyQuery};
 
 pub trait Lookup: Send + Sync {
     fn lookup(
@@ -34,6 +34,7 @@ pub struct Dispatcher<A, R, P> {
     recursion_policy: P,
     has_resolver: bool,
     blocking: Option<CoreFeedPolicy>,
+    advanced: Option<AdvancedPolicy>,
     udp_limit: u16,
     controllers: Vec<Controller>,
     postprocessors: Vec<Postprocessor>,
@@ -58,6 +59,7 @@ where
             recursion_policy,
             has_resolver: true,
             blocking: None,
+            advanced: None,
             udp_limit,
             controllers: Vec::new(),
             postprocessors: Vec::new(),
@@ -66,6 +68,11 @@ where
 
     pub fn with_core_feed_policy(mut self, blocking: CoreFeedPolicy) -> Self {
         self.blocking = Some(blocking);
+        self
+    }
+
+    pub fn with_advanced_policy(mut self, advanced: AdvancedPolicy) -> Self {
+        self.advanced = Some(advanced);
         self
     }
 
@@ -91,7 +98,9 @@ where
 
     pub async fn dispatch(&self, request: ClientRequest) -> Option<Vec<u8>> {
         let ClientRequest {
-            ingress, payload, ..
+            ingress,
+            payload,
+            listener_name,
         } = request;
         let allowed = (self.recursion_policy)(ingress);
         let recursion_available = allowed && self.has_resolver;
@@ -124,7 +133,13 @@ where
         }
 
         let mut answer = self
-            .route(&query, ingress, allowed, recursion_available)
+            .route(
+                &query,
+                ingress,
+                listener_name.as_ref(),
+                allowed,
+                recursion_available,
+            )
             .await;
         for postprocess in &self.postprocessors {
             answer = postprocess(&query, ingress, answer)?;
@@ -136,6 +151,7 @@ where
         &self,
         query: &Datagram,
         ingress: Ingress,
+        listener_name: Option<&ListenerName>,
         allowed: bool,
         recursion_available: bool,
     ) -> Datagram {
@@ -186,10 +202,21 @@ where
                 self.udp_limit,
             );
         }
-        if let Some(reply) = self
-            .blocking
-            .as_ref()
-            .and_then(|policy| policy.reply(query, recursion_available, self.udp_limit))
+        if (self.blocking.is_some() || self.advanced.is_some())
+            && let Some(mut name) = query.feed_name()
+            && let Some(reply) = {
+                name.make_ascii_lowercase();
+                self.blocking_reply(
+                    query,
+                    PolicyQuery {
+                        name: &name,
+                        kind,
+                        ingress,
+                        listener_name,
+                    },
+                    recursion_available,
+                )
+            }
         {
             return reply;
         }
@@ -200,6 +227,34 @@ where
             .lookup(query, ingress)
             .await
             .unwrap_or_else(|| error(ResponseCode::ServFail))
+    }
+
+    fn blocking_reply(
+        &self,
+        query: &Datagram,
+        input: PolicyQuery<'_>,
+        recursion_available: bool,
+    ) -> Option<Datagram> {
+        let core = self.blocking.as_ref().map_or(Decision::Pass, |policy| {
+            policy.decide(
+                query,
+                input.name,
+                input.kind,
+                recursion_available,
+                self.udp_limit,
+            )
+        });
+        if matches!(core, Decision::Allow) {
+            return None;
+        }
+        let advanced = self.advanced.as_ref().map_or(Decision::Pass, |policy| {
+            policy.decide(query, input, recursion_available, self.udp_limit)
+        });
+        match (core, advanced) {
+            (_, Decision::Allow) => None,
+            (Decision::Block(reply), _) | (_, Decision::Block(reply)) => Some(reply),
+            _ => None,
+        }
     }
 
     fn encode(&self, query: &Datagram, answer: Datagram, transport: Transport) -> Option<Vec<u8>> {

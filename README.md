@@ -64,6 +64,47 @@ an explicit `report_url` to use the Technitium URL field for that public label.
 Report URLs must use HTTP or HTTPS and omit credentials, fragments and query
 strings. The download URL is kept separate. [Core report replay](evidence/s04/CORE-REPORT.md)
 
+Add an `advanced` section to the same file for group-specific explicit rules
+and feeds. List listeners in priority order, using a socket address or a
+hostname and port. A zero port matches any port. If no listener matches, the
+longest client network selects the group. The top-level `clients` list still
+controls which clients can enter policy evaluation.
+
+```json
+{
+  "cache_directory": "feed-cache",
+  "feeds": [
+    { "id": "hosts", "url": "http://127.0.0.1:8081/hosts", "format": "advanced_hosts" }
+  ],
+  "advanced": {
+    "listeners": [
+      { "endpoint": { "host": "filter.example", "port": 853 }, "group": "filtered" }
+    ],
+    "networks": [
+      { "network": "127.0.0.0/8", "group": "filtered" }
+    ],
+    "groups": [
+      {
+        "name": "filtered",
+        "allow": ["safe.blocked.example"],
+        "block": ["blocked.example"],
+        "reporting": true,
+        "response": { "kind": "nx_domain" },
+        "feeds": [{ "id": "hosts" }]
+      }
+    ]
+  }
+}
+```
+
+The `advanced_hosts` format uses separate allow and block feeds.
+`advanced_adblock` supports domain rules and exceptions in one feed. List
+membership and response overrides are configured per group. An
+`addresses` response can include `ipv4` and `ipv6` arrays. A feed override
+inherits its group's addresses for each family left empty. A group defaults
+to empty address arrays and enables TXT and EDE reporting only when
+`reporting` is set. [Advanced Blocking replay](evidence/s04/ADVANCED-DAEMON.md)
+
 See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv). It checks the reference binaries. Q002–Q007 group all 24 TTL inputs by the behaviour they test. The [verification rules](technitiumdns-rs/Technitium-Rust-Architecture.md#evidence-for-each-assertion) explain how to handle incomplete observations.
 
 Use the [decision coverage plan](technitiumdns-rs/Technitium-Rust-Decision-Coverage.md) and [source-linked test areas](technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv) to design tests. The [S03 exit review](evidence/s03/EXIT.md) tracks the measured paths and remaining coverage gaps.

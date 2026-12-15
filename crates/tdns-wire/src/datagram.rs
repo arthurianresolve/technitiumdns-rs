@@ -17,7 +17,7 @@ mod policy;
 
 pub use hickory_proto::op::ResponseCode;
 pub use hickory_proto::rr::{DNSClass, RecordType};
-pub use policy::BlockingSoa;
+pub use policy::{BlockingMode, BlockingSoa};
 
 const MAX_DNS_PAYLOAD: usize = u16::MAX as usize;
 

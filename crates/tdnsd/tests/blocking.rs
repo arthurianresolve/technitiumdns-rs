@@ -1,5 +1,5 @@
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -7,8 +7,9 @@ use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use hickory_proto::op::{Message, MessageType, OpCode, Query, ResponseCode};
-use hickory_proto::rr::{Name, RecordType};
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
+use hickory_proto::rr::rdata::opt::EdnsOption;
+use hickory_proto::rr::{Name, RData, RecordType};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -234,19 +235,18 @@ impl Drop for Peer {
     }
 }
 
-fn configuration(path: &Path, peer: &Peer, feeds: &[&str], refresh: u32) {
+fn configuration(peer: &Peer, feeds: &[&str], refresh: u32) -> Value {
     let feeds: Vec<_> = feeds
         .iter()
         .map(|feed| json!({"id":feed, "url": format!("http://{}/{feed}", peer.address)}))
         .collect();
-    let config = json!({
+    json!({
         "cache_directory":"feeds",
         "server_name":"fixture.example",
         "clients":["127.0.0.1/32"],
         "refresh_seconds": refresh,
         "feeds":feeds
-    });
-    std::fs::write(path, serde_json::to_vec(&config).unwrap()).unwrap();
+    })
 }
 
 fn query(name: &str) -> Message {
@@ -284,11 +284,118 @@ fn tcp(addr: SocketAddr, packet: &[u8]) -> Message {
     Message::from_vec(&data).unwrap()
 }
 
+#[test]
+fn advanced_q023_reports_the_reference_group_over_udp() {
+    let scratch = Scratch::new();
+    let config = scratch.0.join("policy.json");
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s04/advanced-select-reference.json"
+    ))
+    .unwrap();
+    let selected = fixture["selections"].as_array().unwrap();
+    let mut configured = json!({
+        "cache_directory": "feeds",
+        "advanced": {
+            "networks": [
+                {"network":"127.0.0.0/8", "group":"broad4"},
+                {"network":"127.0.0.64/26", "group":"narrow4"}
+            ],
+            "groups": [
+                {"name":"broad4", "reporting":true, "block":["policy.lab.example.com"],
+                 "response":{"kind":"nx_domain"}},
+                {"name":"narrow4", "reporting":true, "block":["policy.lab.example.com"],
+                 "allow":["allowed.policy.lab.example.com"], "response":{"kind":"nx_domain"}},
+                {"name":"ip-wild", "reporting":true, "block":["policy.lab.example.com"],
+                 "response":{"kind":"nx_domain"}}
+            ]
+        }
+    });
+    std::fs::write(&config, serde_json::to_vec(&configured).unwrap()).unwrap();
+    let (daemon, address) = Daemon::start(&config);
+
+    let check = |address, id, client, name| {
+        let expected = selected
+            .iter()
+            .find(|row| row["snapshot"] == "wildcard-first" && row["id"] == id)
+            .unwrap();
+        let mut question = query(name);
+        question.queries[0].query_type = RecordType::TXT;
+        let response = udp(client, address, &question.to_vec().unwrap());
+        assert_eq!(response.queries, question.queries);
+        assert!(!response.metadata.recursion_available);
+        let reports: Vec<_> = response
+            .answers
+            .iter()
+            .map(|record| {
+                let RData::TXT(text) = &record.data else {
+                    panic!("expected a TXT report")
+                };
+                let bytes: Vec<_> = text.txt_data.iter().flatten().copied().collect();
+                String::from_utf8(bytes).unwrap()
+            })
+            .collect();
+        assert_eq!(json!(reports), expected["reports"], "{id}");
+        let code = if expected["allowed"] == true {
+            ResponseCode::Refused
+        } else {
+            ResponseCode::NoError
+        };
+        assert_eq!(response.metadata.response_code, code, "{id}");
+
+        question.queries[0].query_type = RecordType::A;
+        question.edns = Some(Edns::new());
+        let response = udp(client, address, &question.to_vec().unwrap());
+        let reports: Vec<_> = ede_report(&response)
+            .into_iter()
+            .map(|option| {
+                let EdnsOption::Unknown(15, data) = option else {
+                    panic!("expected an EDE option")
+                };
+                assert_eq!(&data[..2], &15u16.to_be_bytes());
+                str::from_utf8(&data[2..]).unwrap()
+            })
+            .collect();
+        assert_eq!(json!(reports), expected["reports"], "{id} EDNS");
+    };
+    for (id, client, name) in [
+        ("ipv4-broad", "127.0.0.5:0", "policy.lab.example.com."),
+        ("ipv4-narrow", "127.0.0.70:0", "policy.lab.example.com."),
+        (
+            "allow-by-group",
+            "127.0.0.70:0",
+            "allowed.policy.lab.example.com.",
+        ),
+        (
+            "same-name-other-group",
+            "127.0.0.5:0",
+            "allowed.policy.lab.example.com.",
+        ),
+    ] {
+        check(address, id, client, name);
+    }
+    daemon.stop();
+
+    configured["advanced"]["listeners"] = json!([{"endpoint":"127.0.0.1:0", "group":"ip-wild"}]);
+    std::fs::write(&config, serde_json::to_vec(&configured).unwrap()).unwrap();
+    let (daemon, restarted) = Daemon::start(&config);
+    check(
+        restarted,
+        "ip-port-changed",
+        "127.0.0.70:0",
+        "policy.lab.example.com.",
+    );
+    daemon.stop();
+}
+
 fn observe(addr: SocketAddr, name: &str, expected: ResponseCode) {
+    observe_on("127.0.0.1:0", addr, name, expected);
+}
+
+fn observe_on(client: &str, addr: SocketAddr, name: &str, expected: ResponseCode) {
     let request = query(name).to_vec().unwrap();
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
-        let answer = udp("127.0.0.1:0", addr, &request);
+        let answer = udp(client, addr, &request);
         if answer.metadata.response_code == expected {
             assert!(!answer.metadata.recursion_available);
             return;
@@ -300,6 +407,101 @@ fn observe(addr: SocketAddr, name: &str, expected: ResponseCode) {
         );
         thread::sleep(Duration::from_millis(10));
     }
+}
+
+#[derive(Deserialize)]
+struct AdvancedWire {
+    packets: Vec<AdvancedPacket>,
+}
+
+#[derive(Deserialize)]
+struct AdvancedPacket {
+    id: u16,
+    group: String,
+    allowed: bool,
+    query_hex: String,
+    response_hex: Option<String>,
+}
+
+#[test]
+fn advanced_q023_matches_original_app_replies_and_feed_precedence() {
+    let scratch = Scratch::new();
+    let path = scratch.0.join("policy.json");
+    let input: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s04/advanced-wire-inputs.json"
+    ))
+    .unwrap();
+    let mut config = input["config"].clone();
+    let bodies = input["feed_bodies"].clone();
+    let peer = Peer::start(move |request| {
+        let (path, _) = request.path.split_once('?').unwrap();
+        FeedReply::body(bodies[path.trim_start_matches('/')].as_str().unwrap(), OLD)
+    });
+    for feed in config["feeds"].as_array_mut().unwrap() {
+        feed["report_url"] = feed["url"].clone();
+        feed["url"] = json!(format!(
+            "http://{}/{}?access=synthetic-secret",
+            peer.address,
+            feed["id"].as_str().unwrap()
+        ));
+    }
+    std::fs::write(&path, serde_json::to_vec(&config).unwrap()).unwrap();
+    let (daemon, address) = Daemon::start(&path);
+    for name in [
+        "feed-marker.lab.example.com.",
+        "only-adblock.lab.example.com.",
+    ] {
+        observe(address, name, ResponseCode::NoError);
+    }
+    observe_on(
+        "127.0.0.3:0",
+        address,
+        "second-marker.lab.example.com.",
+        ResponseCode::NXDomain,
+    );
+    observe(
+        address,
+        "allowed.shared.lab.example.com.",
+        ResponseCode::Refused,
+    );
+    let baseline: AdvancedWire = serde_json::from_str(include_str!(
+        "../../../evidence/s04/advanced-wire-reference.json"
+    ))
+    .unwrap();
+    let queries = input["queries"].as_array().unwrap();
+    assert_eq!(baseline.packets.len(), queries.len());
+    for (case, input) in baseline.packets.iter().zip(queries) {
+        assert_eq!(u64::from(case.id), input["id"].as_u64().unwrap());
+        let client: IpAddr = input["client"].as_str().unwrap().parse().unwrap();
+        let request = hex(&case.query_hex);
+        let received = udp(&SocketAddr::new(client, 0).to_string(), address, &request);
+        if input["client"] == "127.0.0.1" {
+            assert_eq!(received, tcp(address, &request), "case {} UDP/TCP", case.id);
+        }
+        assert!(!received.metadata.recursion_available);
+        let Some(expected_wire) = &case.response_hex else {
+            assert_eq!(received.metadata.response_code, ResponseCode::Refused);
+            assert!(received.answers.is_empty());
+            assert!(ede_report(&received).is_empty());
+            continue;
+        };
+        assert!(!case.allowed);
+        let mut expected = Message::from_vec(&hex(expected_wire)).unwrap();
+        // The policy-only daemon has no recursive upstream.
+        assert_eq!(
+            expected.metadata.recursion_available,
+            case.group == "silent"
+        );
+        expected.metadata.recursion_available = false;
+        assert_eq!(
+            ede_report(&received),
+            ede_report(&expected),
+            "case {} EDE",
+            case.id
+        );
+        assert_eq!(received, expected, "case {} ({})", case.id, case.group);
+    }
+    daemon.stop();
 }
 
 fn hex(value: &str) -> Vec<u8> {
@@ -336,8 +538,7 @@ fn core_blocking_matches_pinned_udp_and_tcp_answers_with_policy_only_ra() {
         ),
         _ => FeedReply::body(&feed, OLD),
     });
-    configuration(&config, &peer, &["wire", "exceptions"], 3600);
-    let mut configured: Value = serde_json::from_slice(&std::fs::read(&config).unwrap()).unwrap();
+    let mut configured = configuration(&peer, &["wire", "exceptions"], 3600);
     configured["feeds"][1]["mode"] = json!("allow");
     std::fs::write(&config, serde_json::to_vec(&configured).unwrap()).unwrap();
     let (daemon, addr) = Daemon::start(&config);
@@ -416,6 +617,15 @@ fn core_blocking_matches_pinned_udp_and_tcp_answers_with_policy_only_ra() {
 
 #[test]
 fn core_q022_serves_last_valid_rules_through_refresh_and_restart() {
+    q022_replay_through_daemon(false);
+}
+
+#[test]
+fn advanced_q022_serves_last_valid_rules_through_refresh_and_restart() {
+    q022_replay_through_daemon(true);
+}
+
+fn q022_replay_through_daemon(advanced: bool) {
     let scratch = Scratch::new();
     let config = scratch.0.join("policy.json");
     let input: Value = serde_json::from_str(include_str!(
@@ -438,10 +648,32 @@ fn core_q022_serves_last_valid_rules_through_refresh_and_restart() {
             ("/b", 3, None) => {
                 FeedReply::body("||b-new.lab.example.com^\n||shared.lab.example.com^\n", NEW)
             }
+            ("/a", 4, None) => FeedReply::body(input["a_update"].as_str().unwrap(), NEW),
+            ("/b", 4, _) => FeedReply::status("503 Service Unavailable"),
             _ => FeedReply::status("304 Not Modified"),
         }
     });
-    configuration(&config, &peer, &["a", "b"], 1);
+    let mut configured = configuration(&peer, &["a", "b"], 1);
+    if advanced {
+        for feed in configured["feeds"].as_array_mut().unwrap() {
+            feed["format"] = json!("advanced_adblock");
+        }
+        configured["clients"] = json!(["127.0.0.0/8"]);
+        configured["advanced"] = json!({
+            "networks": [
+                {"network":"127.0.0.0/8", "group":"both"},
+                {"network":"127.0.0.2/32", "group":"a-only"}
+            ],
+            "groups": [
+                {"name":"both", "feeds":[{"id":"a"}, {"id":"b"}], "response":{"kind":"nx_domain"}},
+                {"name":"a-only", "feeds":[{"id":"a"}], "response":{"kind":"nx_domain"}}
+            ]
+        });
+    }
+    let save = |config_value: &Value| {
+        std::fs::write(&config, serde_json::to_vec(config_value).unwrap()).unwrap();
+    };
+    save(&configured);
     let (first, addr) = Daemon::start(&config);
     let blocked = ResponseCode::NXDomain;
     let pass = ResponseCode::Refused;
@@ -461,12 +693,22 @@ fn core_q022_serves_last_valid_rules_through_refresh_and_restart() {
     first.stop();
 
     while peer.observed.try_recv().is_ok() {}
-    configuration(&config, &peer, &["a", "b"], 3600);
+    configured["refresh_seconds"] = json!(3600);
+    save(&configured);
     let (second, restarted) = Daemon::start(&config);
     observe(restarted, "a-new.lab.example.com.", blocked);
     observe(restarted, "a-old.lab.example.com.", pass);
     observe(restarted, "child.b-old.lab.example.com.", blocked);
     observe(restarted, "shared.lab.example.com.", blocked);
+    if advanced {
+        observe_on("127.0.0.2:0", restarted, "a-new.lab.example.com.", blocked);
+        observe_on(
+            "127.0.0.2:0",
+            restarted,
+            "child.b-old.lab.example.com.",
+            pass,
+        );
+    }
     assert!(matches!(
         peer.observed.recv_timeout(Duration::from_millis(150)),
         Err(mpsc::RecvTimeoutError::Timeout)
@@ -486,6 +728,15 @@ fn core_q022_serves_last_valid_rules_through_refresh_and_restart() {
     observe(recovered, "b-new.lab.example.com.", blocked);
     observe(recovered, "child.b-old.lab.example.com.", pass);
     third.stop();
+
+    configured["cache_directory"] = json!("empty-cache");
+    save(&configured);
+    peer.stage.store(4, Ordering::Release);
+    let (fourth, cold) = Daemon::start(&config);
+    assert_eq!(peer.wait_for(4, "/b").validator, None);
+    observe(cold, "a-new.lab.example.com.", blocked);
+    observe(cold, "b-new.lab.example.com.", pass);
+    fourth.stop();
 }
 
 #[derive(Deserialize)]

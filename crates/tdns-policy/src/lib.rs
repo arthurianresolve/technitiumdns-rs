@@ -104,6 +104,22 @@ pub struct DomainZones {
 }
 
 impl DomainZones {
+    /// Validate and index explicit Advanced Blocking rules as written.
+    pub fn configured(allowed: Vec<String>, blocked: Vec<String>) -> Option<Self> {
+        if !allowed
+            .iter()
+            .chain(&blocked)
+            .all(|name| valid_domain(name))
+        {
+            return None;
+        }
+        Some(Self {
+            allowed: allowed.into_iter().map(String::into_boxed_str).collect(),
+            blocked: blocked.into_iter().map(String::into_boxed_str).collect(),
+            fold_query_case: false,
+        })
+    }
+
     /// Find the most specific matching rule for an unescaped presentation name.
     /// Matching uses the source format's case rules.
     pub fn find(&self, name: &str, action: Action) -> Option<&str> {

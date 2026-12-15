@@ -28,8 +28,8 @@ The Rust policy selector matches all 36 original group selections. The replay
 passes the declared host, numeric listener and client network separately. It
 keeps IPv4-mapped clients in their original address family and applies host
 before socket before network selection. The result is a group identifier.
-Daemon integration, original group-specific answers, regex/list precedence
-and the remaining `S04-EXPLAIN-002` cases remain open.
+The [daemon replay](ADVANCED-DAEMON.md) checks five of these cases over
+loopback and compares a separate set of group-specific wire answers.
 
 ```sh
 tools/reference/capture_policy_lists.sh --advanced-select

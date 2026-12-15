@@ -205,9 +205,9 @@ pub(crate) fn start(
     stop: watch::Receiver<bool>,
     policy: Option<ActivePolicy>,
 ) -> io::Result<()> {
-    let (clients, blocking) = match policy {
-        Some(policy) => (policy.clients, Some(policy.blocking)),
-        None => (Vec::new(), None),
+    let (clients, core, advanced) = match policy {
+        Some(policy) => (policy.clients, policy.core, policy.advanced),
+        None => (Vec::new(), None, None),
     };
     let dispatcher = Dispatcher::new(
         Unconfigured,
@@ -220,8 +220,12 @@ pub(crate) fn start(
         1232,
     )?
     .without_resolver();
-    let dispatcher = Arc::new(match blocking {
+    let dispatcher = match core {
         Some(blocking) => dispatcher.with_core_feed_policy(blocking),
+        None => dispatcher,
+    };
+    let dispatcher = Arc::new(match advanced {
+        Some(blocking) => dispatcher.with_advanced_policy(blocking),
         None => dispatcher,
     });
     let handler = move |request| {

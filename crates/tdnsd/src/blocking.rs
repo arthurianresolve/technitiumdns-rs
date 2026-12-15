@@ -1,6 +1,8 @@
-//! Operator configuration and runtime scheduling of core DNS blocking feeds.
+//! Operator configuration and runtime scheduling of DNS blocking feeds.
 
-use std::collections::HashSet;
+mod advanced;
+
+use std::collections::HashMap;
 use std::fs::{DirBuilder, File};
 use std::io::{self, Read};
 use std::num::NonZeroU32;
@@ -11,8 +13,8 @@ use std::time::{Duration, SystemTime};
 
 use ipnet::IpNet;
 use serde::Deserialize;
-use tdns_engine::blocking::{CoreFeedPolicy, ReportSource};
-use tdns_engine::feeds::ManagedFeed;
+use tdns_engine::blocking::{AdvancedPolicy, CoreFeedPolicy, ReportSource};
+use tdns_engine::feeds::{FeedRules, ManagedFeed};
 use tdns_policy::refresh::RefreshOutcome;
 use tdns_policy::{Action, FeedFormat};
 use tdns_transport::feed::{FeedDownloader, FeedUrl};
@@ -22,6 +24,8 @@ use tokio::task::JoinSet;
 use tokio::time::{Instant, MissedTickBehavior, interval_at};
 
 use crate::wait_for_shutdown;
+
+use advanced::AdvancedConfig;
 
 const MAX_CONFIG_BYTES: u64 = 128 * 1024;
 const MAX_FEED_BYTES: usize = 16 * 1024 * 1024;
@@ -43,7 +47,9 @@ struct Config {
     clients: Vec<String>,
     #[serde(default)]
     reporting: bool,
+    #[serde(default)]
     feeds: Vec<Source>,
+    advanced: Option<AdvancedConfig>,
 }
 
 #[derive(Deserialize)]
@@ -54,6 +60,8 @@ struct Source {
     report_url: Option<String>,
     #[serde(default)]
     mode: Mode,
+    #[serde(default)]
+    format: Format,
 }
 
 #[derive(Default, Deserialize)]
@@ -62,6 +70,40 @@ enum Mode {
     #[default]
     Block,
     Allow,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Format {
+    #[default]
+    Core,
+    AdvancedHosts,
+    AdvancedAdblock,
+}
+
+impl Source {
+    fn feed_format(&self) -> io::Result<FeedFormat> {
+        let action = match self.mode {
+            Mode::Block => Action::Block,
+            Mode::Allow => Action::Allow,
+        };
+        match self.format {
+            Format::Core => Ok(FeedFormat::Core(action)),
+            Format::AdvancedHosts => Ok(FeedFormat::AdvancedHosts(action)),
+            Format::AdvancedAdblock if action == Action::Block => Ok(FeedFormat::AdvancedAdblock),
+            Format::AdvancedAdblock => Err(invalid(
+                "Advanced Adblock feeds include their own allow rules",
+            )),
+        }
+    }
+}
+
+fn valid_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 32
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
 }
 
 fn default_server_name() -> String {
@@ -81,7 +123,8 @@ fn loopback_clients() -> Vec<String> {
 }
 
 pub(crate) struct ActivePolicy {
-    pub(crate) blocking: CoreFeedPolicy,
+    pub(crate) core: Option<CoreFeedPolicy>,
+    pub(crate) advanced: Option<AdvancedPolicy>,
     pub(crate) clients: Vec<IpNet>,
 }
 
@@ -108,8 +151,11 @@ impl Service {
                 error.column()
             ))
         })?;
-        if config.feeds.is_empty() || config.feeds.len() > MAX_FEEDS {
-            return Err(invalid("blocking configuration requires 1 to 32 feeds"));
+        if config.feeds.len() > MAX_FEEDS || (config.feeds.is_empty() && config.advanced.is_none())
+        {
+            return Err(invalid(
+                "blocking configuration needs a policy and permits at most 32 feeds",
+            ));
         }
         if config.cache_directory.as_os_str().is_empty() {
             return Err(invalid("blocking cache directory is empty"));
@@ -125,17 +171,11 @@ impl Service {
             .collect::<io::Result<Vec<_>>>()?;
         let authority = BlockingSoa::new(&config.server_name, config.ttl)
             .map_err(|_| invalid("invalid blocking server name"))?;
-        let mut ids = HashSet::new();
+        let mut formats = HashMap::new();
         let mut sources = Vec::with_capacity(config.feeds.len());
         for source in config.feeds {
-            if source.id.is_empty()
-                || source.id.len() > 32
-                || !source
-                    .id
-                    .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
-                || !ids.insert(source.id.clone())
-            {
+            let format = source.feed_format()?;
+            if !valid_id(&source.id) || formats.insert(source.id.clone(), format).is_some() {
                 return Err(invalid(
                     "blocking feed IDs must be unique and contain 1 to 32 letters, digits, hyphens or underscores",
                 ));
@@ -150,33 +190,54 @@ impl Service {
                 }
                 None => ReportSource::FeedId(source.id.clone()),
             };
-            let format = FeedFormat::Core(match source.mode {
-                Mode::Block => Action::Block,
-                Mode::Allow => Action::Allow,
-            });
             sources.push((source.id, url, format, report));
+        }
+        let advanced = config
+            .advanced
+            .map(|advanced| advanced.validate(&formats))
+            .transpose()?;
+        if advanced.is_none()
+            && formats
+                .values()
+                .any(|format| !matches!(format, FeedFormat::Core(_)))
+        {
+            return Err(invalid("Advanced feeds require an Advanced Blocking group"));
         }
         let parent = path.parent().unwrap_or_else(|| Path::new("."));
         let cache = parent.join(config.cache_directory);
-        DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(&cache)?;
+        if !sources.is_empty() {
+            DirBuilder::new()
+                .recursive(true)
+                .mode(0o700)
+                .create(&cache)?;
+        }
         let mut feeds = Vec::with_capacity(sources.len());
-        let mut readers = Vec::with_capacity(sources.len());
+        let mut core = Vec::new();
+        let mut scoped = HashMap::new();
         for (id, url, format, report) in sources {
             let feed = ManagedFeed::open(url, cache.join(&id), format, MAX_FEED_BYTES)?;
             if let Some(error) = feed.rejected_cache() {
                 eprintln!("tdnsd: blocking feed {id} rejected its cached file: {error}");
             }
-            readers.push((feed.subscribe(), report));
+            let subscription = (feed.subscribe(), report);
+            if matches!(format, FeedFormat::Core(_)) {
+                core.push(subscription);
+            } else {
+                scoped.insert(id.clone(), subscription);
+            }
             feeds.push((id, feed));
         }
         let downloader = FeedDownloader::new(FETCH_TIMEOUT).map_err(io::Error::other)?;
+        let advanced = advanced
+            .map(|groups| groups.activate(&scoped, authority.clone()))
+            .transpose()?;
+        let core = (!core.is_empty())
+            .then(|| CoreFeedPolicy::new(core, authority).with_reporting(config.reporting));
         Ok(Self {
             policy: ActivePolicy {
                 clients,
-                blocking: CoreFeedPolicy::new(readers, authority).with_reporting(config.reporting),
+                core,
+                advanced,
             },
             feeds,
             downloader,
@@ -207,6 +268,8 @@ impl Service {
         self.policy
     }
 }
+
+type Subscriptions = HashMap<String, (FeedRules, ReportSource)>;
 
 async fn refresh(
     id: &str,
