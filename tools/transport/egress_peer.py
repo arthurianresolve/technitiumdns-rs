@@ -193,11 +193,76 @@ def report(record):
     print(record)
 
 
+def process_results(record, reference):
+    processes = []
+    failures = {}
+    raw_protocols = {"Udp": "udp", "Tcp": "tcp", "Tls": "dot"} if reference else {
+        protocol: protocol for protocol in ("udp", "tcp", "dot")
+    }
+    raw_error = "AddressNotAvailable" if reference else "AddrNotAvailable"
+    for phase in ("rotate", "restart"):
+        identity, *rows = [json.loads(line) for line in (record / f"{phase}.jsonl").read_text().splitlines()]
+        if identity["phase"] != phase or not isinstance(identity["process"], int):
+            raise ValueError(f"{record} has missing process identity for {phase}")
+        processes.append(identity)
+        if phase == "restart" and rows:
+            raise ValueError(f"{record} recorded unexpected socket errors after restart")
+        for row in rows:
+            identifier = row["query"]
+            if row["socket_error"] != raw_error or identifier in failures:
+                raise ValueError(f"{record} unexpected or repeated socket failure {row}")
+            failures[identifier] = (raw_protocols[row["protocol"]], "address-unavailable")
+    if processes[0]["process"] == processes[1]["process"]:
+        raise ValueError(f"{record} did not record two distinct process IDs")
+    if reference:
+        for field in ("runtime", "architecture", "identity", "sha256"):
+            if not processes[0].get(field) or processes[0][field] != processes[1].get(field):
+                raise ValueError(f"{record} reference processes differ in {field}")
+    expected = {
+        base + offset: (protocol, "address-unavailable")
+        for base, _, _, _ in LAB
+        for offset, protocol in enumerate(("udp", "tcp", "dot"), 18)
+    }
+    if failures != expected:
+        raise ValueError(f"{record} fresh bind failures differ from the expected cases")
+    return failures, processes
+
+
+def connection_profile(queries):
+    first_query = {}
+    for identifier, row in sorted(queries.items(), key=lambda item: item[1]["observed_ns"]):
+        number = row["connection"]
+        first = first_query.setdefault(number, identifier) if number is not None else None
+        yield identifier, (row["protocol"], row["source"], row["listener"], row["listener_port"], first)
+
+
+def paired_report(candidate, reference, output):
+    rust, rust_connections = compare([json.loads(line) for line in (candidate / "peer.jsonl").read_text().splitlines()])
+    original, ref_connections = compare([json.loads(line) for line in (reference / "peer.jsonl").read_text().splitlines()])
+    rust_errors, rust_processes = process_results(candidate, reference=False)
+    ref_errors, ref_processes = process_results(reference, reference=True)
+    if dict(connection_profile(rust)) != dict(connection_profile(original)) or rust_errors != ref_errors:
+        raise ValueError("Rust and reference peer or typed bind observations differ")
+    summary = {
+        "cases": ["S03-EGRESS-001", "S03-EGRESS-002"],
+        "matching_queries": len(rust),
+        "connections_per_backend": {"rust": len(rust_connections), "reference": len(ref_connections)},
+        "matching_fresh_bind_failures": len(rust_errors),
+        "matched_assertions": ["transport", "source", "listener", "listener_port", "connection_reuse", "bind_error"],
+        "rust_processes": rust_processes,
+        "reference_processes": ref_processes,
+    }
+    output.write_text(json.dumps(summary, indent=2) + "\n")
+    print(output)
+
+
 if __name__ == "__main__":
-    operation, destination = sys.argv[1:]
+    operation, *paths = sys.argv[1:]
     if operation == "serve":
-        asyncio.run(serve(Path(destination)))
+        asyncio.run(serve(Path(paths[0])))
     elif operation == "compare":
-        report(Path(destination))
+        report(Path(paths[0]))
+    elif operation == "pair":
+        paired_report(*map(Path, paths))
     else:
         raise SystemExit(f"unknown operation {operation}")

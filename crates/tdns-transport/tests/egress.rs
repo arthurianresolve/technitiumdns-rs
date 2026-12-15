@@ -164,27 +164,30 @@ impl Lab {
             udp_query(&local, base).await;
 
             self.set_b(false);
-            assert_eq!(
-                b.connect_udp(upstream, deadline())
-                    .await
-                    .unwrap_err()
-                    .kind(),
-                io::ErrorKind::AddrNotAvailable
-            );
-            assert_eq!(
-                b.connect_tcp(upstream, deadline())
-                    .await
-                    .unwrap_err()
-                    .kind(),
-                io::ErrorKind::AddrNotAvailable
-            );
-            assert_eq!(
-                b.connect_dot(encrypted, name, tls, deadline())
-                    .await
-                    .unwrap_err()
-                    .kind(),
-                io::ErrorKind::AddrNotAvailable
-            );
+            let unavailable = [
+                (
+                    "udp",
+                    b.connect_udp(upstream, deadline()).await.unwrap_err(),
+                ),
+                (
+                    "tcp",
+                    b.connect_tcp(upstream, deadline()).await.unwrap_err(),
+                ),
+                (
+                    "dot",
+                    b.connect_dot(encrypted, name, tls, deadline())
+                        .await
+                        .unwrap_err(),
+                ),
+            ];
+            for (offset, (protocol, error)) in unavailable.into_iter().enumerate() {
+                let id = base + 18 + u16::try_from(offset).unwrap();
+                assert_eq!(error.kind(), io::ErrorKind::AddrNotAvailable);
+                println!(
+                    r#"{{"query":{id},"protocol":"{protocol}","socket_error":"{:?}"}}"#,
+                    error.kind(),
+                );
+            }
             exchange_all(
                 OutboundSources::default(),
                 upstream,
@@ -244,6 +247,8 @@ async fn source_rotation_against_controlled_peer() {
     );
     let tls = tls_connector();
     let restart = std::env::var_os("TDNS_EGRESS_RESTART").is_some();
+    let phase = if restart { "restart" } else { "rotate" };
+    println!(r#"{{"process":{},"phase":"{phase}"}}"#, std::process::id());
     for (base, upstream, a, b) in [
         (1000, "192.0.2.200", "192.0.2.10", "192.0.2.11"),
         (

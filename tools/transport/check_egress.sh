@@ -9,8 +9,11 @@ if [[ ${1:-} != --in-namespace ]]; then
     mkdir -p .reference/egress-runs
     record=$(mktemp -d "$root/.reference/egress-runs/run.XXXXXX")
     printf "Q031 run directory %s\n" "$record"
-    build=$(cargo +1.99.1 test --locked --offline -p tdns-transport --test egress --no-run --message-format=json)
-    runner=$(python3 -c '
+    mode=${1:-rust}
+    case "$mode" in
+        rust)
+            build=$(cargo +1.99.1 test --locked --offline -p tdns-transport --test egress --no-run --message-format=json)
+            runner=$(python3 -c '
 import json, sys
 for line in sys.stdin:
     value = json.loads(line)
@@ -21,13 +24,33 @@ for line in sys.stdin:
 else:
     raise SystemExit("cannot find the egress test binary")
 ' <<<"$build")
+            ;;
+        --reference)
+            export DOTNET_ROOT="$root/.reference/dotnet"
+            export DOTNET_CLI_HOME="$root/.reference/cli"
+            export NUGET_PACKAGES="$root/.reference/packages"
+            export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+            export DOTNET_GENERATE_ASPNET_CERTIFICATE=false DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE=true
+            test "$("$DOTNET_ROOT/dotnet" --version)" = 10.0.405
+            test "$(git -C .reference/TechnitiumLibrary rev-parse HEAD)" = e977ca5c56e0eda080b17fcd6eb4291c108be7db
+            "$DOTNET_ROOT/dotnet" build tools/reference/Egress/Egress.csproj -c Release \
+                -p:Platform=AnyCPU -p:RestoreLockedMode=true \
+                -p:ReferenceBin="$root/.reference/TechnitiumLibrary/bin" \
+                -o "$record/bin" >"$record/build.log" 2>&1
+            runner="$record/bin/Egress.dll"
+            ;;
+        *)
+            echo "usage: tools/transport/check_egress.sh [--reference]" >&2
+            exit 2
+            ;;
+    esac
     openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 \
         -subj /CN=egress.example -addext subjectAltName=DNS:egress.example \
         -addext basicConstraints=critical,CA:FALSE -addext extendedKeyUsage=serverAuth \
         -keyout "$record/key.pem" -out "$record/cert.pem" >"$record/openssl.log" 2>&1
     trap 'rm -f -- "$record/key.pem"' EXIT
     unshare --user --map-root-user --net -- "$root/tools/transport/check_egress.sh" \
-        --in-namespace "$record" "$runner" "$(readlink /proc/self/ns/net)"
+        --in-namespace "$record" "$runner" "$(readlink /proc/self/ns/net)" "$mode"
     python3 tools/transport/egress_peer.py compare "$record"
     exit
 fi
@@ -35,6 +58,7 @@ fi
 record=$2
 runner=$3
 outer_ns=$4
+mode=$5
 export TDNS_EGRESS_NS
 TDNS_EGRESS_NS=$(readlink /proc/self/ns/net)
 if [[ $TDNS_EGRESS_NS == "$outer_ns" ]]; then
@@ -86,7 +110,21 @@ touch "$record/peer-configured"
 wait_for_file "$record/ready"
 
 export TDNS_EGRESS_CERT="$record/cert.pem"
-unset TDNS_EGRESS_RESTART
-"$runner" --ignored --exact source_rotation_against_controlled_peer 2>&1 | tee "$record/rotate.log"
-export TDNS_EGRESS_RESTART=1
-"$runner" --ignored --exact source_rotation_against_controlled_peer 2>&1 | tee "$record/restart.log"
+if [[ $mode == --reference ]]; then
+    mkdir "$record/trust"
+    export SSL_CERT_FILE="$record/cert.pem" SSL_CERT_DIR="$record/trust"
+    for phase in rotate restart; do
+        "$DOTNET_ROOT/dotnet" "$runner" "$root/.reference/build.json" "$phase" \
+            2>"$record/$phase-stderr.log" | tee "$record/$phase.jsonl"
+    done
+else
+    unset TDNS_EGRESS_RESTART
+    for phase in rotate restart; do
+        if [[ $phase == restart ]]; then
+            export TDNS_EGRESS_RESTART=1
+        fi
+        "$runner" --ignored --exact source_rotation_against_controlled_peer --nocapture \
+            2>&1 | tee "$record/$phase.log"
+        sed -n '/^{"/p' "$record/$phase.log" >"$record/$phase.jsonl"
+    done
+fi
