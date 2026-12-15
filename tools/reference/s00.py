@@ -75,21 +75,22 @@ def main():
             target = WORK / path.relative_to(frozen_locks)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
-    flags = ['-c', 'Release', '-p:Platform=AnyCPU', '-p:Deterministic=true',
+    # SourceLink embeds the absolute checkout in the PDB and changes the DLL identity.
+    flags = ['-c', 'Release', '-p:Platform=AnyCPU', '-p:Deterministic=true', '-p:EnableSourceLink=false',
              '-p:RestorePackagesWithLockFile=true', '-p:RestoreLockedMode=true',
              '-p:PathMap=' + str(WORK) + '=/_/reference%2C' + str(ROOT / 'tools/reference/Runner') + '=/_/runner']
     projects = [WORK / 'TechnitiumLibrary' / name / (name + '.csproj') for name in NAMES]
     projects.append(WORK / 'DnsServer/DnsServerCore/DnsServerCore.csproj')
     for project in projects:
-        run([DOTNET, 'build', project, *flags], WORK)
+        run([DOTNET, 'build', project, *flags, '-t:Rebuild'], WORK)
     before = {str(p): digest(p) for p in (WORK / 'TechnitiumLibrary/bin').glob('*.dll')}
     before[str(WORK / 'DnsServer/DnsServerCore/bin/Release/DnsServerCore.dll')] = digest(WORK / 'DnsServer/DnsServerCore/bin/Release/DnsServerCore.dll')
     for project in projects:
         run([DOTNET, 'build', project, *flags, '--no-restore', '-t:Rebuild'], WORK)
     after = {p: digest(Path(p)) for p in before}
-    assert before == after, 'clean rebuild changed assembly digests'
     write(OUT / 'rebuild.json', {'scope': 'same SDK, dependencies and absolute build directory; full Rebuild, no restore',
-                                'matched': len(before), 'before': before, 'after': after})
+                                'matched': sum(before[p] == after[p] for p in before), 'before': before, 'after': after})
+    assert before == after, 'clean rebuild changed assembly digests'
     assembly = []
     server_bin = WORK / 'DnsServer/DnsServerCore/bin/Release'
     for name in NAMES:
