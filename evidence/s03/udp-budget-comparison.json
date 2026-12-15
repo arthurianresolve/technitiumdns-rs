@@ -1,0 +1,337 @@
+{
+  "cases": [
+    "S03-UDP-001",
+    "S03-UDP-002"
+  ],
+  "scope": "SOA layout, unsigned TXT size boundaries and service-record glue",
+  "reference_processes": [
+    233484,
+    233529
+  ],
+  "assemblies": [
+    {
+      "assembly": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+      "digest": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+    },
+    {
+      "assembly": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+      "digest": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+    }
+  ],
+  "matched_trials": 18,
+  "exact_udp_responses": 18,
+  "exact_tcp_responses": 18,
+  "overrun_control": "trial 3 exceeded its 512-byte UDP budget",
+  "service_cases": [
+    {
+      "type": "MX",
+      "oversized": false,
+      "reference_udp_length": 66,
+      "rust_udp_length": 66,
+      "reference_tcp_length": 706,
+      "rust_tcp_length": 706,
+      "udp_answers": 1,
+      "tcp_answers": 1,
+      "udp_glue": 0,
+      "tcp_glue": 40
+    },
+    {
+      "type": "MX",
+      "oversized": true,
+      "reference_udp_length": 44,
+      "rust_udp_length": 44,
+      "reference_tcp_length": 1594,
+      "rust_tcp_length": 1615,
+      "udp_answers": 0,
+      "tcp_answers": 40,
+      "udp_glue": 0,
+      "tcp_glue": 40
+    },
+    {
+      "type": "SRV",
+      "oversized": false,
+      "reference_udp_length": 85,
+      "rust_udp_length": 85,
+      "reference_tcp_length": 731,
+      "rust_tcp_length": 725,
+      "udp_answers": 1,
+      "tcp_answers": 1,
+      "udp_glue": 0,
+      "tcp_glue": 40
+    },
+    {
+      "type": "SRV",
+      "oversized": true,
+      "reference_udp_length": 44,
+      "rust_udp_length": 44,
+      "reference_tcp_length": 2360,
+      "rust_tcp_length": 2354,
+      "udp_answers": 0,
+      "tcp_answers": 40,
+      "udp_glue": 0,
+      "tcp_glue": 40
+    },
+    {
+      "type": "SVCB",
+      "oversized": false,
+      "reference_udp_length": 81,
+      "rust_udp_length": 81,
+      "reference_tcp_length": 727,
+      "rust_tcp_length": 721,
+      "udp_answers": 1,
+      "tcp_answers": 1,
+      "udp_glue": 0,
+      "tcp_glue": 40
+    },
+    {
+      "type": "SVCB",
+      "oversized": true,
+      "reference_udp_length": 44,
+      "rust_udp_length": 44,
+      "reference_tcp_length": 2200,
+      "rust_tcp_length": 2194,
+      "udp_answers": 0,
+      "tcp_answers": 40,
+      "udp_glue": 0,
+      "tcp_glue": 40
+    },
+    {
+      "type": "HTTPS",
+      "oversized": false,
+      "reference_udp_length": 81,
+      "rust_udp_length": 81,
+      "reference_tcp_length": 727,
+      "rust_tcp_length": 721,
+      "udp_answers": 1,
+      "tcp_answers": 1,
+      "udp_glue": 0,
+      "tcp_glue": 40
+    },
+    {
+      "type": "HTTPS",
+      "oversized": true,
+      "reference_udp_length": 44,
+      "rust_udp_length": 44,
+      "reference_tcp_length": 2200,
+      "rust_tcp_length": 2194,
+      "udp_answers": 0,
+      "tcp_answers": 40,
+      "udp_glue": 0,
+      "tcp_glue": 40
+    }
+  ],
+  "soa_cases": [
+    {
+      "soa_id": 301,
+      "input_rdlength": 52,
+      "question": "probe.example",
+      "mname": "ns.example",
+      "rname": "hostmaster.example",
+      "serial": 127,
+      "refresh": 3600,
+      "retry": 600,
+      "expire": 86400,
+      "minimum": 900,
+      "next_owner": "marker.example",
+      "next_ipv4": "192.0.2.19",
+      "shifted_boundary_rejected": true,
+      "original_reader_accepted_shift": true
+    },
+    {
+      "soa_id": 302,
+      "input_rdlength": 38,
+      "question": "probe.example",
+      "mname": "ns.example",
+      "rname": "hostmaster.example",
+      "serial": 127,
+      "refresh": 3600,
+      "retry": 600,
+      "expire": 86400,
+      "minimum": 900,
+      "next_owner": "marker.example",
+      "next_ipv4": "192.0.2.19",
+      "shifted_boundary_rejected": true,
+      "original_reader_accepted_shift": true
+    },
+    {
+      "soa_id": 303,
+      "input_rdlength": 38,
+      "question": "longer-probe.example",
+      "mname": "ns.example",
+      "rname": "hostmaster.example",
+      "serial": 127,
+      "refresh": 3600,
+      "retry": 600,
+      "expire": 86400,
+      "minimum": 900,
+      "next_owner": "marker.example",
+      "next_ipv4": "192.0.2.19",
+      "shifted_boundary_rejected": true,
+      "original_reader_accepted_shift": true
+    }
+  ],
+  "trials": [
+    {
+      "id": 1,
+      "limit": 512,
+      "udp_length": 511,
+      "udp_tc": false,
+      "tcp_length": 511,
+      "udp_sha256": "3ed68597896a3ae1e02d6038ceaef0c5ff05baff8b0b215f580b689653571da0",
+      "tcp_sha256": "3ed68597896a3ae1e02d6038ceaef0c5ff05baff8b0b215f580b689653571da0"
+    },
+    {
+      "id": 2,
+      "limit": 512,
+      "udp_length": 512,
+      "udp_tc": false,
+      "tcp_length": 512,
+      "udp_sha256": "7761362e825fb224666d41222fb623cc8827192205d5c5fe83b64363d8a0156e",
+      "tcp_sha256": "7761362e825fb224666d41222fb623cc8827192205d5c5fe83b64363d8a0156e"
+    },
+    {
+      "id": 3,
+      "limit": 512,
+      "udp_length": 33,
+      "udp_tc": true,
+      "tcp_length": 513,
+      "udp_sha256": "f187db98af40d6e0eaef0e6f084f4d687fbe7b4023da80f55b4c09099ab8fcda",
+      "tcp_sha256": "38f800541a89945a0c02921133bf73cfda1c9cc225c7d804d6fe45f2a5519532"
+    },
+    {
+      "id": 4,
+      "limit": 512,
+      "udp_length": 511,
+      "udp_tc": false,
+      "tcp_length": 511,
+      "udp_sha256": "b8378e92fe3d4a4c9825d9c21a279b4f9836e418d86357744ae9647cc0e3fdbb",
+      "tcp_sha256": "b8378e92fe3d4a4c9825d9c21a279b4f9836e418d86357744ae9647cc0e3fdbb"
+    },
+    {
+      "id": 5,
+      "limit": 512,
+      "udp_length": 512,
+      "udp_tc": false,
+      "tcp_length": 512,
+      "udp_sha256": "5c1ca4dc8cc83529b873c6668915ed2e2f9eb6364762cca4cc213978b4c85729",
+      "tcp_sha256": "5c1ca4dc8cc83529b873c6668915ed2e2f9eb6364762cca4cc213978b4c85729"
+    },
+    {
+      "id": 6,
+      "limit": 512,
+      "udp_length": 44,
+      "udp_tc": true,
+      "tcp_length": 513,
+      "udp_sha256": "d77ab4826f5d86c1291164ee77cda3ecd45098d6fbc813560013e571a60fe385",
+      "tcp_sha256": "99d1de418de9be095964d9073e9d1867d016e3900cd360d600a1bdff549e53f9"
+    },
+    {
+      "id": 7,
+      "limit": 512,
+      "udp_length": 511,
+      "udp_tc": false,
+      "tcp_length": 511,
+      "udp_sha256": "0960e78cf762d1ed208a8db2b5680a22522a9c03ab2a91ad423811a5abe62233",
+      "tcp_sha256": "0960e78cf762d1ed208a8db2b5680a22522a9c03ab2a91ad423811a5abe62233"
+    },
+    {
+      "id": 8,
+      "limit": 512,
+      "udp_length": 512,
+      "udp_tc": false,
+      "tcp_length": 512,
+      "udp_sha256": "78dc9113d73449464c319795afe77f7f7e40db252d8e4b542d5f477b0717b78c",
+      "tcp_sha256": "78dc9113d73449464c319795afe77f7f7e40db252d8e4b542d5f477b0717b78c"
+    },
+    {
+      "id": 9,
+      "limit": 512,
+      "udp_length": 44,
+      "udp_tc": true,
+      "tcp_length": 513,
+      "udp_sha256": "b145e1886f4e54442dc0b713f1861a58b57519399e8e4044e8b4cdfa2fdb1252",
+      "tcp_sha256": "70cedaa9240920e4762aa879352a98ce07320119bb122b5b01bf2863f8b46ff4"
+    },
+    {
+      "id": 10,
+      "limit": 1024,
+      "udp_length": 1023,
+      "udp_tc": false,
+      "tcp_length": 1023,
+      "udp_sha256": "980062d874100507722cba38a65771d82c32e3a9032e1522d3f9670e7631314a",
+      "tcp_sha256": "980062d874100507722cba38a65771d82c32e3a9032e1522d3f9670e7631314a"
+    },
+    {
+      "id": 11,
+      "limit": 1024,
+      "udp_length": 1024,
+      "udp_tc": false,
+      "tcp_length": 1024,
+      "udp_sha256": "c301161fd115cad04dd11eab07061feb3c85df86fbd4a9f6c014eea99938ff20",
+      "tcp_sha256": "c301161fd115cad04dd11eab07061feb3c85df86fbd4a9f6c014eea99938ff20"
+    },
+    {
+      "id": 12,
+      "limit": 1024,
+      "udp_length": 44,
+      "udp_tc": true,
+      "tcp_length": 1025,
+      "udp_sha256": "b1153143d01fbc6e1c319ac2c9624bf76de6ae6a8389e79a3fd81754c3306442",
+      "tcp_sha256": "be7b0adeb4638d5a42913331065e049dddc5072b44465119f5cf880934d2700d"
+    },
+    {
+      "id": 13,
+      "limit": 1232,
+      "udp_length": 1231,
+      "udp_tc": false,
+      "tcp_length": 1231,
+      "udp_sha256": "9501bfd73b3a8a47f0c414dbfb96e5b395a2358daaafeefeac61faba2cfd361a",
+      "tcp_sha256": "9501bfd73b3a8a47f0c414dbfb96e5b395a2358daaafeefeac61faba2cfd361a"
+    },
+    {
+      "id": 14,
+      "limit": 1232,
+      "udp_length": 1232,
+      "udp_tc": false,
+      "tcp_length": 1232,
+      "udp_sha256": "57197c36b9df2f6f5a4563febb45118dff1256dba4a3b2b4e2d2a9533bbb05eb",
+      "tcp_sha256": "57197c36b9df2f6f5a4563febb45118dff1256dba4a3b2b4e2d2a9533bbb05eb"
+    },
+    {
+      "id": 15,
+      "limit": 1232,
+      "udp_length": 44,
+      "udp_tc": true,
+      "tcp_length": 1233,
+      "udp_sha256": "79690af9a5c62530edb9afb1f5a22909807bfa310c7b5f8e826369f249af5270",
+      "tcp_sha256": "5aa0ffadcdc716cde5639b17e6e10e126cf0301d83377b5d3c789980766e09f5"
+    },
+    {
+      "id": 16,
+      "limit": 1232,
+      "udp_length": 1231,
+      "udp_tc": false,
+      "tcp_length": 1231,
+      "udp_sha256": "bc06e9be587e57d372106cae5d41ee5ff460358bfe431fc5c0759c472cad0e95",
+      "tcp_sha256": "bc06e9be587e57d372106cae5d41ee5ff460358bfe431fc5c0759c472cad0e95"
+    },
+    {
+      "id": 17,
+      "limit": 1232,
+      "udp_length": 1232,
+      "udp_tc": false,
+      "tcp_length": 1232,
+      "udp_sha256": "0291a27149f781a51b834b1abed91a9359ca1b07c313c041183570c4d1d32b30",
+      "tcp_sha256": "0291a27149f781a51b834b1abed91a9359ca1b07c313c041183570c4d1d32b30"
+    },
+    {
+      "id": 18,
+      "limit": 1232,
+      "udp_length": 44,
+      "udp_tc": true,
+      "tcp_length": 1233,
+      "udp_sha256": "53266f9fad045b22799f0a5d32fd628e59d5114303660cde68e6f6481dfd38c9",
+      "tcp_sha256": "9db5e6c4d36f89d0c7308167027fbc0e753210e1b817a178bd07dabb58b987f1"
+    }
+  ]
+}
