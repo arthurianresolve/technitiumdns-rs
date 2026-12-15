@@ -1,3 +1,5 @@
+> This initial submission is superseded by the [S00 acceptance review](review-2026-12-15/ACCEPTANCE.md).
+
 S00 execution passed; acceptance remains open pending review. Plan 0.7 is pinned
 to `d744ca5`. The harness was committed as `3f8efa8` on `dev`. Main and plan were
 not edited. No production Rust implementation has started.

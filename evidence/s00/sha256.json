@@ -1,5 +1,5 @@
 {
-  "REPORT.md": "8e1cfeda6d02bbd452ca7741b753efec4c5dba7780bb35d67902059c5fe46122",
+  "REPORT.md": "96a416e907f1d42260dd809b19aac8ad2943ea97d9de90f0d86421298f6080d2",
   "acceptance.json": "81cda9b44f21e651427e24c020bab2ffdf07c1cd5e69f5461b27d54d688dc5e0",
   "assembly-control.json": "17b9145fc129c82d2b4292ac552594441d4ed4717bb0e753f3de910b9b9197b9",
   "build.json": "196f147327f0ec780bf913c21b24b8793566a3a91106cb65ac96860dabe777b9",
@@ -20,6 +20,9 @@
   "process-b.json": "3cd8ce442943be04b193f0da9ce70193de6aa471003478eccb5af57932645cc9",
   "questions.json": "9873824c3fa4955eb3a08cd1a40feb5c27526e653cbd6e75f8c6cef704e5f939",
   "rebuild.json": "1b914d4d8ce3bdf229d0dd4f04c4a9c865561150fdaff9047c303d0ec10a67b3",
+  "review-2026-12-15/ACCEPTANCE.md": "631b463aa670086c173cf29345af8565cfbe2eac297a0a54ca57c3773f7f4821",
+  "review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+  "review-2026-12-15/ttl-expected.jsonl": "15947a45075f814465dc214849a0a0d871c56d3e911ea8091edb5c59882109e1",
   "sbom.cdx.json": "b0b6c124ffe8c12100cf24dcdf11ff5fa51e9b1b3dd0b80b472b3a5b8f0d9e96",
   "skill-discovery.json": "ce5322edea56f6cf5702c04a58635d1363901e151fef500dc0e543d749bf5c32",
   "sources.json": "8eb148d22d42b5384fcc19360d41429a75bd95488a0df4b2838773b5193e50ba"
