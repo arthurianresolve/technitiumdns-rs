@@ -65,3 +65,9 @@ availability bit. Both guard pairs reproduced against the new compiled site.
 All eight collector controls rejected the intended change. The historical S03
 and current S04 binary observations remain separately identified.
 [Compiled rerun](recursion-policy-replay.json)
+
+The UDP collector reran on `68818b490f78b985516092a3a4228d9c3b569531` after
+oversized DNS replies gained EDE removal ahead of the budget retry. All four
+socket observations reproduced their earlier operand paths and outcomes.
+Both recorded glue-retry pairs remain eligible on the new compiled site.
+[Compiled UDP rerun](udp-policy-replay.json)
