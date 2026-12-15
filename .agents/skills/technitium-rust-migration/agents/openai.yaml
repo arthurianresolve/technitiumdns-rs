@@ -1,0 +1,4 @@
+interface:
+  display_name: "Technitium Rust Migration"
+  short_description: "Port and verify Technitium DNS behaviour in Rust"
+  default_prompt: "Use $technitium-rust-migration to identify the next open slice in technitiumdns-rs, implement the smallest supported change and report the evidence."
