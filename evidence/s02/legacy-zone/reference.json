@@ -1,0 +1,16 @@
+{
+  "slice": "S02",
+  "upstream": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+  "method": "Synthetic AuthZoneManager.LoadZoneFrom envelope with original DnsResourceRecord.WriteTo / DnsResourceRecord read-back",
+  "assembly_sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+  "dotnet_sdk": "10.0.405",
+  "capture_command": [
+    "bash",
+    "tools/reference/capture_private_records.sh"
+  ],
+  "independent_processes": 2,
+  "case_count": 2,
+  "raw_capture_sha256": "7f2cbbb26f7153e10f2a81353e764edb1f2bbee52ce65d267c9ba1ff98bf65fc",
+  "reviewed_fixture_sha256": "c9c6b353180c3a7a929ac9064a0058bd216d33851fcdbfcf397b26074969be75",
+  "server_commit": "9c16176002f17d88a255180d2668169411dc39e7"
+}

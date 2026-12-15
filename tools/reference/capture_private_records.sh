@@ -21,7 +21,9 @@ test "$("$dotnet" --version)" = 10.0.405
 
 for run in a b; do
     "$dotnet" "$out/bin/PrivateRecords.dll" .reference/build.json >"$out/run-$run.jsonl"
+    "$dotnet" "$out/bin/PrivateRecords.dll" .reference/build.json --zones >"$out/zone-$run.jsonl"
 done
 cmp "$out/run-a.jsonl" "$out/run-b.jsonl"
-sha256sum "$out/run-a.jsonl"
+cmp "$out/zone-a.jsonl" "$out/zone-b.jsonl"
+sha256sum "$out/run-a.jsonl" "$out/zone-a.jsonl"
 printf '%s\n' "$out"

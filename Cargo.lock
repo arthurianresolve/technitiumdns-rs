@@ -629,6 +629,9 @@ version = "0.1.0"
 [[package]]
 name = "tdns-legacy"
 version = "0.1.0"
+dependencies = [
+ "tdns-wire",
+]
 
 [[package]]
 name = "tdns-testkit"

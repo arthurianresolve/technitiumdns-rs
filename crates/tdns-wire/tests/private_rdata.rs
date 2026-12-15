@@ -149,3 +149,35 @@ fn rejects_malformed_typed_payloads_without_exposing_record_content() {
     let datagram = Datagram::decode(&packet).unwrap();
     assert!(!format!("{typed:?} {datagram:?}").contains("fixture-secret"));
 }
+
+#[test]
+fn zero_length_opaque_and_private_records_are_visible() {
+    for code in [65_003_u16, PrivateType::Forwarder.code()] {
+        let mut packet = HEADER.to_vec();
+        packet.push(0);
+        packet.extend_from_slice(&code.to_be_bytes());
+        packet.extend_from_slice(&[0, 1, 0, 0, 0, 0, 0, 0]);
+        let datagram = Datagram::decode(&packet).unwrap();
+        assert_eq!(
+            datagram.opaque_records().collect::<Vec<_>>(),
+            [(code, b"".as_slice())]
+        );
+        assert_eq!(datagram.encode_internal().unwrap(), packet);
+        if code == PrivateType::Forwarder.code() {
+            let (_, result) = datagram.private_records().next().unwrap();
+            assert_eq!(result.unwrap_err(), PrivateRdataError::Truncated);
+            assert_eq!(
+                datagram.encode_public().unwrap_err(),
+                WireError::PrivateRecord(PrivateType::Forwarder)
+            );
+        } else {
+            assert_eq!(datagram.encode_public().unwrap(), packet);
+        }
+    }
+    let mut invalid = HEADER.to_vec();
+    invalid.extend_from_slice(b"\0\0\x01\0\x01\0\0\0\0\0\0");
+    assert_eq!(
+        Datagram::decode(&invalid).unwrap_err(),
+        WireError::InvalidMessage
+    );
+}

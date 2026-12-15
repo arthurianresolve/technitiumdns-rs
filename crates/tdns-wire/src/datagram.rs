@@ -2,9 +2,10 @@
 
 use std::fmt;
 
-use hickory_proto::op::{Header, Message};
-use hickory_proto::rr::{RData, Record};
-use hickory_proto::serialize::binary::{BinDecodable, BinDecoder};
+use hickory_proto::op::{Header, Message, OpCode, Query};
+use hickory_proto::rr::rdata::NULL;
+use hickory_proto::rr::{RData, Record, RecordType};
+use hickory_proto::serialize::binary::{BinDecodable, BinDecoder, DecodeError};
 
 use crate::private_rdata::{PrivateRdata, PrivateRdataError};
 
@@ -85,7 +86,14 @@ impl Datagram {
             return Err(WireError::Oversized);
         }
         let mut decoder = BinDecoder::new(bytes);
-        let message = Message::read(&mut decoder).map_err(|_| WireError::InvalidMessage)?;
+        let message = match Message::read(&mut decoder) {
+            Err(DecodeError::InvalidEmptyRecord) => {
+                decoder = BinDecoder::new(bytes);
+                read_with_empty_opaque_records(&mut decoder)
+            }
+            result => result,
+        }
+        .map_err(|_| WireError::InvalidMessage)?;
         if !decoder.is_empty() {
             return Err(WireError::TrailingBytes);
         }
@@ -94,10 +102,8 @@ impl Datagram {
 
     /// Retain the numeric type and original RDATA bytes for unknown records.
     pub fn opaque_records(&self) -> impl Iterator<Item = (u16, &[u8])> {
-        self.records().filter_map(|record| match &record.data {
-            RData::Unknown { code, rdata } => Some((u16::from(*code), rdata.anything.as_slice())),
-            _ => None,
-        })
+        self.records()
+            .filter_map(|record| opaque_rdata(&record.data))
     }
 
     /// Decode private records for migration without exposing them to the client boundary.
@@ -147,5 +153,68 @@ impl Datagram {
             .iter()
             .chain(&self.0.authorities)
             .chain(&self.0.additionals)
+    }
+}
+
+// Hickory 0.26.4 rejects every empty non-OPT record outside UPDATE. RFC 3597
+// allows opaque RDATA of length zero. Reuse its section reader and allow
+// those placeholders only for unknown types, retaining the actual opcode.
+fn read_with_empty_opaque_records(decoder: &mut BinDecoder<'_>) -> Result<Message, DecodeError> {
+    let Header {
+        mut metadata,
+        counts,
+    } = Header::read(decoder)?;
+    let mut queries = Vec::with_capacity(usize::from(counts.queries.min(8)));
+    for _ in 0..counts.queries {
+        queries.push(Query::read(decoder)?);
+    }
+    let (mut answers, _, _) =
+        Message::read_records(decoder, usize::from(counts.answers), false, OpCode::Update)?;
+    let (mut authorities, _, _) = Message::read_records(
+        decoder,
+        usize::from(counts.authorities),
+        false,
+        OpCode::Update,
+    )?;
+    let (mut additionals, edns, signature) = Message::read_records(
+        decoder,
+        usize::from(counts.additionals),
+        true,
+        OpCode::Update,
+    )?;
+    for record in answers
+        .iter_mut()
+        .chain(&mut authorities)
+        .chain(&mut additionals)
+    {
+        if let RData::Update0(code) = record.data {
+            if !matches!(code, RecordType::Unknown(_)) {
+                return Err(DecodeError::InvalidEmptyRecord);
+            }
+            record.data = RData::Unknown {
+                code,
+                rdata: NULL::new(),
+            };
+        }
+    }
+    if let Some(opt) = &edns {
+        metadata.merge_response_code(opt.rcode_high());
+    }
+    let mut message = Message::new(metadata.id, metadata.message_type, metadata.op_code);
+    message.metadata = metadata;
+    message.queries = queries;
+    message.answers = answers;
+    message.authorities = authorities;
+    message.additionals = additionals;
+    message.edns = edns;
+    message.signature = signature;
+    Ok(message)
+}
+
+pub(crate) fn opaque_rdata(data: &RData) -> Option<(u16, &[u8])> {
+    match data {
+        RData::Unknown { code, rdata } => Some((u16::from(*code), rdata.anything.as_slice())),
+        RData::Update0(RecordType::Unknown(code)) => Some((*code, &[])),
+        _ => None,
     }
 }
