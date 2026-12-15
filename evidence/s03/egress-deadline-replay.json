@@ -1,0 +1,48 @@
+{
+  "cases": [
+    "S03-EGRESS-001",
+    "S03-EGRESS-002"
+  ],
+  "matching_queries": 34,
+  "connections_per_backend": {
+    "rust": 20,
+    "reference": 20
+  },
+  "matching_fresh_bind_failures": 6,
+  "matched_assertions": [
+    "transport",
+    "source",
+    "listener",
+    "listener_port",
+    "connection_reuse",
+    "bind_error"
+  ],
+  "rust_processes": [
+    {
+      "process": 272148,
+      "phase": "rotate"
+    },
+    {
+      "process": 272156,
+      "phase": "restart"
+    }
+  ],
+  "reference_processes": [
+    {
+      "runtime": ".NET 10.0.16",
+      "architecture": "X64",
+      "process": 275740,
+      "phase": "rotate",
+      "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+      "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+    },
+    {
+      "runtime": ".NET 10.0.16",
+      "architecture": "X64",
+      "process": 275820,
+      "phase": "restart",
+      "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+      "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+    }
+  ]
+}

@@ -34,8 +34,9 @@ It verifies the MsQuic package digest and stages the library for the development
 client and original server. Rust builds and daemon execution use no test
 library override. The [machine-readable comparison](transport-interop.json)
 contains reviewed reply hashes, protocol fields and bounded silence outcomes.
-Raw captures remain outside Git. Separate Rust tests at
-`4181ecdf07c4bb2299b268e38752db80ee9a5931` also show that an HTTP/3 lookup
-past complete body receipt is released by its configured request deadline after
-the response stream resets, and the same connection can answer a later query.
-Immediate cancellation of that HTTP/3 stream remains unverified.
+Raw captures remain outside Git. The [paired replay](transport-interop-replay.json)
+reproduced the response comparison after the HTTP/3 cancellation fix. A
+separate socket test at `ceb56e839d772d8590edcaaecd8b3575546d754f` held a
+lookup after complete body receipt and then reset the response stream. It
+observed lookup drop within one second against a 30-second request deadline.
+A subsequent query completed on the same connection.

@@ -1,31 +1,63 @@
-# S03 exit review
+# S03 functional acceptance
 
-S03 remains open. This review covers the transport and dispatcher at
-`4181ecdf07c4bb2299b268e38752db80ee9a5931` on Linux x86_64 with Rust 1.99.1.
-The lockfile SHA-256 is
-`44cd516dc52dca224cab8372270abcf1eb565b6170e42df49f4a602c5346c9a5`.
+Codex reviewed the controlled transport and dispatcher scope on 2026-12-15 UTC.
+The tested implementation is `ceb56e839d772d8590edcaaecd8b3575546d754f` on
+Linux x86_64 with Rust 1.99.1 and default workspace features. The Cargo lockfile
+SHA-256 is `44cd516dc52dca224cab8372270abcf1eb565b6170e42df49f4a602c5346c9a5`.
+The prerequisite references are the [S00 source build](../s00/build.json),
+[S01 workspace review](../s01/REVIEW.md) and [S02 acceptance](../s02/ACCEPTANCE.md).
+This record supersedes the earlier S03 exit assessment. The implementation
+agent performed the technical review. Independent release review is due in S15.
 
 | Gate | Recorded result |
 | --- | --- |
 | UDP, TCP and ordered dispatch | Real sockets covered admission, partial frames, pipelining, peer identity, bounded shutdown and UDP-to-TCP retry. Hook registration order and terminal controller actions passed. [Ingress review](REVIEW.md) |
-| Q009 recursion | Resolved for the controlled dispatcher. One permitted miss reached the resolver. Three completed refusal trials recorded zero entries. Interrupted and absent controls could not certify zero. S05 and S06 reruns remain scheduled. [Recursion review](RECURSION.md) |
-| Q021 unsigned replies | Resolved. The reference and Rust matched 18 TXT byte pairs, eight service RRset cases and three SOA layouts. S07 must repeat signed response and transfer cases. [UDP budget review](UDP-BUDGET.md) |
-| Q031 outbound source selection | Resolved for the transport scope. The two paired runs each matched 34 requests, 20 connection accepts per backend and six typed fresh-bind failures. The S05 and S09 reruns remain scheduled. [Paired egress review](EGRESS-PAIRED.md) |
+| Q009 r2 recursion | One permitted miss reached the resolver. Three completed refusal trials recorded zero entries. Interrupted and absent controls could not certify zero. S05 and S06 reruns remain scheduled. [Recursion review](RECURSION.md) |
+| Q021 r2 unsigned replies | The reference and Rust matched 18 TXT byte pairs, eight service RRset cases and three SOA layouts. Rust rejects the malformed SOA boundary recorded in the comparison. S07 must repeat signed response and transfer cases. [UDP budget review](UDP-BUDGET.md) |
+| Q031 r2 outbound source selection | The latest paired run matched 34 requests, 20 connection accepts per backend and six typed fresh-bind failures. The changed-source negative still failed and the new expired UDP and TCP regressions passed. The S05 and S09 reruns remain scheduled. [Paired egress review](EGRESS-PAIRED.md), [latest comparison](egress-deadline-replay.json) |
 | Trusted PROXY | Dedicated TCP and UDP endpoints passed trust and malformed-input tests. Both backends enforced ordered CIDR precedence and returned five identical DNS replies. The v1-on-UDP difference is recorded. [Transport interoperability](TRANSPORT-INTEROP.md) |
-| TLS, HTTP and QUIC | Eight Rust socket and key-validation tests passed. The paired DoT, DoH2, DoH3 and DoQ runs matched eight DNS replies. HTTP/3 work expires by its request deadline after response reset. Immediate post-body cancellation remains unverified. [Transport interoperability](TRANSPORT-INTEROP.md) |
-| Critical decision evidence | The optional recursion probe attributed both compiled operands and the refusal outcome per case. Validating the short-circuit completion rule and attributing the wider critical transport decisions remain open. [Decision observations](DECISIONS.md) |
-| Acceptance | The functional question reviews apply to their declared scopes. The remaining critical decision gaps prevent S03 acceptance. |
+| TLS, HTTP and QUIC | Eight Rust socket and key-validation tests passed. The paired DoT, DoH2, DoH3 and DoQ runs matched eight DNS replies and reproduced the documented DoH cache-header difference. DoH2, DoH3 and DoQ peer resets each cancelled an observed active lookup ahead of its request deadline. Each connection answered a later query. [Paired replay](transport-interop-replay.json), [transport interoperability](TRANSPORT-INTEROP.md) |
+| S03 decision observations | Separate nightly builds attributed two recursion guard conditions and the two operands of the UDP glue retry. The release decision inventory and structural totals remain open. [Decision observations](DECISIONS.md) |
 
-At this revision the daemon parses the certificate and matching private key
-once and shares the provider-backed identity across encrypted listeners.
-The daemon clears its temporary PEM byte buffers after loading. A mismatched
-pair failed during identity construction. HTTP/2 reset and DoQ STOP_SENDING
-each cancelled an observed in-progress lookup before the request deadline.
-Each connection successfully handled a subsequent query. An HTTP/3 request
-reset during an incomplete body produced no dispatch entry.
+The DoH3 regression held a lookup after complete body receipt, reset the
+response stream and observed lookup drop within one second against a 30-second
+request deadline. The original Rust test of that condition elapsed after one
+second before the fix. A separate incomplete-body reset produced zero dispatch
+entries. Both expired egress regressions failed before the deadline fix. UDP
+returned a socket and the TCP peer accepted an expired attempt. Both tests now
+observe timeout before I/O, including a bounded TCP observation window.
 
-Verification passed with 58 ordinary workspace tests, plus separate Q031
-namespace runs, the Q021 paired capture, the optional recursion probe,
-strict Clippy, RustSec audit, offline evidence, pinned API plan consistency, and
-the Linux release package. The package was built without .NET. The package
-SHA-256 is `6d6ca10b661a0eb4a984858bc11b842bd726d9934a8e51143ac9b2379f2164ac`.
+The S03 functional exit is accepted for the controlled scopes above. The
+recorded SOA length validation, PROXY v1 datagram requirement and explicit DoH
+`no-store` header are reviewed differences for their stated cases. The S03
+maintainer owns the open dispatcher, UDP, framing, PROXY and encrypted
+decision inventory. The S05 resolver and S09 settings owners repeat Q031 with
+published settings and real connection reuse. S05 and S06 repeat Q009 and
+S07 repeats Q021 with signed records and transfers. S15 owns final coverage
+reconciliation and independent release review. Reopen affected assertions on
+changes to transport behavior, comparison inputs or either pinned reference.
+The next slice prepares independent core and Advanced Blocking feed fixtures
+for Q022 under S04.
+
+```sh
+cargo +1.99.1 fmt --all -- --check
+cargo +1.99.1 build --workspace --locked
+cargo +1.99.1 clippy --workspace --all-targets --locked -- -D warnings
+cargo +1.99.1 test --workspace --locked
+cargo +1.99.1 audit --deny warnings
+python3 tools/reference/verify_evidence.py
+python3 tools/check_api_plan.py --server .reference/DnsServer
+tools/reference/capture_transport.sh
+tools/transport/check_egress.sh
+tools/transport/check_egress.sh --reference
+python3 tools/transport/egress_peer.py pair CANDIDATE_DIR REFERENCE_DIR OUTPUT_JSON
+python3 tools/decision-coverage/s03_recursion.py --replay RECURSION_DIR
+python3 tools/decision-coverage/s03_udp.py
+CARGO_NET_OFFLINE=true python3 packaging/linux/package.py
+```
+
+All 64 ordinary workspace tests passed. The separate Q031 namespace runs,
+paired encrypted/PROXY replay, optional decision probes, strict Clippy,
+RustSec audit, offline evidence, pinned API plan check and Linux package
+passed. The package was built offline without .NET. Its SHA-256 is
+`7627991fa84d01dd17fc4b117497cb3fe9d5b7a9b1d7fa66d675f94f1b8f285a`.

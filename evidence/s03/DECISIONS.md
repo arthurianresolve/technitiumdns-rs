@@ -23,18 +23,26 @@ compiler map contains both occurrences.
 | S03-RECURSE-004 | T | Skipped | Yes |
 
 Cases 001 and 003 isolate permission with RD held true. Cases 001 and 002
-change RD with the observed precomputed permission held true, while the
-compiled second occurrence is skipped in 002. Keep the RD pair open pending
-validation of the completion rule. Cases 001 and 004 change both request
-inputs and are ineligible under unique cause. The compiler emitted no native
-MC/DC records. The branch observations are eligible for review, with no
-accepted MC/DC total.
+change RD. An independent application witness holds the immutable precomputed
+permission true for the same kernel peer. The compiler counter still identifies
+the second occurrence in 002 as skipped. Cases 001 and 004 change both inputs
+and fail the pair rule. A separate replay of the retained process evidence
+reproduced the [pair report](recursion-pairs.json) byte for byte and rejected
+eight controls. The tested compiler emitted zero native MC/DC records at the
+attributed recursion occurrence.
+
+Four separately profiled UDP socket cases observed the [glue retry decision](udp-glue-decisions.json)
+and its retry branch. Cases 001 and 002 hold the single immutable MX question
+fixed while varying glue. Cases 001 and 003 hold glue present and vary the
+question from MX to TXT. Case 004 observes a complete answer after glue removal.
+The recorded pairs apply to those attributed test-build occurrences. The
+release build decision denominator and MC/DC total remain unmeasured.
 
 | Area | Changed production decisions and evidence status |
 | --- | --- |
 | S03-RECURSE | The recursion guard has per-occurrence observations. The standard query and class guards, control hook exits and ordinary UDP ANY handling have functional checks. Other dispatcher occurrences need structural attribution. |
-| S03-UDP | UDP admission and length bounds, response budget, optional EDNS, glue removal, minimal TC and answer encoding have socket observations. Structural attribution and the paired original UDP boundary run are open. |
-| S03-EGRESS | Family selection, optional source bind, scope validation, socket deadlines and encrypted negotiation are implemented. Q031 has paired outcome evidence. Source-selection and connection-reuse decisions require structural attribution through the S05 integration. |
+| S03-UDP | The glue retry has two attributed operands. The unsigned UDP boundaries have a paired run. Admission, length bounds, response budget, optional EDNS, minimal TC and other encoding decisions still need structural attribution. |
+| S03-EGRESS | Q031 has paired outcome evidence. The expired UDP and TCP regressions prove deadline enforcement at the socket boundary. Family selection, optional source bind, scope validation, deadline and encrypted negotiation still need structural attribution. Connection reuse requires the S05 integration. |
 | Stream and PROXY | Length framing, timeout, immediate-peer trust, version, family, transport, header bounds and TLV framing have socket tests. Relevant condition paths are unmeasured. |
 | Encrypted listeners | TLS and ALPN admission, DoH method and body validation, QUIC stream admission and DoQ framing have socket tests. Relevant condition paths are unmeasured. |
 
@@ -43,5 +51,7 @@ Run `python3 tools/decision-coverage/s03_recursion.py` with the installed
 scratch directory for the build and separate raw profiles. The initial manual
 instrumentation command left build-script profiles in the checkout root. Those
 profiles were retained under the ignored run directory. The reproducible
-script puts build-script profiles in its scratch directory immediately. S03
-remains open.
+script puts build-script profiles in its scratch directory immediately. Use
+`python3 tools/decision-coverage/s03_recursion.py --replay RECURSION_DIR` to
+reproduce the retained run. Run `python3 tools/decision-coverage/s03_udp.py`
+for the UDP glue observations.
