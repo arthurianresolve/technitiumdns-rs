@@ -7,3 +7,5 @@ The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-imp
 See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv). It checks the reference binaries. Q002–Q007 group all 24 TTL inputs by the behaviour they test. The [verification rules](technitiumdns-rs/Technitium-Rust-Architecture.md#evidence-for-each-assertion) explain how to handle incomplete observations.
 
 Use the [decision coverage plan](technitiumdns-rs/Technitium-Rust-Decision-Coverage.md) and [source-linked test areas](technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv) to design tests. Coverage is unmeasured.
+
+For S09, use the [287 management API cases](technitiumdns-rs/Technitium-Rust-API-Contracts.tsv) and [eight regression scenarios](technitiumdns-rs/Technitium-Rust-API-Checks.md). Run `python3 tools/check_api_plan.py` from the repository root to check the plan. [Compare local upstream sources](technitiumdns-rs/Technitium-Rust-API-Checks.md#offline-drift-check) before accepting a new baseline. Runtime compatibility remains unverified.

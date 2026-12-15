@@ -2,7 +2,7 @@
 
 [Architecture and gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [TTL inputs](Technitium-Rust-TTL-Inputs.jsonl)
 
-**MC/DC is unmeasured at revision 0.4.** The project has reference inputs and prospective test designs. There is no Rust decision inventory, measured denominator or accepted pair yet. Start S00 with the original .NET build.
+**MC/DC is unmeasured at revision 0.5.** The project has reference inputs and prospective test designs. There is no Rust decision inventory, measured denominator or accepted pair yet. Start S00 with the original .NET build.
 
 Modified condition/decision coverage (MC/DC) asks whether each condition can independently change the result of its decision. Target **100% of in-scope, project-owned critical condition occurrences** for each declared release configuration. Report behavioural parity, standards conformance, structural coverage and performance separately. A pair alone says nothing about whether the resulting DNS answer was correct.
 
@@ -24,6 +24,8 @@ Before viewing coverage results, review the actual Rust code for the selected ta
 2. Number conditions in evaluation order. Record negation, nesting, short-circuit edges and possible outcomes. Start with Boolean values, comparisons, `!`, `&&` and `||`. For a single condition require both outcomes. Track those singleton decisions separately so that tools omitting them cannot hide gaps.
 3. Review patterns, guards, `?`, macros, async code, generics and optimised-away decisions against the available mapping. Record an unsupported or ambiguous site explicitly. Avoid changing working code just to make a measuring tool accept it.
 4. Compare the reviewed inventory with the instrumented build in both directions. Resolve every missing, extra or multiply mapped site. A decision hidden by a feature belongs in the relevant configuration. A compiled but unobserved decision remains open.
+
+For S09, use the [API scenarios](Technitium-Rust-API-Checks.md#mandatory-scenarios) to identify decisions about permissions, field presence and default selection. Link the method, path and variant to the observed Rust decision. A pair of HTTP responses alone cannot show which condition changed the decision. Report API compatibility and MC/DC separately.
 
 ## Evidence for one pair
 

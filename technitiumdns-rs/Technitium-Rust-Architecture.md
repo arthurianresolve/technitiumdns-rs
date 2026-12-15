@@ -1,6 +1,6 @@
 # Rust-native Technitium DNS architecture and implementation plan
 
-**Revision 0.4** · 15 December 2026 · Proposed design
+**Revision 0.5** · 15 December 2026 · Proposed design
 
 Start with a reproducible .NET reference build in S00. Its first deliverable is a reviewed set of expected results for 24 TTL inputs. S02 tests the Rust implementation against those results. [Section 5](#5-implementation-slices-and-release-gates) defines the slices and [section 6](#6-behavioural-verification) defines how to verify each one. The [decision coverage plan](Technitium-Rust-Decision-Coverage.md) explains how to measure critical Rust conditions. The [behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) list the checks still owed, starting with the build and all 24 TTL inputs. No slice is claimed complete.
 
@@ -182,6 +182,7 @@ The libraries below are candidates for evaluation. Each selected version and fea
 | Tokio/rustls/quinn/h2/h3 | runtime and network candidates already visible in Hickory manifests | use minimal unified feature set; platform/build/security and interop tests |
 | aws-lc-rs (Hickory main) and crypto-provider candidates | reviewed cryptographic provider, no new cryptographic primitives | selected stable crate/provider algorithm coverage, MSRV, build/licensing review, side-channel and key-lifecycle assurance |
 | axum, serde, tower, arc-swap, rusqlite | proposed management/config/snapshot/persistence choices | prototype API/persistence concurrency; source audit does not prove suitability |
+| [technitium 0.4.0](https://docs.rs/crate/technitium/0.4.0) | Optional interoperability client in a separate test workspace | Verify its locked build on 1.99.1 and compare its requests with independent HTTP cases on both servers. Keep client types, defaults and retries out of `tdns-admin`. |
 | ipnet, regex or trie alternatives | address/policy index | prove longest match, regex parity (including .NET syntax differences), bounded CPU/memory |
 | tracing + structured metrics | observability | classify EDE/upstream errors, privacy filtering, bounded labels/cardinality, export/query conventions |
 | wasmtime or supervised CLR sidecar | future external app compatibility | resource capabilities/security review; no promise of automatic DLL compatibility |
@@ -201,7 +202,7 @@ Use `open` for the current unaccepted work, `planned` for later work, `blocked` 
 | Slice | Status | Deliverable | Exit gate |
 |---|---|---|---|
 | S00 | open | Build the matched .NET reference, record build provenance and licence/SBOM inventory, map source/API/RFC scope and capture the TTL pilot | Both projects build together with recorded source and assembly identities. Two captures agree on all 24 IDs and the comparator rejects all four negative controls. Review and freeze the results. Resolve Q001–Q007 and any further pilot requirements. |
-| S01 | planned | Rust workspace, daemon lifecycle, Linux test package, CI, lints, resource budgets and offline fixture reader | Locked workspace builds and tests pass on 1.99.1. Offline self-tests reject invalid evidence and distinguish no events from missing observation (Q008). Verify bounded shutdown and private administration defaults. Define decision records and test the optional measurement process on small examples. Record any unavailable capabilities. |
+| S01 | planned | Rust workspace, daemon lifecycle, Linux test package, CI, lints, resource budgets and offline fixture reader | Locked workspace builds and tests pass on 1.99.1. Offline self-tests reject invalid evidence and distinguish no events from missing observation (Q008). Run the [offline API check](Technitium-Rust-API-Checks.md#offline-drift-check) in plan CI. Verify bounded shutdown and private administration defaults. Define decision records and test the optional measurement process on small examples. Record any unavailable capabilities. |
 | S02 | planned | TTL parser and formatter, DNS wire and private record codecs, suffix index and legacy reader skeleton | Replay the TTL pilot and independent boundary cases. Verify private and unknown record bytes and binary version branches. Fuzz malformed inputs and reject panics. Compare the [TTL exercise](Technitium-Rust-Decision-Coverage.md#first-exercise-with-the-ttl-formatter) with actual Rust guards. Inventory legacy format decisions separately. |
 | S03 | planned | UDP/TCP/DoT/DoH/DoQ, request context and ordered hooks | Exercise framing, truncation, retries, proxy trust, limits, cancellation and hook order over real sockets. Check TLS, HTTP and QUIC behaviour. Trace the [recursion gate](Technitium-Rust-Decision-Coverage.md#first-dns-exercise) through dispatch with a working call observer (Q009). |
 | S04 | planned | Core policy, advanced blocking and forwarding, independent client groups, domain and regex lists | Import a synthetic configuration. Replay overlapping IPv4/IPv6 groups, listener precedence, allow/block and CNAME decisions. Vary listener port and address separately. Verify a failed list refresh retains the last valid rules. |
@@ -209,12 +210,12 @@ Use `open` for the current unaccepted work, `planned` for later work, `blocked` 
 | S06 | planned | Authoritative zone types, special zones, lookup, metadata and catalog basics | Compare wildcards, delegations and negative answers. Round-trip zone files and rerun recursion and view tests with real local authority (Q011). |
 | S07 | planned | NOTIFY/UPDATE/AXFR/IXFR, secondary refresh, TSIG complex cases | Test prerequisites, serials, peer authorisation and transfer interoperability. Confirm refused updates leave RRsets and serials unchanged. Recover interrupted transfers. |
 | S08 | planned | Metrics, query logs, stats, dashboard data, structured error diagnostics | Verify provenance and counters, bound queue overload and exercise retention and privacy settings. |
-| S09 | planned | v15 management API, distinct UI, RBAC, tokens, TOTP, LDAP, OIDC and import/export | Account for every method/path and the fallback. Test authentication and operation permissions independently. Compare responses and post-state, including denied writes. Test [record expiry across restart](#record-expiry-across-restart) (Q012), restore and API client interoperability. |
+| S09 | planned | v15 management API, distinct UI, RBAC, tokens, TOTP, LDAP, OIDC and import/export | Reconcile the [method/path matrix](Technitium-Rust-API-Contracts.tsv) and fallback. Run the [eight API scenarios](Technitium-Rust-API-Checks.md#mandatory-scenarios) and resolve Q013–Q020. Test authentication and operation permissions independently. Compare responses and post-state, including denied writes. Test [record expiry across restart](#record-expiry-across-restart) (Q012), restore and API client interoperability. |
 | S10 | planned | Authoritative signing, key lifecycle and denial proofs | Check signed-zone interoperability, rollover eligibility, retirement, recovery and migration of test keys. |
 | S11 | planned | DHCPv4 scope/lease/options, dynamic DNS | Use an isolated segment. Import a test scope and reconcile leases and DNS after renewal, expiry and restart. |
-| S12 | planned | Full first-party app parity, app config schemas, optional extension runtime | Verify hook order and configuration for each app. Report ABI gaps. Test quotas, timeouts and worker failure where applicable. |
+| S12 | planned | Full first-party app parity, app config schemas, optional extension runtime | Verify hook order and configuration for each app. Repeat S09-API-008 with the actual test app. Report ABI gaps. Test quotas, timeouts and worker failure where applicable. |
 | S13 | planned | Cluster primary-secondary, replication/catalog, cross-version promotion | Verify identity, certificates, repeated sync, staged configuration, failure and promotion. Demonstrate mixed-version operation separately. |
-| S14 | planned | Linux/ARM64 packaging, Windows parity if in scope, migrations/rollback | Test clean install, upgrade, restore and interrupted migration with least privilege. Verify rollback and disclose platform gaps. |
+| S14 | planned | Linux/ARM64 packaging, Windows parity if in scope, migrations/rollback | Test clean install, upgrade, restore and interrupted migration with least privilege. Replay S09-API-006 for selective restore. Verify rollback and disclose platform gaps. |
 | S15 | planned | Release hardening, independent conformance, differential and performance reports | Reconcile all mandatory cases, unresolved questions and reviewed differences against the release build. Rebuild decision totals for each release configuration and review every open gap. Verify upstream drift, resource limits, independent security review, SBOM, signed artefacts and rehearsed rollback. |
 
 ### Slice acceptance record
@@ -314,6 +315,14 @@ A resolved reference question establishes what was observed on that build. Rust 
 The API inventory lists 142 GET/POST registrations and three POST-only registrations, giving **287 method/path pairs plus one fallback**. Assign each a scoped test or an explicit disposition. Classify requests by side effect. For example, [adding a record accepts both GET and POST](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/DnsWebService.cs#L2148-L2149). On fresh instances, try each method with permitted and denied roles, then use a separate read-authorised identity to inspect the zone via `/api/zones/records/get`. A denied operation must leave the zone unchanged. Never mirror writes into live systems.
 
 For the 82 RFC and draft inventory entries, record applicability, supersession and testable sections. Track conformance separately from matching the reference. Registration counts and source-file counts measure inventory size only.
+
+### Management API compatibility
+
+Treat each [matrix row](Technitium-Rust-API-Contracts.tsv) as a separate S09 obligation. The registration establishes method and path, the pinned guide describes intended use, and the optional client supplies real request shapes. Resolve disagreement with paired observations of the reference. Keep unsupported routes and deliberate differences visible in the acceptance record. A matching client path alone establishes no behaviour.
+
+In `tdns-admin`, decode query, form, multipart and JSON inputs into endpoint-specific request types. Preserve field presence through validation. Apply a default once, only when its input is absent and the operation, record type and current configuration are known. Check authorisation before dispatching a typed command. Encode explicit result types for status envelopes, typed payloads and download streams. Keep wire names and compatibility aliases at the HTTP boundary.
+
+Use a separate HTTP driver in `tdns-testkit` with its own inputs and response checks. Replay against the .NET reference and Rust candidate independently. Apply [the scenario and drift rules](Technitium-Rust-API-Checks.md) before S09 acceptance and at the S15 release review. Where later slices supply a real backend, record the interim scope and require a fresh run against that backend.
 
 ### Checks across DNS components
 
