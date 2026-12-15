@@ -1,7 +1,7 @@
 # technitiumdns-rs
 
-- Minimum supported Rust version (MSRV): 1.99.1. Use Rust edition 2024.
-- When establishing the Cargo workspace, declare `rust-version = "1.99.1"` under `[workspace.package]` and inherit it in every workspace package. Test on Rust 1.99.1 in CI.
-- Do not change the host's default Rust toolchain. Use explicit toolchain selection for validation.
-- Treat the five documents in `technitiumdns-rs/` as the implementation baseline; complete S00 before production implementation.
-- Keep the implementation audit documents local until public distribution is explicitly approved. Do not commit credentials, private deployment details, or production configuration.
+- Use Rust edition 2024 and MSRV 1.99.1. Set `rust-version = "1.99.1"` under `[workspace.package]`, inherit it in each member and run locked CI on 1.99.1. Leave the host default toolchain unchanged.
+- Start with the [architecture and slice plan](technitiumdns-rs/Technitium-Rust-Architecture.md). Complete S00 before production implementation. Treat the source audit and inventories as evidence of the pinned snapshots.
+- Use project-owned, development-only reference capture and replay. Keep `rust-anything` out of the dependency graph, agent setup and CI. The Rust daemon must run independently of the C# reference.
+- For each behaviour, link the slice and source to a stable case ID, compare the response and relevant state changes, and report any deviations separately. Keep expected results independent of the Rust output. Follow the [verification protocol](technitiumdns-rs/Technitium-Rust-Architecture.md#6-behavioural-verification).
+- Commit only reviewed synthetic fixtures. Keep credentials, raw captures, private deployment details and production configuration out of Git.

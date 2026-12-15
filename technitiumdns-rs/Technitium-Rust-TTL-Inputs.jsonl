@@ -1,0 +1,24 @@
+{"id":"S02-TTL-001","operation":"parse","input":"0"}
+{"id":"S02-TTL-002","operation":"parse","input":"60"}
+{"id":"S02-TTL-003","operation":"parse","input":"1h30m"}
+{"id":"S02-TTL-004","operation":"parse","input":"1H30M"}
+{"id":"S02-TTL-005","operation":"parse","input":"1h30"}
+{"id":"S02-TTL-006","operation":"parse","input":"1w2d3h4m5s"}
+{"id":"S02-TTL-007","operation":"parse","input":" 60 "}
+{"id":"S02-TTL-008","operation":"parse","input":"1h 30m"}
+{"id":"S02-TTL-009","operation":"parse","input":""}
+{"id":"S02-TTL-010","operation":"parse","input":"1x"}
+{"id":"S02-TTL-011","operation":"parse","input":"-1"}
+{"id":"S02-TTL-012","operation":"parse","input":"4294967295"}
+{"id":"S02-TTL-013","operation":"parse","input":"4294967296"}
+{"id":"S02-TTL-014","operation":"parse","input":"4294967295s1s"}
+{"id":"S02-TTL-015","operation":"format","input":0}
+{"id":"S02-TTL-016","operation":"format","input":59}
+{"id":"S02-TTL-017","operation":"format","input":60}
+{"id":"S02-TTL-018","operation":"format","input":3600}
+{"id":"S02-TTL-019","operation":"format","input":3630}
+{"id":"S02-TTL-020","operation":"format","input":5400}
+{"id":"S02-TTL-021","operation":"format","input":86400}
+{"id":"S02-TTL-022","operation":"format","input":604800}
+{"id":"S02-TTL-023","operation":"format","input":788645}
+{"id":"S02-TTL-024","operation":"format","input":4294967295}

@@ -1,13 +1,16 @@
-# Rust-native Technitium DNS: proposed architecture
-**Version:** 0.1 architecture decision proposal | **Date:** 15 December 2026  
-**Evidence baseline:** Technitium-Rust-Source-Audit.md, Technitium-Rust-File-Audit.tsv, API and RFC inventories.  
-**Status:** Proposed, not implemented or benchmarked. All architecture decisions below require approval/review.
+# Rust-native Technitium DNS architecture and implementation plan
+
+**Revision 0.2** · 15 December 2026 · Proposed design
+
+Start with a reproducible .NET reference build in S00. Its first deliverable is a reviewed set of expected results for 24 TTL inputs. S02 tests the Rust implementation against those results. [Section 5](#5-implementation-slices-and-release-gates) defines the slices and [section 6](#6-behavioural-verification) defines how to verify each one. No slice is claimed complete.
+
+The [source audit](Technitium-Rust-Source-Audit.md), [file ledger](Technitium-Rust-File-Audit.tsv), [API inventory](Technitium-Rust-API-Route-Inventory.tsv) and [RFC inventory](Technitium-Rust-RFC-Inventory.tsv) describe the audited snapshots. Keep those historical records separate from implementation results.
 
 ## 1. Decision
 
 Build a GPL-3.0-or-later **Rust-native modular monolith with an explicit compatibility boundary**. Use selected Hickory crates beneath internal adapters. Do not fork the entire Hickory server, port the C# class hierarchy or put every application in a microservice. Avoid unnecessary reimplementation of DNS wire parsing, TLS, QUIC or cryptographic primitives. The high-value differentiators are Technitium-compatible orchestration, policy, zone models, persistence, management and cluster semantics.
 
-Target Linux x86_64 first for Proxmox and ARM64 second for Raspberry Pi; defer Windows tray/installer to parity phase. Use Rust edition 2024, stable toolchain pinned in `rust-toolchain.toml`, an explicitly declared MSRV after dependency validation, locked dependencies and reproducible build metadata. This is a scope and platform recommendation; no user-specific installation examined.
+Target Linux x86_64 first and ARM64 second. Defer the Windows tray and installer to the parity phase. Use Rust edition 2024 with **MSRV 1.99.1**. Set `rust-version = "1.99.1"` in `[workspace.package]` and `rust-version.workspace = true` in each member. Pin the project toolchain in `rust-toolchain.toml` and commit the lockfile. Resolve incompatible dependencies by selecting compatible releases or adjusting features. Keep the host default toolchain unchanged.
 
 ### Architectural choices and alternatives
 
@@ -78,7 +81,7 @@ Arrows represent proposed component dependencies/data flow, not a reconstruction
 | `tdns-dhcp4` | Lease/scope store and DHCP option codecs, state machine, local DNS updates through command interface. |
 | `tdns-cluster` | Membership, catalog, certificate trust, versioned synchronization, staged apply, promotion. |
 | `tdnsd` | Runtime wiring, configuration and listener lifecycle, signals, graceful shutdown, packaging. |
-| `tdns-testkit` | C# oracle bridge, deterministic authorities/upstreams, corpus replay, property/fuzz, chaos and performance harness. Dev-only. |
+| `tdns-testkit` | Development-only Rust replay, protocol comparators, controlled servers, deterministic clocks, concurrency tests and benchmarks. Read reviewed fixtures offline. Keep the .NET reference runner outside the production dependency graph. |
 
 Crate boundaries are provisional. Coalesce trivial crates into modules if ownership overhead exceeds benefit. Maintain dependency direction and forbid cycles. The logical model matters more than a specific crate count.
 
@@ -162,7 +165,9 @@ Single-flight shares eligible raw resolution only. Waiter cancellation should no
 
 ## 4. Dependency reuse assessment
 
-The source evidence supports candidate modules, not final dependency approval.
+The libraries below are candidates for evaluation. Each selected version and feature set must build with the locked graph on Rust 1.99.1.
+
+**Migration tooling decision.** Borrow the record, replay and drift-checking ideas from [Rust Anything](https://github.com/erkamyaman/rust-anything/tree/v6.1.0/skills/rust-anything). The project owns its fixtures, comparators and acceptance rules. Exclude `rust-anything` from development, build, CI and runtime dependencies. No agent skill, MCP service, generated bindings or C# fallback is required. Run the original software separately in an isolated reference environment. The Rust service answers each test request itself.
 
 | Dependency | Use | Gate |
 |---|---|---|
@@ -183,44 +188,95 @@ Pin release v0.26.4 (after dependency/advisory verification) and create two inte
 
 ## 5. Implementation slices and release gates
 
-The ledger assigns each path to these slices. S00 must close evidence gaps before production coding; slices can be parallelized later when explicitly authorised. Each slice must produce traceability from file/symbol to requirement, test, expected baseline result, actual candidate result and any accepted difference.
+The file ledger maps source paths to proposed slices. S00 establishes the reference and the first testable contract before production coding. Each later slice adds cases for its own scope before implementing the corresponding behaviour. Close a slice only when its exit criteria and the [shared acceptance rules](#acceptance-and-upstream-changes) hold.
 
 | Slice | Deliverable | Exit gate |
 |---|---|---|
-| S00 | Pin compatible release pair, licence/SBOM inventory, build oracle, reproducible corpus, requirements/API/RFC mapping | Both original repos build together; immutable source/build IDs; no unresolved mandatory contract; fixture provenance |
-| S01 | Rust workspace, CI/lints, daemon/service lifecycle, resource policy | repeatable locked build; bounded graceful shutdown, no default public admin, Linux test packaging |
-| S02 | Wire/name/private record and binary codec adapters; suffix index and legacy reader skeleton | standard/private RR and unknown data golden bytes; malformed fuzz; config parser branch/magic tests; no panic on invalid input |
-| S03 | UDP/TCP/DoT/DoH/DoQ transports, context and engine request/hook skeleton | DNS frames/TLS/QUIC/HTTP semantics, proxy trust, truncation/retry, cancellation and limit tests; hook trace contract |
-| S04 | Core allow/block, advanced blocking/forwarding, client groups, domain and regex lists | reference test policy/route/precedence; per-view and ECS non-leakage; list refresh resilience; user environment's configuration import |
-| S05 | Iteration/forwarding adapter, cache/delegation/negative/stale/prefetch, DNSSEC validation | resolver spike decision, deterministic signed and unsigned chain parity; concurrent cross-view tests; bounded cache/load; failure + EDE matrix |
+| S00 | Build the matched .NET reference, record build provenance and licence/SBOM inventory, map source/API/RFC scope and capture the TTL pilot | Both projects build together with recorded source and assembly identities. Two captures agree on all 24 IDs and the comparator rejects all four negative controls. Resolve open requirements for this pilot. |
+| S01 | Rust workspace, daemon lifecycle, Linux test package, CI, lints, resource budgets and offline fixture reader | Locked workspace builds and tests pass on 1.99.1. Replay self-tests reject invalid evidence without .NET or a live server. Verify bounded shutdown and private administration defaults. |
+| S02 | TTL parser and formatter, DNS wire and private record codecs, suffix index and legacy reader skeleton | Replay the TTL pilot and independent boundary cases. Verify private and unknown record bytes and binary version branches. Fuzz malformed inputs and reject panics. |
+| S03 | UDP/TCP/DoT/DoH/DoQ, request context and ordered hooks | Exercise framing, truncation, retries, proxy trust, limits, cancellation and hook order over real sockets. Check TLS, HTTP and QUIC behaviour. |
+| S04 | Core policy, advanced blocking and forwarding, independent client groups, domain and regex lists | Import a synthetic configuration. Replay overlapping IPv4/IPv6 groups, listener precedence, allow/block and CNAME decisions. A failed list refresh retains the last valid rules. |
+| S05 | Resolver, forwarding, DNSSEC validation, delegation, negative cache, stale serving and prefetch | Resolve the Hickory decision first. Compare signed and unsigned chains, concurrent views, expiry, cancellation, validation failures and EDE. Enforce memory and work limits. |
 | S06 | Authoritative zone types, special zones, lookup, metadata and catalog basics | authoritative response parity with wildcards/delegations/negative answers and zone read/write roundtrip |
 | S07 | NOTIFY/UPDATE/AXFR/IXFR, secondary refresh, TSIG complex cases | RFC/prerequisite/serial and transfer interoperability; authenticated negative path; fault-injected recovery |
 | S08 | Metrics, query logs, stats, dashboard data, structured error diagnostics | provenance and counters verified against fixtures; queue overload bounded; privacy and retention tests |
-| S09 | v15 HTTP API compatibility, distinct UI, auth/RBAC/token/TOTP/LDAP/OIDC and import/export | tests for all scoped routes, success/error/auth/permissions; direct API-client interoperability; backup restore; unauthorized mutation rejected |
+| S09 | v15 management API, distinct UI, RBAC, tokens, TOTP, LDAP, OIDC and import/export | Account for every method/path and the fallback. Compare permissions, responses and post-state, including denied writes. Rehearse restore and API client interoperability. |
 | S10 | Authoritative signing, key lifecycle and denial proofs | signed-zone interoperability; key rollover/time/retirement + recovery fixtures; original key material migration verified |
 | S11 | DHCPv4 scope/lease/options, dynamic DNS | isolated test segment only; lease and DNS consistency across crashes/renewal/expiry; original scope import |
 | S12 | Full first-party app parity, app config schemas, optional extension runtime | per-app hook/config tests; explicit ABI and unsupported plugin report; quotas/timeout/crash isolation tests for external runtime |
 | S13 | Cluster primary-secondary, replication/catalog, cross-version promotion | identity/cert, sync idempotence, staged config, failure and promotion; mixed deployment only if separately demonstrated |
 | S14 | Linux/ARM64 packaging, Windows parity if in scope, migrations/rollback | clean install, upgrade, backup/recovery, least privileges, documented unsupported platform functionality |
-| S15 | Release hardening, independent conformance, differential + performance suite | mandatory requirements closed, approved explicit differences, SBOM, signed artefacts, rollback rehearsed, security review |
+| S15 | Release hardening, independent conformance, differential and performance reports | Reconcile all mandatory cases and reviewed differences against the release build. Verify upstream drift, resource limits, independent security review, SBOM, signed artefacts and rehearsed rollback. |
 
-Do not treat S04/S05 as deployable without basic authority, management and telemetry. A practical home-network pilot includes S00–S06, minimum S08/S09, and package/validation subset of S14/S15; leave DHCP and cluster disabled until separately accepted. Full replacement requires later slices too.
+Use a controlled authority in S04 and S05 until S06 supplies the real implementation. Rerun those scenarios through S06 before a pilot. Keep this integration requirement open while a test double is in use.
 
-### Acceptance test strategy
+A pilot requires S00–S06, the necessary telemetry and administration from S08/S09, and the relevant packaging and validation checks from S14/S15. Keep DHCP and cluster participation disabled until separately verified. A pilot covers only the declared features.
 
-**Oracle:** two independent isolated upstream reference nodes pinned to a compatible release; test data owned/generated for the corpus (no production secrets). Deterministic authoritative DNS test hierarchy, controlled TLS/DoH/DoQ stubs, fake clocks/seeded randomness, malformed inputs and fault injection. Differential harness compares parsed DNS response (RCODE, header flags, RRsets, TTL tolerance, EDE, owner names, wire behavior where required), decision traces, zone/cache state and API shapes. Normalize only legitimate nondeterminism, not substantive differences. Keep expected deviations with rationale; do not encode security bugs as required compatibility.
+## 6. Behavioural verification
 
-**Critical decisions:** explicitly enumerate and design MC/DC for recursion access, policy precedence, view partition, validation status, transfer/update authorization, migration and authentication decisions. Target 100% MC/DC of designated project-owned decisions subject to validated tooling; validate with your rust-MCDC tool in a pilot, not assume tool support for all Rust constructs. Unit/property/conformance/fuzz tests supplement coverage; run Hickory's independently relevant RFC/conformance cases and standards-focused fixtures after confirming licence and applicability. Fuzz standard and private DNS parser, EDNS/TSIG, list/parser, binary legacy reader, archive, API input, DHCP options; use time/memory limits.
+### S00 reference build and first capture
 
-**Quality/security:** prohibit project-owned unsafe by default via crate-level lint (document narrowly reviewed platform exceptions if needed); do not claim transitive crates have zero unsafe. No intentional panic on untrusted input. Audit dependencies/advisories/lockfile, threat model, secret storage, privilege and TLS trust, sandbox capabilities, auth permissions, DNS cache poisoning controls and request/resource amplification. Independent security assessment before external exposure. The source audit itself is not a vulnerability assessment.
+1. Build the [library](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/TechnitiumLibrary.Net.csproj) and [server](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/DnsServerCore.csproj) through their original .NET 10 projects. Resolve sibling projects, local DLLs, framework references and resources. Record both source revisions, SDK/runtime, build flags, package versions and hashes of the assemblies actually loaded. Distinguish a reproducible source build from a verified match to a published release.
+2. Build a test-only command-line runner that calls the real [ZoneFile methods](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ZoneFile.cs#L137-L260). Feed it [24 synthetic input records](Technitium-Rust-TTL-Inputs.jsonl), one JSON object per line. Each `parse` input is a string for `ParseTtl`. Each `format` input is an unsigned 32-bit integer for `GetTtlString`. Keep the runner free of duplicate parsing logic.
+3. Capture each ID twice in fresh processes under a recorded culture and checked-arithmetic configuration. Store either the typed result or the exception category. Keep diagnostic text separate unless it forms part of the public contract. Compare seconds and formatted text exactly. Preserve the difference between trailing digits in `1h30` and the explicit minutes in `1h30m`. Record how arithmetic overflow behaves before deciding the Rust contract.
+4. Compare the runs by ID. Verify the comparator catches a one-second change in a successful result, a missing ID, a duplicate ID and an error replaced with a value. Use disposable copies for these checks. Preserve the original output. Investigate disagreement before promoting any capture to an expected result.
 
-**Performance:** Benchmark original and Rust candidate on VM108 or a dedicated equivalent host with identical CPU allocation, zones, blocklists, upstreams, transport, cache state and DNSSEC settings. Use controlled upstreams and synthetic/sanitized workloads. Measure cold/warm hit/miss, forwarding and iterative, policy groups, recursive timeout/overload, mixed UDP/TCP/DoH, memory RSS/peak, CPU, throughput and p50/p95/p99 latency, cache hit rate and loss/error rate. Record confidence intervals/repeats, durations, network variance and software versions. Do not promise percentage improvements before measuring. Require non-regression for agreed target loads and bounded operations under adverse inputs, then set optimization targets from results.
+The seed file contains inputs only. For each output, retain its ID and exactly one typed value (`seconds` or `text`) or an `error` category. Record the mapping between reference exceptions and Rust errors in the comparison rules. A crash or timeout is a harness failure and cannot match a reference exception.
 
-**Operational deployment:** keep CT100 (dns1) and CT103 (dns3) unchanged; use VM108 for Rust build/CI/coverage. New isolated LXC or VM for Rust candidate with its own address/ports and configuration copy. Conduct synthetic differential tests then opt-in test clients; no LAN DHCP or production cluster joins. Shadow only sanitized/authorized traffic and never duplicate updates. After success, canary a noncritical client group, then staged resolver fallback rollout with explicit rollback; confirm backup DNS still available. No current infrastructure change is authorized by this proposal.
+In S01, repeat the comparison checks with the Rust reader. In S02, exercise the actual Rust library against the frozen results. Add separate cases around unit boundaries and check `parse(format(t)) == t` over representative values. Record the seed for generated cases and retain reproducible failures. Keep an independent set of inputs out of the implementation examples and run it before accepting S02. The tests concern zone-file conversion. DNS wire TTL and cache expiry have their own contracts.
 
-## 6. Reproducibility and residual uncertainty
+### Evidence for each slice
+
+Maintain a small machine-readable case index alongside the fixtures as S00 progresses. Record one requirement per observable behaviour, with one or more case IDs. Reuse IDs across test reruns. Keep the following records separate so a Rust run cannot rewrite its expected answers.
+
+| Record | Required information |
+|---|---|
+| Requirement | Stable ID, slice, pinned source path and symbol or API registration, applicable RFC section, scope decision and rationale |
+| Case | Unique ID, requirement links, synthetic input, initial state, clock or seed, sequence of actions, expected output and relevant state changes |
+| Reference | Source and build manifest, environment, case-set digest, fixture schema, comparison rules and SHA-256 digests of the expected results |
+| Run | Candidate commit, lockfile digest, toolchain, target, features, reference digest, command, per-case outcome and first differing field |
+| Intentional difference | Exact case and field, reference and intended outcomes, reason, review decision, regression test and conditions for re-evaluation |
+
+For a new behaviour, capture the original first, implement a small Rust change, then replay the affected cases and the existing slice suite. Keep the expected data read-only during replay. Debug a mismatch with the smallest reproducible case. Run independent boundary, property and conformance tests before closure. Keep a regression case for each confirmed discrepancy. When the original conflicts with a correctness or safety requirement, test the intended behaviour and document the difference without requiring the Rust port to reproduce the defect. Preserve the original observation even if an RFC or the agreed product contract calls for different behaviour.
+
+### Compare what the client observes
+
+| Boundary | Test design and comparison |
+|---|---|
+| S02 codecs and migration | Round-trip Technitium ANAME 65280, FWD 65281, APP 65282 and opaque unknown records. Check numeric type and payload bytes. Verify routing metadata stays internal on ordinary client paths. Compare imported field values, rejected versions and unchanged source files. |
+| S03 and S05 DNS | Use controlled authorities and transport peers. Compare response or deliberate drop, RCODE, flags, owner, class, type, RRsets, TTL, EDE, validation and upstream selection. Verify request/response ID correlation before normalising IDs. Preserve record order where meaningful. Use exact bytes for wire contracts and verify signatures against the original message bytes. |
+| S04 and S05 policy and cache | Query the same name and type concurrently from two groups with different upstream answers and no public ECS. Repeat warm, reverse the order and change one route. Check each answer, upstream calls and cache view. Cancel one of two same-view waiters and verify the other completes. Advance time across expiry and the configured stale deadline. |
+| S06–S08 and S10–S14 state | Start from identical isolated snapshots. Replay a sequence, then compare externally visible state after each action and after restart. Include rejected updates, zone serials, transfer recovery, log counters, signing transitions, leases and A/PTR records, app hook order, cluster generations and restore results as applicable. |
+| S09 HTTP | Use synthetic identities and separate disposable instances. Compare status, relevant headers, typed JSON or download bytes, permissions and resulting state. Test allowed, denied and invalid requests. Reset state between independent cases. |
+
+The API inventory lists 142 GET/POST registrations and three POST-only registrations, giving **287 method/path pairs plus one fallback**. Assign each a scoped test or an explicit disposition. Classify requests by side effect. For example, [adding a record accepts both GET and POST](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/DnsWebService.cs#L2148-L2149). On fresh instances, try each method with permitted and denied roles, then use a separate read-authorised identity to inspect the zone via `/api/zones/records/get`. A denied operation must leave the zone unchanged. Never mirror writes into live systems.
+
+For the 82 RFC and draft inventory entries, record applicability, supersession and testable sections. Track conformance separately from matching the reference. Registration counts and source-file counts measure inventory size only.
+
+### Acceptance and upstream changes
+
+- **Reproducibility.** Use two isolated reference nodes for server scenarios. Control clocks, seeds and upstream responses where possible. If a field varies, document its comparison rule, reason and bound per case. Check that a difference outside the bound fails. Never discard an entire response section to hide variation.
+- **CI.** Once S01 exists, run `cargo +1.99.1 build --workspace --locked` and `cargo +1.99.1 test --workspace --locked`, including offline replay of the reviewed fixtures. Test the supported feature combinations. Keep reference capture in a separate job with explicit inputs. Verify no reference executable or service is required by the release build.
+- **Completeness.** Reconcile the required case IDs with the run. Fail on missing, duplicate, unexpected, skipped, stale or unstable mandatory cases, unexplained differences, or a harness error. Report exact matches and reviewed deviations separately. A deviation applies only to its listed field and intended value. An unexpected return to the reference behaviour also requires review.
+- **Drift.** A change to the reference build, input, state setup or comparison rule invalidates the affected evidence. Re-run the old and proposed references on shared inputs. Review that diff separately from the Rust comparison, version the replacement fixtures and replay the candidate. Keep removed cases and the reason for retirement in the review history. A candidate-only change requires fresh replay against the same baseline.
+- **Handoff.** At each slice boundary record the tested commit, commands, results, open differences, evidence links and next unverified behaviour. Keep raw captures and local configuration outside version control. Publish only reviewed synthetic inputs, expected results and redacted reports.
+
+## 7. Independent quality and release checks
+
+**Decision coverage.** Identify the conditions governing recursion access, policy precedence, view isolation, DNSSEC status, update and transfer authorisation, migration and authentication. Target 100% MC/DC for these project-owned decisions. Validate `rust-MCDC` on representative constructs and report unsupported decisions separately. Keep coverage results separate from replay results.
+
+**Conformance.** Run applicable standards tests and independently selected Hickory fixtures after licence review. Add property tests and bounded fuzzing for DNS and private records, EDNS/TSIG, policy lists, legacy formats, archives, API input and DHCP options.
+
+**Quality and security.** Forbid unsafe Rust in project code by default. Document any narrowly reviewed platform exception and assess transitive dependencies separately. Reject panics on untrusted input. Review the lockfile, advisories, secret handling, privileges, TLS trust, extension capabilities, authorisation, cache integrity and resource limits. Require independent security review before external exposure.
+
+**Performance.** Benchmark the reference and the Rust candidate as separate processes on the same dedicated host with identical CPU allocation, zones, blocklists, upstreams, transport, cache state and DNSSEC settings. Use controlled upstreams and synthetic/sanitized workloads. Measure cold/warm hit/miss, forwarding and iterative, policy groups, recursive timeout/overload, mixed UDP/TCP/DoH, memory RSS/peak, CPU, throughput and p50/p95/p99 latency, cache hit rate and loss/error rate. Record confidence intervals/repeats, durations, network variance and software versions. Do not promise percentage improvements before measuring. Require non-regression for agreed target loads and bounded operations under adverse inputs, then set optimization targets from results.
+
+**Operational deployment.** Keep both production resolvers unchanged. Use an isolated test VM or container with a distinct address, ports and synthetic configuration. Start with synthetic traffic and then opt-in clients. Only compare authorised, sanitised read-only traffic. Do not duplicate updates, serve LAN DHCP or join the production cluster. Rehearse rollback and verify backup DNS before any separately authorised staged rollout.
+
+## 8. Reproducibility and residual uncertainty
 
 All architectural patterns here are proposals; the audited code provides evidence of behavior, not proof of semantically complete port boundaries. The full file ledger covers 576/576 Technitium paths with hash matches, plus 537/539 Hickory verified files. Two Hickory binary key fixtures require recovery. Current default branches might not correspond to the same released DLLs. No dependency was compiled, no actual configuration imported, no feature/RFC test executed and no performance numbers established. The UI will be distinct, not an indistinguishable reproduction. The release tag v0.26.4 received six spot checks only; use a fresh complete release checkout and conformance tests for dependency approval.
 
-**Recommended next work:** author S00 as a dedicated repo with source revision manifest, architecture decision records, acceptance contracts, original reference builds, a small ANAME/FWD/APP/unknown-record compatibility corpus, two upstream test views, and the controlled Hickory resolver decision spike. Approval of the blueprint is not approval to modify CT100/CT103 or publish a repository.
+Begin **S00** in this repository. Establish the paired source and binary manifest, then run the TTL reference capture and comparison self-tests. Extend the corpus with the private record and two-view cases before their respective slices. Keep the existing resolver decision study ahead of S05. This plan authorises no deployment changes.
 
