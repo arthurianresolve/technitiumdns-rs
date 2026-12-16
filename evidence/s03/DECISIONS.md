@@ -86,3 +86,10 @@ confirmed both pairs for their respective sites. The recursion collector
 rejected all eight controls. Regex policy decisions remain outside these two
 probes.
 [Recursion rerun with regex](recursion-advanced-regex-replay.json) · [UDP rerun with regex](udp-advanced-regex-replay.json)
+
+After the dispatcher began passing Advanced Forwarding routes to the resolver,
+both collectors reran on `8a9fa32298bbe8bd2a3ab2afdbd21e4bc8c5c881`. Each
+recorded four observations and confirmed both pairs at its compiled site. The
+recursion collector rejected all eight controls. Structural coverage of the
+forwarding decisions remains unmeasured.
+[Recursion rerun with forwarding](recursion-forwarding-replay.json) · [UDP rerun with forwarding](udp-forwarding-replay.json)
