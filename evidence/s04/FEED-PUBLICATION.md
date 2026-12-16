@@ -16,11 +16,26 @@ through publication even if the async caller leaves.
 | Source or parser edit | Reopening the same slot with a changed URL or parser format yielded an empty reader. Reopening with the original identity restored the accepted rules. Cache filenames contain a digest of the URL and the parser tag. |
 | Same-feed retries | Two concurrent requests for one feed arrived with the expected initial and updated validators. Cancelling a third stalled request released the writer for a fourth request, which received 304 and preserved the published rules. |
 | Corrupt cache | The loader rejects altered metadata independently of an altered body. A reader keeps its prior snapshot when replacement fails before rename. |
+| Directory sync failure after rename | Reopening the cache and reading the active subscription both show the new generation. The refresh reports the sync error and retries the directory sync before staging another replacement. A successful retry preserves the same file and rules. |
 
 The first parallel test execution exposed two scratch directories named from
 the same wall-clock reading. It failed before sending its HTTP request. The
 corrected helper reserves a process-scoped sequence with exclusive directory
 creation. The corrected same-feed and two-feed scenarios both passed.
+
+A fault injected after rename on `fa6b389` left the active rules and HTTP
+validator on the old generation while reopening the file exposed the new
+generation. The regression injects the directory sync error at the same
+boundary and checks both views. The writer holds the directory handle until
+sync succeeds. A second failed sync prevents another replacement, and an
+ordinary 304 can complete the sync without rewriting the cache. An isolated
+HTTP replay with the same injected error also confirmed that subscribers
+receive the renamed rules and the next request uses the new validator.
+The subscription test checks that repeated errors do not notify readers
+again when the snapshot has not changed. Directory sync errors remain
+refresh failures. The new rules are already visible after rename, and
+their survival across a crash remains uncertain until the directory sync
+succeeds.
 
 The [cache matrix](LIST-CACHE.md) independently replays all 42 pinned states
 through the real Rust cache using typed fetch outcomes. The loopback integration
@@ -34,6 +49,8 @@ condition attribution and the release denominator remain unmeasured.
 
 ```sh
 cargo +1.99.1 test -p tdns-policy -p tdns-engine --locked --offline
+cargo +1.99.1 test -p tdns-policy --lib --locked --offline failed_directory_sync
+cargo +1.99.1 test -p tdns-engine --lib --locked --offline refresh_error_shares_changed_rules
 cargo +1.99.1 test -p tdns-engine --test feed_refresh --locked --offline
 cargo +1.99.1 test -p tdns-transport --test feed --locked --offline
 cargo +1.99.1 audit --deny warnings

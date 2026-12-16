@@ -71,6 +71,7 @@ pub struct FeedCache {
     byte_limit: usize,
     published: Option<PublishedFeed>,
     last_checked: Option<SystemTime>,
+    pending_directory_sync: Option<File>,
 }
 
 impl FeedCache {
@@ -116,6 +117,7 @@ impl FeedCache {
                         byte_limit,
                         published: None,
                         last_checked: None,
+                        pending_directory_sync: None,
                     },
                     Some(error),
                 ))
@@ -137,6 +139,7 @@ impl FeedCache {
             byte_limit,
             published,
             last_checked: None,
+            pending_directory_sync: None,
         })
     }
 
@@ -153,13 +156,23 @@ impl FeedCache {
         self.byte_limit
     }
 
-    /// Publish a usable representation after its file is replaced and synchronized.
+    /// Install a usable representation and acknowledge publication after syncing its directory.
     pub fn refresh(
         &mut self,
         fetch: Fetch<'_>,
         checked_at: SystemTime,
     ) -> io::Result<RefreshOutcome> {
+        self.refresh_with_directory_sync(fetch, checked_at, File::sync_all)
+    }
+
+    fn refresh_with_directory_sync(
+        &mut self,
+        fetch: Fetch<'_>,
+        checked_at: SystemTime,
+        mut sync_directory: impl FnMut(&File) -> io::Result<()>,
+    ) -> io::Result<RefreshOutcome> {
         self.last_checked = Some(checked_at);
+        self.complete_directory_sync(&mut sync_directory)?;
         let (bytes, last_modified) = match fetch {
             Fetch::Failed => return Ok(RefreshOutcome::FetchFailed),
             Fetch::Rejected(error) => return Ok(RefreshOutcome::Rejected(error)),
@@ -196,7 +209,7 @@ impl FeedCache {
         };
         let accepted_seconds = unix_seconds(checked_at)?;
         let accepted_at = utc_time(accepted_seconds)?;
-        persist(
+        let directory = replace_file(
             &self.path,
             self.format,
             accepted_seconds,
@@ -204,13 +217,27 @@ impl FeedCache {
             digest,
             bytes,
         )?;
+        // A successful rename exposes this generation to fresh readers of the cache file.
         self.published = Some(PublishedFeed {
             rules,
             digest,
             last_modified,
             accepted_at,
         });
+        self.pending_directory_sync = Some(directory);
+        self.complete_directory_sync(sync_directory)?;
         Ok(RefreshOutcome::Published)
+    }
+
+    fn complete_directory_sync(
+        &mut self,
+        sync_directory: impl FnOnce(&File) -> io::Result<()>,
+    ) -> io::Result<()> {
+        if let Some(directory) = &self.pending_directory_sync {
+            sync_directory(directory)?;
+            self.pending_directory_sync = None;
+        }
+        Ok(())
     }
 }
 
@@ -286,14 +313,14 @@ fn read_array<const N: usize>(reader: &mut impl Read) -> io::Result<[u8; N]> {
     Ok(bytes)
 }
 
-fn persist(
+fn replace_file(
     path: &Path,
     format: FeedFormat,
     accepted: u64,
     modified: Option<u64>,
     digest: [u8; 32],
     bytes: &[u8],
-) -> io::Result<()> {
+) -> io::Result<File> {
     let parent = path
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
@@ -312,13 +339,12 @@ fn persist(
         file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);
-        fs::rename(&staging, path)?;
-        directory.sync_all()
+        fs::rename(&staging, path)
     })();
     if result.is_err() {
         let _ = fs::remove_file(staging);
     }
-    result
+    result.map(|()| directory)
 }
 
 fn staged_file(parent: &Path) -> io::Result<(PathBuf, File)> {
@@ -337,5 +363,98 @@ fn staged_file(parent: &Path) -> io::Result<(PathBuf, File)> {
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
             Err(error) => return Err(error),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Scratch(PathBuf);
+
+    impl Scratch {
+        fn new() -> Self {
+            loop {
+                let sequence = STAGING_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+                let path = std::env::temp_dir()
+                    .join(format!("tdns-cache-test-{}-{sequence}", std::process::id()));
+                match fs::create_dir(&path) {
+                    Ok(()) => return Self(path),
+                    Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => panic!("feed cache test directory: {error}"),
+                }
+            }
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn failed_directory_sync_keeps_the_renamed_feed_visible_and_retries_durability() {
+        let scratch = Scratch::new();
+        let path = scratch.0.join("list");
+        let format = FeedFormat::Core(Action::Block);
+        let mut cache = FeedCache::open(path.clone(), format, 1024).unwrap();
+        let old_time = utc_time(10).unwrap();
+        let new_time = utc_time(20).unwrap();
+        let retry_time = utc_time(30).unwrap();
+        let download = |bytes, last_modified| Fetch::Downloaded {
+            bytes,
+            last_modified: Some(last_modified),
+        };
+        assert_eq!(
+            cache
+                .refresh(download(b"previous.example", old_time), old_time)
+                .unwrap(),
+            RefreshOutcome::Published
+        );
+        let old_rules = Arc::clone(cache.published().unwrap().rules());
+
+        let fails = |_: &File| Err(io::Error::other("synthetic directory sync failure"));
+        let first =
+            cache.refresh_with_directory_sync(download(b"new.example", new_time), new_time, fails);
+        assert_eq!(
+            first.unwrap_err().to_string(),
+            "synthetic directory sync failure"
+        );
+        assert!(cache.pending_directory_sync.is_some());
+        let active = cache.published().unwrap();
+        assert_eq!(
+            active.rules().find("new.example", Action::Block),
+            Some("new.example")
+        );
+        assert_eq!(
+            old_rules.find("previous.example", Action::Block),
+            Some("previous.example")
+        );
+        let reopened = FeedCache::open(path.clone(), format, 1024).unwrap();
+        assert_eq!(reopened.published().unwrap().digest(), active.digest());
+        assert_eq!(
+            reopened.published().unwrap().last_modified(),
+            Some(new_time)
+        );
+        let file = fs::read(&path).unwrap();
+
+        let retry = cache.refresh_with_directory_sync(
+            download(b"later.example", retry_time),
+            retry_time,
+            fails,
+        );
+        assert!(retry.is_err());
+        assert!(cache.pending_directory_sync.is_some());
+        assert_eq!(fs::read(&path).unwrap(), file);
+
+        assert_eq!(
+            cache.refresh(Fetch::NotModified, retry_time).unwrap(),
+            RefreshOutcome::NotModified
+        );
+        assert!(cache.pending_directory_sync.is_none());
+        assert_eq!(cache.published().unwrap().accepted_at(), new_time);
+        assert_eq!(cache.last_checked(), Some(retry_time));
+        assert_eq!(fs::read(&path).unwrap(), file);
     }
 }

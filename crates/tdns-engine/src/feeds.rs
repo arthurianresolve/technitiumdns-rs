@@ -80,21 +80,12 @@ impl ManagedFeed {
                 Err(FeedFetchError::TooLarge) => Fetch::Rejected(FeedError::TooLarge),
                 Err(_) => Fetch::Failed,
             };
-            let outcome = writer.refresh(fetch, checked_at)?;
-            if outcome == RefreshOutcome::Published
-                && let Some(feed) = writer.published()
-            {
-                readers.send_if_modified(|active| {
-                    if active
-                        .as_ref()
-                        .is_some_and(|active| Arc::ptr_eq(active, feed.rules()))
-                    {
-                        return false;
-                    }
-                    *active = Some(Arc::clone(feed.rules()));
-                    true
-                });
-            }
+            let outcome = writer.refresh(fetch, checked_at);
+            let outcome = share_refresh_result(
+                &readers,
+                writer.published().map(|feed| feed.rules()),
+                outcome,
+            )?;
             Ok(FeedRefresh {
                 outcome,
                 fetch_error: downloaded.err(),
@@ -105,11 +96,66 @@ impl ManagedFeed {
     }
 }
 
+fn share_refresh_result(
+    readers: &watch::Sender<Option<Arc<DomainZones>>>,
+    latest: Option<&Arc<DomainZones>>,
+    outcome: io::Result<RefreshOutcome>,
+) -> io::Result<RefreshOutcome> {
+    // A directory sync can fail after a new cache file has become visible.
+    if (outcome.is_err() || matches!(outcome, Ok(RefreshOutcome::Published)))
+        && let Some(latest) = latest
+    {
+        readers.send_if_modified(|active| {
+            if active
+                .as_ref()
+                .is_some_and(|active| Arc::ptr_eq(active, latest))
+            {
+                return false;
+            }
+            *active = Some(Arc::clone(latest));
+            true
+        });
+    }
+    outcome
+}
+
 #[derive(Clone)]
 pub struct FeedRules(watch::Receiver<Option<Arc<DomainZones>>>);
 
 impl FeedRules {
     pub fn current(&self) -> Option<Arc<DomainZones>> {
         self.0.borrow().clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn refresh_error_shares_changed_rules_without_republishing_the_same_snapshot() {
+        let previous =
+            Arc::new(DomainZones::configured(Vec::new(), vec!["previous.example".into()]).unwrap());
+        let latest =
+            Arc::new(DomainZones::configured(Vec::new(), vec!["new.example".into()]).unwrap());
+        let (sender, mut reader) = watch::channel(Some(Arc::clone(&previous)));
+        let failure = || Err(io::Error::other("synthetic directory sync failure"));
+
+        assert_eq!(
+            share_refresh_result(&sender, Some(&previous), failure())
+                .unwrap_err()
+                .to_string(),
+            "synthetic directory sync failure"
+        );
+        assert!(!reader.has_changed().unwrap());
+        assert!(share_refresh_result(&sender, Some(&latest), failure()).is_err());
+        assert!(reader.has_changed().unwrap());
+        assert!(Arc::ptr_eq(
+            reader.borrow_and_update().as_ref().unwrap(),
+            &latest
+        ));
+
+        assert!(share_refresh_result(&sender, Some(&latest), failure()).is_err());
+        assert!(!reader.has_changed().unwrap());
     }
 }
