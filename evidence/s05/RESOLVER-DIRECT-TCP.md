@@ -24,8 +24,11 @@ same namespace and name, obtained different cold answers from each peer,
 then observed the correct warm answer from each without new peer packets.
 Route and policy namespaces remain additional isolation boundaries.
 
-This is Rust candidate evidence. The pinned original direct TCP route and
-the daemon's native forwarding configuration have not yet been compared.
+The daemon's synthetic forwarding-config test selects a TCP route over a
+default UDP peer, observes the framed exchange and warm answer at that TCP
+peer, sees no request at the default UDP peer, then verifies that an unmatched
+name reaches the default UDP peer. This is Rust candidate evidence. The pinned
+original direct TCP route has not yet been matched to this daemon scenario.
 Q033 and S05 remain open.
 
 ```sh

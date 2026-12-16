@@ -54,13 +54,46 @@ the original warm cache variation visible. The adapter probe is separate
 from the production daemon's forwarding integration.
 [Candidate observations](resolver-spike-forwarding-views.json) · [Adapter code](../../tools/resolver-spike/src/main.rs)
 
+## Production daemon candidate
+
+The opt-in `--forwarding-config` path now loads the S04 policy, selects one
+validated concrete UDP or TCP target per active rule, and passes a private
+view and route namespace to the project-owned resolver. The resolver also
+keys cache and in-flight work by the selected peer and transport. Its active
+worker, waiter and cache limits are shared across all route peers. Unsupported
+DNSSEC validation, encrypted protocols, hostname/bootstrap peers, multiple
+targets and AdGuard upstream files fail before the daemon announces readiness;
+these remain S05 implementation gaps.
+
+The fresh-process test `s05_view_001_forwarding_config_sends_overlapping_views_to_distinct_peers`
+sent the same unsigned A question from `127.0.0.2` and `127.0.0.3` before
+releasing either peer. Each peer observed one correctly attributed request;
+both returned the same synthetic A answer. Each client received its own ID,
+and both warm repeats made zero peer requests through separate 50 ms windows.
+`s05_view_002_forwarding_config_keeps_different_answers_in_both_arrival_orders`
+repeated the held-peer sequence with different A answers in both client send
+orders. Both cold and warm replies stayed with their selected view. The
+same route-only daemon returned SERVFAIL with no answer for a loopback client
+outside both configured networks, and neither peer observed a request. The
+tests use disposable ports and synthetic config, not the exact pinned
+original input fixture or a separately reviewed comparison.
+
+**Improved-behavior deviation:** the Rust cache serializes admission and
+retains both view entries after the concurrent first writes. The pinned
+server's paired observation retained only one entry in five of six processes,
+with a subsequent warm miss for that view. The possible original first-write
+race remains an inference; the packet and cache observations are measured.
+The Rust result intentionally avoids losing a valid entry. This difference
+is listed in the [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+and remains pending an exact matched candidate replay and independent review.
+
 The reference runner checks the four loaded assembly digests. Its comparator
 independently parses the DNS request and reply bytes, requires different
 process IDs, bounds the cache variation and rejects four controls. Offline
 replay checks the submitted report and the candidate data. These tests
-do not establish a reviewed Q010 closure or complete S05. Repeat the
-case with the production dispatcher, route changes and validation state
-before marking the question resolved.
+do not establish a reviewed Q010 closure or complete S05. The production
+dispatcher now has synthetic route replays above; exact fixture matching,
+route changes and validation state remain before closure.
 
 ```sh
 bash tools/reference/capture_resolver_views.sh

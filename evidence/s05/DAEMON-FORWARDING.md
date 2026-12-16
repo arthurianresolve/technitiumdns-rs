@@ -1,4 +1,4 @@
-# S05 opt-in daemon UDP forwarding
+# S05 opt-in daemon forwarding
 
 The daemon now connects the project-owned `UdpForwarder` through the production
 dispatcher when `--upstream-udp IP:PORT` is explicit. The setting is absent by
@@ -6,7 +6,7 @@ default. With no blocking configuration, recursion is allowed only for
 loopback clients. With a blocking configuration, the configured `clients`
 networks control access and the upstream option does not broaden them.
 
-The resolver uses one configured UDP peer and the same bounded cache across
+The default path uses one configured UDP peer and the same bounded cache across
 client ingress transports. Current fixed limits are 4096 declared entries,
 16 MiB declared retained bytes, 64 active upstream requests, 256 waiters,
 1232-byte UDP payload, and ECS source caps of IPv4 `/24` and IPv6 `/56`.
@@ -14,6 +14,27 @@ These are configured code limits, not measurements of actual resident memory.
 The daemon returns `SERVFAIL` on this path's resolver errors. Unconfigured
 recursion retains its previous `REFUSED` behavior. Listener readiness is
 printed after the resolver and request handlers are installed.
+
+`--forwarding-config JSON_PATH` now loads a native Advanced Forwarding
+policy before readiness. Each active rule currently supports one concrete
+IP target over UDP or TCP with DNSSEC validation disabled. Route selection
+overrides `--upstream-udp`; an unmatched name uses that default peer when it
+is configured. A forwarding-only daemon has no implicit default peer. All
+routes share the same bounded cache and worker limits, while the selected
+view, route, peer and transport keep their answers separate. An unavailable
+transport, validation mode, hostname/bootstrap target, multiple target rule
+or AdGuard upstream file fails startup before readiness. These are explicit
+S05 capability gaps, not accepted compatibility exceptions. The loaded routes
+remain fixed until the daemon restarts.
+
+The [view replays](RESOLVER-VIEWS.md#production-daemon-candidate) start fresh
+daemons with two synthetic forwarding groups and independent loopback peers.
+They verify equal-answer peer attribution and different-answer isolation in
+both client arrival orders, including warm cache checks. A separate process
+test selects a TCP route over a configured default UDP peer, checks its
+framed upstream exchange and warm answer, then sends an unmatched name to
+the default UDP peer. Startup controls verify rejection of unavailable
+route capabilities without a readiness announcement.
 
 The [process regression](../../crates/tdnsd/tests/process.rs) starts a fresh
 daemon and a disposable loopback UDP peer. A cold UDP client question reaches
@@ -25,7 +46,7 @@ during a 100 ms peer observation window. In the same process, a client ECS
 and the daemon preserves source `/25` with scope `/32` on both cold and warm
 client UDP replies. The warm ECS reply makes zero additional peer requests
 through a second 100 ms window. Separate startup controls reject
-unspecified, multicast and zero-port peers before readiness. A synthetic
+unspecified, multicast, limited-broadcast and zero-port peers before readiness. A synthetic
 blocking configuration allows only `127.0.0.2/32`: that client reaches the
 same controlled peer and receives its answer, while `127.0.0.1` gets
 `REFUSED` and sends zero peer packets during a 100 ms window. This confirms
@@ -44,6 +65,7 @@ while a waiter slot is full, and reject a stale transaction ID.
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdnsd --test process
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config
 cargo +1.99.1 build --locked --offline --workspace
 cargo +1.99.1 test --locked --offline --workspace
 cargo +1.99.1 clippy --locked --offline --workspace --all-targets -- -D warnings
@@ -53,13 +75,14 @@ python3 tools/check_api_plan.py --server .reference/DnsServer
 
 This process test establishes a candidate packet path only. It does not
 establish original-server parity, client ACL behavior on a non-loopback
-network, matched original-versus-Rust ECS daemon comparison, native Advanced Forwarding routing,
+network, matched original-versus-Rust ECS daemon comparison, full Advanced Forwarding routing,
 iterative resolution, upstream TCP connection reuse, DNSSEC validation, negative and
 failure cache, stale serving, broader sharing cases or actual memory use. Q009's S05
 rerun and S05 acceptance remain open.
 
-Verification on Rust 1.99.1: the focused cold/warm daemon process test and
-the explicit-access-list denial test passed. The locked offline workspace
-build and test suite, strict Clippy, 65 offline evidence tests and API plan
-checker passed. The API checker reported 287 method/path pairs and one
-fallback; optional client source comparison was not supplied.
+Verification on Rust 1.99.1: the locked offline workspace tests, strict
+Clippy, 65 offline evidence tests and API plan checker passed with the native
+route integration. After moving the route cases to their own test file, all
+four focused forwarding-config tests and strict workspace Clippy passed.
+The API checker reported 287 method/path pairs and one fallback; optional
+client and upstream source comparisons were not supplied in that run.

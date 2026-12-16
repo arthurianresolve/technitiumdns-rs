@@ -12,7 +12,7 @@ mod config;
 pub use adguard::AdGuardUpstreams;
 pub use config::SkippedDomains;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum ForwardTransport {
     Udp,
     Tcp,

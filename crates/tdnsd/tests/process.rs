@@ -712,7 +712,12 @@ fn truncated_upstream_udp_reply_uses_tcp_before_answering_client() {
 
 #[test]
 fn udp_upstream_rejects_invalid_peer_before_readiness() {
-    for peer in ["0.0.0.0:53", "127.0.0.1:0", "224.0.0.1:53"] {
+    for peer in [
+        "0.0.0.0:53",
+        "127.0.0.1:0",
+        "224.0.0.1:53",
+        "255.255.255.255:53",
+    ] {
         let output = Command::new(DAEMON)
             .args(["--dns-listen", "127.0.0.1:0", "--upstream-udp", peer])
             .output()

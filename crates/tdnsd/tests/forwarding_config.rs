@@ -1,0 +1,440 @@
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{SocketAddr, TcpListener, UdpSocket};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use hickory_proto::op::{Message, MessageType, OpCode, Query, ResponseCode};
+use hickory_proto::rr::rdata::A;
+use hickory_proto::rr::{Name, RData, Record, RecordType};
+
+const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
+static SCRATCH_ID: AtomicU64 = AtomicU64::new(0);
+
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new() -> Self {
+        loop {
+            let id = SCRATCH_ID.fetch_add(1, Ordering::Relaxed);
+            let path =
+                std::env::temp_dir().join(format!("tdnsd-routes-{}-{id}", std::process::id()));
+            match std::fs::create_dir(&path) {
+                Ok(()) => return Self(path),
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(error) => panic!("route scratch: {error}"),
+            }
+        }
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+struct Daemon(Child);
+
+impl Drop for Daemon {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn stop(daemon: &mut Daemon) {
+    assert!(
+        Command::new("kill")
+            .args(["-TERM", &daemon.0.id().to_string()])
+            .status()
+            .unwrap()
+            .success()
+    );
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        if let Some(status) = daemon.0.try_wait().unwrap() {
+            assert!(status.success());
+            break;
+        }
+        assert!(Instant::now() < deadline, "daemon exceeded SIGTERM budget");
+        thread::sleep(Duration::from_millis(10));
+    }
+}
+
+fn start(config: &Path, default_udp: Option<SocketAddr>) -> (Daemon, SocketAddr) {
+    let mut command = Command::new(DAEMON);
+    command.args([
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+    ]);
+    if let Some(peer) = default_udp {
+        command.arg("--upstream-udp").arg(peer.to_string());
+    }
+    let child = command
+        .arg("--forwarding-config")
+        .arg(config)
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut daemon = Daemon(child);
+    let stdout = daemon.0.stdout.take().unwrap();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let line = BufReader::new(stdout).lines().nth(1).unwrap().unwrap();
+        let _ = sender.send(line);
+    });
+    let listener: SocketAddr = receiver
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap()
+        .strip_prefix("DNS listening on ")
+        .unwrap()
+        .parse()
+        .unwrap();
+    (daemon, listener)
+}
+
+fn forwarding_view_trial(reverse: bool, answers: [&str; 2]) {
+    let scratch = Scratch::new();
+    let config = scratch.0.join("forwarding.json");
+    let left_peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let right_peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    for peer in [&left_peer, &right_peer] {
+        peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    }
+    let document = serde_json::json!({
+        "networkGroupMap": {
+            "127.0.0.2/32": "left",
+            "127.0.0.3/32": "right"
+        },
+        "forwarders": [
+            {"name":"left-peer", "forwarderProtocol":"Udp", "forwarderAddresses":[left_peer.local_addr().unwrap().to_string()], "dnssecValidation":false},
+            {"name":"right-peer", "forwarderProtocol":"Udp", "forwarderAddresses":[right_peer.local_addr().unwrap().to_string()], "dnssecValidation":false}
+        ],
+        "groups": [
+            {"name":"left", "forwardings":[{"domains":["view-route.example"], "forwarders":["left-peer"]}]},
+            {"name":"right", "forwardings":[{"domains":["view-route.example"], "forwarders":["right-peer"]}]}
+        ]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) = start(&config, None);
+
+    let left_client = UdpSocket::bind("127.0.0.2:0").unwrap();
+    let right_client = UdpSocket::bind("127.0.0.3:0").unwrap();
+    for client in [&left_client, &right_client] {
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+    }
+    let mut query = Message::new(51000, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii("view-route.example.").unwrap(),
+        RecordType::A,
+    ));
+    let order = if reverse {
+        [(&right_client, 51001), (&left_client, 51000)]
+    } else {
+        [(&left_client, 51000), (&right_client, 51001)]
+    };
+    for (client, id) in order {
+        query.metadata.id = id;
+        client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    }
+
+    let mut buffer = [0; 4096];
+    let (left_size, left_source) = left_peer.recv_from(&mut buffer).unwrap();
+    let left_upstream = Message::from_vec(&buffer[..left_size]).unwrap();
+    assert_eq!(left_upstream.metadata.id, 51000);
+    let (right_size, right_source) = right_peer.recv_from(&mut buffer).unwrap();
+    let right_upstream = Message::from_vec(&buffer[..right_size]).unwrap();
+    assert_eq!(right_upstream.metadata.id, 51001);
+    assert_eq!(left_upstream.queries, right_upstream.queries);
+
+    for (peer, source, upstream, address) in [
+        (&left_peer, left_source, &left_upstream, answers[0]),
+        (&right_peer, right_source, &right_upstream, answers[1]),
+    ] {
+        let mut answer = Message::new(
+            upstream.metadata.id,
+            MessageType::Response,
+            upstream.metadata.op_code,
+        );
+        answer.queries.clone_from(&upstream.queries);
+        answer.add_answer(Record::from_rdata(
+            upstream.queries[0].name.clone(),
+            60,
+            RData::A(A(address.parse().unwrap())),
+        ));
+        peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
+    }
+    for (client, id, address) in [
+        (&left_client, 51000, answers[0]),
+        (&right_client, 51001, answers[1]),
+    ] {
+        let (size, _) = client.recv_from(&mut buffer).unwrap();
+        let response = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(response.metadata.id, id);
+        assert_eq!(
+            response.answers[0].data,
+            RData::A(A(address.parse().unwrap()))
+        );
+    }
+
+    for (client, id, address) in [
+        (&left_client, 51002, answers[0]),
+        (&right_client, 51003, answers[1]),
+    ] {
+        query.metadata.id = id;
+        client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+        let (size, _) = client.recv_from(&mut buffer).unwrap();
+        let warm = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(warm.metadata.id, id);
+        assert_eq!(warm.answers[0].data, RData::A(A(address.parse().unwrap())));
+    }
+    let unmatched_client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    unmatched_client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    query.metadata.id = 51004;
+    unmatched_client
+        .send_to(&query.to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, _) = unmatched_client.recv_from(&mut buffer).unwrap();
+    let unmatched = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(unmatched.metadata.id, 51004);
+    assert_eq!(unmatched.metadata.response_code, ResponseCode::ServFail);
+    assert!(unmatched.answers.is_empty());
+    for peer in [&left_peer, &right_peer] {
+        peer.set_read_timeout(Some(Duration::from_millis(50)))
+            .unwrap();
+        assert!(matches!(
+            peer.recv_from(&mut buffer),
+            Err(error)
+                if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+        ));
+    }
+    stop(&mut daemon);
+}
+
+#[test]
+fn s05_view_001_forwarding_config_sends_overlapping_views_to_distinct_peers() {
+    forwarding_view_trial(false, ["192.0.2.1", "192.0.2.1"]);
+}
+
+#[test]
+fn s05_view_002_forwarding_config_keeps_different_answers_in_both_arrival_orders() {
+    for reverse in [false, true] {
+        forwarding_view_trial(reverse, ["192.0.2.1", "192.0.2.2"]);
+    }
+}
+
+#[test]
+fn s05_forward_002_configured_tcp_route_overrides_default_udp_peer() {
+    let scratch = Scratch::new();
+    let config = scratch.0.join("tcp-forwarding.json");
+    let default_udp = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let routed_tcp = TcpListener::bind("127.0.0.1:0").unwrap();
+    routed_tcp.set_nonblocking(true).unwrap();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.1/32":"tcp-view"},
+        "forwarders": [{
+            "name":"tcp-peer", "forwarderProtocol":"Tcp",
+            "forwarderAddresses":[routed_tcp.local_addr().unwrap().to_string()],
+            "dnssecValidation":false
+        }],
+        "groups": [{
+            "name":"tcp-view",
+            "forwardings":[{"domains":["routed-tcp.example"], "forwarders":["tcp-peer"]}]
+        }]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) = start(&config, Some(default_udp.local_addr().unwrap()));
+
+    let mut query = Message::new(52000, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii("routed-tcp.example.").unwrap(),
+        RecordType::A,
+    ));
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let until = Instant::now() + Duration::from_secs(2);
+    let mut stream = loop {
+        match routed_tcp.accept() {
+            Ok((stream, _)) => break stream,
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                assert!(Instant::now() < until, "TCP route was not selected");
+                thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => panic!("routed TCP accept: {error}"),
+        }
+    };
+    stream
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut prefix = [0; 2];
+    stream.read_exact(&mut prefix).unwrap();
+    let mut frame = vec![0; usize::from(u16::from_be_bytes(prefix))];
+    stream.read_exact(&mut frame).unwrap();
+    let upstream = Message::from_vec(&frame).unwrap();
+    assert_eq!(upstream.metadata.id, 52000);
+    let mut answer = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    answer.queries.clone_from(&upstream.queries);
+    answer.add_answer(Record::from_rdata(
+        upstream.queries[0].name.clone(),
+        60,
+        RData::A(A("192.0.2.92".parse().unwrap())),
+    ));
+    let answer_wire = answer.to_vec().unwrap();
+    stream
+        .write_all(&u16::try_from(answer_wire.len()).unwrap().to_be_bytes())
+        .unwrap();
+    stream.write_all(&answer_wire).unwrap();
+    let mut buffer = [0; 4096];
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let cold = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(cold.metadata.id, 52000);
+    assert_eq!(cold.answers[0].data, answer.answers[0].data);
+
+    query.metadata.id = 52001;
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let warm = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(warm.metadata.id, 52001);
+    assert_eq!(warm.answers[0].data, answer.answers[0].data);
+    default_udp
+        .set_read_timeout(Some(Duration::from_millis(50)))
+        .unwrap();
+    assert!(matches!(
+        default_udp.recv_from(&mut buffer),
+        Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+    ));
+    assert!(matches!(
+        routed_tcp.accept(),
+        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock
+    ));
+
+    query.metadata.id = 52002;
+    query.queries.clear();
+    query.add_query(Query::query(
+        Name::from_ascii("unmatched.example.").unwrap(),
+        RecordType::A,
+    ));
+    default_udp
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, source) = default_udp.recv_from(&mut buffer).unwrap();
+    let fallback_query = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(fallback_query.metadata.id, 52002);
+    let mut fallback_answer = Message::new(
+        fallback_query.metadata.id,
+        MessageType::Response,
+        fallback_query.metadata.op_code,
+    );
+    fallback_answer.queries.clone_from(&fallback_query.queries);
+    fallback_answer.add_answer(Record::from_rdata(
+        fallback_query.queries[0].name.clone(),
+        60,
+        RData::A(A("192.0.2.93".parse().unwrap())),
+    ));
+    default_udp
+        .send_to(&fallback_answer.to_vec().unwrap(), source)
+        .unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let fallback = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(fallback.metadata.id, 52002);
+    assert_eq!(fallback.answers[0].data, fallback_answer.answers[0].data);
+    stop(&mut daemon);
+}
+
+#[test]
+fn forwarding_config_rejects_unavailable_route_capabilities_before_readiness() {
+    let scratch = Scratch::new();
+    let config = scratch.0.join("invalid-forwarding.json");
+    let cases = [
+        (
+            "validation",
+            serde_json::json!([{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":["127.0.0.1:55301"],"dnssecValidation":true}]),
+            "DNSSEC validation",
+        ),
+        (
+            "tls",
+            serde_json::json!([{"name":"peer","forwarderProtocol":"Tls","forwarderAddresses":["127.0.0.1:55301"],"dnssecValidation":false}]),
+            "transport is not available",
+        ),
+        (
+            "multiple",
+            serde_json::json!([{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":["127.0.0.1:55301","127.0.0.1:55302"],"dnssecValidation":false}]),
+            "multiple forward targets",
+        ),
+        (
+            "hostname",
+            serde_json::json!([{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":["resolver.example"],"dnssecValidation":false}]),
+            "concrete IP peer",
+        ),
+        (
+            "broadcast",
+            serde_json::json!([{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":["255.255.255.255:53"],"dnssecValidation":false}]),
+            "concrete unicast peer",
+        ),
+    ];
+    for (name, forwarders, reason) in cases {
+        let document = serde_json::json!({
+            "networkGroupMap": {"127.0.0.1/32":"one"},
+            "forwarders": forwarders,
+            "groups": [{"name":"one","forwardings":[{"domains":["guard.example"],"forwarders":["peer"]}]}]
+        });
+        std::fs::write(&config, document.to_string()).unwrap();
+        let mut child = Command::new(DAEMON)
+            .args(["--dns-listen", "127.0.0.1:0", "--forwarding-config"])
+            .arg(&config)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let until = Instant::now() + Duration::from_secs(2);
+        let status = loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                break status;
+            }
+            if Instant::now() >= until {
+                let _ = child.kill();
+                let _ = child.wait();
+                panic!("{name} route unexpectedly published readiness");
+            }
+            thread::sleep(Duration::from_millis(10));
+        };
+        assert!(!status.success(), "{name}");
+        let mut stdout = String::new();
+        child
+            .stdout
+            .take()
+            .unwrap()
+            .read_to_string(&mut stdout)
+            .unwrap();
+        assert!(stdout.is_empty(), "{name} announced readiness: {stdout}");
+        let mut stderr = String::new();
+        child
+            .stderr
+            .take()
+            .unwrap()
+            .read_to_string(&mut stderr)
+            .unwrap();
+        assert!(stderr.contains(reason), "{name}: {stderr}");
+    }
+}

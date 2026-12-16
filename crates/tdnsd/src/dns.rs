@@ -1,13 +1,15 @@
+use std::collections::HashMap;
 use std::future::Future;
 use std::io::{self, Read, Write};
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use ipnet::IpNet;
 use tdns_cache::{CacheLimits, Namespace};
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
-use tdns_resolver::{ForwarderLimits, UdpForwarder};
+use tdns_resolver::{ForwarderLimits, PeerForwarder, PeerProtocol};
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, OutboundSources, ProxyRule, ProxyTrust, QuicListener,
     QuicProtocol, TlsIdentity, bind_dns, serve_doh2, serve_dot, serve_proxy_tcp, serve_proxy_udp,
@@ -15,11 +17,12 @@ use tdns_transport::{
 };
 use tdns_wire::datagram::Datagram;
 use tokio::net::{TcpListener, UdpSocket};
-use tokio::sync::watch;
+use tokio::sync::{Mutex, watch};
 use tokio::task::JoinSet;
 use zeroize::Zeroizing;
 
 use crate::blocking::ActivePolicy;
+use crate::forwarding::{Peer, Prepared, TargetKey};
 use crate::wait_for_shutdown;
 
 #[derive(Default)]
@@ -40,7 +43,11 @@ pub(crate) struct Config {
 impl Config {
     pub(crate) fn validate(&self) -> Result<(), &'static str> {
         if let Some(peer) = self.upstream_udp {
-            if peer.port() == 0 || peer.ip().is_unspecified() || peer.ip().is_multicast() {
+            if peer.port() == 0
+                || peer.ip().is_unspecified()
+                || peer.ip().is_multicast()
+                || matches!(peer.ip(), IpAddr::V4(ip) if ip.is_broadcast())
+            {
                 return Err("UDP upstream requires a concrete unicast address and nonzero port");
             }
             if [
@@ -222,7 +229,53 @@ impl Lookup for Unconfigured {
     }
 }
 
-struct ConfiguredResolver(Option<UdpForwarder>);
+struct ConfiguredResolver {
+    base: Option<PeerForwarder>,
+    default_enabled: bool,
+    routes: Option<RoutePeers>,
+}
+
+struct RoutePeers {
+    peers: HashMap<TargetKey, Peer>,
+    ids: Mutex<RouteIds>,
+}
+
+#[derive(Default)]
+struct RouteIds {
+    views: HashMap<(IpNet, String), u64>,
+    routes: HashMap<(u64, String, TargetKey), u64>,
+}
+
+impl RouteIds {
+    fn namespace(&mut self, route: &ForwardRoute<'_>, target: TargetKey) -> Option<Namespace> {
+        let view_key = (route.network, route.group.to_owned());
+        let view = match self.views.get(&view_key) {
+            Some(&view) => view,
+            None => {
+                let view = u64::try_from(self.views.len().checked_add(1)?).ok()?;
+                self.views.insert(view_key, view);
+                view
+            }
+        };
+        let route_key = (view, route.rule.to_string(), target);
+        let selected = match self.routes.get(&route_key) {
+            Some(&selected) => selected,
+            None => {
+                let selected = u64::try_from(self.routes.len().checked_add(1)?).ok()?;
+                self.routes.insert(route_key, selected);
+                selected
+            }
+        };
+        Some(Namespace {
+            policy_view: view,
+            route: selected,
+            route_generation: 1,
+            validation_policy: 0,
+            validation_generation: 1,
+            policy_generation: 1,
+        })
+    }
+}
 
 impl Resolve for ConfiguredResolver {
     async fn resolve(
@@ -231,14 +284,23 @@ impl Resolve for ConfiguredResolver {
         ingress: Ingress,
         route: Option<ForwardRoute<'_>>,
     ) -> Option<Datagram> {
-        if route.is_some() {
-            return None;
-        }
-        self.0
-            .as_ref()?
-            .resolve(
-                request,
-                ingress.peer.ip(),
+        let base = self.base.as_ref()?;
+        let (forwarder, namespace) = match route {
+            Some(route) => {
+                let routes = self.routes.as_ref()?;
+                let [target] = route.targets.as_ref() else {
+                    return None;
+                };
+                if target.validate_dnssec {
+                    return None;
+                }
+                let key = TargetKey::selected(target);
+                let peer = routes.peers.get(&key)?;
+                let namespace = routes.ids.lock().await.namespace(&route, key)?;
+                (base.for_peer(peer.address, peer.protocol).ok()?, namespace)
+            }
+            None if self.default_enabled => (
+                base.clone(),
                 Namespace {
                     policy_view: 0,
                     route: 0,
@@ -247,8 +309,11 @@ impl Resolve for ConfiguredResolver {
                     validation_generation: 1,
                     policy_generation: 1,
                 },
-                ingress.deadline,
-            )
+            ),
+            None => return None,
+        };
+        forwarder
+            .resolve(request, ingress.peer.ip(), namespace, ingress.deadline)
             .await
             .ok()
     }
@@ -259,12 +324,21 @@ pub(crate) fn start(
     services: &mut JoinSet<io::Result<()>>,
     stop: watch::Receiver<bool>,
     policy: Option<ActivePolicy>,
+    forwarding: Option<Prepared>,
     upstream_udp: Option<SocketAddr>,
 ) -> io::Result<()> {
-    let resolver = upstream_udp
+    let first_route = forwarding.as_ref().and_then(|prepared| prepared.first);
+    let base_peer = upstream_udp
+        .map(|address| Peer {
+            address,
+            protocol: PeerProtocol::Udp,
+        })
+        .or(first_route);
+    let resolver = base_peer
         .map(|peer| {
-            UdpForwarder::new(
-                peer,
+            PeerForwarder::with_protocol(
+                peer.address,
+                peer.protocol,
                 OutboundSources::default(),
                 ForwarderLimits {
                     cache: CacheLimits {
@@ -283,6 +357,16 @@ pub(crate) fn start(
         })
         .transpose()?;
     let has_resolver = resolver.is_some();
+    let (forwarding_policy, route_peers) = match forwarding {
+        Some(prepared) => (
+            Some(prepared.policy),
+            Some(RoutePeers {
+                peers: prepared.peers,
+                ids: Mutex::new(RouteIds::default()),
+            }),
+        ),
+        None => (None, None),
+    };
     let default_loopback = has_resolver && policy.is_none();
     let (clients, core, advanced) = match policy {
         Some(policy) => (policy.clients, policy.core, policy.advanced),
@@ -290,7 +374,11 @@ pub(crate) fn start(
     };
     let dispatcher = Dispatcher::new(
         Unconfigured,
-        ConfiguredResolver(resolver),
+        ConfiguredResolver {
+            base: resolver,
+            default_enabled: upstream_udp.is_some(),
+            routes: route_peers,
+        },
         move |ingress: Ingress| {
             clients
                 .iter()
@@ -306,6 +394,10 @@ pub(crate) fn start(
     };
     let dispatcher = match core {
         Some(blocking) => dispatcher.with_core_feed_policy(blocking),
+        None => dispatcher,
+    };
+    let dispatcher = match forwarding_policy {
+        Some(forwarding) => dispatcher.with_forwarding_policy(forwarding),
         None => dispatcher,
     };
     let dispatcher = Arc::new(match advanced {

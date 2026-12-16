@@ -522,7 +522,11 @@ impl PeerForwarder {
 }
 
 fn validate_peer(peer: SocketAddr) -> Result<(), ResolveError> {
-    if peer.port() == 0 || peer.ip().is_unspecified() || peer.ip().is_multicast() {
+    if peer.port() == 0
+        || peer.ip().is_unspecified()
+        || peer.ip().is_multicast()
+        || matches!(peer.ip(), IpAddr::V4(ip) if ip.is_broadcast())
+    {
         Err(ResolveError::InvalidPeer)
     } else {
         Ok(())

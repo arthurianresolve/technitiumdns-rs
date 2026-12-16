@@ -464,10 +464,19 @@ print('S05 original UDP replies returned the broader ECS scope with zero observe
 
 deviation_path = ROOT / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
 with deviation_path.open(newline='') as source:
-    deviations = list(csv.DictReader(source, delimiter='\t'))
-required_deviations = {'S05-ECS-LONGEST', 'S05-ECS-EXPIRED', 'S05-ECS-EXACT', 'S05-ECS-VIEW'}
+    reader = csv.DictReader(source, delimiter='\t')
+    expected_columns = ['id', 'case_id', 'field', 'pinned_reference', 'intended_rust',
+                        'reason', 'evidence', 'implementation', 'regression', 'review_status']
+    if reader.fieldnames != expected_columns:
+        raise ValueError('compatibility deviation register schema changed')
+    deviations = list(reader)
+    if any(None in row for row in deviations):
+        raise ValueError('compatibility deviation row has extra columns')
+required_deviations = {'S05-ECS-LONGEST', 'S05-ECS-EXPIRED', 'S05-ECS-EXACT',
+                       'S05-ECS-VIEW', 'S05-SHARE-STRICT', 'S05-UDP-STALE-ID',
+                       'S05-VIEW-ATOMIC', 'S05-PEER-BROADCAST'}
 if not required_deviations.issubset({row['id'] for row in deviations}):
-    raise ValueError('S05 ECS compatibility deviation entry missing')
+    raise ValueError('required S05 compatibility deviation entry missing')
 if len({row['id'] for row in deviations}) != len(deviations):
     raise ValueError('duplicate compatibility deviation ID')
 for row in deviations:
@@ -478,7 +487,7 @@ for row in deviations:
         paths = [item.strip() for item in row[field].split(';')]
         if not paths or any(not item or not (ROOT / item).is_file() for item in paths):
             raise ValueError(f"missing compatibility deviation {field}: {row['id']}")
-print('S05 improved-behavior ECS deviations have distinct IDs and existing evidence, implementation and regression paths; integrated review remains pending.')
+print('S05 improved-behavior deviations have distinct IDs and existing evidence, implementation and regression paths; integrated review remains pending.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():

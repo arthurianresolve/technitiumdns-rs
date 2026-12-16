@@ -1,5 +1,6 @@
 mod blocking;
 mod dns;
+mod forwarding;
 mod lifecycle;
 
 use std::io::{self, Write};
@@ -18,17 +19,19 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--dot-listen IP:PORT] [--doh2-listen IP:PORT] [--doh3-listen IP:PORT] [--doq-listen IP:PORT]\n\
     [--tls-cert PEM_PATH --tls-key PEM_PATH]\n\
     [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust RULE]...\n\
-    [--blocking-config JSON_PATH] [--upstream-udp IP:PORT]";
+    [--blocking-config JSON_PATH] [--forwarding-config JSON_PATH] [--upstream-udp IP:PORT]";
 
 struct Args {
     admin: Config,
     dns: dns::Config,
     blocking: Option<PathBuf>,
+    forwarding: Option<PathBuf>,
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
     let mut admin = None;
     let mut blocking = None;
+    let mut forwarding = None;
     let mut dns = dns::Config::default();
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -71,6 +74,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--blocking-config" if blocking.is_none() => {
                 blocking = Some(args.next().ok_or(USAGE)?.into());
             }
+            "--forwarding-config" if forwarding.is_none() => {
+                forwarding = Some(args.next().ok_or(USAGE)?.into());
+            }
             "--upstream-udp" if dns.upstream_udp.is_none() => {
                 dns.upstream_udp = Some(address_arg(&mut args)?);
             }
@@ -82,6 +88,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         admin: admin.unwrap_or_default(),
         dns,
         blocking,
+        forwarding,
     }))
 }
 
@@ -142,6 +149,18 @@ async fn run(config: Args) -> io::Result<()> {
             blocking::Service::load(&path)
         })
         .transpose()?;
+    let forwarding = config
+        .forwarding
+        .map(|path| {
+            if listeners.is_empty() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "forwarding configuration requires a DNS listener",
+                ));
+            }
+            forwarding::Prepared::load(&path)
+        })
+        .transpose()?;
     let mut readiness = Vec::new();
     writeln!(readiness, "admin listening on {}", admin.local_addr()?)?;
     for listener in &listeners {
@@ -151,7 +170,14 @@ async fn run(config: Args) -> io::Result<()> {
     let mut services = JoinSet::new();
     services.spawn(serve(admin, wait_for_shutdown(watch.clone())));
     let policy = blocking.map(|service| service.start(&mut services, watch.clone()));
-    dns::start(listeners, &mut services, watch, policy, upstream_udp)?;
+    dns::start(
+        listeners,
+        &mut services,
+        watch,
+        policy,
+        forwarding,
+        upstream_udp,
+    )?;
     io::stdout().lock().write_all(&readiness)?;
     let first = tokio::select! {
         _ = interrupt.recv() => Ok(()),
