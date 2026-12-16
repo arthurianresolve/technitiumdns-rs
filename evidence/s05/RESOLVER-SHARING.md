@@ -108,6 +108,13 @@ held worker made no additional peer attempt during a 50 ms check after a
 client received that answer under its own ID from cache with no further
 peer request. This reproduces the pinned disconnect ordering with the Rust
 daemon; it does not instrument the exact moment `tdnsd` consumed the FIN.
+The resolver test `s05_sharing_002_expired_worker_releases_capacity_for_fresh_lookup`
+let its only caller expire, withheld every peer answer until after the
+four-second worker budget, then observed a new upstream query for the same
+name under a new ID. It sent the old answer to the old source socket and
+verified that only the fresh answer completed and entered cache. The test
+does not prove the old datagram was delivered to the new socket; the separate
+wrong-ID injection below tests that receive path directly.
 
 **Conservative compatibility choice:** the Rust worker requires exact query
 wire identity apart from ID and exact namespace identity. This prevents a
@@ -119,8 +126,8 @@ restriction is an intentional safety improvement and must remain visible as
 a compatibility deviation. The Rust library reports a typed `TimedOut` to
 the caller, and the daemon's tested no-EDNS query received SERVFAIL without
 EDE. The pinned server's EDNS query received SERVFAIL with EDE 0. A matched
-EDNS client-wire comparison, recovery after all waiters leave, and full
-Q025/Q026 closure remain open.
+EDNS client-wire comparison, multiple-waiter departure and full Q025/Q026
+closure remain open.
 
 **Intentional robustness improvement:** after sending a UDP query, the Rust
 forwarder ignores a well-formed reply that does not match that transaction

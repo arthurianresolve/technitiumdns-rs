@@ -12,7 +12,7 @@ use tdns_resolver::{ForwarderLimits, ResolveError, UdpForwarder};
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::Datagram;
 use tokio::net::UdpSocket;
-use tokio::time::{Instant, timeout};
+use tokio::time::{Instant, sleep_until, timeout};
 
 fn namespace(view: u64) -> Namespace {
     Namespace {
@@ -333,5 +333,65 @@ async fn stale_udp_transaction_is_ignored_until_the_fresh_answer_arrives() {
     peer.send_to(&current, source).await.unwrap();
     let response = lookup.await.unwrap().unwrap();
     assert_eq!(response.id(), 502);
+    assert_eq!(forwarder.cache_entries().await, 1);
+}
+
+#[tokio::test]
+async fn s05_sharing_002_expired_worker_releases_capacity_for_fresh_lookup() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let forwarder = Arc::new(
+        UdpForwarder::new(
+            peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            limits(),
+        )
+        .unwrap(),
+    );
+    let client_ip: IpAddr = "127.0.0.31".parse().unwrap();
+    let first_forwarder = Arc::clone(&forwarder);
+    let first = tokio::spawn(async move {
+        first_forwarder
+            .resolve(
+                &query(601),
+                client_ip,
+                namespace(1),
+                Instant::now() + Duration::from_millis(150),
+            )
+            .await
+    });
+    let mut buffer = [0; 4096];
+    let (size, old_source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let old_wire = buffer[..size].to_vec();
+    let old_started = Instant::now();
+    assert!(matches!(first.await.unwrap(), Err(ResolveError::TimedOut)));
+    assert_eq!(forwarder.cache_entries().await, 0);
+
+    // The worker has a four-second budget that starts no later than its
+    // first upstream attempt. Give its registry cleanup a small margin.
+    sleep_until(old_started + Duration::from_millis(4100)).await;
+    let next_forwarder = Arc::clone(&forwarder);
+    let mut next = tokio::spawn(async move {
+        next_forwarder
+            .resolve(
+                &query(602),
+                client_ip,
+                namespace(1),
+                Instant::now() + Duration::from_secs(1),
+            )
+            .await
+    });
+    let (size, new_source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let new_wire = buffer[..size].to_vec();
+    assert_eq!(Message::from_vec(&new_wire).unwrap().metadata.id, 602);
+    peer.send_to(&reply(&old_wire), old_source).await.unwrap();
+    assert!(timeout(Duration::from_millis(50), &mut next).await.is_err());
+    peer.send_to(&reply(&new_wire), new_source).await.unwrap();
+    assert_eq!(next.await.unwrap().unwrap().id(), 602);
     assert_eq!(forwarder.cache_entries().await, 1);
 }
