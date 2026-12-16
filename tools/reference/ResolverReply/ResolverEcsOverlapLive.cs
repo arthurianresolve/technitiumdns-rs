@@ -19,6 +19,7 @@ internal static class ResolverEcsOverlapLive
         int waitBeforeLookupMs = spec.TryGetProperty("wait_before_lookup_ms", out var waitSpec)
             ? waitSpec.GetInt32() : 0;
         var steps = spec.GetProperty("steps").EnumerateArray().ToArray();
+        bool ipv6 = IPAddress.Parse(steps[0].GetProperty("address").GetString()!).AddressFamily == AddressFamily.InterNetworkV6;
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
         var endpoint = new IPEndPoint(IPAddress.Loopback, 54058);
         var peerEndpoint = new IPEndPoint(IPAddress.Parse("127.0.0.11"), 53011);
@@ -34,7 +35,10 @@ internal static class ResolverEcsOverlapLive
         server.Recursion = DnsServerRecursion.Allow;
         server.EnableBlocking = server.EnableCachePrefetch = server.ServeStale = server.DnssecValidation = false;
         server.EDnsClientSubnet = true;
-        server.EDnsClientSubnetIPv4PrefixLength = spec.GetProperty("max_source").GetByte();
+        if (ipv6)
+            server.EDnsClientSubnetIPv6PrefixLength = spec.GetProperty("max_source").GetByte();
+        else
+            server.EDnsClientSubnetIPv4PrefixLength = spec.GetProperty("max_source").GetByte();
         if (waitBeforeLookupMs > 0)
             server.CacheZoneManager.MinimumRecordTtl = 0;
         server.ForwarderRetries = 1;
@@ -54,7 +58,8 @@ internal static class ResolverEcsOverlapLive
             process = Environment.ProcessId, runtime = Environment.Version.ToString(),
             culture = System.Globalization.CultureInfo.CurrentCulture.Name, assemblies,
             path = "DnsServer UDP/Forwarder", case_id = spec.GetProperty("case").GetString(),
-            peer_observer_control = true, max_source = server.EDnsClientSubnetIPv4PrefixLength,
+            peer_observer_control = true,
+            max_source = ipv6 ? server.EDnsClientSubnetIPv6PrefixLength : server.EDnsClientSubnetIPv4PrefixLength,
             forwarder_peer = peerEndpoint.ToString(), observation_ms = observationMs,
         }));
 

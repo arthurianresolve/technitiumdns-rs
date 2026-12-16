@@ -572,6 +572,17 @@ verify_group(ROOT, [ecs_overlap_input_path, ecs_overlap_report_path],
              '2e5e33b1a1526ea22d71cdad9d4e89c3ec1f95d520f1d268e70220dae9dbb4d7',
              'S05 original live ECS overlap resolver reference')
 print('S05 original live resolver retained /16 and /24 ECS answers, then served /16 to a /24 client without a peer request.')
+ecs_v6_overlap_input_path = s05 / 'resolver-ecs-v6-overlap-live-inputs.json'
+ecs_v6_overlap_report_path = s05 / 'resolver-ecs-v6-overlap-live-reference.json'
+ecs_v6_overlap_input_bytes = ecs_v6_overlap_input_path.read_bytes()
+ecs_v6_overlap_inputs = json.loads(ecs_v6_overlap_input_bytes)
+ecs_v6_overlap_report = json.loads(ecs_v6_overlap_report_path.read_bytes())
+validate_resolver_ecs_overlap_live_reference(ecs_v6_overlap_report, ecs_v6_overlap_inputs,
+                                             ecs_v6_overlap_input_bytes)
+verify_group(ROOT, [ecs_v6_overlap_input_path, ecs_v6_overlap_report_path],
+             'bcbae6e0a608c645f43225b884d193fa21dfb877946edf4199c8eaa9f692e12e',
+             'S05 original live IPv6 ECS overlap resolver reference')
+print('S05 original live resolver retained IPv6 /48 and /56 ECS answers, then served /48 to a /56 client without a peer request.')
 ecs_overlap_expiry_input_path = s05 / 'resolver-ecs-overlap-expiry-inputs.json'
 ecs_overlap_expiry_report_path = s05 / 'resolver-ecs-overlap-expiry-reference.json'
 ecs_overlap_expiry_input_bytes = ecs_overlap_expiry_input_path.read_bytes()

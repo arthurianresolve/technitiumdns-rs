@@ -20,7 +20,7 @@ python3 -B tools/reference/verify_evidence.py
 cargo +1.99.1 test --locked --offline -p tdns-engine --test ecs_reference
 ```
 
-This live-entry direct capture does not measure a client DNS packet or upstream peer count. The separate wire captures below supply those observations. Direct shadow-view isolation is measured separately; the live normal resolver schedule below supplies one matched end-to-end insertion order.
+This live-entry direct capture does not measure a client DNS packet or upstream peer count. The separate wire captures below supply those observations. Direct shadow-view isolation is measured separately; the live normal resolver schedules below supply matched IPv4 and IPv6 narrow-first insertion orders.
 
 ## Live overlapping-scope resolver schedule
 
@@ -33,6 +33,16 @@ The [matched Rust daemon regression](../../crates/tdnsd/tests/forwarding_config.
 ```sh
 bash tools/reference/capture_resolver_reply.sh --ecs-overlap-live
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope
+python3 -B tools/reference/verify_evidence.py
+```
+
+The [matched IPv6 schedule](resolver-ecs-v6-overlap-live-inputs.json) repeats this route with client ECS `2001:db8:1:100::/56`, then `2001:db8:1:200::/56` outside the narrow scope, and upstream answer scopes `/56` and `/48`. The [pinned resolver record](resolver-ecs-v6-overlap-live-reference.json) retains both A entries live at TTL 120, yet returns the broader `192.0.2.48` with public ECS scope `/48` to the third `/56` client; the peer receives zero third requests in the measured 50 ms window. Two paired captures used four independent processes (`1499950`, `1499998`, `1500122`, `1500171`) and produced identical normalized reports. The shared comparator validates all three exact client and priming peer packets, retained state, loaded assembly SHA-256, source endpoints and observer control; eight mutations were rejected. Its IPv4 report remained byte-for-byte identical after the IPv6 extension. The first IPv6 pair exited only because the comparator had not yet accepted the `/56` provenance; its preserved raw observations passed the completed comparator.
+
+The [Rust daemon replay](../../crates/tdnsd/tests/forwarding_config.rs) uses the frozen IPv6 client query bytes and the same peer answers and ECS scopes. Its third reply contains the live narrow `192.0.2.56` with scope `/56` and no third peer request. An extra outside-narrow query receives cached `192.0.2.48` with scope `/48` without a peer request. This extends the documented `S05-ECS-LONGEST` difference to the integrated IPv6 resolver path. A reverse-order normal resolver schedule, remaining Q034 controls and independent review are still pending.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --ecs-v6-overlap-live
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_chooses_live_
 python3 -B tools/reference/verify_evidence.py
 ```
 
@@ -85,7 +95,7 @@ bash tools/reference/capture_resolver_reply.sh --ecs-special-wire
 python3 -B tools/reference/verify_evidence.py
 ```
 
-This establishes a wire-level compatibility difference for the pinned server: it serves the exact-source-only entry to `/25` without contacting the forwarder. It also confirms that its `/24` cached client reply advertises the storage prefix rather than the upstream `/32` scope. The intended Rust cache must instead resolve `/25` through its controlled peer and retain the upstream reported scope for an eligible cached `/24` reply. Both Rust outcomes require integrated resolver and wire tests before Q034 closes.
+This establishes a wire-level compatibility difference for the pinned server: it serves the exact-source-only entry to `/25` without contacting the forwarder. It also confirms that its `/24` cached client reply advertises the storage prefix rather than the upstream `/32` scope. The Rust daemon replay below resolves `/25` through its controlled peer and retains the upstream reported scope for an eligible cached `/24` reply. The rest of the original five-scenario schedule and independent review remain open before Q034 closes.
 
 ## Direct expiry control
 
@@ -110,7 +120,7 @@ bash tools/reference/capture_resolver_reply.sh --ecs-wire
 python3 -B tools/reference/verify_evidence.py
 ```
 
-This is a synthetic loopback client and peer, not the public issue reporter's unpublished sequence. It establishes the pinned server's result for these exact live inputs, with measured zero upstream activity. The separate expiry and shadow-view captures follow; the eventual Rust resolver path remains open.
+This is a synthetic loopback client and peer, not the public issue reporter's unpublished sequence. It establishes the pinned server's result for these exact live inputs, with measured zero upstream activity. The matched daemon replays above compare the normal resolver path for narrow-first IPv4 and IPv6 schedules; other orders and the separate expiry and shadow-view controls remain open.
 
 ## Original UDP expiry wire capture
 
@@ -162,7 +172,7 @@ These are deliberate standards-oriented compatibility deviations from the pinned
 | Pinned original | Live overlaps: IPv4 `192.0.2.16` with /16 scope in both orders; IPv6 `192.0.2.48` with /48 scope. Direct lookup and client wire agree, TTL 120 and no peer request. Expired broad/live narrow: direct lookup misses despite a retained live /24; one peer query yields `192.0.2.99`, TTL 90, scope 0. |
 | Intended Rust result | Live overlaps: IPv4 `192.0.2.24` with /24 scope in both orders; IPv6 `192.0.2.56` with /56 scope. In the matched natural-expiry daemon schedule, expired broad/live narrow returns cached `192.0.2.24` with /24 scope, remaining TTL 2–4 and no peer request; the outside-narrow retry reaches the peer once. The full ECS matrix remains open. |
 | Reason | RFC 7871 §7.3.2 selects the most specific eligible covering scope. A broader answer can be wrong for the narrower subnet even while its own cache entry remains live. |
-| Review decision | Pending. The selector and its differential regression are implemented, but no integrated Rust resolver result or S05 approval exists. |
+| Review decision | Pending. The selector and matched IPv4 and IPv6 daemon replays exist; independent deviation review and S05 approval do not. |
 | Regression | `crates/tdns-engine/tests/ecs_reference.rs` asserts the three live-overlap differences, one expiry difference and three matching controls against frozen independent references; `ecs_cache.rs` covers expiry, exact-source fallback and IPv6. The daemon replay above checks natural expiry against the frozen client-wire schedule. |
 | Re-evaluation | Repeat reference capture if the pinned upstream, eligibility rules or RFC interpretation changes; review again after cache integration, upstream ECS scopes across private views, or a proposed return to the original behavior. |
 
@@ -170,9 +180,9 @@ These are deliberate standards-oriented compatibility deviations from the pinned
 |---|---|
 | Exact cases and fields | `special-longer-source`: direct and client-wire cache hit, A address, TTL, public scope and peer count for client source `/25` against stored response source `/24`, scope `/32`. `special-exact-source`: direct and client-wire public scope for source `/24`. |
 | Pinned original | Direct and UDP client-wire `/25` receive cached `192.0.2.24`, TTL 120, scope `/24`, with zero measured peer requests on wire. Exact `/24` also receives that answer and scope with zero peer requests. `/23` misses and sends one peer query; its forwarded reply has A `192.0.2.99`, TTL 90, scope 0. |
-| Intended Rust result | `/25` must miss this exact-source-only entry and resolve through a controlled peer; exact `/24` may use it and should retain upstream reported scope `/32` separately from the `/24` storage key. Integrated Rust wire outcomes remain unmeasured. |
+| Intended Rust result | `/25` misses this exact-source-only entry and resolves through a controlled peer; exact `/24` uses it and retains upstream reported scope `/32` separately from the `/24` storage key. Both outcomes passed the daemon socket regression; the rest of the five-scenario schedule remains open. |
 | Reason | RFC 7871 §7.3.1 restricts source-shorter-than-maximum, scope-longer-than-source entries to equal client source lengths. Preserving the upstream scope avoids presenting the cache key as the upstream scope. |
-| Review decision | Pending. Admission, selection and differential regression are implemented only as backend-neutral Rust rules; original client wire and peer count are measured, but integrated Rust client wire and S05 approval remain absent. |
+| Review decision | Pending. Original client wire and peer count, Rust daemon replies and peer count are measured for exact `/24` and longer `/25`; the rest of the schedule, independent review and S05 approval remain open. |
 | Regression | `ecs_reference.rs` asserts one selection difference and one scope difference against the independently captured direct reference, then checks the prefix-canonical `/25` wire input against the Rust admission rule and original client-wire result. `ecs_cache.rs` tests exact, longer and shorter source lengths, the covering fallback and invalid bounds. |
 | Re-evaluation | Rerun the pinned reference and review if the original revision, configured maximum, ECS response interpretation or Rust cache backend changes. Repeat through the integrated Rust resolver with client and controlled-peer packets. |
 

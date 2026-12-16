@@ -27,39 +27,63 @@ CONTROLS = (
 )
 
 
+def expected_schedule(inputs):
+    if inputs.get('family', 4) == 6:
+        require(inputs['family'] == 6 and inputs['max_source'] == 56,
+                'live IPv6 ECS overlap family or maximum differs')
+        return {'source': 56, 'narrow_scope': 56, 'broad_scope': 48,
+                'addresses': ['2001:db8:1:100::', '2001:db8:1:200::',
+                              '2001:db8:1:100::'],
+                'answers': ['192.0.2.56', '192.0.2.48', '192.0.2.99'],
+                'retained': [
+                    {'scope': '2001:db8:1:100::/56', 'address': '192.0.2.56',
+                     'ttl': 120, 'expired': False},
+                    {'scope': '2001:db8:1::/48', 'address': '192.0.2.48',
+                     'ttl': 120, 'expired': False},
+                ]}
+    require(inputs.get('family', 4) == 4 and inputs['max_source'] == 24,
+            'live IPv4 ECS overlap family or maximum differs')
+    return {'source': 24, 'narrow_scope': 24, 'broad_scope': 16,
+            'addresses': ['198.51.100.0', '198.51.101.0', '198.51.100.0'],
+            'answers': ['192.0.2.24', '192.0.2.16', '192.0.2.99'],
+            'retained': [
+                {'scope': '198.51.0.0/16', 'address': '192.0.2.16',
+                 'ttl': 120, 'expired': False},
+                {'scope': '198.51.100.0/24', 'address': '192.0.2.24',
+                 'ttl': 120, 'expired': False},
+            ]}
+
+
 def validate_trial(trial, inputs, *, normalized=False):
+    expected = expected_schedule(inputs)
+    source = expected['source']
     require(trial['case'] == inputs['case'] == 'S05-ECS-001',
             'live ECS overlap case differs')
-    require(inputs['max_source'] == 24 and inputs['ttl'] == 120 and
+    require(inputs['ttl'] == 120 and
             len(inputs['steps']) == len(trial['rows']) == 3,
             'live ECS overlap input profile differs')
     expected_ids = ('prime-narrow', 'prime-broad-outside-narrow', 'lookup-inside-narrow')
     require(tuple(step['id'] for step in inputs['steps']) == expected_ids,
             'live ECS overlap step identity differs')
-    require([step['address'] for step in inputs['steps']] ==
-            ['198.51.100.0', '198.51.101.0', '198.51.100.0'] and
-            [step['source'] for step in inputs['steps']] == [24, 24, 24] and
-            [step['peer_scope'] for step in inputs['steps']] == [24, 16, 0] and
-            [step['peer_answer'] for step in inputs['steps']] ==
-            ['192.0.2.24', '192.0.2.16', '192.0.2.99'],
+    require([step['address'] for step in inputs['steps']] == expected['addresses'] and
+            [step['source'] for step in inputs['steps']] == [source] * 3 and
+            [step['peer_scope'] for step in inputs['steps']] ==
+            [expected['narrow_scope'], expected['broad_scope'], 0] and
+            [step['peer_answer'] for step in inputs['steps']] == expected['answers'],
             'live ECS overlap schedule differs')
-    require(trial['retained'] == [
-        {'scope': '198.51.0.0/16', 'address': '192.0.2.16', 'ttl': 120,
-         'expired': False},
-        {'scope': '198.51.100.0/24', 'address': '192.0.2.24', 'ttl': 120,
-         'expired': False},
-    ], 'live ECS overlap retained entries differ')
+    require(trial['retained'] == expected['retained'],
+            'live ECS overlap retained entries differ')
     observations = []
     for index, (step, row) in enumerate(zip(inputs['steps'], trial['rows'], strict=True)):
         require(row['id'] == step['id'], 'live ECS overlap row identity differs')
-        expected_answer = ('192.0.2.24', '192.0.2.16', '192.0.2.16')[index]
-        expected_scope = (24, 16, 16)[index]
+        expected_answer = expected['answers'][min(index, 1)]
+        expected_scope = expected['narrow_scope'] if index == 0 else expected['broad_scope']
         profile = {'name': inputs['name'], 'client_address': step['address'],
                    'answer': expected_answer, 'ttl': inputs['ttl'],
                    'udp_limit': inputs['udp_limit']}
         ident = inputs['first_id'] + index
         observation = packet(row['query_hex'], row['response_hex'], profile,
-                             ident, 24, 24, expected_scope)
+                             ident, source, source, expected_scope)
         expected_count = 0 if index == 2 else 1
         require(row['peer_requests'] == expected_count and
                 (row['peer'] is None) == (expected_count == 0),
@@ -81,7 +105,7 @@ def validate_trial(trial, inputs, *, normalized=False):
                         'live ECS overlap peer source differs')
             peer_profile = dict(profile, answer=step['peer_answer'])
             packet(peer['query_hex'], peer['response_hex'], peer_profile,
-                   peer_id, 24, 24, step['peer_scope'], peer=True)
+                   peer_id, source, source, step['peer_scope'], peer=True)
         observations.append(observation)
     return {'responses': observations, 'peer_requests': [1, 1, 0],
             'retained': trial['retained']}
@@ -100,6 +124,7 @@ def normalize(trial):
 
 
 def compare(first, second, inputs):
+    expected = expected_schedule(inputs)
     left, first_rows = first
     right, second_rows = second
     require(type(left['process']) is int and type(right['process']) is int and
@@ -110,7 +135,7 @@ def compare(first, second, inputs):
     for actual in (provenance, other):
         validate_provenance(actual, inputs, 'DnsServer UDP/Forwarder')
         require(actual['peer_observer_control'] is True and
-                actual['max_source'] == 24 and
+                actual['max_source'] == expected['source'] and
                 actual['forwarder_peer'] == '127.0.0.11:53011' and
                 actual['observation_ms'] == inputs['observation_ms'] == 50,
                 'live ECS overlap provenance or observer control differs')
@@ -130,22 +155,32 @@ def compare(first, second, inputs):
 
 
 def negative_controls(first, second, inputs):
+    expected = expected_schedule(inputs)
+    source = expected['source']
     bad_answer = copy.deepcopy(second)
     wire = bad_answer[1][0]['rows'][2]['response_hex']
-    require(wire.count('c0000210') == 1, 'live ECS answer control missing A')
-    bad_answer[1][0]['rows'][2]['response_hex'] = wire.replace('c0000210', 'c0000218')
+    broad_answer = ipaddress.ip_address(expected['answers'][1]).packed.hex()
+    narrow_answer = ipaddress.ip_address(expected['answers'][0]).packed.hex()
+    require(wire.count(broad_answer) == 1, 'live ECS answer control missing A')
+    bad_answer[1][0]['rows'][2]['response_hex'] = wire.replace(broad_answer, narrow_answer)
     bad_scope = copy.deepcopy(second)
     wire = bad_scope[1][0]['rows'][2]['response_hex']
-    option = ecs_option(ipaddress.ip_address('198.51.100.0'), 24, 16).hex()
-    changed = ecs_option(ipaddress.ip_address('198.51.100.0'), 24, 24).hex()
+    option = ecs_option(ipaddress.ip_address(expected['addresses'][0]),
+                        source, expected['broad_scope']).hex()
+    changed = ecs_option(ipaddress.ip_address(expected['addresses'][0]),
+                         source, expected['narrow_scope']).hex()
     require(wire.count(option) == 1, 'live ECS scope control missing option')
     bad_scope[1][0]['rows'][2]['response_hex'] = wire.replace(option, changed)
     bad_retained = copy.deepcopy(second)
-    bad_retained[1][0]['retained'][1]['expired'] = True
+    narrow = next(row for row in bad_retained[1][0]['retained']
+                  if row['scope'].endswith(f"/{expected['narrow_scope']}"))
+    narrow['expired'] = True
     bad_peer = copy.deepcopy(second)
     wire = bad_peer[1][0]['rows'][1]['peer']['query_hex']
-    option = ecs_option(ipaddress.ip_address('198.51.101.0'), 24, 0).hex()
-    changed = ecs_option(ipaddress.ip_address('198.51.100.0'), 23, 0).hex()
+    option = ecs_option(ipaddress.ip_address(expected['addresses'][1]), source, 0).hex()
+    shorter = ipaddress.ip_network(f"{expected['addresses'][1]}/{source - 1}",
+                                   strict=False).network_address
+    changed = ecs_option(shorter, source - 1, 0).hex()
     require(wire.count(option) == 1, 'live ECS peer control missing option')
     bad_peer[1][0]['rows'][1]['peer']['query_hex'] = wire.replace(option, changed)
     hidden_peer = copy.deepcopy(second)
@@ -170,10 +205,11 @@ def negative_controls(first, second, inputs):
 
 
 def validate_reference(report, inputs, input_bytes):
+    expected = expected_schedule(inputs)
     provenance = report['provenance']
     validate_provenance(provenance, inputs, 'DnsServer UDP/Forwarder')
     require(provenance['peer_observer_control'] is True and
-            provenance['max_source'] == 24 and
+            provenance['max_source'] == expected['source'] and
             provenance['forwarder_peer'] == '127.0.0.11:53011' and
             provenance['observation_ms'] == inputs['observation_ms'] == 50,
             'stored live ECS provenance differs')
@@ -196,7 +232,8 @@ def main():
     negative_controls(first, second, inputs)
     result['input_sha256'] = hashlib.sha256(input_bytes).hexdigest()
     result['controls_rejected'] = list(CONTROLS)
-    (args.run / 'resolver-ecs-overlap-live-comparison.json').write_text(
+    fixture = args.inputs.stem.removesuffix('-inputs')
+    (args.run / f'{fixture}-comparison.json').write_text(
         json.dumps(result, indent=2) + '\n')
     print(f"One live ECS overlap schedule matched in processes {first[0]['process']} and {second[0]['process']}")
     print(f'{len(CONTROLS)} negative controls rejected')

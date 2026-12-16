@@ -32,7 +32,8 @@ case "${1:-}" in
     --ecs-overlap-live) fixture=resolver-ecs-overlap-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-overlap-live) ;;
     --ecs-overlap-expiry) fixture=resolver-ecs-overlap-expiry; comparator=compare_resolver_ecs_overlap_expiry; mode=(--ecs-overlap-expiry) ;;
     --ecs-overlap-narrow-expiry) fixture=resolver-ecs-overlap-narrow-expiry; comparator=compare_resolver_ecs_overlap_narrow_expiry; mode=(--ecs-overlap-narrow-expiry) ;;
-    *) printf 'Usage: %s [--stale|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry]\n' "$0" >&2; exit 2 ;;
+    --ecs-v6-overlap-live) fixture=resolver-ecs-v6-overlap-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-v6-overlap-live) ;;
+    *) printf 'Usage: %s [--stale|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")

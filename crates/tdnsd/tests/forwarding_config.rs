@@ -951,23 +951,44 @@ fn s05_ecs_001_daemon_ipv6_cap_preserves_reported_scope() {
 
 #[test]
 fn s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope() {
-    let inputs: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-ecs-overlap-live-inputs.json"
-    ))
-    .unwrap();
-    let reference: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-ecs-overlap-live-reference.json"
-    ))
-    .unwrap();
+    live_ecs_overlap_daemon_trial(
+        include_str!("../../../evidence/s05/resolver-ecs-overlap-live-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-ecs-overlap-live-reference.json"),
+        false,
+    );
+}
+
+#[test]
+fn s05_ecs_001_daemon_chooses_live_ipv6_narrow_scope_over_broad_scope() {
+    live_ecs_overlap_daemon_trial(
+        include_str!("../../../evidence/s05/resolver-ecs-v6-overlap-live-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-ecs-v6-overlap-live-reference.json"),
+        true,
+    );
+}
+
+fn live_ecs_overlap_daemon_trial(inputs: &str, reference: &str, ipv6: bool) {
+    let inputs: serde_json::Value = serde_json::from_str(inputs).unwrap();
+    let reference: serde_json::Value = serde_json::from_str(reference).unwrap();
     let steps = inputs["steps"].as_array().unwrap();
     let original = reference["trial"]["rows"].as_array().unwrap();
+    let source_prefix = if ipv6 { 56 } else { 24 };
+    let broad_scope = if ipv6 { 48 } else { 16 };
+    assert_eq!(
+        inputs.get("family").and_then(serde_json::Value::as_u64),
+        ipv6.then_some(6)
+    );
+    assert_eq!(inputs["max_source"], source_prefix);
     assert_eq!(steps.len(), 3);
     assert_eq!(original[2]["peer_requests"], 0);
     assert_eq!(
         reference["comparison"]["responses"][2]["answer"],
-        "192.0.2.16"
+        steps[1]["peer_answer"]
     );
-    assert_eq!(reference["comparison"]["responses"][2]["scope"], 16);
+    assert_eq!(
+        reference["comparison"]["responses"][2]["scope"],
+        broad_scope
+    );
     assert_eq!(reference["trial"]["retained"].as_array().unwrap().len(), 2);
 
     let scratch = Scratch::new();
@@ -980,7 +1001,12 @@ fn s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope() {
         "groups": [{"name":"one","forwardings":[{"domains":[inputs["name"].as_str().unwrap()],"forwarders":["peer"]}]}]
     });
     std::fs::write(&config, document.to_string()).unwrap();
-    let (mut daemon, listener) = start_with_options(&config, None, None, &["--ecs-max-v4", "24"]);
+    let ecs_option = if ipv6 {
+        &["--ecs-max-v6", "56"][..]
+    } else {
+        &["--ecs-max-v4", "24"][..]
+    };
+    let (mut daemon, listener) = start_with_options(&config, None, None, ecs_option);
     let client = UdpSocket::bind("127.0.0.31:0").unwrap();
     client
         .set_read_timeout(Some(Duration::from_secs(2)))
@@ -1013,7 +1039,10 @@ fn s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope() {
                 subnet.addr(),
                 step["address"].as_str().unwrap().parse::<IpAddr>().unwrap()
             );
-            assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
+            assert_eq!(
+                (subnet.source_prefix(), subnet.scope_prefix()),
+                (source_prefix, 0)
+            );
             let mut answer = Message::new(
                 upstream.metadata.id,
                 MessageType::Response,
@@ -1032,7 +1061,7 @@ fn s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope() {
             edns.options_mut()
                 .insert(EdnsOption::Subnet(ClientSubnet::new(
                     subnet.addr(),
-                    24,
+                    source_prefix,
                     step["peer_scope"].as_u64().unwrap() as u8,
                 )));
             answer.set_edns(edns);
@@ -1047,7 +1076,7 @@ fn s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope() {
         assert_eq!(response.metadata.response_code, ResponseCode::NoError);
         assert_eq!(response.answers.len(), 1);
         let expected_answer = if index == 2 {
-            "192.0.2.24"
+            steps[0]["peer_answer"].as_str().unwrap()
         } else {
             step["peer_answer"].as_str().unwrap()
         };
@@ -1073,13 +1102,13 @@ fn s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope() {
             step["address"].as_str().unwrap().parse::<IpAddr>().unwrap()
         );
         let expected_scope = if index == 2 {
-            24
+            source_prefix
         } else {
             step["peer_scope"].as_u64().unwrap() as u8
         };
         assert_eq!(
             (subnet.source_prefix(), subnet.scope_prefix()),
-            (24, expected_scope)
+            (source_prefix, expected_scope)
         );
     }
     let mut broad_again =
@@ -1093,7 +1122,11 @@ fn s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope() {
     assert_eq!(response.metadata.id, broad_again.metadata.id);
     assert_eq!(
         response.answers[0].data,
-        RData::A(A("192.0.2.16".parse().unwrap()))
+        RData::A(A(steps[1]["peer_answer"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()))
     );
     let Some(EdnsOption::Subnet(subnet)) = response
         .edns
@@ -1104,7 +1137,10 @@ fn s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope() {
     else {
         panic!("retained broad reply omitted ECS")
     };
-    assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 16));
+    assert_eq!(
+        (subnet.source_prefix(), subnet.scope_prefix()),
+        (source_prefix, broad_scope)
+    );
     peer.set_read_timeout(Some(Duration::from_millis(
         inputs["observation_ms"].as_u64().unwrap(),
     )))
