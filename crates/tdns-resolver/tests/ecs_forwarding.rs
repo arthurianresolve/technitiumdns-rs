@@ -3,10 +3,10 @@ use std::num::NonZeroUsize;
 use std::sync::Arc;
 use std::time::Duration;
 
-use hickory_proto::op::{Message, MessageType};
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query};
 use hickory_proto::rr::rdata::A;
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
-use hickory_proto::rr::{RData, Record};
+use hickory_proto::rr::{Name, RData, Record, RecordType};
 use serde_json::Value;
 use tdns_cache::{CacheLimits, Namespace};
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
@@ -47,6 +47,29 @@ fn limits() -> ForwarderLimits {
         max_ecs_v4: 32,
         max_ecs_v6: 128,
     }
+}
+
+fn ecs_a_query(id: u16, name: &str, address: IpAddr, source: u8) -> Datagram {
+    let mut message = Message::new(id, MessageType::Query, OpCode::Query);
+    message.metadata.recursion_desired = true;
+    message.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(address, source, 0)));
+    message.edns = Some(edns);
+    Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+fn answer_a(response: &Datagram) -> (Ipv4Addr, u32) {
+    let message = Message::from_vec(&response.encode_public().unwrap()).unwrap();
+    let [answer] = message.answers.as_slice() else {
+        panic!("expected one A answer")
+    };
+    let RData::A(A(address)) = answer.data else {
+        panic!("expected A data")
+    };
+    (address, answer.ttl)
 }
 
 struct NoAuthority;
@@ -330,6 +353,145 @@ async fn capped_outgoing_ecs_keeps_client_source_on_cold_and_warm_replies() {
         timeout(Duration::from_millis(50), requests.recv())
             .await
             .is_err()
+    );
+    worker.abort();
+}
+
+#[tokio::test]
+async fn s05_ecs_001_live_narrow_scope_wins_then_survives_broad_expiry_on_wire() {
+    let frozen: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-inputs.json"
+    ))
+    .unwrap();
+    let original: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-reference.json"
+    ))
+    .unwrap();
+    assert_eq!(frozen["scenarios"][1]["id"], "ipv4-narrow-then-broad");
+    assert_eq!(original["rows"][1]["selected_address"], "192.0.2.16");
+    assert_eq!(original["comparisons"][1]["rfc_address"], "192.0.2.24");
+    let name = frozen["name"].as_str().unwrap();
+    let narrow: IpAddr = "198.51.100.0".parse().unwrap();
+    let outside: IpAddr = "198.51.101.0".parse().unwrap();
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    let (observed, mut requests) = mpsc::channel(4);
+    let worker = tokio::spawn(async move {
+        let mut buffer = [0; 4096];
+        loop {
+            let (size, source) = peer.recv_from(&mut buffer).await.unwrap();
+            let query = Message::from_vec(&buffer[..size]).unwrap();
+            let edns = query.edns.as_ref().unwrap();
+            let Some(EdnsOption::Subnet(subnet)) = edns.options().get(EdnsCode::Subnet) else {
+                panic!("expected ECS at controlled peer")
+            };
+            observed
+                .send((subnet.addr(), subnet.source_prefix()))
+                .await
+                .unwrap();
+            let (answer, ttl, scope) = if subnet.addr() == narrow {
+                (Ipv4Addr::new(192, 0, 2, 24), 120, 24)
+            } else if subnet.addr() == outside {
+                (Ipv4Addr::new(192, 0, 2, 16), 1, 16)
+            } else {
+                panic!("unexpected ECS address")
+            };
+            let mut reply = Message::new(
+                query.metadata.id,
+                MessageType::Response,
+                query.metadata.op_code,
+            );
+            reply.queries.clone_from(&query.queries);
+            reply.add_answer(Record::from_rdata(
+                query.queries[0].name.clone(),
+                ttl,
+                RData::A(A(answer)),
+            ));
+            let mut reply_edns = edns.clone();
+            reply_edns.options_mut().remove(EdnsCode::Subnet);
+            reply_edns
+                .options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(
+                    subnet.addr(),
+                    subnet.source_prefix(),
+                    scope,
+                )));
+            reply.edns = Some(reply_edns);
+            peer.send_to(&reply.to_vec().unwrap(), source)
+                .await
+                .unwrap();
+        }
+    });
+    let forwarder = UdpForwarder::new(peer_addr, OutboundSources::default(), limits()).unwrap();
+    let client_ip: IpAddr = "127.0.0.31".parse().unwrap();
+    for (id, ecs, expected_a, expected_scope) in [
+        (31000, narrow, Ipv4Addr::new(192, 0, 2, 24), 24),
+        (31001, outside, Ipv4Addr::new(192, 0, 2, 16), 16),
+    ] {
+        let query = ecs_a_query(id, name, ecs, 24);
+        let reply = forwarder
+            .resolve(
+                &query,
+                client_ip,
+                namespace(1),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+            .unwrap();
+        assert!(reply.is_answer_to(&query));
+        assert_eq!(answer_a(&reply).0, expected_a);
+        assert_eq!(
+            reply.ecs_option().unwrap().unwrap().scope_prefix,
+            expected_scope
+        );
+        assert_eq!(
+            timeout(Duration::from_secs(1), requests.recv())
+                .await
+                .unwrap(),
+            Some((ecs, 24))
+        );
+    }
+    assert_eq!(forwarder.cache_entries().await, 2);
+
+    for (id, after_expiry) in [(31002, false), (31003, true)] {
+        if after_expiry {
+            tokio::time::sleep(Duration::from_millis(1100)).await;
+        }
+        let query = ecs_a_query(id, name, narrow, 24);
+        let reply = forwarder
+            .resolve(
+                &query,
+                client_ip,
+                namespace(1),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+            .unwrap();
+        assert_eq!(reply.id(), id);
+        assert_eq!(answer_a(&reply).0, Ipv4Addr::new(192, 0, 2, 24));
+        assert_eq!(reply.ecs_option().unwrap().unwrap().scope_prefix, 24);
+        assert!(
+            timeout(Duration::from_millis(50), requests.recv())
+                .await
+                .is_err()
+        );
+    }
+    let expired_broad = ecs_a_query(31004, name, outside, 24);
+    let refreshed = forwarder
+        .resolve(
+            &expired_broad,
+            client_ip,
+            namespace(1),
+            Instant::now() + Duration::from_secs(2),
+        )
+        .await
+        .unwrap();
+    assert_eq!(answer_a(&refreshed), (Ipv4Addr::new(192, 0, 2, 16), 1));
+    assert_eq!(
+        timeout(Duration::from_secs(1), requests.recv())
+            .await
+            .unwrap(),
+        Some((outside, 24))
     );
     worker.abort();
 }
