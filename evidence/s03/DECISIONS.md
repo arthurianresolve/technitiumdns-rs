@@ -107,3 +107,10 @@ and confirmed four observations and two eligible pairs at their respective
 sites. The recursion collector rejected all eight controls. This replay
 covers the existing recursion and glue-retry decisions.
 [Recursion rerun with file import](recursion-adguard-replay.json) · [UDP rerun with file import](udp-adguard-replay.json)
+
+Both collectors reran on `9273f2641e5e594e25d13eb4e5745030f7db5eb6` after
+the dispatcher began finalizing EDNS at the client boundary. They reproduced
+four observations and two eligible pairs at each existing site. The recursion
+collector rejected all eight controls. Structural attribution of the new
+EDNS decision remains open.
+[Recursion rerun](recursion-edns-finalization-replay.json) · [UDP rerun](udp-edns-finalization-replay.json)
