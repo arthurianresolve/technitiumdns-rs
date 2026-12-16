@@ -1,11 +1,13 @@
 # Native authority and transport checks
 
-16 December 2026. **S06 in progress** on the Rust 1.99.1 workspace. This record
+17 December 2026. **S06 in progress** on the Rust 1.99.1 workspace. This record
 covers primary and forwarding zones against the [revision 0.10 cases](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md).
 The [S05 acceptance boundary](../s05/EXIT.md) remains in place. The [paired replay and resource measurements](REPLAY.md) cover 21 client queries
 and two short release runs per encrypted transport. Q011 is resolved for the
 tested UDP sequence. The [zone review](ZONES.md) covers Q034 publication and
-Q035 legacy delegation. MC/DC independence pairs remain unmeasured here.
+Q035 legacy delegation. The [limits review](LIMITS.md) covers Q036 decoding
+and Q037 encrypted response deadlines. MC/DC independence pairs remain
+unmeasured here.
 
 ## Operator contract
 
@@ -183,8 +185,8 @@ need comparison.
 | Q024, Q033 | [Daemon overlays](../../crates/tdnsd/tests/authority/forwarder_zone.rs) compare two overlapping views, both orders of application rules, identical reply bytes from different peers, a single local edit and a late old-route answer. Missing bindings rejected the candidate before durable replacement. The previous generation survived restart. | [Paired queries 41012–41015](REPLAY.md#client-and-peer-comparison) cover the native route. Compare overlapping application rules on the original. |
 | S06-PUBLISH-001/002 | [Store tests](../../crates/tdns-authority/src/store.rs) exercise a pinned reader, exclusive writer, stale candidate, sync failure, abandoned staging file and restart. [Zone tests](../../crates/tdns-authority/tests/zone.rs) compare alias target, address, serial, catalogue collision and neighbouring membership changes. | [Q034 review](ZONES.md#q034-publication-and-ownership) includes live DNS, durable state and failed sync recovery. Power loss, live catalogue replication and transfer concurrency remain open. |
 | S06-DELEG-001/002 | [Zone tests](../../crates/tdns-authority/tests/zone.rs) and [wire tests](../../crates/tdns-wire/tests/authority_wire.rs) cover opaque bytes, reload, unchanged NS referrals, glue, parent DS, child authority and independent unknown types. | [Q035 review](ZONES.md#q035-legacy-delegation) includes seven paired phases. AXFR, IXFR, signing and experimental interpretation remain outside this check. |
-| S02-DECODE-001/002 | The [decoder](../../crates/tdns-wire/src/datagram.rs) checks minimum section sizes before allocation, limits frames to 65535 bytes and uses one section pass including empty opaque records. Hickory bounds expanded names to 255 bytes. Tests vary the compression budget and check exact consumption. [Loopback tests](../../crates/tdns-engine/tests/decode_ingress.rs) returned FORMERR for 16 invalid requests per transport with no controller, authority, resolver or postprocessor calls. Each immediately following valid request succeeded on the same socket or stream. | The 4194304 pointer-work budget is a conservative upper bound. Large valid payloads with many apparent pointer spans may be rejected. The separate Linux probe measured process peak RSS from 3460 to 3716 KiB over 256 pairs of 4095 and 4096 bytes. Allocation counts and over-budget traversal across every transport remain open. |
-| S03-EARLY-001/002 | [TLS tests](../../crates/tdns-transport/src/tls.rs) check all four ALPN policies, a positive early-data control, a resumed offer rejected with the production policy and a stalled write. The [DoT listener test](../../crates/tdns-transport/tests/encrypted.rs) reuses the sole permit after timeout. | The [live offers](../../crates/tdns-transport/src/early_data.rs) below cover all four transports. [Two short release runs](REPLAY.md#q037-resource-measurements) measured CPU, memory, drops and recovery. Independent stream write deadlines, S07 UPDATE replay and S15 sustained load remain open. |
+| S02-DECODE-001/002 | The [Q036 review](LIMITS.md#q036-bounded-decoding) covers eight original layouts, 22 work traces and 16 allocation cases. Both UDP and TCP rejected 20 invalid requests each, with no controller, authority, resolver or postprocessor calls. Each local and resolver control then succeeded. The committed zone survived reopening. | The work estimate can reject large valid inputs. The budget rejection used a reduced threshold in the wire test. Allocation limits apply to the measured fixtures. Repeat when the codec or limits change. |
+| S03-EARLY-001/002 | The [Q037 review](LIMITS.md#q037-encrypted-listeners) covers actual early offers, stalled replies, stream resets, task counts, cancellation and reconnection. All 192 recovery cycles completed. Each listener drained to zero tasks. | Repeat with UPDATE in S07 and with sustained traffic in S15. The short runs time groups of 16 stalled streams, including both client and server. |
 | S07-UPDATE-001 | An ordinary listener returns NOTIMP for an unsigned UPDATE. The [read-only control](../../crates/tdnsd/tests/authority.rs) compares committed bytes and answers before and after restart. | S07 still owns TSIG authentication, authorisation, transfer recovery and refresh scheduling (Q038–Q039). S10 owns key retention and recovery (Q041). |
 
 Run from the repository root with locked dependencies available locally.

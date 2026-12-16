@@ -135,6 +135,9 @@ rm "$record"
 
 ## Q037 resource measurements
 
+These figures describe the 16 December baseline. The [17 December review](LIMITS.md#s03-early-002)
+adds stalled writes through expiry, server resets and reuse on the same connection.
+
 The [opt-in Linux probe](../../crates/tdns-transport/tests/encrypted/pressure.rs)
 used one new process per listener, one global and one per-IP connection
 slot, and a 200 ms request deadline. Each cycle held a response reader,
@@ -169,6 +172,6 @@ comes from procfs, with the last sample 250 ms after shutdown.
 All 192 cycles released the pending lookup and received the exact recovery
 reply. Each process peaked at one pending lookup and drained to zero runtime
 tasks. Both DoT runs dispatched 1056 of 2304 pipelined frames before reuse.
-These short runs measure combined client and server resource use. Independent
-HTTP/2 and QUIC write deadlines, complete stream counts, S07 UPDATE replay and
-S15 sustained load remain open. No production capacity claim follows.
+These short runs measured combined client and server resource use. They
+preceded the independent write deadline and stream count checks. S07 UPDATE
+replay and S15 sustained load remain open. No production capacity claim follows.

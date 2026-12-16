@@ -39,6 +39,8 @@ The [IANA registry](https://www.iana.org/assignments/dns-parameters/dns-paramete
 
 ## Q036 Bounded wire decoding
 
+[Revision 2 review](../evidence/s06/LIMITS.md#q036-bounded-decoding) covers eight original layouts, measured work, allocation thresholds and UDP/TCP recovery. Empty records use the same section pass. Test the reduced traversal budget directly at the wire layer.
+
 Use the [reference name decoder](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsDatagram.cs#L494), the [Rust decode paths](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/crates/tdns-wire/src/datagram.rs#L96-L115) and [Knot's parsing changes](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L47-L53). Declare limits for message size, expanded name length, traversal work and allocations before running these cases.
 
 - `S02-DECODE-001`. Compare equivalent valid compressed and uncompressed names across multiple records. Check exact consumption, the next record boundary and results at the supported limits. Include the empty opaque record fallback. Repeat [Q021](Technitium-Rust-DNS-Checks.md#q021--udp-size-and-record-encoding) over UDP and framed TCP.
@@ -48,10 +50,12 @@ Use the [reference name decoder](https://github.com/TechnitiumSoftware/Technitiu
 
 ## Q037 Encrypted transport limits
 
+[Revision 2 review](../evidence/s06/LIMITS.md#q037-encrypted-listeners) covers fresh and resumed handshakes, server resets, slot reuse and shutdown. Successful DoH writes share the ingress deadline with lookup. Repeat with UPDATE in S07 and sustained load in S15.
+
 Review the [TLS configuration](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/crates/tdns-transport/src/tls.rs#L56-L68), [QUIC limits](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/crates/tdns-transport/src/quic.rs#L22-L59) and [Knot's transport changes](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L48-L83). Preserve the [DoQ framing and message ID checks](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/crates/tdns-transport/tests/encrypted.rs#L426-L472).
 
 - `S03-EARLY-001`. Keep 0-RTT application data disabled on DoT, DoH/2, DoH/3 and DoQ listeners. Compare fresh and resumed sessions. Record ticket policy, whether the client actually offered early data, whether it was accepted and when dispatch occurred. Check the observer with an isolated control. A client that sent no early data cannot demonstrate server rejection. Require no application work before handshake completion. Verify a successful request after completion. Repeat in S07 with UPDATE and observe zero early mutations.
-- `S03-EARLY-002`. Hold a response reader, cancel streams and close connections under a fixed resource budget. Observe write deadlines, task and stream counts, CPU, peak and settled resident memory, shutdown time and successful reconnection. Check that permits return and progress resumes within declared bounds. The [Linux release probe](../evidence/s06/REPLAY.md#q037-resource-measurements) records two short runs per transport. Repeat under sustained load in S15.
+- `S03-EARLY-002`. Hold a response reader, cancel streams and close connections under a fixed resource budget. Observe write deadlines, task and stream counts, CPU, peak and settled resident memory, shutdown time and successful reconnection. Check that permits return and progress resumes within declared bounds. The [Linux release probe](../evidence/s06/LIMITS.md#s03-early-002) records two short runs per transport and checks each group of 16 stalled streams on multiplexed connections. Repeat under sustained load in S15.
 
 **Control.** Retain the replies while reporting one unreleased permit. An absent observer cannot establish zero dispatch.
 
