@@ -350,17 +350,40 @@ fn s05_ecs_001_private_route_views_keep_public_scope_zero_without_upstream_ecs()
 
 #[test]
 fn s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_longer_source_hits() {
+    exact_source_daemon_miss_trial(1, 25);
+}
+
+#[test]
+fn s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_shorter_source_hits() {
+    exact_source_daemon_miss_trial(2, 23);
+}
+
+fn exact_source_daemon_miss_trial(miss_index: usize, miss_source: u8) {
     let reference: serde_json::Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
     ))
     .unwrap();
     let rows = reference["rows"].as_array().unwrap();
+    assert!(matches!((miss_index, miss_source), (1, 25) | (2, 23)));
     assert_eq!(reference["provenance"]["max_source"].as_u64(), Some(32));
     assert_eq!(rows[0]["wire_scope"].as_u64(), Some(24));
     assert_eq!(rows[0]["peer_requests"].as_u64(), Some(0));
-    assert_eq!(rows[1]["wire_address"].as_str(), Some("192.0.2.24"));
-    assert_eq!(rows[1]["wire_scope"].as_u64(), Some(24));
-    assert_eq!(rows[1]["peer_requests"].as_u64(), Some(0));
+    assert_eq!(
+        rows[miss_index]["wire_address"].as_str(),
+        Some(if miss_index == 1 {
+            "192.0.2.24"
+        } else {
+            "192.0.2.99"
+        })
+    );
+    assert_eq!(
+        rows[miss_index]["wire_scope"],
+        if miss_index == 1 { 24 } else { 0 }
+    );
+    assert_eq!(
+        rows[miss_index]["peer_requests"],
+        if miss_index == 1 { 0 } else { 1 }
+    );
     let scratch = Scratch::new();
     let config = scratch.0.join("ecs-forwarding.json");
     let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
@@ -457,7 +480,7 @@ fn s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_longer_source_hits
     ));
     peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
 
-    client.send_to(&wire(1), listener).unwrap();
+    client.send_to(&wire(miss_index), listener).unwrap();
     let (size, source) = peer.recv_from(&mut buffer).unwrap();
     let upstream = Message::from_vec(&buffer[..size]).unwrap();
     let Some(EdnsOption::Subnet(subnet)) = upstream
@@ -467,9 +490,13 @@ fn s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_longer_source_hits
         .options()
         .get(EdnsCode::Subnet)
     else {
-        panic!("longer source query omitted ECS")
+        panic!("source-mismatch query omitted ECS")
     };
-    assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (25, 0));
+    assert_eq!(subnet.addr(), "198.51.100.0".parse::<IpAddr>().unwrap());
+    assert_eq!(
+        (subnet.source_prefix(), subnet.scope_prefix()),
+        (miss_source, 0)
+    );
     let mut answer = Message::new(
         upstream.metadata.id,
         MessageType::Response,
@@ -483,26 +510,35 @@ fn s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_longer_source_hits
     ));
     peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
     let (size, _) = client.recv_from(&mut buffer).unwrap();
-    let longer = Message::from_vec(&buffer[..size]).unwrap();
-    assert_eq!(longer.metadata.id, 28401);
+    let miss = Message::from_vec(&buffer[..size]).unwrap();
     assert_eq!(
-        longer.answers[0].data,
+        miss.metadata.id,
+        rows[miss_index]["query_id"].as_u64().unwrap() as u16
+    );
+    assert_eq!(miss.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(miss.answers.len(), 1);
+    assert_eq!(
+        miss.answers[0].data,
         RData::A(A("192.0.2.99".parse().unwrap()))
     );
-    assert_eq!(longer.answers[0].ttl, 90);
-    let Some(EdnsOption::Subnet(longer_ecs)) = longer
-        .edns
-        .as_ref()
-        .unwrap()
-        .options()
-        .get(EdnsCode::Subnet)
+    assert_eq!(miss.answers[0].ttl, 90);
+    let Some(EdnsOption::Subnet(miss_ecs)) =
+        miss.edns.as_ref().unwrap().options().get(EdnsCode::Subnet)
     else {
-        panic!("longer source reply omitted ECS")
+        panic!("source-mismatch reply omitted ECS")
     };
     assert_eq!(
-        (longer_ecs.source_prefix(), longer_ecs.scope_prefix()),
-        (25, 0)
+        (miss_ecs.source_prefix(), miss_ecs.scope_prefix()),
+        (miss_source, 0)
     );
+    assert_eq!(miss_ecs.addr(), "198.51.100.0".parse::<IpAddr>().unwrap());
+    peer.set_read_timeout(Some(Duration::from_millis(50)))
+        .unwrap();
+    assert!(matches!(
+        peer.recv_from(&mut buffer),
+        Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+    ));
     stop(&mut daemon);
 }
 

@@ -180,9 +180,9 @@ These are deliberate standards-oriented compatibility deviations from the pinned
 |---|---|
 | Exact cases and fields | `special-longer-source`: direct and client-wire cache hit, A address, TTL, public scope and peer count for client source `/25` against stored response source `/24`, scope `/32`. `special-exact-source`: direct and client-wire public scope for source `/24`. |
 | Pinned original | Direct and UDP client-wire `/25` receive cached `192.0.2.24`, TTL 120, scope `/24`, with zero measured peer requests on wire. Exact `/24` also receives that answer and scope with zero peer requests. `/23` misses and sends one peer query; its forwarded reply has A `192.0.2.99`, TTL 90, scope 0. |
-| Intended Rust result | `/25` misses this exact-source-only entry and resolves through a controlled peer; exact `/24` uses it and retains upstream reported scope `/32` separately from the `/24` storage key. Both outcomes passed the daemon socket regression; the rest of the five-scenario schedule remains open. |
+| Intended Rust result | `/25` misses this exact-source-only entry and resolves through a controlled peer; exact `/24` uses it and retains upstream reported scope `/32` separately from the `/24` storage key. The `/23` shorter-source control also misses and resolves through the peer. These three cases passed daemon socket regressions; covering-before-special and maximum-source controls remain at the direct cache boundary. |
 | Reason | RFC 7871 §7.3.1 restricts source-shorter-than-maximum, scope-longer-than-source entries to equal client source lengths. Preserving the upstream scope avoids presenting the cache key as the upstream scope. |
-| Review decision | Pending. Original client wire and peer count, Rust daemon replies and peer count are measured for exact `/24` and longer `/25`; the rest of the schedule, independent review and S05 approval remain open. |
+| Review decision | Pending. Original client wire and peer count, Rust daemon replies and peer count are measured for exact `/24`, longer `/25` and shorter `/23`; covering-before-special, maximum-source, independent review and S05 approval remain open. |
 | Regression | `ecs_reference.rs` asserts one selection difference and one scope difference against the independently captured direct reference, then checks the prefix-canonical `/25` wire input against the Rust admission rule and original client-wire result. `ecs_cache.rs` tests exact, longer and shorter source lengths, the covering fallback and invalid bounds. |
 | Re-evaluation | Rerun the pinned reference and review if the original revision, configured maximum, ECS response interpretation or Rust cache backend changes. Repeat through the integrated Rust resolver with client and controlled-peer packets. |
 
@@ -278,16 +278,26 @@ from the `/24` cache entry with `192.0.2.24`, TTL 120, scope `/24` and no
 peer request. [The normalized candidate record](resolver-ecs-daemon-exact.json)
 keeps those observations separate.
 
+A second daemon trial starts with a fresh cache, primes the same `/24` exact-source
+entry and sends the pinned [shorter `/23` query](resolver-ecs-special-wire-reference.json).
+The controlled peer receives canonical `198.51.100.0/23` once and returns
+`192.0.2.99`, TTL 90, without ECS. The Rust client reply has the same A data,
+TTL and public scope 0 as the pinned original's `/23` wire observation.
+The fresh cache keeps this matching control independent of the `/25` trial's
+scope-zero peer answer. Each trial measures zero additional peer requests
+through a 50 ms window after its miss response.
+
 This verifies the intended `S05-ECS-EXACT` deviation through the daemon
 listener and route with a matching source maximum and original query inputs.
-The candidate test primes the entry through its controlled peer; it does not
+The candidate tests prime the entry through their controlled peer; they do not
 replay every original priming event or compare complete wire bytes, cache
-occupancy or additional views. Independent review and the full Q034/S05
+occupancy or additional views. The covering-before-special and maximum-source
+cases remain at the direct cache boundary. Independent review and the full Q034/S05
 matched run remain pending. The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 still lists this as unapproved.
 
 ```sh
-cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_longer_source_hits
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_
 cargo +1.99.1 test --locked --offline -p tdnsd --test process rejects_invalid_ecs_source_maxima_before_readiness
 python3 -B tools/reference/verify_evidence.py
 ```
