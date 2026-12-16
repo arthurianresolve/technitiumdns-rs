@@ -96,6 +96,10 @@ a warm hit and a local authoritative answer bypass admission. Same-key UDP
 and TCP callers each wait through their own timeout without adding a task.
 The standalone worker's immediate distinct-key refusal is an open
 compatibility difference.
+The [cross-view capacity capture](RESOLVER-VIEW-ADMISSION.md) shows that the
+original server also drops a same-name request from a different selected
+view when this queue is full. After drain, its retry reaches that view's
+peer and returns its distinct answer.
 
 ## Cache-first admission and retained refresh
 
