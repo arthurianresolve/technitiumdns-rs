@@ -1,0 +1,46 @@
+{
+  "case": "S05-ECS-001",
+  "name": "ecs-special.lab.example.com",
+  "ttl": 120,
+  "udp_limit": 1232,
+  "first_id": 28400,
+  "max_source": 32,
+  "scenarios": [
+    {
+      "id": "special-exact-source",
+      "query": {"address": "198.51.100.8", "source": 24},
+      "entries": [
+        {"address": "198.51.100.0", "source": 24, "scope": 32, "answer": "192.0.2.24"}
+      ]
+    },
+    {
+      "id": "special-longer-source",
+      "query": {"address": "198.51.100.8", "source": 25},
+      "entries": [
+        {"address": "198.51.100.0", "source": 24, "scope": 32, "answer": "192.0.2.24"}
+      ]
+    },
+    {
+      "id": "special-shorter-source",
+      "query": {"address": "198.51.100.8", "source": 23},
+      "entries": [
+        {"address": "198.51.100.0", "source": 24, "scope": 32, "answer": "192.0.2.24"}
+      ]
+    },
+    {
+      "id": "covering-before-special",
+      "query": {"address": "198.51.100.8", "source": 24},
+      "entries": [
+        {"address": "198.51.100.0", "source": 24, "scope": 32, "answer": "192.0.2.24"},
+        {"address": "198.51.100.0", "source": 24, "scope": 16, "answer": "192.0.2.16"}
+      ]
+    },
+    {
+      "id": "max-source-covering",
+      "query": {"address": "198.51.100.8", "source": 32},
+      "entries": [
+        {"address": "198.51.100.8", "source": 32, "scope": 32, "answer": "192.0.2.32"}
+      ]
+    }
+  ]
+}

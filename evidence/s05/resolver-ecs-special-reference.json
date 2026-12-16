@@ -1,0 +1,175 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "path": "CacheZoneManager.CacheResponse/Query",
+    "case_id": "S05-ECS-001",
+    "max_source": 32
+  },
+  "rows": [
+    {
+      "id": "special-exact-source",
+      "query_id": 28400,
+      "query_address": "198.51.100.8",
+      "query_source": 24,
+      "query_ecs": "[IPv4 24 0 198.51.100.8]",
+      "entries": [
+        {
+          "scope": "198.51.100.0/24",
+          "address": "192.0.2.24",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.24",
+      "selected_ttl": 120,
+      "selected_scope": 24
+    },
+    {
+      "id": "special-longer-source",
+      "query_id": 28401,
+      "query_address": "198.51.100.8",
+      "query_source": 25,
+      "query_ecs": "[IPv4 25 0 198.51.100.8]",
+      "entries": [
+        {
+          "scope": "198.51.100.0/24",
+          "address": "192.0.2.24",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.24",
+      "selected_ttl": 120,
+      "selected_scope": 24
+    },
+    {
+      "id": "special-shorter-source",
+      "query_id": 28402,
+      "query_address": "198.51.100.8",
+      "query_source": 23,
+      "query_ecs": "[IPv4 23 0 198.51.100.8]",
+      "entries": [
+        {
+          "scope": "198.51.100.0/24",
+          "address": "192.0.2.24",
+          "expired": false
+        }
+      ],
+      "selected_address": null,
+      "selected_ttl": null,
+      "selected_scope": null
+    },
+    {
+      "id": "covering-before-special",
+      "query_id": 28403,
+      "query_address": "198.51.100.8",
+      "query_source": 24,
+      "query_ecs": "[IPv4 24 0 198.51.100.8]",
+      "entries": [
+        {
+          "scope": "198.51.0.0/16",
+          "address": "192.0.2.16",
+          "expired": false
+        },
+        {
+          "scope": "198.51.100.0/24",
+          "address": "192.0.2.24",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.16",
+      "selected_ttl": 120,
+      "selected_scope": 16
+    },
+    {
+      "id": "max-source-covering",
+      "query_id": 28404,
+      "query_address": "198.51.100.8",
+      "query_source": 32,
+      "query_ecs": "[IPv4 32 0 198.51.100.8]",
+      "entries": [
+        {
+          "scope": "198.51.100.8",
+          "address": "192.0.2.32",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.32",
+      "selected_ttl": 120,
+      "selected_scope": 32
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "special-exact-source",
+      "original_address": "192.0.2.24",
+      "original_response_scope": 24,
+      "rfc_address": "192.0.2.24",
+      "rfc_storage_prefix": 24,
+      "rfc_response_scope": 32,
+      "selection_deviation": false,
+      "response_scope_deviation": true
+    },
+    {
+      "id": "special-longer-source",
+      "original_address": "192.0.2.24",
+      "original_response_scope": 24,
+      "rfc_address": null,
+      "rfc_storage_prefix": null,
+      "rfc_response_scope": null,
+      "selection_deviation": true,
+      "response_scope_deviation": false
+    },
+    {
+      "id": "special-shorter-source",
+      "original_address": null,
+      "original_response_scope": null,
+      "rfc_address": null,
+      "rfc_storage_prefix": null,
+      "rfc_response_scope": null,
+      "selection_deviation": false,
+      "response_scope_deviation": false
+    },
+    {
+      "id": "covering-before-special",
+      "original_address": "192.0.2.16",
+      "original_response_scope": 16,
+      "rfc_address": "192.0.2.16",
+      "rfc_storage_prefix": 16,
+      "rfc_response_scope": 16,
+      "selection_deviation": false,
+      "response_scope_deviation": false
+    },
+    {
+      "id": "max-source-covering",
+      "original_address": "192.0.2.32",
+      "original_response_scope": 32,
+      "rfc_address": "192.0.2.32",
+      "rfc_storage_prefix": 32,
+      "rfc_response_scope": 32,
+      "selection_deviation": false,
+      "response_scope_deviation": false
+    }
+  ],
+  "input_sha256": "0d964e8003393092b4c2edbf0fcd0c7bbbbf7035e85be885124193df375e2a13",
+  "controls_rejected": [
+    "selected address changed",
+    "stored scope removed",
+    "query source changed",
+    "loaded assembly digest changed",
+    "reused process"
+  ]
+}

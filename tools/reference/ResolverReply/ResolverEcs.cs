@@ -21,6 +21,9 @@ internal static class ResolverEcs
         var endpoint = new IPEndPoint(IPAddress.Loopback, wire ? 54058 : 0);
         await using var server = new DnsServer(config, config, endpoint, log, "fixture.example");
         server.EnableCachePrefetch = server.ServeStale = server.DnssecValidation = false;
+        bool special = spec.TryGetProperty("max_source", out var maxSource);
+        if (special)
+            server.EDnsClientSubnetIPv4PrefixLength = maxSource.GetByte();
         var cache = server.CacheZoneManager;
         cache.MinimumRecordTtl = 0;
         var peerEndpoint = new IPEndPoint(IPAddress.Parse("127.0.0.11"), 53011);
@@ -53,6 +56,15 @@ internal static class ResolverEcs
                 path = "DnsServer UDP/CacheZoneManager", case_id = spec.GetProperty("case").GetString(),
                 peer_observer_control = true, quiet_window_ms = 50,
                 forwarder_peer = peerEndpoint.ToString(),
+            }));
+        }
+        else if (special)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+                culture = CultureInfo.CurrentCulture.Name, assemblies,
+                path = "CacheZoneManager.CacheResponse/Query", case_id = spec.GetProperty("case").GetString(),
+                max_source = server.EDnsClientSubnetIPv4PrefixLength,
             }));
         }
         else

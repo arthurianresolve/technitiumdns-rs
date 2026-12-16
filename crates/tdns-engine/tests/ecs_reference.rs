@@ -3,8 +3,94 @@ use std::net::IpAddr;
 use ipnet::IpNet;
 use serde_json::Value;
 use tdns_engine::ecs_cache::{
-    ScopeUse, ScopedEntry, UpstreamEcsScope, public_response_scope, select_scope,
+    ScopeUse, ScopedEntry, UpstreamEcsScope, classify_stored_scope, public_response_scope,
+    select_scope,
 };
+
+#[test]
+fn s05_ecs_001_exact_source_entry_does_not_cover_longer_client_source() {
+    let inputs: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-inputs.json"
+    ))
+    .unwrap();
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-reference.json"
+    ))
+    .unwrap();
+    let cases = inputs["scenarios"].as_array().unwrap();
+    let comparisons = reference["comparisons"].as_array().unwrap();
+    assert_eq!(cases.len(), comparisons.len());
+    assert_eq!(cases.len(), 5);
+    let max_source = u8::try_from(inputs["max_source"].as_u64().unwrap()).unwrap();
+    for (case, expected) in cases.iter().zip(comparisons) {
+        assert_eq!(case["id"], expected["id"]);
+        let client: IpAddr = case["query"]["address"].as_str().unwrap().parse().unwrap();
+        let source = u8::try_from(case["query"]["source"].as_u64().unwrap()).unwrap();
+        let entries = case["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| {
+                let admission = classify_stored_scope(
+                    u8::try_from(entry["source"].as_u64().unwrap()).unwrap(),
+                    u8::try_from(entry["scope"].as_u64().unwrap()).unwrap(),
+                    max_source,
+                    32,
+                )
+                .unwrap();
+                let network: IpNet = format!(
+                    "{}/{}",
+                    entry["address"].as_str().unwrap(),
+                    admission.storage_prefix
+                )
+                .parse()
+                .unwrap();
+                ScopedEntry {
+                    network,
+                    use_as: admission.use_as,
+                    expires_at: 120,
+                    value: (entry["answer"].as_str().unwrap(), admission.reported_scope),
+                }
+            })
+            .collect::<Vec<_>>();
+        let selected = select_scope(&entries, client, Some(source), 0);
+        assert_eq!(
+            selected.map(|entry| entry.value.0),
+            expected["rfc_address"].as_str()
+        );
+        assert_eq!(
+            selected.map(|entry| u64::from(entry.network.prefix_len())),
+            expected["rfc_storage_prefix"].as_u64()
+        );
+        assert_eq!(
+            selected.and_then(|entry| public_response_scope(
+                Some(source),
+                UpstreamEcsScope::Reported(entry.value.1)
+            )),
+            expected["rfc_response_scope"]
+                .as_u64()
+                .map(|value| value as u8)
+        );
+        assert_eq!(
+            selected.map(|entry| entry.value.0) != expected["original_address"].as_str(),
+            expected["selection_deviation"].as_bool().unwrap()
+        );
+    }
+    assert_eq!(
+        comparisons
+            .iter()
+            .filter(|row| row["selection_deviation"] == true)
+            .count(),
+        1
+    );
+    assert_eq!(
+        comparisons
+            .iter()
+            .filter(|row| row["response_scope_deviation"] == true)
+            .count(),
+        1
+    );
+}
 
 #[test]
 fn s05_ecs_001_keeps_rfc_selection_distinct_from_the_pinned_server() {

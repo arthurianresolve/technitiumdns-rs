@@ -1,7 +1,8 @@
 //! ECS scope selection within one query tuple and one policy view.
 //!
-//! The caller owns tuple/view partitioning and cache admission. This selector
-//! applies the RFC 7871 §7.3.2 longest-prefix rule to eligible live entries.
+//! The caller owns tuple/view partitioning, response validation and network
+//! construction. Admission classification follows §7.3.1; selection follows
+//! the §7.3.2 longest-prefix rule for eligible live entries.
 
 use std::net::IpAddr;
 
@@ -13,6 +14,41 @@ pub enum ScopeUse {
     Covering,
     /// RFC 7871 §7.3.1 special entry, usable only after no covering match.
     ExactSource(u8),
+}
+
+/// Cache admission metadata for a response carrying an upstream ECS option.
+/// The storage prefix and reported scope differ when the upstream asks for
+/// more source bits than the query supplied.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct StoredScope {
+    pub storage_prefix: u8,
+    pub use_as: ScopeUse,
+    pub reported_scope: u8,
+}
+
+/// Classify an upstream ECS response under RFC 7871 §7.3.1. The source must
+/// be within the configured maximum; both prefixes must fit the address family.
+pub fn classify_stored_scope(
+    source: u8,
+    scope: u8,
+    max_source: u8,
+    family_bits: u8,
+) -> Option<StoredScope> {
+    if source > max_source || max_source > family_bits || scope > family_bits {
+        return None;
+    }
+    let (storage_prefix, use_as) = if scope <= source {
+        (scope, ScopeUse::Covering)
+    } else if source == max_source {
+        (source, ScopeUse::Covering)
+    } else {
+        (source, ScopeUse::ExactSource(source))
+    };
+    Some(StoredScope {
+        storage_prefix,
+        use_as,
+        reported_scope: scope,
+    })
 }
 
 /// Public ECS scope provenance from an upstream reply or a cached copy of it.
@@ -151,7 +187,39 @@ mod tests {
             "special"
         );
         assert!(select_scope(std::slice::from_ref(&special), client, Some(16), 0).is_none());
+        assert!(select_scope(std::slice::from_ref(&special), client, Some(25), 0).is_none());
         assert!(select_scope(&[special], client, None, 0).is_none());
+    }
+
+    #[test]
+    fn admission_preserves_the_reported_scope_and_exact_source_rule() {
+        assert_eq!(
+            classify_stored_scope(24, 32, 32, 32),
+            Some(StoredScope {
+                storage_prefix: 24,
+                use_as: ScopeUse::ExactSource(24),
+                reported_scope: 32,
+            })
+        );
+        assert_eq!(
+            classify_stored_scope(24, 16, 32, 32),
+            Some(StoredScope {
+                storage_prefix: 16,
+                use_as: ScopeUse::Covering,
+                reported_scope: 16,
+            })
+        );
+        assert_eq!(
+            classify_stored_scope(0, 32, 32, 32).unwrap().use_as,
+            ScopeUse::ExactSource(0)
+        );
+        assert_eq!(
+            classify_stored_scope(24, 32, 24, 32).unwrap().use_as,
+            ScopeUse::Covering
+        );
+        assert!(classify_stored_scope(25, 16, 24, 32).is_none());
+        assert!(classify_stored_scope(24, 33, 32, 32).is_none());
+        assert!(classify_stored_scope(24, 16, 33, 32).is_none());
     }
 
     #[test]

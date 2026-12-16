@@ -14,6 +14,7 @@ from compare_forwarded_validation import load_report as compare_forwarded_valida
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
 from compare_resolver_disconnect import CONTROLS as RESOLVER_DISCONNECT_CONTROLS, validate_trial as validate_resolver_disconnect
 from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
+from compare_resolver_ecs_special import validate_reference as validate_resolver_ecs_special_reference
 from compare_resolver_ecs_expiry import validate_reference as validate_resolver_ecs_expiry_reference
 from compare_resolver_ecs_expiry_wire import validate_reference as validate_resolver_ecs_expiry_wire_reference
 from compare_resolver_ecs_views import validate_reference as validate_resolver_ecs_views_reference
@@ -397,6 +398,15 @@ verify_group(ROOT, [ecs_input_path, ecs_report_path],
              'c74f0f5dfd06d683318f42be4a43c50c712832b5156dca07d49ea570a829f73d',
              'S05 original ECS cache selection reference')
 print('S05 direct cache path selects the broader matching ECS scope in three overlapping cases.')
+ecs_special_input_path = s05 / 'resolver-ecs-special-inputs.json'
+ecs_special_report_path = s05 / 'resolver-ecs-special-reference.json'
+ecs_special_inputs = json.loads(ecs_special_input_path.read_bytes())
+ecs_special_report = json.loads(ecs_special_report_path.read_bytes())
+validate_resolver_ecs_special_reference(ecs_special_report, ecs_special_inputs)
+verify_group(ROOT, [ecs_special_input_path, ecs_special_report_path],
+             '397fc98489342e3d9568fbc4c270fb8ecf36754dea00e04538729c3c3eb90efe',
+             'S05 original ECS exact-source reference')
+print('S05 direct cache path serves an exact-source /24 entry to a /25 query and reports storage /24 as response scope.')
 ecs_expiry_input_path = s05 / 'resolver-ecs-expiry-inputs.json'
 ecs_expiry_report_path = s05 / 'resolver-ecs-expiry-reference.json'
 ecs_expiry_inputs = json.loads(ecs_expiry_input_path.read_bytes())
