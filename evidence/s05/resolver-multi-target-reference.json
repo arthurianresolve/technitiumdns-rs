@@ -70,6 +70,48 @@
       "winner": 1,
       "client_address": "192.0.2.12",
       "client_ttl": 60
+    },
+    {
+      "case_id": "S05-FORWARD-002",
+      "scenario": "both-peers-fail-ede",
+      "both_peers_held": true,
+      "peer_count": 2,
+      "peer_reply_order": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          5
+        ]
+      ],
+      "winner": null,
+      "client_address": null,
+      "client_ttl": null,
+      "rcode": 2,
+      "ede": [
+        {
+          "code": 23,
+          "text": "peer-1"
+        },
+        {
+          "code": 22,
+          "text": "127.0.0.12:53012 returned RCODE=Refused for multi-forward.lab.example.com. A IN"
+        },
+        {
+          "code": 13,
+          "text": "multi-forward.lab.example.com. A IN"
+        },
+        {
+          "code": 22,
+          "text": "peer-0"
+        },
+        {
+          "code": 22,
+          "text": "127.0.0.11:53011 returned RCODE=ServerFailure for multi-forward.lab.example.com. A IN"
+        }
+      ]
     }
   ],
   "controls_rejected": [

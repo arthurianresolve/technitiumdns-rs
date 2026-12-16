@@ -33,3 +33,9 @@ class MultiTargetReferenceTests(unittest.TestCase):
         changed["provenance"]["assemblies"][0]["sha256"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "submitted provenance differs"):
             validate_report(changed, self.inputs)
+
+    def test_rejects_missing_all_failure_diagnostic(self):
+        changed = copy.deepcopy(self.report)
+        changed["trials"][3]["ede"].pop()
+        with self.assertRaisesRegex(ValueError, "all-failure report differs"):
+            validate_report(changed, self.inputs)

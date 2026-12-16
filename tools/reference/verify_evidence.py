@@ -469,9 +469,9 @@ multi_inputs = json.loads(multi_input_path.read_bytes())
 multi_report = json.loads(multi_report_path.read_bytes())
 validate_multi_target_report(multi_report, multi_inputs)
 verify_group(ROOT, [multi_input_path, multi_report_path],
-             '4afcbfb4248385ed00d6050b5cd574502ec4e53fee211c80b400359883b6f519',
+             '706c435f703f930080f06283570288ff9b60ad324fffc8451e2a973f81424b89',
              'S05 original concurrent multi-target forwarder reference')
-print('S05 original same-priority forwarders both received the query; the first success won after a held failure or held peer.')
+print('S05 original same-priority forwarders both received the query; first success and all-failure EDE order match the pinned schedules.')
 
 deviation_path = ROOT / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
 with deviation_path.open(newline='') as source:

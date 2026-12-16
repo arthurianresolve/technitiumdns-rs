@@ -6,6 +6,7 @@
   "trials": [
     {"case_id": "S05-FORWARD-002", "scenario": "first-peer-success", "query_id": 32100, "fast_peer": 0, "first_fails": false},
     {"case_id": "S05-FORWARD-002", "scenario": "second-peer-success", "query_id": 32101, "fast_peer": 1, "first_fails": false},
-    {"case_id": "S05-FORWARD-002", "scenario": "first-peer-failure", "query_id": 32102, "fast_peer": 0, "first_fails": true}
+    {"case_id": "S05-FORWARD-002", "scenario": "first-peer-failure", "query_id": 32102, "fast_peer": 0, "first_fails": true},
+    {"case_id": "S05-FORWARD-002", "scenario": "both-peers-fail-ede", "query_id": 32103, "fast_peer": 0, "first_fails": true, "all_fail_ede": true}
   ]
 }

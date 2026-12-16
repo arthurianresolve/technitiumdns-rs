@@ -28,9 +28,11 @@ def load(run, capture, index):
 
 
 def validate(row, inputs, trial):
+    all_fail_ede = trial.get("all_fail_ede", False)
     require(row["case_id"] == trial["case_id"] == "S05-FORWARD-002"
             and row["scenario"] == trial["scenario"]
             and row["first_fails"] is trial["first_fails"]
+            and row["all_fail_ede"] is all_fail_ede
             and row["fast_peer"] == trial["fast_peer"]
             and row["both_peers_held"] is True
             and row["runtime"] == "10.0.16" and row["culture"] == "en-US",
@@ -63,7 +65,8 @@ def validate(row, inputs, trial):
         require(bytes.fromhex(observed["query_hex"]) == expected,
                 "multi-target upstream query wire differs")
 
-    reply_order = [(0, 2), (1, 0)] if trial["first_fails"] else [(trial["fast_peer"], 0)]
+    reply_order = ([(0, 2), (1, 5)] if all_fail_ede else
+                   [(0, 2), (1, 0)] if trial["first_fails"] else [(trial["fast_peer"], 0)])
     replies = row["peer_replies"]
     require(len(replies) == len(reply_order), "multi-target peer reply count differs")
     for observed, (peer_index, rcode) in zip(replies, reply_order, strict=True):
@@ -71,19 +74,47 @@ def validate(row, inputs, trial):
         if rcode == 0:
             answer = (b"\xc0\x0c\x00\x01\x00\x01" + struct.pack("!IH", 60, 4)
                       + ipaddress.IPv4Address(f"192.0.2.{peer_index + 11}").packed)
-        expected = (struct.pack("!6H", query_ids[peer_index], 0x8180 | rcode, 1, int(rcode == 0), 0, 0)
-                    + expected_question + answer)
+        opt = b""
+        if all_fail_ede:
+            data = struct.pack("!H", 22 + peer_index) + f"peer-{peer_index}".encode()
+            opt = (struct.pack("!BHHIH", 0, 41, 1232, 0, len(data) + 4)
+                   + struct.pack("!HH", 15, len(data)) + data)
+        expected = (struct.pack("!6H", query_ids[peer_index], 0x8180 | rcode, 1,
+                                int(rcode == 0), 0, int(all_fail_ede))
+                    + expected_question + answer + opt)
         require(observed["peer"] == peers[peer_index] and observed["rcode"] == rcode
                 and bytes.fromhex(observed["response_hex"]) == expected,
                 "multi-target synthetic peer reply differs")
 
+    response = row["client_response"]
+    if all_fail_ede:
+        name = inputs["name"]
+        ede = [
+            {"code": 23, "text": "peer-1"},
+            {"code": 22, "text": f"{peers[1]} returned RCODE=Refused for {name}. A IN"},
+            {"code": 13, "text": f"{name}. A IN"},
+            {"code": 22, "text": "peer-0"},
+            {"code": 22, "text": f"{peers[0]} returned RCODE=ServerFailure for {name}. A IN"},
+        ]
+        options = b"".join(struct.pack("!HHH", 15, len(item["text"].encode()) + 2, item["code"])
+                           + item["text"].encode() for item in ede)
+        expected_response = (struct.pack("!6H", trial["query_id"], 0x8182, 1, 0, 0, 1)
+                             + expected_question + struct.pack("!BHHIH", 0, 41, 1232, 0, len(options))
+                             + options)
+        require(response == {"rcode": 2, "address": None, "ttl": None, "ede": ede,
+                             "response_hex": expected_response.hex()},
+                "multi-target all-failure client diagnostics changed")
+        return {"case_id": trial["case_id"], "scenario": trial["scenario"],
+                "both_peers_held": True, "peer_count": 2,
+                "peer_reply_order": reply_order, "winner": None,
+                "client_address": None, "client_ttl": None, "rcode": 2, "ede": ede}
     winner = 1 if trial["first_fails"] else trial["fast_peer"]
     address = f"192.0.2.{winner + 11}"
-    response = row["client_response"]
     expected_response = (struct.pack("!6H", trial["query_id"], 0x8180, 1, 1, 0, 0)
                          + expected_question + b"\xc0\x0c\x00\x01\x00\x01"
                          + struct.pack("!IH", 60, 4) + ipaddress.IPv4Address(address).packed)
     require(response["rcode"] == 0 and response["address"] == address and response["ttl"] == 60
+            and response["ede"] == []
             and bytes.fromhex(response["response_hex"]) == expected_response,
             "multi-target client answer changed")
     return {"case_id": trial["case_id"], "scenario": trial["scenario"],
@@ -153,6 +184,22 @@ def validate_report(report, inputs):
             "multi-target submitted provenance differs")
     require(len(report["trials"]) == len(inputs["trials"]), "multi-target submitted trial count differs")
     for observed, trial in zip(report["trials"], inputs["trials"], strict=True):
+        if trial.get("all_fail_ede", False):
+            peers = inputs["peers"]
+            name = inputs["name"]
+            ede = [
+                {"code": 23, "text": "peer-1"},
+                {"code": 22, "text": f"{peers[1]} returned RCODE=Refused for {name}. A IN"},
+                {"code": 13, "text": f"{name}. A IN"},
+                {"code": 22, "text": "peer-0"},
+                {"code": 22, "text": f"{peers[0]} returned RCODE=ServerFailure for {name}. A IN"},
+            ]
+            require(observed == {"case_id": trial["case_id"], "scenario": trial["scenario"],
+                    "both_peers_held": True, "peer_count": 2,
+                    "peer_reply_order": [[0, 2], [1, 5]], "winner": None,
+                    "client_address": None, "client_ttl": None, "rcode": 2, "ede": ede},
+                    "multi-target all-failure report differs")
+            continue
         winner = 1 if trial["first_fails"] else trial["fast_peer"]
         reply_order = [[0, 2], [1, 0]] if trial["first_fails"] else [[winner, 0]]
         require(observed == {"case_id": trial["case_id"], "scenario": trial["scenario"],

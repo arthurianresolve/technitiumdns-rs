@@ -8,6 +8,7 @@ using DnsServerCore.ApplicationCommon;
 using DnsServerCore.Dns;
 using DnsServerCore.Dns.Applications;
 using TechnitiumLibrary.Net.Dns;
+using TechnitiumLibrary.Net.Dns.EDnsOptions;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverMultiTarget
@@ -22,8 +23,10 @@ internal static class ResolverMultiTarget
             .Select(value => IPEndPoint.Parse(value.GetString()!)).ToArray();
         int fast = trial.GetProperty("fast_peer").GetInt32();
         bool firstFails = trial.GetProperty("first_fails").GetBoolean();
+        bool allFailEde = trial.TryGetProperty("all_fail_ede", out var failureFlag) && failureFlag.GetBoolean();
         if (peerEndpoints.Length != 2 || fast is < 0 or > 1 ||
-            (firstFails && fast != 0) || peerEndpoints[0].Equals(peerEndpoints[1]))
+            (firstFails && fast != 0) || (allFailEde && !firstFails) ||
+            peerEndpoints[0].Equals(peerEndpoints[1]))
             throw new InvalidDataException("Invalid multi-target fixture");
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
@@ -70,7 +73,8 @@ internal static class ResolverMultiTarget
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
         ushort id = trial.GetProperty("query_id").GetUInt16();
         var request = new DnsDatagram(id, false, DnsOpcode.StandardQuery, false, false, true,
-            false, false, false, DnsResponseCode.NoError, [question]);
+            false, false, false, DnsResponseCode.NoError, [question],
+            udpPayloadSize: allFailEde ? (ushort)1232 : ushort.MinValue);
         Task<UdpReceiveResult>[] upstream = peers.Select(peer => peer.ReceiveAsync(timeout.Token).AsTask()).ToArray();
         Task<UdpReceiveResult> clientReply = client.ReceiveAsync(timeout.Token).AsTask();
         await client.SendAsync(Wire(request), timeout.Token);
@@ -94,11 +98,12 @@ internal static class ResolverMultiTarget
 
         if (firstFails)
         {
-            await Reply(0, DnsResponseCode.ServerFailure);
+            await Reply(0, DnsResponseCode.ServerFailure, allFailEde ? 22 : null);
             await Task.Delay(50, timeout.Token);
             if (clientReply.IsCompleted)
                 throw new InvalidDataException("First failed peer ended the client request");
-            await Reply(1, DnsResponseCode.NoError);
+            await Reply(1, allFailEde ? DnsResponseCode.Refused : DnsResponseCode.NoError,
+                allFailEde ? 23 : null);
         }
         else
         {
@@ -110,7 +115,7 @@ internal static class ResolverMultiTarget
         string? address = (response.Answer.SingleOrDefault(record => record.Type == DnsResourceRecordType.A)?.RDATA
             as DnsARecordData)?.Address.ToString();
         if (!clientPacket.RemoteEndPoint.Equals(serverEndpoint) || response.Identifier != id ||
-            response.RCODE != DnsResponseCode.NoError || address != $"192.0.2.{winner + 11}" ||
+            (!allFailEde && (response.RCODE != DnsResponseCode.NoError || address != $"192.0.2.{winner + 11}")) ||
             !response.Question.Single().Equals(question))
             throw new InvalidDataException("Unexpected multi-target client response");
         await server.StopAsync();
@@ -119,13 +124,17 @@ internal static class ResolverMultiTarget
             culture = CultureInfo.CurrentCulture.Name, assemblies,
             case_id = trial.GetProperty("case_id").GetString(),
             scenario = trial.GetProperty("scenario").GetString(),
-            first_fails = firstFails, fast_peer = fast, both_peers_held = true,
+            first_fails = firstFails, fast_peer = fast, all_fail_ede = allFailEde,
+            both_peers_held = true,
             route, peer_queries = peerQueries, peer_replies = peerReplies,
             client_response = new { rcode = (int)response.RCODE, address,
-                ttl = response.Answer.Single().TTL, response_hex = Convert.ToHexStringLower(clientPacket.Buffer) },
+                ttl = response.Answer.SingleOrDefault()?.TTL,
+                ede = response.EDNS?.Options.Select(option => option.Data).OfType<EDnsExtendedDnsErrorOptionData>()
+                    .Select(error => new { code = (int)error.InfoCode, text = error.ExtraText ?? "" }).ToArray() ?? [],
+                response_hex = Convert.ToHexStringLower(clientPacket.Buffer) },
         }));
 
-        async Task Reply(int peerIndex, DnsResponseCode code)
+        async Task Reply(int peerIndex, DnsResponseCode code, int? edeCode = null)
         {
             var packet = upstream[peerIndex].Result;
             var query = Read(packet.Buffer);
@@ -134,7 +143,11 @@ internal static class ResolverMultiTarget
                     new DnsARecordData(IPAddress.Parse($"192.0.2.{peerIndex + 11}"))) }
                 : null;
             var reply = new DnsDatagram(query.Identifier, true, DnsOpcode.StandardQuery, false,
-                false, true, true, false, false, code, query.Question, answer);
+                false, true, true, false, false, code, query.Question, answer,
+                udpPayloadSize: edeCode is null ? ushort.MinValue : (ushort)1232,
+                options: edeCode is null ? null : [new EDnsOption(EDnsOptionCode.EXTENDED_DNS_ERROR,
+                    new EDnsExtendedDnsErrorOptionData((EDnsExtendedDnsErrorCode)edeCode.Value,
+                        $"peer-{peerIndex}"))]);
             byte[] wire = Wire(reply);
             await peers[peerIndex].SendAsync(wire, packet.RemoteEndPoint, timeout.Token);
             peerReplies.Add(new { peer = peerEndpoints[peerIndex].ToString(), rcode = (int)code,
