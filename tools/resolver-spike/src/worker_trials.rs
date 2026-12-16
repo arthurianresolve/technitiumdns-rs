@@ -10,7 +10,7 @@ use hickory_resolver::proto::{
 use serde::Serialize;
 use tokio::time::{Instant, sleep, timeout, timeout_at};
 
-use crate::adapter::Adapter;
+use crate::adapter::{Adapter, LookupMode};
 use crate::peer::{Observation, Peer};
 use crate::worker::{Counts, Failure, Limits, Workers};
 use crate::{
@@ -30,6 +30,15 @@ pub struct Report {
     all_waiters_left: CancellationTrial,
     worker_deadline: DeadlineTrial,
     warm_at_capacity: WarmTrial,
+}
+
+#[derive(Serialize)]
+pub struct ForwardingReport {
+    backend: Backend,
+    #[serde(rename = "S05-SHARING-001")]
+    owned_join: JoinTrial,
+    #[serde(rename = "S05-SHARING-002")]
+    all_waiters_left: CancellationTrial,
 }
 
 #[derive(Serialize)]
@@ -93,17 +102,25 @@ pub async fn run(backend: Backend) -> io::Result<Report> {
         backend,
         worker_limit: 1,
         waiter_limit: 2,
-        owned_join: owned_join(backend).await?,
-        all_waiters_left: all_waiters_left(backend).await?,
+        owned_join: owned_join(backend, LookupMode::Iterative).await?,
+        all_waiters_left: all_waiters_left(backend, LookupMode::Iterative).await?,
         worker_deadline: worker_deadline(backend).await?,
         warm_at_capacity: warm_at_capacity(backend).await?,
     })
 }
 
-fn workers(backend: Backend, budget: Duration) -> io::Result<Workers> {
+pub async fn run_forwarding(backend: Backend) -> io::Result<ForwardingReport> {
+    Ok(ForwardingReport {
+        backend,
+        owned_join: owned_join(backend, LookupMode::Forwarding).await?,
+        all_waiters_left: all_waiters_left(backend, LookupMode::Forwarding).await?,
+    })
+}
+
+fn workers(backend: Backend, budget: Duration, mode: LookupMode) -> io::Result<Workers> {
     let adapters = ROUTES
         .into_iter()
-        .map(|route| Adapter::new(backend, route).map(Arc::new))
+        .map(|route| Adapter::for_mode(backend, route, mode).map(Arc::new))
         .collect::<io::Result<_>>()?;
     Ok(Workers::new(
         adapters,
@@ -155,10 +172,10 @@ async fn quiet(peer: &Peer, duration: Duration) -> io::Result<()> {
     Ok(())
 }
 
-async fn owned_join(backend: Backend) -> io::Result<JoinTrial> {
+async fn owned_join(backend: Backend, mode: LookupMode) -> io::Result<JoinTrial> {
     let peer = Peer::bind(ROUTES[0].peer).await?;
     let other_peer = Peer::bind(ROUTES[1].peer).await?;
-    let workers = workers(backend, WORKER_BUDGET)?;
+    let workers = workers(backend, WORKER_BUDGET, mode)?;
     let query = question(QUESTION);
     require(
         matches!(
@@ -175,7 +192,7 @@ async fn owned_join(backend: Backend) -> io::Result<JoinTrial> {
         .admit(0, query.clone(), Instant::now() + CALLER_DEADLINE)
         .map_err(io::Error::other)?;
     let mut held_lookup = Vec::new();
-    let mut held = timeout(LOOKUP_BOUND, peer.hold_address_query(&mut held_lookup)).await??;
+    let mut held = timeout(LOOKUP_BOUND, peer.hold_query(&mut held_lookup, mode)).await??;
     let deadline = Instant::now() + LOOKUP_BOUND;
     require(
         matches!(
@@ -209,7 +226,7 @@ async fn owned_join(backend: Backend) -> io::Result<JoinTrial> {
     loop {
         tokio::select! {
             biased;
-            request = peer.hold_address_query(&mut held_lookup) => {
+            request = peer.hold_query(&mut held_lookup, mode) => {
                 let retry = request?;
                 require(same_transaction(&held, &retry), "joining started independent upstream work")?;
                 held = retry;
@@ -237,8 +254,7 @@ async fn owned_join(backend: Backend) -> io::Result<JoinTrial> {
         "late caller started another worker",
     )?;
     let quiet_until = Instant::now() + QUIET_WINDOW;
-    while let Ok(request) = timeout_at(quiet_until, peer.hold_address_query(&mut held_lookup)).await
-    {
+    while let Ok(request) = timeout_at(quiet_until, peer.hold_query(&mut held_lookup, mode)).await {
         let retry = request?;
         require(
             same_transaction(&held, &retry),
@@ -275,7 +291,7 @@ async fn owned_join(backend: Backend) -> io::Result<JoinTrial> {
         .map_err(io::Error::other)?;
     let request = timeout(
         LOOKUP_BOUND,
-        other_peer.hold_address_query(&mut recovered_view_lookup),
+        other_peer.hold_query(&mut recovered_view_lookup, mode),
     )
     .await??;
     verify_route(1, &recovered_view_lookup)?;
@@ -308,7 +324,7 @@ async fn owned_join(backend: Backend) -> io::Result<JoinTrial> {
 async fn warm_at_capacity(backend: Backend) -> io::Result<WarmTrial> {
     let cold_peer = Peer::bind(ROUTES[0].peer).await?;
     let warm_peer = Peer::bind(ROUTES[1].peer).await?;
-    let workers = workers(backend, WORKER_BUDGET)?;
+    let workers = workers(backend, WORKER_BUDGET, LookupMode::Iterative)?;
     let query = question(QUESTION);
     let prime = workers
         .admit(1, query.clone(), Instant::now() + LOOKUP_BOUND)
@@ -395,16 +411,16 @@ async fn wait_for_cleanup(workers: &Workers) -> io::Result<()> {
     Ok(())
 }
 
-async fn all_waiters_left(backend: Backend) -> io::Result<CancellationTrial> {
+async fn all_waiters_left(backend: Backend, mode: LookupMode) -> io::Result<CancellationTrial> {
     let peer = Peer::bind(ROUTES[0].peer).await?;
-    let workers = workers(backend, WORKER_BUDGET)?;
+    let workers = workers(backend, WORKER_BUDGET, mode)?;
     let query = question(QUESTION);
     let deadline = Instant::now() + LOOKUP_BOUND;
     let first = workers
         .admit(0, query.clone(), deadline)
         .map_err(io::Error::other)?;
     let mut old_lookup = Vec::new();
-    let held = timeout(LOOKUP_BOUND, peer.hold_address_query(&mut old_lookup)).await??;
+    let held = timeout(LOOKUP_BOUND, peer.hold_query(&mut old_lookup, mode)).await??;
     let second = workers
         .admit(0, query.clone(), deadline)
         .map_err(io::Error::other)?;
@@ -459,7 +475,7 @@ async fn all_waiters_left(backend: Backend) -> io::Result<CancellationTrial> {
         .admit(0, query, Instant::now() + LOOKUP_BOUND)
         .map_err(io::Error::other)?;
     let mut retry_lookup = Vec::new();
-    let request = timeout(LOOKUP_BOUND, peer.hold_address_query(&mut retry_lookup)).await??;
+    let request = timeout(LOOKUP_BOUND, peer.hold_query(&mut retry_lookup, mode)).await??;
     verify_route(0, &retry_lookup)?;
     peer.release(&request, SECOND_ANSWER).await?;
     let retry_answer = answer(retry.wait().await)?;
@@ -485,7 +501,7 @@ async fn all_waiters_left(backend: Backend) -> io::Result<CancellationTrial> {
 
 async fn worker_deadline(backend: Backend) -> io::Result<DeadlineTrial> {
     let peer = Peer::bind(ROUTES[0].peer).await?;
-    let workers = workers(backend, SHORT_WORKER_BUDGET)?;
+    let workers = workers(backend, SHORT_WORKER_BUDGET, LookupMode::Iterative)?;
     let query = question(QUESTION);
     let first = workers
         .admit(0, query.clone(), Instant::now() + LOOKUP_BOUND)
@@ -533,7 +549,7 @@ async fn worker_deadline(backend: Backend) -> io::Result<DeadlineTrial> {
         after_recovery.expired == 1 && after_recovery.cancelled == 0,
         "worker deadline and cancellation were conflated",
     )?;
-    let zero_budget = self::workers(backend, Duration::ZERO)?;
+    let zero_budget = self::workers(backend, Duration::ZERO, LookupMode::Iterative)?;
     let excluded = zero_budget
         .admit(0, question(QUESTION), Instant::now() + LOOKUP_BOUND)
         .map_err(io::Error::other)?;

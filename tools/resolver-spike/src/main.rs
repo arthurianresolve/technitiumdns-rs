@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use hickory_resolver::proto::{
     op::{Message, Query},
-    rr::{Name, RecordType},
+    rr::{Name, RData, RecordType, rdata::A},
 };
 use serde::Serialize;
 use tokio::net::UdpSocket;
@@ -22,7 +22,7 @@ use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
 use tokio::time::{Instant, sleep, timeout, timeout_at};
 
-use adapter::Adapter;
+use adapter::{Adapter, LookupMode};
 use peer::{HeldQuery, Observation, Peer};
 
 const QUESTION: &str = "lab.example.com.";
@@ -81,6 +81,7 @@ struct CancellationTrial {
     peer_arrivals_after_expiry: Vec<Observation>,
     source_reusable_before_late_reply: bool,
     late_reply_observed_on_rebound_socket: Option<bool>,
+    retry_pending_after_late_reply_sent: bool,
     retry_lookup: Vec<Observation>,
     retry_answer: Ipv4Addr,
 }
@@ -114,8 +115,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let mut views = Vec::new();
     let mut cancellations = Vec::new();
+    let mut forwarding_cancellations = Vec::new();
     let mut sharing = Vec::new();
     let mut owned_workers = Vec::new();
+    let mut forwarding_workers = Vec::new();
     let mut caches = Vec::new();
     let mut routes = Vec::new();
     for backend in [Backend::Hickory, Backend::Mock] {
@@ -138,15 +141,33 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 })?,
             );
         }
-        cancellations.push(cancellation_trial(backend).await.map_err(|error| {
-            io::Error::other(format!("{backend:?} solitary cancellation: {error}"))
-        })?);
+        cancellations.push(
+            cancellation_trial(backend, LookupMode::Iterative)
+                .await
+                .map_err(|error| {
+                    io::Error::other(format!("{backend:?} solitary cancellation: {error}"))
+                })?,
+        );
+        forwarding_cancellations.push(
+            cancellation_trial(backend, LookupMode::Forwarding)
+                .await
+                .map_err(|error| {
+                    io::Error::other(format!("{backend:?} forwarding cancellation: {error}"))
+                })?,
+        );
         sharing.push(sharing_trial(backend).await.map_err(|error| {
             io::Error::other(format!("{backend:?} same-view deadlines: {error}"))
         })?);
         owned_workers.push(worker_trials::run(backend).await.map_err(|error| {
             io::Error::other(format!("{backend:?} worker-owned lookups: {error}"))
         })?);
+        forwarding_workers.push(
+            worker_trials::run_forwarding(backend)
+                .await
+                .map_err(|error| {
+                    io::Error::other(format!("{backend:?} worker-owned forwarding: {error}"))
+                })?,
+        );
         caches.push(cache_trials::run(backend).await.map_err(|error| {
             io::Error::other(format!(
                 "{backend:?} cache-first and stale lookups: {error}"
@@ -161,6 +182,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let report = serde_json::json!({"question": QUESTION, "warm_quiet_window_ms": QUIET_WINDOW.as_millis(),
                                     "source_release_window_ms": RELEASE_WINDOW.as_millis(),
                                     "views": views, "solitary_cancellation": cancellations,
+                                    "forwarding_cancellation": {"case": "S05-SHARING-002", "trials": forwarding_cancellations},
+                                    "forwarding_worker_owned_lookups": forwarding_workers,
                                     "same_view_deadlines": sharing, "worker_owned_lookups": owned_workers,
                                     "cache_first": caches, "local_and_forwarding": routes});
     println!("{}", serde_json::to_string_pretty(&report)?);
@@ -318,13 +341,16 @@ fn verify_cold(
     Ok(())
 }
 
-async fn cancellation_trial(backend: Backend) -> io::Result<CancellationTrial> {
-    let route = ROUTES[0];
+async fn cancellation_trial(backend: Backend, mode: LookupMode) -> io::Result<CancellationTrial> {
+    let route = match mode {
+        LookupMode::Iterative => ROUTES[0],
+        LookupMode::Forwarding => ROUTES[1],
+    };
     let peer = Peer::bind(route.peer).await?;
-    let adapter = Arc::new(Adapter::new(backend, route)?);
+    let adapter = Arc::new(Adapter::for_mode(backend, route, mode)?);
     let mut held_lookup = Vec::new();
     let mut initial = start(&adapter, CALLER_DEADLINE);
-    let first = timeout(CALLER_DEADLINE, peer.hold_address_query(&mut held_lookup)).await??;
+    let first = timeout(CALLER_DEADLINE, peer.hold_query(&mut held_lookup, mode)).await??;
     require(
         held_lookup
             .iter()
@@ -340,7 +366,7 @@ async fn cancellation_trial(backend: Backend) -> io::Result<CancellationTrial> {
     loop {
         tokio::select! {
             biased;
-            request = peer.hold_address_query(&mut held_lookup) => {
+            request = peer.hold_query(&mut held_lookup, mode) => {
                 let retry = request?;
                 require(same_transaction(&query, &retry), "different transaction during a solitary lookup")?;
                 require(try_rebind(retry.remote)?.is_none(), "expected a held retry socket before the deadline")?;
@@ -357,7 +383,7 @@ async fn cancellation_trial(backend: Backend) -> io::Result<CancellationTrial> {
     let quiet_until = Instant::now() + QUIET_WINDOW;
     while let Ok(request) = timeout_at(
         quiet_until,
-        peer.hold_address_query(&mut peer_arrivals_after_expiry),
+        peer.hold_query(&mut peer_arrivals_after_expiry, mode),
     )
     .await
     {
@@ -380,32 +406,11 @@ async fn cancellation_trial(backend: Backend) -> io::Result<CancellationTrial> {
     .await
     .ok()
     .transpose()?;
-    // Send an answer distinct from the subsequent recovery answer.
-    peer.release(&query, FIRST_ANSWER).await?;
-    let late_reply_observed_on_rebound_socket = if let Some(socket) = witness.as_ref() {
-        let mut bytes = [0; 4096];
-        let (len, from) = timeout(LOOKUP_BOUND, socket.recv_from(&mut bytes)).await??;
-        let received = Message::from_vec(&bytes[..len]).map_err(io::Error::other)?;
-        require(
-            from.ip() == IpAddr::V4(route.peer)
-                && received.metadata.id == query.wire.metadata.id
-                && received.queries == query.wire.queries,
-            "late reply did not reach the rebound port",
-        )?;
-        Some(true)
-    } else {
-        None
-    };
-    let source_reusable_before_late_reply = witness.is_some();
-    eprintln!(
-        "{backend:?} expired; UDP port reusable before late reply: {source_reusable_before_late_reply}"
-    );
-    drop(witness);
 
     let mut retry_lookup = Vec::new();
     let mut retry = start(&adapter, LOOKUP_BOUND);
     let retry_query = tokio::select! {
-        request = timeout(LOOKUP_BOUND, peer.hold_address_query(&mut retry_lookup)) => request??,
+        request = timeout(LOOKUP_BOUND, peer.hold_query(&mut retry_lookup, mode)) => request??,
         response = &mut retry => return Err(io::Error::other(format!("recovery returned without peer work: {response:?}"))),
     };
     require(
@@ -414,6 +419,39 @@ async fn cancellation_trial(backend: Backend) -> io::Result<CancellationTrial> {
             .all(|event| event.source == IpAddr::V4(route.source) && event.peer == route.peer),
         "retry reached the wrong peer or came from the wrong view",
     )?;
+    require(
+        retry_query.remote != query.remote || !same_transaction(&query, &retry_query),
+        "the retry reused the cancelled transaction",
+    )?;
+
+    // Send an answer distinct from the subsequent recovery answer.
+    peer.release(&query, FIRST_ANSWER).await?;
+    let late_reply_observed_on_rebound_socket = if let Some(socket) = witness.as_ref() {
+        let mut bytes = [0; 4096];
+        let (len, from) = timeout(LOOKUP_BOUND, socket.recv_from(&mut bytes)).await??;
+        let received = Message::from_vec(&bytes[..len]).map_err(io::Error::other)?;
+        require(
+            from == SocketAddr::new(route.peer.into(), 53)
+                && received.metadata.id == query.wire.metadata.id
+                && received.queries == query.wire.queries
+                && received.answers.len() == 1
+                && received.answers[0].data == RData::A(A(FIRST_ANSWER)),
+            "late reply did not reach the rebound port",
+        )?;
+        Some(true)
+    } else {
+        None
+    };
+    require(
+        !retry.is_finished(),
+        "the retry finished before its own reply",
+    )?;
+    let source_reusable_before_late_reply = witness.is_some();
+    eprintln!(
+        "{backend:?} expired; UDP port reusable before late reply: {source_reusable_before_late_reply}"
+    );
+    drop(witness);
+
     peer.release(&retry_query, SECOND_ANSWER).await?;
     let retry_answer = completed(retry)
         .await
@@ -433,6 +471,7 @@ async fn cancellation_trial(backend: Backend) -> io::Result<CancellationTrial> {
         peer_arrivals_after_expiry,
         source_reusable_before_late_reply,
         late_reply_observed_on_rebound_socket,
+        retry_pending_after_late_reply_sent: true,
         retry_lookup,
         retry_answer,
     })

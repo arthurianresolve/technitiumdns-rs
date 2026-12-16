@@ -120,9 +120,26 @@ the same question, rule and peers. [Trial](../../tools/resolver-spike/src/route_
 The peer verified that the requests carried no public ECS. Two isolated runs
 matched the extended report and preserved every earlier observation. The
 local branch is a test seam for a complete answer. The trial leaves native
-authority, the local path at worker capacity, forwarding cancellation and
-the Q033 encrypted transport and DNSSEC cases for separate verification.
+authority, the local path at worker capacity and the Q033 encrypted transport
+and DNSSEC cases for separate verification.
 [Observations](resolver-spike-observations.json)
+
+## Forwarding cancellation and worker ownership
+
+The forwarding adapters repeated parts of Q025 and Q026 over UDP. The peer
+required RD and the configured client source for each lookup. It rejected public
+ECS. Tests use synthetic waiters and isolated loopback peers.
+
+| Trial | Observed result |
+| --- | --- |
+| Solitary lookup expires (`S05-SHARING-002`) | Before the 750 ms caller deadline, Hickory sent three attempts for one DNS transaction. The mock sent one. Both peers observed zero arrivals during the following 50 ms. The last source port was reusable before the late reply. A fresh lookup reached the same peer and stayed pending while the rebound socket received the old `192.0.2.1` reply. Only the fresh transaction's own reply completed the lookup with `192.0.2.2`. The iterative comparison now exercises the same ordering. |
+| One caller expires, later caller joins (`S05-SHARING-001`) | In both backends the wrapper retained one worker and the remaining waiter. The later caller joined it. Hickory's three UDP attempts used one DNS transaction, and the mock sent one attempt. Both waiters received `192.0.2.2`. The recovered slot admitted a lookup in the other view. The admission controls rejected a second worker, an excess waiter and an injected leaked worker slot. |
+| All waiters leave (`S05-SHARING-002`) | Dropping the first ticket left the worker active. After the second ticket left, the wrapper kept its slot until cancellation cleanup and refused new work during that interval. Both trials ended with zero workers and waiters and one recorded cancellation. Both released the observed source port, received the old reply on the rebound socket and sent a fresh upstream request. |
+
+The two independent runs reproduced the typed [observations](resolver-spike-observations.json).
+Caller deadlines, UDP attempts, worker slots and source-port reuse are separate
+measurements. The next comparison needs actual client disconnects and encrypted
+connections, including connection-level cancellation and reuse.
 
 Q025–Q027 and the resolver decision remain open. The remaining adapter trials
 include integrated request attribution, encrypted egress, live DNSSEC

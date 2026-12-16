@@ -18,6 +18,12 @@ use tokio::net::UdpSocket;
 
 use crate::{Backend, Route};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LookupMode {
+    Iterative,
+    Forwarding,
+}
+
 pub enum Adapter {
     Hickory(Box<Recursor<BoundProvider>>),
     HickoryForward(Box<Resolver<BoundProvider>>),
@@ -36,6 +42,13 @@ pub struct PositiveAnswer {
 }
 
 impl Adapter {
+    pub fn for_mode(backend: Backend, route: Route, mode: LookupMode) -> io::Result<Self> {
+        match mode {
+            LookupMode::Iterative => Self::new(backend, route),
+            LookupMode::Forwarding => Self::forwarding(backend, route),
+        }
+    }
+
     pub fn new(backend: Backend, route: Route) -> io::Result<Self> {
         Self::with_response_cache(backend, route, 32)
     }

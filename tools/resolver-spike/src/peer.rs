@@ -12,6 +12,7 @@ use serde::Serialize;
 use tokio::net::UdpSocket;
 
 use crate::QUESTION;
+use crate::adapter::LookupMode;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Observation {
@@ -40,18 +41,19 @@ impl Peer {
     }
 
     pub async fn hold_address_query(&self, seen: &mut Vec<Observation>) -> io::Result<HeldQuery> {
-        self.hold_query(seen, false).await
+        self.hold_query(seen, LookupMode::Iterative).await
     }
 
     pub async fn hold_forwarded_query(&self, seen: &mut Vec<Observation>) -> io::Result<HeldQuery> {
-        self.hold_query(seen, true).await
+        self.hold_query(seen, LookupMode::Forwarding).await
     }
 
-    async fn hold_query(
+    pub(crate) async fn hold_query(
         &self,
         seen: &mut Vec<Observation>,
-        forwarding: bool,
+        mode: LookupMode,
     ) -> io::Result<HeldQuery> {
+        let forwarding = mode == LookupMode::Forwarding;
         let mut buf = [0; 4096];
         loop {
             let (length, remote) = self.socket.recv_from(&mut buf).await?;
