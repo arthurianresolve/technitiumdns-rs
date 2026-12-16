@@ -34,21 +34,29 @@ Console.WriteLine(JsonSerializer.Serialize(new {
     culture = CultureInfo.CurrentCulture.Name, assemblies, observation_ms = observationMs,
 }));
 string[] chain = spec.GetProperty("chain").EnumerateArray().Select(name => name.GetString()!).ToArray();
-var address = IPAddress.Parse(spec.GetProperty("address").GetString()!);
 uint ttl = spec.GetProperty("ttl").GetUInt32();
 ushort udpLimit = spec.GetProperty("udp_limit").GetUInt16();
 uint blockTtl = spec.GetProperty("block_ttl").GetUInt32();
 var source = new Uri(spec.GetProperty("feed_url").GetString()!);
-DnsResourceRecord[] full = [
+DnsResourceRecord[] aliases = [
     new DnsResourceRecord(chain[0], DnsResourceRecordType.CNAME, DnsClass.IN, ttl, new DnsCNAMERecordData(chain[1])),
     new DnsResourceRecord(chain[1], DnsResourceRecordType.CNAME, DnsClass.IN, ttl, new DnsCNAMERecordData(chain[2])),
-    new DnsResourceRecord(chain[2], DnsResourceRecordType.A, DnsClass.IN, ttl, new DnsARecordData(address)),
 ];
 
 foreach (var item in spec.GetProperty("cases").EnumerateArray())
 {
     ushort id = item.GetProperty("id").GetUInt16();
     string test = item.GetProperty("name").GetString()!;
+    var kind = item.TryGetProperty("type", out var requested)
+        ? Enum.Parse<DnsResourceRecordType>(requested.GetString()!) : DnsResourceRecordType.A;
+    DnsResourceRecordData terminal = kind switch
+    {
+        DnsResourceRecordType.A => new DnsARecordData(IPAddress.Parse(spec.GetProperty("address").GetString()!)),
+        DnsResourceRecordType.AAAA => new DnsAAAARecordData(IPAddress.Parse(spec.GetProperty("address_ipv6").GetString()!)),
+        DnsResourceRecordType.TXT => new DnsTXTRecordData(spec.GetProperty("terminal_text").GetString()!),
+        _ => throw new InvalidDataException($"Unsupported CNAME fixture question type: {kind}"),
+    };
+    DnsResourceRecord[] full = [.. aliases, new DnsResourceRecord(chain[2], kind, DnsClass.IN, ttl, terminal)];
     string? blocked = item.TryGetProperty("blocked", out var block) ? block.GetString() : null;
     string? allowed = item.TryGetProperty("allowed", out var allow) ? allow.GetString() : null;
     IPAddress client = item.TryGetProperty("client", out var peer) ? IPAddress.Parse(peer.GetString()!) : IPAddress.Loopback;
@@ -93,7 +101,7 @@ foreach (var item in spec.GetProperty("cases").EnumerateArray())
     udp.Connect(endpoint);
     var request = new DnsDatagram(id, false, DnsOpcode.StandardQuery, false, false, true, false, false,
         item.GetProperty("cd").GetBoolean(), DnsResponseCode.NoError,
-        [new DnsQuestionRecord(chain[0], DnsResourceRecordType.A, DnsClass.IN)],
+        [new DnsQuestionRecord(chain[0], kind, DnsClass.IN)],
         udpPayloadSize: udpSize);
     byte[] queryBytes = Encode(request);
     var clientEndpoint = (IPEndPoint)udp.Client.LocalEndPoint!;
@@ -115,6 +123,8 @@ foreach (var item in spec.GetProperty("cases").EnumerateArray())
             data = record.RDATA switch {
                 DnsCNAMERecordData cname => cname.Domain,
                 DnsARecordData ip => ip.Address.ToString(),
+                DnsAAAARecordData ip => ip.Address.ToString(),
+                DnsTXTRecordData txt => txt.GetText(),
                 _ => throw new InvalidDataException($"Unexpected answer type: {record.Type}"),
             }
         }),
@@ -146,7 +156,7 @@ foreach (var item in spec.GetProperty("cases").EnumerateArray())
                 var incoming = await upstream.ReceiveAsync(timeout.Token);
                 var query = Decode(incoming.Buffer);
                 var question = query.Question.Single();
-                if (question.Type != DnsResourceRecordType.A || question.Class != DnsClass.IN)
+                if (question.Type != kind || question.Class != DnsClass.IN)
                     throw new InvalidDataException("Unexpected upstream question type or class");
                 string name = question.Name.ToLowerInvariant();
                 int start = Array.IndexOf(chain, name);

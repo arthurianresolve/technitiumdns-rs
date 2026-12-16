@@ -19,9 +19,10 @@ def validate_cname(rows, inputs):
     alias = inputs['chain'][0]
     advanced = inputs.get('advanced')
     groups = {group['name'] for group in advanced['groups']} if advanced else set()
-    question = b''.join(bytes([len(label)]) + label.encode('ascii') for label in alias.split('.'))
-    question += bytes.fromhex('0000010001')
+    wire_name = b''.join(bytes([len(label)]) + label.encode('ascii') for label in alias.split('.')) + b'\x00'
+    types = {'A': 1, 'TXT': 16, 'AAAA': 28}
     for row, case in zip(rows, cases):
+        question = wire_name + struct.pack('!HH', types[case.get('type', 'A')], 1)
         has_edns = int(case['edns'])
         flags = 0x100 | (0x10 if case['cd'] else 0)
         opt = struct.pack('!BHHIH', 0, 41, inputs['udp_limit'], 0, 0) if has_edns else b''

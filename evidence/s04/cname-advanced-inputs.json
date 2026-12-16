@@ -355,6 +355,89 @@
           ]
         }
       }
+    },
+    {
+      "id": 1735,
+      "name": "blocked-target-aaaa",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.1",
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        },
+        "narrow": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        }
+      },
+      "type": "AAAA"
+    },
+    {
+      "id": 1736,
+      "name": "blocked-target-txt",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.1",
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        },
+        "narrow": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        }
+      },
+      "type": "TXT"
+    },
+    {
+      "id": 1737,
+      "name": "blocked-target-txt-no-edns",
+      "edns": false,
+      "cd": false,
+      "client": "127.0.0.1",
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        },
+        "narrow": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        }
+      },
+      "type": "TXT"
+    },
+    {
+      "id": 1738,
+      "name": "direct-txt-report",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.1",
+      "rules": {
+        "report": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      },
+      "type": "TXT",
+      "direct_block": true
     }
   ],
   "advanced": {
@@ -368,7 +451,8 @@
         "name": "report",
         "reporting": true,
         "addresses": [
-          "192.0.2.77"
+          "192.0.2.77",
+          "2001:db8::77"
         ]
       },
       {
@@ -377,5 +461,7 @@
         "addresses": null
       }
     ]
-  }
+  },
+  "address_ipv6": "2001:db8::21",
+  "terminal_text": "terminal marker"
 }
