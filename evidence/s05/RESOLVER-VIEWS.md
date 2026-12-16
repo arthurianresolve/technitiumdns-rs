@@ -31,9 +31,18 @@ the warm reads, both entries were present. The comparator accepts only
 these measured states and requires the warm peer, if any, to belong to
 the missing view. A separate complete pair reproduced the invariant
 answers, routes, peer attribution and cache relationship. It also showed
-different missing views. The source of this cache variation remains under
-investigation. The raw per-process DNS bytes remain in the
+different missing views. The raw per-process DNS bytes remain in the
 isolated capture directories.
+
+The pinned server source offers a plausible cause for the initial missing
+entry. `CacheZone.SetRecords` checks whether `_ecsEntries` is null, assigns
+a new dictionary, then inserts the shadow subnet without a lock or atomic
+publication. Two first writes to the same cache zone can each assign a
+dictionary and leave only one reachable. This is a source-level inference
+consistent with the measured variation, not a traced proof of either
+write's interleaving. The candidate must retain both view entries when
+concurrent writes finish; it must not copy this possible loss. The source
+is [CacheZone.cs at the pinned revision](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/CacheZone.cs#L183-L211).
 
 The Rust forwarding adapter and UDP mock each ran the same three cases
 twice in fresh namespaces. Both backends sent one cold A request to each
