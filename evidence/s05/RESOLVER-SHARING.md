@@ -110,6 +110,11 @@ held worker made no additional peer attempt during a 50 ms check after a
 client received that answer under its own ID from cache with no further
 peer request. This reproduces the pinned disconnect ordering with the Rust
 daemon; it does not instrument the exact moment `tdnsd` consumed the FIN.
+The [one-second daemon replay](RESOLVER-ADMISSION.md#rust-candidate-work-admission)
+also compares staggered UDP and TCP waiters against the pinned Q025 EDE
+fields. All three callers expire independently while one peer lookup remains
+in flight; a later controlled reply fills the warm cache. This does not
+exercise the same-key waiters while all 50 distinct work positions are full.
 The resolver test `s05_sharing_002_expired_worker_releases_capacity_for_fresh_lookup`
 let its only caller expire, withheld every peer answer until after the
 four-second worker budget, then observed a new upstream query for the same

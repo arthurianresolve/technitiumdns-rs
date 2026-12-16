@@ -132,9 +132,21 @@ expected “requires” while the daemon correctly reported “require”; corre
 that test expectation produced a passing run. The first waiter-cap trial also
 failed when a constructed non-absolute query name was compared to its decoded
 absolute DNS name; the test now constructs the absolute name before sending.
+`--dns-request-timeout-ms` now configures the ingress deadline, including the
+limits supplied when DoH3 and DoQ listeners bind. The default remains three
+seconds. The new
+`s05_admission_001_daemon_udp_and_tcp_waiters_use_one_second_deadlines`
+test uses the pinned 1,000 ms value with one active worker. Two UDP clients
+and one TCP client send the same EDNS A question at staggered times. Each
+receives SERVFAIL with the pinned EDE 0 code and text after its own deadline;
+the peer sees one question and no retry during the hold. After all three
+callers expire, the worker accepts a late controlled answer and a fresh UDP
+client reads it warm without another peer query. The test passed in five
+additional independent daemon runs. The QUIC deadline setting is wired at
+listener construction but has no dedicated timed packet replay yet.
 The original same-key timeout carried EDE 0. The Rust daemon now
 reproduces that code and text in its separate held-worker sharing test, but
-the exact one-second full-queue UDP/TCP schedule, pinned waiter saturation and
+the combined one-second full-queue UDP/TCP schedule, pinned waiter saturation and
 measured peak memory remain open. A separate
 256-caller waiter cap can also drop a cold request before the 3,200-position
 work queue fills; the pinned trial did not measure that independent cap.
@@ -147,4 +159,5 @@ bash tools/reference/capture_resolver_reply.sh --admission
 python3 tools/reference/verify_evidence.py
 cargo +1.99.1 test --locked --offline -p tdnsd --test resolver_admission
 cargo +1.99.1 test --locked --offline -p tdnsd --test process rejects_invalid_resolver_limits_before_readiness
+cargo +1.99.1 test --locked --offline -p tdnsd --test process rejects_invalid_dns_request_timeouts_before_readiness
 ```

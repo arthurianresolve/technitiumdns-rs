@@ -1,13 +1,14 @@
 use std::collections::HashSet;
-use std::io::{BufRead, BufReader};
-use std::net::{SocketAddr, UdpSocket};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{SocketAddr, TcpStream, UdpSocket};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use hickory_proto::op::{Message, MessageType, OpCode, Query};
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
 use hickory_proto::rr::rdata::A;
+use hickory_proto::rr::rdata::opt::{EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 
 const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
@@ -40,23 +41,31 @@ fn stop(daemon: &mut Daemon) {
     }
 }
 
-fn start(peer: SocketAddr, active: &str, waiters: &str) -> (Daemon, SocketAddr) {
-    let child = Command::new(DAEMON)
-        .args([
-            "--admin-listen",
-            "127.0.0.1:0",
-            "--dns-listen",
-            "127.0.0.1:0",
-            "--upstream-udp",
-            &peer.to_string(),
-            "--resolver-active",
-            active,
-            "--resolver-waiters",
-            waiters,
-        ])
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
+fn start(
+    peer: SocketAddr,
+    active: &str,
+    waiters: &str,
+    timeout_ms: Option<u64>,
+) -> (Daemon, SocketAddr) {
+    let mut command = Command::new(DAEMON);
+    command.args([
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--upstream-udp",
+        &peer.to_string(),
+        "--resolver-active",
+        active,
+        "--resolver-waiters",
+        waiters,
+    ]);
+    if let Some(milliseconds) = timeout_ms {
+        command
+            .arg("--dns-request-timeout-ms")
+            .arg(milliseconds.to_string());
+    }
+    let child = command.stdout(Stdio::piped()).spawn().unwrap();
     let mut daemon = Daemon(child);
     let stdout = daemon.0.stdout.take().unwrap();
     let (sender, receiver) = mpsc::channel();
@@ -91,7 +100,7 @@ fn s05_admission_001_daemon_one_active_fifty_queued_drop_and_recover() {
 
     let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
     peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
-    let (mut daemon, listener) = start(peer.local_addr().unwrap(), "1", "128");
+    let (mut daemon, listener) = start(peer.local_addr().unwrap(), "1", "128", None);
 
     let clients: Vec<UdpSocket> = (0..queue_size + 2)
         .map(|index| {
@@ -226,7 +235,7 @@ fn s05_admission_002_daemon_waiter_cap_preserves_warm_hits_and_retry() {
     let expected = &reference["trials"][0];
     let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
     peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
-    let (mut daemon, listener) = start(peer.local_addr().unwrap(), "2", "1");
+    let (mut daemon, listener) = start(peer.local_addr().unwrap(), "2", "1", None);
     let first = UdpSocket::bind("127.0.0.2:0").unwrap();
     let second = UdpSocket::bind("127.0.0.3:0").unwrap();
     for client in [&first, &second] {
@@ -359,4 +368,135 @@ fn s05_admission_002_daemon_waiter_cap_preserves_warm_hits_and_retry() {
             .unwrap()))
     );
     stop(&mut daemon);
+}
+
+#[test]
+fn s05_admission_001_daemon_udp_and_tcp_waiters_use_one_second_deadlines() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-admission-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-admission-reference.json"
+    ))
+    .unwrap();
+    let expected = &reference["trials"][0];
+    let client_timeout = inputs["client_timeout_ms"].as_u64().unwrap();
+    assert_eq!(client_timeout, 1000);
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let (mut daemon, listener) =
+        start(peer.local_addr().unwrap(), "1", "128", Some(client_timeout));
+    let first = UdpSocket::bind("127.0.0.2:0").unwrap();
+    let duplicate = UdpSocket::bind("127.0.0.3:0").unwrap();
+    for client in [&first, &duplicate] {
+        client
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+    }
+    let mut query = Message::new(24201, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii("held0.lab.example.com.").unwrap(),
+        RecordType::A,
+    ));
+    query.set_edns(Edns::new());
+    let first_at = Instant::now();
+    first.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let mut buffer = [0; 4096];
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(upstream.queries, query.queries);
+
+    thread::sleep(Duration::from_millis(200));
+    query.metadata.id = expected["duplicate"]["id"].as_u64().unwrap() as u16;
+    let duplicate_at = Instant::now();
+    duplicate
+        .send_to(&query.to_vec().unwrap(), listener)
+        .unwrap();
+    thread::sleep(Duration::from_millis(200));
+    query.metadata.id = expected["tcp_duplicate"]["id"].as_u64().unwrap() as u16;
+    let mut tcp = TcpStream::connect_timeout(&listener, Duration::from_secs(2)).unwrap();
+    tcp.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let wire = query.to_vec().unwrap();
+    let tcp_at = Instant::now();
+    tcp.write_all(&u16::try_from(wire.len()).unwrap().to_be_bytes())
+        .unwrap();
+    tcp.write_all(&wire).unwrap();
+
+    let (size, _) = first.recv_from(&mut buffer).unwrap();
+    let first_reply = Message::from_vec(&buffer[..size]).unwrap();
+    assert_waiting_reply(&first_reply, 24201, &expected["duplicate"]);
+    assert!((800..=1800).contains(&first_at.elapsed().as_millis()));
+    let (size, _) = duplicate.recv_from(&mut buffer).unwrap();
+    let duplicate_reply = Message::from_vec(&buffer[..size]).unwrap();
+    assert_waiting_reply(
+        &duplicate_reply,
+        expected["duplicate"]["id"].as_u64().unwrap() as u16,
+        &expected["duplicate"],
+    );
+    assert!((800..=1800).contains(&duplicate_at.elapsed().as_millis()));
+    let mut prefix = [0; 2];
+    tcp.read_exact(&mut prefix).unwrap();
+    let mut frame = vec![0; usize::from(u16::from_be_bytes(prefix))];
+    tcp.read_exact(&mut frame).unwrap();
+    let tcp_reply = Message::from_vec(&frame).unwrap();
+    assert_waiting_reply(
+        &tcp_reply,
+        expected["tcp_duplicate"]["id"].as_u64().unwrap() as u16,
+        &expected["tcp_duplicate"],
+    );
+    assert!((800..=1800).contains(&tcp_at.elapsed().as_millis()));
+    peer.set_read_timeout(Some(Duration::from_millis(50)))
+        .unwrap();
+    assert!(
+        matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+
+    let mut answer = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    answer.queries.clone_from(&upstream.queries);
+    answer.add_answer(Record::from_rdata(
+        upstream.queries[0].name.clone(),
+        inputs["ttl"].as_u64().unwrap() as u32,
+        RData::A(A(inputs["answer"].as_str().unwrap().parse().unwrap())),
+    ));
+    peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
+    thread::sleep(Duration::from_millis(50));
+    let warm = UdpSocket::bind("127.0.0.4:0").unwrap();
+    warm.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    query.metadata.id = 24300;
+    warm.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, _) = warm.recv_from(&mut buffer).unwrap();
+    let warm_reply = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(warm_reply.metadata.id, query.metadata.id);
+    assert_eq!(warm_reply.answers[0].data, answer.answers[0].data);
+    assert!(
+        matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+    stop(&mut daemon);
+}
+
+fn assert_waiting_reply(reply: &Message, id: u16, expected: &serde_json::Value) {
+    assert_eq!(reply.metadata.id, id);
+    assert_eq!(reply.metadata.response_code, ResponseCode::ServFail);
+    assert!(reply.answers.is_empty());
+    let Some(EdnsOption::Unknown(15, ede)) = reply
+        .edns
+        .as_ref()
+        .and_then(|edns| edns.options().get(EdnsCode::Unknown(15)))
+    else {
+        panic!("client wait timeout lost EDE");
+    };
+    assert_eq!(
+        u64::from(u16::from_be_bytes([ede[0], ede[1]])),
+        expected["ede"][0]["code"]
+    );
+    assert_eq!(
+        std::str::from_utf8(&ede[2..]).unwrap(),
+        expected["ede"][0]["text"]
+    );
 }
