@@ -13,7 +13,8 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 bool stale = args.Length == 6 && args[5] == "--stale";
 bool sharing = args.Length == 6 && args[5] == "--sharing";
-if ((args.Length != 5 && !stale && !sharing) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+bool disconnect = args.Length == 6 && args[5] == "--disconnect";
+if ((args.Length != 5 && !stale && !sharing && !disconnect) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run via the isolated recursive reply harness");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -47,6 +48,11 @@ if (stale)
 if (sharing)
 {
     await ResolverSharing.CaptureAsync(spec, args[4], assemblies);
+    return;
+}
+if (disconnect)
+{
+    await ResolverDisconnect.CaptureAsync(spec, args[4], assemblies);
     return;
 }
 

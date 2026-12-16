@@ -11,6 +11,7 @@ from compare_advanced_wire import validate_handoff, validate_report_modes, valid
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
 from compare_forwarded_validation import load_report as compare_forwarded_validation
+from compare_resolver_disconnect import CONTROLS as RESOLVER_DISCONNECT_CONTROLS, validate_trial as validate_resolver_disconnect
 from compare_resolver_sharing import CONTROLS as RESOLVER_SHARING_CONTROLS, validate_trial as validate_resolver_sharing
 from compare_policy_check_time import validate_report as validate_check_time_report
 from compare_policy_refresh import validate_reviewed_refresh
@@ -244,6 +245,31 @@ verify_group(ROOT, [sharing_input_path, sharing_report_path],
              '462b0ec6c2c7379b0c8f560b17fcf9f192778eaa835baf13c4154ebf5f915b62',
              'S05 original shared-work reference')
 print('S05 original first-caller timeout, surviving shared worker, second-caller answer and warm cache match the paired capture.')
+
+disconnect_input_path = s05 / 'resolver-disconnect-inputs.json'
+disconnect_report_path = s05 / 'resolver-disconnect-reference.json'
+disconnect_inputs = disconnect_input_path.read_bytes()
+disconnect_spec = json.loads(disconnect_inputs)
+disconnect_report = json.loads(disconnect_report_path.read_bytes())
+disconnect_provenance = disconnect_report['provenance']
+if (hashlib.sha256(disconnect_inputs).hexdigest() != disconnect_report['input_sha256']
+        or disconnect_provenance['culture'] != 'en-US'
+        or disconnect_provenance['runtime'] != reply_provenance['runtime']
+        or disconnect_provenance['observation_ms'] != disconnect_spec['observation_ms']
+        or disconnect_report['controls_rejected'] != list(RESOLVER_DISCONNECT_CONTROLS)):
+    raise ValueError('S05 original disconnected-work observation record differs')
+disconnect_assemblies = disconnect_provenance['assemblies']
+if len(disconnect_assemblies) != len(expected) or {
+    row['identity'].split(', ', 1)[0]: row['sha256'] for row in disconnect_assemblies
+} != expected:
+    raise ValueError('S05 original disconnected-work assembly identity mismatch')
+if len(disconnect_report['trials']) != 1:
+    raise ValueError('S05 original disconnected-work trial membership differs')
+validate_resolver_disconnect(disconnect_report['trials'][0], disconnect_spec)
+verify_group(ROOT, [disconnect_input_path, disconnect_report_path],
+             'c57bb4d6b83e2f2be457310f78bd3c650ed5d174782a1679ae848f31aec384ba',
+             'S05 original disconnected-work reference')
+print('S05 original resolver work survives the sole TCP caller closing and publishes a warm cache answer.')
 
 stale_inputs = (s05 / 'resolver-stale-inputs.json').read_bytes()
 stale_spec = json.loads(stale_inputs)

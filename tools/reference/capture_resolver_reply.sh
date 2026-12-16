@@ -9,7 +9,8 @@ case "${1:-}" in
     '') fixture=resolver-reply; comparator=compare_resolver_reply; mode=() ;;
     --stale) fixture=resolver-stale; comparator=compare_resolver_stale; mode=(--stale) ;;
     --sharing) fixture=resolver-sharing; comparator=compare_resolver_sharing; mode=(--sharing) ;;
-    *) printf 'Usage: %s [--stale|--sharing]\n' "$0" >&2; exit 2 ;;
+    --disconnect) fixture=resolver-disconnect; comparator=compare_resolver_disconnect; mode=(--disconnect) ;;
+    *) printf 'Usage: %s [--stale|--sharing|--disconnect]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
