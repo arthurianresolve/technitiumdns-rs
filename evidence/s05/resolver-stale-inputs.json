@@ -1,0 +1,28 @@
+{
+  "name": "age.lab.example.com",
+  "negative_zone": "lab.example.com",
+  "old_address": "192.0.2.1",
+  "new_address": "192.0.2.2",
+  "prime_ttl": 1,
+  "refresh_ttl": 20,
+  "stale_answer_ttl": 30,
+  "expiry_reset_ttl": 10,
+  "stale_window": 20,
+  "short_stale_window": 1,
+  "refresh_wait_ms": 600,
+  "client_timeout_ms": 2500,
+  "forwarder_timeout_ms": 4000,
+  "quiet_window_ms": 50,
+  "udp_limit": 1232,
+  "first_id": 19000,
+  "scenarios": [
+    {"case": "S05-STALE-001", "name": "late_positive", "prime": "positive", "refresh": "positive", "release": "after_stale"},
+    {"case": "S05-STALE-002", "name": "early_positive", "prime": "positive", "refresh": "positive", "release": "on_request"},
+    {"case": "S05-STALE-002", "name": "early_servfail", "prime": "positive", "refresh": "servfail", "release": "on_request"},
+    {"case": "S05-STALE-002", "name": "no_cache_entry", "prime": "none", "refresh": "positive", "release": "after_wait"},
+    {"case": "S05-STALE-002", "name": "past_stale_limit", "prime": "positive", "refresh": "positive", "release": "after_wait", "short_window": true},
+    {"case": "S05-STALE-002", "name": "late_nxdomain", "prime": "nxdomain", "refresh": "positive", "release": "after_stale"},
+    {"case": "S05-STALE-002", "name": "late_nodata", "prime": "nodata", "refresh": "positive", "release": "after_stale"},
+    {"case": "S05-STALE-002", "name": "early_nxdomain_replacement", "prime": "positive", "refresh": "nxdomain", "release": "on_request"}
+  ]
+}

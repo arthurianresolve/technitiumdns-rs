@@ -1,0 +1,1095 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "quiet_window_ms": 50
+  },
+  "trials": [
+    {
+      "case": "S05-STALE-001",
+      "scenario": "late_positive",
+      "prime": {
+        "id": 19000,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 1,
+            "address": "192.0.2.1",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "primed": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 1,
+            "original_ttl": 1,
+            "stale": false,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "expired": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 30,
+            "original_ttl": 1,
+            "stale": true,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          3
+        ]
+      },
+      "before": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 30,
+            "original_ttl": 1,
+            "stale": true,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          3
+        ]
+      },
+      "first": {
+        "id": 19001,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 30,
+            "address": "192.0.2.1",
+            "serial": null
+          }
+        ],
+        "ede": [
+          {
+            "code": 3,
+            "text": "age.lab.example.com A IN"
+          }
+        ]
+      },
+      "published": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "original_ttl": 20,
+            "stale": false,
+            "expiry_reset": false,
+            "address": "192.0.2.2",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "next": {
+        "id": 19002,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "address": "192.0.2.2",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "peer": [
+        {
+          "source": "127.0.0.1",
+          "rcode": 0,
+          "records": [
+            {
+              "type": 1,
+              "ttl": 1,
+              "address": "192.0.2.1",
+              "serial": null
+            }
+          ],
+          "ede": []
+        },
+        {
+          "source": "127.0.0.1",
+          "rcode": 0,
+          "records": [
+            {
+              "type": 1,
+              "ttl": 20,
+              "address": "192.0.2.2",
+              "serial": null
+            }
+          ],
+          "ede": []
+        }
+      ],
+      "reply_before_release": true,
+      "next_peer_queries": 0,
+      "wait_outcome": "elapsed"
+    },
+    {
+      "case": "S05-STALE-002",
+      "scenario": "early_positive",
+      "prime": {
+        "id": 19003,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 1,
+            "address": "192.0.2.1",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "primed": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 1,
+            "original_ttl": 1,
+            "stale": false,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "expired": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 30,
+            "original_ttl": 1,
+            "stale": true,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          3
+        ]
+      },
+      "before": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 30,
+            "original_ttl": 1,
+            "stale": true,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          3
+        ]
+      },
+      "first": {
+        "id": 19004,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "address": "192.0.2.2",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "published": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "original_ttl": 20,
+            "stale": false,
+            "expiry_reset": false,
+            "address": "192.0.2.2",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "next": {
+        "id": 19005,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "address": "192.0.2.2",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "peer": [
+        {
+          "source": "127.0.0.1",
+          "rcode": 0,
+          "records": [
+            {
+              "type": 1,
+              "ttl": 1,
+              "address": "192.0.2.1",
+              "serial": null
+            }
+          ],
+          "ede": []
+        },
+        {
+          "source": "127.0.0.1",
+          "rcode": 0,
+          "records": [
+            {
+              "type": 1,
+              "ttl": 20,
+              "address": "192.0.2.2",
+              "serial": null
+            }
+          ],
+          "ede": []
+        }
+      ],
+      "reply_before_release": false,
+      "next_peer_queries": 0,
+      "wait_outcome": "early"
+    },
+    {
+      "case": "S05-STALE-002",
+      "scenario": "early_servfail",
+      "prime": {
+        "id": 19006,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 1,
+            "address": "192.0.2.1",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "primed": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 1,
+            "original_ttl": 1,
+            "stale": false,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "expired": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 30,
+            "original_ttl": 1,
+            "stale": true,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          3
+        ]
+      },
+      "before": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 30,
+            "original_ttl": 1,
+            "stale": true,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          3
+        ]
+      },
+      "first": {
+        "id": 19007,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 10,
+            "address": "192.0.2.1",
+            "serial": null
+          }
+        ],
+        "ede": [
+          {
+            "code": 3,
+            "text": "age.lab.example.com A IN"
+          }
+        ]
+      },
+      "published": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 10,
+            "original_ttl": 1,
+            "stale": false,
+            "expiry_reset": true,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          3
+        ]
+      },
+      "next": {
+        "id": 19008,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 10,
+            "address": "192.0.2.1",
+            "serial": null
+          }
+        ],
+        "ede": [
+          {
+            "code": 3,
+            "text": "age.lab.example.com A IN"
+          }
+        ]
+      },
+      "peer": [
+        {
+          "source": "127.0.0.1",
+          "rcode": 0,
+          "records": [
+            {
+              "type": 1,
+              "ttl": 1,
+              "address": "192.0.2.1",
+              "serial": null
+            }
+          ],
+          "ede": []
+        },
+        {
+          "source": "127.0.0.1",
+          "rcode": 2,
+          "records": [],
+          "ede": []
+        }
+      ],
+      "reply_before_release": false,
+      "next_peer_queries": 0,
+      "wait_outcome": "early"
+    },
+    {
+      "case": "S05-STALE-002",
+      "scenario": "no_cache_entry",
+      "prime": null,
+      "primed": null,
+      "expired": null,
+      "before": null,
+      "first": {
+        "id": 19009,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "address": "192.0.2.2",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "published": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "original_ttl": 20,
+            "stale": false,
+            "expiry_reset": false,
+            "address": "192.0.2.2",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "next": {
+        "id": 19010,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "address": "192.0.2.2",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "peer": [
+        {
+          "source": "127.0.0.1",
+          "rcode": 0,
+          "records": [
+            {
+              "type": 1,
+              "ttl": 20,
+              "address": "192.0.2.2",
+              "serial": null
+            }
+          ],
+          "ede": []
+        }
+      ],
+      "reply_before_release": false,
+      "next_peer_queries": 0,
+      "wait_outcome": "elapsed"
+    },
+    {
+      "case": "S05-STALE-002",
+      "scenario": "past_stale_limit",
+      "prime": {
+        "id": 19011,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 1,
+            "address": "192.0.2.1",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "primed": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 1,
+            "original_ttl": 1,
+            "stale": false,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "expired": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 30,
+            "original_ttl": 1,
+            "stale": true,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          3
+        ]
+      },
+      "before": null,
+      "first": {
+        "id": 19012,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "address": "192.0.2.2",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "published": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "original_ttl": 20,
+            "stale": false,
+            "expiry_reset": false,
+            "address": "192.0.2.2",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "next": {
+        "id": 19013,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "address": "192.0.2.2",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "peer": [
+        {
+          "source": "127.0.0.1",
+          "rcode": 0,
+          "records": [
+            {
+              "type": 1,
+              "ttl": 1,
+              "address": "192.0.2.1",
+              "serial": null
+            }
+          ],
+          "ede": []
+        },
+        {
+          "source": "127.0.0.1",
+          "rcode": 0,
+          "records": [
+            {
+              "type": 1,
+              "ttl": 20,
+              "address": "192.0.2.2",
+              "serial": null
+            }
+          ],
+          "ede": []
+        }
+      ],
+      "reply_before_release": false,
+      "next_peer_queries": 0,
+      "wait_outcome": "elapsed"
+    },
+    {
+      "case": "S05-STALE-002",
+      "scenario": "late_nxdomain",
+      "prime": {
+        "id": 19014,
+        "rcode": 3,
+        "records": [
+          {
+            "type": 6,
+            "ttl": 1,
+            "address": null,
+            "serial": 1
+          }
+        ],
+        "ede": []
+      },
+      "primed": {
+        "rcode": 3,
+        "records": [
+          {
+            "type": 6,
+            "ttl": 1,
+            "original_ttl": 1,
+            "stale": false,
+            "expiry_reset": false,
+            "address": null,
+            "serial": 1,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "expired": {
+        "rcode": 3,
+        "records": [
+          {
+            "type": 6,
+            "ttl": 30,
+            "original_ttl": 1,
+            "stale": true,
+            "expiry_reset": false,
+            "address": null,
+            "serial": 1,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          19
+        ]
+      },
+      "before": {
+        "rcode": 3,
+        "records": [
+          {
+            "type": 6,
+            "ttl": 30,
+            "original_ttl": 1,
+            "stale": true,
+            "expiry_reset": false,
+            "address": null,
+            "serial": 1,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          19
+        ]
+      },
+      "first": {
+        "id": 19015,
+        "rcode": 3,
+        "records": [
+          {
+            "type": 6,
+            "ttl": 30,
+            "address": null,
+            "serial": 1
+          }
+        ],
+        "ede": [
+          {
+            "code": 19,
+            "text": "age.lab.example.com A IN"
+          }
+        ]
+      },
+      "published": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "original_ttl": 20,
+            "stale": false,
+            "expiry_reset": false,
+            "address": "192.0.2.2",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "next": {
+        "id": 19016,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "address": "192.0.2.2",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "peer": [
+        {
+          "source": "127.0.0.1",
+          "rcode": 3,
+          "records": [
+            {
+              "type": 6,
+              "ttl": 1,
+              "address": null,
+              "serial": 1
+            }
+          ],
+          "ede": []
+        },
+        {
+          "source": "127.0.0.1",
+          "rcode": 0,
+          "records": [
+            {
+              "type": 1,
+              "ttl": 20,
+              "address": "192.0.2.2",
+              "serial": null
+            }
+          ],
+          "ede": []
+        }
+      ],
+      "reply_before_release": true,
+      "next_peer_queries": 0,
+      "wait_outcome": "elapsed"
+    },
+    {
+      "case": "S05-STALE-002",
+      "scenario": "late_nodata",
+      "prime": {
+        "id": 19017,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 6,
+            "ttl": 1,
+            "address": null,
+            "serial": 1
+          }
+        ],
+        "ede": []
+      },
+      "primed": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 6,
+            "ttl": 1,
+            "original_ttl": 1,
+            "stale": false,
+            "expiry_reset": false,
+            "address": null,
+            "serial": 1,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "expired": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 6,
+            "ttl": 30,
+            "original_ttl": 1,
+            "stale": true,
+            "expiry_reset": false,
+            "address": null,
+            "serial": 1,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          3
+        ]
+      },
+      "before": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 6,
+            "ttl": 30,
+            "original_ttl": 1,
+            "stale": true,
+            "expiry_reset": false,
+            "address": null,
+            "serial": 1,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          3
+        ]
+      },
+      "first": {
+        "id": 19018,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 6,
+            "ttl": 30,
+            "address": null,
+            "serial": 1
+          }
+        ],
+        "ede": [
+          {
+            "code": 3,
+            "text": "age.lab.example.com A IN"
+          }
+        ]
+      },
+      "published": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "original_ttl": 20,
+            "stale": false,
+            "expiry_reset": false,
+            "address": "192.0.2.2",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "next": {
+        "id": 19019,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "address": "192.0.2.2",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "peer": [
+        {
+          "source": "127.0.0.1",
+          "rcode": 0,
+          "records": [
+            {
+              "type": 6,
+              "ttl": 1,
+              "address": null,
+              "serial": 1
+            }
+          ],
+          "ede": []
+        },
+        {
+          "source": "127.0.0.1",
+          "rcode": 0,
+          "records": [
+            {
+              "type": 1,
+              "ttl": 20,
+              "address": "192.0.2.2",
+              "serial": null
+            }
+          ],
+          "ede": []
+        }
+      ],
+      "reply_before_release": true,
+      "next_peer_queries": 0,
+      "wait_outcome": "elapsed"
+    },
+    {
+      "case": "S05-STALE-002",
+      "scenario": "early_nxdomain_replacement",
+      "prime": {
+        "id": 19020,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 1,
+            "address": "192.0.2.1",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "primed": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 1,
+            "original_ttl": 1,
+            "stale": false,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "expired": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 30,
+            "original_ttl": 1,
+            "stale": true,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          3
+        ]
+      },
+      "before": {
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 30,
+            "original_ttl": 1,
+            "stale": true,
+            "expiry_reset": false,
+            "address": "192.0.2.1",
+            "serial": null,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": [
+          3
+        ]
+      },
+      "first": {
+        "id": 19021,
+        "rcode": 3,
+        "records": [
+          {
+            "type": 6,
+            "ttl": 20,
+            "address": null,
+            "serial": 2
+          }
+        ],
+        "ede": []
+      },
+      "published": {
+        "rcode": 3,
+        "records": [
+          {
+            "type": 6,
+            "ttl": 20,
+            "original_ttl": 20,
+            "stale": false,
+            "expiry_reset": false,
+            "address": null,
+            "serial": 2,
+            "proof": "Disabled"
+          }
+        ],
+        "ede": []
+      },
+      "next": {
+        "id": 19022,
+        "rcode": 3,
+        "records": [
+          {
+            "type": 6,
+            "ttl": 20,
+            "address": null,
+            "serial": 2
+          }
+        ],
+        "ede": []
+      },
+      "peer": [
+        {
+          "source": "127.0.0.1",
+          "rcode": 0,
+          "records": [
+            {
+              "type": 1,
+              "ttl": 1,
+              "address": "192.0.2.1",
+              "serial": null
+            }
+          ],
+          "ede": []
+        },
+        {
+          "source": "127.0.0.1",
+          "rcode": 3,
+          "records": [
+            {
+              "type": 6,
+              "ttl": 20,
+              "address": null,
+              "serial": 2
+            }
+          ],
+          "ede": []
+        }
+      ],
+      "reply_before_release": false,
+      "next_peer_queries": 0,
+      "wait_outcome": "early"
+    }
+  ],
+  "input_sha256": "40298c6e17f982f2adf02861dd8a3d44bb21d9860b261536732f39f91fedf10f",
+  "controls_rejected": [
+    "kept the stale reply but lost the observed successful refresh on the next read",
+    "removed the upstream refresh observation",
+    "released the peer before the recorded stale reply",
+    "reused process"
+  ]
+}

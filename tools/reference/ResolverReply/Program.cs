@@ -11,22 +11,18 @@ using TechnitiumLibrary.Net.Dns;
 using TechnitiumLibrary.Net.Dns.EDnsOptions;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
-if (args.Length != 5 || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+bool stale = args.Length == 6 && args[5] == "--stale";
+if ((args.Length != 5 && !stale) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run via the isolated recursive reply harness");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
-    ? throw new FileNotFoundException("Excluded advisory dependency from reply-formatting capture")
+    ? throw new FileNotFoundException("Excluded advisory dependency from resolver reply capture")
     : null;
 
 using var manifest = JsonDocument.Parse(File.ReadAllText(args[1]));
 using var provenance = JsonDocument.Parse(File.ReadAllText(args[2]));
 using var inputs = JsonDocument.Parse(File.ReadAllText(args[3]));
 var spec = inputs.RootElement;
-string name = spec.GetProperty("name").GetString()!;
-var address = IPAddress.Parse(spec.GetProperty("address").GetString()!);
-uint ttl = spec.GetProperty("ttl").GetUInt32();
-ushort udpLimit = spec.GetProperty("udp_limit").GetUInt16();
-ushort identifier = spec.GetProperty("first_id").GetUInt16();
 var hashes = manifest.RootElement.GetProperty("build_sha256");
 var common = provenance.RootElement.GetProperty("provenance").GetProperty("assemblies").EnumerateArray()
     .Single(row => row.GetProperty("identity").GetString()!.StartsWith("DnsServerCore.ApplicationCommon, ", StringComparison.Ordinal));
@@ -41,6 +37,18 @@ var assemblies = new[] { typeof(DnsServer).Assembly, typeof(DnsDatagram).Assembl
             throw new InvalidDataException($"Reference assembly digest mismatch: {identity}");
         return new { identity = assembly.FullName, sha256 };
     }).ToArray();
+
+if (stale)
+{
+    await ResolverStale.CaptureAsync(spec, args[4], assemblies);
+    return;
+}
+
+string name = spec.GetProperty("name").GetString()!;
+var address = IPAddress.Parse(spec.GetProperty("address").GetString()!);
+uint ttl = spec.GetProperty("ttl").GetUInt32();
+ushort udpLimit = spec.GetProperty("udp_limit").GetUInt16();
+ushort identifier = spec.GetProperty("first_id").GetUInt16();
 
 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
 using var upstream = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));

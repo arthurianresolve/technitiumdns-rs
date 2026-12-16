@@ -13,6 +13,7 @@ from compare_policy_report import validate_reports
 from compare_policy_selector import validate_selectors
 from compare_policy_wire import validate_packets
 from compare_resolver_reply import CONTROLS as RESOLVER_REPLY_CONTROLS, packets_match as validate_resolver_replies
+from compare_resolver_stale import CONTROLS as RESOLVER_STALE_CONTROLS, validate_trials as validate_stale_trials
 from compare_resolver_validation import CONTROLS as RESOLVER_VALIDATION_CONTROLS, validate_trials as validate_resolver_trials
 
 folder = ROOT / 'evidence/s00'
@@ -200,6 +201,23 @@ if (reply_provenance['peer_observer_control'] is not True or type(reply_provenan
     raise ValueError('S05 recursive reply observation record differs')
 validate_resolver_replies(reply_report['packets'], json.loads(reply_inputs))
 print('S05 original recursive reply flags, EDNS errors and sections agree with the captured wire.')
+
+stale_inputs = (s05 / 'resolver-stale-inputs.json').read_bytes()
+stale_spec = json.loads(stale_inputs)
+stale_report = json.loads((s05 / 'resolver-stale-reference.json').read_text())
+stale_provenance = stale_report['provenance']
+stale_assemblies = stale_provenance['assemblies']
+if (hashlib.sha256(stale_inputs).hexdigest() != stale_report['input_sha256']
+        or stale_provenance['culture'] != 'en-US' or stale_provenance['runtime'] != reply_provenance['runtime']
+        or stale_provenance['quiet_window_ms'] != stale_spec['quiet_window_ms']
+        or stale_report['controls_rejected'] != list(RESOLVER_STALE_CONTROLS)):
+    raise ValueError('S05 stale refresh observation record differs')
+if len(stale_assemblies) != len(expected) or {
+    row['identity'].split(', ', 1)[0]: row['sha256'] for row in stale_assemblies
+} != expected:
+    raise ValueError('S05 stale refresh assembly identity mismatch')
+validate_stale_trials(stale_report['trials'], stale_spec)
+print('S05 original stale refresh order, reply data and effective cache expiry agree with the captured trials.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)

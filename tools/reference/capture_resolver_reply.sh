@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# Capture the original server's client reply path with a supplied resolver result pair.
+# Capture the original server's client reply path or live stale refresh behavior.
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
-test "$#" -eq 0
-mkdir -p .reference/resolver-reply-runs
-record=$(mktemp -d "$root/.reference/resolver-reply-runs/run.XXXXXX")
+test "$#" -le 1
+case "${1:-}" in
+    '') fixture=resolver-reply; comparator=compare_resolver_reply; mode=() ;;
+    --stale) fixture=resolver-stale; comparator=compare_resolver_stale; mode=(--stale) ;;
+    *) printf 'Usage: %s [--stale]\n' "$0" >&2; exit 2 ;;
+esac
+mkdir -p ".reference/$fixture-runs"
+record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
 printf 'Recursive reply capture directory %s\n' "$record"
 
 export DOTNET_ROOT="$root/.reference/dotnet" DOTNET_CLI_HOME="$root/.reference/cli"
@@ -26,12 +31,12 @@ test ! -e "$record/bin/Microsoft.Bcl.Cryptography.dll"
 
 manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 core="$root/evidence/s04/core-wire-reference.json"
-inputs="$root/evidence/s05/resolver-reply-inputs.json"
+inputs="$root/evidence/s05/$fixture-inputs.json"
 outer_ns=$(readlink /proc/self/ns/net)
 for capture in a b; do
     mkdir "$record/config-$capture"
     timeout 24 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; exec "$@"' resolver-reply \
-        "$dotnet" "$record/bin/ResolverReply.dll" "$outer_ns" "$manifest" "$core" "$inputs" "$record/config-$capture" \
+        "$dotnet" "$record/bin/ResolverReply.dll" "$outer_ns" "$manifest" "$core" "$inputs" "$record/config-$capture" "${mode[@]}" \
         > "$record/reference-$capture.jsonl" 2> "$record/reference-$capture.stderr"
 done
-python3 tools/reference/compare_resolver_reply.py "$record" "$inputs"
+python3 "tools/reference/$comparator.py" "$record" "$inputs"
