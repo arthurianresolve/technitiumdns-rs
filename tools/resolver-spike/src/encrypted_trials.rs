@@ -1,13 +1,14 @@
 use std::future::Future;
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
 use hickory_resolver::net::NetError;
 use hickory_resolver::proto::{
     op::{Edns, Message, Query, ResponseCode},
-    rr::{Name, RData, RecordType},
+    rr::{Name, RData, Record, RecordType, rdata::A},
 };
 use hickory_resolver::{ResolverBuilder, config::ConnectionConfig};
 use http::{Method, Request, StatusCode, header};
@@ -23,7 +24,8 @@ use tokio_rustls::{TlsConnector, client::TlsStream};
 
 use crate::adapter::{BoundProvider, forwarder};
 use crate::encrypted_peer::{
-    self, DNS_MIME, HOST, Observation, PATH, Responder, SECOND_QUESTION, Trace, Transport,
+    self, DNS_MIME, HOST, Observation, PATH, ReplyGate, Responder, SECOND_QUESTION, Trace,
+    Transport,
 };
 use crate::{
     Adapter, Backend, FIRST_ANSWER, LOOKUP_BOUND, QUESTION, QUIET_WINDOW, ROUTES, Route,
@@ -62,6 +64,26 @@ struct Rejection {
     peer_handshakes: Vec<&'static str>,
     dns_requests: usize,
     udp_requests: usize,
+}
+
+#[derive(Serialize)]
+pub struct CancellationReport {
+    case: &'static str,
+    trials: Vec<CancellationTrial>,
+}
+
+#[derive(Serialize)]
+struct CancellationTrial {
+    backend: Backend,
+    transport: Transport,
+    caller_expired: bool,
+    held_requests_at_expiry: usize,
+    requests_after_expiry: usize,
+    fresh_answer: Ipv4Addr,
+    fresh_requests: usize,
+    accepted_connections: usize,
+    cancelled_replies: usize,
+    queries: Vec<Observation>,
 }
 
 pub(crate) struct Fixture {
@@ -182,6 +204,17 @@ impl Fixture {
         respond: Responder,
         probe: impl Future<Output = io::Result<T>>,
     ) -> io::Result<(T, Trace)> {
+        self.observe_with_gate(transport, respond, None, probe)
+            .await
+    }
+
+    async fn observe_with_gate<T>(
+        &self,
+        transport: Transport,
+        respond: Responder,
+        gate: Option<Arc<ReplyGate>>,
+        probe: impl Future<Output = io::Result<T>>,
+    ) -> io::Result<(T, Trace)> {
         let trace = Arc::new(Mutex::new(Trace::default()));
         let mut tls = self.server_tls.clone();
         tls.alpn_protocols = vec![transport.alpn()];
@@ -192,7 +225,7 @@ impl Fixture {
                 packet?;
                 return Err(io::Error::other("encrypted forwarder sent plain DNS"));
             }
-            result = encrypted_peer::serve(&self.tcp, tls, transport, &trace, respond) => {
+            result = encrypted_peer::serve_with_gate(&self.tcp, tls, transport, &trace, respond, gate) => {
                 result?;
                 return Err(io::Error::other("encrypted peer ended before the probe"));
             }
@@ -205,6 +238,106 @@ impl Fixture {
         let observed = std::mem::take(&mut *trace.lock().unwrap());
         Ok((result, observed))
     }
+}
+
+pub async fn run_cancellation() -> io::Result<CancellationReport> {
+    let fixture = Fixture::new().await?;
+    let mut trials = Vec::new();
+    for backend in [Backend::Hickory, Backend::Mock] {
+        for transport in [Transport::Dot, Transport::Doh2] {
+            trials.push(
+                cancellation_trial(&fixture, backend, transport)
+                    .await
+                    .map_err(|error| {
+                        io::Error::other(format!("{backend:?} {transport:?} cancellation: {error}"))
+                    })?,
+            );
+        }
+    }
+    Ok(CancellationReport {
+        case: "S05-SHARING-002",
+        trials,
+    })
+}
+
+async fn cancellation_trial(
+    fixture: &Fixture,
+    backend: Backend,
+    transport: Transport,
+) -> io::Result<CancellationTrial> {
+    let (gate, mut held, release) = ReplyGate::new();
+    let fresh_phase = Arc::new(AtomicBool::new(false));
+    let phase = Arc::clone(&fresh_phase);
+    let respond: Responder = Arc::new(move |wire, question| {
+        require(
+            question.name().to_ascii() == QUESTION && question.query_type() == RecordType::A,
+            "cancellation peer received an unexpected question",
+        )?;
+        let address = if phase.load(Ordering::SeqCst) {
+            SECOND_ANSWER
+        } else {
+            FIRST_ANSWER
+        };
+        let mut reply = encrypted_peer::response(wire, question);
+        reply.add_answer(Record::from_rdata(
+            question.name().clone(),
+            60,
+            RData::A(A(address)),
+        ));
+        Ok(reply)
+    });
+    let ((held_at_expiry, after_expiry, fresh_answer), trace) = fixture
+        .observe_with_gate(transport, respond, Some(gate), async {
+            let mut client = fixture.client(backend, transport, HOST, true)?;
+            let mut first = Box::pin(client.lookup(query(QUESTION)));
+            tokio::select! {
+                result = &mut first => {
+                    return Err(io::Error::other(format!("held lookup completed before release: {result:?}")));
+                }
+                changed = held.changed() => changed.map_err(io::Error::other)?,
+            }
+            require(*held.borrow() > 0, "cancellation gate did not hold a peer reply")?;
+            let expired = timeout(crate::CALLER_DEADLINE, &mut first).await.is_err();
+            require(expired, "held encrypted lookup did not reach its caller deadline")?;
+            drop(first);
+            drop(client);
+            let held_at_expiry = *held.borrow();
+            sleep(QUIET_WINDOW).await;
+            let after_expiry = *held.borrow() - held_at_expiry;
+            fresh_phase.store(true, Ordering::SeqCst);
+            release.send(true).map_err(io::Error::other)?;
+            let mut fresh = fixture.client(backend, transport, HOST, true)?;
+            let answer = fresh
+                .lookup(query(QUESTION))
+                .await
+                .map_err(|error| io::Error::other(format!("fresh lookup: {error}")))?;
+            Ok((held_at_expiry, after_expiry, answer))
+        })
+        .await?;
+    require(
+        fresh_answer == SECOND_ANSWER
+            && trace.handshake_failures.is_empty()
+            && trace.queries.len() > held_at_expiry
+            && trace.queries.iter().all(|row| {
+                row.source == fixture.route.source
+                    && row.listener == fixture.address
+                    && row.transport == transport
+                    && row.question == QUESTION
+            }),
+        "encrypted cancellation did not recover on the attributed peer",
+    )?;
+    Ok(CancellationTrial {
+        backend,
+        transport,
+        caller_expired: true,
+        held_requests_at_expiry: held_at_expiry,
+        requests_after_expiry: after_expiry,
+        fresh_answer,
+        fresh_requests: trace.queries.len() - held_at_expiry - after_expiry,
+        accepted_connections: trace.accepted.len(),
+        cancelled_replies: trace.cancelled_replies,
+        queries: trace.queries,
+    })
 }
 
 pub async fn run() -> io::Result<Report> {

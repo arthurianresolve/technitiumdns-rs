@@ -1,6 +1,8 @@
 use std::io;
 use std::net::{IpAddr, SocketAddr};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::task::Poll;
 
 use bytes::Bytes;
 use hickory_resolver::proto::{
@@ -15,6 +17,7 @@ use rustls::{AlertDescription, Error as TlsError, ServerConfig};
 use serde::Serialize;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::watch;
 use tokio::task::JoinSet;
 use tokio_rustls::{TlsAcceptor, server::TlsStream};
 
@@ -47,6 +50,40 @@ pub struct Trace {
     pub accepted: Vec<SocketAddr>,
     pub handshake_failures: Vec<&'static str>,
     pub queries: Vec<Observation>,
+    pub cancelled_replies: usize,
+}
+
+pub struct ReplyGate {
+    held: watch::Sender<usize>,
+    release: watch::Receiver<bool>,
+    count: AtomicUsize,
+}
+
+impl ReplyGate {
+    pub fn new() -> (Arc<Self>, watch::Receiver<usize>, watch::Sender<bool>) {
+        let (held, observed) = watch::channel(0);
+        let (release, waiting) = watch::channel(false);
+        (
+            Arc::new(Self {
+                held,
+                release: waiting,
+                count: AtomicUsize::new(0),
+            }),
+            observed,
+            release,
+        )
+    }
+
+    async fn wait(&self) -> io::Result<bool> {
+        let count = self.count.fetch_add(1, Ordering::SeqCst) + 1;
+        self.held.send_replace(count);
+        let mut release = self.release.clone();
+        let held = !*release.borrow();
+        while !*release.borrow_and_update() {
+            release.changed().await.map_err(io::Error::other)?;
+        }
+        Ok(held)
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -80,14 +117,16 @@ struct Session {
     sni: Option<String>,
     trace: Arc<Mutex<Trace>>,
     respond: Responder,
+    gate: Option<Arc<ReplyGate>>,
 }
 
-pub async fn serve(
+pub async fn serve_with_gate(
     listener: &TcpListener,
     config: ServerConfig,
     transport: Transport,
     trace: &Arc<Mutex<Trace>>,
     respond: Responder,
+    gate: Option<Arc<ReplyGate>>,
 ) -> io::Result<()> {
     let acceptor = TlsAcceptor::from(Arc::new(config));
     let mut connections = JoinSet::new();
@@ -97,7 +136,7 @@ pub async fn serve(
                 let (stream, source) = connection?;
                 let trace = Arc::clone(trace);
                 trace.lock().unwrap().accepted.push(source);
-                connections.spawn(serve_tls(stream, source, acceptor.clone(), transport, trace, Arc::clone(&respond)));
+                connections.spawn(serve_tls(stream, source, acceptor.clone(), transport, trace, Arc::clone(&respond), gate.clone()));
             }
             finished = connections.join_next(), if !connections.is_empty() => {
                 finished.expect("nonempty TLS tasks").map_err(io::Error::other)??;
@@ -113,6 +152,7 @@ async fn serve_tls(
     transport: Transport,
     trace: Arc<Mutex<Trace>>,
     respond: Responder,
+    gate: Option<Arc<ReplyGate>>,
 ) -> io::Result<()> {
     let listener = stream.local_addr()?;
     let mut tls = match acceptor.accept(stream).await {
@@ -153,14 +193,38 @@ async fn serve_tls(
         sni: state.server_name().map(str::to_owned),
         trace,
         respond,
+        gate,
     });
     match transport {
-        Transport::Dot => {
-            while let Some(packet) = read_frame(&mut tls).await? {
-                write_frame(&mut tls, &session.reply(&packet)?).await?;
+        Transport::Dot => loop {
+            let packet = match read_frame(&mut tls).await {
+                Ok(Some(packet)) => packet,
+                Ok(None) => return Ok(()),
+                Err(error)
+                    if session.gate.is_some() && error.kind() == io::ErrorKind::UnexpectedEof =>
+                {
+                    return Ok(());
+                }
+                Err(error) => return Err(error),
+            };
+            let reply = session.reply(&packet)?;
+            let held = match &session.gate {
+                Some(gate) => gate.wait().await?,
+                None => false,
+            };
+            if let Err(error) = write_frame(&mut tls, &reply).await {
+                if held
+                    && matches!(
+                        error.kind(),
+                        io::ErrorKind::BrokenPipe | io::ErrorKind::ConnectionReset
+                    )
+                {
+                    session.trace.lock().unwrap().cancelled_replies += 1;
+                    return Ok(());
+                }
+                return Err(error);
             }
-            Ok(())
-        }
+        },
         Transport::Doh2 => serve_https(tls, session).await,
     }
 }
@@ -172,22 +236,67 @@ async fn serve_https(tls: TlsStream<TcpStream>, session: Arc<Session>) -> io::Re
         tokio::select! {
             request = connection.accept() => {
                 let Some(request) = request else { break; };
-                let (request, mut send) = request.map_err(io::Error::other)?;
+                let (request, mut send) = request
+                    .map_err(|error| io::Error::other(format!("HTTP/2 accept: {error}")))?;
                 require(request.method() == Method::POST && request.uri().path() == PATH
                     && request.uri().host() == Some(HOST)
                     && request.headers().get(header::CONTENT_TYPE).is_some_and(|value| value == DNS_MIME),
                     "unexpected HTTP/2 DNS request")?;
                 let session = Arc::clone(&session);
                 replies.spawn(async move {
-                    let reply = session.reply(&read_body(request.into_body()).await?)?;
+                    let packet = match read_body(request.into_body()).await {
+                        Ok(packet) => packet,
+                        Err(error)
+                            if session.gate.is_some()
+                                && error
+                                    .get_ref()
+                                    .and_then(|inner| inner.downcast_ref::<h2::Error>())
+                                    .is_some_and(h2::Error::is_reset) =>
+                        {
+                            session.trace.lock().unwrap().cancelled_replies += 1;
+                            return Ok(());
+                        }
+                        Err(error) => {
+                            return Err(io::Error::other(format!("HTTP/2 request body: {error}")));
+                        }
+                    };
+                    let reply = session.reply(&packet)?;
+                    let held = match &session.gate {
+                        Some(gate) => gate.wait().await?,
+                        None => false,
+                    };
+                    if held
+                        && matches!(
+                            std::future::poll_fn(|cx| Poll::Ready(send.poll_reset(cx))).await,
+                            Poll::Ready(Ok(_))
+                        )
+                    {
+                        session.trace.lock().unwrap().cancelled_replies += 1;
+                        return Ok(());
+                    }
                     let response = Response::builder().header(header::CONTENT_TYPE, DNS_MIME)
                         .body(()).map_err(io::Error::other)?;
-                    let mut stream = send.send_response(response, false).map_err(io::Error::other)?;
-                    stream.send_data(Bytes::from(reply), true).map_err(io::Error::other)
+                    let mut stream = match send.send_response(response, false) {
+                        Ok(stream) => stream,
+                        Err(error)
+                            if held
+                                && (error.is_reset()
+                                    || error.to_string() == "user error: unexpected frame type") =>
+                        {
+                            session.trace.lock().unwrap().cancelled_replies += 1;
+                            return Ok(());
+                        }
+                        Err(error) => {
+                            return Err(io::Error::other(format!("HTTP/2 response headers: {error}")));
+                        }
+                    };
+                    stream.send_data(Bytes::from(reply), true)
+                        .map_err(|error| io::Error::other(format!("HTTP/2 response data: {error}")))
                 });
             }
             reply = replies.join_next(), if !replies.is_empty() => {
-                reply.expect("nonempty HTTP/2 tasks").map_err(io::Error::other)??;
+                reply.expect("nonempty HTTP/2 tasks").map_err(io::Error::other)?
+                    .map_err(|error| io::Error::other(format!("HTTP/2 reply task: {error}")))?;
             }
         }
     }

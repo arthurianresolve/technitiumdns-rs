@@ -1,0 +1,121 @@
+{
+  "case": "S05-SHARING-002",
+  "trials": [
+    {
+      "backend": "hickory",
+      "transport": "dot",
+      "caller_expired": true,
+      "held_requests_at_expiry": 1,
+      "requests_after_expiry": 0,
+      "fresh_answer": "192.0.2.2",
+      "fresh_requests": 1,
+      "accepted_connections": 2,
+      "cancelled_replies": 1,
+      "queries": [
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "dot",
+          "alpn": "dot",
+          "sni": null,
+          "question": "lab.example.com."
+        },
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "dot",
+          "alpn": "dot",
+          "sni": null,
+          "question": "lab.example.com."
+        }
+      ]
+    },
+    {
+      "backend": "hickory",
+      "transport": "doh2",
+      "caller_expired": true,
+      "held_requests_at_expiry": 1,
+      "requests_after_expiry": 0,
+      "fresh_answer": "192.0.2.2",
+      "fresh_requests": 1,
+      "accepted_connections": 2,
+      "cancelled_replies": 1,
+      "queries": [
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "doh2",
+          "alpn": "h2",
+          "sni": "peer.lab.example.com",
+          "question": "lab.example.com."
+        },
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "doh2",
+          "alpn": "h2",
+          "sni": "peer.lab.example.com",
+          "question": "lab.example.com."
+        }
+      ]
+    },
+    {
+      "backend": "mock",
+      "transport": "dot",
+      "caller_expired": true,
+      "held_requests_at_expiry": 1,
+      "requests_after_expiry": 0,
+      "fresh_answer": "192.0.2.2",
+      "fresh_requests": 1,
+      "accepted_connections": 2,
+      "cancelled_replies": 1,
+      "queries": [
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "dot",
+          "alpn": "dot",
+          "sni": "peer.lab.example.com",
+          "question": "lab.example.com."
+        },
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "dot",
+          "alpn": "dot",
+          "sni": "peer.lab.example.com",
+          "question": "lab.example.com."
+        }
+      ]
+    },
+    {
+      "backend": "mock",
+      "transport": "doh2",
+      "caller_expired": true,
+      "held_requests_at_expiry": 1,
+      "requests_after_expiry": 0,
+      "fresh_answer": "192.0.2.2",
+      "fresh_requests": 1,
+      "accepted_connections": 2,
+      "cancelled_replies": 1,
+      "queries": [
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "doh2",
+          "alpn": "h2",
+          "sni": "peer.lab.example.com",
+          "question": "lab.example.com."
+        },
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "doh2",
+          "alpn": "h2",
+          "sni": "peer.lab.example.com",
+          "question": "lab.example.com."
+        }
+      ]
+    }
+  ]
+}

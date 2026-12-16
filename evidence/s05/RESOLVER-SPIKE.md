@@ -207,6 +207,33 @@ SNI-dependent DoT endpoints need an explicit adapter disposition. Q031 still
 needs resolver-integrated source selection on an isolated network with separate
 peer interfaces.
 
+## Encrypted caller cancellation
+
+The optional `encrypted-cancel` profile holds the first reply at a controlled
+DoT or DoH/2 peer until the 750 ms caller deadline expires. It then releases
+the late reply and issues the same question through a fresh client. The peer
+changes its answer from `192.0.2.1` to `192.0.2.2` only after the caller has
+left. This compares Hickory and the mock on the same bound source and listener.
+[Probe](../../tools/resolver-spike/src/encrypted_trials.rs) ·
+[Typed observations](resolver-spike-encrypted-cancel.json)
+
+All four backend and transport combinations observed one held request, zero
+new requests in the 50 ms window after expiry, one rejected late reply, and
+one fresh request on a second connection. The fresh client received
+`192.0.2.2`. The encrypted peer recorded `127.0.0.22` as the source and
+`127.0.0.12:8853` as the listener for both requests. Two independent network
+namespaces reproduced the report byte for byte on Rust 1.99.1.
+
+The first fixture run failed when DoT's canceled TLS connection closed without
+`close_notify`; the peer now treats that close as an expected cancellation
+only in the gated trial. The first DoH/2 run failed when the delayed response
+was rejected by the reset stream with h2's `unexpected frame type` user error;
+the peer counts that exact late-reply result. Other peer errors still fail the
+trial. These failed observations and corrections are fixture behaviour, not
+evidence of an original server outcome. Same-connection reuse, multiple
+waiters, disconnect timing, and late responses competing with a new lookup
+remain open under Q026. This probe does not select a resolver backend.
+
 ## Signed forwarding and validation status
 
 The `validation` profile repeats the `S05-FORWARD-002` transport fixture over
@@ -251,8 +278,8 @@ already locked `time` crate to set signature validity relative to each test
 run. Keys remain in process memory.
 
 Q025–Q027 and the resolver decision remain open. The remaining adapter trials
-include encrypted cancellation and iterative DNSSEC validation. The unsigned
-stale wait trials cover early and late replacement for A and negative
+include same-connection encrypted cancellation and iterative DNSSEC validation.
+The unsigned stale wait trials cover early and late replacement for A and negative
 answers. The signed stale replay matches the original's client replies for
 one late valid and two bogus refresh timings. Its retry and CD differences
 and the signature-expiry policy await review. [Signed stale comparison](RESOLVER-SIGNED-STALE.md)
@@ -264,6 +291,7 @@ cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Car
 bash tools/resolver-spike/run.sh
 cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features encrypted --target-dir tools/resolver-spike/target/encrypted --all-targets -- -D warnings
 bash tools/resolver-spike/run.sh --encrypted
+bash tools/resolver-spike/run.sh --encrypted-cancel
 cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation --target-dir tools/resolver-spike/target/validation --all-targets -- -D warnings
 bash tools/resolver-spike/run.sh --validation
 ```

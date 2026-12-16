@@ -204,6 +204,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Ok(());
         }
         #[cfg(feature = "encrypted")]
+        Some("--encrypted-cancel") => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&encrypted_trials::run_cancellation().await?)?
+            );
+            return Ok(());
+        }
+        #[cfg(feature = "encrypted")]
         Some("--encrypted") => {
             println!(
                 "{}",
