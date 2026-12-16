@@ -116,14 +116,15 @@ internal static class ResolverEcsCap
 
         byte[] PeerReply(DnsDatagram query)
         {
-            var subnet = query.GetEDnsClientSubnetOption() ??
+            var subnet = query.GetEDnsClientSubnetOption();
+            if (subnet is null && clientSource != 0)
                 throw new InvalidDataException("ECS cap peer query omitted ECS");
             var answer = new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN,
                 ttl, new DnsARecordData(answerAddress));
             var reply = new DnsDatagram(query.Identifier, true, DnsOpcode.StandardQuery,
                 false, false, query.RecursionDesired, true, false, false,
                 DnsResponseCode.NoError, query.Question, [answer], udpPayloadSize: limit,
-                options: EDnsClientSubnetOptionData.GetEDnsClientSubnetOption(
+                options: subnet is null ? null : EDnsClientSubnetOptionData.GetEDnsClientSubnetOption(
                     subnet.SourcePrefixLength, spec.GetProperty("peer_scope").GetByte(), subnet.Address));
             return Wire(reply);
         }
