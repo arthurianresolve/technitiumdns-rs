@@ -1,6 +1,8 @@
 # Operational resilience checks
 
-**Revision 0.7 · Q029–Q033 · Ten planned cases**
+**Revision 0.8 · Q029–Q033** · The [Q031 transport review](https://github.com/arthurianresolve/technitiumdns-rs/blob/ead450c3116f1c6f4ecc46662fa22f8fddfaf92d/evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
+
+For Q031 and Q033, the [daemon replay](https://github.com/arthurianresolve/technitiumdns-rs/blob/ead450c3116f1c6f4ecc46662fa22f8fddfaf92d/evidence/s05/RESOLVER-SERVICE.md) exercised explicit UDP and TLS sources and certificate mismatch. Repeat address removal and restoration on reused encrypted connections. Record the observed peer and any fallback separately.
 
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [API matrix](Technitium-Rust-API-Contracts.tsv)
 
