@@ -1,8 +1,9 @@
-use std::net::Ipv4Addr;
+use std::net::{IpAddr, Ipv4Addr};
 
 use hickory_proto::op::Message;
 use hickory_proto::rr::RData;
-use hickory_proto::rr::rdata::opt::{EdnsCode, EdnsOption};
+use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
+use ipnet::IpNet;
 use serde_json::{Value, json};
 use tdns_wire::datagram::{Datagram, PrivateType, WireError};
 
@@ -71,6 +72,167 @@ fn decode_hex(value: &str) -> Vec<u8> {
         .step_by(2)
         .map(|index| u8::from_str_radix(&value[index..index + 2], 16).unwrap())
         .collect()
+}
+
+#[test]
+fn s05_ecs_001_reads_frozen_client_wire_and_retains_upstream_scope() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let inputs: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-inputs.json"
+    ))
+    .unwrap();
+    for (row, input) in reference["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(inputs["scenarios"].as_array().unwrap())
+    {
+        assert_eq!(row["id"], input["id"]);
+        let query = Datagram::decode(&decode_hex(row["query_hex"].as_str().unwrap())).unwrap();
+        let ecs = query.request_ecs().unwrap().unwrap();
+        let source = u8::try_from(row["query_source"].as_u64().unwrap()).unwrap();
+        let address: IpAddr = row["query_address"].as_str().unwrap().parse().unwrap();
+        assert_eq!(ecs.source_prefix, source);
+        assert_eq!(
+            ecs.address,
+            IpNet::new(address, source).unwrap().trunc().addr()
+        );
+        assert_eq!(ecs.scope_prefix, 0);
+
+        let mut reply =
+            Datagram::decode(&decode_hex(row["response_hex"].as_str().unwrap())).unwrap();
+        assert!(reply.is_answer_to(&query));
+        assert_eq!(
+            reply.ecs_option().unwrap().unwrap().scope_prefix,
+            u8::try_from(row["wire_scope"].as_u64().unwrap()).unwrap()
+        );
+        if row["id"] == "special-exact-source" {
+            let original =
+                Message::from_vec(&decode_hex(row["response_hex"].as_str().unwrap())).unwrap();
+            let upstream_scope =
+                u8::try_from(input["entries"][0]["scope"].as_u64().unwrap()).unwrap();
+            assert_eq!(upstream_scope, 32);
+            reply
+                .set_response_ecs(&query, upstream_scope, 1232)
+                .unwrap();
+            let shaped = Datagram::decode(&reply.encode_public().unwrap()).unwrap();
+            let shaped_message = Message::from_vec(&shaped.encode_public().unwrap()).unwrap();
+            assert!(shaped.is_answer_to(&query));
+            assert_eq!(shaped_message.answers, original.answers);
+            assert_eq!(
+                shaped.ecs_option().unwrap().unwrap(),
+                tdns_wire::datagram::EcsOption {
+                    address: ecs.address,
+                    source_prefix: source,
+                    scope_prefix: upstream_scope,
+                }
+            );
+        }
+    }
+}
+
+#[test]
+fn ecs_wire_boundary_rejects_duplicate_noncanonical_and_nonzero_query_scope() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let wire = decode_hex(reference["rows"][0]["query_hex"].as_str().unwrap());
+    let mut duplicate = Message::from_vec(&wire).unwrap();
+    duplicate
+        .edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            "198.51.100.0".parse().unwrap(),
+            24,
+            0,
+        )));
+    let duplicate = Datagram::decode(&duplicate.to_vec().unwrap()).unwrap();
+    assert_eq!(duplicate.request_ecs(), Err(WireError::DuplicateEcs));
+
+    let mut noncanonical = Message::from_vec(&wire).unwrap();
+    noncanonical
+        .edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .remove(EdnsCode::Subnet);
+    noncanonical
+        .edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            "198.51.100.1".parse().unwrap(),
+            25,
+            0,
+        )));
+    let noncanonical = Datagram::decode(&noncanonical.to_vec().unwrap()).unwrap();
+    assert_eq!(noncanonical.request_ecs(), Err(WireError::InvalidEcs));
+
+    let mut nonzero_scope = Message::from_vec(&wire).unwrap();
+    nonzero_scope
+        .edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .remove(EdnsCode::Subnet);
+    nonzero_scope
+        .edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            "198.51.100.0".parse().unwrap(),
+            24,
+            24,
+        )));
+    let nonzero_scope = Datagram::decode(&nonzero_scope.to_vec().unwrap()).unwrap();
+    assert_eq!(nonzero_scope.request_ecs(), Err(WireError::InvalidEcs));
+}
+
+#[test]
+fn ecs_response_scope_requires_the_matching_client_question() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let first = &reference["rows"][0];
+    let second = &reference["rows"][1];
+    let query = Datagram::decode(&decode_hex(first["query_hex"].as_str().unwrap())).unwrap();
+    let mut other_reply =
+        Datagram::decode(&decode_hex(second["response_hex"].as_str().unwrap())).unwrap();
+    let before = other_reply.encode_public().unwrap();
+    assert_eq!(
+        other_reply.set_response_ecs(&query, 32, 1232),
+        Err(WireError::InvalidMessage)
+    );
+    assert_eq!(other_reply.encode_public().unwrap(), before);
+}
+
+#[test]
+fn ecs_wire_boundary_rejects_surplus_address_bytes_hidden_by_typed_decode() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let mut wire = decode_hex(reference["rows"][0]["query_hex"].as_str().unwrap());
+    let size = wire.len();
+    assert_eq!(&wire[size - 13..size - 11], &[0, 11]);
+    assert_eq!(&wire[size - 9..size - 7], &[0, 7]);
+    wire[size - 12] = 12;
+    wire[size - 8] = 8;
+    wire.push(0);
+    assert!(Message::from_vec(&wire).is_ok());
+    assert!(matches!(
+        Datagram::decode(&wire),
+        Err(WireError::InvalidEcs)
+    ));
 }
 
 #[test]

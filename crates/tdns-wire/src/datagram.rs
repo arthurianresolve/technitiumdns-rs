@@ -1,18 +1,20 @@
 //! DNS packet framing and the boundary between private records and client replies.
 
-use std::fmt;
+use std::{fmt, net::IpAddr};
 
 use hickory_proto::ProtoError;
 use hickory_proto::op::{Edns, Header, Message, MessageType, OpCode, Query};
 use hickory_proto::rr::rdata::NULL;
-use hickory_proto::rr::rdata::opt::EdnsCode;
+use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record};
 use hickory_proto::serialize::binary::{
     BinDecodable, BinDecoder, BinEncodable, BinEncoder, DecodeError,
 };
+use ipnet::IpNet;
 
 use crate::private_rdata::{PrivateRdata, PrivateRdataError};
 
+mod ecs_wire;
 mod policy;
 
 pub use hickory_proto::op::ResponseCode;
@@ -55,6 +57,8 @@ pub enum WireError {
     CannotEncode,
     SignedMessage,
     InvalidUdpLimit,
+    InvalidEcs,
+    DuplicateEcs,
     PrivateRecord(PrivateType),
 }
 
@@ -69,6 +73,8 @@ impl fmt::Display for WireError {
             Self::InvalidUdpLimit => {
                 f.write_str("DNS UDP payload limit must be at least 512 bytes")
             }
+            Self::InvalidEcs => f.write_str("invalid EDNS client subnet option"),
+            Self::DuplicateEcs => f.write_str("multiple EDNS client subnet options"),
             Self::PrivateRecord(kind) => write!(
                 f,
                 "record type {} belongs to internal DNS policy",
@@ -76,6 +82,13 @@ impl fmt::Display for WireError {
             ),
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct EcsOption {
+    pub address: IpAddr,
+    pub source_prefix: u8,
+    pub scope_prefix: u8,
 }
 
 impl std::error::Error for WireError {}
@@ -111,6 +124,9 @@ impl Datagram {
         if !decoder.is_empty() {
             return Err(WireError::TrailingBytes);
         }
+        if message.edns.is_some() {
+            ecs_wire::validate_ecs_lengths(bytes)?;
+        }
         Ok(Self(message))
     }
 
@@ -139,6 +155,89 @@ impl Datagram {
 
     pub fn edns_version(&self) -> Option<u8> {
         self.0.edns.as_ref().map(Edns::version)
+    }
+
+    /// Read one structurally valid ECS option. The address must be the
+    /// prefix-canonical address actually carried on wire.
+    pub fn ecs_option(&self) -> Result<Option<EcsOption>, WireError> {
+        let Some(edns) = self.0.edns.as_ref() else {
+            return Ok(None);
+        };
+        let options = edns.options().get_all(EdnsCode::Subnet);
+        let [EdnsOption::Subnet(subnet)] = options.as_slice() else {
+            return if options.is_empty() {
+                Ok(None)
+            } else if options.len() > 1 {
+                Err(WireError::DuplicateEcs)
+            } else {
+                Err(WireError::InvalidEcs)
+            };
+        };
+        let address = subnet.addr();
+        let source_prefix = subnet.source_prefix();
+        let scope_prefix = subnet.scope_prefix();
+        let family_bits = if address.is_ipv4() { 32 } else { 128 };
+        if source_prefix > family_bits || scope_prefix > family_bits {
+            return Err(WireError::InvalidEcs);
+        }
+        let network = IpNet::new(address, source_prefix).map_err(|_| WireError::InvalidEcs)?;
+        if network.trunc().addr() != address {
+            return Err(WireError::InvalidEcs);
+        }
+        Ok(Some(EcsOption {
+            address,
+            source_prefix,
+            scope_prefix,
+        }))
+    }
+
+    /// A client query must set ECS scope to zero.
+    pub fn request_ecs(&self) -> Result<Option<EcsOption>, WireError> {
+        if !self.is_request() {
+            return Err(WireError::InvalidMessage);
+        }
+        let option = self.ecs_option()?;
+        if option.is_some_and(|ecs| ecs.scope_prefix != 0) {
+            return Err(WireError::InvalidEcs);
+        }
+        Ok(option)
+    }
+
+    /// Copy the client's public ECS source and address into a reply while
+    /// setting only the scope supplied by validated upstream provenance.
+    pub fn set_response_ecs(
+        &mut self,
+        request: &Self,
+        scope: u8,
+        server_limit: u16,
+    ) -> Result<(), WireError> {
+        if self.is_signed() || request.is_signed() {
+            return Err(WireError::SignedMessage);
+        }
+        if !self.is_answer_to(request) {
+            return Err(WireError::InvalidMessage);
+        }
+        if server_limit < 512 {
+            return Err(WireError::InvalidUdpLimit);
+        }
+        let client = request.request_ecs()?.ok_or(WireError::InvalidEcs)?;
+        let family_bits = if client.address.is_ipv4() { 32 } else { 128 };
+        if scope > family_bits {
+            return Err(WireError::InvalidEcs);
+        }
+        let edns = self
+            .0
+            .edns
+            .get_or_insert_with(|| response_edns(server_limit));
+        edns.set_max_payload(server_limit);
+        edns.options_mut().remove(EdnsCode::Subnet);
+        edns.options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(
+                client.address,
+                client.source_prefix,
+                scope,
+            )));
+        Ok(())
     }
 
     pub fn is_signed(&self) -> bool {

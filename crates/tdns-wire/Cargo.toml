@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 hickory-proto.workspace = true
+ipnet.workspace = true
 
 [dev-dependencies]
 tdns-testkit = { path = "../tdns-testkit" }
