@@ -58,6 +58,9 @@ server.ForwarderRetries = 1;
 server.ForwarderTimeout = 1000;
 server.DnssecValidation = true;
 server.UdpPayloadSize = spec.GetProperty("udp_limit").GetUInt16();
+bool stale = trial.TryGetProperty("release", out _);
+if (stale)
+    ResolverSignedStale.Configure(server, spec);
 await server.StartAsync(true);
 if (server.AuthZoneManager.CreateForwarderZone(spec.GetProperty("zone").GetString()!, DnsTransportProtocol.Udp,
         spec.GetProperty("peer").GetString()!, validation, DnsForwarderRecordProxyType.NoProxy, null!, 0, null!, null!, null!) is null)
@@ -69,33 +72,24 @@ Console.WriteLine(JsonSerializer.Serialize(new { process = Environment.ProcessId
 using var client = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
 client.Connect(endpoint);
 ushort id = spec.GetProperty("first_id").GetUInt16();
-foreach (var query in spec.GetProperty("queries").EnumerateArray())
+var question = new DnsQuestionRecord(spec.GetProperty("name").GetString()!, DnsResourceRecordType.A, DnsClass.IN);
+if (stale)
 {
-    var question = new DnsQuestionRecord(spec.GetProperty("name").GetString()!, DnsResourceRecordType.A, DnsClass.IN);
-    var request = new DnsDatagram(id++, false, DnsOpcode.StandardQuery, false, false, true, false,
-        false, query.GetProperty("cd").GetBoolean(), DnsResponseCode.NoError, [question],
-        udpPayloadSize: server.UdpPayloadSize, ednsFlags: EDnsHeaderFlags.DNSSEC_OK);
-    using var wire = new MemoryStream();
-    request.WriteTo(wire);
-    var sent = wire.ToArray();
-    await client.SendAsync(sent, timeout.Token);
-    var response = await client.ReceiveAsync(timeout.Token);
-    using var data = new MemoryStream(response.Buffer);
-    var reply = DnsDatagram.ReadFrom(data);
-    if (!response.RemoteEndPoint.Equals(endpoint) || reply.Identifier != request.Identifier ||
-        reply.Question.Single().Name != question.Name || data.Position != data.Length)
-        throw new InvalidDataException("Uncorrelated DNS reply");
-
-    await Task.Delay(observationMs, timeout.Token);
-    Console.WriteLine(JsonSerializer.Serialize(new {
-        id = reply.Identifier, phase = query.GetProperty("phase").GetString(),
-        query_hex = Convert.ToHexStringLower(sent), response_hex = Convert.ToHexStringLower(response.Buffer),
-        rcode = (int)reply.RCODE, ad = reply.AuthenticData, cd = reply.CheckingDisabled,
-        answers = reply.Answer.Select(record => (int)record.Type),
-        ede = reply.EDNS?.Options.Select(option => option.Data).OfType<EDnsExtendedDnsErrorOptionData>()
-            .Select(error => new { code = (int)error.InfoCode, text = error.ExtraText ?? "" }),
-        peer_queries = File.ReadLines(peerTrace).Count(),
-    }));
+    var signedStale = await ResolverSignedStale.CaptureAsync(spec, trial, server, question, client, endpoint,
+        config, peerTrace, timeout.Token);
+    Console.WriteLine(JsonSerializer.Serialize(signedStale));
+}
+else
+{
+    foreach (var query in spec.GetProperty("queries").EnumerateArray())
+    {
+        var request = new DnsDatagram(id++, false, DnsOpcode.StandardQuery, false, false, true, false,
+            false, query.GetProperty("cd").GetBoolean(), DnsResponseCode.NoError, [question],
+            udpPayloadSize: server.UdpPayloadSize, ednsFlags: EDnsHeaderFlags.DNSSEC_OK);
+        var exchange = await ValidationExchange.QueryAsync(client, endpoint, request, timeout.Token);
+        await Task.Delay(observationMs, timeout.Token);
+        Console.WriteLine(JsonSerializer.Serialize(exchange.Observe(query.GetProperty("phase").GetString()!, File.ReadLines(peerTrace).Count())));
+    }
 }
 if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
     throw new InvalidOperationException("Excluded advisory dependency loaded");

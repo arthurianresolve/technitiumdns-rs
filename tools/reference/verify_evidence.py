@@ -13,6 +13,9 @@ from compare_policy_report import validate_reports
 from compare_policy_selector import validate_selectors
 from compare_policy_wire import validate_packets
 from compare_resolver_reply import CONTROLS as RESOLVER_REPLY_CONTROLS, packets_match as validate_resolver_replies
+from compare_resolver_signed_stale import (
+    CONTROLS as RESOLVER_SIGNED_STALE_CONTROLS, validate_trials as validate_signed_stale_trials,
+)
 from compare_resolver_stale import (
     CONTROLS as RESOLVER_STALE_CONTROLS, validate_candidate as validate_stale_candidate, validate_trials as validate_stale_trials,
 )
@@ -241,6 +244,17 @@ if len(validation_assemblies) != len(expected_validation_assemblies) or {
     raise ValueError('S05 resolver validation assembly identity mismatch')
 validate_resolver_trials(validation_report['trials'], validation_spec)
 print('S05 original DNSSEC validator observations match the locked case membership and peer traffic.')
+
+signed_stale_inputs = (s05 / 'resolver-signed-stale-inputs.json').read_bytes()
+signed_stale_spec = json.loads(signed_stale_inputs)
+signed_stale_report = json.loads((s05 / 'resolver-signed-stale-reference.json').read_text())
+if (hashlib.sha256(signed_stale_inputs).hexdigest() != signed_stale_report['input_sha256']
+        or signed_stale_report['provenance'] != validation_provenance
+        or signed_stale_report['provenance']['observation_ms'] != signed_stale_spec['observation_ms']
+        or signed_stale_report['controls_rejected'] != list(RESOLVER_SIGNED_STALE_CONTROLS)):
+    raise ValueError('S05 signed stale observation record differs')
+validate_signed_stale_trials(signed_stale_report['trials'], signed_stale_spec)
+print('S05 original signed stale AD, RRSIG generation, cache expiry and peer activity match the locked trials.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():

@@ -1,15 +1,26 @@
 use std::fmt::Write as _;
 use std::io::{self, Write as _};
+use std::net::Ipv4Addr;
 use std::path::Path;
+use std::time::Duration;
+
+use serde::Deserialize;
 
 use super::{
     DNSSECRData, DigestType, DnssecSigner, Message, OffsetDateTime, PARENT, RData, Record,
-    RecordType, Scenario, SignedZone, delegation, encrypted_peer, signed, zone_signer,
+    RecordType, Scenario, SignedZone, alter_signature, delegation, encrypted_peer, signed,
+    signed_with_ttl, zone_signer,
 };
+use crate::QUESTION;
+use hickory_resolver::proto::rr::rdata::A;
 
-pub async fn serve(scenario: &str, anchor: &Path) -> io::Result<()> {
-    let scenario = match scenario {
-        "signed" => Scenario::Signed,
+pub async fn serve(workload: &str, anchor: &Path, coordination: Option<&Path>) -> io::Result<()> {
+    let stale = matches!(
+        workload,
+        "stale_valid" | "stale_bogus_early" | "stale_bogus_late"
+    );
+    let scenario = match workload {
+        "signed" | "stale_valid" | "stale_bogus_early" | "stale_bogus_late" => Scenario::Signed,
         "altered_signature" => Scenario::AlteredSignature,
         "wrong_delegation_key" => Scenario::WrongDelegationKey,
         "insecure_delegation" => Scenario::InsecureDelegation,
@@ -18,8 +29,21 @@ pub async fn serve(scenario: &str, anchor: &Path) -> io::Result<()> {
     let root = zone_signer(".")?;
     let com = zone_signer("com.")?;
     let parent = zone_signer(PARENT)?;
-    let zone = SignedZone::with_parent(&parent)?;
-    let inception = OffsetDateTime::now_utc() - std::time::Duration::from_secs(60);
+    let child = zone_signer(QUESTION)?;
+    let zone = SignedZone::with_keys(&parent, &child)?;
+    let inception = OffsetDateTime::now_utc() - Duration::from_secs(60);
+    let mut stale_leaf = if stale {
+        Some(StaleLeaf::new(
+            &child,
+            inception,
+            workload != "stale_valid",
+            coordination.ok_or_else(|| {
+                io::Error::other("stale reference peer requires a coordination directory")
+            })?,
+        )?)
+    } else {
+        None
+    };
     let dnskey = |signer: &DnssecSigner| -> io::Result<Vec<Record>> {
         signed(
             signer,
@@ -51,7 +75,24 @@ pub async fn serve(scenario: &str, anchor: &Path) -> io::Result<()> {
             (PARENT, RecordType::DS) => Some(&parent_ds),
             _ => None,
         };
+        let mut leaf_phase = None;
         let reply = if let Some(records) = records {
+            let mut reply = encrypted_peer::response(&message, question);
+            reply.add_answers(records.iter().cloned());
+            reply
+        } else if name == QUESTION
+            && kind == RecordType::A
+            && let Some(leaf) = &mut stale_leaf
+        {
+            if !message
+                .edns
+                .as_ref()
+                .is_some_and(|edns| edns.flags().dnssec_ok)
+            {
+                return Err(io::Error::other("signed stale peer requires DO"));
+            }
+            let (phase, records) = leaf.answer();
+            leaf_phase = Some(phase);
             let mut reply = encrypted_peer::response(&message, question);
             reply.add_answers(records.iter().cloned());
             reply
@@ -59,7 +100,7 @@ pub async fn serve(scenario: &str, anchor: &Path) -> io::Result<()> {
             zone.respond(scenario, &message, question)?
         };
         let mut output = io::stdout().lock();
-        let observation = serde_json::json!({
+        let mut observation = serde_json::json!({
             "name": name,
             "type": u16::from(kind),
             "source": from.ip(),
@@ -67,12 +108,92 @@ pub async fn serve(scenario: &str, anchor: &Path) -> io::Result<()> {
             "do": message.edns.as_ref().is_some_and(|edns| edns.flags().dnssec_ok),
             "cd": message.metadata.checking_disabled,
         });
+        if let Some(phase) = leaf_phase {
+            observation["leaf"] = phase.into();
+        }
         writeln!(output, "{observation}")?;
         output.flush()?;
         drop(output);
+        if leaf_phase == Some("refresh")
+            && let Some(leaf) = &stale_leaf
+        {
+            leaf.wait_for_release().await?;
+        }
         socket
             .send_to(&reply.to_vec().map_err(io::Error::other)?, from)
             .await?;
+    }
+}
+
+#[derive(Deserialize)]
+struct StaleInputs {
+    address: Ipv4Addr,
+    replacement_address: Ipv4Addr,
+    prime_ttl: u32,
+    replacement_ttl: u32,
+}
+
+struct StaleLeaf<'a> {
+    initial: Vec<Record>,
+    replacement: Vec<Record>,
+    served_initial: bool,
+    coordination: &'a Path,
+}
+
+impl<'a> StaleLeaf<'a> {
+    fn new(
+        child: &DnssecSigner,
+        inception: OffsetDateTime,
+        bogus: bool,
+        coordination: &'a Path,
+    ) -> io::Result<Self> {
+        let spec: StaleInputs = serde_json::from_str(include_str!(
+            "../../../../evidence/s05/resolver-signed-stale-inputs.json"
+        ))?;
+        let initial = signed_with_ttl(
+            child,
+            child.signer_name(),
+            RData::A(A(spec.address)),
+            inception,
+            spec.prime_ttl,
+        )?;
+        let mut replacement = signed_with_ttl(
+            child,
+            child.signer_name(),
+            RData::A(A(spec.replacement_address)),
+            inception,
+            spec.replacement_ttl,
+        )?;
+        if bogus {
+            alter_signature(&mut replacement)?;
+        }
+        Ok(Self {
+            initial,
+            replacement,
+            served_initial: false,
+            coordination,
+        })
+    }
+
+    fn answer(&mut self) -> (&'static str, &[Record]) {
+        if self.served_initial {
+            ("refresh", &self.replacement)
+        } else {
+            self.served_initial = true;
+            ("prime", &self.initial)
+        }
+    }
+
+    async fn wait_for_release(&self) -> io::Result<()> {
+        std::fs::write(self.coordination.join("refresh-held"), b"")?;
+        let release = self.coordination.join("release-refresh");
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while !release.try_exists()? {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            Ok(())
+        })
+        .await?
     }
 }
 

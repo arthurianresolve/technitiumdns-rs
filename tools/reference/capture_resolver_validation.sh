@@ -4,9 +4,14 @@ set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
-test "$#" -eq 0
-mkdir -p .reference/resolver-validation-runs
-record=$(mktemp -d "$root/.reference/resolver-validation-runs/run.XXXXXX")
+test "$#" -le 1
+case "${1:-}" in
+    '') fixture=resolver-validation; comparator=compare_resolver_validation ;;
+    --stale) fixture=resolver-signed-stale; comparator=compare_resolver_signed_stale ;;
+    *) printf 'Usage: %s [--stale]\n' "$0" >&2; exit 2 ;;
+esac
+mkdir -p ".reference/$fixture-runs"
+record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
 printf 'Resolver validation capture directory %s\n' "$record"
 
 export DOTNET_ROOT="$root/.reference/dotnet" DOTNET_CLI_HOME="$root/.reference/cli"
@@ -30,7 +35,7 @@ test ! -e "$record/bin/root-anchors.xml"
 
 manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 common="$root/evidence/s04/core-wire-reference.json"
-inputs="$root/evidence/s05/resolver-validation-inputs.json"
+inputs="$root/evidence/s05/$fixture-inputs.json"
 outer=$(readlink /proc/self/ns/net)
 mapfile -t trials < <(python3 -c 'import json, sys; print(*(trial["scenario"] for trial in json.load(open(sys.argv[1]))["trials"]), sep="\n")' "$inputs")
 test "${#trials[@]}" -gt 0
@@ -44,7 +49,10 @@ for capture in a b; do
             binary=$1
             scenario=$2
             shift 2
-            "$binary" "$1" --reference-peer "$scenario" "$trial/bin/root-anchors.xml" >"$trial/peer.jsonl" 2>"$trial/peer.stderr" &
+            case "$scenario" in
+                stale_*) "$binary" "$1" --reference-peer "$scenario" "$trial/bin/root-anchors.xml" "$trial/config" >"$trial/peer.jsonl" 2>"$trial/peer.stderr" & ;;
+                *) "$binary" "$1" --reference-peer "$scenario" "$trial/bin/root-anchors.xml" >"$trial/peer.jsonl" 2>"$trial/peer.stderr" & ;;
+            esac
             peer=$!
             trap "kill $peer 2>/dev/null || true; wait $peer 2>/dev/null || true" EXIT
             while test ! -s "$trial/bin/root-anchors.xml"; do kill -0 "$peer"; sleep 0.02; done
@@ -55,4 +63,4 @@ for capture in a b; do
             "$outer" "$manifest" "$common" "$inputs" "$index"
     done
 done
-python3 tools/reference/compare_resolver_validation.py "$record" "$inputs"
+python3 "tools/reference/$comparator.py" "$record" "$inputs"

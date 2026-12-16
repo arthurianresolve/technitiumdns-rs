@@ -244,7 +244,9 @@ run. Keys remain in process memory.
 Q025–Q027 and the resolver decision remain open. The remaining adapter trials
 include encrypted cancellation, iterative DNSSEC validation and signed stale
 refresh behavior. The unsigned stale wait trials cover early and late
-replacement for A and negative answers.
+replacement for A and negative answers. The pinned original now also supplies
+the signed stale wire and cache baseline for a valid late refresh and two
+bogus refresh timings. [Signed stale reference](RESOLVER-SIGNED-STALE.md)
 
 ```sh
 cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml

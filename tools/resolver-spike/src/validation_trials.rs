@@ -57,11 +57,11 @@ struct SignedZone {
 impl SignedZone {
     fn new() -> io::Result<Self> {
         let parent = zone_signer(PARENT)?;
-        Self::with_parent(&parent)
+        let child = zone_signer(QUESTION)?;
+        Self::with_keys(&parent, &child)
     }
 
-    fn with_parent(parent: &DnssecSigner) -> io::Result<Self> {
-        let child = zone_signer(QUESTION)?;
+    fn with_keys(parent: &DnssecSigner, child: &DnssecSigner) -> io::Result<Self> {
         let unrelated = zone_signer(QUESTION)?;
         let now = OffsetDateTime::now_utc();
         let inception = now - Duration::from_secs(60);
@@ -77,26 +77,21 @@ impl SignedZone {
             inception,
         )?;
         let child_key = signed(
-            &child,
+            child,
             child.signer_name(),
             RData::DNSSEC(DNSSECRData::DNSKEY(child.to_dnskey())),
             inception,
         )?;
-        let ds = delegation(parent, &child, inception)?;
+        let ds = delegation(parent, child, inception)?;
         let wrong_ds = delegation(parent, &unrelated, inception)?;
         let leaf = signed(
-            &child,
+            child,
             child.signer_name(),
             RData::A(A(FIRST_ANSWER)),
             inception,
         )?;
         let mut altered_leaf = leaf.clone();
-        let RData::DNSSEC(DNSSECRData::RRSIG(signature)) = &mut altered_leaf[1].data else {
-            return Err(io::Error::other("signed RRset has no RRSIG"));
-        };
-        let mut bytes = signature.sig().to_vec();
-        bytes[0] ^= 1;
-        *signature = RRSIG::from_sig(signature.input().clone(), bytes);
+        alter_signature(&mut altered_leaf)?;
 
         let mail = Name::from_ascii("hostmaster.example.com.").unwrap();
         let server = Name::from_ascii("ns.example.com.").unwrap();
@@ -219,8 +214,18 @@ fn signed(
     data: RData,
     inception: OffsetDateTime,
 ) -> io::Result<Vec<Record>> {
-    let record = Record::from_rdata(owner.clone(), TTL, data);
-    let mut rrset = RecordSet::with_ttl(owner.clone(), record.record_type(), TTL);
+    signed_with_ttl(signer, owner, data, inception, TTL)
+}
+
+fn signed_with_ttl(
+    signer: &DnssecSigner,
+    owner: &Name,
+    data: RData,
+    inception: OffsetDateTime,
+    ttl: u32,
+) -> io::Result<Vec<Record>> {
+    let record = Record::from_rdata(owner.clone(), ttl, data);
+    let mut rrset = RecordSet::with_ttl(owner.clone(), record.record_type(), ttl);
     rrset.insert(record.clone(), 0);
     let signature =
         RRSIG::from_rrset(&rrset, DNSClass::IN, inception, signer).map_err(io::Error::other)?;
@@ -228,10 +233,24 @@ fn signed(
         record,
         Record::from_rdata(
             owner.clone(),
-            TTL,
+            ttl,
             RData::DNSSEC(DNSSECRData::RRSIG(signature)),
         ),
     ])
+}
+
+fn alter_signature(records: &mut [Record]) -> io::Result<()> {
+    let Some(Record {
+        data: RData::DNSSEC(DNSSECRData::RRSIG(signature)),
+        ..
+    }) = records.last_mut()
+    else {
+        return Err(io::Error::other("signed RRset has no RRSIG"));
+    };
+    let mut bytes = signature.sig().to_vec();
+    bytes[0] ^= 1;
+    *signature = RRSIG::from_sig(signature.input().clone(), bytes);
+    Ok(())
 }
 
 #[derive(Serialize)]

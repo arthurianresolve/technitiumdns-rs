@@ -131,14 +131,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         #[cfg(feature = "validation")]
         Some("--reference-peer") => {
             let mut args = std::env::args().skip(3);
-            let (Some(scenario), Some(anchor), None) = (args.next(), args.next(), args.next())
-            else {
+            let (Some(scenario), Some(anchor)) = (args.next(), args.next()) else {
                 return Err(
                     io::Error::other("reference peer requires a scenario and anchor path").into(),
                 );
             };
-            validation_trials::reference_peer::serve(&scenario, std::path::Path::new(&anchor))
-                .await?;
+            let coordination = args.next();
+            if args.next().is_some() {
+                return Err(io::Error::other("unexpected reference peer argument").into());
+            }
+            validation_trials::reference_peer::serve(
+                &scenario,
+                std::path::Path::new(&anchor),
+                coordination.as_deref().map(std::path::Path::new),
+            )
+            .await?;
             return Ok(());
         }
         #[cfg(feature = "validation")]

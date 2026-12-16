@@ -34,7 +34,7 @@ def peer_matches(peer, trial, inputs):
                 and row['do'] is row['cd'] is trial['validation'] for row in peer), 'unexpected DNSSEC peer request metadata')
 
 
-def packet(row, query, offset, inputs):
+def packet(row, query, offset, inputs, *, allowed_addresses=None):
     ident = inputs['first_id'] + offset
     require(row['phase'] == query['phase'] and row['id'] == ident, 'unexpected resolver validation phase or identifier')
     question = b''.join(bytes([len(label)]) + label.encode('ascii') for label in inputs['name'].split('.'))
@@ -60,7 +60,10 @@ def packet(row, query, offset, inputs):
     require(ede == row['ede'], 'resolver validation EDE observation differs from the wire')
     require([kind for kind, _, _ in answers] == row['answers'], 'resolver validation answer observations differ from the wire')
     addresses = [str(ipaddress.IPv4Address(body)) for kind, _, body in answers if kind == 1]
-    require(addresses in ([], [inputs['address']]), 'unexpected resolver validation answer address')
+    if allowed_addresses is None:
+        allowed_addresses = (inputs['address'],)
+    require(len(addresses) <= 1 and all(address in allowed_addresses for address in addresses),
+            'unexpected resolver validation answer address')
     # Each process signs with fresh keys. Retain the covered type and algorithm, not signature bytes or clocks.
     signatures = []
     for kind, _, body in answers:
@@ -135,6 +138,18 @@ def negative_controls(first, second, inputs):
             raise ValueError(f'negative control accepted: {label}')
 
 
+def read_trials(directory, inputs):
+    runs = []
+    for capture in ('a', 'b'):
+        trials = []
+        for index in range(len(inputs['trials'])):
+            path = directory / f'{capture}-{index}'
+            peer = [json.loads(line) for line in (path / 'peer.jsonl').read_text().splitlines()]
+            trials.append((read_capture(path / 'reference.jsonl'), peer))
+        runs.append(trials)
+    return runs
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('run', type=Path)
@@ -142,14 +157,7 @@ def main():
     args = parser.parse_args()
     input_bytes = args.inputs.read_bytes()
     inputs = json.loads(input_bytes)
-    runs = []
-    for capture in ('a', 'b'):
-        trials = []
-        for index in range(len(inputs['trials'])):
-            path = args.run / f'{capture}-{index}'
-            peer = [json.loads(line) for line in (path / 'peer.jsonl').read_text().splitlines()]
-            trials.append((read_capture(path / 'reference.jsonl'), peer))
-        runs.append(trials)
+    runs = read_trials(args.run, inputs)
     result = compare(*runs, inputs)
     negative_controls(*runs, inputs)
     result['input_sha256'] = hashlib.sha256(input_bytes).hexdigest()
