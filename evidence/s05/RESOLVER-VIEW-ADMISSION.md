@@ -66,6 +66,18 @@ It does not settle all-waiter cancellation, waiter limits, encrypted
 transports or Rust candidate parity. Q025 and S05 resolver selection remain
 open.
 
+## Rust candidate capacity boundary
+
+The production peer forwarder now shares one active semaphore, waiter
+semaphore and cache budget across selected route peers. In the controlled
+`s05_admission_002_distinct_peers_share_the_active_worker_limit` test, peer A
+held the only active worker. A request routed to peer B produced zero peer B
+packets during a 50 ms hold. Once peer A replied, peer B received its own
+query and completed; both answers entered the shared bounded cache under
+distinct peer keys. This verifies the active-slot boundary for two Rust
+route peers. It does not reproduce the original 50-entry queue, cross-view
+overload drop, or same-view TCP disconnect schedule above. Q025 stays open.
+
 ```sh
 bash tools/reference/capture_resolver_views.sh --admission
 bash tools/reference/capture_resolver_views.sh --admission-reverse

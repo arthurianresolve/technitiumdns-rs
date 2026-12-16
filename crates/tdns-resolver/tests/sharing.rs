@@ -158,6 +158,86 @@ async fn same_namespace_cannot_share_cache_or_work_across_distinct_peers() {
 }
 
 #[tokio::test]
+async fn s05_admission_002_distinct_peers_share_the_active_worker_limit() {
+    let first_peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let second_peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let first = Arc::new(
+        UdpForwarder::new(
+            first_peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            limits(),
+        )
+        .unwrap(),
+    );
+    let second = Arc::new(
+        first
+            .for_peer(second_peer.local_addr().unwrap(), PeerProtocol::Udp)
+            .unwrap(),
+    );
+    let client_ip: IpAddr = "127.0.0.31".parse().unwrap();
+    let first_forwarder = Arc::clone(&first);
+    let first_lookup = tokio::spawn(async move {
+        first_forwarder
+            .resolve(
+                &query(811),
+                client_ip,
+                namespace(1),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+    });
+    let mut buffer = [0; 4096];
+    let (size, first_source) = timeout(Duration::from_secs(1), first_peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let first_wire = buffer[..size].to_vec();
+
+    let second_forwarder = Arc::clone(&second);
+    let second_lookup = tokio::spawn(async move {
+        second_forwarder
+            .resolve(
+                &query(812),
+                client_ip,
+                namespace(1),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+    });
+    assert!(
+        timeout(
+            Duration::from_millis(50),
+            second_peer.recv_from(&mut buffer)
+        )
+        .await
+        .is_err()
+    );
+    first_peer
+        .send_to(
+            &reply_at(&first_wire, Ipv4Addr::new(192, 0, 2, 1)),
+            first_source,
+        )
+        .await
+        .unwrap();
+    assert_eq!(first_lookup.await.unwrap().unwrap().id(), 811);
+    let (size, second_source) = timeout(Duration::from_secs(1), second_peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(Message::from_vec(&buffer[..size]).unwrap().metadata.id, 812);
+    second_peer
+        .send_to(
+            &reply_at(&buffer[..size], Ipv4Addr::new(192, 0, 2, 2)),
+            second_source,
+        )
+        .await
+        .unwrap();
+    assert_eq!(second_lookup.await.unwrap().unwrap().id(), 812);
+    assert_eq!(first.cache_entries().await, 2);
+    assert_eq!(second.cache_entries().await, 2);
+}
+
+#[tokio::test]
 async fn s05_sharing_001_later_caller_gets_one_shared_answer_after_first_times_out() {
     let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let forwarder = Arc::new(
