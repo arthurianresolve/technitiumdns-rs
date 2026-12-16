@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           outer=$(readlink /proc/self/ns/net)
-          for mode in encrypted-reuse iterative-validation validation signed-stale; do
+          for mode in encrypted-reuse iterative-validation forwarded-validation validation signed-stale; do
             for run in a b; do
               record=$(mktemp -d)
               # Only namespace setup needs privilege. Drop it before running the probe.
