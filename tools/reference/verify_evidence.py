@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 from compare import compare, ROOT
 from compare_advanced_wire import validate_wire as validate_advanced_wire
+from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
 from compare_policy_report import validate_reports
 from compare_policy_selector import validate_selectors
@@ -132,3 +133,18 @@ if len(original) != 4 or forwarding_assemblies != expected:
 if validate_forwarding(forwarding_report['observations'], json.loads(forwarding_input)) != forwarding_report['impact']:
     raise ValueError('S04 forwarding impact differs')
 print('S04 original forwarding selection and route-only impact match the locked inputs.')
+
+cname_input = (s04 / 'cname-inputs.json').read_bytes()
+cname_report = json.loads((s04 / 'cname-reference.json').read_text())
+if hashlib.sha256(cname_input).hexdigest() != cname_report['input_sha256']:
+    raise ValueError('S04 CNAME policy input digest mismatch')
+cname_provenance = cname_report['provenance']
+cname_assemblies = cname_provenance['assemblies']
+if len(cname_assemblies) != 2 or {
+    row['identity'].split(', ', 1)[0]: row['sha256'] for row in cname_assemblies
+} != core:
+    raise ValueError('S04 CNAME policy assembly identity mismatch')
+if cname_provenance['observation_ms'] != 50:
+    raise ValueError('S04 CNAME policy observation window differs')
+validate_cname(cname_report['packets'], json.loads(cname_input))
+print('S04 original CNAME chain, client questions and upstream observations match the locked inputs.')

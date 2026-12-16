@@ -1,0 +1,20 @@
+{
+  "scope": "S04 CNAME policy and S08-ORIGIN-002 preparation",
+  "server_domain": "fixture.example",
+  "feed_url": "https://feeds.example/cname-fixture.txt",
+  "chain": ["alias.lab.example.com", "middle.lab.example.com", "end.lab.example.com"],
+  "address": "192.0.2.21",
+  "ttl": 60,
+  "block_ttl": 30,
+  "udp_limit": 1232,
+  "cases": [
+    {"id": 1717, "name": "blocked-target", "blocked": "end.lab.example.com", "allowed": null, "edns": true, "cd": false},
+    {"id": 1718, "name": "blocked-target-no-edns", "blocked": "end.lab.example.com", "allowed": null, "edns": false, "cd": false},
+    {"id": 1719, "name": "blocked-intermediate", "blocked": "middle.lab.example.com", "allowed": null, "edns": true, "cd": false},
+    {"id": 1720, "name": "allowed-intermediate", "blocked": "end.lab.example.com", "allowed": "middle.lab.example.com", "edns": true, "cd": false},
+    {"id": 1721, "name": "allowed-original", "blocked": "end.lab.example.com", "allowed": "alias.lab.example.com", "edns": true, "cd": false},
+    {"id": 1722, "name": "no-block", "blocked": null, "allowed": null, "edns": true, "cd": false},
+    {"id": 1723, "name": "blocked-target-cd", "blocked": "end.lab.example.com", "allowed": null, "edns": true, "cd": true},
+    {"id": 1724, "name": "blocked-original", "blocked": "alias.lab.example.com", "allowed": null, "edns": true, "cd": false}
+  ]
+}
