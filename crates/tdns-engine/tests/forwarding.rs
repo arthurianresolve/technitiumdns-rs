@@ -108,9 +108,12 @@ struct Forwarder {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Rule {
     domains: Vec<String>,
     forwarders: Vec<String>,
+    #[serde(default)]
+    ignored_domains: Vec<usize>,
 }
 
 #[derive(Deserialize)]
@@ -214,7 +217,9 @@ impl Inputs {
                     })
             })
             .collect();
-        ForwardRule::new(rule.domains.clone(), targets).unwrap()
+        let (compiled, skipped) = ForwardRule::from_legacy(rule.domains.clone(), targets).unwrap();
+        assert_eq!(skipped, rule.ignored_domains, "{:?}", rule.domains);
+        compiled
     }
 }
 
@@ -335,12 +340,12 @@ async fn q033_dispatch_passes_the_original_app_route_to_the_resolver() {
         input.snapshots.len() * input.queries.len()
     );
     for row in reference.observations {
-        assert_forwarding_case(&input, &row, &row, input.policy(&row.snapshot)).await;
+        assert_forwarding_case(&input, &row, input.policy(&row.snapshot)).await;
     }
 }
 
 #[tokio::test]
-async fn q033_single_label_exact_route_is_independent_of_catch_all_order() {
+async fn q033_single_label_route_matches_original_declaration_order() {
     let input: Inputs = serde_json::from_str(include_str!(
         "../../../evidence/s04/forwarding-single-label-inputs.json"
     ))
@@ -354,22 +359,8 @@ async fn q033_single_label_exact_route_is_independent_of_catch_all_order() {
         input.snapshots.len() * input.queries.len()
     );
 
-    for row in &reference.observations {
-        let exact_first = reference
-            .observations
-            .iter()
-            .find(|other| other.snapshot == "exact-first" && other.id == row.id)
-            .unwrap();
-        let differs =
-            row.route != exact_first.route || row.local_checks != exact_first.local_checks;
-        assert_eq!(
-            differs,
-            row.snapshot == "catch-all-first" && row.id != "unmatched",
-            "original order effect for {} / {}",
-            row.snapshot,
-            row.id
-        );
-        assert_forwarding_case(&input, row, exact_first, input.policy(&row.snapshot)).await;
+    for row in reference.observations {
+        assert_forwarding_case(&input, &row, input.policy(&row.snapshot)).await;
     }
 }
 
@@ -383,6 +374,23 @@ async fn q033_adguard_import_and_reload_match_the_original_routes() {
         "../../../evidence/s04/forwarding-adguard-reference.json"
     ))
     .unwrap();
+    replay_with_files(&input, reference).await;
+}
+
+#[tokio::test]
+async fn q033_forwarding_rule_edges_match_the_original_routes() {
+    let input: Inputs = serde_json::from_str(include_str!(
+        "../../../evidence/s04/forwarding-rule-edges-inputs.json"
+    ))
+    .unwrap();
+    let reference: Reference = serde_json::from_str(include_str!(
+        "../../../evidence/s04/forwarding-rule-edges-reference.json"
+    ))
+    .unwrap();
+    replay_with_files(&input, reference).await;
+}
+
+async fn replay_with_files(input: &Inputs, reference: Reference) {
     let spec = input.adguard.as_ref().unwrap();
     let mut active = BTreeMap::new();
     for rows in reference
@@ -412,23 +420,13 @@ async fn q033_adguard_import_and_reload_match_the_original_routes() {
             files.push(file.clone());
         }
         for row in rows {
-            assert_forwarding_case(
-                &input,
-                row,
-                row,
-                input.policy_with_files(snapshot, files.clone()),
-            )
-            .await;
+            assert_forwarding_case(input, row, input.policy_with_files(snapshot, files.clone()))
+                .await;
         }
     }
 }
 
-async fn assert_forwarding_case(
-    input: &Inputs,
-    row: &Observation,
-    expected: &Observation,
-    policy: ForwardingPolicy,
-) {
+async fn assert_forwarding_case(input: &Inputs, row: &Observation, policy: ForwardingPolicy) {
     let case = input.queries.iter().find(|case| case.id == row.id).unwrap();
     let authority = Authority {
         locally_served: case.locally_served,
@@ -447,7 +445,7 @@ async fn assert_forwarding_case(
     if case.rd {
         assert_eq!(
             actual.as_slice(),
-            std::slice::from_ref(&expected.route),
+            std::slice::from_ref(&row.route),
             "{} / {}",
             row.snapshot,
             row.id
@@ -459,9 +457,12 @@ async fn assert_forwarding_case(
     }
     assert_eq!(
         authority.local_checks.load(Ordering::Relaxed),
-        expected.local_checks
+        row.local_checks,
+        "{} / {}",
+        row.snapshot,
+        row.id
     );
-    assert!(!expected.public_ecs);
+    assert!(!row.public_ecs);
     assert!(reply.edns.is_none());
 }
 

@@ -55,6 +55,27 @@ impl ForwardRule {
         })
     }
 
+    /// Import a legacy rule and report the zero-based positions of skipped domain strings.
+    ///
+    /// Preserve the order and spelling of supported names. A rule with no supported names
+    /// is inert. An invalid target still causes the import to fail.
+    pub fn from_legacy(
+        mut domains: Vec<String>,
+        targets: Vec<ForwardTarget>,
+    ) -> Option<(Self, Vec<usize>)> {
+        let mut skipped = Vec::new();
+        let mut index = 0;
+        domains.retain(|name| {
+            let supported = valid_domain(name);
+            if !supported {
+                skipped.push(index);
+            }
+            index += 1;
+            supported
+        });
+        Self::new(domains, targets).map(|rule| (rule, skipped))
+    }
+
     fn matched_domain(&self, labels: &[&[u8]]) -> Option<&Arc<str>> {
         self.domains
             .iter()
@@ -145,8 +166,9 @@ fn select_rule<'a>(
             continue;
         };
         if best.is_none_or(|(previous, _)| {
+            // Only a wildcard suffix yields on a tie. The bare catch-all keeps its place.
             domain.len() > previous.len()
-                || (domain.len() == previous.len() && is_wildcard(previous))
+                || (domain.len() == previous.len() && previous.starts_with("*."))
         }) {
             best = Some((domain, targets));
         }
@@ -167,11 +189,6 @@ fn upstream_host(labels: &[&[u8]]) -> Option<String> {
     }
     host.make_ascii_lowercase();
     Some(host)
-}
-
-/// The catch-all and a wildcard yield to an equally long exact name.
-fn is_wildcard(rule: &str) -> bool {
-    rule == "*" || rule.starts_with("*.")
 }
 
 // Within one rule entry, the reference walks from the full name toward its

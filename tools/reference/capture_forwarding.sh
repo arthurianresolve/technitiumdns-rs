@@ -8,7 +8,8 @@ case "${1:-}" in
     '') inputs="$root/evidence/s04/forwarding-inputs.json" ;;
     --single-label-order) inputs="$root/evidence/s04/forwarding-single-label-inputs.json" ;;
     --adguard) inputs="$root/evidence/s04/forwarding-adguard-inputs.json" ;;
-    *) echo 'usage: tools/reference/capture_forwarding.sh [--single-label-order | --adguard]' >&2; exit 2 ;;
+    --rule-edges) inputs="$root/evidence/s04/forwarding-rule-edges-inputs.json" ;;
+    *) echo 'usage: tools/reference/capture_forwarding.sh [--single-label-order | --adguard | --rule-edges]' >&2; exit 2 ;;
 esac
 test "$#" -le 1
 mkdir -p .reference/forwarding-runs
@@ -39,7 +40,7 @@ manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 outer_ns=$(readlink /proc/self/ns/net)
 for capture in a b; do
     scratch=()
-    if [[ ${1:-} == --adguard ]]; then
+    if [[ ${1:-} == --adguard || ${1:-} == --rule-edges ]]; then
         mkdir "$record/config-$capture"
         scratch=("$record/config-$capture")
     fi

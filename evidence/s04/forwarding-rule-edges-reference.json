@@ -1,0 +1,455 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "identity": "AdvancedForwardingApp, Version=5.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      }
+    ]
+  },
+  "observations": [
+    {
+      "snapshot": "invalid-and-valid",
+      "id": "valid-neighbor",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "valid.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "tls://tls.fixture.example:55303 (127.0.0.1:55303)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "invalid-and-valid",
+      "id": "idna-wire",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": false
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "all-inert-file-fallback",
+      "id": "valid-neighbor",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55304",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "rules.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "all-inert-file-fallback",
+      "id": "idna-wire",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55304",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "rules.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "uppercase-rule",
+      "id": "mixed-case",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": false
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "lowercase-rule",
+      "id": "mixed-case",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "mixed.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "tls://tls.fixture.example:55303 (127.0.0.1:55303)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "root-only",
+      "id": "root",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "tls://tls.fixture.example:55303 (127.0.0.1:55303)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "root-only",
+      "id": "unmatched",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "root-with-catch-all",
+      "id": "root",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": false
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "udp-catch-all-first",
+      "id": "exact-apex",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": false
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "udp-catch-all-first",
+      "id": "locally-served",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "tls-catch-all-first",
+      "id": "exact-apex",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "tls://tls.fixture.example:55303 (127.0.0.1:55303)",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "tls-catch-all-first",
+      "id": "locally-served",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "empty-catch-all-with-file",
+      "id": "exact-apex",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "rules.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "empty-catch-all-with-file",
+      "id": "locally-served",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "rules.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-catch-all-first",
+      "id": "exact-apex",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "rules.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-catch-all-first",
+      "id": "exact-descendant",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "rules.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-catch-all-first",
+      "id": "locally-served",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "rules.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-catch-all-first",
+      "id": "unmatched",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "rules.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-exact-first",
+      "id": "exact-apex",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "a",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "tls.fixture.example:55303 (127.0.0.1)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "rules.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-exact-first",
+      "id": "exact-descendant",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "a",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "tls.fixture.example:55303 (127.0.0.1)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "rules.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-exact-first",
+      "id": "locally-served",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "a",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "tls.fixture.example:55303 (127.0.0.1)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "rules.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-exact-first",
+      "id": "unmatched",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "rules.conf",
+          "loaded": true
+        }
+      ]
+    }
+  ],
+  "impact": {
+    "duplicate_first_targets": {
+      "udp-catch-all-first": "127.0.0.1:55301",
+      "tls-catch-all-first": "tls://tls.fixture.example:55303 (127.0.0.1:55303)"
+    },
+    "file_catch_all_first_local_checks": 1,
+    "file_exact_first_local_checks": 0,
+    "mixed_rule": "valid.lab.example.com"
+  },
+  "input_sha256": "3679a8f54d103dba99312217403546561ff66be87e9d12a38eaf054a2809d62c",
+  "controls_rejected": [
+    "replaced the first duplicate catch-all target",
+    "duplicated process"
+  ]
+}

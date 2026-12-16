@@ -1,0 +1,357 @@
+{
+  "case": "S05-FORWARD-001",
+  "networkGroupMap": {
+    "127.0.0.0/8": "primary"
+  },
+  "forwarders": [
+    {
+      "name": "global",
+      "forwarderProtocol": "Udp",
+      "forwarderAddresses": [
+        "127.0.0.1:55301"
+      ],
+      "dnssecValidation": false
+    },
+    {
+      "name": "exact",
+      "forwarderProtocol": "Tls",
+      "forwarderAddresses": [
+        "tls://tls.fixture.example:55303 (127.0.0.1:55303)"
+      ],
+      "dnssecValidation": true
+    }
+  ],
+  "narrowRules": [],
+  "snapshots": {
+    "invalid-and-valid": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "global"
+        ]
+      },
+      {
+        "domains": [
+          "a..b",
+          "bücher.de",
+          "valid.lab.example.com"
+        ],
+        "forwarders": [
+          "exact"
+        ],
+        "ignoredDomains": [
+          0,
+          1
+        ]
+      }
+    ],
+    "all-inert-file-fallback": [
+      {
+        "domains": [
+          "a..b",
+          "bücher.de"
+        ],
+        "forwarders": [
+          "exact"
+        ],
+        "ignoredDomains": [
+          0,
+          1
+        ]
+      }
+    ],
+    "uppercase-rule": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "global"
+        ]
+      },
+      {
+        "domains": [
+          "MiXeD.lab.example.com"
+        ],
+        "forwarders": [
+          "exact"
+        ]
+      }
+    ],
+    "lowercase-rule": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "global"
+        ]
+      },
+      {
+        "domains": [
+          "mixed.lab.example.com"
+        ],
+        "forwarders": [
+          "exact"
+        ]
+      }
+    ],
+    "root-only": [
+      {
+        "domains": [
+          ""
+        ],
+        "forwarders": [
+          "exact"
+        ]
+      }
+    ],
+    "root-with-catch-all": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "global"
+        ]
+      },
+      {
+        "domains": [
+          ""
+        ],
+        "forwarders": [
+          "exact"
+        ]
+      }
+    ],
+    "udp-catch-all-first": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "global"
+        ]
+      },
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "exact"
+        ]
+      }
+    ],
+    "tls-catch-all-first": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "exact"
+        ]
+      },
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "global"
+        ]
+      }
+    ],
+    "empty-catch-all-with-file": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": []
+      }
+    ],
+    "file-catch-all-first": [],
+    "file-exact-first": []
+  },
+  "queries": [
+    {
+      "id": "valid-neighbor",
+      "name": "valid.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "idna-wire",
+      "name": "xn--bcher-kva.de",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "mixed-case",
+      "name": "MiXeD.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "root",
+      "name": "",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "exact-apex",
+      "name": "a",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "exact-descendant",
+      "name": "child.a",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "locally-served",
+      "name": "a",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": true
+    },
+    {
+      "id": "unmatched",
+      "name": "b",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    }
+  ],
+  "variant": "rule-edges",
+  "adguard": {
+    "bodies": {
+      "default": "127.0.0.1:55304\n",
+      "file-catch-all-first": "[/*/]127.0.0.1:55301\n[/a/]tls://tls.fixture.example:55303 (127.0.0.1:55303)\n",
+      "file-exact-first": "[/a/]tls://tls.fixture.example:55303 (127.0.0.1:55303)\n[/*/]127.0.0.1:55301\n"
+    },
+    "stages": {
+      "invalid-and-valid": {
+        "reuse": false,
+        "files": [],
+        "queries": [
+          "valid-neighbor",
+          "idna-wire"
+        ]
+      },
+      "all-inert-file-fallback": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "rules.conf",
+            "body": "default",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "valid-neighbor",
+          "idna-wire"
+        ]
+      },
+      "uppercase-rule": {
+        "reuse": false,
+        "files": [],
+        "queries": [
+          "mixed-case"
+        ]
+      },
+      "lowercase-rule": {
+        "reuse": false,
+        "files": [],
+        "queries": [
+          "mixed-case"
+        ]
+      },
+      "root-only": {
+        "reuse": false,
+        "files": [],
+        "queries": [
+          "root",
+          "unmatched"
+        ]
+      },
+      "root-with-catch-all": {
+        "reuse": false,
+        "files": [],
+        "queries": [
+          "root"
+        ]
+      },
+      "udp-catch-all-first": {
+        "reuse": false,
+        "files": [],
+        "queries": [
+          "exact-apex",
+          "locally-served"
+        ]
+      },
+      "tls-catch-all-first": {
+        "reuse": false,
+        "files": [],
+        "queries": [
+          "exact-apex",
+          "locally-served"
+        ]
+      },
+      "empty-catch-all-with-file": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "rules.conf",
+            "body": "default",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "exact-apex",
+          "locally-served"
+        ]
+      },
+      "file-catch-all-first": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "rules.conf",
+            "body": "file-catch-all-first",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "exact-apex",
+          "exact-descendant",
+          "locally-served",
+          "unmatched"
+        ]
+      },
+      "file-exact-first": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "rules.conf",
+            "body": "file-exact-first",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "exact-apex",
+          "exact-descendant",
+          "locally-served",
+          "unmatched"
+        ]
+      }
+    }
+  }
+}

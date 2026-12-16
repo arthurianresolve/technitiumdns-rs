@@ -34,7 +34,7 @@ def validate_forwarding(observations, inputs):
         require(query['rd'], 'forwarding response with RD clear')
         require(row['network'] in networks and networks[row['network']] == row['group'], 'unknown forwarding group')
         require(ipaddress.ip_address(query['client']) in ipaddress.ip_network(row['network']), 'selected prefix excludes client')
-        require(bool(row['rule']) and bool(row['routes']), 'incomplete forwarding decision')
+        require(isinstance(row['rule'], str) and bool(row['routes']), 'incomplete forwarding decision')
         for route in row['routes']:
             if adguard is None:
                 require((route['protocol'], route['forwarder'], route['validation']) in targets,
@@ -43,11 +43,45 @@ def validate_forwarding(observations, inputs):
                 require(route['protocol'] in ('Udp', 'Tcp', 'Tls', 'Quic', 'Https', 'Https3')
                         and isinstance(route['forwarder'], str) and route['forwarder']
                         and type(route['validation']) is bool, 'invalid AdGuard forwarding target')
+    if inputs.get('variant') == 'rule-edges':
+        return validate_rule_edges(observations, adguard)
     if adguard is not None:
         return validate_adguard(observations, adguard)
     if inputs.get('variant') == 'single-label-order':
         return single_label_impact(observations)
     return impact(observations)
+
+
+def validate_rule_edges(observations, adguard):
+    results = {(row['snapshot'], row['id']): row for row in observations}
+    for row in observations:
+        files = adguard['stages'][row['snapshot']]['files']
+        require(row['file_loads'] == [{'file': source['file'], 'loaded': True} for source in files],
+                'rule edge fixture did not load each listed file')
+    duplicate = {}
+    for order, protocol in [('udp-catch-all-first', 'Udp'), ('tls-catch-all-first', 'Tls')]:
+        row = results[order, 'exact-apex']
+        require(row['rule'] == '*' and [target['protocol'] for target in (row['routes'] or [])] == [protocol],
+                'first duplicate catch-all did not retain its target')
+        duplicate[order] = row['routes'][0]['forwarder']
+    first = results['file-catch-all-first', 'locally-served']
+    exact = results['file-exact-first', 'locally-served']
+    require(first['routes'] is None and first['local_checks'] == 1
+            and exact['rule'] == 'a' and exact['local_checks'] == 0,
+            'AdGuard one-character ordering or local-zone probe differs')
+    root = results['root-only', 'root']
+    require(root['rule'] == '' and root['routes'], 'empty rule missed the root')
+    mixed = results['invalid-and-valid', 'valid-neighbor']
+    require(mixed['rule'] == 'valid.lab.example.com', 'invalid configured names suppressed the valid neighbor')
+    for query in ('exact-apex', 'locally-served'):
+        row = results['empty-catch-all-with-file', query]
+        require(row['routes'] is None and row['local_checks'] == 0, 'empty catch-all probed or fell back to the file')
+    return {
+        'duplicate_first_targets': duplicate,
+        'file_catch_all_first_local_checks': first['local_checks'],
+        'file_exact_first_local_checks': exact['local_checks'],
+        'mixed_rule': mixed['rule'],
+    }
 
 
 def validate_adguard(observations, adguard):
@@ -122,7 +156,13 @@ def main():
     inputs = json.loads(input_bytes)
     result = compare(first, second, inputs)
     changed = copy.deepcopy(first)
-    if 'adguard' in inputs:
+    if inputs.get('variant') == 'rule-edges':
+        duplicate = next(row for row in changed[1] if row['snapshot'] == 'udp-catch-all-first' and row['id'] == 'exact-apex')
+        reversed_order = next(row for row in first[1] if row['snapshot'] == 'tls-catch-all-first' and row['id'] == 'exact-apex')
+        duplicate['routes'] = reversed_order['routes']
+        reason = 'first duplicate catch-all did not retain its target'
+        description = 'replaced the first duplicate catch-all target'
+    elif 'adguard' in inputs:
         repaired = next(row for row in first[1] if row['snapshot'] == 'reload-repaired' and row['id'] == 'lab.example.com')
         invalid = next(row for row in changed[1] if row['snapshot'] == 'reload-invalid' and row['id'] == 'lab.example.com')
         invalid['routes'] = repaired['routes']

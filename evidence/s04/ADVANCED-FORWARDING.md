@@ -12,7 +12,7 @@ assembly from the pinned server build.
 | --- | --- |
 | Apex, exact name, sibling and descendant | The apex reaches the catch-all. An exact route applies to its name and descendants. The wildcard applies to the sibling. |
 | Reversed distinct rules | All routes and selected client prefixes match the original order. |
-| Duplicate exact and wildcard rules | The first equal exact rule and the last equal wildcard win. |
+| Duplicate exact and wildcard suffix rules | The first equal exact rule and the last equal wildcard suffix win. |
 | Group and route changes | The longer client prefix overrides the broad group. Changing a target under the same exact rule changes the exact and descendant routes only. |
 | Locally served name | Only the catch-all consults the app's local-zone observer. A positive result suppresses the catch-all. The native dispatcher gives a complete local answer precedence over forwarding. |
 | No group, RD clear or empty targets | The app produces no forwarding intent. An empty target list on the winning rule falls through without selecting its broader competitor. |
@@ -54,25 +54,48 @@ exploratory observations from 447245 and 447270. The comparator rejected a
 suppressed order effect and reuse of a process.
 [Inputs](forwarding-single-label-inputs.json) · [Paired reference](forwarding-single-label-reference.json)
 
-| Query and order | Original | Rust selector on `dev` |
-| --- | --- | --- |
-| `a` or `child.a`, catch-all first | Catch-all UDP target and one local-zone probe | Exact TLS target with zero probes |
-| `a` or `child.a`, exact first | Exact TLS target with zero probes | Same |
-| Locally served `a`, catch-all first | One probe suppresses the catch-all and the app falls through | Exact TLS target with zero probes |
-| Locally served `a`, exact first | Exact TLS target with zero probes | Same |
-| Unmatched `b`, either order | Catch-all UDP target and one local-zone probe | Same |
+| Query and order | Original and offline Rust replay |
+| --- | --- |
+| `a` or `child.a`, catch-all first | Catch-all UDP target and one local-zone probe |
+| `a` or `child.a`, exact first | Exact TLS target with zero probes |
+| Locally served `a`, catch-all first | One probe suppresses the catch-all and the app falls through |
+| Locally served `a`, exact first | Exact TLS target with zero probes |
+| Unmatched `b`, either order | Catch-all UDP target and one local-zone probe |
 
-Commit `333510c` gives the more specific rule priority in either order. The
-Rust dispatcher regression observes that route and its TLS intent for the
-apex and descendant, including the zero local-zone probes. The three
-order-sensitive original rows stay explicit in the replay. This
-compatibility difference awaits review. Recheck
-both orders with a complete and incomplete native authority response at S06,
-when the intended deployment has a resolver to exercise the selected routes.
+Commit `333510c` gave the exact rule priority in either order. Against the
+pinned observations, the prior Rust selector returned the exact TLS target
+for the catch-all-first apex. The replay now follows the recorded order
+for both explicit rules and AdGuard files. Recheck both orders with complete
+and incomplete native authority at S06, when the resolver can exercise the
+selected routes.
+
+## Additional rule edges
+
+The pinned app produced 23 identical decisions across processes 494451 and
+494465. Processes 494875 and 494889 reproduced the comparison byte for
+byte. The comparator rejected a replaced target on the first of two bare
+catch-alls and rejected reused process provenance.
+[Inputs](forwarding-rule-edges-inputs.json) · [Paired reference](forwarding-rule-edges-reference.json)
+
+| Variation | Observed selection |
+| --- | --- |
+| Duplicate bare catch-alls | The first declaration retains its target in both UDP-first and TLS-first order. |
+| AdGuard `[/*/]` and `[/a/]` | Equal-length matches follow file order. Catch-all first probes for the local zone and honors a positive result. Exact first selects the explicit target without a probe. |
+| Malformed name and raw Unicode beside a valid name | The valid neighbor routes. The raw Unicode entry misses the equivalent DNS A-label. If all explicit entries are inert, the file default is eligible. |
+| Configured case | Uppercase rule spelling misses the ASCII-folded question. The lowercase control routes. |
+| Root | The empty-string rule selects the root with zero local-zone probes. A bare catch-all takes precedence when both rules match it. |
+| Empty target list on the catch-all | The app falls through with zero local-zone probes. The file default is suppressed. |
+
+The first native rule-edge replay rejected the mixed legacy rule before
+dispatch. The legacy import now preserves supported names and reports
+skipped positions for migration diagnostics. Native rule construction
+still validates the entire domain list. The Rust dispatcher reproduces
+all 23 decisions. Daemon configuration still needs to call the importer.
 
 ```sh
 tools/reference/capture_forwarding.sh
 tools/reference/capture_forwarding.sh --single-label-order
+tools/reference/capture_forwarding.sh --rule-edges
 python3 tools/reference/verify_evidence.py
 cargo +1.99.1 test -p tdns-engine --test forwarding --locked --offline
 cargo +1.99.1 test -p tdns-policy --test forwarding_tiebreak --locked --offline

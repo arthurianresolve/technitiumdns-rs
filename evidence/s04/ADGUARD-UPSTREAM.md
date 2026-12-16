@@ -44,9 +44,11 @@ for `tdns-policy` and the lock resolves the same set of packages.
 
 The importer and dispatcher are available to the Rust resolver boundary.
 Daemon configuration, production file watching, encrypted upstream
-negotiation, proxy handling, and warm cache isolation remain open. The
-existing one-character precedence difference also awaits review. Structural
-attribution for file parsing and publication is unmeasured.
+negotiation, proxy handling, and warm cache isolation remain open. The paired
+rule-edge replay checks the file order and local-zone probe for a bare
+catch-all and a one-character exact rule. Structural attribution for file
+parsing and publication is unmeasured.
+[Rule edges](ADVANCED-FORWARDING.md#additional-rule-edges)
 
 ```sh
 tools/reference/capture_forwarding.sh --adguard
