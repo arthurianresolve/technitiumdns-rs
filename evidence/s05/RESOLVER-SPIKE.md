@@ -25,6 +25,7 @@ stored adapter observations and retains the run if they differ.
 | Warm repeat for each view scenario | The answer remained specific to its view. Both peers observed zero requests through the warm operation and the following 50 ms. | Same. |
 | Solitary caller expired with its reply held | The peer received two A attempts with the same DNS transaction ID before expiry. The last UDP port was reusable before the late reply. A new lookup reached the peer and returned the replacement address. | The peer received one A attempt. The port was reusable before the late reply. A new lookup reached the peer and returned the replacement address. |
 | Two callers in one view with distinct deadlines | The two A attempts belonged to one transaction. The 750 ms caller expired. The 3 s caller received the held answer on the surviving socket. | Each caller opened its own transaction. The short caller expired, and the long caller received the held answer on its own socket. |
+| Third caller arrives after the creator expires | The surviving waiter was still pending when the new caller opened a second transaction for the same view and question. Both received their transaction's answer. | The third caller opened its own transaction while the second caller was pending. Both received their transaction's answer. |
 
 The view probe binds Hickory's outbound UDP source through a custom
 `ConnectionProvider`. The two destination peers independently record the
@@ -45,6 +46,14 @@ peer arrivals in that window. Both rebound sockets received the late packet,
 and the next cache read required a new A request and returned `192.0.2.2`.
 The same-view trial verifies the second future was polled before the first
 deadline, and the peer holds all replies until the short caller expires.
+
+After the creator expired, the peer observed a distinct A transaction from
+the third Hickory caller before releasing the surviving waiter's socket.
+The waiter received `192.0.2.2` and the late caller received `192.0.2.3`.
+This fits the pinned pool's creator-owned map entry. Its drop guard removes
+the entry when the creator exits, while an existing waiter can still hold
+the shared future. The resolver decision needs evidence that a worker-owned
+entry remains joinable after any one caller leaves. [Pinned pool code](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/resolver/src/name_server_pool.rs#L164-L197)
 
 These are adapter capability observations for Q010 and Q026. The release
 decision remains open for integrated request attribution, admission and

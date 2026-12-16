@@ -37,6 +37,7 @@ const ROUTES: [Route; 2] = [
 ];
 const FIRST_ANSWER: Ipv4Addr = Ipv4Addr::new(192, 0, 2, 1);
 const SECOND_ANSWER: Ipv4Addr = Ipv4Addr::new(192, 0, 2, 2);
+const THIRD_ANSWER: Ipv4Addr = Ipv4Addr::new(192, 0, 2, 3);
 
 #[derive(Clone, Copy, Debug, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -90,7 +91,11 @@ struct SharingTrial {
     address_attempts_on_first_transaction: usize,
     address_attempts_on_second_transaction: usize,
     outstanding_socket_at_release: bool,
+    late_caller_started_while_waiter_was_pending: bool,
+    peer_observations_after_creator_expiry: Vec<Observation>,
+    late_caller_created_distinct_transaction: bool,
     second_caller_answer: Ipv4Addr,
+    late_caller_answer: Ipv4Addr,
     peer_requests_after_release: usize,
 }
 
@@ -461,16 +466,42 @@ async fn sharing_trial(backend: Backend) -> io::Result<SharingTrial> {
             .all(|event| event.source == IpAddr::V4(route.source) && event.peer == route.peer),
         "same-view requests reached the wrong peer or came from the wrong view",
     )?;
-    let surviving_query = second.as_ref().unwrap_or(&first);
+    let mut surviving_query = second.unwrap_or(first);
     require(
         try_rebind(surviving_query.remote)?.is_none(),
         "the surviving UDP transaction lost its socket",
     )?;
-    peer.release(surviving_query, SECOND_ANSWER).await?;
-    let answer = completed(long).await?;
+    let third = start(&adapter, LOOKUP_BOUND);
+    let mut after_expiry = Vec::new();
+    let wait = Instant::now() + CALLER_DEADLINE;
+    let third_query = loop {
+        let query = timeout_at(wait, peer.hold_address_query(&mut after_expiry)).await??;
+        if same_transaction(&surviving_query, &query) {
+            surviving_query = query;
+        } else {
+            break query;
+        }
+    };
+    require(
+        !long.is_finished() && !third.is_finished(),
+        "the late caller and surviving waiter did not overlap",
+    )?;
+    require(
+        after_expiry
+            .iter()
+            .all(|event| event.source == IpAddr::V4(route.source) && event.peer == route.peer),
+        "the late caller reached the wrong peer or came from the wrong view",
+    )?;
+    peer.release(&surviving_query, SECOND_ANSWER).await?;
+    peer.release(&third_query, THIRD_ANSWER).await?;
+    let (answer, late_answer) = tokio::try_join!(completed(long), completed(third))?;
     require(
         answer == SECOND_ANSWER,
         "the long caller missed the held reply",
+    )?;
+    require(
+        late_answer == THIRD_ANSWER,
+        "the late caller missed its independent reply",
     )?;
     let mut bytes = [0; 4096];
     if let Ok(packet) = timeout(QUIET_WINDOW, peer.socket.recv_from(&mut bytes)).await {
@@ -489,7 +520,11 @@ async fn sharing_trial(backend: Backend) -> io::Result<SharingTrial> {
         address_attempts_on_first_transaction: first_attempts,
         address_attempts_on_second_transaction: second_attempts,
         outstanding_socket_at_release: true,
+        late_caller_started_while_waiter_was_pending: true,
+        peer_observations_after_creator_expiry: after_expiry,
+        late_caller_created_distinct_transaction: true,
         second_caller_answer: answer,
+        late_caller_answer: late_answer,
         peer_requests_after_release: 0,
     })
 }

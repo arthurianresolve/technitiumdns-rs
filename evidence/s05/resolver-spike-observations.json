@@ -7,7 +7,18 @@
       "backend": "hickory",
       "first_caller_deadline_ms": 750,
       "first_caller_expired": true,
+      "late_caller_answer": "192.0.2.3",
+      "late_caller_created_distinct_transaction": true,
+      "late_caller_started_while_waiter_was_pending": true,
       "outstanding_socket_at_release": true,
+      "peer_observations_after_creator_expiry": [
+        {
+          "peer": "127.0.0.11",
+          "question": "lab.example.com.",
+          "record_type": "A",
+          "source": "127.0.0.21"
+        }
+      ],
       "peer_observations_before_expiry": [
         {
           "peer": "127.0.0.11",
@@ -51,7 +62,18 @@
       "backend": "mock",
       "first_caller_deadline_ms": 750,
       "first_caller_expired": true,
+      "late_caller_answer": "192.0.2.3",
+      "late_caller_created_distinct_transaction": true,
+      "late_caller_started_while_waiter_was_pending": true,
       "outstanding_socket_at_release": true,
+      "peer_observations_after_creator_expiry": [
+        {
+          "peer": "127.0.0.11",
+          "question": "lab.example.com.",
+          "record_type": "A",
+          "source": "127.0.0.21"
+        }
+      ],
       "peer_observations_before_expiry": [
         {
           "peer": "127.0.0.11",
