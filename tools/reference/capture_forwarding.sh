@@ -12,7 +12,8 @@ case "${1:-}" in
     --rule-edges) inputs="$root/evidence/s04/forwarding-rule-edges-inputs.json" ;;
     --config-startup) inputs="$root/evidence/s04/forwarding-config-startup-inputs.json" ;;
     --config-domains) inputs="$root/evidence/s04/forwarding-config-domains-inputs.json" ;;
-    *) echo 'usage: tools/reference/capture_forwarding.sh [--single-label-order | --adguard | --adguard-schemes | --rule-edges | --config-startup | --config-domains]' >&2; exit 2 ;;
+    --route-decisions) inputs="$root/evidence/s04/forwarding-route-decisions-inputs.json" ;;
+    *) echo 'usage: tools/reference/capture_forwarding.sh [--single-label-order | --adguard | --adguard-schemes | --rule-edges | --config-startup | --config-domains | --route-decisions]' >&2; exit 2 ;;
 esac
 test "$#" -le 1
 mkdir -p .reference/forwarding-runs

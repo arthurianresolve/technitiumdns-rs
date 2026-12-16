@@ -1,0 +1,246 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "identity": "AdvancedForwardingApp, Version=5.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      }
+    ]
+  },
+  "observations": [
+    {
+      "snapshot": "catch-all",
+      "id": "remote",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": false
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "catch-all",
+      "id": "local",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 1,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "empty-catch-all",
+      "id": "remote",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "empty-catch-all",
+      "id": "local",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "exact",
+      "id": "remote",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "xx.x.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": false
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "exact",
+      "id": "local",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "xx.x.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": false
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "longer",
+      "id": "remote",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "xx.x.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "127.0.0.1:55302",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "longer",
+      "id": "local",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "xx.x.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "127.0.0.1:55302",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "shorter",
+      "id": "remote",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": false
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "shorter",
+      "id": "local",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": false
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "equal-wildcard",
+      "id": "remote",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "x.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "127.0.0.1:55302",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "equal-wildcard",
+      "id": "local",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "x.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "127.0.0.1:55302",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "equal-exact",
+      "id": "remote",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "x.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": false
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "equal-exact",
+      "id": "local",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "x.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": false
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false
+    }
+  ],
+  "impact": {
+    "catch_all_probes": 1,
+    "precedence_winners": {
+      "longer": "xx.x.lab.example.com",
+      "shorter": "*.lab.example.com",
+      "equal-wildcard": "x.lab.example.com",
+      "equal-exact": "x.lab.example.com"
+    }
+  },
+  "input_sha256": "28ad6bc87239bd36b596067af327f6caf307e20e9d6da6d419c74d8fd68f9f8f",
+  "controls_rejected": [
+    "replaced the first equal exact rule target with the later target",
+    "duplicated process"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "case": "S04-ROUTE",
+  "variant": "route-decisions",
+  "networkGroupMap": {"127.0.0.0/8": "primary"},
+  "forwarders": [
+    {"name": "first", "forwarderProtocol": "Udp", "forwarderAddresses": ["127.0.0.1:55301"], "dnssecValidation": false},
+    {"name": "later", "forwarderProtocol": "Tls", "forwarderAddresses": ["127.0.0.1:55302"], "dnssecValidation": true}
+  ],
+  "narrowRules": [],
+  "snapshots": {
+    "catch-all": [{"domains": ["*"], "forwarders": ["first"]}],
+    "empty-catch-all": [{"domains": ["*"], "forwarders": []}],
+    "exact": [{"domains": ["xx.x.lab.example.com"], "forwarders": ["first"]}],
+    "longer": [
+      {"domains": ["*.lab.example.com"], "forwarders": ["first"]},
+      {"domains": ["xx.x.lab.example.com"], "forwarders": ["later"]}
+    ],
+    "shorter": [
+      {"domains": ["*.lab.example.com"], "forwarders": ["first"]},
+      {"domains": ["lab.example.com"], "forwarders": ["later"]}
+    ],
+    "equal-wildcard": [
+      {"domains": ["*.lab.example.com"], "forwarders": ["first"]},
+      {"domains": ["x.lab.example.com"], "forwarders": ["later"]}
+    ],
+    "equal-exact": [
+      {"domains": ["x.lab.example.com"], "forwarders": ["first"]},
+      {"domains": ["x.lab.example.com"], "forwarders": ["later"]}
+    ]
+  },
+  "queries": [
+    {"id": "remote", "name": "xx.x.lab.example.com", "client": "127.0.0.1", "rd": true, "locallyServed": false},
+    {"id": "local", "name": "xx.x.lab.example.com", "client": "127.0.0.1", "rd": true, "locallyServed": true}
+  ]
+}

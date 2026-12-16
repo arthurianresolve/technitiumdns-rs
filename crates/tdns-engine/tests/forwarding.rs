@@ -137,7 +137,7 @@ struct Case {
     locally_served: bool,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 enum Protocol {
     Udp,
     Tcp,
@@ -279,7 +279,7 @@ struct FileLoad {
     loaded: bool,
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 struct ObservedRoute {
     network: String,
     group: String,
@@ -287,11 +287,19 @@ struct ObservedRoute {
     routes: Vec<Target>,
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 struct Target {
     protocol: Protocol,
     forwarder: String,
     validation: bool,
+}
+
+#[derive(Serialize)]
+struct DispatchObservation {
+    local_checks: usize,
+    resolver_routes: Vec<Option<ObservedRoute>>,
+    rcode: u16,
+    response_has_edns: bool,
 }
 
 impl From<ForwardRoute<'_>> for ObservedRoute {
@@ -461,6 +469,46 @@ async fn q033_legacy_domain_shapes_match_the_original_routes() {
     .await;
 }
 
+#[tokio::test]
+async fn s04_route_decisions_match_reference() {
+    let input: Inputs = serde_json::from_str(include_str!(
+        "../../../evidence/s04/forwarding-route-decisions-inputs.json"
+    ))
+    .unwrap();
+    let reference: Reference = serde_json::from_str(include_str!(
+        "../../../evidence/s04/forwarding-route-decisions-reference.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        reference.observations.len(),
+        input.snapshots.len() * input.queries.len()
+    );
+    let only = std::env::var("TDNS_FORWARDING_DECISION_CASE").ok();
+    let mut executed = 0;
+    for row in reference.observations {
+        let case = format!("{}/{}", row.snapshot, row.id);
+        if only.as_ref().is_some_and(|id| id != &case) {
+            continue;
+        }
+        let observed = assert_forwarding_case(&input, &row, input.policy(&row.snapshot)).await;
+        if only.is_some() {
+            println!(
+                "forwarding-decision {}",
+                serde_json::json!({"case": case, "dispatch": observed})
+            );
+        }
+        executed += 1;
+    }
+    assert_eq!(
+        executed,
+        if only.is_some() {
+            1
+        } else {
+            input.snapshots.len() * input.queries.len()
+        }
+    );
+}
+
 async fn replay_startup(inputs: &str, reference: &str) {
     let input: Inputs = serde_json::from_str(inputs).unwrap();
     let reference: StartupReference = serde_json::from_str(reference).unwrap();
@@ -554,7 +602,11 @@ async fn replay_with_files(input: &Inputs, reference: Reference) {
     }
 }
 
-async fn assert_forwarding_case(input: &Inputs, row: &Observation, policy: ForwardingPolicy) {
+async fn assert_forwarding_case(
+    input: &Inputs,
+    row: &Observation,
+    policy: ForwardingPolicy,
+) -> DispatchObservation {
     let case = input.queries.iter().find(|case| case.id == row.id).unwrap();
     let (expected, expected_local_checks) = if input
         .normalized_loop_exclusions
@@ -594,15 +646,20 @@ async fn assert_forwarding_case(input: &Inputs, row: &Observation, policy: Forwa
         assert!(actual.is_empty());
         assert_eq!(reply.metadata.response_code, ResponseCode::Refused);
     }
+    let local_checks = authority.local_checks.load(Ordering::Relaxed);
     assert_eq!(
-        authority.local_checks.load(Ordering::Relaxed),
-        expected_local_checks,
+        local_checks, expected_local_checks,
         "{} / {}",
-        row.snapshot,
-        row.id
+        row.snapshot, row.id
     );
     assert!(!row.public_ecs);
     assert!(reply.edns.is_none());
+    DispatchObservation {
+        local_checks,
+        resolver_routes: actual,
+        rcode: reply.metadata.response_code.into(),
+        response_has_edns: reply.edns.is_some(),
+    }
 }
 
 struct LocalAnswer(u8);

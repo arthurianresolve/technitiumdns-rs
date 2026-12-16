@@ -139,7 +139,8 @@ if validate_forwarding(forwarding_report['observations'], json.loads(forwarding_
     raise ValueError('S04 forwarding impact differs')
 print('S04 original forwarding selection and route-only impact match the locked inputs.')
 
-for variant in ('single-label', 'adguard', 'adguard-schemes', 'rule-edges', 'config-startup', 'config-domains'):
+for variant in ('single-label', 'adguard', 'adguard-schemes', 'rule-edges',
+                'config-startup', 'config-domains', 'route-decisions'):
     inputs = (s04 / f'forwarding-{variant}-inputs.json').read_bytes()
     report = json.loads((s04 / f'forwarding-{variant}-reference.json').read_text())
     if hashlib.sha256(inputs).hexdigest() != report['input_sha256']:

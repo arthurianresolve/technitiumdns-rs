@@ -59,6 +59,8 @@ def validate_forwarding(observations, inputs):
         return validate_startup(observations, startup_errors)
     if inputs.get('variant') == 'config-domains':
         return validate_config_domains(observations, startup_errors)
+    if inputs.get('variant') == 'route-decisions':
+        return validate_route_decisions(observations)
     if inputs.get('variant') == 'adguard-schemes':
         return validate_adguard_schemes(observations, inputs)
     if adguard is not None:
@@ -91,6 +93,30 @@ def validate_config_domains(observations, errors):
                         ['case-and-duplicates', 'name', 'example.test']],
             'legacy domain shape matches differ')
     return {'rejected_configs': errors, 'matched': matched}
+
+
+def validate_route_decisions(observations):
+    rows = {(row['snapshot'], row['id']): row for row in observations}
+    for query in ('remote', 'local'):
+        catch = rows['catch-all', query]
+        empty = rows['empty-catch-all', query]
+        exact = rows['exact', query]
+        require(catch['local_checks'] == 1 and (catch['routes'] is None) == (query == 'local')
+                and empty['routes'] is None and empty['local_checks'] == 0
+                and exact['rule'] == 'xx.x.lab.example.com' and exact['local_checks'] == 0,
+                'forwarding suppression control differs')
+    winners = {}
+    for snapshot, protocol in [('longer', 'Tls'), ('shorter', 'Udp'),
+                               ('equal-wildcard', 'Tls'), ('equal-exact', 'Udp')]:
+        row = rows[snapshot, 'remote']
+        require([route['protocol'] for route in (row['routes'] or [])] == [protocol],
+                'forwarding precedence winner differs')
+        require(all(row[key] == rows[snapshot, 'local'][key]
+                    for key in ('rule', 'network', 'group', 'routes'))
+                and row['local_checks'] == rows[snapshot, 'local']['local_checks'] == 0,
+                'specific forwarding consulted local authority')
+        winners[snapshot] = row['rule']
+    return {'catch_all_probes': rows['catch-all', 'local']['local_checks'], 'precedence_winners': winners}
 
 
 def validate_rule_edges(observations, adguard, queries):
@@ -247,6 +273,12 @@ def main():
             root[field] = None
         reason = 'legacy domain shape matches differ'
         description = 'treated an array containing null as a null domains property'
+    elif inputs.get('variant') == 'route-decisions':
+        exact = next(row for row in changed[1] if row['snapshot'] == 'equal-exact' and row['id'] == 'remote')
+        last = next(row for row in first[1] if row['snapshot'] == 'equal-wildcard' and row['id'] == 'remote')
+        exact['routes'] = last['routes']
+        reason = 'forwarding precedence winner differs'
+        description = 'replaced the first equal exact rule target with the later target'
     elif inputs.get('variant') == 'rule-edges':
         duplicate = next(row for row in changed[1] if row['snapshot'] == 'udp-catch-all-first' and row['id'] == 'exact-apex')
         reversed_order = next(row for row in first[1] if row['snapshot'] == 'tls-catch-all-first' and row['id'] == 'exact-apex')
