@@ -1119,25 +1119,46 @@ fn s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope() {
 
 #[test]
 fn s05_ecs_001_daemon_uses_live_narrow_scope_after_broad_expiry() {
-    let inputs: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-ecs-overlap-expiry-inputs.json"
-    ))
-    .unwrap();
-    let reference: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-ecs-overlap-expiry-reference.json"
-    ))
-    .unwrap();
+    natural_ecs_expiry_daemon_trial(
+        include_str!("../../../evidence/s05/resolver-ecs-overlap-expiry-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-ecs-overlap-expiry-reference.json"),
+        true,
+    );
+}
+
+#[test]
+fn s05_ecs_001_daemon_uses_live_broad_scope_after_narrow_expiry() {
+    natural_ecs_expiry_daemon_trial(
+        include_str!("../../../evidence/s05/resolver-ecs-overlap-narrow-expiry-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-ecs-overlap-narrow-expiry-reference.json"),
+        false,
+    );
+}
+
+fn natural_ecs_expiry_daemon_trial(inputs: &str, reference: &str, narrow_live: bool) {
+    let inputs: serde_json::Value = serde_json::from_str(inputs).unwrap();
+    let reference: serde_json::Value = serde_json::from_str(reference).unwrap();
     let steps = inputs["steps"].as_array().unwrap();
     let original = reference["trial"]["rows"].as_array().unwrap();
     assert_eq!(steps.len(), 3);
-    assert_eq!(original[2]["peer_requests"], 1);
+    assert_eq!(
+        original[2]["peer_requests"],
+        if narrow_live { 1 } else { 0 }
+    );
     assert_eq!(
         reference["comparison"]["responses"][2]["answer"],
-        "192.0.2.99"
+        if narrow_live {
+            "192.0.2.99"
+        } else {
+            "192.0.2.16"
+        }
     );
-    assert_eq!(reference["comparison"]["responses"][2]["scope"], 0);
-    assert_eq!(reference["trial"]["retained"][0]["expired"], true);
-    assert_eq!(reference["trial"]["retained"][1]["expired"], false);
+    assert_eq!(
+        reference["comparison"]["responses"][2]["scope"],
+        if narrow_live { 0 } else { 16 }
+    );
+    assert_eq!(reference["trial"]["retained"][0]["expired"], narrow_live);
+    assert_eq!(reference["trial"]["retained"][1]["expired"], !narrow_live);
 
     let scratch = Scratch::new();
     let config = scratch.0.join("ecs-overlap-expiry.json");
@@ -1253,7 +1274,13 @@ fn s05_ecs_001_daemon_uses_live_narrow_scope_after_broad_expiry() {
     assert_eq!(response.answers.len(), 1);
     assert_eq!(
         response.answers[0].data,
-        RData::A(A("192.0.2.24".parse().unwrap()))
+        RData::A(A(if narrow_live {
+            "192.0.2.24"
+        } else {
+            "192.0.2.16"
+        }
+        .parse()
+        .unwrap()))
     );
     assert!((2..=4).contains(&response.answers[0].ttl));
     let Some(EdnsOption::Subnet(subnet)) = response
@@ -1263,9 +1290,13 @@ fn s05_ecs_001_daemon_uses_live_narrow_scope_after_broad_expiry() {
         .options()
         .get(EdnsCode::Subnet)
     else {
-        panic!("live narrow reply omitted ECS")
+        panic!("live scope reply omitted ECS")
     };
-    assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 24));
+    assert_eq!(subnet.addr(), "198.51.100.0".parse::<IpAddr>().unwrap());
+    assert_eq!(
+        (subnet.source_prefix(), subnet.scope_prefix()),
+        (24, if narrow_live { 24 } else { 16 })
+    );
     peer.set_read_timeout(Some(Duration::from_millis(
         inputs["observation_ms"].as_u64().unwrap(),
     )))
@@ -1277,63 +1308,65 @@ fn s05_ecs_001_daemon_uses_live_narrow_scope_after_broad_expiry() {
     ));
     peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
 
-    let mut expired_broad =
-        Message::from_vec(&decode_hex(original[1]["query_hex"].as_str().unwrap())).unwrap();
-    expired_broad.metadata.id = inputs["first_id"].as_u64().unwrap() as u16 + 3;
-    client
-        .send_to(&expired_broad.to_vec().unwrap(), listener)
-        .unwrap();
-    let (size, origin) = peer.recv_from(&mut buffer).unwrap();
-    let upstream = Message::from_vec(&buffer[..size]).unwrap();
-    let Some(EdnsOption::Subnet(subnet)) = upstream
-        .edns
-        .as_ref()
-        .unwrap()
-        .options()
-        .get(EdnsCode::Subnet)
-    else {
-        panic!("expired broad retry omitted ECS")
-    };
-    assert_eq!(subnet.addr(), "198.51.101.0".parse::<IpAddr>().unwrap());
-    assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
-    let mut answer = Message::new(
-        upstream.metadata.id,
-        MessageType::Response,
-        upstream.metadata.op_code,
-    );
-    answer.queries.clone_from(&upstream.queries);
-    answer.metadata.recursion_desired = upstream.metadata.recursion_desired;
-    answer.metadata.recursion_available = true;
-    answer.add_answer(Record::from_rdata(
-        upstream.queries[0].name.clone(),
-        90,
-        RData::A(A("192.0.2.99".parse().unwrap())),
-    ));
-    let mut edns = Edns::new();
-    edns.set_max_payload(inputs["udp_limit"].as_u64().unwrap() as u16);
-    edns.options_mut()
-        .insert(EdnsOption::Subnet(ClientSubnet::new(subnet.addr(), 24, 0)));
-    answer.set_edns(edns);
-    peer.send_to(&answer.to_vec().unwrap(), origin).unwrap();
-    let (size, _) = client.recv_from(&mut buffer).unwrap();
-    let response = Message::from_vec(&buffer[..size]).unwrap();
-    assert_eq!(response.metadata.id, expired_broad.metadata.id);
-    assert_eq!(response.answers[0].data, answer.answers[0].data);
-    assert_eq!(response.answers[0].ttl, 90);
-    let Some(EdnsOption::Subnet(reply_ecs)) = response
-        .edns
-        .as_ref()
-        .unwrap()
-        .options()
-        .get(EdnsCode::Subnet)
-    else {
-        panic!("expired broad client reply omitted ECS")
-    };
-    assert_eq!(reply_ecs.addr(), subnet.addr());
-    assert_eq!(
-        (reply_ecs.source_prefix(), reply_ecs.scope_prefix()),
-        (24, 0)
-    );
+    if narrow_live {
+        let mut expired_broad =
+            Message::from_vec(&decode_hex(original[1]["query_hex"].as_str().unwrap())).unwrap();
+        expired_broad.metadata.id = inputs["first_id"].as_u64().unwrap() as u16 + 3;
+        client
+            .send_to(&expired_broad.to_vec().unwrap(), listener)
+            .unwrap();
+        let (size, origin) = peer.recv_from(&mut buffer).unwrap();
+        let upstream = Message::from_vec(&buffer[..size]).unwrap();
+        let Some(EdnsOption::Subnet(subnet)) = upstream
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .get(EdnsCode::Subnet)
+        else {
+            panic!("expired broad retry omitted ECS")
+        };
+        assert_eq!(subnet.addr(), "198.51.101.0".parse::<IpAddr>().unwrap());
+        assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
+        let mut answer = Message::new(
+            upstream.metadata.id,
+            MessageType::Response,
+            upstream.metadata.op_code,
+        );
+        answer.queries.clone_from(&upstream.queries);
+        answer.metadata.recursion_desired = upstream.metadata.recursion_desired;
+        answer.metadata.recursion_available = true;
+        answer.add_answer(Record::from_rdata(
+            upstream.queries[0].name.clone(),
+            90,
+            RData::A(A("192.0.2.99".parse().unwrap())),
+        ));
+        let mut edns = Edns::new();
+        edns.set_max_payload(inputs["udp_limit"].as_u64().unwrap() as u16);
+        edns.options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(subnet.addr(), 24, 0)));
+        answer.set_edns(edns);
+        peer.send_to(&answer.to_vec().unwrap(), origin).unwrap();
+        let (size, _) = client.recv_from(&mut buffer).unwrap();
+        let response = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(response.metadata.id, expired_broad.metadata.id);
+        assert_eq!(response.answers[0].data, answer.answers[0].data);
+        assert_eq!(response.answers[0].ttl, 90);
+        let Some(EdnsOption::Subnet(reply_ecs)) = response
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .get(EdnsCode::Subnet)
+        else {
+            panic!("expired broad client reply omitted ECS")
+        };
+        assert_eq!(reply_ecs.addr(), subnet.addr());
+        assert_eq!(
+            (reply_ecs.source_prefix(), reply_ecs.scope_prefix()),
+            (24, 0)
+        );
+    }
     stop(&mut daemon);
 }
 
