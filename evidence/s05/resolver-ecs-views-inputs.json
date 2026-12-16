@@ -1,0 +1,17 @@
+{
+  "case": "S05-ECS-001",
+  "name": "ecs-view.lab.example.com",
+  "ttl": 120,
+  "first_id": 28200,
+  "prime": [
+    {"marker": "127.0.0.31", "prefix": 32, "answer": "192.0.2.41"},
+    {"marker": "127.0.0.32", "prefix": 32, "answer": "192.0.2.42"}
+  ],
+  "queries": [
+    {"id": "view-a-first", "marker": "127.0.0.31", "prefix": 32},
+    {"id": "view-b", "marker": "127.0.0.32", "prefix": 32},
+    {"id": "view-a-after-b", "marker": "127.0.0.31", "prefix": 32},
+    {"id": "unprimed-view", "marker": "127.0.0.33", "prefix": 32},
+    {"id": "no-view", "marker": null}
+  ]
+}

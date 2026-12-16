@@ -1,0 +1,148 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "path": "CacheZoneManager.CacheResponse/Query shadow ECS",
+    "case_id": "S05-ECS-001"
+  },
+  "rows": [
+    {
+      "id": "view-a-first",
+      "query_id": 28200,
+      "shadow_marker": "127.0.0.31",
+      "shadow_prefix": 32,
+      "shadow_advanced": true,
+      "request_public_ecs": null,
+      "entries": [
+        {
+          "marker": "127.0.0.31",
+          "address": "192.0.2.41",
+          "expired": false
+        },
+        {
+          "marker": "127.0.0.32",
+          "address": "192.0.2.42",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.41",
+      "selected_ttl": 120,
+      "response_public_ecs": null
+    },
+    {
+      "id": "view-b",
+      "query_id": 28201,
+      "shadow_marker": "127.0.0.32",
+      "shadow_prefix": 32,
+      "shadow_advanced": true,
+      "request_public_ecs": null,
+      "entries": [
+        {
+          "marker": "127.0.0.31",
+          "address": "192.0.2.41",
+          "expired": false
+        },
+        {
+          "marker": "127.0.0.32",
+          "address": "192.0.2.42",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.42",
+      "selected_ttl": 120,
+      "response_public_ecs": null
+    },
+    {
+      "id": "view-a-after-b",
+      "query_id": 28202,
+      "shadow_marker": "127.0.0.31",
+      "shadow_prefix": 32,
+      "shadow_advanced": true,
+      "request_public_ecs": null,
+      "entries": [
+        {
+          "marker": "127.0.0.31",
+          "address": "192.0.2.41",
+          "expired": false
+        },
+        {
+          "marker": "127.0.0.32",
+          "address": "192.0.2.42",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.41",
+      "selected_ttl": 120,
+      "response_public_ecs": null
+    },
+    {
+      "id": "unprimed-view",
+      "query_id": 28203,
+      "shadow_marker": "127.0.0.33",
+      "shadow_prefix": 32,
+      "shadow_advanced": true,
+      "request_public_ecs": null,
+      "entries": [
+        {
+          "marker": "127.0.0.31",
+          "address": "192.0.2.41",
+          "expired": false
+        },
+        {
+          "marker": "127.0.0.32",
+          "address": "192.0.2.42",
+          "expired": false
+        }
+      ],
+      "selected_address": null,
+      "selected_ttl": null,
+      "response_public_ecs": null
+    },
+    {
+      "id": "no-view",
+      "query_id": 28204,
+      "shadow_marker": null,
+      "shadow_prefix": null,
+      "shadow_advanced": false,
+      "request_public_ecs": null,
+      "entries": [
+        {
+          "marker": "127.0.0.31",
+          "address": "192.0.2.41",
+          "expired": false
+        },
+        {
+          "marker": "127.0.0.32",
+          "address": "192.0.2.42",
+          "expired": false
+        }
+      ],
+      "selected_address": null,
+      "selected_ttl": null,
+      "response_public_ecs": null
+    }
+  ],
+  "input_sha256": "e7e7236c4477af1b919d77cc12190718736c0006ca53e0dbcd9916cb887c50fa",
+  "controls_rejected": [
+    "cross-view answer changed",
+    "unprimed view gained an answer",
+    "private marker became public ECS",
+    "stored view removed",
+    "loaded assembly digest changed",
+    "reused process"
+  ]
+}
