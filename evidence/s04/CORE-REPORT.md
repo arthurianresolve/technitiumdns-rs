@@ -41,9 +41,32 @@ At a UDP budget of 512, an oversized EDE report is dropped and TC is set
 while the NXDOMAIN's SOA remains. The same query over TCP returns the full
 report. [RFC 8914 §3 and §4.16](https://www.rfc-editor.org/rfc/rfc8914.html#section-3)
 
-This verifies the core source-count case in `S04-EXPLAIN-001`.
-Advanced group, explicit domain and regex attribution under `S04-EXPLAIN-002`
-and the S08 repeat remain open. No original resolver cache was exercised.
+## Q023 review
+
+Codex reviewed Q023 r2 on 2026-12-16 UTC for the controlled S04 wire
+scope at `44022b536c8e77e9e7ea7137b366ae89198fd3d2` on Linux x86_64 with
+Rust 1.99.1 and default features. The lockfile SHA-256 is
+`99ffa34898b2638b92de61341372cbf0867d9e458be783710e0ea2c87c58570f`.
+The warm core feed case counted two sources, then one, with the same
+ordinary DNS answer. The [Advanced Blocking handoff](ADVANCED-DAEMON.md#winning-feed-removal)
+changed the one winning source and kept the address fixed. The same
+[wire cases](ADVANCED-DAEMON.md) vary the selected group, explicit and
+list rule precedence, exceptions, reporting and QTYPE. The
+[regex replay](ADVANCED-REGEX-REFERENCE.md) checks pattern and feed
+attribution with the same address.
+
+The scoped Rust disclosure rule uses `feedId` when no public report
+label is configured. The candidate tests exercise both that default and
+the explicit public label. The policy-only daemon keeps RA clear in the
+reporting-disabled cases that advertise recursion in the original app
+fixture. The full-server fixture establishes the empty OPT on an EDNS TXT
+reply. These dispositions apply to the stated wire fields. No original
+resolver cache was exercised.
+
+Q023 is resolved for the controlled wire scope. The S08 owner must
+repeat redaction through logs, counters and resolver-backed reports.
+Reopen the review if rule precedence, public-label selection or TXT or
+EDE encoding changes.
 
 ```sh
 tools/reference/capture_policy_lists.sh --core-report

@@ -21,14 +21,15 @@ This cache replay injects typed transport outcomes and exercises real file I/O.
 | Partially valid body | Publish its usable rules after synchronized replacement. |
 | Empty or wholly invalid body | Reject publication and retain B's prior bytes, validator and all of its matched markers while A still updates. |
 
-The last row is a proposed, explicitly tested compatibility difference for
+The last row is a reviewed compatibility difference for
 `S04-LISTS-001` and `S04-LISTS-002`. Both original backends replace the prior
 file and drop B's rules. The candidate retains the last valid representation
 so an empty or unusable download cannot remove active policy. Removing a feed
 from configuration is the intended route for explicitly clearing all its
-rules. The rule has implementation-side review. The [loopback integration](FEED-PUBLICATION.md) exercises the real Rust
-HTTP path. Integrated DNS replay and the slice decision are open. A change to this retention rule or
-supported parser input requires repeating the comparison.
+rules. The [Q022 review](LIST-REFRESH.md#q022-review) covers the live DNS
+replay and the [loopback integration](FEED-PUBLICATION.md) checks publication
+concurrency. A change to this retention rule or supported parser input
+requires repeating the comparison.
 
 A forced rename failure preserved the prior immutable reader snapshot and
 removed the staging file. The cache rejects changed metadata or body bytes, an invalid format or a

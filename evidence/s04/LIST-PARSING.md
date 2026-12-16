@@ -41,8 +41,7 @@ The parser uses a caller-supplied byte limit and rejects an invalid UTF-8
 feed before returning rules. Strict UTF-8 and numeric IPv6 scope parsing are
 the current compatibility boundaries. Other original text encodings and
 interface-name scopes remain unverified. The parser uses the Rust standard
-library. Daemon wiring is pending the combined policy cases.
+library and supplies rules to the [live daemon policy](CORE-DAEMON.md).
 
-The [original refresh review](LIST-REFRESH.md) records the HTTP, per-feed
-cache and restart baseline. Q022 remains open for Rust refresh, persisted
-state and integrated DNS comparison.
+The [Q022 review](LIST-REFRESH.md#q022-review) records the original and Rust
+HTTP, per-feed cache, DNS and restart observations.

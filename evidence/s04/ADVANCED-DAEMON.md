@@ -56,10 +56,33 @@ described in the [original refresh comparison](LIST-REFRESH.md).
 The [regex replay](ADVANCED-REGEX-REFERENCE.md) covers a separate set of
 expressions and precedence cases. The [configuration impact replay](CONFIGURATION-IMPACT.md)
 covers a group-local list exception alongside route and local-answer edits.
-The S08 redaction rerun and S04 acceptance review remain open.
+
+## Winning feed removal
+
+The original app loaded two hosts feeds that match the same name and then
+loaded a fresh configuration without the first feed. It kept the client,
+group, rule owner, configured address and reporting setting fixed. Both
+processes, 538197 and 538213, produced the same eight observations. The
+rerun in processes 543303 and 543319 reproduced that comparison and the
+shared runner also reproduced the prior 22 wire and 18 regex cases.
+[Inputs](advanced-report-inputs.json) · [Paired reference](advanced-report-reference.json)
+
+| Request | Before and after removing the first feed |
+| --- | --- |
+| A without EDNS | The reply remains byte-identical after accounting for the query ID. |
+| A with EDNS | The same address is returned. The single EDE 15 changes from the first source URL to the remaining source URL. |
+| TXT with EDNS | The single TXT report changes its source URL. The group and domain remain the same. |
+
+A separate Bravo-only marker established that the remaining feed had already
+loaded before removal. The comparator rejected a changed source label
+while the answer stayed the same and rejected reused process provenance.
+The Rust daemon replay matched all eight observations over UDP and TCP,
+including the standard empty OPT added to an EDNS TXT report.
+[Q023 review](CORE-REPORT.md#q023-review)
 
 ```sh
 tools/reference/capture_policy_lists.sh --advanced-wire
+tools/reference/capture_policy_lists.sh --advanced-report
 python3 tools/reference/verify_evidence.py
 cargo +1.99.1 test -p tdnsd --test blocking --locked --offline
 ```

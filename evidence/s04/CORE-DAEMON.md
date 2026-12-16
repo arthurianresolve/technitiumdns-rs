@@ -22,10 +22,10 @@ and disposable local listeners.
 
 The daemon implements core NXDOMAIN policy when explicitly configured. The
 current build has a controlled authority fixture in engine tests and a
-policy-only daemon with no configured recursive backend. Q022 remains open
-for the Advanced Blocking integration and final review. The [core source report
-replay](CORE-REPORT.md) covers the core Q023 case. Advanced Q023 cases and Q024
-configuration comparisons remain open.
+policy-only daemon with no configured recursive backend. The [Q022
+review](LIST-REFRESH.md#q022-review) covers both daemon modes. The
+[Q023 review](CORE-REPORT.md#q023-review) and the [Q024 review](CONFIGURATION-IMPACT.md)
+record the other controlled S04 policy decisions.
 
 ```sh
 python3 tools/reference/verify_evidence.py
