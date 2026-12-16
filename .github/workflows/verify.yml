@@ -39,3 +39,8 @@ jobs:
           unpacked=$(mktemp -d)
           tar -xzf "$archive" -C "$unpacked"
           "$unpacked/${bundle%.tar.gz}/bin/tdnsd" --version
+      - name: Verify daemon source removal, connection reuse and restoration
+        run: |
+          for pass in 1 2; do
+            timeout 65 sudo unshare --net -- bash tools/reference/daemon_egress.sh "$(readlink /proc/self/ns/net)" "$(id -u)" "$(id -g)" "$(mktemp -d)"
+          done

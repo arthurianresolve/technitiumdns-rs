@@ -5,6 +5,10 @@ on:
     paths:
       - 'crates/tdns-engine/**'
       - 'crates/tdns-policy/**'
+      - 'crates/tdns-resolver/**'
+      - 'crates/tdnsd/**'
+      - 'Cargo.lock'
+      - 'Cargo.toml'
       - 'crates/tdns-transport/**'
       - 'crates/tdns-wire/**'
       - 'tools/resolver-spike/**'
@@ -16,6 +20,10 @@ on:
     paths:
       - 'crates/tdns-engine/**'
       - 'crates/tdns-policy/**'
+      - 'crates/tdns-resolver/**'
+      - 'crates/tdnsd/**'
+      - 'Cargo.lock'
+      - 'Cargo.toml'
       - 'crates/tdns-transport/**'
       - 'crates/tdns-wire/**'
       - 'tools/resolver-spike/**'
@@ -94,3 +102,16 @@ jobs:
           done
       - name: Replay resolver source binding on isolated interfaces
         run: TDNS_EGRESS_SUDO=1 bash egress.sh
+      - name: Replay signed daemon matrix twice with private fixture roots
+        working-directory: .
+        run: |
+          set -euo pipefail
+          cargo +1.99.1 build --locked -p tdnsd --features tdns-resolver/fixture-roots
+          outer=$(readlink /proc/self/ns/net)
+          for pass in 1 2; do
+            timeout 90 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              sysctl -qw net.ipv4.ip_unprivileged_port_start=0
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs python3 -Bu tools/reference/replay_daemon_dnssec.py target/debug/tdnsd tools/resolver-spike/target/debug/tdns-resolver-spike "$3"
+            ' sh "$(id -u)" "$(id -g)" "$outer"
+          done

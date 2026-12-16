@@ -201,8 +201,8 @@ print('S04 decision summaries match the case lists, pair counts and digests.')
 
 verify_s05_summaries(ROOT)
 print('S05 input schedules, worker, encrypted and validation baselines match their reviewed matrices and digests.')
-print('S05 same-client encrypted adapter failure and correction match the recorded traces; original behavior and backend selection remain open.')
-print('S05 isolated veth resolver source-bind trials match the recorded peer and typed failure traces; original resolver parity remains open.')
+print('S05 same-client encrypted adapter failure and correction match the recorded traces.')
+print('S05 isolated veth source-bind traces match. The live daemon exercise runs separately.')
 print('S05 iterative validation adapter matrix matches its recorded observations. The live client comparison runs separately.')
 print('S05 UDP forwarded validation adapter outcomes and peer traces match the recorded matrix; paired comparison follows.')
 s05 = ROOT / 'evidence/s05'

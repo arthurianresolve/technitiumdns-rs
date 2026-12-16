@@ -48,6 +48,7 @@ impl Cached {
     fn hit(&self) -> Hit {
         Hit {
             answer: self.answer.clone(),
+            cached: true,
             stale_ttl: (!self.fresh()).then(|| self.backoff().unwrap_or(30)),
         }
     }
@@ -114,9 +115,20 @@ struct Owner {
 }
 
 impl Owner {
-    fn finish(&mut self, result: ResultRow) {
+    fn finish(&mut self, mut result: ResultRow) {
         if let Some(sender) = self.sender.take() {
             let mut state = self.state.lock().unwrap();
+            // A rejected refresh cannot displace a still-authenticated stale
+            // generation or return the rejected RRset to waiting clients.
+            if (matches!(result, Err(Failure::Bogus))
+                || result.as_ref().is_ok_and(|a| a.diagnostic.is_some()))
+                && let Some(entry) = state.cache.get(&self.key)
+                && entry.answer.validating
+                && entry.answer.stale_allowed
+                && entry.eligible(self.limits)
+            {
+                result = Err(Failure::Upstream);
+            }
             state.publish(&self.key, &result, self.limits);
             state.flights.remove(&self.key);
             sender.send_replace(Some(result));
@@ -210,6 +222,18 @@ impl Pool {
         let deadline = ingress_deadline.min(now + Duration::from_millis(limits.client_ms));
         let (mut receiver, _permit, stale) = {
             let mut state = self.state.lock().unwrap();
+            // CD may reuse a still-live checked entry, never the reverse.
+            // A cold bypass continues to have its own worker and cache.
+            if key.unchecked {
+                let mut checked = key.clone();
+                checked.unchecked = false;
+                if let Some(entry) = state.cache.get(&checked)
+                    && entry.eligible(limits)
+                    && (entry.fresh() || entry.backoff().is_some())
+                {
+                    return Ok(entry.hit());
+                }
+            }
             if state
                 .cache
                 .get(&key)
@@ -228,6 +252,7 @@ impl Pool {
                     if limits.prefetch_trigger > 0
                         && remaining <= limits.prefetch_trigger
                         && answer.ttl >= limits.prefetch_eligibility
+                        && answer.diagnostic.is_none()
                         && answer.positive()
                         && entry.backoff().is_none()
                     {
@@ -263,6 +288,7 @@ impl Pool {
             Ok(answer) => Ok(Hit {
                 answer,
                 stale_ttl: None,
+                cached: false,
             }),
             Err(err) => {
                 if stale

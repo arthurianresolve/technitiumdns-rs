@@ -189,6 +189,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Ok(());
         }
         #[cfg(feature = "validation")]
+        Some("--daemon-peer") => {
+            let args: Vec<_> = std::env::args().skip(3).collect();
+            let [mode, scenario, folder] = args.as_slice() else {
+                return Err(io::Error::other("expected mode, scenario and folder").into());
+            };
+            validation_trials::reference_peer::daemon_peer(mode, scenario, folder).await?;
+            return Ok(());
+        }
+        #[cfg(feature = "validation")]
         Some("--reference-iterative-peer") => {
             let mut args = std::env::args().skip(3);
             let (Some(scenario), Some(anchor)) = (args.next(), args.next()) else {

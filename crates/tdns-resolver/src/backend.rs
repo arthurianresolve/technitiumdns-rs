@@ -4,12 +4,13 @@ use super::{
     config::{Limits, Mode, Target, invalid},
     reply::{Answer, Failure},
 };
+use futures_util::{Stream, TryStreamExt};
 use hickory_resolver::{
     ConnectionProvider, PoolContext, Resolver,
     config::{ConnectionConfig, NameServerConfig, ResolveHosts, ResolverConfig},
     net::{DnsError, DnsHandle, NetError, runtime::TokioRuntimeProvider},
     proto::{
-        op::{DnsRequest, Message, OpCode, ResponseCode},
+        op::{DnsRequest, DnsResponse, Message, OpCode, ResponseCode},
         rr::{Name, Record, rdata::SOA},
     },
     recursor::{DnssecConfig, DnssecPolicy, Recursor, RecursorError, RecursorOptions},
@@ -37,7 +38,7 @@ struct Connection {
 }
 
 impl DnsHandle for Connection {
-    type Response = <Inner as DnsHandle>::Response;
+    type Response = Pin<Box<dyn Stream<Item = Result<DnsResponse, NetError>> + Send>>;
     type Runtime = TokioRuntimeProvider;
     fn send(&self, mut query: DnsRequest) -> Self::Response {
         // A single resolver attempt also needs to bound UDP retransmissions.
@@ -50,7 +51,12 @@ impl DnsHandle for Connection {
         {
             edns.set_dnssec_ok(true);
         }
-        self.inner.send(query)
+        let trace = diagnostics::current();
+        Box::pin(self.inner.send(query).inspect_ok(move |reply| {
+            if let Some(trace) = &trace {
+                trace.lock().unwrap().observe(reply);
+            }
+        }))
     }
 }
 impl ConnectionProvider for Provider {
@@ -105,6 +111,8 @@ impl Backend {
         if target.source.is_some_and(|ip| !usable(ip)) {
             return Err(invalid("invalid resolver source"));
         }
+        #[cfg(feature = "fixture-roots")]
+        let anchor = fixture_anchor(&target)?;
         let make = |checking_disabled: bool| -> io::Result<Client> {
             let validate = target.validate && !checking_disabled;
             let budget = Duration::from_millis(limits.worker_ms);
@@ -135,8 +143,23 @@ impl Backend {
                     allow_server: target.roots.iter().copied().map(Into::into).collect(),
                     ..Default::default()
                 };
+                #[cfg(feature = "fixture-roots")]
+                let options = {
+                    let mut options = options;
+                    if anchor.is_some() {
+                        for i in 13..=15 {
+                            let child = IpAddr::from([127, 0, 0, i]);
+                            options.allow_server.push(child.into());
+                        }
+                    }
+                    options
+                };
                 let policy = if validate {
                     let mut cfg = DnssecConfig::default();
+                    #[cfg(feature = "fixture-roots")]
+                    {
+                        cfg.trust_anchor = anchor.clone();
+                    }
                     cfg.validation_cache_size = Some(64);
                     DnssecPolicy::ValidateWithStaticKey(cfg)
                 } else {
@@ -184,6 +207,10 @@ impl Backend {
             }
             let config = ResolverConfig::from_name_servers(vec![server]);
             let mut builder = Resolver::builder_with_config(config, provider);
+            #[cfg(feature = "fixture-roots")]
+            if validate && let Some(anchor) = anchor.clone() {
+                builder = builder.with_trust_anchor(anchor);
+            }
             let opts = builder.options_mut();
             opts.validate = validate;
             opts.recursion_desired = true;
@@ -205,16 +232,27 @@ impl Backend {
     }
 
     pub async fn lookup(&self, key: &Key) -> Result<Answer, Failure> {
+        diagnostics::lookup(self, key).await
+    }
+
+    async fn request(&self, key: &Key) -> Result<Message, Failure> {
         let client = if key.unchecked {
             self.unchecked.as_ref().ok_or(Failure::Upstream)?
         } else {
             &self.normal
         };
-        let verified = self.validate && !key.unchecked;
         let reply = match client {
             Client::Iterate(rec) => {
-                match rec.resolve(key.query.clone(), Instant::now(), true).await {
-                    Ok(reply) => reply,
+                match rec
+                    .resolve(key.query.clone(), Instant::now(), self.validate)
+                    .await
+                {
+                    Ok(reply) => {
+                        if verified_bogus(&reply) {
+                            return Err(Failure::Bogus);
+                        }
+                        reply
+                    }
                     Err(RecursorError::Net(error)) => translate(key, error)?,
                     Err(RecursorError::Negative(info))
                         if *info.query == key.query && info.is_no_records_found() =>
@@ -241,8 +279,15 @@ impl Backend {
                 Err(error) => translate(key, error)?,
             },
         };
-        Answer::new(key, reply, verified)
+        Ok(reply)
     }
+}
+
+fn verified_bogus(reply: &Message) -> bool {
+    reply
+        .answers
+        .iter()
+        .any(|r| r.proof == hickory_resolver::proto::dnssec::Proof::Bogus)
 }
 
 fn translate(key: &Key, error: NetError) -> Result<Message, Failure> {
@@ -286,4 +331,29 @@ fn negative(
         msg.add_authority(record.into_record_of_rdata());
     }
     Ok(msg)
+}
+
+mod diagnostics;
+
+// Only the isolated integration build understands this field. Normal binaries
+// reject it through deny_unknown_fields and use the upstream trust store.
+#[cfg(feature = "fixture-roots")]
+fn fixture_anchor(
+    target: &Target,
+) -> io::Result<Option<std::sync::Arc<hickory_resolver::proto::dnssec::TrustAnchors>>> {
+    use hickory_resolver::proto::dnssec::{Algorithm, PublicKeyBuf, TrustAnchors};
+    let Some(bytes) = target.fixture_key else {
+        return Ok(None);
+    };
+    if target.roots.iter().any(|ip| !ip.is_loopback())
+        || target.address.is_some_and(|addr| !addr.ip().is_loopback())
+    {
+        return Err(invalid("fixture routes must be loopback"));
+    }
+    let mut keys = TrustAnchors::empty();
+    keys.insert_with_name(
+        &PublicKeyBuf::new(bytes.to_vec(), Algorithm::ED25519),
+        hickory_resolver::proto::rr::LowerName::from(&Name::root()),
+    );
+    Ok(Some(std::sync::Arc::new(keys)))
 }

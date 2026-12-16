@@ -239,6 +239,27 @@ def views():
     print('Q009/Q010/Q031/Q033 UDP matched refusals, reversed exact and wildcard rules, source and view-specific cache.')
 
 
+def attribution():
+    spec, _ = fixture('admission')
+    with channel() as base, channel() as wildcard, channel() as exact, channel() as alternate:
+        rules = [dict(domains=[pattern], target=target(peer)) for pattern, peer in
+                 [('*', base), ('*.lab.example.com', wildcard), ('x.lab.example.com', exact)]]
+        for order in (rules, rules[::-1]):
+            views = [dict(clients='127.0.0.1/32', default=target(alternate), rules=order),
+                     dict(clients='127.0.0.2/32', default=target(alternate))]
+            with daemon(base, views=views) as (a, addr), channel('127.0.0.2') as b:
+                b.connect(addr)
+                for client, peer, label in ((a, base, 'lab.example.com'), (a, wildcard, 'y.lab.example.com'),
+                                            (a, exact, 'x.lab.example.com'), (b, alternate, 'x.lab.example.com')):
+                    q = send(client, label, 41001)
+                    release(peer, hold(peer, label), spec['address'], spec['ttl'])
+                    for ident, wire in ((41001, q), (41002, send(client, label, 41002))):
+                        packet(receive(client, wire), dict(spec, name=label), ident, 0)
+                for peer in (base, wildcard, exact, alternate):
+                    quiet(peer)
+    print('S05-FORWARD-001 apex, wildcard, exact and alternate view selected distinct peers with equal data.')
+
+
 def prefetch():
     spec, report = fixture('prefetch')
     row = report['trial']['replies']
@@ -259,7 +280,91 @@ def prefetch():
     print('S05-PREFETCH-001 matched eligible trigger, pending answer and replacement.')
 
 
-def encrypted():
+def source_changes(context, environment, sync):
+    # The privileged namespace supervisor changes only the two disposable
+    # source addresses. The DNS peers and children stay unprivileged.
+    def transition(phase):
+        (sync / phase).touch()
+        end = time.monotonic() + 4
+        while not (sync / (phase + '.done')).exists():
+            require(time.monotonic() < end, f'address transition {phase} timed out')
+            time.sleep(0.01)
+
+    def read(stream, size):
+        data = bytearray()
+        while len(data) < size:
+            part = stream.recv(size - len(data))
+            require(part, 'connection closed before response')
+            data.extend(part)
+        return bytes(data)
+
+    with contextlib.ExitStack() as stack:
+        sessions = []
+        for family, host, source in ((socket.AF_INET, '127.0.0.1', '192.0.2.77'),
+                                     (socket.AF_INET6, '::1', '2001:db8::77')):
+            for mode in ('udp', 'tcp', 'tls'):
+                udp = mode == 'udp'
+                peer = stack.enter_context(socket.socket(family, socket.SOCK_DGRAM if udp else socket.SOCK_STREAM))
+                peer.bind((host, 0))
+                peer.settimeout(4)
+                if not udp:
+                    peer.listen()
+                port = peer.getsockname()[1]
+                target_addr = f'[{host}]:{port}' if family == socket.AF_INET6 else f'{host}:{port}'
+                secure = dict(tls_name='resolver.example') if mode == 'tls' else {}
+                route = dict(mode=mode, address=target_addr, validate=False, source=source, **secure)
+                views = [dict(clients='127.0.0.1/32', default=route)]
+                sessions.append((peer, views, source, mode))
+
+        def transaction(peer, client, source, mode, ident, stream=None):
+            name = f'source{ident}.example.com'
+            wire = send(client, name, ident)
+            if mode == 'udp':
+                data, remote = peer.recvfrom(4096)
+                require(remote[0] == source, 'wrong UDP source')
+            else:
+                if stream is None:
+                    conn, remote = peer.accept()
+                    require(remote[0] == source, 'wrong stream source')
+                    conn.settimeout(4)
+                    stream = stack.enter_context(context.wrap_socket(conn, server_side=True) if mode == 'tls' else conn)
+                data = read(stream, struct.unpack('!H', read(stream, 2))[0])
+                require(stream.getpeername()[0] == source, 'reused source changed')
+            owner, pos = read_name(data, 12)
+            require(owner.lower() == name, 'wrong source trial question')
+            answer = b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, 60, 4) + b'\xc0\x00\x02\x04'
+            result = data[:2] + struct.pack('!5H', 0x8180, 1, 1, 0, 1) + data[12:pos + 4] + answer + OPT
+            if stream is None:
+                peer.sendto(result, remote)
+            else:
+                stream.sendall(struct.pack('!H', len(result)) + result)
+            packet(receive(client, wire), dict(name=name, address='192.0.2.4', ttl=60, udp_limit=1232), ident, 0)
+            return stream
+
+        active = []
+        for peer, views, source, mode in sessions:
+            client, _ = stack.enter_context(daemon(None, views=views, environment=environment))
+            stream = transaction(peer, client, source, mode, 42001)
+            if stream is not None:
+                active.append((peer, client, source, mode, stream))
+        for peer, client, source, mode, stream in active:
+            transaction(peer, client, source, mode, 42002, stream)
+            quiet(peer)
+        transition('remove')
+        for peer, views, source, mode in sessions:
+            with daemon(None, views=views, environment=environment) as (client, _):
+                wire = bytes.fromhex(receive(client, send(client, 'removed.example.com', 42003))['response_hex'])
+                require(wire[3] & 15 == 2 and not sections(wire)[0], 'missing source silently changed route')
+                quiet(peer)
+        transition('restore')
+        for peer, views, source, mode in sessions:
+            with daemon(None, views=views, environment=environment) as (client, _):
+                transaction(peer, client, source, mode, 42004)
+        print('Q031 IPv4/IPv6 UDP, TCP and TLS fresh binds failed during removal and recovered after restoration.')
+        print('Q031 four established TCP and TLS streams retained connection identity before fresh-bind removal tests.')
+
+
+def encrypted(sync=None):
     # Test-only roots in the child process. Do not edit the OS certificate store.
     import os
     import ssl
@@ -286,6 +391,8 @@ def encrypted():
         listener.listen()
         listener.settimeout(4)
         environment = dict(os.environ, SSL_CERT_FILE=str(ca), SSL_CERT_DIR=folder)
+        if sync is not None:
+            return source_changes(context, environment, sync)
         for validate in (False, True):
             for tls_name in ('resolver.example', 'mismatch.example'):
                 secure = dict(target(listener, '127.0.0.29'), mode='tls', tls_name=tls_name, validate=validate)
@@ -502,20 +609,39 @@ def abandoned():
     with channel() as peer, daemon(peer, client_ms=spec['client_timeout_ms'],
                                   worker_ms=spec['forwarder_timeout_ms'], waiters=2) as (a, addr), channel() as b:
         b.connect(addr)
+        start = time.monotonic()
         first = send(a, name, row['first']['id'])
         held = hold(peer, name)
+        time.sleep(spec['join_delay_ms'] / 1000)
+        joined = time.monotonic()
         second = send(b, name, row['second']['id'])
         match(a, first, spec, row['first'])
+        first_elapsed = time.monotonic() - start
+        quiet(b, 0)
         match(b, second, spec, dict(row['first'], id=row['second']['id']))
+        second_elapsed = time.monotonic() - joined
+        budget = spec['client_timeout_ms'] / 1000
+        require(all(budget - 0.02 <= t < budget + spec['join_delay_ms'] / 2000
+                    for t in (first_elapsed, second_elapsed)), 'a waiter deadline restarted or expired early')
         quiet(peer)
         release(peer, held, spec['address'], spec['ttl'])
         quiet(peer)
         match(a, send(a, name, row['warm']['id']), spec, row['warm'])
         quiet(peer)
-    print('Q026 both waiters expired, one bounded fill survived and the next caller received a warm hit.')
+        fresh_name = 'new.' + name
+        fresh = send(b, fresh_name, 35900)
+        independent = hold(peer, fresh_name)
+        quiet(b, budget / 2)
+        release(peer, independent, spec['address'], spec['ttl'])
+        packet(receive(b, fresh), dict(spec, name=fresh_name), 35900, 0)
+        quiet(peer)
+    print('Q026 both waiters expired, one fill survived, warm hit and independent fresh lookup succeeded.')
 
 
 if __name__ == '__main__':
+    if len(sys.argv) == 3:
+        encrypted(Path(sys.argv[2]))
+        sys.exit(0)
     admission()
     pressure()
     overlap()
@@ -525,6 +651,7 @@ if __name__ == '__main__':
     disconnect()
     prefetch()
     views()
+    attribution()
     stale()
     encrypted()
     iterative()

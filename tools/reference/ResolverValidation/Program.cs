@@ -66,7 +66,13 @@ bool stale = trial.TryGetProperty("release", out _);
 if (stale)
     ResolverSignedStale.Configure(server, spec);
 await server.StartAsync(true);
-if (!iterative && server.AuthZoneManager.CreateForwarderZone(spec.GetProperty("zone").GetString()!, DnsTransportProtocol.Udp,
+var protocol = spec.TryGetProperty("transport", out var transport) ? transport.GetString() switch
+{
+    "tls" => DnsTransportProtocol.Tls,
+    "https" => DnsTransportProtocol.Https,
+    _ => throw new InvalidDataException("Unknown validation fixture transport")
+} : DnsTransportProtocol.Udp;
+if (!iterative && server.AuthZoneManager.CreateForwarderZone(spec.GetProperty("zone").GetString()!, protocol,
         spec.GetProperty("peer").GetString()!, validation, DnsForwarderRecordProxyType.NoProxy, null!, 0, null!, null!, null!) is null)
     throw new InvalidOperationException("Unable to create the isolated conditional forwarder");
 

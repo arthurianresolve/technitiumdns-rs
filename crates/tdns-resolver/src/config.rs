@@ -49,6 +49,8 @@ pub(super) struct Target {
     pub tls_name: Option<String>,
     #[serde(default)]
     pub roots: Vec<IpAddr>,
+    #[cfg(feature = "fixture-roots")]
+    pub fixture_key: Option<[u8; 32]>,
 }
 
 #[derive(Clone, Copy, PartialEq, Deserialize)]

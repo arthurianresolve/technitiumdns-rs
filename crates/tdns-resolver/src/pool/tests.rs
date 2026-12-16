@@ -167,3 +167,80 @@ fn rejects_empty_or_ambiguous_routes_and_invalid_limits() {
         assert!(Setup::read(invalid.to_string().as_bytes()).is_err());
     }
 }
+
+#[tokio::test]
+async fn local_answers_bypass_a_saturated_service_and_other_views_cannot_join() {
+    use tdns_engine::{Dispatcher, Lookup};
+    use tdns_transport::{ClientRequest, Ingress, Transport};
+    use tdns_wire::datagram::Datagram;
+
+    struct Local;
+
+    impl Lookup for Local {
+        async fn lookup(&self, query: &Datagram, _: Ingress) -> Option<Datagram> {
+            let msg = Message::from_vec(&query.encode_public().ok()?).ok()?;
+            let q = msg.queries.first()?;
+            if q != &key("local.example.").query {
+                return None;
+            }
+            let mut answer = Message::response(msg.metadata.id, OpCode::Query);
+            answer.add_query(q.clone());
+            answer.add_answer(Record::from_rdata(
+                q.name().clone(),
+                60,
+                RData::A(A([192, 0, 2, 42].into())),
+            ));
+            Datagram::decode(&answer.to_vec().ok()?).ok()
+        }
+    }
+
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let target = json!({"address":socket.local_addr().unwrap(),"mode":"udp","validate":false});
+    let config = json!({
+        "views":[{"clients":"127.0.0.1/32","default":target},
+                 {"clients":"127.0.0.2/32","default":target}],
+        "limits":{"workers":1,"queue":0,"waiters":2}
+    });
+    let setup = Setup::read(config.to_string().as_bytes()).unwrap();
+    let state = setup.service.pool.state.clone();
+    let dispatcher = Arc::new(Dispatcher::new(Local, setup.service, |_| true, 1232).unwrap());
+    let ask = |ip, name: &str| {
+        let engine = dispatcher.clone();
+        let ingress = Ingress {
+            peer: ([127, 0, 0, ip], 53001).into(),
+            proxy_peer: None,
+            listener: ([127, 0, 0, 1], 53).into(),
+            transport: Transport::Udp,
+            deadline: Instant::now() + Duration::from_secs(2),
+        };
+        let mut query = Message::query();
+        query.metadata.recursion_desired = true;
+        query.add_query(key(name).query);
+        let request = ClientRequest::new(ingress, query.to_vec().unwrap());
+        tokio::spawn(async move { engine.dispatch(request).await })
+    };
+    let first = ask(1, "held.example.");
+    let request = held(&socket).await;
+    assert!(ask(2, "held.example.").await.unwrap().is_none());
+    let bytes = ask(1, "local.example.").await.unwrap().unwrap();
+    let local = Message::from_vec(&bytes).unwrap();
+    assert_eq!(local.answers[0].data, RData::A(A([192, 0, 2, 42].into())));
+    assert_eq!(state.lock().unwrap().flights.len(), 1);
+    assert!(socket.try_recv_from(&mut [0; 512]).is_err());
+    release(&socket, request).await;
+    assert!(first.await.unwrap().is_some());
+    assert!(state.lock().unwrap().flights.is_empty());
+    let retry = ask(2, "held.example.");
+    release(&socket, held(&socket).await).await;
+    assert!(retry.await.unwrap().is_some());
+    assert!(state.lock().unwrap().flights.is_empty());
+}
+
+#[test]
+#[cfg(not(feature = "fixture-roots"))]
+fn ordinary_build_rejects_fixture_trust_configuration() {
+    let config = json!({"views":[{"clients":"127.0.0.1/32","default":{
+        "mode":"udp","address":"127.0.0.1:53","validate":true,"fixture_key":vec![1u8;32]
+    }}]});
+    assert!(Setup::read(config.to_string().as_bytes()).is_err());
+}

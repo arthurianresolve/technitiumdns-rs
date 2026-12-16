@@ -9,6 +9,7 @@ rust-version = "1.99.1"
 license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
+futures-util = { version = "=0.3.34", default-features = false }
 base64 = "0.22.1"
 bytes = "1.12.1"
 h2 = "0.4.21"

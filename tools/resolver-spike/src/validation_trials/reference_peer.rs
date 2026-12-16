@@ -19,6 +19,7 @@ pub(crate) const SHORT_SIGNATURE_LIFETIME: Duration = Duration::from_secs(10);
 
 pub(crate) enum PeerMode {
     ReferenceCapture,
+    Encrypted(encrypted_peer::Transport),
     Forwarded,
     Paired(std::sync::Arc<tokio::sync::Barrier>),
     Iterative,
@@ -74,6 +75,38 @@ pub async fn serve_iterative(workload: &str, anchor: &Path) -> io::Result<()> {
         |observation| {
             let mut output = io::stdout().lock();
             serde_json::to_writer(&mut output, &observation)?;
+            writeln!(output)?;
+            output.flush()
+        },
+    )
+    .await
+}
+
+pub async fn daemon_peer(mode: &str, workload: &str, folder: &str) -> io::Result<()> {
+    use hickory_resolver::proto::dnssec::PublicKey;
+
+    let dir = Path::new(folder);
+    let (port, mode) = match mode {
+        "iterative" => (53, PeerMode::ClientIterative),
+        "validation" => (8854, PeerMode::Forwarded),
+        "tls" => (8854, PeerMode::Encrypted(encrypted_peer::Transport::Dot)),
+        "https" => (8854, PeerMode::Encrypted(encrypted_peer::Transport::Doh2)),
+        _ => return Err(io::Error::other("unknown peer topology")),
+    };
+    serve_at(
+        workload,
+        SocketAddr::from((Ipv4Addr::new(127, 0, 0, 12), port)),
+        mode,
+        Some(dir),
+        |root| {
+            let public = root.key().to_public_key().map_err(io::Error::other)?;
+            write_anchor(root, &dir.join("root-anchors.xml"))?;
+            std::fs::write(dir.join("key.tmp"), public.public_bytes())?;
+            std::fs::rename(dir.join("key.tmp"), dir.join("key"))
+        },
+        |entry| {
+            let mut output = io::stdout().lock();
+            serde_json::to_writer(&mut output, &entry)?;
             writeln!(output)?;
             output.flush()
         },
@@ -158,6 +191,10 @@ pub(crate) async fn serve_at(
     );
     let scenario = match workload {
         "signed"
+        | "mixed"
+        | "mixed_bogus"
+        | "nodata"
+        | "bad_denial"
         | "signed_second"
         | "stale_valid"
         | "stale_bogus_early"
@@ -171,7 +208,28 @@ pub(crate) async fn serve_at(
     let root = zone_signer(".")?;
     let com = zone_signer("com.")?;
     let parent = zone_signer(PARENT)?;
-    let child = zone_signer(QUESTION)?;
+    let child = if matches!(workload, "mixed" | "mixed_bogus") {
+        use hickory_resolver::proto::dnssec::{
+            Algorithm, SigningKey, crypto::EcdsaSigningKey, rdata::DNSKEY,
+        };
+        let algorithm = Algorithm::ECDSAP256SHA256;
+        let key = EcdsaSigningKey::generate_pkcs8(algorithm).map_err(io::Error::other)?;
+        let key = EcdsaSigningKey::from_pkcs8(&key, algorithm).map_err(io::Error::other)?;
+        let public = key.to_public_key().map_err(io::Error::other)?;
+        DnssecSigner::new(
+            DNSKEY::from_key(&public),
+            Box::new(key),
+            Name::from_ascii(QUESTION).map_err(io::Error::other)?,
+            Duration::from_secs(3600),
+        )
+    } else {
+        zone_signer(QUESTION)?
+    };
+    let scenario = if workload == "mixed_bogus" {
+        Scenario::AlteredSignature
+    } else {
+        scenario
+    };
     let mut zone = SignedZone::with_keys(&parent, &child)?;
     let inception = OffsetDateTime::now_utc() - Duration::from_secs(60);
     if workload == "signed_second" {
@@ -207,6 +265,55 @@ pub(crate) async fn serve_at(
     let com_key = dnskey(&com)?;
     let com_ds = delegation(&root, &com, inception)?;
     let parent_ds = delegation(&com, &parent, inception)?;
+
+    if let PeerMode::Encrypted(transport) = mode {
+        use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+        use std::sync::{Arc, Mutex};
+        let folder = coordination.ok_or_else(|| io::Error::other("missing fixture directory"))?;
+        let listener = tokio::net::TcpListener::bind(address).await?;
+        let certificate = CertificateDer::from(std::fs::read(folder.join("cert.der"))?);
+        let private = PrivateKeyDer::try_from(std::fs::read(folder.join("key.der"))?)
+            .map_err(io::Error::other)?;
+        let provider = rustls::crypto::aws_lc_rs::default_provider();
+        let mut tls = rustls::ServerConfig::builder_with_provider(Arc::new(provider))
+            .with_safe_default_protocol_versions()
+            .map_err(io::Error::other)?
+            .with_no_client_auth()
+            .with_single_cert(vec![certificate], private)
+            .map_err(io::Error::other)?;
+        tls.alpn_protocols = vec![transport.alpn()];
+        let trace = Arc::new(Mutex::new(encrypted_peer::Trace::default()));
+        let log = trace.clone();
+        let respond: encrypted_peer::Responder = Arc::new(move |message, question| {
+            let state = log.lock().unwrap();
+            let event = state
+                .queries
+                .last()
+                .ok_or_else(|| io::Error::other("missing TLS request"))?;
+            let mut output = io::stdout().lock();
+            let record = serde_json::json!({
+                "transport":event.transport, "source":event.source, "sni":event.sni,
+                "connection":event.connection, "type":u16::from(question.query_type()),
+                "cd":message.metadata.checking_disabled, "do":event.dnssec_ok,
+                "listener":event.listener, "alpn":event.alpn
+            });
+            writeln!(output, "{record}")?;
+            output.flush()?;
+            let records = match (question.name().to_ascii().as_str(), question.query_type()) {
+                (".", RecordType::DNSKEY) => &root_key,
+                ("com.", RecordType::DNSKEY) => &com_key,
+                ("com.", RecordType::DS) => &com_ds,
+                (PARENT, RecordType::DS) => &parent_ds,
+                _ => return zone.respond(scenario, message, question),
+            };
+            let mut reply = encrypted_peer::response(message, question);
+            reply.add_answers(records.iter().cloned());
+            Ok(reply)
+        });
+        ready(&root)?;
+        return encrypted_peer::serve_with_gate(&listener, tls, transport, &trace, respond, None)
+            .await;
+    }
 
     let root_socket = tokio::net::UdpSocket::bind(address).await?;
     let children = if client_tree || matches!(mode, PeerMode::Delegated) {
@@ -353,6 +460,34 @@ pub(crate) async fn serve_at(
             leaf_phase = Some(phase);
             let mut reply = encrypted_peer::response(&message, question);
             reply.add_answers(records.iter().cloned());
+            reply
+        } else if name == QUESTION
+            && kind == RecordType::A
+            && matches!(workload, "nodata" | "bad_denial")
+        {
+            use super::{NSEC, SOA};
+            let apex = child.signer_name();
+            let ns = Name::from_ascii("ns.lab.example.com.").map_err(io::Error::other)?;
+            let mail = Name::from_ascii("hostmaster.lab.example.com.").map_err(io::Error::other)?;
+            let soa = RData::SOA(SOA::new(ns.clone(), mail, 1, 60, 60, 600, 60));
+            let proof = RData::DNSSEC(DNSSECRData::NSEC(NSEC::new(
+                ns,
+                [
+                    RecordType::NS,
+                    RecordType::SOA,
+                    RecordType::RRSIG,
+                    RecordType::NSEC,
+                    RecordType::DNSKEY,
+                ],
+            )));
+            let mut denial = signed(&child, apex, proof, inception)?;
+            if workload == "bad_denial" {
+                alter_signature(&mut denial)?;
+            }
+            let mut reply = encrypted_peer::response(&message, question);
+            reply.metadata.authoritative = true;
+            reply.add_authorities(signed(&child, apex, soa, inception)?);
+            reply.add_authorities(denial);
             reply
         } else {
             zone.respond(scenario, &message, question)?

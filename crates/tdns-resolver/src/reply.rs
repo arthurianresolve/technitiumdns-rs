@@ -26,9 +26,13 @@ pub(super) struct Answer {
     pub bytes: usize,
     secure: bool,
     pub stale_allowed: bool,
+    pub diagnostic: Option<u16>,
+    pub errors: Vec<EdnsOption>,
+    pub forwarded: bool,
+    pub validating: bool,
 }
 
-fn signature_limit<'a>(records: impl Iterator<Item = &'a Record>) -> Option<u32> {
+fn signature_limit<'a>(records: impl Iterator<Item = &'a Record>, stale: bool) -> Option<u32> {
     let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs() as u32;
     let current = SerialNumber::new(now);
     let mut limit = u32::MAX;
@@ -38,9 +42,10 @@ fn signature_limit<'a>(records: impl Iterator<Item = &'a Record>) -> Option<u32>
             if !(current >= fields.sig_inception && current < fields.sig_expiration) {
                 return None;
             }
-            limit = limit
-                .min(fields.sig_expiration.get().wrapping_sub(now))
-                .min(fields.original_ttl);
+            limit = limit.min(fields.sig_expiration.get().wrapping_sub(now));
+            if !stale {
+                limit = limit.min(fields.original_ttl);
+            }
         }
     }
     Some(limit)
@@ -103,12 +108,28 @@ impl Answer {
             }
         }
         if checked && signed {
-            ttl = ttl.min(signature_limit(records).ok_or(Failure::Bogus)?);
+            ttl = ttl.min(signature_limit(records, false).ok_or(Failure::Bogus)?);
         }
         // Avoid caching a secure result without its proof lifetime.
         if secure && !signed {
             ttl = 0
         }
+        // Only a single authenticated address RRset with a covering signature
+        // is eligible. A chain or a negative proof needs its own lifetime model.
+        let signed_address = secure
+            && signed
+            && key.query.query_type() == RecordType::A
+            && message.authorities.is_empty()
+            && message
+                .answers
+                .iter()
+                .any(|r| r.record_type() == RecordType::A)
+            && message.answers.iter().all(|r| {
+                &r.name == key.query.name()
+                    && (r.record_type() == RecordType::A
+                        || r.try_borrow::<RRSIG>()
+                            .is_some_and(|sig| sig.data().input().type_covered == RecordType::A))
+            });
         let bytes = message.to_vec().map_err(|_| Failure::Upstream)?.len();
         Ok(Self {
             message,
@@ -116,14 +137,21 @@ impl Answer {
             received: Instant::now(),
             bytes,
             secure,
-            stale_allowed: !signed && !checked && !key.unchecked,
+            stale_allowed: signed_address || (!signed && !checked && !key.unchecked),
+            diagnostic: None,
+            errors: Vec::new(),
+            forwarded: false,
+            validating: checked,
         })
     }
 
     pub fn live(&self) -> bool {
         !self.secure
-            || signature_limit(self.message.answers.iter().chain(&self.message.authorities))
-                .is_some()
+            || signature_limit(
+                self.message.answers.iter().chain(&self.message.authorities),
+                true,
+            )
+            .is_some()
     }
 
     pub fn positive(&self) -> bool {
@@ -135,6 +163,7 @@ impl Answer {
 pub(super) struct Hit {
     pub answer: Arc<Answer>,
     pub stale_ttl: Option<u32>,
+    pub cached: bool,
 }
 
 pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<Datagram> {
@@ -146,19 +175,49 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
     out.metadata.checking_disabled = request.metadata.checking_disabled;
     let dnssec = request.edns.as_ref().is_some_and(|e| e.flags().dnssec_ok);
     let mut ede = None;
+    let mut options = Vec::new();
+    let mut reply_do = dnssec;
     match result {
-        Ok(Hit { answer, stale_ttl }) => {
+        Ok(Hit {
+            answer,
+            stale_ttl,
+            cached,
+        }) => {
             if !answer.live() {
                 return None;
+            }
+            let stale_ttl = if answer.secure
+                && let Some(ttl) = stale_ttl
+            {
+                let remaining = signature_limit(answer.message.answers.iter(), true)?;
+                Some(ttl.min(remaining))
+            } else {
+                stale_ttl
+            };
+            reply_do &= answer.forwarded || answer.validating;
+            if !cached || answer.diagnostic.is_some() {
+                options.extend(answer.errors.iter().cloned());
+            }
+            if let Some(code) = answer.diagnostic {
+                let name = q.name().to_ascii();
+                let name = name.trim_end_matches('.');
+                let text = if code == 9 {
+                    format!("Attack detected! No SEP matching the DS found for {name}")
+                } else {
+                    format!("Attack detected! {name} {} IN", q.query_type())
+                };
+                ede = Some((code, text));
+            } else if dnssec && answer.forwarded && !answer.validating {
+                ede = Some((33, String::new()));
             }
             let msg = &answer.message;
             out.metadata.response_code = msg.metadata.response_code;
             out.metadata.authentic_data =
-                answer.secure && stale_ttl.is_none() && (dnssec || request.metadata.authentic_data);
+                answer.secure && (dnssec || request.metadata.authentic_data);
             let age = u32::try_from(answer.received.elapsed().as_secs()).unwrap_or(u32::MAX);
             let select = |record: &Record| {
                 let kind = record.record_type();
-                if !dnssec
+                if !reply_do
                     && kind != q.query_type()
                     && matches!(
                         kind,
@@ -172,11 +231,21 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
                     return None;
                 }
                 let mut record = record.clone();
-                record.ttl =
-                    stale_ttl.unwrap_or_else(|| record.ttl.min(answer.ttl).saturating_sub(age));
+                // The shortest lifetime evicts the entire cached chain. It
+                // does not change an unrelated RRset's advertised lifetime.
+                let ttl = if !answer.validating && answer.positive() && kind != RecordType::RRSIG {
+                    record.ttl
+                } else {
+                    record.ttl.min(answer.ttl)
+                };
+                record.ttl = stale_ttl.unwrap_or_else(|| ttl.saturating_sub(age));
                 Some(record)
             };
-            out.answers.extend(msg.answers.iter().filter_map(select));
+            if answer.diagnostic.is_some() && !request.metadata.checking_disabled {
+                out.metadata.response_code = ResponseCode::ServFail;
+            } else {
+                out.answers.extend(msg.answers.iter().filter_map(select));
+            }
             out.authorities
                 .extend(msg.authorities.iter().filter_map(select));
             if stale_ttl.is_some() {
@@ -190,7 +259,11 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
                     format!(
                         "{} {} IN",
                         q.name().to_ascii().trim_end_matches('.'),
-                        q.query_type()
+                        if answer.secure {
+                            RecordType::RRSIG
+                        } else {
+                            q.query_type()
+                        }
                     ),
                 ));
             }
@@ -208,7 +281,10 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
     }
     if request.edns.is_some() {
         let mut opt = Edns::new();
-        opt.set_max_payload(1232).set_dnssec_ok(dnssec);
+        opt.set_max_payload(1232).set_dnssec_ok(reply_do);
+        for option in options {
+            opt.options_mut().insert(option);
+        }
         if let Some((code, text)) = ede {
             let mut raw = Vec::from(u16::to_be_bytes(code));
             raw.extend_from_slice(text.as_bytes());
@@ -217,4 +293,56 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
         out.set_edns(opt);
     }
     Datagram::decode(&out.to_vec().ok()?).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hickory_resolver::proto::{
+        op::{OpCode, Query},
+        rr::{
+            Name, RData,
+            rdata::{A, CNAME},
+        },
+    };
+    use std::time::Duration;
+
+    #[test]
+    fn alias_and_target_age_separately_and_cache_expires_at_the_first_boundary() {
+        let alias = Name::from_ascii("alias.example.").unwrap();
+        let target = Name::from_ascii("target.example.").unwrap();
+        let query = Query::query(alias.clone(), RecordType::A);
+        let mut request = Message::query();
+        request.add_query(query.clone());
+        let key = Key {
+            route: 0,
+            query,
+            unchecked: false,
+        };
+        for (alias_ttl, target_ttl) in [(30, 60), (60, 30)] {
+            let mut msg = Message::response(0, OpCode::Query);
+            msg.add_answer(Record::from_rdata(
+                alias.clone(),
+                alias_ttl,
+                RData::CNAME(CNAME(target.clone())),
+            ));
+            msg.add_answer(Record::from_rdata(
+                target.clone(),
+                target_ttl,
+                RData::A(A([192, 0, 2, 1].into())),
+            ));
+            let mut answer = Answer::new(&key, msg, false).unwrap();
+            assert_eq!(answer.ttl, 30);
+            answer.received -= Duration::from_secs(5);
+            let hit = Hit {
+                answer: Arc::new(answer),
+                stale_ttl: None,
+                cached: true,
+            };
+            let bytes = render(&request, Ok(hit)).unwrap().encode_public().unwrap();
+            let reply = Message::from_vec(&bytes).unwrap();
+            assert_eq!(reply.answers[0].ttl, alias_ttl - 5);
+            assert_eq!(reply.answers[1].ttl, target_ttl - 5);
+        }
+    }
 }
