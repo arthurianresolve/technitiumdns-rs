@@ -91,10 +91,12 @@ an intentional standards improvement under
 [RFC 8484 section 5.1](https://www.rfc-editor.org/rfc/rfc8484.html#section-5.1),
 recorded as `S05-DOH-AGE` in the
 [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
-The controlled HTTP/1.1 resolver regression checks both TTL and peer count;
-an HTTP/2 transport regression checks Age extraction through the shared
-header validator. Independent review, a matched HTTP/2 resolver replay and
-Q033's other variations remain open.
+The direct resolver regression uses the pinned query name, IDs, EDNS size,
+Age values and DNS TTL on both HTTP/1.1 and HTTP/2 peers. It checks the cold
+and warm TTLs, cache entry count and peer request count; an HTTP/2 transport
+regression separately checks Age extraction through the shared header
+validator. Independent review, a full daemon client-wire replay and Q033's
+other variations remain open.
 
 ```sh
 bash tools/reference/capture_resolver_views.sh --doh-forwarding

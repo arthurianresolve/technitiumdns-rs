@@ -1517,6 +1517,8 @@ name = "tdns-resolver"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "bytes",
+ "h2",
  "hickory-proto",
  "http",
  "ipnet",

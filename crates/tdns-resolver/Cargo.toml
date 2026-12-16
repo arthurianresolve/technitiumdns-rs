@@ -16,6 +16,8 @@ tokio = { workspace = true, features = ["sync"] }
 
 [dev-dependencies]
 base64.workspace = true
+bytes.workspace = true
+h2.workspace = true
 hickory-proto.workspace = true
 rcgen = { version = "0.14.12", default-features = false, features = ["ring"] }
 rustls.workspace = true
