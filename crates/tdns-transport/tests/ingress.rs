@@ -6,7 +6,9 @@ use std::{
 };
 
 use hickory_proto::op::{Message, MessageType};
-use tdns_transport::{ClientRequest, Ingress, IngressLimits, Transport, serve_tcp, serve_udp};
+use tdns_transport::{
+    ClientRequest, Ingress, IngressLimits, Transport, bind_dns, serve_tcp, serve_udp,
+};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream, UdpSocket},
@@ -43,6 +45,24 @@ async fn frame(client: &mut TcpStream) -> Message {
 
 fn ipv4() -> SocketAddr {
     (Ipv4Addr::LOCALHOST, 0).into()
+}
+
+#[tokio::test]
+async fn dns_pair_releases_tcp_on_a_fixed_port_udp_collision() {
+    let (tcp, udp) = bind_dns(ipv4()).await.unwrap();
+    let addr = udp.local_addr().unwrap();
+    assert_eq!(tcp.local_addr().unwrap(), addr);
+    drop(tcp);
+
+    assert_eq!(
+        bind_dns(addr).await.unwrap_err().kind(),
+        io::ErrorKind::AddrInUse
+    );
+    drop(udp);
+
+    let (tcp, udp) = bind_dns(addr).await.unwrap();
+    assert_eq!(tcp.local_addr().unwrap(), addr);
+    assert_eq!(udp.local_addr().unwrap(), addr);
 }
 
 #[tokio::test]

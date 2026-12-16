@@ -7,10 +7,10 @@ use std::time::Duration;
 use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query};
 use hickory_proto::rr::rdata::{A, HTTPS, MX, SRV, SVCB, TXT};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
-use tdns_transport::{ClientRequest, IngressLimits, Transport, serve_tcp, serve_udp};
+use tdns_transport::{ClientRequest, IngressLimits, Transport, bind_dns, serve_tcp, serve_udp};
 use tdns_wire::datagram::Datagram;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream, UdpSocket};
+use tokio::net::{TcpStream, UdpSocket};
 use tokio::sync::watch;
 use tokio::time::timeout;
 
@@ -168,9 +168,8 @@ fn s03_udp_002_seeded_txt_responses_stay_within_the_effective_budget() {
 #[tokio::test]
 async fn s03_udp_002_near_limit_responses_and_tcp_retry() {
     timeout(Duration::from_secs(3), async {
-        let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let (tcp, udp) = bind_dns((Ipv4Addr::LOCALHOST, 0).into()).await.unwrap();
         let listener = udp.local_addr().unwrap();
-        let tcp = TcpListener::bind(listener).await.unwrap();
         let mut expected = BTreeMap::new();
         let mut cases = Vec::new();
         for (advertised, limit) in [
@@ -439,9 +438,8 @@ async fn s03_udp_glue_mx_with_glue_and_fitting_answer() {
 #[tokio::test]
 async fn s03_udp_002_service_replies_drop_glue_before_truncating_answers() {
     timeout(Duration::from_secs(3), async {
-        let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let (tcp, udp) = bind_dns((Ipv4Addr::LOCALHOST, 0).into()).await.unwrap();
         let listener = udp.local_addr().unwrap();
-        let tcp = TcpListener::bind(listener).await.unwrap();
         let mut expected = BTreeMap::new();
         let mut cases = Vec::new();
         for kind in [
@@ -549,9 +547,8 @@ async fn s03_udp_002_service_replies_drop_glue_before_truncating_answers() {
 #[tokio::test]
 async fn s03_udp_001_soa_names_and_following_rr_agree_over_udp_and_tcp() {
     timeout(Duration::from_secs(3), async {
-        let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let (tcp, udp) = bind_dns((Ipv4Addr::LOCALHOST, 0).into()).await.unwrap();
         let listener = udp.local_addr().unwrap();
-        let tcp = TcpListener::bind(listener).await.unwrap();
         let mut responses = BTreeMap::new();
         let mut queries = Vec::new();
         for (index, (prefix, compressed, length)) in [

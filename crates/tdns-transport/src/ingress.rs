@@ -16,6 +16,26 @@ use crate::proxy::{MAX_HEADER_BYTES, ProxyTrust};
 pub(crate) const DNS_HEADER: usize = 12;
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
 
+/// Bind classic DNS over TCP and UDP at the same address.
+///
+/// With port zero, an available TCP port may already be in use for UDP.
+/// Ask the kernel for another ephemeral port only for that collision.
+pub async fn bind_dns(addr: SocketAddr) -> io::Result<(TcpListener, UdpSocket)> {
+    let mut retries = 15;
+    loop {
+        let tcp = TcpListener::bind(addr).await?;
+        match UdpSocket::bind(tcp.local_addr()?).await {
+            Ok(udp) => return Ok((tcp, udp)),
+            Err(error)
+                if addr.port() == 0 && error.kind() == io::ErrorKind::AddrInUse && retries > 0 =>
+            {
+                retries -= 1;
+            }
+            Err(error) => return Err(error),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Transport {
     Udp,

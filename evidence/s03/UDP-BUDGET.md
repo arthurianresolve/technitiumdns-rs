@@ -37,6 +37,21 @@ The verified target was Linux x86_64, Rust 1.99.1 and .NET 10.0.16 with the
 isolated SDK 10.0.405. The first exploratory build failed because the original
 log manager requires asynchronous disposal. The corrected captures completed.
 
+GitHub Verify for `789f8dd` failed before query exchange when the UDP fixture
+received a port that TCP already occupied. Classic DNS startup had the same
+cross-protocol allocation race in reverse order. The fixtures and daemon now
+share a binder that holds both sockets for the same endpoint. For port zero,
+it tries up to 16 allocations on cross-protocol address collisions. A busy
+fixed port still fails and releases the partial TCP listener.
+[Failed CI observation](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49693633335/job/153073317989)
+
+In an isolated loopback namespace with an ephemeral range of 41000–41031,
+four reserved UDP ports caused 20 kernel-reported collisions across 14 of
+24 trials. All 24 completed and passed the fixed-port cleanup and same-address
+checks. A prior run with 18 contiguous reserved UDP ports reached the
+16-attempt bound and returned the bind error. The socket traces remain in
+the ignored reference run directory.
+
 ```sh
 tools/reference/capture_udp_budget.sh
 cargo +1.99.1 test -p tdns-transport --test udp_budget --locked --offline

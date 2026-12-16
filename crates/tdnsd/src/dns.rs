@@ -7,7 +7,8 @@ use std::sync::Arc;
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, ProxyRule, ProxyTrust, QuicListener, QuicProtocol,
-    TlsIdentity, serve_doh2, serve_dot, serve_proxy_tcp, serve_proxy_udp, serve_tcp, serve_udp,
+    TlsIdentity, bind_dns, serve_doh2, serve_dot, serve_proxy_tcp, serve_proxy_udp, serve_tcp,
+    serve_udp,
 };
 use tdns_wire::datagram::Datagram;
 use tokio::net::{TcpListener, UdpSocket};
@@ -51,8 +52,7 @@ impl Config {
     pub(crate) async fn bind(self) -> io::Result<Vec<Listener>> {
         let mut listeners = Vec::new();
         if let Some(addr) = self.dns {
-            let tcp = TcpListener::bind(addr).await?;
-            let udp = UdpSocket::bind(tcp.local_addr()?).await?;
+            let (tcp, udp) = bind_dns(addr).await?;
             listeners.push(Listener::Dns(tcp, udp));
         }
         if !self.proxy_rules.is_empty() {
