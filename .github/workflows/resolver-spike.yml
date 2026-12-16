@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - 'tools/resolver-spike/**'
+      - 'crates/tdns-resolver/**'
+      - 'crates/tdns-transport/**'
+      - 'crates/tdns-wire/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
       - 'tools/reference/**'
       - 'evidence/s05/**'
       - '.github/workflows/resolver-spike.yml'
@@ -11,6 +16,11 @@ on:
     branches: [dev]
     paths:
       - 'tools/resolver-spike/**'
+      - 'crates/tdns-resolver/**'
+      - 'crates/tdns-transport/**'
+      - 'crates/tdns-wire/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
       - 'tools/reference/**'
       - 'evidence/s05/**'
       - '.github/workflows/resolver-spike.yml'
@@ -49,7 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           outer=$(readlink /proc/self/ns/net)
-          for mode in encrypted-reuse iterative-validation forwarded-validation validation signed-stale; do
+          for mode in encrypted-reuse iterative-validation forwarded-validation production-validation validation signed-stale; do
             for run in a b; do
               record=$(mktemp -d)
               # Only namespace setup needs privilege. Drop it before running the probe.

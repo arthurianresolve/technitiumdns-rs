@@ -515,6 +515,36 @@ if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').r
     raise ValueError('S05 forwarded validation comparison changed')
 print('S05 UDP forwarded validation differences reproduce from independent original and adapter records; candidate client replies remain unverified.')
 
+production_validation_path = s05 / 'resolver-spike-production-validation.json'
+production_validation_bytes = production_validation_path.read_bytes()
+if hashlib.sha256(production_validation_bytes).hexdigest() != '1c7cb25ea812d3f73827daf3f271f5a341ab876e9f2f53e42b5939ee5037b0dd':
+    raise ValueError('S05 production validation adapter report changed')
+production_validation = json.loads(production_validation_bytes)
+if production_validation.get('case') != 'S05-FORWARD-002':
+    raise ValueError('S05 production validation adapter case changed')
+expected_validation_outcomes = (
+    ('signed', 'secure', 8),
+    ('altered_signature', 'bogus', 8),
+    ('wrong_delegation_key', 'bogus', 8),
+    ('insecure_delegation', 'insecure', 9),
+)
+trials = production_validation.get('trials')
+if not isinstance(trials, list) or len(trials) != len(expected_validation_outcomes):
+    raise ValueError('S05 production validation adapter case membership changed')
+for trial, (scenario, outcome, count) in zip(trials, expected_validation_outcomes):
+    peer_queries = trial.get('peer_queries')
+    if (trial.get('scenario') != scenario or trial.get('outcome') != outcome
+            or not isinstance(peer_queries, list) or len(peer_queries) != count
+            or any(row.get('listener') != '127.0.0.12:8854'
+                   or row.get('source') != '127.0.0.1'
+                   or row.get('rd') is not True or row.get('cd') is not True
+                   or row.get('do') is not True or row.get('ecs') is not False
+                   for row in peer_queries)
+            or peer_queries[0].get('name') != 'lab.example.com.'
+            or peer_queries[0].get('type') != 1):
+        raise ValueError(f'S05 production validation adapter observation changed: {scenario}')
+print('S05 native UDP validation adapter classified secure, insecure and two bogus chains in two isolated candidate processes; client reply and cache parity remain open.')
+
 signed_stale_inputs = (s05 / 'resolver-signed-stale-inputs.json').read_bytes()
 signed_stale_spec = json.loads(signed_stale_inputs)
 signed_stale_report = json.loads((s05 / 'resolver-signed-stale-reference.json').read_text())

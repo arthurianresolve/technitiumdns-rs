@@ -88,9 +88,55 @@ The [pinned cache conversion](https://github.com/hickory-dns/hickory-dns/blob/12
 and [error variant](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/net/src/error.rs#L499-L505)
 show the loss. Q033 and the S05 backend decision remain open.
 
+## First production validation boundary
+
+[`tdns-resolver::dnssec`](../../crates/tdns-resolver/src/dnssec.rs) now uses
+Hickory 0.26.4's lower-level `DnssecDnsHandle` above a project-owned UDP
+handle. It does not use Hickory's resolver cache. One absolute deadline and a
+64-query cap cover the initial A lookup and its validation subqueries. The
+handle uses `OutboundSources`, requires one correlated response, asks the
+controlled peer for RD, DO and CD, and ignores the peer's AD assertion.
+Bogus and indeterminate proof cannot leave this boundary as a positive A
+answer. The route remains disabled in the daemon: this first adapter has no
+DNSSEC client reply shaping, failure cache, CD bypass, public ECS or TCP
+fallback for validation subqueries.
+
+The [synthetic candidate report](resolver-spike-production-validation.json)
+reuses the signed peer topology and private root anchor from the independent
+spike. Two fresh network-namespace processes produced identical normalized
+SHA-256 `1c7cb25ea812d3f73827daf3f271f5a341ab876e9f2f53e42b5939ee5037b0dd`.
+The [replay command](../../tools/resolver-spike/run.sh) rebuilds the adapter,
+checks source digests and repeats both processes. The offline evidence checker
+pins the report's four scenarios, typed outcomes, peer counts and flags.
+
+| Scenario | Production adapter proof | Peer requests | Pinned original cold peer requests |
+| --- | --- | ---: | ---: |
+| Valid signature | secure | 8 | 8 |
+| Altered signature | bogus | 8 | 8 |
+| Wrong delegation key | bogus | 8 | 8 |
+| Insecure delegation | insecure | 9 | 7 |
+
+Every observed production-adapter peer query carried RD, DO and CD and no
+public ECS. The loopback peer saw the kernel-selected `127.0.0.1` source;
+the pinned original source was also loopback, while the older Hickory spike
+bound `127.0.0.22`. The two additional insecure-delegation requests are a
+candidate difference, not an accepted compatibility deviation. This test
+does not produce client DNS packets or warm/cache observations, so it cannot
+close Q033 or S05. Error reasons remain indistinguishable as bogus proof;
+the original emitted EDE 6 for the signature and EDE 9 for the DS mismatch.
+
+The new production dependency is `hickory-net = 0.26.4` with the
+`dnssec-aws-lc-rs` and Tokio features. Its published metadata reports
+MIT OR Apache-2.0 and MSRV 1.88, beneath this workspace's 1.99.1 pin. A
+local `cargo audit -n --stale --format json` run reported zero known
+vulnerabilities and no warnings against the available advisory database;
+database freshness was not established. The standalone spike adds only
+development dependencies on the production Rust crates.
+
 ```sh
 bash tools/reference/capture_resolver_validation.sh
 bash tools/resolver-spike/run.sh --forwarded-validation
+bash tools/resolver-spike/run.sh --production-validation
 python3 tools/reference/verify_evidence.py
 ```
 

@@ -225,6 +225,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Ok(());
         }
         #[cfg(feature = "validation")]
+        Some("--production-validation") => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(
+                    &validation_trials::forwarded::production_trial().await?
+                )?
+            );
+            return Ok(());
+        }
+        #[cfg(feature = "validation")]
         Some("--iterative-validation") => {
             println!(
                 "{}",

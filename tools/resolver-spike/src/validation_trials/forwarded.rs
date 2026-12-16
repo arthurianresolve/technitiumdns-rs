@@ -6,9 +6,12 @@ use hickory_resolver::config::ConnectionConfig;
 use hickory_resolver::net::{DnsError, NetError};
 use hickory_resolver::proto::{dnssec::TrustAnchors, rr::LowerName};
 use serde::Serialize;
+use tdns_resolver::dnssec::{ValidationError, validate_forwarded_a};
+use tdns_transport::OutboundSources;
+use tdns_wire::datagram::Datagram;
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
-use tokio::time::{sleep, timeout};
+use tokio::time::{Instant, sleep, timeout};
 
 use super::reference_peer::{self, PeerMode, PeerQuery};
 use super::{Outcome, Scenario, query, read_reply};
@@ -16,6 +19,140 @@ use crate::adapter::{Adapter, forwarder};
 use crate::{LOOKUP_BOUND, QUIET_WINDOW, ROUTES, Route, require};
 
 const PEER_PORT: u16 = 8854;
+
+#[derive(Serialize)]
+pub struct ProductionReport {
+    case: &'static str,
+    trials: Vec<ProductionTrial>,
+}
+
+#[derive(Serialize)]
+struct ProductionTrial {
+    scenario: Scenario,
+    outcome: &'static str,
+    peer_queries: Vec<PeerQuery>,
+}
+
+pub async fn production_trial() -> io::Result<ProductionReport> {
+    let mut trials = Vec::new();
+    for (scenario, workload, expected) in [
+        (Scenario::Signed, "signed", "secure"),
+        (Scenario::AlteredSignature, "altered_signature", "bogus"),
+        (
+            Scenario::WrongDelegationKey,
+            "wrong_delegation_key",
+            "bogus",
+        ),
+        (
+            Scenario::InsecureDelegation,
+            "insecure_delegation",
+            "insecure",
+        ),
+    ] {
+        let route = ROUTES[1];
+        let (ready_tx, ready_rx) = oneshot::channel();
+        let observed = Arc::new(Mutex::new(Vec::new()));
+        let queries = Arc::clone(&observed);
+        let peer = tokio::spawn(async move {
+            reference_peer::serve_at(
+                workload,
+                SocketAddr::from((route.peer, PEER_PORT)),
+                PeerMode::Forwarded,
+                None,
+                move |root| {
+                    let mut anchor = TrustAnchors::empty();
+                    anchor.insert_with_name(
+                        &root.key().to_public_key().map_err(io::Error::other)?,
+                        LowerName::from(root.signer_name()),
+                    );
+                    ready_tx
+                        .send(Arc::new(anchor))
+                        .map_err(|_| io::Error::other("production anchor receiver left"))
+                },
+                move |entry| {
+                    queries.lock().unwrap().push(entry);
+                    Ok(())
+                },
+            )
+            .await
+        });
+        let result = async {
+            let anchors = timeout(LOOKUP_BOUND, ready_rx)
+                .await?
+                .map_err(io::Error::other)?;
+            let mut query_message = hickory_resolver::proto::op::Message::query();
+            query_message.metadata.recursion_desired = true;
+            query_message.add_query(query());
+            let request = Datagram::decode(&query_message.to_vec().map_err(io::Error::other)?)
+                .map_err(io::Error::other)?;
+            let sources = OutboundSources::new(Some(route.source), None)?;
+            let answer = validate_forwarded_a(
+                &request,
+                SocketAddr::from((route.peer, PEER_PORT)),
+                sources,
+                anchors,
+                Instant::now() + LOOKUP_BOUND,
+            )
+            .await;
+            sleep(QUIET_WINDOW).await;
+            let outcome = match answer {
+                Ok(answer) if answer.address == crate::FIRST_ANSWER => match answer.proof {
+                    hickory_resolver::proto::dnssec::Proof::Secure => "secure",
+                    hickory_resolver::proto::dnssec::Proof::Insecure => "insecure",
+                    other => return Err(io::Error::other(format!("unexpected proof: {other:?}"))),
+                },
+                Err(ValidationError::Bogus) => "bogus",
+                other => {
+                    return Err(io::Error::other(format!(
+                        "unexpected validation outcome: {other:?}"
+                    )));
+                }
+            };
+            require(
+                outcome == expected,
+                "production validator proof disagreed with fixture",
+            )?;
+            let peer_queries = observed.lock().unwrap().clone();
+            let route_ok = !peer_queries.is_empty()
+                && peer_queries.iter().all(|row| {
+                    // Production egress intentionally lets the kernel
+                    // select a source for loopback peers.
+                    row.source == IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)
+                        && row.receiver == IpAddr::V4(route.peer)
+                        && row.rd
+                        && row.cd
+                        && row.dnssec_ok
+                });
+            if !route_ok {
+                return Err(io::Error::other(format!(
+                    "production validator route/flags: {}",
+                    serde_json::to_string(&peer_queries)?
+                )));
+            }
+            Ok(ProductionTrial {
+                scenario,
+                outcome,
+                peer_queries,
+            })
+        }
+        .await;
+        peer.abort();
+        match peer.await {
+            Err(error) if error.is_cancelled() => {}
+            other if result.is_ok() => {
+                return Err(io::Error::other(format!(
+                    "forwarding peer exited: {other:?}"
+                )));
+            }
+            _ => {}
+        }
+        trials.push(result?);
+    }
+    Ok(ProductionReport {
+        case: "S05-FORWARD-002",
+        trials,
+    })
+}
 
 fn forwarding_connection() -> ConnectionConfig {
     let mut connection = ConnectionConfig::udp();
