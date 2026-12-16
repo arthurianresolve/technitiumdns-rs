@@ -88,10 +88,11 @@ else
                 new EDnsUnknownOptionData(Convert.FromHexString(unknown.GetProperty("data_hex").GetString()!)))]
             : null;
         bool clientDo = !query.TryGetProperty("do", out var dnssecOk) || dnssecOk.GetBoolean();
+        bool clientEdns = !query.TryGetProperty("edns", out var useEdns) || useEdns.GetBoolean();
         var request = new DnsDatagram(id++, false, DnsOpcode.StandardQuery, false, false, true, false,
             false, query.GetProperty("cd").GetBoolean(), DnsResponseCode.NoError, [question],
-            udpPayloadSize: server.UdpPayloadSize,
-            ednsFlags: clientDo ? EDnsHeaderFlags.DNSSEC_OK : EDnsHeaderFlags.None,
+            udpPayloadSize: clientEdns ? server.UdpPayloadSize : (ushort)0,
+            ednsFlags: clientEdns && clientDo ? EDnsHeaderFlags.DNSSEC_OK : EDnsHeaderFlags.None,
             options: clientOptions);
         var exchange = await ValidationExchange.QueryAsync(client, endpoint, request, timeout.Token);
         await Task.Delay(observationMs, timeout.Token);
