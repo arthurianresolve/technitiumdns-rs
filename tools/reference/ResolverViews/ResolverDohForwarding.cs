@@ -12,6 +12,7 @@ using DnsServerCore.Dns;
 using DnsServerCore.Dns.Applications;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Logging;
 using TechnitiumLibrary.Net.Dns;
@@ -46,7 +47,8 @@ internal static class ResolverDohForwarding
             listen.Protocols = protocol == "http1" ? HttpProtocols.Http1 : HttpProtocols.Http2;
         }));
         await using var web = builder.Build();
-        web.Map("/dns-query", async context => {
+        async Task Reply(HttpContext context)
+        {
             using var requestBody = new MemoryStream();
             await context.Request.Body.CopyToAsync(requestBody, timeout.Token);
             byte[] requestWire = requestBody.ToArray();
@@ -59,15 +61,26 @@ internal static class ResolverDohForwarding
                 false, false, request.RecursionDesired, true, false, false,
                 DnsResponseCode.NoError, request.Question, [answer]);
             byte[] responseWire = Wire(response);
+            bool redirect = scenario == "redirect" && context.Request.Path == "/dns-query";
             seen.Enqueue(new { http_version = context.Request.Protocol, method = context.Request.Method,
                 path = context.Request.Path.ToString(), query = context.Request.QueryString.ToString(),
                 host = context.Request.Host.ToString(), content_type = context.Request.ContentType,
                 accept = context.Request.Headers.Accept.ToString(), query_hex = Convert.ToHexStringLower(requestWire),
-                response_hex = Convert.ToHexStringLower(responseWire) });
-            context.Response.ContentType = "application/dns-message";
+                http_status = redirect ? 307 : 200,
+                response_content_type = redirect ? null : scenario == "wrong-media" ? "text/plain" : "application/dns-message",
+                response_hex = redirect ? null : Convert.ToHexStringLower(responseWire) });
+            if (redirect)
+            {
+                context.Response.StatusCode = 307;
+                context.Response.Headers.Location = $"https://{host}:{peerEndpoint.Port}/redirected";
+                return;
+            }
+            context.Response.ContentType = scenario == "wrong-media" ? "text/plain" : "application/dns-message";
             context.Response.ContentLength = responseWire.Length;
             await context.Response.Body.WriteAsync(responseWire, timeout.Token);
-        });
+        }
+        web.Map("/dns-query", Reply);
+        web.Map("/redirected", Reply);
         await web.StartAsync(timeout.Token);
 
         using var client = new UdpClient(clientEndpoint);

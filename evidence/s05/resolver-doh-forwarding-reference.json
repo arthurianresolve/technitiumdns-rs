@@ -29,6 +29,8 @@
       "http_version": "HTTP/2",
       "route_count": 2,
       "peer_request_count": 1,
+      "response_media_type": "application/dns-message",
+      "redirect_hops": 0,
       "replies": [
         {
           "phase": "cold",
@@ -60,6 +62,8 @@
       "http_version": "HTTP/1.1",
       "route_count": 2,
       "peer_request_count": 1,
+      "response_media_type": "application/dns-message",
+      "redirect_hops": 0,
       "replies": [
         {
           "phase": "cold",
@@ -91,6 +95,8 @@
       "http_version": null,
       "route_count": 2,
       "peer_request_count": 0,
+      "response_media_type": null,
+      "redirect_hops": 0,
       "replies": [
         {
           "phase": "cold",
@@ -132,6 +138,72 @@
         }
       ],
       "quiet_ms": 100
+    },
+    {
+      "case_id": "S05-FORWARD-002",
+      "scenario": "wrong-media",
+      "endpoint": "https://localhost:53054/dns-query (127.0.0.1:53054)",
+      "http_version": "HTTP/2",
+      "route_count": 2,
+      "peer_request_count": 1,
+      "response_media_type": "text/plain",
+      "redirect_hops": 0,
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32206,
+          "rcode": 0,
+          "address": "192.0.2.45",
+          "ad": false,
+          "cd": false,
+          "ra": true,
+          "ede": []
+        },
+        {
+          "phase": "warm",
+          "id": 32207,
+          "rcode": 0,
+          "address": "192.0.2.45",
+          "ad": false,
+          "cd": false,
+          "ra": true,
+          "ede": []
+        }
+      ],
+      "quiet_ms": 100
+    },
+    {
+      "case_id": "S05-FORWARD-002",
+      "scenario": "redirect",
+      "endpoint": "https://localhost:53054/dns-query (127.0.0.1:53054)",
+      "http_version": "HTTP/2",
+      "route_count": 2,
+      "peer_request_count": 2,
+      "response_media_type": "application/dns-message",
+      "redirect_hops": 1,
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32208,
+          "rcode": 0,
+          "address": "192.0.2.45",
+          "ad": false,
+          "cd": false,
+          "ra": true,
+          "ede": []
+        },
+        {
+          "phase": "warm",
+          "id": 32209,
+          "rcode": 0,
+          "address": "192.0.2.45",
+          "ad": false,
+          "cd": false,
+          "ra": true,
+          "ede": []
+        }
+      ],
+      "quiet_ms": 100
     }
   ],
   "controls_rejected": [
@@ -141,6 +213,8 @@
     "client answer changed",
     "wrong-name peer request invented",
     "loaded assembly digest changed",
-    "process identity reused"
+    "process identity reused",
+    "response media type changed",
+    "redirect hop removed"
   ]
 }

@@ -20,6 +20,8 @@ CONTROLS = (
     'wrong-name peer request invented',
     'loaded assembly digest changed',
     'process identity reused',
+    'response media type changed',
+    'redirect hop removed',
 )
 
 
@@ -51,6 +53,7 @@ def expected_reply(inputs, identifier, valid):
 def validate(header, observed, inputs, trial):
     scenario = trial['scenario']
     valid = scenario != 'wrong-name'
+    count = 0 if not valid else 2 if scenario == 'redirect' else 1
     expected_endpoint = (f"https://{trial['host']}:{inputs['peer'].rsplit(':', 1)[1]}"
                          f"/dns-query ({inputs['peer']})")
     require(header['case_id'] == inputs['case_id'] == 'S05-FORWARD-002'
@@ -68,24 +71,30 @@ def validate(header, observed, inputs, trial):
     require(observed['routes'] == [expected_route, expected_route],
             'outbound DoH selected route changed')
     requests = observed['peer_requests']
-    require(observed['peer_request_count'] == len(requests) == int(valid),
+    require(observed['peer_request_count'] == len(requests) == count,
             'outbound DoH peer request count differs')
     if valid:
-        peer = requests[0]
         expected_http = 'HTTP/1.1' if trial['protocol'] == 'http1' else 'HTTP/2'
-        require(peer['http_version'] == expected_http and peer['method'] == 'POST'
-                and peer['path'] == '/dns-query' and peer['query'] == ''
-                and peer['host'] == f"{trial['host']}:{inputs['peer'].rsplit(':', 1)[1]}"
-                and peer['content_type'] == peer['accept'] == 'application/dns-message',
-                'outbound DoH HTTP version or request envelope differs')
         expected_query = (struct.pack('!6H', 0, 0x0100, 1, 0, 0, 1)
                           + question(inputs) + struct.pack('!BHHIH', 0, 41, 1232, 0, 0))
         expected_peer_reply = (struct.pack('!6H', 0, 0x8180, 1, 1, 0, 0)
                                + question(inputs) + b'\xc0\x0c\x00\x01\x00\x01'
                                + struct.pack('!IH', 60, 4) + ipaddress.IPv4Address('192.0.2.45').packed)
-        require(bytes.fromhex(peer['query_hex']) == expected_query
-                and bytes.fromhex(peer['response_hex']) == expected_peer_reply,
-                'outbound DoH peer DNS wire differs')
+        for index, peer in enumerate(requests):
+            redirect = scenario == 'redirect' and index == 0
+            path = '/redirected' if scenario == 'redirect' and index == 1 else '/dns-query'
+            media = 'text/plain' if scenario == 'wrong-media' else 'application/dns-message'
+            require(peer['http_version'] == expected_http and peer['method'] == 'POST'
+                    and peer['path'] == path and peer['query'] == ''
+                    and peer['host'] == f"{trial['host']}:{inputs['peer'].rsplit(':', 1)[1]}"
+                    and peer['content_type'] == peer['accept'] == 'application/dns-message'
+                    and peer['http_status'] == (307 if redirect else 200)
+                    and peer['response_content_type'] == (None if redirect else media),
+                    'outbound DoH HTTP version or request envelope differs')
+            require(bytes.fromhex(peer['query_hex']) == expected_query
+                    and (peer['response_hex'] is None if redirect
+                         else bytes.fromhex(peer['response_hex']) == expected_peer_reply),
+                    'outbound DoH peer DNS wire differs')
     normalized_replies = []
     require(len(observed['replies']) == 2, 'outbound DoH client reply count differs')
     for offset, reply in enumerate(observed['replies']):
@@ -103,6 +112,9 @@ def validate(header, observed, inputs, trial):
     return {'case_id': inputs['case_id'], 'scenario': scenario, 'endpoint': expected_endpoint,
             'http_version': ('HTTP/1.1' if trial['protocol'] == 'http1' else 'HTTP/2') if valid else None,
             'route_count': len(observed['routes']), 'peer_request_count': len(requests),
+            'response_media_type': 'text/plain' if scenario == 'wrong-media' else (
+                'application/dns-message' if valid else None),
+            'redirect_hops': 1 if scenario == 'redirect' else 0,
             'replies': normalized_replies, 'quiet_ms': inputs['quiet_ms']}
 
 
@@ -161,6 +173,23 @@ def compare(run, inputs):
         pass
     else:
         raise ValueError(f'outbound DoH control accepted: {CONTROLS[6]}')
+    media_header, media_observed = copy.deepcopy(load(run, 'a', 3))
+    media_observed['peer_requests'][0]['response_content_type'] = 'application/dns-message'
+    try:
+        validate(media_header, media_observed, inputs, inputs['trials'][3])
+    except ValueError:
+        pass
+    else:
+        raise ValueError(f'outbound DoH control accepted: {CONTROLS[7]}')
+    redirect_header, redirect_observed = copy.deepcopy(load(run, 'a', 4))
+    redirect_observed['peer_requests'].pop()
+    redirect_observed['peer_request_count'] = 1
+    try:
+        validate(redirect_header, redirect_observed, inputs, inputs['trials'][4])
+    except ValueError:
+        pass
+    else:
+        raise ValueError(f'outbound DoH control accepted: {CONTROLS[8]}')
     return {'provenance': provenance, 'trials': trials, 'controls_rejected': list(CONTROLS)}
 
 
@@ -179,10 +208,13 @@ def validate_report(report, inputs):
         require(observed['case_id'] == inputs['case_id']
                 and observed['scenario'] == trial['scenario']
                 and observed['route_count'] == 2
-                and observed['peer_request_count'] == int(valid)
+                and observed['peer_request_count'] == (0 if not valid else 2 if trial['scenario'] == 'redirect' else 1)
                 and observed['quiet_ms'] == inputs['quiet_ms']
                 and observed['http_version'] == (
                     ('HTTP/1.1' if trial['protocol'] == 'http1' else 'HTTP/2') if valid else None)
+                and observed['response_media_type'] == ('text/plain' if trial['scenario'] == 'wrong-media' else
+                    'application/dns-message' if valid else None)
+                and observed['redirect_hops'] == int(trial['scenario'] == 'redirect')
                 and len(observed['replies']) == 2,
                 'outbound DoH submitted trial differs')
         for index, reply in enumerate(observed['replies']):

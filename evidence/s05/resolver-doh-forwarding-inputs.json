@@ -8,6 +8,8 @@
   "trials": [
     {"scenario": "http2-valid", "protocol": "http2", "host": "localhost", "query_id": 32200},
     {"scenario": "http1-valid", "protocol": "http1", "host": "localhost", "query_id": 32202},
-    {"scenario": "wrong-name", "protocol": "http2", "host": "wrong.localhost", "query_id": 32204}
+    {"scenario": "wrong-name", "protocol": "http2", "host": "wrong.localhost", "query_id": 32204},
+    {"scenario": "wrong-media", "protocol": "http2", "host": "localhost", "query_id": 32206},
+    {"scenario": "redirect", "protocol": "http2", "host": "localhost", "query_id": 32208}
   ]
 }

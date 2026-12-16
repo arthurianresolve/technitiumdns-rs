@@ -750,9 +750,9 @@ doh_inputs = json.loads(doh_input_path.read_bytes())
 doh_report = json.loads(doh_report_path.read_bytes())
 validate_doh_forwarding_report(doh_report, doh_inputs)
 verify_group(ROOT, [doh_input_path, doh_report_path],
-             'ca907bf482c0653546a5607c562373c299eaad8e779644751d10be47e2e7a64f',
+             '0d929b136cad6b7b685904cb12b61bf92cc5e9dccc1592989df03cd76b0441c0',
              'S05 original outbound DoH version and certificate-name reference')
-print('S05 original outbound HTTPS selected HTTP/2 or HTTP/1.1 at the peer, reused each valid answer warm and sent no HTTP request with a wrong certificate name.')
+print('S05 original outbound HTTPS selected HTTP/2 or HTTP/1.1, accepted DNS under text/plain, followed a redirect, reused successful answers warm and sent no HTTP request with a wrong certificate name.')
 
 deviation_path = ROOT / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
 with deviation_path.open(newline='') as source:
