@@ -99,7 +99,8 @@ compatibility difference.
 The [cross-view capacity capture](RESOLVER-VIEW-ADMISSION.md) shows that the
 original server also drops a same-name request from a different selected
 view when this queue is full. After drain, its retry reaches that view's
-peer and returns its distinct answer.
+peer and returns its distinct answer. A same-view TCP caller closed before
+its timeout while the task map and queue stayed full past that deadline.
 
 ## Cache-first admission and retained refresh
 

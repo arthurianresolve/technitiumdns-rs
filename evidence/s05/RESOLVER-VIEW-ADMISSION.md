@@ -1,6 +1,7 @@
 # Original resolver admission across policy views
 
-`S05-ADMISSION-001` (Q025) has a paired original-server observation with two
+`S05-ADMISSION-001` and the same-view disconnect portion of
+`S05-ADMISSION-002` (Q025) have paired original-server observations with two
 Advanced Forwarding policy views. The isolated .NET process used one CPU,
 one resolver worker and a 50-entry bounded queue. Two client source addresses
 selected distinct groups and UDP peers. The pinned app recorded a private
@@ -9,7 +10,13 @@ selected distinct groups and UDP peers. The pinned app recorded a private
 
 View 0 held `held0.lab.example.com` at `127.0.0.11:53011`, then filled the
 queue with 50 other names. The original task map held 51 entries and the
-channel reader counted 50 queued items. View 1 asked for the same held name
+channel reader counted 50 queued items. A same-view TCP caller sent the held
+name from `127.0.0.31`. The app recorded its route to view 0's peer before
+the client closed, 14–17 ms after starting. No reply was available at close.
+After the 1,000 ms client deadline, the map still held 51 entries and the
+queue still held 50; neither peer saw a new question in the quiet checks.
+
+View 1 then asked for the same held name
 from `127.0.0.32`. The app selected `127.0.0.12:53012` for that request,
 but the client received no reply through a 1,300 ms window. Neither peer
 received a new question during the 50 ms quiet checks. The task map and
@@ -20,28 +27,32 @@ After the held peer answered, all 50 queued questions reached view 0's peer.
 The map and channel then both reached zero. A retry of the excluded question
 from the same view 1 socket reached view 1's peer and returned
 `192.0.2.2`, TTL 60. View 0's peer supplied `192.0.2.1`; changing the
-retry peer label while retaining the answer failed the comparator. All 53
+retry peer label while retaining the answer failed the comparator. All 54
 route traces, 51 view 0 peer questions, the view 1 retry question, and the
-client retry wire were checked against the pinned inputs.
+client retry wire were checked against the pinned inputs. The canceled TCP
+query's source, DNS ID, held name, flags and two-byte frame were checked
+separately.
 
-Two complete paired captures used four independent processes (`1042770`,
-`1042793`, `1042931`, `1042954`) and produced identical normalized reports.
-The replacement report adds the checked overflow query; every shared field
-matched the earlier paired report. Queue fill took 8–11 ms; the no-reply
-window measured 1,301–1,303 ms. Eight negative controls failed as intended:
-wrong route, wrong overflow question, wrong retry peer, missing queued
-question, false drop, occupied task after cleanup, wrong retry answer and
-reused process. The initial capture command exited after collecting its
-raw observations because the comparator file had not yet been added. Those
-observations remain in the ignored `run.aU3i4A` directory and were
-successfully reprocessed before the two complete runs.
+Two complete paired captures used four independent processes (`1043477`,
+`1043500`, `1043644`, `1043667`) and produced identical normalized reports.
+The replacement report adds the cancellation observations; every other
+field, apart from the route count increased by the added caller, matched the
+earlier paired report. Queue fill took 7–13 ms; the no-reply window measured
+1,300–1,302 ms. Eleven negative controls failed as intended, including a
+missing canceled-caller route, changed TCP frame, hidden task after close,
+wrong cross-view route, false drop, occupied task after cleanup and reused
+process. Earlier commands that exited with a missing or outdated comparator
+left their raw observations in ignored `run.aU3i4A` and `run.t6uFAA`.
+Both were reprocessed after the comparator was corrected. They were harness
+failures, not original-server failures.
 
 The pinned server's [task key and queue path](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5000-L5023)
 and the app's [group forwarding selection](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedForwardingApp/App.cs#L173-L214)
-provide the source boundary. This trial measures one saturated view and one
-excluded view. It does not settle cancellation, waiter limits, the reverse
-capacity arrangement, encrypted transports or Rust candidate parity. Q025
-and S05 resolver selection remain open.
+provide the source boundary. This trial measures one saturated view, one
+same-view caller disconnect and one excluded view. It does not settle
+all-waiter cancellation, waiter limits, the reverse capacity arrangement,
+encrypted transports or Rust candidate parity. Q025 and S05 resolver
+selection remain open.
 
 ```sh
 bash tools/reference/capture_resolver_views.sh --admission
