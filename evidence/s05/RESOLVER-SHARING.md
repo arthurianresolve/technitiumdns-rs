@@ -61,9 +61,37 @@ action; the exact point at which the server consumed its FIN was not observed.
 The original [TCP request dispatch](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2242-L2312)
 starts processing independently of the connection's read loop. The standalone
 Rust worker trial cancels a held backend lookup after its last synthetic
-ticket leaves. An integrated Rust TCP disconnect and client-wire trial is
-needed before treating those different boundaries as a compatibility verdict.
-Q026 and the S05 resolver decision remain open.
+ticket leaves. The existing integrated Rust daemon replay checks a lone TCP
+disconnect and later warm UDP hit, but cannot observe when the server consumes
+the FIN. Q026 and the S05 resolver decision remain open.
+
+## TCP disconnect with a surviving UDP caller
+
+The paired `S05-SHARING-002` shared-disconnect schedule starts a TCP lookup,
+joins a UDP caller on the same EDNS A question, then closes the TCP socket
+while the synthetic peer holds its answer. The pinned server retained one
+resolver task; the UDP caller was still pending and the peer had seen only
+one question. When the peer returned `192.0.2.83` with TTL 60, that caller
+received its own ID and answer before its 1,000 ms deadline. A later warm
+request received the same address with zero extra peer questions through the
+50 ms quiet window. [Inputs](resolver-shared-disconnect-inputs.json) ·
+[Paired reference](resolver-shared-disconnect-reference.json)
+
+Independent isolated processes `1450350` and `1450395` matched. The
+comparator rejected six controls, including removing the pending survivor,
+removing the worker, changing either answer and reusing a process. The
+original lone-disconnect report was reproduced byte for byte after the
+runner change. The Rust daemon replay
+`s05_sharing_002_daemon_tcp_disconnect_preserves_joined_udp_caller` confirms
+one peer request, the surviving UDP response ID and answer, its deadline,
+and a warm hit. The tests record the client-side close but cannot establish
+the exact instant at which either server consumed the TCP FIN. Q026 still
+needs stale eligibility and encrypted transport schedules.
+The first reference build failed because new C# local names shadowed locals
+in the existing branch; the corrected build produced the paired capture.
+Rerunning the frozen lone-disconnect capture also exposed an error-message
+mismatch in a shared comparator negative control. The corrected comparator
+rejected that control and reproduced the frozen report byte for byte.
 
 ## Both UDP callers expire before the peer answers
 
@@ -241,5 +269,6 @@ bash tools/reference/capture_resolver_reply.sh --sharing
 bash tools/reference/capture_resolver_reply.sh --all-expired
 bash tools/reference/capture_resolver_reply.sh --all-expired-recovery
 bash tools/reference/capture_resolver_reply.sh --disconnect
+bash tools/reference/capture_resolver_reply.sh --shared-disconnect
 python3 tools/reference/verify_evidence.py
 ```

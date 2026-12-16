@@ -648,6 +648,132 @@ fn replay_all_expired(inputs_json: &str, reference_json: &str) {
     stop(&mut daemon);
 }
 
+#[test]
+fn s05_sharing_002_daemon_tcp_disconnect_preserves_joined_udp_caller() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-shared-disconnect-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-shared-disconnect-reference.json"
+    ))
+    .unwrap();
+    let expected = &reference["trials"][0];
+    assert_eq!(expected["survivor_pending_after_disconnect"], true);
+    assert_eq!(expected["worker_pending_after_disconnect"], true);
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let (mut daemon, listener) = start(
+        peer.local_addr().unwrap(),
+        "1",
+        "128",
+        Some(inputs["client_timeout_ms"].as_u64().unwrap()),
+    );
+    let survivor = UdpSocket::bind("127.0.0.1:0").unwrap();
+    survivor
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut query = Message::new(
+        inputs["first_id"].as_u64().unwrap() as u16,
+        MessageType::Query,
+        OpCode::Query,
+    );
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii(format!("{}.", inputs["name"].as_str().unwrap())).unwrap(),
+        RecordType::A,
+    ));
+    query.set_edns(Edns::new());
+    let wire = query.to_vec().unwrap();
+    let mut first = TcpStream::connect_timeout(&listener, Duration::from_secs(2)).unwrap();
+    first
+        .write_all(&u16::try_from(wire.len()).unwrap().to_be_bytes())
+        .unwrap();
+    first.write_all(&wire).unwrap();
+    let mut buffer = [0; 4096];
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(upstream.queries, query.queries);
+
+    query.metadata.id += 1;
+    let survivor_at = Instant::now();
+    survivor
+        .send_to(&query.to_vec().unwrap(), listener)
+        .unwrap();
+    thread::sleep(Duration::from_millis(
+        inputs["join_delay_ms"].as_u64().unwrap(),
+    ));
+    first.shutdown(std::net::Shutdown::Both).unwrap();
+    drop(first);
+    thread::sleep(Duration::from_millis(
+        inputs["disconnect_observation_ms"].as_u64().unwrap(),
+    ));
+    peer.set_read_timeout(Some(Duration::from_millis(
+        inputs["observation_ms"].as_u64().unwrap(),
+    )))
+    .unwrap();
+    assert!(
+        matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+
+    let mut answer = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    answer.queries.clone_from(&upstream.queries);
+    answer.add_answer(Record::from_rdata(
+        upstream.queries[0].name.clone(),
+        inputs["ttl"].as_u64().unwrap() as u32,
+        RData::A(A(inputs["address"].as_str().unwrap().parse().unwrap())),
+    ));
+    peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
+    let (size, _) = survivor.recv_from(&mut buffer).unwrap();
+    let survived = Message::from_vec(&buffer[..size]).unwrap();
+    assert!(
+        survivor_at.elapsed().as_millis()
+            < u128::from(inputs["client_timeout_ms"].as_u64().unwrap())
+    );
+    assert_eq!(
+        survived.metadata.id,
+        expected["survivor"]["id"].as_u64().unwrap() as u16
+    );
+    assert_eq!(survived.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(survived.answers.len(), 1);
+    assert_eq!(
+        survived.answers[0].data,
+        RData::A(A(expected["survivor"]["answer"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()))
+    );
+
+    query.metadata.id += 1;
+    survivor
+        .send_to(&query.to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, _) = survivor.recv_from(&mut buffer).unwrap();
+    let warm = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(
+        warm.metadata.id,
+        expected["warm"]["id"].as_u64().unwrap() as u16
+    );
+    assert_eq!(warm.answers.len(), 1);
+    assert_eq!(
+        warm.answers[0].data,
+        RData::A(A(expected["warm"]["answer"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()))
+    );
+    assert!(
+        matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+    stop(&mut daemon);
+}
+
 fn assert_waiting_reply(reply: &Message, id: u16, expected: &serde_json::Value) {
     assert_eq!(reply.metadata.id, id);
     assert_eq!(reply.metadata.response_code, ResponseCode::ServFail);
