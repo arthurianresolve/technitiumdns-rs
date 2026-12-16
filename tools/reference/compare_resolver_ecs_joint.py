@@ -17,6 +17,7 @@ from policy_report_wire import record_sections
 
 
 CONTROLS = (
+    "client query wire changed",
     "warm public ECS scope changed",
     "cold peer label changed",
     "app public ECS observation hidden",
@@ -32,14 +33,22 @@ def load(run, capture, index):
     return rows
 
 
-def validate_packet(row, inputs, view, phase):
+def client_query_wire(inputs, view):
     client = ipaddress.ip_address(inputs["ecs_address"])
     source = inputs["ecs_source"]
     option = ecs_option(client, source, 0)
     question = question_wire(inputs["name"])
     query_id = inputs["first_id"] + view
-    expected_query = (struct.pack("!6H", query_id, 0x0100, 1, 0, 0, 1)
-                      + question + struct.pack("!BHHIH", 0, 41, inputs["udp_limit"], 0, len(option)) + option)
+    return (struct.pack("!6H", query_id, 0x0100, 1, 0, 0, 1)
+            + question + struct.pack("!BHHIH", 0, 41, inputs["udp_limit"], 0, len(option)) + option)
+
+
+def validate_packet(row, inputs, view, phase):
+    client = ipaddress.ip_address(inputs["ecs_address"])
+    source = inputs["ecs_source"]
+    question = question_wire(inputs["name"])
+    query_id = inputs["first_id"] + view
+    expected_query = client_query_wire(inputs, view)
     require(row["query_id"] == query_id and bytes.fromhex(row["query_hex"]) == expected_query
             and row["query_public_ecs"] == f"[IPv{client.version} {source} 0 {client}]",
             "joint ECS client query wire differs")
@@ -71,7 +80,8 @@ def validate_packet(row, inputs, view, phase):
         require(row["peer_requests"] == 0 and all(row[key] is None for key in (
             "peer_index", "peer_query_hex", "peer_query_public_ecs", "peer_requester", "peer_response_hex")),
             "joint ECS warm peer count differs")
-        return {"view": view, "address": address, "ttl": inputs["ttl"], "ecs_scope": scope,
+        return {"view": view, "query_hex": row["query_hex"],
+                "address": address, "ttl": inputs["ttl"], "ecs_scope": scope,
                 "peer_requests": 0, "peer": None}
     require(row["peer_requests"] == 1 and row["peer_index"] == view
             and row["peer_query_public_ecs"] is None,
@@ -92,7 +102,8 @@ def validate_packet(row, inputs, view, phase):
     peer_source, port = row["peer_requester"].rsplit(":", 1)
     require(peer_source == "127.0.0.1" and port.isdecimal() and 1 <= int(port) <= 65535,
             "joint ECS peer source differs")
-    return {"view": view, "address": address, "ttl": inputs["ttl"], "ecs_scope": scope,
+    return {"view": view, "query_hex": row["query_hex"],
+            "address": address, "ttl": inputs["ttl"], "ecs_scope": scope,
             "peer_requests": 1, "peer": inputs["peers"][view], "upstream_public_ecs": False}
 
 
@@ -158,6 +169,10 @@ def compare(first, second, inputs):
 
 
 def negative_controls(first, second, inputs):
+    wrong_query = copy.deepcopy(second)
+    wire = bytearray.fromhex(wrong_query[0][1]["rows"][0]["query_hex"])
+    wire[0] ^= 1
+    wrong_query[0][1]["rows"][0]["query_hex"] = wire.hex()
     wrong_scope = copy.deepcopy(second)
     wire = bytearray.fromhex(wrong_scope[0][1]["rows"][2]["response_hex"])
     option = ecs_option(ipaddress.ip_address(inputs["ecs_address"]), inputs["ecs_source"], 32)
@@ -178,9 +193,9 @@ def negative_controls(first, second, inputs):
     reused[0][0]["process"] = first[0][0]["process"]
     for label, pair, expected in zip(
         CONTROLS,
-        ((first, wrong_scope), (first, wrong_peer), (first, hidden_public),
+        ((first, wrong_query), (first, wrong_scope), (first, wrong_peer), (first, hidden_public),
          (first, missing_cache), (bad_digest_a, bad_digest_b), (first, reused)),
-        ("client response ECS wire differs", "cold peer attribution differs",
+        ("client query wire differs", "client response ECS wire differs", "cold peer attribution differs",
          "app route or public ECS", "view cache state differs", "loaded assembly digest",
          "independent processes"),
         strict=True,
@@ -221,6 +236,7 @@ def validate_reference(report, inputs):
             require(len(row[phase]) == 2, "stored joint ECS reply count differs")
             for result, view in zip(row[phase], trial["order"], strict=True):
                 require(result["view"] == view and result["address"] == inputs["answers"][view]
+                        and result["query_hex"] == client_query_wire(inputs, view).hex()
                         and result["ttl"] == inputs["ttl"] and result["ecs_scope"] == scope
                         and result["peer_requests"] == count
                         and result["peer"] == (inputs["peers"][view] if count else None),

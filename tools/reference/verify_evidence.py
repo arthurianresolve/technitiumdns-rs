@@ -711,7 +711,7 @@ ecs_joint_inputs = json.loads(ecs_joint_input_path.read_bytes())
 ecs_joint_report = json.loads(ecs_joint_report_path.read_bytes())
 validate_resolver_ecs_joint_reference(ecs_joint_report, ecs_joint_inputs)
 verify_group(ROOT, [ecs_joint_input_path, ecs_joint_report_path],
-             '0c554bcdcba59c66ff594873fa30be331411d38f7a19921cc54886b400f909ce',
+             '6b78fac2a555753dd4e040917d2fe77a378c8a3fc3f9dae00f167103085d4989',
              'S05 original public ECS plus private view reference')
 print('S05 original public ECS stayed on client replies, but warm scope reflected the private /32 view marker.')
 ecs_wire_report_path = s05 / 'resolver-ecs-wire-reference.json'

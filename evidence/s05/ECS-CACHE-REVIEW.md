@@ -152,7 +152,7 @@ python3 -B tools/reference/verify_evidence.py
 
 The [joint inputs](resolver-ecs-joint-inputs.json) send the same public IPv4 ECS `198.51.100.8/24` from clients `127.0.0.31` and `127.0.0.32`. The pinned Advanced Forwarding app assigns separate private `/32` shadow markers and UDP peers. Both controlled peers return their view's distinct A answer with TTL 60 and **no upstream ECS option**. The [normalized reference](resolver-ecs-joint-reference.json) covers both client send orders. Each cold request reached its own peer, retained the correct view entry and returned public ECS scope 0. Both warm requests used their view's cache entry with zero observed peer requests after positive peer controls and a 50 ms quiet window. The warm replies preserved the A answers and TTL but changed public ECS scope to 32. The response's public ECS address remained `198.51.100.0`; its `/32` scope length matched the private view marker length. Inferring that the marker caused the scope change is supported by the [pinned cache response construction](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs#L1070-L1091) and these paired observations, but the capture does not trace the internal assignment instruction.
 
-Two paired captures used eight independent .NET processes (`1088937`, `1089007`, `1089109`, `1089178`, `1089353`, `1089404`, `1089453`, `1089502`). Both normalized reports match byte for byte with SHA-256 `2cef10e5c63847959405a9e1c1177dae2ccc71aa2623511d8c558363e27d2429`. The comparator independently parses exact client queries, client replies and controlled peer packets; checks loaded assembly digests, routes, source endpoints, both retained cache entries and the peer observer; and rejects six changes to scope, peer label, public ECS observation, view cache, assembly digest and process identity. Random peer DNS IDs and UDP source ports are validated against their paired packets and endpoints before the normalized report omits them. An early disposable run exited because its comparator file was absent; the raw captures remain ignored and are not part of the frozen report.
+Two paired captures used eight independent .NET processes (`1088937`, `1089007`, `1089109`, `1089178`, `1089353`, `1089404`, `1089453`, `1089502`). Reprocessing both raw capture sets with the extended comparator produced byte-identical normalized reports with SHA-256 `47ff3ccd53b117f2a49388995cccaef0dfa139e136dbbaa2e159d7e45a86bb4a`. A fresh paired capture in processes `1517904`, `1517964`, `1518024` and `1518086` matched those normalized bytes. Removing the newly preserved client query bytes and seventh control reproduces the previous frozen report exactly. The comparator independently parses exact client queries, client replies and controlled peer packets; checks loaded assembly digests, routes, source endpoints, both retained cache entries and the peer observer; and rejects seven changes to query bytes, scope, peer label, public ECS observation, view cache, assembly digest and process identity. Random peer DNS IDs and UDP source ports are validated against their paired packets and endpoints before the normalized report omits them. An early disposable run exited because its comparator file was absent; the raw captures remain ignored and are not part of the frozen report.
 
 A matched Rust daemon trial now repeats both client orders from those pinned
 inputs with separate loopback clients and controlled peers. Each cold request
@@ -161,10 +161,10 @@ with positive remaining TTL at most 60, and no warm peer request appears
 during the 50 ms observation window.
 Rust returns public ECS source `/24`, scope 0 on both phases; the pinned
 server returned scope 0 cold and scope `/32` warm. The original comparator
-validated the client query bytes generated from the pinned input fields;
-the Rust trial builds queries from those same fields, but does not assert
-byte-for-byte identity with the original raw capture. The daemon socket test
-does not inspect internal cache occupancy.
+validated and preserved the exact client query bytes from the paired processes.
+The Rust trial sends those frozen bytes for
+both cold and warm requests. The daemon socket test does not inspect internal
+cache occupancy.
 
 The trial also observes a separate upstream difference. The pinned Advanced
 Forwarding peer query omitted public ECS. Rust sends the explicit client

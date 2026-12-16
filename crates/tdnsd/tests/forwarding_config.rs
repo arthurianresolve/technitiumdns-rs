@@ -400,26 +400,26 @@ fn s05_ecs_001_matched_private_views_preserve_public_scope_zero() {
         let (mut daemon, listener) =
             start_with_options(&config, None, None, &["--ecs-max-v4", "24"]);
         let dns_name = Name::from_ascii(format!("{name}.")).unwrap();
-        let mut queries = Vec::new();
-        for view in 0..2 {
-            let mut query = Message::new(
-                inputs["first_id"].as_u64().unwrap() as u16 + view as u16,
-                MessageType::Query,
-                OpCode::Query,
-            );
-            query.metadata.recursion_desired = true;
-            query.add_query(Query::query(dns_name.clone(), RecordType::A));
-            let mut edns = Edns::new();
-            edns.set_max_payload(inputs["udp_limit"].as_u64().unwrap() as u16);
-            edns.options_mut()
-                .insert(EdnsOption::Subnet(ClientSubnet::new(
-                    inputs["ecs_address"].as_str().unwrap().parse().unwrap(),
-                    inputs["ecs_source"].as_u64().unwrap() as u8,
-                    0,
-                )));
-            query.set_edns(edns);
-            queries.push(query.to_vec().unwrap());
-        }
+        let queries = (0..2)
+            .map(|view| {
+                let query = |phase: &str| {
+                    original[phase]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .find(|row| row["view"].as_u64() == Some(view))
+                        .unwrap()["query_hex"]
+                        .as_str()
+                        .unwrap()
+                };
+                let cold = query("cold");
+                assert_eq!(cold, query("warm"));
+                (0..cold.len())
+                    .step_by(2)
+                    .map(|offset| u8::from_str_radix(&cold[offset..offset + 2], 16).unwrap())
+                    .collect::<Vec<_>>()
+            })
+            .collect::<Vec<_>>();
         let order: Vec<usize> = trial["order"]
             .as_array()
             .unwrap()
