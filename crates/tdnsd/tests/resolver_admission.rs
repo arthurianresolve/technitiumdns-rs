@@ -500,3 +500,266 @@ fn assert_waiting_reply(reply: &Message, id: u16, expected: &serde_json::Value) 
         expected["ede"][0]["text"]
     );
 }
+
+#[test]
+fn s05_admission_001_combined_one_second_full_queue_schedule() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-admission-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-admission-reference.json"
+    ))
+    .unwrap();
+    let expected = &reference["trials"][0];
+    let queue_size = inputs["queue_size"].as_u64().unwrap() as usize;
+    let timeout_ms = inputs["client_timeout_ms"].as_u64().unwrap();
+    assert_eq!((queue_size, timeout_ms), (50, 1000));
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let (mut daemon, listener) = start(peer.local_addr().unwrap(), "1", "128", Some(timeout_ms));
+    let clients: Vec<UdpSocket> = (0..queue_size + 1)
+        .map(|index| {
+            let socket = UdpSocket::bind(format!("127.0.0.{}:0", index + 2)).unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(3)))
+                .unwrap();
+            socket
+        })
+        .collect();
+    let warm = UdpSocket::bind("127.0.0.53:0").unwrap();
+    let duplicate = UdpSocket::bind("127.0.0.54:0").unwrap();
+    let overflow = UdpSocket::bind("127.0.0.55:0").unwrap();
+    for socket in [&warm, &duplicate, &overflow] {
+        socket
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+    }
+    let make_query = |id: u16, name: String| {
+        let mut query = Message::new(id, MessageType::Query, OpCode::Query);
+        query.metadata.recursion_desired = true;
+        query.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
+        let mut edns = Edns::new();
+        edns.set_max_payload(inputs["udp_limit"].as_u64().unwrap() as u16);
+        query.set_edns(edns);
+        query
+    };
+    let answer = |request: &Message, address: &str| {
+        let mut reply = Message::new(
+            request.metadata.id,
+            MessageType::Response,
+            request.metadata.op_code,
+        );
+        reply.queries.clone_from(&request.queries);
+        reply.add_answer(Record::from_rdata(
+            request.queries[0].name.clone(),
+            inputs["ttl"].as_u64().unwrap() as u32,
+            RData::A(A(address.parse().unwrap())),
+        ));
+        reply
+    };
+    let warm_name = format!("{}.", inputs["warm_name"].as_str().unwrap());
+    let prime = make_query(
+        expected["prime"]["id"].as_u64().unwrap() as u16,
+        warm_name.clone(),
+    );
+    warm.send_to(&prime.to_vec().unwrap(), listener).unwrap();
+    let mut buffer = [0; 4096];
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream_prime = Message::from_vec(&buffer[..size]).unwrap();
+    peer.send_to(
+        &answer(
+            &upstream_prime,
+            expected["prime"]["answer"].as_str().unwrap(),
+        )
+        .to_vec()
+        .unwrap(),
+        source,
+    )
+    .unwrap();
+    let (size, _) = warm.recv_from(&mut buffer).unwrap();
+    let primed = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(
+        primed.answers[0].data,
+        RData::A(A(expected["prime"]["answer"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()))
+    );
+
+    let first_id = inputs["first_id"].as_u64().unwrap() as u16 + 1;
+    let held = make_query(first_id, "held0.lab.example.com.".into());
+    clients[0]
+        .send_to(&held.to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, held_source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream_held = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(upstream_held.queries, held.queries);
+    for (index, client) in clients.iter().enumerate().take(queue_size + 1).skip(1) {
+        let query = make_query(
+            first_id + index as u16,
+            format!("held{index}.lab.example.com."),
+        );
+        client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    }
+    thread::sleep(Duration::from_millis(100));
+    let warm_at_capacity = make_query(
+        expected["warm_at_capacity"]["id"].as_u64().unwrap() as u16,
+        warm_name,
+    );
+    warm.send_to(&warm_at_capacity.to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, _) = warm.recv_from(&mut buffer).unwrap();
+    let warm_reply = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(warm_reply.metadata.id, warm_at_capacity.metadata.id);
+    assert_eq!(warm_reply.answers[0].data, primed.answers[0].data);
+    peer.set_read_timeout(Some(Duration::from_millis(50)))
+        .unwrap();
+    assert!(
+        matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+
+    let udp_same = make_query(
+        expected["duplicate"]["id"].as_u64().unwrap() as u16,
+        "held0.lab.example.com.".into(),
+    );
+    duplicate
+        .send_to(&udp_same.to_vec().unwrap(), listener)
+        .unwrap();
+    let tcp_same = make_query(
+        expected["tcp_duplicate"]["id"].as_u64().unwrap() as u16,
+        "held0.lab.example.com.".into(),
+    );
+    let mut tcp = TcpStream::connect_timeout(&listener, Duration::from_secs(2)).unwrap();
+    tcp.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let wire = tcp_same.to_vec().unwrap();
+    tcp.write_all(&u16::try_from(wire.len()).unwrap().to_be_bytes())
+        .unwrap();
+    tcp.write_all(&wire).unwrap();
+    let overflow_query = make_query(
+        first_id + queue_size as u16 + 1,
+        format!("held{}.lab.example.com.", queue_size + 1),
+    );
+    overflow
+        .send_to(&overflow_query.to_vec().unwrap(), listener)
+        .unwrap();
+    overflow
+        .set_read_timeout(Some(Duration::from_millis(
+            inputs["drop_observation_ms"].as_u64().unwrap(),
+        )))
+        .unwrap();
+    let observation = Instant::now();
+    assert!(
+        matches!(overflow.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+    assert!(
+        observation.elapsed()
+            >= Duration::from_millis(inputs["drop_observation_ms"].as_u64().unwrap())
+    );
+    let (size, _) = clients[0].recv_from(&mut buffer).unwrap();
+    let first_reply = Message::from_vec(&buffer[..size]).unwrap();
+    assert_waiting_reply(&first_reply, first_id, &expected["duplicate"]);
+    for (index, client) in clients.iter().enumerate().take(queue_size + 1).skip(1) {
+        let (size, _) = client.recv_from(&mut buffer).unwrap();
+        let reply = Message::from_vec(&buffer[..size]).unwrap();
+        assert_waiting_reply(&reply, first_id + index as u16, &expected["duplicate"]);
+    }
+    let (size, _) = duplicate.recv_from(&mut buffer).unwrap();
+    let duplicate_reply = Message::from_vec(&buffer[..size]).unwrap();
+    assert_waiting_reply(
+        &duplicate_reply,
+        udp_same.metadata.id,
+        &expected["duplicate"],
+    );
+    let mut prefix = [0; 2];
+    tcp.read_exact(&mut prefix).unwrap();
+    let mut frame = vec![0; usize::from(u16::from_be_bytes(prefix))];
+    tcp.read_exact(&mut frame).unwrap();
+    assert_waiting_reply(
+        &Message::from_vec(&frame).unwrap(),
+        tcp_same.metadata.id,
+        &expected["tcp_duplicate"],
+    );
+    assert!(
+        matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+
+    peer.send_to(
+        &answer(&upstream_held, inputs["answer"].as_str().unwrap())
+            .to_vec()
+            .unwrap(),
+        held_source,
+    )
+    .unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let mut seen = HashSet::new();
+    for _ in 0..queue_size {
+        let (size, source) = peer.recv_from(&mut buffer).unwrap();
+        let request = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(
+            source.ip().to_string(),
+            expected["drained_peer"][0]["source"]
+        );
+        assert!(request.metadata.recursion_desired);
+        assert!(!request.metadata.checking_disabled);
+        assert!(
+            request
+                .edns
+                .as_ref()
+                .is_some_and(|edns| !edns.flags().dnssec_ok && edns.max_payload() == 1232)
+        );
+        assert!(seen.insert(request.queries[0].name.to_ascii()));
+        peer.send_to(
+            &answer(&request, inputs["answer"].as_str().unwrap())
+                .to_vec()
+                .unwrap(),
+            source,
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        seen,
+        expected["drained_peer"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| format!("{}.", row["name"].as_str().unwrap()))
+            .collect()
+    );
+    let retry = make_query(
+        expected["retry"]["id"].as_u64().unwrap() as u16,
+        format!("held{}.lab.example.com.", queue_size + 1),
+    );
+    overflow
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    overflow
+        .send_to(&retry.to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream_retry = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(upstream_retry.queries, retry.queries);
+    peer.send_to(
+        &answer(
+            &upstream_retry,
+            expected["retry"]["answer"].as_str().unwrap(),
+        )
+        .to_vec()
+        .unwrap(),
+        source,
+    )
+    .unwrap();
+    let (size, _) = overflow.recv_from(&mut buffer).unwrap();
+    let recovered = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(recovered.metadata.id, retry.metadata.id);
+    assert_eq!(
+        recovered.answers[0].data,
+        RData::A(A(expected["retry"]["answer"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()))
+    );
+    stop(&mut daemon);
+}

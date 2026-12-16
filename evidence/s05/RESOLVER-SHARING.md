@@ -113,8 +113,9 @@ daemon; it does not instrument the exact moment `tdnsd` consumed the FIN.
 The [one-second daemon replay](RESOLVER-ADMISSION.md#rust-candidate-work-admission)
 also compares staggered UDP and TCP waiters against the pinned Q025 EDE
 fields. All three callers expire independently while one peer lookup remains
-in flight; a later controlled reply fills the warm cache. This does not
-exercise the same-key waiters while all 50 distinct work positions are full.
+in flight; a later controlled reply fills the warm cache. The companion
+combined trial exercises same-key UDP and TCP waiters with all 50 distinct
+work positions full, then drains the work and retries the excluded name.
 The resolver test `s05_sharing_002_expired_worker_releases_capacity_for_fresh_lookup`
 let its only caller expire, withheld every peer answer until after the
 four-second worker budget, then observed a new upstream query for the same
@@ -139,9 +140,9 @@ ordinary resolver failures receive no waiting diagnostic. The candidate
 tests read the code and text from the frozen reference record rather than
 from Rust output. The earlier daemon process test used a plain query, so no
 pre-change EDNS failure packet was retained for this correction. The current
-candidate uses the daemon's three-second client deadline, so a matched
-one-second reference schedule, multiple-waiter departure and full Q025/Q026 closure
-remain open.
+candidate has a configurable client deadline; the one-second Q025 packet
+schedule is covered by the linked admission trials. Cross-view sharing,
+other EDNS shapes and full Q025/Q026 closure remain open.
 
 **Intentional robustness improvement:** after sending a UDP query, the Rust
 forwarder ignores a well-formed reply that does not match that transaction

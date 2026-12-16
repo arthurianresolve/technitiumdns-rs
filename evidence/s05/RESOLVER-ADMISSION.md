@@ -144,15 +144,29 @@ callers expire, the worker accepts a late controlled answer and a fresh UDP
 client reads it warm without another peer query. The test passed in five
 additional independent daemon runs. The QUIC deadline setting is wired at
 listener construction but has no dedicated timed packet replay yet.
-The original same-key timeout carried EDE 0. The Rust daemon now
-reproduces that code and text in its separate held-worker sharing test, but
-the combined one-second full-queue UDP/TCP schedule, pinned waiter saturation and
-measured peak memory remain open. A separate
-256-caller waiter cap can also drop a cold request before the 3,200-position
+The combined
+`s05_admission_001_combined_one_second_full_queue_schedule` test now primes
+the pinned warm name, holds `held0`, sends 50 distinct queued names, and
+checks a warm hit without peer work at capacity. Same-key UDP and TCP waiters
+receive the pinned SERVFAIL and EDE 0 fields after their one-second deadlines.
+The next distinct name receives no reply throughout the pinned 1,300 ms
+observation window. Once the held peer is released, exactly the 50 queued
+names reach that peer with the expected RD, CD, EDNS and source attributes;
+the excluded name then retries and receives the pinned A answer. Four fresh
+daemon runs passed. Queue clients' timeout replies are candidate-only checks:
+the pinned report records their upstream names and queue state, but does not
+include each queued client's response packet. The daemon test also cannot
+read the internal task map or queue occupancy, and its packet assertions do
+not constitute a byte-for-byte response comparison. The local authoritative
+hit awaits the S06 backend, and measured peak memory remains open.
+The first strict Clippy run flagged two range loops that indexed the client
+sockets; the corrected run uses iterators and passes with warnings denied.
+A separate 256-caller waiter cap can also drop a cold request before the 3,200-position
 work queue fills; the pinned trial did not measure that independent cap.
 [S05-WAITER-CAP](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 records the bounded-memory choice for review. Q025 and S05 are not accepted
-from these tests.
+from these tests; cross-view admission, cancellation and original waiter-cap
+behavior remain to be reconciled.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --admission

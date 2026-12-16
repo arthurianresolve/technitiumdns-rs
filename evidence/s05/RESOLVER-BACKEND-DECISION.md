@@ -66,8 +66,10 @@ The shared work boundary now reserves 50 queued positions per active slot,
 separate from caller waiter permits; the
 [Q025 trial](RESOLVER-ADMISSION.md#rust-candidate-work-admission) checks the
 one-worker queue shape. The dispatcher has a distinct drop outcome for
-capacity refusal; the full-queue daemon wire schedule and memory parity
-remain open.
+capacity refusal. The [combined daemon run](RESOLVER-ADMISSION.md#rust-candidate-work-admission)
+now checks one-second UDP/TCP waiters, a 50-key queue, a 1,300 ms overflow
+window and retry through the DNS listener. Internal daemon queue occupancy,
+local authority and memory parity remain open.
 The [Q031 daemon source trial](RESOLVER-DAEMON-EGRESS.md) now checks an
 operator-selected IPv4 or IPv6 source through each available resolver
 transport on isolated non-loopback peers. Runtime source changes, socket
