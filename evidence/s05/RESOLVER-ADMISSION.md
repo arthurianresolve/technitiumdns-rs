@@ -60,6 +60,19 @@ and a Rust candidate client-wire comparison remain unverified.
 The local answer will be repeated against the real Rust authority in S06.
 Q025 and S05 stay open.
 
+## Rust candidate declared-byte boundary
+
+The production resolver's positive-cache charge now includes the fixed
+`CacheKey<QuestionKey>` structure in addition to retained query and answer
+sizes and the name bytes. In
+`s05_admission_001_byte_limit_rejects_cache_without_losing_client_answer`, a
+one-byte declared cache budget rejected both admissions. Two sequential
+new-ID client requests still each received the controlled peer's A answer;
+the peer observed two requests and the cache held zero entries after each.
+This verifies rejection without response loss under a declared byte cap.
+It does not measure allocator overhead, hash-table capacity or resident
+memory, and it does not resolve the original queue/drop differences above.
+
 ```sh
 bash tools/reference/capture_resolver_reply.sh --admission
 python3 tools/reference/verify_evidence.py

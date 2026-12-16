@@ -470,6 +470,7 @@ impl PeerForwarder {
                 .len()
                 .saturating_add(size)
                 .saturating_add(std::mem::size_of::<CachedA>())
+                .saturating_add(std::mem::size_of::<CacheKey<QuestionKey>>())
                 .saturating_add(key.question.name.len());
             let mut cache = timeout_at(deadline, self.cache.lock())
                 .await

@@ -238,6 +238,45 @@ async fn s05_admission_002_distinct_peers_share_the_active_worker_limit() {
 }
 
 #[tokio::test]
+async fn s05_admission_001_byte_limit_rejects_cache_without_losing_client_answer() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let mut bounds = limits();
+    bounds.cache.bytes = NonZeroUsize::new(1).unwrap();
+    let forwarder = Arc::new(
+        UdpForwarder::new(
+            peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            bounds,
+        )
+        .unwrap(),
+    );
+    let client_ip: IpAddr = "127.0.0.31".parse().unwrap();
+    let mut buffer = [0; 4096];
+    for id in [901, 902] {
+        let worker = Arc::clone(&forwarder);
+        let lookup = tokio::spawn(async move {
+            worker
+                .resolve(
+                    &query(id),
+                    client_ip,
+                    namespace(1),
+                    Instant::now() + Duration::from_secs(1),
+                )
+                .await
+        });
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(Message::from_vec(&buffer[..size]).unwrap().metadata.id, id);
+        peer.send_to(&reply(&buffer[..size]), source).await.unwrap();
+        let response = lookup.await.unwrap().unwrap();
+        assert_eq!(response.id(), id);
+        assert_eq!(forwarder.cache_entries().await, 0);
+    }
+}
+
+#[tokio::test]
 async fn s05_sharing_001_later_caller_gets_one_shared_answer_after_first_times_out() {
     let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let forwarder = Arc::new(

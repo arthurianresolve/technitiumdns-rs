@@ -42,9 +42,10 @@ its [process tests](DAEMON-FORWARDING.md) cover cold/warm packets, TC fallback,
 cross-transport sharing, a sole TCP disconnect and two private forwarding
 views. Encrypted routes, per-forwarder validation, multiple targets and
 AdGuard upstream files remain unimplemented. The cache does
-not yet admit negative, failure or stale answers. Its byte
-limit counts sizes supplied by the future resolver; actual retained-size
-accounting still needs an integrated test.
+not yet admit negative, failure or stale answers. The current positive-entry
+charge includes query and response wire sizes, the retained answer structure,
+the fixed cache-key structure and the name bytes. Hash-table capacity, heap
+allocation overhead and actual resident memory remain unmeasured.
 
 Open gates remain Q010, Q025–Q027, Q031, Q033 and Q034 through the integrated
 Rust resolver. Client response shaping for AD/CD/EDE, DNSSEC reason retention,

@@ -11,6 +11,9 @@ client ingress transports. Current fixed limits are 4096 declared entries,
 16 MiB declared retained bytes, 64 active upstream requests, 256 waiters,
 1232-byte UDP payload, and ECS source caps of IPv4 `/24` and IPv6 `/56`.
 These are configured code limits, not measurements of actual resident memory.
+The positive-entry byte charge includes the fixed cache-key structure as well
+as retained query and answer sizes; allocator and hash-table overhead remain
+outside that declared charge.
 The daemon returns `SERVFAIL` on this path's resolver errors. Unconfigured
 recursion retains its previous `REFUSED` behavior. Listener readiness is
 printed after the resolver and request handlers are installed.
