@@ -106,6 +106,8 @@ jobs:
         working-directory: .
         run: |
           set -euo pipefail
+          # egress.sh rebuilds the same peer binary with default features.
+          cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
           cargo +1.99.1 build --locked -p tdnsd --features tdns-resolver/fixture-roots
           outer=$(readlink /proc/self/ns/net)
           for pass in 1 2; do
