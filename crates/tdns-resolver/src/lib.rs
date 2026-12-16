@@ -1,5 +1,5 @@
 //! Project-owned resolver orchestration. This first S05 path forwards one
-//! explicit UDP query to a configured peer and caches only unsigned A replies.
+//! explicit UDP or TCP query to a configured peer and caches only unsigned A replies.
 //! Iteration, encrypted forwarding and negative/failure caches remain separate
 //! S05 obligations.
 
@@ -92,9 +92,16 @@ struct Flight {
     result: watch::Sender<Option<Result<Datagram, ResolveError>>>,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PeerProtocol {
+    Udp,
+    Tcp,
+}
+
 #[derive(Clone)]
-pub struct UdpForwarder {
+pub struct PeerForwarder {
     peer: SocketAddr,
+    protocol: PeerProtocol,
     sources: OutboundSources,
     limits: ForwarderLimits,
     started: Instant,
@@ -104,9 +111,21 @@ pub struct UdpForwarder {
     flights: Arc<Mutex<HashMap<FlightKey, Arc<Flight>>>>,
 }
 
-impl UdpForwarder {
+/// Retained name for the original explicit UDP constructor.
+pub type UdpForwarder = PeerForwarder;
+
+impl PeerForwarder {
     pub fn new(
         peer: SocketAddr,
+        sources: OutboundSources,
+        limits: ForwarderLimits,
+    ) -> Result<Self, ResolveError> {
+        Self::with_protocol(peer, PeerProtocol::Udp, sources, limits)
+    }
+
+    pub fn with_protocol(
+        peer: SocketAddr,
+        protocol: PeerProtocol,
         sources: OutboundSources,
         limits: ForwarderLimits,
     ) -> Result<Self, ResolveError> {
@@ -118,6 +137,7 @@ impl UdpForwarder {
         }
         Ok(Self {
             peer,
+            protocol,
             sources,
             active: Arc::new(Semaphore::new(limits.active.get())),
             waiters: Arc::new(Semaphore::new(limits.waiters.get())),
@@ -356,36 +376,39 @@ impl UdpForwarder {
         let upstream_address = upstream_ecs_request.map_or(address, |ecs| ecs.address);
         let upstream_source = upstream_ecs_request.map_or(0, |ecs| ecs.source_prefix);
         let query_bytes = upstream_query.encode_internal()?;
-        if query_bytes.len() > usize::from(self.limits.udp_payload) {
-            return Err(ResolveError::Unsupported);
+        let (mut response, size) = match self.protocol {
+            PeerProtocol::Udp => {
+                if query_bytes.len() > usize::from(self.limits.udp_payload) {
+                    return Err(ResolveError::Unsupported);
+                }
+                let socket = self
+                    .sources
+                    .connect_udp(self.peer, deadline)
+                    .await
+                    .map_err(map_io)?;
+                before_deadline(deadline, socket.send(&query_bytes)).await?;
+                let mut buffer = vec![0; u16::MAX as usize];
+                let (size, response) = loop {
+                    let size = before_deadline(deadline, socket.recv(&mut buffer)).await?;
+                    let response = Datagram::decode(&buffer[..size])?;
+                    if response.is_answer_to(&upstream_query) {
+                        break (size, response);
+                    }
+                    // A late packet for a previous transaction can arrive if
+                    // the kernel reuses a UDP source port.
+                };
+                drop(socket);
+                if response.is_truncated() {
+                    self.tcp_exchange(&query_bytes, deadline).await?
+                } else {
+                    (response, size)
+                }
+            }
+            PeerProtocol::Tcp => self.tcp_exchange(&query_bytes, deadline).await?,
+        };
+        if !response.is_answer_to(&upstream_query) || response.is_truncated() {
+            return Err(ResolveError::InvalidResponse);
         }
-        let socket = self
-            .sources
-            .connect_udp(self.peer, deadline)
-            .await
-            .map_err(map_io)?;
-        before_deadline(deadline, socket.send(&query_bytes)).await?;
-        let mut buffer = vec![0; u16::MAX as usize];
-        let (size, mut response) = loop {
-            let size = before_deadline(deadline, socket.recv(&mut buffer)).await?;
-            let response = Datagram::decode(&buffer[..size])?;
-            if response.is_answer_to(&upstream_query) {
-                break (size, response);
-            }
-            // A late packet for a previous transaction can arrive if the
-            // kernel reuses a UDP source port. It cannot end this lookup.
-        };
-        drop(socket);
-        let size = if response.is_truncated() {
-            let (complete, complete_size) = self.tcp_fallback(&query_bytes, deadline).await?;
-            response = complete;
-            if !response.is_answer_to(&upstream_query) || response.is_truncated() {
-                return Err(ResolveError::InvalidResponse);
-            }
-            complete_size
-        } else {
-            size
-        };
         let upstream_ecs = match (upstream_ecs_request, response.ecs_option()?) {
             (None, None) | (Some(_), None) => UpstreamEcsScope::Absent,
             (Some(client), Some(upstream))
@@ -451,7 +474,7 @@ impl UdpForwarder {
         self.cache.lock().await.len()
     }
 
-    async fn tcp_fallback(
+    async fn tcp_exchange(
         &self,
         query_bytes: &[u8],
         deadline: Instant,
