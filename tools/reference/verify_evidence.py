@@ -64,6 +64,7 @@ for inputs_name, report_name in (
     ('core-wire-inputs.json', 'core-wire-reference.json'),
     ('core-report-inputs.json', 'core-report-reference.json'),
     ('advanced-select-inputs.json', 'advanced-select-reference.json'),
+    ('advanced-select-ipv6-inputs.json', 'advanced-select-ipv6-reference.json'),
     ('advanced-wire-inputs.json', 'advanced-wire-reference.json'),
     ('advanced-regex-inputs.json', 'advanced-regex-reference.json'),
     ('advanced-report-inputs.json', 'advanced-report-reference.json'),
@@ -85,6 +86,7 @@ for inputs_name, report_name in (
     (wire_inputs, wire_report),
     (report_inputs, core_reports),
     (selector_inputs, selector_report),
+    (selector_ipv6_inputs, selector_ipv6_report),
     (advanced_wire_inputs, advanced_wire_report),
     (advanced_regex_inputs, advanced_regex_report),
     (advanced_report_inputs, advanced_reports),
@@ -113,6 +115,7 @@ if any([item['name'] for item in row['matched']] != refresh_inputs['names'] for 
 validate_packets(wire_report['packets'], wire_inputs)
 validate_reports(core_reports['reports'], report_inputs)
 validate_selectors(selector_report['selections'], selector_inputs)
+validate_selectors(selector_ipv6_report['selections'], selector_ipv6_inputs)
 validate_advanced_wire(advanced_wire_report['packets'], advanced_wire_inputs)
 validate_advanced_wire(advanced_regex_report['packets'], advanced_regex_inputs)
 validate_advanced_wire(advanced_reports['packets'], advanced_report_inputs)

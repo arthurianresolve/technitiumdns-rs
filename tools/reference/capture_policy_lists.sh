@@ -5,8 +5,8 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
 mode=${1:-parse}
-if [[ $# -gt 1 || ( $mode != parse && $mode != --refresh && $mode != --core-wire && $mode != --core-report && $mode != --advanced-select && $mode != --advanced-wire && $mode != --advanced-regex && $mode != --advanced-report ) ]]; then
-    echo 'usage: tools/reference/capture_policy_lists.sh [--refresh | --core-wire | --core-report | --advanced-select | --advanced-wire | --advanced-regex | --advanced-report]' >&2
+if [[ $# -gt 1 || ( $mode != parse && $mode != --refresh && $mode != --core-wire && $mode != --core-report && $mode != --advanced-select && $mode != --advanced-select-ipv6 && $mode != --advanced-wire && $mode != --advanced-regex && $mode != --advanced-report ) ]]; then
+    echo 'usage: tools/reference/capture_policy_lists.sh [--refresh | --core-wire | --core-report | --advanced-select | --advanced-select-ipv6 | --advanced-wire | --advanced-regex | --advanced-report]' >&2
     exit 2
 fi
 mkdir -p .reference/policy-list-runs
@@ -75,8 +75,8 @@ elif [[ $mode == --core-report ]]; then
     inputs="$root/evidence/s04/core-report-inputs.json"
     extra=(core-wire)
     compare=compare_policy_report.py
-elif [[ $mode == --advanced-select ]]; then
-    inputs="$root/evidence/s04/advanced-select-inputs.json"
+elif [[ $mode == --advanced-select || $mode == --advanced-select-ipv6 ]]; then
+    inputs="$root/evidence/s04/${mode#--}-inputs.json"
     extra=(advanced-select)
     compare=compare_policy_selector.py
 elif [[ $mode == --advanced-wire || $mode == --advanced-regex || $mode == --advanced-report ]]; then

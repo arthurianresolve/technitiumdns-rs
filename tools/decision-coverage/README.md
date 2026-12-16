@@ -69,3 +69,14 @@ single-domain ASCII rule inputs. The compiled path still records the operand
 as skipped. For suppression, a skipped authority lookup cannot establish
 what the callback would have returned. See the [S04 scope and
 gaps](../../evidence/s04/FORWARDING-DECISIONS.md).
+
+## S04 IPv6 listener address and scope
+
+Run `python3 tools/decision-coverage/s04_listener.py` for one profiled IPv6
+listener comparison per pinned case. Use `--replay` with the printed run
+directory to verify the binary, profiles, and selected groups. The address
+pair holds both scope IDs fixed and records the skipped scope comparison as
+skipped. The scope pair observes the address comparison evaluating true in
+both executions. A changed port exits before either IPv6 comparison and
+cannot supply an independence pair for those conditions.
+[Scoped listener fixture](../../evidence/s04/ADVANCED-SELECT.md#scoped-ipv6-listener)

@@ -31,8 +31,25 @@ before socket before network selection. The result is a group identifier.
 The [daemon replay](ADVANCED-DAEMON.md) checks five of these cases over
 loopback and compares a separate set of group-specific wire answers.
 
+## Scoped IPv6 listener
+
+`S04-LISTENER-001` through `004` hold the client and configured listener
+fixed. The first request matches the address, scope ID and port and selects
+the listener group. The next three requests change one of those values at a
+time. Each selects the client's `narrow6` group and the original TXT reply
+attributes the block to that group. Processes 676568 and 676601 agreed on
+all four rows. Processes 677647 and 677662 reproduced the comparison file
+byte for byte. The comparator rejected a changed group with an unchanged
+TXT report and reuse of a process. [Inputs](advanced-select-ipv6-inputs.json) · [Paired reference](advanced-select-ipv6-reference.json)
+
+The MSRV test replays the group decision with a `SocketAddr` that preserves
+the numeric IPv6 scope ID. These cases use controlled listener metadata and
+the original app's serialized report. A daemon run on a scoped interface
+remains separate evidence.
+
 ```sh
-tools/reference/capture_policy_lists.sh --advanced-select
+bash tools/reference/capture_policy_lists.sh --advanced-select
+bash tools/reference/capture_policy_lists.sh --advanced-select-ipv6
 python3 tools/reference/verify_evidence.py
 cargo +1.99.1 test -p tdns-policy --test selector --locked --offline
 ```

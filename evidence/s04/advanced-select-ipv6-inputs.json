@@ -1,0 +1,16 @@
+{
+  "case": "S04-LISTENER",
+  "snapshots": ["wildcard-first"],
+  "listener_rules": [
+    {"kind":"ip","address":"fe80::53%7","port":53,"group":"scoped-listener"}
+  ],
+  "client_rules": {
+    "2001:db8:1::/48":"narrow6"
+  },
+  "queries": [
+    {"id":"S04-LISTENER-001","client":"2001:db8:1::7","ip":"fe80::53%7","port":53},
+    {"id":"S04-LISTENER-002","client":"2001:db8:1::7","ip":"fe80::54%7","port":53},
+    {"id":"S04-LISTENER-003","client":"2001:db8:1::7","ip":"fe80::53%8","port":53},
+    {"id":"S04-LISTENER-004","client":"2001:db8:1::7","ip":"fe80::53%7","port":5353}
+  ]
+}

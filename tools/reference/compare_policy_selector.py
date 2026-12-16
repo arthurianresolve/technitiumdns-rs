@@ -45,7 +45,9 @@ def main():
     inputs = json.loads(input_bytes)
     result = compare(first, second, inputs)
     changed = copy.deepcopy(second)
-    changed[1][0]['group'] = 'narrow4'
+    row = next(row for row in changed[1] if row['reports'])
+    groups = sorted(set(inputs['client_rules'].values()) | {rule['group'] for rule in inputs['listener_rules']})
+    row['group'] = next(group for group in groups if group != row['group'])
     for control, expected in ((changed, 'wire attribution disagree'), (first, 'independent processes')):
         try:
             compare(first, control, inputs)
