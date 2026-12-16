@@ -10,7 +10,9 @@ use std::time::Duration;
 use ipnet::IpNet;
 use tdns_cache::{CacheLimits, Namespace};
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve, ResolveOutcome};
-use tdns_resolver::{ForwarderLimits, PeerForwarder, PeerProtocol, ResolveError, StalePolicy};
+use tdns_resolver::{
+    ForwarderLimits, PeerForwarder, PeerProtocol, ResolveError, StalePolicy, resolve_first_success,
+};
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, OutboundSources, ProxyRule, ProxyTrust, QuicListener,
     QuicProtocol, TlsIdentity, TlsTrust, bind_dns, serve_doh2, serve_dot, serve_proxy_tcp,
@@ -236,6 +238,11 @@ struct ConfiguredResolver {
     routes: Option<RoutePeers>,
 }
 
+struct SelectedPeers {
+    first: (PeerForwarder, Namespace),
+    rest: Vec<(PeerForwarder, Namespace)>,
+}
+
 struct RoutePeers {
     peers: HashMap<TargetKey, Peer>,
     trust: Option<TlsTrust>,
@@ -280,46 +287,80 @@ impl RouteIds {
 }
 
 impl ConfiguredResolver {
-    async fn selected_peer(
-        &self,
-        route: Option<ForwardRoute<'_>>,
-    ) -> Option<(PeerForwarder, Namespace)> {
+    async fn selected_peers(&self, route: Option<ForwardRoute<'_>>) -> Option<SelectedPeers> {
         let base = self.base.as_ref()?;
         Some(match route {
             Some(route) => {
                 let routes = self.routes.as_ref()?;
-                let [target] = route.targets.as_ref() else {
-                    return None;
+                let mut ids = routes.ids.lock().await;
+                let mut pick = |target: &tdns_policy::forwarding::ForwardTarget| {
+                    if target.validate_dnssec {
+                        return None;
+                    }
+                    let key = TargetKey::selected(target);
+                    let peer = routes.peers.get(&key)?;
+                    let namespace = ids.namespace(&route, key)?;
+                    let forwarder = match peer.protocol {
+                        PeerProtocol::Tls => base.for_tls_peer(
+                            peer.address,
+                            peer.tls_name.as_deref()?,
+                            routes.trust.clone()?,
+                        ),
+                        _ => base.for_peer(peer.address, peer.protocol),
+                    };
+                    Some((forwarder.ok()?, namespace))
                 };
-                if target.validate_dnssec {
-                    return None;
+                let mut targets = route.targets.iter();
+                let first = pick(targets.next()?)?;
+                let mut rest = Vec::new();
+                if !targets.as_slice().is_empty() {
+                    rest.reserve(route.targets.len());
                 }
-                let key = TargetKey::selected(target);
-                let peer = routes.peers.get(&key)?;
-                let namespace = routes.ids.lock().await.namespace(&route, key)?;
-                let selected = match peer.protocol {
-                    PeerProtocol::Tls => base.for_tls_peer(
-                        peer.address,
-                        peer.tls_name.as_deref()?,
-                        routes.trust.clone()?,
-                    ),
-                    _ => base.for_peer(peer.address, peer.protocol),
-                };
-                (selected.ok()?, namespace)
+                for target in targets {
+                    rest.push(pick(target)?);
+                }
+                SelectedPeers { first, rest }
             }
-            None if self.default_enabled => (
-                base.clone(),
-                Namespace {
-                    policy_view: 0,
-                    route: 0,
-                    route_generation: 1,
-                    validation_policy: 0,
-                    validation_generation: 1,
-                    policy_generation: 1,
-                },
-            ),
+            None if self.default_enabled => SelectedPeers {
+                first: (
+                    base.clone(),
+                    Namespace {
+                        policy_view: 0,
+                        route: 0,
+                        route_generation: 1,
+                        validation_policy: 0,
+                        validation_generation: 1,
+                        policy_generation: 1,
+                    },
+                ),
+                rest: Vec::new(),
+            },
             None => return None,
         })
+    }
+
+    async fn resolve_selected(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        route: Option<ForwardRoute<'_>>,
+    ) -> Result<Datagram, ResolveError> {
+        let selected = self
+            .selected_peers(route)
+            .await
+            .ok_or(ResolveError::InvalidPeer)?;
+        let SelectedPeers {
+            first: (forwarder, namespace),
+            mut rest,
+        } = selected;
+        if rest.is_empty() {
+            forwarder
+                .resolve(request, ingress.peer.ip(), namespace, ingress.deadline)
+                .await
+        } else {
+            rest.insert(0, (forwarder, namespace));
+            resolve_first_success(rest, request, ingress.peer.ip(), ingress.deadline).await
+        }
     }
 }
 
@@ -330,11 +371,7 @@ impl Resolve for ConfiguredResolver {
         ingress: Ingress,
         route: Option<ForwardRoute<'_>>,
     ) -> Option<Datagram> {
-        let (forwarder, namespace) = self.selected_peer(route).await?;
-        forwarder
-            .resolve(request, ingress.peer.ip(), namespace, ingress.deadline)
-            .await
-            .ok()
+        self.resolve_selected(request, ingress, route).await.ok()
     }
 
     async fn resolve_outcome(
@@ -343,13 +380,7 @@ impl Resolve for ConfiguredResolver {
         ingress: Ingress,
         route: Option<ForwardRoute<'_>>,
     ) -> ResolveOutcome {
-        let Some((forwarder, namespace)) = self.selected_peer(route).await else {
-            return ResolveOutcome::Failure;
-        };
-        match forwarder
-            .resolve(request, ingress.peer.ip(), namespace, ingress.deadline)
-            .await
-        {
+        match self.resolve_selected(request, ingress, route).await {
             Ok(answer) => ResolveOutcome::Answer(answer),
             Err(ResolveError::Busy) => ResolveOutcome::Drop,
             Err(ResolveError::ClientWaitTimedOut) => ResolveOutcome::ClientWaitTimedOut,
@@ -433,6 +464,16 @@ pub(crate) fn start(
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "serve-stale requires an active resolver peer",
+        ));
+    }
+    if stale_window.is_some()
+        && forwarding
+            .as_ref()
+            .is_some_and(|prepared| prepared.has_multiple_targets)
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "serve-stale with multiple forward targets is not available",
         ));
     }
     if outbound_sources != OutboundSources::default() && resolver.is_none() {

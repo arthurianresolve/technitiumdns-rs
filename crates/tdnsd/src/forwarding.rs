@@ -38,6 +38,7 @@ pub(crate) struct Prepared {
     pub(crate) peers: HashMap<TargetKey, Peer>,
     pub(crate) first: Option<Peer>,
     pub(crate) trust: Option<TlsTrust>,
+    pub(crate) has_multiple_targets: bool,
 }
 
 impl Prepared {
@@ -47,6 +48,7 @@ impl Prepared {
         let mut peers = HashMap::new();
         let mut first = None;
         let mut trust = None;
+        let mut has_multiple_targets = false;
         if config.enabled {
             for group in &config.groups {
                 if !group.enabled {
@@ -64,11 +66,10 @@ impl Prepared {
                     if count == 0 {
                         continue;
                     }
-                    if count > 1 {
-                        return Err(invalid(
-                            "route has multiple forward targets; failover is not available",
-                        ));
+                    if count > 64 {
+                        return Err(invalid("route exceeds 64 concurrent forward targets"));
                     }
+                    has_multiple_targets |= count > 1;
                     for &index in &rule.forwarders {
                         let forwarder = &config.forwarders[index];
                         if forwarder.validate_dnssec && !forwarder.addresses.is_empty() {
@@ -128,6 +129,7 @@ impl Prepared {
             peers,
             first,
             trust,
+            has_multiple_targets,
         })
     }
 }

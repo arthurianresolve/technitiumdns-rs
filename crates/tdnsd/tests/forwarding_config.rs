@@ -649,9 +649,9 @@ fn forwarding_config_rejects_unavailable_route_capabilities_before_readiness() {
             "TLS route requires --forwarding-ca",
         ),
         (
-            "multiple",
-            serde_json::json!([{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":["127.0.0.1:55301","127.0.0.1:55302"],"dnssecValidation":false}]),
-            "multiple forward targets",
+            "too-many-targets",
+            serde_json::json!([{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":(1..=65).map(|port| format!("127.0.0.1:{}", 55300 + port)).collect::<Vec<_>>(),"dnssecValidation":false}]),
+            "exceeds 64 concurrent forward targets",
         ),
         (
             "hostname",
@@ -707,6 +707,192 @@ fn forwarding_config_rejects_unavailable_route_capabilities_before_readiness() {
             .read_to_string(&mut stderr)
             .unwrap();
         assert!(stderr.contains(reason), "{name}: {stderr}");
+    }
+}
+
+#[test]
+fn multi_target_stale_mode_fails_before_readiness() {
+    let scratch = Scratch::new();
+    let config = scratch.0.join("multi-stale.json");
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.1/32":"one"},
+        "forwarders": [{"name":"both","forwarderProtocol":"Udp","forwarderAddresses":["127.0.0.1:55301","127.0.0.1:55302"],"dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{"domains":["guard.example"],"forwarders":["both"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let mut child = Command::new(DAEMON)
+        .args([
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--forwarding-config",
+            config.to_str().unwrap(),
+            "--serve-stale-seconds",
+            "20",
+        ])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let until = Instant::now() + Duration::from_secs(2);
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if Instant::now() >= until {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("multi-target stale mode unexpectedly became ready");
+        }
+        thread::sleep(Duration::from_millis(10));
+    };
+    assert_eq!(status.code(), Some(1));
+    let mut stdout = String::new();
+    child
+        .stdout
+        .take()
+        .unwrap()
+        .read_to_string(&mut stdout)
+        .unwrap();
+    assert!(stdout.is_empty());
+    let mut stderr = String::new();
+    child
+        .stderr
+        .take()
+        .unwrap()
+        .read_to_string(&mut stderr)
+        .unwrap();
+    assert!(
+        stderr.contains("serve-stale with multiple forward targets is not available"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn s05_forward_002_multi_target_first_success_and_held_failure_match_reference() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-target-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-target-reference.json"
+    ))
+    .unwrap();
+    for (index, trial) in inputs["trials"].as_array().unwrap().iter().enumerate() {
+        let expected = &reference["trials"][index];
+        let first_fails = trial["first_fails"].as_bool().unwrap();
+        let first_reply = trial["fast_peer"].as_u64().unwrap() as usize;
+        let winner = if first_fails { 1 } else { first_reply };
+        assert_eq!(expected["winner"].as_u64(), Some(winner as u64));
+        assert_eq!(expected["peer_count"].as_u64(), Some(2));
+        let scratch = Scratch::new();
+        let config = scratch.0.join("multi-forwarding.json");
+        let peers = [
+            UdpSocket::bind("127.0.0.1:0").unwrap(),
+            UdpSocket::bind("127.0.0.1:0").unwrap(),
+        ];
+        for peer in &peers {
+            peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        }
+        let document = serde_json::json!({
+            "networkGroupMap": {"127.0.0.1/32":"one"},
+            "forwarders": [{"name":"both","forwarderProtocol":"Udp","forwarderAddresses":peers.iter().map(|peer| peer.local_addr().unwrap().to_string()).collect::<Vec<_>>(),"dnssecValidation":false}],
+            "groups": [{"name":"one","forwardings":[{"domains":[inputs["name"].as_str().unwrap()],"forwarders":["both"]}]}]
+        });
+        std::fs::write(&config, document.to_string()).unwrap();
+        let (mut daemon, listener) = start(&config, None);
+        let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        let mut query = Message::new(
+            trial["query_id"].as_u64().unwrap() as u16,
+            MessageType::Query,
+            OpCode::Query,
+        );
+        query.metadata.recursion_desired = true;
+        query.add_query(Query::query(
+            Name::from_ascii(format!("{}.", inputs["name"].as_str().unwrap())).unwrap(),
+            RecordType::A,
+        ));
+        client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+        let mut buffer = [0; 4096];
+        let requests = peers
+            .iter()
+            .map(|peer| {
+                let (size, source) = peer.recv_from(&mut buffer).unwrap();
+                let observed = Message::from_vec(&buffer[..size]).unwrap();
+                assert_eq!(observed.queries, query.queries);
+                (observed, source)
+            })
+            .collect::<Vec<_>>();
+        let reply = |peer_index: usize, code: ResponseCode| {
+            let (request, source) = &requests[peer_index];
+            let mut answer = Message::new(
+                request.metadata.id,
+                MessageType::Response,
+                request.metadata.op_code,
+            );
+            answer.metadata.response_code = code;
+            answer.queries.clone_from(&request.queries);
+            if code == ResponseCode::NoError {
+                answer.add_answer(Record::from_rdata(
+                    request.queries[0].name.clone(),
+                    60,
+                    RData::A(A(format!("192.0.2.{}", peer_index + 11).parse().unwrap())),
+                ));
+            }
+            peers[peer_index]
+                .send_to(&answer.to_vec().unwrap(), source)
+                .unwrap();
+        };
+        if first_fails {
+            reply(0, ResponseCode::ServFail);
+            client
+                .set_read_timeout(Some(Duration::from_millis(50)))
+                .unwrap();
+            assert!(matches!(
+                client.recv_from(&mut buffer),
+                Err(error)
+                    if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+            ));
+            client
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+            reply(1, ResponseCode::NoError);
+        } else {
+            reply(first_reply, ResponseCode::NoError);
+        }
+        let (size, _) = client.recv_from(&mut buffer).unwrap();
+        let cold = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(cold.metadata.response_code, ResponseCode::NoError);
+        assert_eq!(cold.answers[0].ttl, 60);
+        assert_eq!(
+            cold.answers[0].data,
+            RData::A(A(expected["client_address"]
+                .as_str()
+                .unwrap()
+                .parse()
+                .unwrap()))
+        );
+        if !first_fails {
+            reply(1 - winner, ResponseCode::NoError);
+        }
+        query.metadata.id += 1000;
+        client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+        let (size, _) = client.recv_from(&mut buffer).unwrap();
+        let warm = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(warm.metadata.id, query.metadata.id);
+        assert_eq!(warm.answers[0].data, cold.answers[0].data);
+        for peer in &peers {
+            peer.set_read_timeout(Some(Duration::from_millis(50)))
+                .unwrap();
+            assert!(matches!(
+                peer.recv_from(&mut buffer),
+                Err(error)
+                    if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+            ));
+        }
+        stop(&mut daemon);
     }
 }
 

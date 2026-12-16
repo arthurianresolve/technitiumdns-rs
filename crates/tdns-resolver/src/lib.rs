@@ -17,9 +17,10 @@ use ipnet::IpNet;
 use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
 use tdns_transport::{OutboundSources, TlsTrust};
-use tdns_wire::datagram::{Datagram, WireError};
+use tdns_wire::datagram::{Datagram, ResponseCode, WireError};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, watch};
+use tokio::task::JoinSet;
 use tokio::time::{Instant, sleep_until, timeout_at};
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -69,6 +70,12 @@ enum WorkAdmission {
     Queued(OwnedSemaphorePermit),
 }
 
+struct WorkContext<'a> {
+    admission: WorkAdmission,
+    shared_worker: bool,
+    selection: Option<&'a Mutex<bool>>,
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct WorkCounts {
     pub active: usize,
@@ -95,6 +102,7 @@ pub enum ResolveError {
     Busy,
     TimedOut,
     ClientWaitTimedOut,
+    Superseded,
     Wire(WireError),
     Io(Arc<io::Error>),
 }
@@ -110,6 +118,7 @@ impl fmt::Display for ResolveError {
             Self::Busy => out.write_str("resolver work limit reached"),
             Self::TimedOut => out.write_str("resolver deadline elapsed"),
             Self::ClientWaitTimedOut => out.write_str("client wait for resolver elapsed"),
+            Self::Superseded => out.write_str("upstream peer lost concurrent selection"),
             Self::Wire(error) => error.fmt(out),
             Self::Io(error) => error.fmt(out),
         }
@@ -165,7 +174,109 @@ pub struct PeerForwarder {
 /// Retained name for the original explicit UDP constructor.
 pub type UdpForwarder = PeerForwarder;
 
+/// Race one same-priority route's peers. A loser owns no detached worker: its
+/// socket and any unfinished cache publication are cancelled with its task.
+/// Cache hits are checked before fanout so a warm winner does not contact the
+/// previously losing peers.
+pub async fn resolve_first_success(
+    candidates: Vec<(PeerForwarder, Namespace)>,
+    request: &Datagram,
+    client_ip: IpAddr,
+    deadline: Instant,
+) -> Result<Datagram, ResolveError> {
+    if candidates.is_empty() {
+        return Err(ResolveError::InvalidPeer);
+    }
+    if candidates.len() > 64 {
+        return Err(ResolveError::InvalidLimits);
+    }
+    if !request.is_request()
+        || !request.is_standard_query()
+        || !request.recursion_desired()
+        || request.is_signed()
+        || request.single_question().is_none()
+    {
+        return Err(ResolveError::InvalidQuery);
+    }
+    if candidates.iter().any(|(peer, _)| peer.stale.is_some()) {
+        return Err(ResolveError::Unsupported);
+    }
+    if request.eligible_unsigned_a_cache_query() {
+        for (peer, namespace) in &candidates {
+            if let Some(hit) = peer
+                .cached_answer(request, client_ip, *namespace, deadline)
+                .await?
+                && matches!(
+                    hit.response_code(),
+                    ResponseCode::NoError | ResponseCode::NXDomain | ResponseCode::YXDomain
+                )
+            {
+                return Ok(hit);
+            }
+        }
+    }
+    let mut tasks = JoinSet::new();
+    let winner = Arc::new(Mutex::new(false));
+    for (peer, namespace) in candidates {
+        let query = request.clone();
+        let selection = Arc::clone(&winner);
+        tasks.spawn(async move {
+            peer.resolve_direct(&query, client_ip, namespace, deadline, &selection)
+                .await
+        });
+    }
+    let mut last_response = None;
+    let mut last_error = None;
+    while let Some(done) = tasks.join_next().await {
+        match done {
+            Ok(Ok(response))
+                if matches!(
+                    response.response_code(),
+                    ResponseCode::NoError | ResponseCode::NXDomain | ResponseCode::YXDomain
+                ) =>
+            {
+                tasks.shutdown().await;
+                return Ok(response);
+            }
+            Ok(Ok(response)) => last_response = Some(response),
+            Ok(Err(error)) => last_error = Some(error),
+            Err(_) => last_error = Some(ResolveError::InvalidResponse),
+        }
+    }
+    if let Some(response) = last_response {
+        return Ok(response);
+    }
+    if deadline <= Instant::now() {
+        return Err(ResolveError::ClientWaitTimedOut);
+    }
+    Err(last_error.unwrap_or(ResolveError::InvalidResponse))
+}
+
 impl PeerForwarder {
+    async fn resolve_direct(
+        &self,
+        request: &Datagram,
+        client_ip: IpAddr,
+        namespace: Namespace,
+        deadline: Instant,
+        selection: &Mutex<bool>,
+    ) -> Result<Datagram, ResolveError> {
+        let _waiter = self.waiters.try_acquire().map_err(|_| ResolveError::Busy)?;
+        let admission = self.admit_work()?;
+        self.resolve_inner(
+            request,
+            client_ip,
+            namespace,
+            deadline,
+            WorkContext {
+                admission,
+                shared_worker: false,
+                selection: Some(selection),
+            },
+        )
+        .await
+    }
+
     pub fn new(
         peer: SocketAddr,
         sources: OutboundSources,
@@ -354,8 +465,18 @@ impl PeerForwarder {
         }
         let _waiter = self.waiters.try_acquire().map_err(|_| ResolveError::Busy)?;
         let admission = self.admit_work()?;
-        self.resolve_inner(request, client_ip, namespace, deadline, admission, false)
-            .await
+        self.resolve_inner(
+            request,
+            client_ip,
+            namespace,
+            deadline,
+            WorkContext {
+                admission,
+                shared_worker: false,
+                selection: None,
+            },
+        )
+        .await
     }
 
     async fn cached_answer(
@@ -514,8 +635,11 @@ impl PeerForwarder {
                             client_ip,
                             namespace,
                             worker_deadline,
-                            admission,
-                            true,
+                            WorkContext {
+                                admission,
+                                shared_worker: true,
+                                selection: None,
+                            },
                         )
                         .await;
                     if refresh_failed(&answer, &original) {
@@ -623,9 +747,13 @@ impl PeerForwarder {
         client_ip: IpAddr,
         namespace: Namespace,
         mut deadline: Instant,
-        admission: WorkAdmission,
-        shared_worker: bool,
+        work: WorkContext<'_>,
     ) -> Result<Datagram, ResolveError> {
+        let WorkContext {
+            admission,
+            shared_worker,
+            selection,
+        } = work;
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
         }
@@ -747,6 +875,22 @@ impl PeerForwarder {
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
         }
+        let mut winner_guard = if let Some(selection) = selection.filter(|_| {
+            matches!(
+                client_response.response_code(),
+                ResponseCode::NoError | ResponseCode::NXDomain | ResponseCode::YXDomain
+            )
+        }) {
+            let guard = timeout_at(deadline, selection.lock())
+                .await
+                .map_err(|_| ResolveError::TimedOut)?;
+            if *guard {
+                return Err(ResolveError::Superseded);
+            }
+            Some(guard)
+        } else {
+            None
+        };
         if let Some(ttl) = ttl {
             let now = self.started.elapsed().as_secs();
             let retained = CachedReply {
@@ -807,6 +951,9 @@ impl PeerForwarder {
         }
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
+        }
+        if let Some(guard) = winner_guard.as_mut() {
+            **guard = true;
         }
         Ok(client_response)
     }
