@@ -59,11 +59,15 @@ rejected a changed explicit TLS default port, an `Https3` discriminator
 on the pinned H3 route, and reused process evidence.
 [Inputs](forwarding-adguard-schemes-inputs.json) · [Paired reference](forwarding-adguard-schemes-reference.json)
 
-The offline comparator tests reproduce two earlier false agreements. Both
-copies accepted an H3 endpoint labeled `Tcp`, and either copy could present
-`true` for a probe count of `1`. The verifier now requires `Https` for an
-AdGuard `h3://` route and checks probe count types in both copies. The CI
-tests use disposable mutations of the submitted observations.
+The offline comparator checks the HTTPS discriminator for AdGuard `h3://`
+routes and the endpoint text for the two fixtures with omitted and explicit
+H3 ports. Both captures previously passed when the `h3://` scheme was replaced
+with `https://` or the explicit port was dropped in both copies. Either copy
+could also substitute `true` for a probe count of `1` or a number for a file
+load boolean. CI exercises these regressions with disposable mutations of the
+submitted observations. After the checks were added, reference processes
+659793 and 659837 reproduced all 43 observations and the comparison file
+byte for byte.
 [Comparator tests](../../tools/reference/test_compare_forwarding.py)
 
 | Variation | Observed selection |

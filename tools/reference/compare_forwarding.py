@@ -35,6 +35,9 @@ def validate_forwarding(observations, inputs):
         require(row['public_ecs'] is False, 'shadow ECS changed public ECS')
         local_checks = row.get('local_checks')
         require(type(local_checks) is int and local_checks in (0, 1), 'unexpected local-zone observer count')
+        if adguard is not None:
+            require(all(type(file.get('loaded')) is bool for file in row['file_loads']),
+                    'AdGuard file load status must be a boolean')
         if row['routes'] is None:
             require(all(row[key] is None for key in ('network', 'group', 'rule')), 'fallthrough carries selected-route data')
             continue
@@ -187,12 +190,13 @@ def validate_adguard(observations, adguard):
 
 def validate_adguard_schemes(observations, inputs):
     results = {(row['snapshot'], row['id']): row for row in observations}
+    adguard = inputs['adguard']
     rejected = set(inputs['endpointRejected'])
     require(rejected <= inputs['snapshots'].keys(), 'unknown rejected endpoint case')
     exclusions = {tuple(case) for case in inputs['normalizedLoopExclusions']}
     require(exclusions <= results.keys(), 'unknown normalized host case')
     for (snapshot, query), row in results.items():
-        files = inputs['adguard']['stages'][snapshot]['files']
+        files = adguard['stages'][snapshot]['files']
         loaded = snapshot not in rejected
         require(row['file_loads'] == [{'file': source['file'], 'loaded': loaded} for source in files],
                 'endpoint load observation differs')
@@ -202,6 +206,11 @@ def validate_adguard_schemes(observations, inputs):
         if routed:
             require(row['rule'] == '*' and len(row['routes']) == 1 and row['routes'][0]['validation'],
                     'invalid default endpoint route')
+    for snapshot in ('h3-omitted', 'h3-explicit'):
+        source = adguard['stages'][snapshot]['files'][0]
+        expected = adguard['bodies'][source['body']].removesuffix('\n')
+        require(results[snapshot, 'probe']['routes'][0]['forwarder'] == expected,
+                'H3 endpoint spelling differs')
     for before, after in [('tls-omitted', 'tls-explicit'), ('https-omitted', 'https-explicit'),
                           ('opaque-uppercase', 'opaque-lowercase'), ('unicode-tls', 'alabel-tls')]:
         require(results[before, 'probe']['routes'] == results[after, 'probe']['routes'],
