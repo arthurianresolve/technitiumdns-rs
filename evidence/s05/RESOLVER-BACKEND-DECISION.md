@@ -33,13 +33,12 @@ validation generations. It enforces the Q034 admission, selection and
 provenance rules documented in [the ECS review](ECS-CACHE-REVIEW.md). The
 existing `tdns-engine::ecs_cache` path remains a re-export for the frozen
 differential tests. The [typed ECS wire boundary](../../crates/tdns-wire/src/datagram.rs)
-is the next prerequisite for using the cache in a resolver; it validates
-canonical client prefixes and preserves public response-scope provenance.
-The [explicit UDP forwarder](../../crates/tdns-resolver/src/lib.rs) now calls this
-cache and shapes replies through `tdns-wire`; a controlled-peer test also
-passes its output through the production dispatcher. The daemon now enables
-this path only with `--upstream-udp`; its [process test](DAEMON-FORWARDING.md)
-checks a cold UDP ingress and a warm TCP ingress. Native Advanced Forwarding
+validates canonical client prefixes and preserves public response-scope
+provenance. The [explicit UDP forwarder](../../crates/tdns-resolver/src/lib.rs)
+uses that boundary and cache, and shares bounded unsigned A work across
+caller deadlines. The daemon enables this path only with `--upstream-udp`;
+its [process tests](DAEMON-FORWARDING.md) cover cold/warm packets, TC fallback,
+cross-transport sharing and a sole TCP disconnect. Native Advanced Forwarding
 routes are not connected. The cache does
 not yet admit negative, failure or stale answers. Its byte
 limit counts sizes supplied by the future resolver; actual retained-size

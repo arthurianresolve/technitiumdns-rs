@@ -35,6 +35,12 @@ A separate [TC fallback run](RESOLVER-TCP-FALLBACK.md) gives the daemon a
 truncated UDP response and a complete TCP response from the same disposable
 peer. The cold client receives the full A answer with TC clear. The new-ID
 warm client receives that answer without another UDP or TCP peer request.
+The [sharing runs](RESOLVER-SHARING.md#rust-candidate-bounded-unsigned-a-sharing)
+also exercise the daemon process: a later TCP client receives a held upstream
+A answer after an earlier UDP client's deadline, and a sole TCP disconnect
+leaves the worker able to populate the cache for a later UDP client. The
+resolver's separate tests bound its workers and waiters, verify warm hits
+while a waiter slot is full, and reject a stale transaction ID.
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdnsd --test process
@@ -49,7 +55,7 @@ This process test establishes a candidate packet path only. It does not
 establish original-server parity, client ACL behavior on a non-loopback
 network, matched original-versus-Rust ECS daemon comparison, native Advanced Forwarding routing,
 iterative resolution, upstream TCP connection reuse, DNSSEC validation, negative and
-failure cache, stale serving, shared work or actual memory use. Q009's S05
+failure cache, stale serving, broader sharing cases or actual memory use. Q009's S05
 rerun and S05 acceptance remain open.
 
 Verification on Rust 1.99.1: the focused cold/warm daemon process test and
