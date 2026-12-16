@@ -69,20 +69,21 @@ def query(ident, name, kind, flags, *, edns=True):
     return header + labels(name) + struct.pack('!HH', kind, 1) + (OPT if edns else b'')
 
 
-def respond(peer, sock, expected):
+def respond(peer, sock, expected, addresses):
     wire, source = sock.recvfrom(65535)
     name, end = read_name(wire, 12)
-    require(source[0] == '127.0.0.1' and struct.unpack_from('!HH', wire, 2) == (RD, 1)
+    request_flags, reply_flags = (0, 0x8400) if peer == 'child' else (RD, 0x8180)
+    require(source[0] == '127.0.0.1' and struct.unpack_from('!HH', wire, 2) == (request_flags, 1)
             and name == expected and struct.unpack_from('!HH', wire, end) == (1, 1),
             f'unexpected {peer} question')
-    header = wire[:2] + struct.pack('!5H', 0x8180, 1, 1, 0, 0)
-    answer = b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, 60, 4) + socket.inet_aton(ADDRESSES[peer])
+    header = wire[:2] + struct.pack('!5H', reply_flags, 1, 1, 0, 0)
+    answer = b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, 60, 4) + socket.inet_aton(addresses[peer])
     reply = header + wire[12:end + 4] + answer
     sock.sendto(reply, source)
     return dict(peer=peer, query_hex=wire.hex(), response_hex=reply.hex())
 
 
-def exchange(client, peers, ident, case_id, name, kind, flags):
+def exchange(client, peers, ident, case_id, name, kind, flags, *, addresses=ADDRESSES):
     sockets = [client, *peers]
     require(not select.select(sockets, [], [], 0)[0], f'pending packet before {ident}')
     wire = query(ident, name, kind, flags)
@@ -95,7 +96,7 @@ def exchange(client, peers, ident, case_id, name, kind, flags):
             break
         require(kind == 1 and len(upstream) < 4, f'unexpected peer work for {ident}')
         sock = ready[0]
-        upstream.append(respond(peers[sock], sock, name))
+        upstream.append(respond(peers[sock], sock, name, addresses))
     result = receive(client, wire)
     require(not select.select(sockets, [], [], QUIET_MS / 1000)[0],
             f'extra peer request or reply after {ident}')

@@ -21,5 +21,8 @@ tdns-transport = { path = "../tdns-transport" }
 tdns-wire = { path = "../tdns-wire" }
 tokio = { workspace = true, features = ["sync"] }
 
+[dev-dependencies]
+tdns-authority = { path = "../tdns-authority" }
+
 [lints]
 workspace = true

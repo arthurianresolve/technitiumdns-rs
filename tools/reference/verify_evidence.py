@@ -8,6 +8,9 @@ import unittest
 from compare import compare, ROOT
 from compare_authority import verify as verify_authority
 from compare_decode import verify as verify_decode
+from compare_native_admission import verify as verify_native_admission
+from compare_native_routes import verify as verify_native_routes
+from compare_referral import verify as verify_referral
 from verify_encrypted import verify as verify_encrypted
 from compare_zones import verify as verify_zones
 from reviewed_evidence import verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
@@ -379,3 +382,9 @@ print(f"S06 verified {len(decode_cases)} original decoder layouts and 16 allocat
 
 verify_encrypted()
 print("S06 verified 40 handshake observations and eight short encrypted listener runs.")
+
+native = verify_native_routes()
+admission = verify_native_admission()
+referrals = verify_referral()
+print(f"S06 verified the fallback control and {len(native['pairs']) - 1} cold/warm pairs, "
+      f"{len(admission['steps'])} admission outcomes and {len(referrals)} referral observations.")

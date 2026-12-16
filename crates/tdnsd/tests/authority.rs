@@ -392,6 +392,8 @@ fn startup_requires_listener_valid_state_and_separate_input() {
     assert!(!state.join("authority.json").exists());
 }
 
+#[path = "authority/admission.rs"]
+mod admission;
 #[path = "authority/delegation.rs"]
 mod delegation;
 #[path = "authority/forwarder_zone.rs"]

@@ -8,7 +8,10 @@ case "${1:-authority}" in
     authority) project=Authority; compare=compare_authority.py ;;
     zones) project=ZoneLifecycle; compare=compare_zones.py ;;
     decode) project=Decode; compare=compare_decode.py ;;
-    *) echo "usage: $0 [authority|zones|decode]" >&2; exit 2 ;;
+    routes) project=NativeRoutes; compare=compare_native_routes.py ;;
+    referral) project=Referral; compare=compare_referral.py ;;
+    admission) project=NativeAdmission; export DOTNET_PROCESSOR_COUNT=1; compare=compare_native_admission.py ;;
+    *) echo "usage: $0 [authority|zones|decode|routes|admission|referral]" >&2; exit 2 ;;
 esac
 runs="$root/.reference/${1:-authority}-runs"
 mkdir -p "$runs"
@@ -37,9 +40,19 @@ for name in ('TechnitiumLibrary', 'DnsServer'):
         raise SystemExit('wrong pinned checkout for ' + name)
     subprocess.run(git + ['diff', '--quiet', 'HEAD', '--'], check=True)
 PYTHON
-"$dotnet" build "tools/reference/$project/$project.csproj" -c Release -p:RestoreLockedMode=true \
-    -p:ReferenceBin="$root/.reference/DnsServer/DnsServerCore/bin/Release" \
-    -o "$record/bin" >"$record/build.log" 2>&1
+reference="$root/.reference/DnsServer/DnsServerCore/bin/Release"
+pins="$root/evidence/s04/core-wire-reference.json"
+options=(-c Release -p:RestoreLockedMode=true)
+if [[ $project == NativeRoutes ]]; then
+    pins="$root/evidence/s04/forwarding-reference.json"
+    options+=(-p:Deterministic=true -p:EnableSourceLink=false "-p:PathMap=$root=/_/project")
+    "$dotnet" build .reference/DnsServer/Apps/AdvancedForwardingApp/AdvancedForwardingApp.csproj \
+        "${options[@]}" -o "$record/app" >"$record/app-build.log" 2>&1
+    cp "$reference/DnsServerCore.ApplicationCommon.dll" "$record/app/"
+    options+=("-p:AppBin=$record/app")
+fi
+"$dotnet" build "tools/reference/$project/$project.csproj" "${options[@]}" \
+    -p:ReferenceBin="$reference" -o "$record/bin" >"$record/build.log" 2>&1
 test ! -e "$record/bin/Microsoft.Bcl.Cryptography.dll"
 
 outer=$(readlink /proc/self/ns/net)
@@ -49,7 +62,7 @@ for capture in a b; do
         ip link set lo up
         exec "$@"
     ' authority "$dotnet" "$record/bin/$project.dll" "$record/config-$capture" "$outer" \
-        "$manifest" "$root/evidence/s04/core-wire-reference.json" \
+        "$manifest" "$pins" \
         >"$record/reference-$capture.jsonl" 2>"$record/reference-$capture.stderr"
 done
 python3 -B "tools/reference/$compare" capture "$record"

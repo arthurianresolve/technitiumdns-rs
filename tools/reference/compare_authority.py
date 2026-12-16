@@ -97,11 +97,15 @@ def provenance(project='Authority'):
                   if a['identity'].split(',')[0] in
                   ('DnsServerCore', 'TechnitiumLibrary.Net', 'DnsServerCore.ApplicationCommon')]
     require(len(assemblies) == 3, 'missing authority assembly identities')
+    if project == 'NativeRoutes':
+        forwarding = json.loads((ROOT / 'evidence/s04/forwarding-reference.json').read_bytes())['provenance']
+        app, = [a for a in forwarding['assemblies'] if a['identity'].startswith('AdvancedForwardingApp,')]
+        assemblies.append(dict(assembly=app['identity'], digest=app['sha256']))
     source = ROOT / 'tools/reference' / project
     files = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in
              (*sorted(source.glob('*.cs')), source / f'{project}.csproj', source / 'packages.lock.json')}
     header = dict(runtime=approved['runtime'])
-    if project == 'Authority':
+    if project in ('Authority', 'NativeRoutes', 'Referral'):
         header['quiet_ms'] = QUIET_MS
     return dict(**header, assemblies=assemblies, harness_sha256=files)
 
@@ -110,16 +114,17 @@ def paired(directory, project, decode):
     meta = provenance(project)
     observations = []
     processes = []
+    count = len(meta['assemblies'])
     for label in ('a', 'b'):
         rows = read_rows(directory / f'reference-{label}.jsonl')
-        require(len(rows) > 4 and rows[:3] == meta['assemblies'], 'capture header drift')
-        header = rows[3]
+        require(len(rows) > count + 1 and rows[:count] == meta['assemblies'], 'capture header drift')
+        header = rows[count]
         pid = header.pop('process', None)
         require(type(pid) is int and pid > 0, 'missing process identifier')
         require(header == {k: v for k, v in meta.items() if k in ('runtime', 'quiet_ms')},
                 'runtime or observation window drift')
         processes.append(pid)
-        observations.append(decode(rows[4:]))
+        observations.append(decode(rows[count + 1:]))
     require(processes[0] != processes[1], 'same reference process')
     require(observations[0] == observations[1], 'original runs disagree')
     return dict(provenance=meta, runs=2, cases=observations[0])

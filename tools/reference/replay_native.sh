@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# S06. Use a private, loopback-only Linux namespace. Port 53 is the child peer.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+record=$(mktemp)
+trap 'rm -f "$record"' EXIT
+for pass in 1 2; do
+    python3 -Bu tools/reference/replay_native_routes.py target/debug/tdnsd >"$record"
+    python3 -B tools/reference/compare_native_routes.py compare "$record"
+    python3 -Bu tools/reference/replay_referral.py target/debug/tdnsd >"$record"
+    python3 -B tools/reference/compare_referral.py compare "$record"
+    cargo +1.99.1 test --locked --offline -p tdnsd --test authority admission:: \
+        -- --nocapture --test-threads=1 >"$record"
+    python3 -B tools/reference/compare_native_admission.py compare "$record"
+    python3 -Bu tools/reference/replay_authority_forwarding.py target/debug/tdnsd
+done

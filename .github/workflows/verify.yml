@@ -53,6 +53,14 @@ jobs:
             exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
               env HOME="$3" PATH="$4" RUSTUP_HOME="$5" CARGO_HOME="$6" bash tools/reference/replay_zones.sh
           ' sh "$(id -u)" "$(id -g)" "$HOME" "$PATH" "${RUSTUP_HOME:-$HOME/.rustup}" "${CARGO_HOME:-$HOME/.cargo}"
+      - name: Compare forwarding, referrals, views and admission twice on isolated loopback
+        run: |
+          timeout 180 sudo unshare --net -- sh -ec '
+            ip link set lo up
+            sysctl -qw net.ipv4.ip_unprivileged_port_start=0
+            exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+              env HOME="$3" PATH="$4" RUSTUP_HOME="$5" CARGO_HOME="$6" bash tools/reference/replay_native.sh
+          ' sh "$(id -u)" "$(id -g)" "$HOME" "$PATH" "${RUSTUP_HOME:-$HOME/.rustup}" "${CARGO_HOME:-$HOME/.cargo}"
       - name: Smoke test Linux package
         run: |
           archive=$(python3 packaging/linux/package.py)

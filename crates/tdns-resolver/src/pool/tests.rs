@@ -1,3 +1,5 @@
+mod native_admission;
+
 use super::*;
 use crate::Setup;
 use hickory_resolver::proto::{
