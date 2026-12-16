@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Reflection;
@@ -11,8 +12,10 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverSharing
 {
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool allExpired, bool recovery, bool dot)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool allExpired, bool recovery, string secondTransport)
     {
+        bool dot = secondTransport == "dot";
+        bool doh2 = secondTransport == "doh2";
         string name = spec.GetProperty("name").GetString()!;
         var address = IPAddress.Parse(spec.GetProperty("address").GetString()!);
         ushort limit = spec.GetProperty("udp_limit").GetUInt16();
@@ -20,7 +23,7 @@ internal static class ResolverSharing
         int observationMs = spec.GetProperty("observation_ms").GetInt32();
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
         var endpoint = new IPEndPoint(IPAddress.Loopback, 54058);
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(doh2 ? 20 : 8));
         using var upstream = new UdpClient(new IPEndPoint(IPAddress.Parse("127.0.0.12"), 8854));
         using var firstClient = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         using var secondClient = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
@@ -36,11 +39,15 @@ internal static class ResolverSharing
         server.ForwarderRetries = 1;
         server.UdpPayloadSize = limit;
         server.Forwarders = [new NameServerAddress((IPEndPoint)upstream.Client.LocalEndPoint!)];
-        if (dot)
+        if (dot || doh2)
         {
-            server.DnsOverTlsPort = 54059;
+            if (dot)
+                server.DnsOverTlsPort = 54059;
+            else
+                server.DnsOverHttpsPort = 54059;
             server.SetDnsTlsCertificate(Path.Combine(config, "server.pfx"), "disposable", true);
-            server.EnableDnsOverTls = true;
+            server.EnableDnsOverTls = dot;
+            server.EnableDnsOverHttps = doh2;
         }
         await server.StartAsync(true);
 
@@ -50,14 +57,15 @@ internal static class ResolverSharing
         await using var tls = tlsClient is null ? null : new SslStream(tlsClient.GetStream());
         if (tls is not null)
             await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = "localhost" }, timeout.Token);
+        using var http = doh2 ? new HttpClient() : null;
 
         var provenance = new Dictionary<string, object> {
             ["process"] = Environment.ProcessId, ["runtime"] = Environment.Version.ToString(),
             ["culture"] = System.Globalization.CultureInfo.CurrentCulture.Name,
             ["assemblies"] = assemblies, ["observation_ms"] = observationMs,
         };
-        if (dot)
-            provenance["second_transport"] = "dot";
+        if (dot || doh2)
+            provenance["second_transport"] = secondTransport;
         Console.WriteLine(JsonSerializer.Serialize(provenance));
 
         var first = QueryAsync(firstClient, firstId);
@@ -73,7 +81,8 @@ internal static class ResolverSharing
         if (first.IsCompleted)
             throw new InvalidDataException("First caller completed before the second joined");
         var second = dot ? QueryDotAsync(tls!, checked((ushort)(firstId + 1)))
-                         : QueryAsync(secondClient, checked((ushort)(firstId + 1)));
+            : doh2 ? QueryDoh2Async(http!, checked((ushort)(firstId + 1)))
+            : QueryAsync(secondClient, checked((ushort)(firstId + 1)));
         var expired = await first;
         if (second.IsCompleted)
             throw new InvalidDataException("Second caller completed before the upstream release");
@@ -200,6 +209,32 @@ internal static class ResolverSharing
             var reply = Read(received);
             if (!reply.IsResponse || reply.Identifier != identifier || !reply.Question.Single().Equals(question))
                 throw new InvalidDataException("Uncorrelated DoT shared-work reply");
+            return new Exchange(Hex(sent), Hex(received),
+                (int)Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        }
+
+        async Task<Exchange> QueryDoh2Async(HttpClient client, ushort identifier)
+        {
+            var request = new DnsDatagram(identifier, false, DnsOpcode.StandardQuery,
+                false, false, true, false, false, false, DnsResponseCode.NoError, [question],
+                udpPayloadSize: limit);
+            byte[] sent = Wire(request);
+            using var message = new HttpRequestMessage(HttpMethod.Post, "https://localhost:54059/dns-query") {
+                Version = HttpVersion.Version20, VersionPolicy = HttpVersionPolicy.RequestVersionExact,
+                Content = new ByteArrayContent(sent),
+            };
+            message.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/dns-message"));
+            message.Content.Headers.ContentType = new MediaTypeHeaderValue("application/dns-message");
+            long start = Stopwatch.GetTimestamp();
+            using var response = await client.SendAsync(message, timeout.Token);
+            response.EnsureSuccessStatusCode();
+            if (response.Version != HttpVersion.Version20 ||
+                response.Content.Headers.ContentType?.MediaType != "application/dns-message")
+                throw new InvalidDataException("DoH2 shared-work response protocol differs");
+            byte[] received = await response.Content.ReadAsByteArrayAsync(timeout.Token);
+            var reply = Read(received);
+            if (!reply.IsResponse || reply.Identifier != identifier || !reply.Question.Single().Equals(question))
+                throw new InvalidDataException("Uncorrelated DoH2 shared-work reply");
             return new Exchange(Hex(sent), Hex(received),
                 (int)Stopwatch.GetElapsedTime(start).TotalMilliseconds);
         }

@@ -1,0 +1,71 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "observation_ms": 50,
+    "second_transport": "doh2"
+  },
+  "trials": [
+    {
+      "case": "S05-SHARING-001",
+      "second_pending_at_first_reply": true,
+      "worker_pending_at_first_reply": true,
+      "peer_requests_before_release": 1,
+      "peer_requests_after_release": 0,
+      "first": {
+        "id": 24000,
+        "rcode": 2,
+        "answer": null,
+        "ttl": null,
+        "ede": [
+          {
+            "code": 0,
+            "text": "Waiting for resolver. Please try again."
+          }
+        ]
+      },
+      "second": {
+        "id": 24001,
+        "rcode": 0,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "ede": []
+      },
+      "warm": {
+        "id": 24002,
+        "rcode": 0,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "ede": []
+      },
+      "peer": {
+        "source": "127.0.0.1",
+        "rcode": 0,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "ede": []
+      }
+    }
+  ],
+  "input_sha256": "707406f7ac768d0e8f4c0d5ff8ffb1859f6e904dcba4985a640fae348df67803",
+  "controls_rejected": [
+    "changed the timed-out caller reply",
+    "changed the surviving caller answer",
+    "removed the pending worker observation",
+    "reused process"
+  ]
+}

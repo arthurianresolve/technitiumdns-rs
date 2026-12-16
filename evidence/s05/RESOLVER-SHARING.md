@@ -27,6 +27,31 @@ DoT reply ID and answer, one peer request and warm cache hit. This schedule
 matched the pinned outcomes, so it creates no compatibility deviation. Q026
 still needs encrypted disconnect and other transport schedules before review.
 
+## UDP timeout with a surviving DoH2 caller
+
+The paired `S05-SHARING-001` (Q026) DoH2 schedule uses the same held loopback
+forwarder and staggered one-second client deadlines. The first caller uses
+UDP; the second sends a DNS wire POST over authenticated HTTP/2. The reference
+runner checks HTTP status, version and media type before decoding the DNS
+response. [Inputs](resolver-sharing-doh2-inputs.json) ·
+[Paired reference](resolver-sharing-doh2-reference.json)
+
+Pinned-server processes `1475611` and `1475662` agreed: the first caller
+received SERVFAIL with EDE 0 at its deadline while the DoH2 caller and one
+resolver task remained pending. The second caller received the A answer under
+its own ID; the peer saw one query and no retry, and the warm UDP caller used
+the cache. The comparator rejected four controls. An earlier capture attempt
+expired its eight-second harness timer while the original HTTPS listener was
+starting; its failed observation remains under `.reference/`. Extending only
+the DoH2 harness budget to 20 seconds produced the independent paired capture.
+
+The Rust daemon test
+`s05_sharing_001_udp_timeout_preserves_joined_doh2_caller` uses the same frozen
+input and expected reply fields, a disposable localhost certificate, an HTTP/2
+client and a controlled peer. It matches the pinned observable outcomes. This
+schedule creates no compatibility deviation. DoH2 reset and other encrypted
+cancellation schedules remain unmeasured for Q026.
+
 ## Two UDP clients with staggered deadlines
 
 `S05-SHARING-001` (Q026) now has a paired original-server observation for two
@@ -377,6 +402,7 @@ schedules; the different-address warm state is missing evidence.
 ```sh
 bash tools/reference/capture_resolver_reply.sh --sharing
 bash tools/reference/capture_resolver_reply.sh --sharing-dot
+bash tools/reference/capture_resolver_reply.sh --sharing-doh2
 bash tools/reference/capture_resolver_reply.sh --all-expired
 bash tools/reference/capture_resolver_reply.sh --all-expired-recovery
 bash tools/reference/capture_resolver_reply.sh --disconnect

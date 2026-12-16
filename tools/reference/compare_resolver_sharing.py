@@ -224,6 +224,7 @@ def main():
     result['controls_rejected'] = list(controls)
     output = ('resolver-all-expired-recovery' if 'fresh_name' in inputs else
               'resolver-all-expired' if inputs['case'] == 'S05-SHARING-002' else
+              'resolver-sharing-doh2' if inputs.get('second_transport') == 'doh2' else
               'resolver-sharing-dot' if inputs.get('second_transport') == 'dot' else 'resolver-sharing')
     (args.run / f'{output}-comparison.json').write_text(json.dumps(result, indent=2) + '\n')
     print(f"One shared-work trial matched in processes {first[0]['process']} and {second[0]['process']}")

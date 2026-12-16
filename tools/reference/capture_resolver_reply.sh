@@ -12,6 +12,7 @@ case "${1:-}" in
     --stale-sharing-ineligible) fixture=resolver-stale-sharing-ineligible; comparator=compare_resolver_stale_sharing; mode=(--stale-sharing-ineligible) ;;
     --sharing) fixture=resolver-sharing; comparator=compare_resolver_sharing; mode=(--sharing) ;;
     --sharing-dot) fixture=resolver-sharing-dot; comparator=compare_resolver_sharing; mode=(--sharing-dot) ;;
+    --sharing-doh2) fixture=resolver-sharing-doh2; comparator=compare_resolver_sharing; mode=(--sharing-doh2) ;;
     --all-expired) fixture=resolver-all-expired; comparator=compare_resolver_sharing; mode=(--all-expired) ;;
     --all-expired-recovery) fixture=resolver-all-expired-recovery; comparator=compare_resolver_sharing; mode=(--all-expired-recovery) ;;
     --disconnect) fixture=resolver-disconnect; comparator=compare_resolver_disconnect; mode=(--disconnect) ;;
@@ -25,7 +26,7 @@ case "${1:-}" in
     --ecs-views) fixture=resolver-ecs-views; comparator=compare_resolver_ecs_views; mode=(--ecs-views) ;;
     --ecs-special) fixture=resolver-ecs-special; comparator=compare_resolver_ecs_special; mode=(--ecs-special) ;;
     --ecs-special-wire) fixture=resolver-ecs-special-wire; comparator=compare_resolver_ecs_special_wire; mode=(--ecs-special-wire) ;;
-    *) printf 'Usage: %s [--stale|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--stale|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -50,7 +51,7 @@ manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 core="$root/evidence/s04/core-wire-reference.json"
 inputs="$root/evidence/s05/${input_fixture:-$fixture}-inputs.json"
 outer_ns=$(readlink /proc/self/ns/net)
-if [[ ${1:-} == --sharing-dot || ${1:-} == --shared-disconnect-dot ]]; then
+if [[ ${1:-} == --sharing-dot || ${1:-} == --sharing-doh2 || ${1:-} == --shared-disconnect-dot ]]; then
     trap 'rm -f -- "$record/local.key" "$record/config-a/server.pfx" "$record/config-b/server.pfx"' EXIT
     openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj /CN=localhost \
         -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -addext basicConstraints=critical,CA:FALSE \

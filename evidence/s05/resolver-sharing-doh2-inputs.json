@@ -1,0 +1,13 @@
+{
+  "case": "S05-SHARING-001",
+  "name": "lab.example.com",
+  "address": "192.0.2.2",
+  "ttl": 60,
+  "udp_limit": 1232,
+  "first_id": 24000,
+  "client_timeout_ms": 1000,
+  "forwarder_timeout_ms": 4000,
+  "join_delay_ms": 400,
+  "observation_ms": 50,
+  "second_transport": "doh2"
+}

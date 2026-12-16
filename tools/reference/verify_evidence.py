@@ -287,6 +287,26 @@ verify_group(ROOT, [sharing_dot_input_path, sharing_dot_report_path],
              'S05 original mixed UDP/DoT shared-work reference')
 print('S05 original UDP timeout and surviving DoT caller shared one peer query; the warm UDP caller used cache.')
 
+sharing_doh2_input_path = s05 / 'resolver-sharing-doh2-inputs.json'
+sharing_doh2_report_path = s05 / 'resolver-sharing-doh2-reference.json'
+sharing_doh2_inputs = sharing_doh2_input_path.read_bytes()
+sharing_doh2_spec = json.loads(sharing_doh2_inputs)
+sharing_doh2_report = json.loads(sharing_doh2_report_path.read_bytes())
+sharing_doh2_provenance = sharing_doh2_report['provenance']
+if (hashlib.sha256(sharing_doh2_inputs).hexdigest() != sharing_doh2_report['input_sha256']
+        or sharing_doh2_spec['second_transport'] != 'doh2'
+        or sharing_doh2_provenance['second_transport'] != 'doh2'
+        or {key: value for key, value in sharing_doh2_provenance.items()
+            if key != 'second_transport'} != sharing_provenance
+        or sharing_doh2_report['controls_rejected'] != list(RESOLVER_SHARING_CONTROLS)
+        or len(sharing_doh2_report['trials']) != 1):
+    raise ValueError('S05 original mixed UDP/DoH2 shared-work observation differs')
+validate_resolver_sharing(sharing_doh2_report['trials'][0], sharing_doh2_spec)
+verify_group(ROOT, [sharing_doh2_input_path, sharing_doh2_report_path],
+             'aaed3a272d9242c8fcf538bb2daa78b6b29624c97aebcfc6b62d35c1143e3e61',
+             'S05 original mixed UDP/DoH2 shared-work reference')
+print('S05 original UDP timeout and surviving DoH2 caller shared one peer query; the warm UDP caller used cache.')
+
 all_expired_input_path = s05 / 'resolver-all-expired-inputs.json'
 all_expired_report_path = s05 / 'resolver-all-expired-reference.json'
 all_expired_inputs = all_expired_input_path.read_bytes()
