@@ -22,6 +22,7 @@ from compare_resolver_stale import (
     CONTROLS as RESOLVER_STALE_CONTROLS, validate_candidate as validate_stale_candidate, validate_trials as validate_stale_trials,
 )
 from compare_resolver_validation import CONTROLS as RESOLVER_VALIDATION_CONTROLS, validate_trials as validate_resolver_trials
+from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
 
 folder = ROOT / 'evidence/s00'
 index = json.loads((folder / 'sha256.json').read_text())
@@ -259,6 +260,16 @@ print('S05 original signed stale AD, RRSIG generation, cache expiry and peer act
 signed_stale_candidate = json.loads((s05 / 'resolver-spike-signed-stale.json').read_text())
 validate_signed_stale_candidate(signed_stale_candidate, signed_stale_report['trials'], signed_stale_spec)
 print('S05 recorded Hickory signed stale replies agree with the original capture and the expiry control.')
+
+view_inputs = (s05 / 'resolver-views-inputs.json').read_bytes()
+view_spec = json.loads(view_inputs)
+view_report = json.loads((s05 / 'resolver-views-reference.json').read_text())
+if hashlib.sha256(view_inputs).hexdigest() != view_report['input_sha256']:
+    raise ValueError('S05 resolver view input digest differs')
+validate_view_report(view_report, view_spec)
+view_candidate = json.loads((s05 / 'resolver-spike-forwarding-views.json').read_text())
+validate_view_candidate(view_candidate, view_report['trials'], view_spec)
+print('S05 original view routing and bounded cache variation agree with the pinned forwarding candidate observations.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():

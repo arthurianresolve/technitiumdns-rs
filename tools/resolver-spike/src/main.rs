@@ -128,6 +128,40 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             );
             return Ok(());
         }
+        Some("--forwarding-views") => {
+            let mut views = Vec::new();
+            for backend in [Backend::Hickory, Backend::Mock] {
+                views.push(
+                    view_trial(
+                        backend,
+                        LookupMode::Forwarding,
+                        "S05-VIEW-001",
+                        [FIRST_ANSWER; 2],
+                        [0, 1],
+                    )
+                    .await?,
+                );
+                for order in [[0, 1], [1, 0]] {
+                    views.push(
+                        view_trial(
+                            backend,
+                            LookupMode::Forwarding,
+                            "S05-VIEW-002",
+                            [FIRST_ANSWER, SECOND_ANSWER],
+                            order,
+                        )
+                        .await?,
+                    );
+                }
+            }
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "question": QUESTION, "mode": "forwarding", "views": views,
+                }))?
+            );
+            return Ok(());
+        }
         #[cfg(feature = "validation")]
         Some("--signed-stale") => {
             let directory = std::env::args_os().nth(3).ok_or_else(|| {
@@ -191,14 +225,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut routes = Vec::new();
     for backend in [Backend::Hickory, Backend::Mock] {
         views.push(
-            view_trial(backend, "S05-VIEW-001", [FIRST_ANSWER; 2], [0, 1])
-                .await
-                .map_err(|error| io::Error::other(format!("{backend:?} S05-VIEW-001: {error}")))?,
+            view_trial(
+                backend,
+                LookupMode::Iterative,
+                "S05-VIEW-001",
+                [FIRST_ANSWER; 2],
+                [0, 1],
+            )
+            .await
+            .map_err(|error| io::Error::other(format!("{backend:?} S05-VIEW-001: {error}")))?,
         );
         for order in [[0, 1], [1, 0]] {
             views.push(
                 view_trial(
                     backend,
+                    LookupMode::Iterative,
                     "S05-VIEW-002",
                     [FIRST_ANSWER, SECOND_ANSWER],
                     order,
@@ -298,6 +339,7 @@ async fn completed(call: JoinHandle<io::Result<Option<Ipv4Addr>>>) -> io::Result
 
 async fn view_trial(
     backend: Backend,
+    mode: LookupMode,
     case: &'static str,
     answers: [Ipv4Addr; 2],
     order: [usize; 2],
@@ -307,28 +349,28 @@ async fn view_trial(
         Peer::bind(ROUTES[1].peer).await?,
     ];
     let adapters = [
-        Arc::new(Adapter::new(backend, ROUTES[0])?),
-        Arc::new(Adapter::new(backend, ROUTES[1])?),
+        Arc::new(Adapter::for_mode(backend, ROUTES[0], mode)?),
+        Arc::new(Adapter::for_mode(backend, ROUTES[1], mode)?),
     ];
     let [first, second] = order;
     let mut cold = [Vec::new(), Vec::new()];
     let first_call = start(&adapters[first], LOOKUP_BOUND);
     let first_query = timeout(
         LOOKUP_BOUND,
-        peers[first].hold_address_query(&mut cold[first]),
+        peers[first].hold_query(&mut cold[first], mode),
     )
     .await??;
     let second_call = start(&adapters[second], LOOKUP_BOUND);
     let second_query = timeout(
         LOOKUP_BOUND,
-        peers[second].hold_address_query(&mut cold[second]),
+        peers[second].hold_query(&mut cold[second], mode),
     )
     .await??;
     require(
         !first_call.is_finished() && !second_call.is_finished(),
         "both callers must wait before releasing either peer",
     )?;
-    verify_cold(backend, ROUTES, &cold)?;
+    verify_cold(backend, mode, ROUTES, &cold)?;
 
     peers[first].release(&first_query, answers[first]).await?;
     peers[second]
@@ -346,7 +388,7 @@ async fn view_trial(
         }
     }
     require(
-        verify_cold(backend, ROUTES, &swapped).is_err(),
+        verify_cold(backend, mode, ROUTES, &swapped).is_err(),
         "peer-swap control accepted",
     )?;
 
@@ -382,6 +424,7 @@ async fn view_trial(
 
 fn verify_cold(
     backend: Backend,
+    mode: LookupMode,
     routes: [Route; 2],
     events: &[Vec<Observation>; 2],
 ) -> io::Result<()> {
@@ -396,14 +439,14 @@ fn verify_cold(
             .iter()
             .map(|event| (event.question.as_str(), event.record_type.as_str()))
             .collect();
-        let expected: &[(&str, &str)] = match backend {
-            Backend::Hickory => &[
+        let expected: &[(&str, &str)] = match (backend, mode) {
+            (Backend::Hickory, LookupMode::Iterative) => &[
                 ("com.", "NS"),
                 ("example.com.", "NS"),
                 (QUESTION, "NS"),
                 (QUESTION, "A"),
             ],
-            Backend::Mock => &[(QUESTION, "A")],
+            _ => &[(QUESTION, "A")],
         };
         require(
             queries == expected,

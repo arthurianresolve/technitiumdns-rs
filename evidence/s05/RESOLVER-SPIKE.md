@@ -37,6 +37,15 @@ when answer data is equal. The provider also confines the probe to its
 configured loopback peer and UDP. This measures separate recursor instances
 per view. [Q010 design](../../technitiumdns-rs/Technitium-Rust-Architecture.md#checks-across-dns-components)
 
+A separate forwarding profile repeats the equal and differing answers in
+both orders against the pinned app and original server. The original held
+both cold misses at different peers. Its cache held one or both view entries
+after the concurrent replies, and a missing entry caused one warm request
+to that view's peer. Hickory forwarding and the mock each retained both
+warm answers without peer traffic. The original cache variation and source
+address difference remain open compatibility findings.
+[Paired view evidence](RESOLVER-VIEWS.md)
+
 The initial cancellation fixture stopped reading after the first held A
 question. A retransmission carrying the old DNS ID then sat in the peer
 queue and the harness misidentified it as recovery traffic. The corrected

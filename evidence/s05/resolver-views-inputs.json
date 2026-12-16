@@ -1,0 +1,16 @@
+{
+  "name": "lab.example.com",
+  "server": "127.0.0.1:54058",
+  "clients": ["127.0.0.31", "127.0.0.32"],
+  "peers": ["127.0.0.11:53011", "127.0.0.12:53012"],
+  "first_id": 24000,
+  "ttl": 60,
+  "udp_limit": 1232,
+  "warm_settle_ms": 100,
+  "quiet_ms": 50,
+  "trials": [
+    {"case": "S05-VIEW-001", "scenario": "equal", "addresses": ["192.0.2.1", "192.0.2.1"], "order": [0, 1]},
+    {"case": "S05-VIEW-002", "scenario": "different-forward", "addresses": ["192.0.2.1", "192.0.2.2"], "order": [0, 1]},
+    {"case": "S05-VIEW-002", "scenario": "different-reverse", "addresses": ["192.0.2.1", "192.0.2.2"], "order": [1, 0]}
+  ]
+}

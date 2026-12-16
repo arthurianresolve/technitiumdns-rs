@@ -1,0 +1,60 @@
+# S05 concurrent forwarding views
+
+`S05-VIEW-001` and `S05-VIEW-002` exercise Q010 with the pinned Advanced
+Forwarding app and the original server's recursive reply path. The app ran
+through an observing authoritative handler registered on a disposable server.
+It selected one UDP forwarder for each of two loopback clients with the same
+`lab.example.com` A question. The clients used distinct `/32` groups. The
+observer recorded the app's shadow subnet, selected route and absence of
+public ECS. Two independent UDP peers recorded the destination, source and
+request bytes. Every run held the first peer request until the second
+client reached its own peer, then released both replies. The process and
+network namespace were fresh for each trial.
+
+[Inputs](resolver-views-inputs.json) · [Paired reference](resolver-views-reference.json) · [Original capture code](../../tools/reference/ResolverViews/Program.cs)
+
+The equal-answer case returned `192.0.2.1` from both peers. The differing
+case returned `192.0.2.1` and `192.0.2.2` in both send orders. Every cold
+client reply carried RCODE 0, TTL 60, AD clear and CD clear. Each peer
+received one cold A request, and the request to each peer carried RD but
+no public ECS. The app observer recorded its `/32` shadow subnet and the
+intended forwarder. Swapping the peer labels in the equal-answer run was
+rejected even though the client answers stayed identical.
+
+The original cache state after both cold replies and a 100 ms settling wait
+varied. In the submitted
+pair, five of six processes had one of two view entries and one had both.
+A warm request to a missing entry reached that view's peer once. The
+other warm request used its cached entry. When both entries were present,
+both warm reads used cache and peer activity was measured as zero. After
+the warm reads, both entries were present. The comparator accepts only
+these measured states and requires the warm peer, if any, to belong to
+the missing view. A separate complete pair reproduced the invariant
+answers, routes, peer attribution and cache relationship. It also showed
+different missing views. The source of this cache variation remains under
+investigation. The raw per-process DNS bytes remain in the
+isolated capture directories.
+
+The Rust forwarding adapter and UDP mock each ran the same three cases
+twice in fresh namespaces. Both backends sent one cold A request to each
+assigned peer, retained the correct answer per view in both orders, and
+made zero warm peer requests through the quiet window. The probe binds
+per-view source addresses `127.0.0.21` and `127.0.0.22`, while the original
+server used `127.0.0.1`. The comparison keeps this source difference and
+the original warm cache variation visible. The adapter probe is separate
+from the production daemon's forwarding integration.
+[Candidate observations](resolver-spike-forwarding-views.json) · [Adapter code](../../tools/resolver-spike/src/main.rs)
+
+The reference runner checks the four loaded assembly digests. Its comparator
+independently parses the DNS request and reply bytes, requires different
+process IDs, bounds the cache variation and rejects four controls. Offline
+replay checks the submitted report and the candidate data. These tests
+do not establish a reviewed Q010 closure or complete S05. Repeat the
+case with the production dispatcher, route changes and validation state
+before marking the question resolved.
+
+```sh
+bash tools/reference/capture_resolver_views.sh
+bash tools/resolver-spike/run.sh --forwarding-views
+PYTHONDONTWRITEBYTECODE=1 python3 tools/reference/verify_evidence.py
+```
