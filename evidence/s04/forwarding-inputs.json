@@ -1,0 +1,59 @@
+{
+  "case": "S05-FORWARD-001",
+  "networkGroupMap": {
+    "127.0.0.0/8": "primary",
+    "127.0.0.2/32": "narrow",
+    "2001:db8::/32": "narrow"
+  },
+  "forwarders": [
+    {"name":"global","forwarderProtocol":"Udp","forwarderAddresses":["127.0.0.1:55301"],"dnssecValidation":false},
+    {"name":"wildcard","forwarderProtocol":"Tcp","forwarderAddresses":["127.0.0.1:55302"],"dnssecValidation":true},
+    {"name":"exact","forwarderProtocol":"Tls","forwarderAddresses":["tls://tls.fixture.example:55303 (127.0.0.1:55303)"],"dnssecValidation":true},
+    {"name":"alternate","forwarderProtocol":"Https","forwarderAddresses":["https://doh.fixture.example:55304/dns-query (127.0.0.1)"],"dnssecValidation":false}
+  ],
+  "narrowRules": [
+    {"domains":["*"],"forwarders":["wildcard"]},
+    {"domains":["x.lab.example.com"],"forwarders":["alternate"]}
+  ],
+  "snapshots": {
+    "declared": [
+      {"domains":["*"],"forwarders":["global"]},
+      {"domains":["*.lab.example.com"],"forwarders":["wildcard"]},
+      {"domains":["x.lab.example.com"],"forwarders":["exact"]}
+    ],
+    "reversed": [
+      {"domains":["x.lab.example.com"],"forwarders":["exact"]},
+      {"domains":["*.lab.example.com"],"forwarders":["wildcard"]},
+      {"domains":["*"],"forwarders":["global"]}
+    ],
+    "same-rule-new-route": [
+      {"domains":["*"],"forwarders":["global"]},
+      {"domains":["*.lab.example.com"],"forwarders":["wildcard"]},
+      {"domains":["x.lab.example.com"],"forwarders":["alternate"]}
+    ],
+    "duplicates": [
+      {"domains":["*"],"forwarders":["global"]},
+      {"domains":["*.lab.example.com"],"forwarders":["wildcard"]},
+      {"domains":["x.lab.example.com"],"forwarders":["exact"]},
+      {"domains":["x.lab.example.com"],"forwarders":["alternate"]},
+      {"domains":["*.lab.example.com"],"forwarders":["alternate"]}
+    ],
+    "empty-targets": [
+      {"domains":["*"],"forwarders":["global"]},
+      {"domains":["*.lab.example.com"],"forwarders":["wildcard"]},
+      {"domains":["x.lab.example.com"],"forwarders":[]}
+    ]
+  },
+  "queries": [
+    {"id":"apex","name":"lab.example.com","client":"127.0.0.1","rd":true,"locallyServed":false},
+    {"id":"exact","name":"x.lab.example.com","client":"127.0.0.1","rd":true,"locallyServed":false},
+    {"id":"sibling","name":"y.lab.example.com","client":"127.0.0.1","rd":true,"locallyServed":false},
+    {"id":"descendant","name":"child.x.lab.example.com","client":"127.0.0.1","rd":true,"locallyServed":false},
+    {"id":"local-catch-all","name":"lab.example.com","client":"127.0.0.1","rd":true,"locallyServed":true},
+    {"id":"local-wildcard","name":"y.lab.example.com","client":"127.0.0.1","rd":true,"locallyServed":true},
+    {"id":"narrow","name":"x.lab.example.com","client":"127.0.0.2","rd":true,"locallyServed":false},
+    {"id":"narrow-v6","name":"x.lab.example.com","client":"2001:db8::1","rd":true,"locallyServed":false},
+    {"id":"no-group","name":"x.lab.example.com","client":"192.0.2.55","rd":true,"locallyServed":false},
+    {"id":"no-rd","name":"x.lab.example.com","client":"127.0.0.1","rd":false,"locallyServed":false}
+  ]
+}

@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Verify independent Advanced Forwarding route-selection observations."""
+
+import argparse
+import copy
+import hashlib
+import ipaddress
+import json
+from pathlib import Path
+
+from compare_policy_lists import read_capture, require
+
+
+def validate_forwarding(observations, inputs):
+    queries = {query['id']: query for query in inputs['queries']}
+    expected_order = [(snapshot, query) for snapshot in inputs['snapshots'] for query in queries]
+    require([(row['snapshot'], row['id']) for row in observations] == expected_order, 'forwarding case IDs differ')
+    networks = inputs['networkGroupMap']
+    targets = {
+        (forward['forwarderProtocol'], address, forward['dnssecValidation'])
+        for forward in inputs['forwarders'] for address in forward['forwarderAddresses']
+    }
+    for row in observations:
+        require(row['public_ecs'] is False, 'shadow ECS changed public ECS')
+        require(row['local_checks'] in (0, 1), 'unexpected local-zone observer count')
+        if row['routes'] is None:
+            require(all(row[key] is None for key in ('network', 'group', 'rule')), 'fallthrough carries selected-route data')
+            continue
+        query = queries[row['id']]
+        require(query['rd'], 'forwarding response with RD clear')
+        require(row['network'] in networks and networks[row['network']] == row['group'], 'unknown forwarding group')
+        require(ipaddress.ip_address(query['client']) in ipaddress.ip_network(row['network']), 'selected prefix excludes client')
+        require(bool(row['rule']) and bool(row['routes']), 'incomplete forwarding decision')
+        for route in row['routes']:
+            require((route['protocol'], route['forwarder'], route['validation']) in targets, 'unexpected forwarding target')
+    return impact(observations)
+
+
+def impact(observations):
+    def snapshot(name):
+        return {row['id']: (row['rule'], row['routes'], row['network']) for row in observations if row['snapshot'] == name}
+
+    before, reversed_order, changed = (snapshot(name) for name in ('declared', 'reversed', 'same-rule-new-route'))
+    require(before == reversed_order, 'reversing distinct rules changed forwarding')
+    changed_ids = [case for case in before if before[case] != changed[case]]
+    require(changed_ids == ['exact', 'descendant'], 'route-only changes differ')
+    for case in changed_ids:
+        rule, route, network = before[case]
+        require((rule, network) == (changed[case][0], changed[case][2]) and route != changed[case][1],
+                'the changed route also changed its rule or group')
+    return {'reordered_changes': 0, 'route_only': changed_ids, 'unchanged': len(before) - len(changed_ids)}
+
+
+def compare(first, second, inputs):
+    left, first_rows = first
+    right, second_rows = second
+    require(left['process'] != right['process'], 'capture did not use independent processes')
+    provenance = {key: value for key, value in left.items() if key != 'process'}
+    require(provenance == {key: value for key, value in right.items() if key != 'process'}, 'process provenance drift')
+    require(first_rows == second_rows, 'original forwarding observations differ')
+    return {'provenance': provenance, 'observations': first_rows, 'impact': validate_forwarding(first_rows, inputs)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('run', type=Path)
+    parser.add_argument('inputs', type=Path)
+    args = parser.parse_args()
+    first, second = [read_capture(args.run / f'reference-{capture}.jsonl') for capture in ('a', 'b')]
+    input_bytes = args.inputs.read_bytes()
+    inputs = json.loads(input_bytes)
+    result = compare(first, second, inputs)
+    changed = copy.deepcopy(first)
+    exact = next(row for row in first[1] if row['snapshot'] == 'declared' and row['id'] == 'exact')
+    suppressed = next(row for row in changed[1] if row['snapshot'] == 'same-rule-new-route' and row['id'] == 'exact')
+    suppressed['routes'] = exact['routes']
+    for pair, expected in (((changed, (second[0], changed[1])), 'route-only changes differ'),
+                           ((first, first), 'independent processes')):
+        try:
+            compare(*pair, inputs)
+        except ValueError as error:
+            require(expected in str(error), f'control failed for the wrong reason: {error}')
+        else:
+            raise ValueError(f'negative control accepted: {expected}')
+    result['input_sha256'] = hashlib.sha256(input_bytes).hexdigest()
+    result['controls_rejected'] = ['suppressed route change while keeping its rule', 'duplicated process']
+    (args.run / 'forwarding-comparison.json').write_text(json.dumps(result, indent=2) + '\n')
+    print(f"{len(result['observations'])} route-selection observations agreed in processes {first[0]['process']} and {second[0]['process']}")
+
+
+if __name__ == '__main__':
+    main()

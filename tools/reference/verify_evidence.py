@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 from compare import compare, ROOT
 from compare_advanced_wire import validate_wire as validate_advanced_wire
+from compare_forwarding import validate_forwarding
 from compare_policy_report import validate_reports
 from compare_policy_selector import validate_selectors
 from compare_policy_wire import validate_packets
@@ -111,3 +112,23 @@ validate_selectors(selector_report['selections'], selector_inputs)
 validate_advanced_wire(advanced_wire_report['packets'], advanced_wire_inputs)
 validate_advanced_wire(advanced_regex_report['packets'], advanced_regex_inputs)
 print('S04 input digests, pinned assembly identities, parser cases, refresh states, core and Advanced Blocking packets, reports and selectors agree.')
+
+forwarding_input = (s04 / 'forwarding-inputs.json').read_bytes()
+forwarding_report = json.loads((s04 / 'forwarding-reference.json').read_text())
+if hashlib.sha256(forwarding_input).hexdigest() != forwarding_report['input_sha256']:
+    raise ValueError('S04 forwarding input digest mismatch')
+original = forwarding_report['provenance']['assemblies']
+forwarding_assemblies = {row['identity'].split(', ', 1)[0]: row['sha256'] for row in original}
+blocking_assemblies = {
+    row['identity'].split(', ', 1)[0]: row['sha256'] for row in parse_report['provenance']['assemblies']
+}
+expected = {
+    **core,
+    'DnsServerCore.ApplicationCommon': blocking_assemblies['DnsServerCore.ApplicationCommon'],
+    'AdvancedForwardingApp': 'bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806',
+}
+if len(original) != 4 or forwarding_assemblies != expected:
+    raise ValueError('S04 forwarding assembly identity mismatch')
+if validate_forwarding(forwarding_report['observations'], json.loads(forwarding_input)) != forwarding_report['impact']:
+    raise ValueError('S04 forwarding impact differs')
+print('S04 original forwarding selection and route-only impact match the locked inputs.')
