@@ -642,6 +642,60 @@ mod tests {
     }
 
     #[test]
+    fn s05_ecs_001_live_scopes_survive_insertion_in_both_orders() {
+        for (address, inside, outside, source, broad_scope, narrow_scope) in [
+            ("198.51.100.8", "198.51.100.9", "198.51.101.9", 24, 16, 24),
+            (
+                "2001:db8:1:100::8",
+                "2001:db8:1:100::9",
+                "2001:db8:1:200::9",
+                56,
+                48,
+                56,
+            ),
+        ] {
+            let address = address.parse().unwrap();
+            let inside = inside.parse().unwrap();
+            let outside = outside.parse().unwrap();
+            for narrow_first in [false, true] {
+                let mut cache = cache();
+                let scopes = if narrow_first {
+                    [narrow_scope, broad_scope]
+                } else {
+                    [broad_scope, narrow_scope]
+                };
+                for scope in scopes {
+                    assert!(cache.insert(
+                        key(1),
+                        address,
+                        source,
+                        source,
+                        UpstreamEcsScope::Reported(scope),
+                        120,
+                        10,
+                        if scope == narrow_scope {
+                            "narrow"
+                        } else {
+                            "broad"
+                        },
+                    ));
+                }
+                assert_eq!(cache.len(), 2);
+                let hit = cache.lookup(&key(1), inside, Some(source), 1).unwrap();
+                assert_eq!(
+                    (*hit.answer, hit.public_scope),
+                    ("narrow", Some(narrow_scope))
+                );
+                let hit = cache.lookup(&key(1), outside, Some(source), 1).unwrap();
+                assert_eq!(
+                    (*hit.answer, hit.public_scope),
+                    ("broad", Some(broad_scope))
+                );
+            }
+        }
+    }
+
+    #[test]
     fn expired_entries_do_not_mask_live_scopes_or_consume_capacity_after_purge() {
         let mut cache = cache();
         let client = "198.51.100.8".parse().unwrap();
