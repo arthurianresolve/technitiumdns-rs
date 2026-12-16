@@ -64,11 +64,20 @@ Using DNS ID zero in the DoH request agrees with the pinned observation and
 [RFC 8484 section 4.1](https://www.rfc-editor.org/rfc/rfc8484.html#section-4.1).
 
 The candidate returns SERVFAIL and sends no DNS payload for a wrong
-certificate name, matching those observed fields. Its EDNS reply omits the
-original's EDE 0 and 13 diagnostics. This is an open Q033 response deviation,
-not an approved improvement. The original's default trust anchors,
-unbootstrapped hostnames and other HTTP error paths have
-not been compared. Q033 also requires separate transport and validation
+certificate name, matching those observed fields. The pinned cold and warm
+client replies carried EDE 0 with a .NET exception string and EDE 13. The
+first query ran against a fresh isolated server, so its EDE 13 did not
+describe a cached SERVFAIL; the second query's cache state was not separately
+observed. The Rust client instead returns EDE 23,
+`Upstream TLS certificate rejected`, to EDNS clients and no
+OPT record to clients without EDNS. [RFC 8914 section 4.24](https://www.rfc-editor.org/rfc/rfc8914.html#section-4.24)
+defines EDE 23 for a communication failure; [section 4.14](https://www.rfc-editor.org/rfc/rfc8914.html#section-4.14)
+reserves EDE 13 for a SERVFAIL returned from cache. The candidate uses a
+fixed diagnostic without endpoint or implementation-specific exception text.
+This intentional `S05-TLS-CERT-EDE` deviation has a typed TLS-error control
+and daemon cold/warm replay but still needs independent review. The original's
+default trust anchors, unbootstrapped hostnames and other HTTP error paths
+have not been compared. Q033 also requires separate transport and validation
 variation and later S06 reruns.
 
 The pinned HTTPS client follows the measured redirect and parses the DNS body
@@ -111,7 +120,8 @@ certificate-name rejection and oversized-query rejection. The daemon test
 loads a synthetic named HTTPS route, checks a cold answer and a new-ID warm
 answer without another peer DNS request in a 100 ms window, then starts a
 separate daemon with a wrong certificate name. That daemon returns SERVFAIL
-and sends no DNS payload to the peer. Startup tests reject a missing CA file;
+with EDE 23 for EDNS clients and sends no DNS payload to the peer. A no-EDNS
+control returns SERVFAIL without OPT. Startup tests reject a missing CA file;
 parser tests reject unsupported schemes, userinfo, hostname-only routing,
 bootstrap port mismatch and a missing path before a query.
 A resolver test keeps one shared cache and namespace across three route

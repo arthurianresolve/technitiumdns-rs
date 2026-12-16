@@ -15,10 +15,10 @@ use tdns_resolver::{
 };
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, OutboundSources, ProxyRule, ProxyTrust, QuicListener,
-    QuicProtocol, TlsIdentity, TlsTrust, bind_dns, serve_doh2, serve_dot, serve_proxy_tcp,
-    serve_proxy_udp, serve_tcp, serve_udp,
+    QuicProtocol, TlsIdentity, TlsTrust, bind_dns, is_tls_certificate_error, serve_doh2, serve_dot,
+    serve_proxy_tcp, serve_proxy_udp, serve_tcp, serve_udp,
 };
-use tdns_wire::datagram::Datagram;
+use tdns_wire::datagram::{Datagram, ResponseCode};
 use tokio::net::{TcpListener, UdpSocket};
 use tokio::sync::{Mutex, watch};
 use tokio::task::JoinSet;
@@ -27,6 +27,8 @@ use zeroize::Zeroizing;
 use crate::blocking::ActivePolicy;
 use crate::forwarding::{Peer, Prepared, TargetKey};
 use crate::wait_for_shutdown;
+
+const CLIENT_UDP_PAYLOAD: u16 = 1232;
 
 #[derive(Default)]
 pub(crate) struct Config {
@@ -390,6 +392,15 @@ impl Resolve for ConfiguredResolver {
             Ok(answer) => ResolveOutcome::Answer(answer),
             Err(ResolveError::Busy) => ResolveOutcome::Drop,
             Err(ResolveError::ClientWaitTimedOut) => ResolveOutcome::ClientWaitTimedOut,
+            Err(ResolveError::Io(error)) if is_tls_certificate_error(&error) => {
+                ResolveOutcome::Answer(request.reply_with_ede(
+                    ResponseCode::ServFail,
+                    true,
+                    CLIENT_UDP_PAYLOAD,
+                    23,
+                    "Upstream TLS certificate rejected",
+                ))
+            }
             Err(_) => ResolveOutcome::Failure,
         }
     }
@@ -453,7 +464,7 @@ pub(crate) fn start(
                     },
                     active,
                     waiters,
-                    udp_payload: 1232,
+                    udp_payload: CLIENT_UDP_PAYLOAD,
                     max_ecs_v4: ecs_max_v4,
                     max_ecs_v6: ecs_max_v6,
                 },
@@ -525,7 +536,7 @@ pub(crate) fn start(
                 .any(|network| network.contains(&ingress.peer.ip().to_canonical()))
                 || (default_loopback && ingress.peer.ip().is_loopback())
         },
-        1232,
+        CLIENT_UDP_PAYLOAD,
     )?;
     let dispatcher = if has_resolver {
         dispatcher

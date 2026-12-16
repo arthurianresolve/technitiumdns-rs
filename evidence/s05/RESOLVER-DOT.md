@@ -23,6 +23,11 @@ The disposable daemon test uses a memory-generated certificate for
 A answer through the TLS route; a new-ID warm query gets the same answer
 without another peer DNS request in a 100 ms observation window. A route
 using a wrong certificate name returns SERVFAIL and sends no DNS payload.
+The daemon now attaches a fixed EDE 23 diagnostic to EDNS client replies for
+typed TLS certificate failures. The DoT daemon regression checks this on a
+wrong-name route and checks no OPT for a client without EDNS; the pinned DoT
+EDE response has not been captured. See `S05-TLS-CERT-EDE` in the
+compatibility deviation register.
 A second daemon with a different trusted certificate also returns SERVFAIL
 and sends no DNS payload. The resolver test retains one shared cache across
 two TLS route objects with the same peer, name and namespace but different

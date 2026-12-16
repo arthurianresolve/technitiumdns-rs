@@ -12,6 +12,15 @@ use tokio::net::{TcpSocket, TcpStream, UdpSocket};
 use tokio::time::{Instant, sleep_until};
 use tokio_rustls::{TlsConnector, client::TlsStream};
 
+/// Distinguish a verified TLS certificate rejection from unrelated socket or
+/// HTTP failures without matching implementation-specific error text.
+pub fn is_tls_certificate_error(error: &io::Error) -> bool {
+    error
+        .get_ref()
+        .and_then(|cause| cause.downcast_ref::<rustls::Error>())
+        .is_some_and(|cause| matches!(cause, rustls::Error::InvalidCertificate(_)))
+}
+
 /// A fixed, explicitly trusted certificate set for outbound DNS over TLS.
 /// Its digest is part of resolver cache identity.
 #[derive(Clone)]

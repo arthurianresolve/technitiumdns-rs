@@ -13,7 +13,8 @@ use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName};
 use rustls::{ClientConfig, RootCertStore, ServerConfig};
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, ListenerName, OutboundSources, QuicListener,
-    QuicProtocol, TlsIdentity, TlsTrust, Transport, exchange_doh, serve_doh2, serve_dot,
+    QuicProtocol, TlsIdentity, TlsTrust, Transport, exchange_doh, is_tls_certificate_error,
+    serve_doh2, serve_dot,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -424,6 +425,10 @@ async fn doh2_outbound_authenticates_and_bounds_one_wire_exchange() {
         .await
         .unwrap_err();
         assert_ne!(error.kind(), std::io::ErrorKind::TimedOut);
+        assert!(is_tls_certificate_error(&error));
+        assert!(!is_tls_certificate_error(
+            &std::io::ErrorKind::ConnectionRefused.into()
+        ));
         let error = exchange_doh(
             &trusted,
             OutboundSources::default(),

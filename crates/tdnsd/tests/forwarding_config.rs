@@ -22,6 +22,21 @@ use tdns_transport::{IngressLimits, TlsIdentity, serve_doh2, serve_dot};
 const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
 static SCRATCH_ID: AtomicU64 = AtomicU64::new(0);
 
+fn ede_details(reply: &Message) -> Vec<(u16, String)> {
+    reply
+        .edns
+        .iter()
+        .flat_map(|edns| edns.options().get_all(EdnsCode::Unknown(15)))
+        .map(|option| match option {
+            EdnsOption::Unknown(15, data) if data.len() >= 2 => (
+                u16::from_be_bytes([data[0], data[1]]),
+                String::from_utf8(data[2..].to_vec()).unwrap(),
+            ),
+            _ => panic!("unexpected EDE option"),
+        })
+        .collect()
+}
+
 struct Scratch(PathBuf);
 
 impl Scratch {
@@ -2407,6 +2422,19 @@ fn s05_forward_002_named_tls_route_authenticates_and_keeps_warm_answer_private()
     let (size, _) = client.recv_from(&mut buffer).unwrap();
     let answer = Message::from_vec(&buffer[..size]).unwrap();
     assert_eq!(answer.metadata.response_code, ResponseCode::ServFail);
+    assert!(answer.edns.is_none());
+    query.metadata.id = 54005;
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    query.set_edns(edns);
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let answer = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(answer.metadata.response_code, ResponseCode::ServFail);
+    assert_eq!(
+        ede_details(&answer),
+        vec![(23, "Upstream TLS certificate rejected".to_owned())]
+    );
     assert!(matches!(
         observed_rx.recv_timeout(Duration::from_millis(100)),
         Err(mpsc::RecvTimeoutError::Timeout)
@@ -2430,6 +2458,10 @@ fn s05_forward_002_named_tls_route_authenticates_and_keeps_warm_answer_private()
     let (size, _) = client.recv_from(&mut buffer).unwrap();
     let answer = Message::from_vec(&buffer[..size]).unwrap();
     assert_eq!(answer.metadata.response_code, ResponseCode::ServFail);
+    assert_eq!(
+        ede_details(&answer),
+        vec![(23, "Upstream TLS certificate rejected".to_owned())]
+    );
     assert!(matches!(
         observed_rx.recv_timeout(Duration::from_millis(100)),
         Err(mpsc::RecvTimeoutError::Timeout)
@@ -2578,15 +2610,48 @@ fn s05_forward_002_http2_and_wrong_name_replay_pinned_reference() {
 
     write_config("wrong.localhost");
     let (mut daemon, listener) = start_with_ca(&config, None, Some(&ca));
-    query.metadata.id = 32204;
-    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    for expected in reference["trials"][2]["replies"].as_array().unwrap() {
+        query.metadata.id = expected["id"].as_u64().unwrap() as u16;
+        client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+        let (size, _) = client.recv_from(&mut buffer).unwrap();
+        let reply = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(reply.metadata.id, query.metadata.id);
+        assert_eq!(reply.metadata.response_code, ResponseCode::ServFail);
+        assert_eq!(
+            reply.metadata.authentic_data,
+            expected["ad"].as_bool().unwrap()
+        );
+        assert_eq!(
+            reply.metadata.checking_disabled,
+            expected["cd"].as_bool().unwrap()
+        );
+        assert_eq!(
+            reply.metadata.recursion_available,
+            expected["ra"].as_bool().unwrap()
+        );
+        assert!(reply.answers.is_empty());
+        assert_eq!(
+            expected["ede"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|item| item["code"].as_u64().unwrap())
+                .collect::<Vec<_>>(),
+            vec![0, 13]
+        );
+        assert_eq!(
+            ede_details(&reply),
+            vec![(23, "Upstream TLS certificate rejected".to_owned())]
+        );
+    }
+    let mut plain = Message::new(32214, MessageType::Query, OpCode::Query);
+    plain.metadata.recursion_desired = true;
+    plain.queries.clone_from(&query.queries);
+    client.send_to(&plain.to_vec().unwrap(), listener).unwrap();
     let (size, _) = client.recv_from(&mut buffer).unwrap();
     let reply = Message::from_vec(&buffer[..size]).unwrap();
     assert_eq!(reply.metadata.response_code, ResponseCode::ServFail);
-    assert_eq!(
-        reply.metadata.id,
-        reference["trials"][2]["replies"][0]["id"].as_u64().unwrap() as u16
-    );
+    assert!(reply.edns.is_none());
     assert!(matches!(
         observed_rx.recv_timeout(Duration::from_millis(100)),
         Err(mpsc::RecvTimeoutError::Timeout)
