@@ -2,9 +2,76 @@ use std::net::Ipv4Addr;
 
 use hickory_proto::op::Message;
 use hickory_proto::rr::RData;
+use hickory_proto::rr::rdata::opt::{EdnsCode, EdnsOption};
+use serde_json::{Value, json};
 use tdns_wire::datagram::{Datagram, PrivateType, WireError};
 
 use tdns_testkit::dns_fixtures::{SoaFixture, fixture_soa, put_rr, put_u16};
+
+#[test]
+fn q033_original_recursive_replies_keep_dnssec_flags_and_diagnostics_on_udp() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-reply-reference.json"
+    ))
+    .unwrap();
+    let cases = reference["packets"].as_array().unwrap();
+    assert_eq!(cases.len(), 54);
+    for row in cases {
+        let label = format!("{} / {}", row["scenario"], row["query"]);
+        let request = Datagram::decode(&decode_hex(row["query_hex"].as_str().unwrap())).unwrap();
+        let wire = decode_hex(row["response_hex"].as_str().unwrap());
+        let reply = Datagram::decode(&wire).unwrap_or_else(|error| panic!("{label}: {error}"));
+        assert!(reply.is_answer_to(&request), "{label}");
+        let bytes = reply
+            .encode_public_udp(&request, 1232)
+            .unwrap_or_else(|error| panic!("{label}: {error}"));
+        let original = Message::from_vec(&wire).unwrap();
+        let decoded = Message::from_vec(&bytes).unwrap();
+        assert_eq!(decoded, original, "re-encoded semantic packet for {label}");
+        assert_eq!(
+            row["rcode"],
+            u16::from(decoded.metadata.response_code),
+            "{label}"
+        );
+        assert_eq!(row["ad"], decoded.metadata.authentic_data, "{label}");
+        assert_eq!(row["cd"], decoded.metadata.checking_disabled, "{label}");
+        assert_eq!(
+            row["udp_payload"],
+            json!(decoded.edns.as_ref().map(|edns| edns.max_payload())),
+            "{label}"
+        );
+        assert_eq!(
+            row["dnssec_ok"],
+            decoded
+                .edns
+                .as_ref()
+                .is_some_and(|edns| edns.flags().dnssec_ok),
+            "{label}"
+        );
+        let extended_errors: Vec<_> = decoded
+            .edns
+            .as_ref()
+            .into_iter()
+            .flat_map(|edns| edns.options().get_all(EdnsCode::Unknown(15)))
+            .map(|option| match option {
+                EdnsOption::Unknown(15, data) if data.len() >= 2 => json!({
+                    "code": u16::from_be_bytes([data[0], data[1]]),
+                    "text": std::str::from_utf8(&data[2..]).unwrap(),
+                }),
+                _ => panic!("unexpected EDE encoding for {label}"),
+            })
+            .collect();
+        assert_eq!(row["ede"], json!(extended_errors), "{label}");
+    }
+}
+
+fn decode_hex(value: &str) -> Vec<u8> {
+    assert_eq!(value.len() % 2, 0);
+    (0..value.len())
+        .step_by(2)
+        .map(|index| u8::from_str_radix(&value[index..index + 2], 16).unwrap())
+        .collect()
+}
 
 #[test]
 fn q021_compression_layout_and_record_boundaries() {

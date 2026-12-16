@@ -12,6 +12,7 @@ from compare_forwarding import validate_forwarding
 from compare_policy_report import validate_reports
 from compare_policy_selector import validate_selectors
 from compare_policy_wire import validate_packets
+from compare_resolver_reply import CONTROLS as RESOLVER_REPLY_CONTROLS, packets_match as validate_resolver_replies
 
 folder = ROOT / 'evidence/s00'
 index = json.loads((folder / 'sha256.json').read_text())
@@ -179,6 +180,25 @@ for case, expected in (
         raise ValueError(f'S04 CNAME policy observation window differs: {case}')
     validate_cname(cname_report['packets'], json.loads(cname_input))
 print('S04 original Core and Advanced Blocking CNAME chains, client questions and upstream observations match the locked inputs.')
+
+s05 = ROOT / 'evidence/s05'
+reply_inputs = (s05 / 'resolver-reply-inputs.json').read_bytes()
+reply_report = json.loads((s05 / 'resolver-reply-reference.json').read_text())
+if hashlib.sha256(reply_inputs).hexdigest() != reply_report['input_sha256']:
+    raise ValueError('S05 recursive reply input digest mismatch')
+reply_provenance = reply_report['provenance']
+reply_assemblies = reply_provenance['assemblies']
+expected = {**core, 'DnsServerCore.ApplicationCommon': blocking_assemblies['DnsServerCore.ApplicationCommon']}
+if len(reply_assemblies) != len(expected) or {
+    row['identity'].split(', ', 1)[0]: row['sha256'] for row in reply_assemblies
+} != expected:
+    raise ValueError('S05 recursive reply assembly identity mismatch')
+if (reply_provenance['peer_observer_control'] is not True or type(reply_provenance['peer_queries']) is not int
+        or reply_provenance['peer_queries'] != 0 or reply_provenance['observation_ms'] != 50
+        or reply_report['controls_rejected'] != list(RESOLVER_REPLY_CONTROLS)):
+    raise ValueError('S05 recursive reply observation record differs')
+validate_resolver_replies(reply_report['packets'], json.loads(reply_inputs))
+print('S05 original recursive reply flags, EDNS errors and sections agree with the captured wire.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():

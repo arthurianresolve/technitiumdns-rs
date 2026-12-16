@@ -1,0 +1,58 @@
+{
+  "case": "S05-FORWARD-002",
+  "name": "lab.example.com",
+  "address": "192.0.2.1",
+  "ttl": 60,
+  "udp_limit": 1232,
+  "first_id": 6501,
+  "queries": [
+    {"name": "plain", "edns": false, "ad": false, "do": false, "cd": false},
+    {"name": "plain-ad", "edns": false, "ad": true, "do": false, "cd": false},
+    {"name": "edns", "edns": true, "ad": false, "do": false, "cd": false},
+    {"name": "do", "edns": true, "ad": false, "do": true, "cd": false},
+    {"name": "do-cd", "edns": true, "ad": false, "do": true, "cd": true},
+    {"name": "plain-cd", "edns": false, "ad": false, "do": false, "cd": true}
+  ],
+  "scenarios": [
+    {
+      "name": "secure", "global_dnssec": true,
+      "checked": {"shape": "signed-address", "proof": "Secure", "rcode": "NoError", "edns": true}
+    },
+    {
+      "name": "insecure", "global_dnssec": true,
+      "checked": {"shape": "address", "proof": "Insecure", "rcode": "NoError", "edns": true}
+    },
+    {
+      "name": "bypass", "global_dnssec": true,
+      "checked": {"shape": "address", "proof": "Disabled", "rcode": "NoError", "edns": false}
+    },
+    {
+      "name": "mixed-proof", "global_dnssec": true,
+      "checked": {"shape": "mixed-chain", "proof": "Secure", "rcode": "NoError", "edns": false}
+    },
+    {
+      "name": "mixed-authority", "global_dnssec": true,
+      "checked": {"shape": "mixed-authority", "proof": "Secure", "rcode": "NoError", "edns": true}
+    },
+    {
+      "name": "secure-denial", "global_dnssec": true,
+      "checked": {"shape": "signed-denial", "proof": "Secure", "rcode": "NxDomain", "edns": true}
+    },
+    {
+      "name": "bogus", "global_dnssec": true,
+      "checked": {"shape": "empty", "proof": "Bogus", "rcode": "ServerFailure", "edns": true,
+        "ede": [{"code": 6, "text": "fixture signature failure"}]},
+      "unchecked": {"shape": "signed-address", "proof": "Bogus", "rcode": "NoError", "edns": true,
+        "ede": [{"code": 6, "text": "fixture signature failure"}]}
+    },
+    {
+      "name": "forwarding-failure", "global_dnssec": true,
+      "checked": {"shape": "empty", "proof": "Indeterminate", "rcode": "Refused", "edns": true,
+        "ede": [{"code": 22, "text": "fixture upstream unavailable"}]}
+    },
+    {
+      "name": "global-off", "global_dnssec": false,
+      "checked": {"shape": "signed-address", "proof": "Secure", "rcode": "NoError", "edns": true}
+    }
+  ]
+}

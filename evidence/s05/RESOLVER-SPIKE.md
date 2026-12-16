@@ -226,9 +226,11 @@ RRSIG on the EDNS query for the signed cases. Its query without EDNS returned
 the A record with neither EDE nor RRSIG. Hickory retained the peer's EDE on
 cold successful lookups and omitted it on warm ones. The typed validation
 errors exposed no message, RCODE, AD or EDE. These are adapter observations.
-The daemon still needs client response mapping and a comparison with the
-pinned Technitium server's AD, SERVFAIL, EDE and checking-disabled behavior.
-[Typed observations](resolver-spike-validation.json)
+The pinned server's [client reply capture](RESOLVER-REPLY.md) separately
+observes AD, SERVFAIL, EDE and CD from supplied worker results. It establishes
+an independent baseline for the daemon's future reply mapping, including an
+open AD compatibility difference. A matched live validation run with the
+original server is still required. [Typed observations](resolver-spike-validation.json)
 
 Both isolated runs reproduced the validation report on Rust 1.99.1. The
 standalone profile adds Hickory's AWS-LC-backed DNSSEC feature and uses the

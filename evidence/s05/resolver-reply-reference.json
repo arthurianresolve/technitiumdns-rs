@@ -1,0 +1,985 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "observation_ms": 50,
+    "peer_observer_control": true,
+    "peer_queries": 0
+  },
+  "packets": [
+    {
+      "id": 6501,
+      "scenario": "secure",
+      "query": "plain",
+      "query_hex": "196501000001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "196581a00001000100000000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": true,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6502,
+      "scenario": "secure",
+      "query": "plain-ad",
+      "query_hex": "196601200001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "196681a00001000100000000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": true,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6503,
+      "scenario": "secure",
+      "query": "edns",
+      "query_hex": "196701000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "response_hex": "196781a00001000100000001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000020100002904d0000000000000",
+      "rcode": 0,
+      "ad": true,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6504,
+      "scenario": "secure",
+      "query": "do",
+      "query_hex": "196801000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "196881a00001000200000001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201c00c002e00010000003c005f00010f030000003c773594006553f1003039076578616d706c6503636f6d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002904d0000080000000",
+      "rcode": 0,
+      "ad": true,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [
+        1,
+        46
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6505,
+      "scenario": "secure",
+      "query": "do-cd",
+      "query_hex": "196901100001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "196981b00001000200000001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201c00c002e00010000003c005f00010f030000003c773594006553f1003039076578616d706c6503636f6d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002904d0000080000000",
+      "rcode": 0,
+      "ad": true,
+      "cd": true,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [
+        1,
+        46
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6506,
+      "scenario": "secure",
+      "query": "plain-cd",
+      "query_hex": "196a01100001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "196a81b00001000100000000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": true,
+      "cd": true,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6507,
+      "scenario": "insecure",
+      "query": "plain",
+      "query_hex": "196b01000001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "196b81800001000100000000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": false,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6508,
+      "scenario": "insecure",
+      "query": "plain-ad",
+      "query_hex": "196c01200001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "196c81800001000100000000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": false,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6509,
+      "scenario": "insecure",
+      "query": "edns",
+      "query_hex": "196d01000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "response_hex": "196d81800001000100000001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000020100002904d0000000000000",
+      "rcode": 0,
+      "ad": false,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6510,
+      "scenario": "insecure",
+      "query": "do",
+      "query_hex": "196e01000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "196e81800001000100000001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000020100002904d0000080000000",
+      "rcode": 0,
+      "ad": false,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6511,
+      "scenario": "insecure",
+      "query": "do-cd",
+      "query_hex": "196f01100001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "196f81900001000100000001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000020100002904d0000080000000",
+      "rcode": 0,
+      "ad": false,
+      "cd": true,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6512,
+      "scenario": "insecure",
+      "query": "plain-cd",
+      "query_hex": "197001100001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "197081900001000100000000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": false,
+      "cd": true,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6513,
+      "scenario": "bypass",
+      "query": "plain",
+      "query_hex": "197101000001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "197181800001000100000000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": false,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6514,
+      "scenario": "bypass",
+      "query": "plain-ad",
+      "query_hex": "197201200001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "197281800001000100000000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": false,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6515,
+      "scenario": "bypass",
+      "query": "edns",
+      "query_hex": "197301000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "response_hex": "197381800001000100000001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000020100002904d0000000000000",
+      "rcode": 0,
+      "ad": false,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6516,
+      "scenario": "bypass",
+      "query": "do",
+      "query_hex": "197401000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "197481800001000100000001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000020100002904d0000080000000",
+      "rcode": 0,
+      "ad": false,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6517,
+      "scenario": "bypass",
+      "query": "do-cd",
+      "query_hex": "197501100001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "197581900001000100000001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000020100002904d0000080000000",
+      "rcode": 0,
+      "ad": false,
+      "cd": true,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6518,
+      "scenario": "bypass",
+      "query": "plain-cd",
+      "query_hex": "197601100001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "197681900001000100000000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": false,
+      "cd": true,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6519,
+      "scenario": "mixed-proof",
+      "query": "plain",
+      "query_hex": "197701000001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "197781800001000200000000036c6162076578616d706c6503636f6d0000010001c00c000500010000003c000906746172676574c00cc02d000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": false,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        5,
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6520,
+      "scenario": "mixed-proof",
+      "query": "plain-ad",
+      "query_hex": "197801200001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "197881800001000200000000036c6162076578616d706c6503636f6d0000010001c00c000500010000003c000906746172676574c00cc02d000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": false,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        5,
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6521,
+      "scenario": "mixed-proof",
+      "query": "edns",
+      "query_hex": "197901000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "response_hex": "197981800001000200000001036c6162076578616d706c6503636f6d0000010001c00c000500010000003c000906746172676574c00cc02d000100010000003c0004c000020100002904d0000000000000",
+      "rcode": 0,
+      "ad": false,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": false,
+      "answers": [
+        5,
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6522,
+      "scenario": "mixed-proof",
+      "query": "do",
+      "query_hex": "197a01000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "197a81800001000200000001036c6162076578616d706c6503636f6d0000010001c00c000500010000003c000906746172676574c00cc02d000100010000003c0004c000020100002904d0000080000000",
+      "rcode": 0,
+      "ad": false,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [
+        5,
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6523,
+      "scenario": "mixed-proof",
+      "query": "do-cd",
+      "query_hex": "197b01100001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "197b81900001000200000001036c6162076578616d706c6503636f6d0000010001c00c000500010000003c000906746172676574c00cc02d000100010000003c0004c000020100002904d0000080000000",
+      "rcode": 0,
+      "ad": false,
+      "cd": true,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [
+        5,
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6524,
+      "scenario": "mixed-proof",
+      "query": "plain-cd",
+      "query_hex": "197c01100001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "197c81900001000200000000036c6162076578616d706c6503636f6d0000010001c00c000500010000003c000906746172676574c00cc02d000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": false,
+      "cd": true,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        5,
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6525,
+      "scenario": "mixed-authority",
+      "query": "plain",
+      "query_hex": "197d01000001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "197d81a00001000100010000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201c010000200010000003c0005026e73c010",
+      "rcode": 0,
+      "ad": true,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [
+        2
+      ],
+      "ede": []
+    },
+    {
+      "id": 6526,
+      "scenario": "mixed-authority",
+      "query": "plain-ad",
+      "query_hex": "197e01200001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "197e81a00001000100010000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201c010000200010000003c0005026e73c010",
+      "rcode": 0,
+      "ad": true,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [
+        2
+      ],
+      "ede": []
+    },
+    {
+      "id": 6527,
+      "scenario": "mixed-authority",
+      "query": "edns",
+      "query_hex": "197f01000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "response_hex": "197f81a00001000100010001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201c010000200010000003c0005026e73c01000002904d0000000000000",
+      "rcode": 0,
+      "ad": true,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [
+        2
+      ],
+      "ede": []
+    },
+    {
+      "id": 6528,
+      "scenario": "mixed-authority",
+      "query": "do",
+      "query_hex": "198001000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "198081a00001000200010001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201c00c002e00010000003c005f00010f030000003c773594006553f1003039076578616d706c6503636f6d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c010000200010000003c0005026e73c01000002904d0000080000000",
+      "rcode": 0,
+      "ad": true,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [
+        1,
+        46
+      ],
+      "authority": [
+        2
+      ],
+      "ede": []
+    },
+    {
+      "id": 6529,
+      "scenario": "mixed-authority",
+      "query": "do-cd",
+      "query_hex": "198101100001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "198181b00001000200010001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201c00c002e00010000003c005f00010f030000003c773594006553f1003039076578616d706c6503636f6d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c010000200010000003c0005026e73c01000002904d0000080000000",
+      "rcode": 0,
+      "ad": true,
+      "cd": true,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [
+        1,
+        46
+      ],
+      "authority": [
+        2
+      ],
+      "ede": []
+    },
+    {
+      "id": 6530,
+      "scenario": "mixed-authority",
+      "query": "plain-cd",
+      "query_hex": "198201100001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "198281b00001000100010000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201c010000200010000003c0005026e73c010",
+      "rcode": 0,
+      "ad": true,
+      "cd": true,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [
+        2
+      ],
+      "ede": []
+    },
+    {
+      "id": 6531,
+      "scenario": "secure-denial",
+      "query": "plain",
+      "query_hex": "198301000001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "198381a30001000000010000036c6162076578616d706c6503636f6d0000010001c010000600010000003c0026026e73c0100a686f73746d6173746572c010000000010000003c0000003c000002580000003c",
+      "rcode": 3,
+      "ad": true,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [],
+      "authority": [
+        6
+      ],
+      "ede": []
+    },
+    {
+      "id": 6532,
+      "scenario": "secure-denial",
+      "query": "plain-ad",
+      "query_hex": "198401200001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "198481a30001000000010000036c6162076578616d706c6503636f6d0000010001c010000600010000003c0026026e73c0100a686f73746d6173746572c010000000010000003c0000003c000002580000003c",
+      "rcode": 3,
+      "ad": true,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [],
+      "authority": [
+        6
+      ],
+      "ede": []
+    },
+    {
+      "id": 6533,
+      "scenario": "secure-denial",
+      "query": "edns",
+      "query_hex": "198501000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "response_hex": "198581a30001000000010001036c6162076578616d706c6503636f6d0000010001c010000600010000003c0026026e73c0100a686f73746d6173746572c010000000010000003c0000003c000002580000003c00002904d0000000000000",
+      "rcode": 3,
+      "ad": true,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": false,
+      "answers": [],
+      "authority": [
+        6
+      ],
+      "ede": []
+    },
+    {
+      "id": 6534,
+      "scenario": "secure-denial",
+      "query": "do",
+      "query_hex": "198601000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "198681a30001000000020001036c6162076578616d706c6503636f6d0000010001c010000600010000003c0026026e73c0100a686f73746d6173746572c010000000010000003c0000003c000002580000003cc010002e00010000003c005f00060f020000003c773594006553f1003039076578616d706c6503636f6d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002904d0000080000000",
+      "rcode": 3,
+      "ad": true,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [],
+      "authority": [
+        6,
+        46
+      ],
+      "ede": []
+    },
+    {
+      "id": 6535,
+      "scenario": "secure-denial",
+      "query": "do-cd",
+      "query_hex": "198701100001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "198781b30001000000020001036c6162076578616d706c6503636f6d0000010001c010000600010000003c0026026e73c0100a686f73746d6173746572c010000000010000003c0000003c000002580000003cc010002e00010000003c005f00060f020000003c773594006553f1003039076578616d706c6503636f6d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002904d0000080000000",
+      "rcode": 3,
+      "ad": true,
+      "cd": true,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [],
+      "authority": [
+        6,
+        46
+      ],
+      "ede": []
+    },
+    {
+      "id": 6536,
+      "scenario": "secure-denial",
+      "query": "plain-cd",
+      "query_hex": "198801100001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "198881b30001000000010000036c6162076578616d706c6503636f6d0000010001c010000600010000003c0026026e73c0100a686f73746d6173746572c010000000010000003c0000003c000002580000003c",
+      "rcode": 3,
+      "ad": true,
+      "cd": true,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [],
+      "authority": [
+        6
+      ],
+      "ede": []
+    },
+    {
+      "id": 6537,
+      "scenario": "bogus",
+      "query": "plain",
+      "query_hex": "198901000001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "198981820001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "rcode": 2,
+      "ad": false,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6538,
+      "scenario": "bogus",
+      "query": "plain-ad",
+      "query_hex": "198a01200001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "198a81820001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "rcode": 2,
+      "ad": false,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6539,
+      "scenario": "bogus",
+      "query": "edns",
+      "query_hex": "198b01000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "response_hex": "198b81820001000000000001036c6162076578616d706c6503636f6d000001000100002904d000000000001f000f001b000666697874757265207369676e6174757265206661696c757265",
+      "rcode": 2,
+      "ad": false,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": false,
+      "answers": [],
+      "authority": [],
+      "ede": [
+        {
+          "code": 6,
+          "text": "fixture signature failure"
+        }
+      ]
+    },
+    {
+      "id": 6540,
+      "scenario": "bogus",
+      "query": "do",
+      "query_hex": "198c01000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "198c81820001000000000001036c6162076578616d706c6503636f6d000001000100002904d000008000001f000f001b000666697874757265207369676e6174757265206661696c757265",
+      "rcode": 2,
+      "ad": false,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [],
+      "authority": [],
+      "ede": [
+        {
+          "code": 6,
+          "text": "fixture signature failure"
+        }
+      ]
+    },
+    {
+      "id": 6541,
+      "scenario": "bogus",
+      "query": "do-cd",
+      "query_hex": "198d01100001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "198d81900001000200000001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201c00c002e00010000003c005f00010f030000003c773594006553f1003039076578616d706c6503636f6d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002904d000008000001f000f001b000666697874757265207369676e6174757265206661696c757265",
+      "rcode": 0,
+      "ad": false,
+      "cd": true,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [
+        1,
+        46
+      ],
+      "authority": [],
+      "ede": [
+        {
+          "code": 6,
+          "text": "fixture signature failure"
+        }
+      ]
+    },
+    {
+      "id": 6542,
+      "scenario": "bogus",
+      "query": "plain-cd",
+      "query_hex": "198e01100001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "198e81900001000100000000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": false,
+      "cd": true,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6543,
+      "scenario": "forwarding-failure",
+      "query": "plain",
+      "query_hex": "198f01000001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "198f81820001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "rcode": 2,
+      "ad": false,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6544,
+      "scenario": "forwarding-failure",
+      "query": "plain-ad",
+      "query_hex": "199001200001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "199081820001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "rcode": 2,
+      "ad": false,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6545,
+      "scenario": "forwarding-failure",
+      "query": "edns",
+      "query_hex": "199101000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "response_hex": "199181820001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000000000022000f001e00166669787475726520757073747265616d20756e617661696c61626c65",
+      "rcode": 2,
+      "ad": false,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": false,
+      "answers": [],
+      "authority": [],
+      "ede": [
+        {
+          "code": 22,
+          "text": "fixture upstream unavailable"
+        }
+      ]
+    },
+    {
+      "id": 6546,
+      "scenario": "forwarding-failure",
+      "query": "do",
+      "query_hex": "199201000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "199281820001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000022000f001e00166669787475726520757073747265616d20756e617661696c61626c65",
+      "rcode": 2,
+      "ad": false,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [],
+      "authority": [],
+      "ede": [
+        {
+          "code": 22,
+          "text": "fixture upstream unavailable"
+        }
+      ]
+    },
+    {
+      "id": 6547,
+      "scenario": "forwarding-failure",
+      "query": "do-cd",
+      "query_hex": "199301100001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "199381920001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000022000f001e00166669787475726520757073747265616d20756e617661696c61626c65",
+      "rcode": 2,
+      "ad": false,
+      "cd": true,
+      "udp_payload": 1232,
+      "dnssec_ok": true,
+      "answers": [],
+      "authority": [],
+      "ede": [
+        {
+          "code": 22,
+          "text": "fixture upstream unavailable"
+        }
+      ]
+    },
+    {
+      "id": 6548,
+      "scenario": "forwarding-failure",
+      "query": "plain-cd",
+      "query_hex": "199401100001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "199481920001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "rcode": 2,
+      "ad": false,
+      "cd": true,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6549,
+      "scenario": "global-off",
+      "query": "plain",
+      "query_hex": "199501000001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "199581a00001000100000000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": true,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6550,
+      "scenario": "global-off",
+      "query": "plain-ad",
+      "query_hex": "199601200001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "199681a00001000100000000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": true,
+      "cd": false,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6551,
+      "scenario": "global-off",
+      "query": "edns",
+      "query_hex": "199701000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "response_hex": "199781a00001000100000001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000020100002904d0000000000000",
+      "rcode": 0,
+      "ad": true,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6552,
+      "scenario": "global-off",
+      "query": "do",
+      "query_hex": "199801000001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "199881a00001000100000001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000020100002904d0000000000000",
+      "rcode": 0,
+      "ad": true,
+      "cd": false,
+      "udp_payload": 1232,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6553,
+      "scenario": "global-off",
+      "query": "do-cd",
+      "query_hex": "199901100001000000000001036c6162076578616d706c6503636f6d000001000100002904d0000080000000",
+      "response_hex": "199981b00001000100000001036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000020100002904d0000000000000",
+      "rcode": 0,
+      "ad": true,
+      "cd": true,
+      "udp_payload": 1232,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    },
+    {
+      "id": 6554,
+      "scenario": "global-off",
+      "query": "plain-cd",
+      "query_hex": "199a01100001000000000000036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "199a81b00001000100000000036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201",
+      "rcode": 0,
+      "ad": true,
+      "cd": true,
+      "udp_payload": null,
+      "dnssec_ok": false,
+      "answers": [
+        1
+      ],
+      "authority": [],
+      "ede": []
+    }
+  ],
+  "input_sha256": "d0c775f0b46a03ffa351ae224c497a9dff3619ee25ffba1003ba14d0b200db02",
+  "controls_rejected": [
+    "wire AD changed without changing the observation",
+    "extended error changed without changing the wire",
+    "missing case",
+    "reused process"
+  ]
+}
