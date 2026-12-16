@@ -1,0 +1,381 @@
+{
+  "scope": "S04 Advanced Blocking CNAME policy and S08-ORIGIN-002 preparation",
+  "server_domain": "fixture.example",
+  "feed_url": "https://feeds.example/cname-fixture.txt",
+  "chain": [
+    "alias.lab.example.com",
+    "middle.lab.example.com",
+    "end.lab.example.com"
+  ],
+  "address": "192.0.2.21",
+  "ttl": 60,
+  "block_ttl": 30,
+  "udp_limit": 1232,
+  "cases": [
+    {
+      "id": 1717,
+      "name": "blocked-target",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.1",
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        },
+        "narrow": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1718,
+      "name": "blocked-target-no-edns",
+      "edns": false,
+      "cd": false,
+      "client": "127.0.0.1",
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        },
+        "narrow": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1719,
+      "name": "blocked-intermediate",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.1",
+      "rules": {
+        "report": {
+          "block": [
+            "middle.lab.example.com"
+          ],
+          "allow": []
+        },
+        "narrow": {
+          "block": [
+            "middle.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1720,
+      "name": "allowed-intermediate",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.1",
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": [
+            "middle.lab.example.com"
+          ]
+        },
+        "narrow": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1721,
+      "name": "allowed-original",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.1",
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": [
+            "alias.lab.example.com"
+          ]
+        },
+        "narrow": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1724,
+      "name": "blocked-original",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.1",
+      "rules": {
+        "report": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        },
+        "narrow": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      },
+      "direct_block": true
+    },
+    {
+      "id": 1725,
+      "name": "different-group",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.2",
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        },
+        "narrow": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": [
+            "middle.lab.example.com"
+          ]
+        }
+      }
+    },
+    {
+      "id": 1726,
+      "name": "listener-overrides-group",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.2",
+      "listeners": {
+        "127.0.0.1:54055": "report"
+      },
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        },
+        "narrow": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": [
+            "middle.lab.example.com"
+          ]
+        }
+      }
+    },
+    {
+      "id": 1727,
+      "name": "different-listener-port",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.2",
+      "listeners": {
+        "127.0.0.1:54056": "report"
+      },
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        },
+        "narrow": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": [
+            "middle.lab.example.com"
+          ]
+        }
+      }
+    },
+    {
+      "id": 1728,
+      "name": "different-listener-address",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.2",
+      "listeners": {
+        "127.0.0.2:54055": "report"
+      },
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        },
+        "narrow": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": [
+            "middle.lab.example.com"
+          ]
+        }
+      }
+    },
+    {
+      "id": 1729,
+      "name": "narrow-without-exception",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.2",
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        },
+        "narrow": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1730,
+      "name": "ipv6-narrow-intermediate-exception",
+      "edns": true,
+      "cd": false,
+      "client": "::1",
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        },
+        "narrow": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": [
+            "middle.lab.example.com"
+          ]
+        }
+      }
+    },
+    {
+      "id": 1731,
+      "name": "core-block-precedes-app-block",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.1",
+      "blocked": "end.lab.example.com",
+      "allowed": null,
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1732,
+      "name": "app-allow-overrides-core-block",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.1",
+      "blocked": "end.lab.example.com",
+      "allowed": null,
+      "rules": {
+        "report": {
+          "block": [],
+          "allow": [
+            "end.lab.example.com"
+          ]
+        }
+      }
+    },
+    {
+      "id": 1733,
+      "name": "core-allow-stops-app-chain-check",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.1",
+      "blocked": null,
+      "allowed": "middle.lab.example.com",
+      "rules": {
+        "report": {
+          "block": [
+            "end.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1734,
+      "name": "app-allows-original-core-block",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.1",
+      "blocked": "alias.lab.example.com",
+      "allowed": null,
+      "rules": {
+        "report": {
+          "block": [],
+          "allow": [
+            "alias.lab.example.com"
+          ]
+        }
+      }
+    }
+  ],
+  "advanced": {
+    "networks": {
+      "127.0.0.0/8": "report",
+      "127.0.0.2/32": "narrow",
+      "::1/128": "narrow"
+    },
+    "groups": [
+      {
+        "name": "report",
+        "reporting": true,
+        "addresses": [
+          "192.0.2.77"
+        ]
+      },
+      {
+        "name": "narrow",
+        "reporting": false,
+        "addresses": null
+      }
+    ]
+  }
+}

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Compare isolated core CNAME replies and the forwarder socket observations."""
+"""Compare isolated CNAME replies, original policy groups and forwarder calls."""
 
 import argparse
 import copy
 import hashlib
+import ipaddress
 import json
 from pathlib import Path
 import struct
@@ -16,6 +17,8 @@ def validate_cname(rows, inputs):
     require([(r['id'], r['test']) for r in rows] == [(c['id'], c['name']) for c in cases],
             'missing, repeated or unexpected CNAME case')
     alias = inputs['chain'][0]
+    advanced = inputs.get('advanced')
+    groups = {group['name'] for group in advanced['groups']} if advanced else set()
     question = b''.join(bytes([len(label)]) + label.encode('ascii') for label in alias.split('.'))
     question += bytes.fromhex('0000010001')
     for row, case in zip(rows, cases):
@@ -32,7 +35,15 @@ def validate_cname(rows, inputs):
         require(answers == len(row['answers']) and authority == len(row['authority'])
                 and additional == has_edns and (row['ede'] is not None) == bool(has_edns),
                 'CNAME wire section counts differ')
-        calls = [] if case['blocked'] == alias and case['allowed'] is None else inputs['chain']
+        if advanced:
+            peer = ipaddress.ip_address(case['client'])
+            listener = '[::1]:54055' if peer.version == 6 else '127.0.0.1:54055'
+            require(row['client'] == str(peer) and row['listener'] == listener, 'CNAME client or listener differs')
+            require(row['selected_group'] in groups, 'invalid CNAME app group observation')
+            direct_block = case.get('direct_block', False)
+        else:
+            direct_block = case['blocked'] == alias and case['allowed'] is None
+        calls = [] if direct_block else inputs['chain']
         require(row['peer_queries'] == calls, 'CNAME peer calls differ from the observed chain')
     require(any(row['peer_queries'] for row in rows), 'CNAME observer has no positive call')
     require(any(not row['peer_queries'] for row in rows), 'CNAME observer has no direct-block control')
@@ -71,6 +82,12 @@ def main():
         ('changed target with unchanged section counts', wrong_data, 'original CNAME observations differ'),
         ('duplicated process', first, 'independent processes'),
     ]
+    if 'advanced' in inputs:
+        wrong_group = copy.deepcopy(second)
+        row = wrong_group[1][0]
+        row['selected_group'] = next(group['name'] for group in inputs['advanced']['groups']
+                                     if group['name'] != row['selected_group'])
+        controls.append(('changed group with the original reply', wrong_group, 'original CNAME observations differ'))
     for _, control, expected in controls:
         try:
             compare(first, control, inputs)

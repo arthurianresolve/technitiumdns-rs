@@ -145,17 +145,21 @@ for variant in ('single-label', 'adguard'):
         raise ValueError(f'S04 forwarding impact differs: {variant}')
 print('S04 original one-character order and AdGuard reload observations match the locked inputs.')
 
-cname_input = (s04 / 'cname-inputs.json').read_bytes()
-cname_report = json.loads((s04 / 'cname-reference.json').read_text())
-if hashlib.sha256(cname_input).hexdigest() != cname_report['input_sha256']:
-    raise ValueError('S04 CNAME policy input digest mismatch')
-cname_provenance = cname_report['provenance']
-cname_assemblies = cname_provenance['assemblies']
-if len(cname_assemblies) != 2 or {
-    row['identity'].split(', ', 1)[0]: row['sha256'] for row in cname_assemblies
-} != core:
-    raise ValueError('S04 CNAME policy assembly identity mismatch')
-if cname_provenance['observation_ms'] != 50:
-    raise ValueError('S04 CNAME policy observation window differs')
-validate_cname(cname_report['packets'], json.loads(cname_input))
-print('S04 original CNAME chain, client questions and upstream observations match the locked inputs.')
+for case, expected in (
+    ('cname', core),
+    ('cname-advanced', {**core, **blocking_assemblies}),
+):
+    cname_input = (s04 / f'{case}-inputs.json').read_bytes()
+    cname_report = json.loads((s04 / f'{case}-reference.json').read_text())
+    if hashlib.sha256(cname_input).hexdigest() != cname_report['input_sha256']:
+        raise ValueError(f'S04 CNAME policy input digest mismatch: {case}')
+    cname_provenance = cname_report['provenance']
+    cname_assemblies = cname_provenance['assemblies']
+    if len(cname_assemblies) != len(expected) or {
+        row['identity'].split(', ', 1)[0]: row['sha256'] for row in cname_assemblies
+    } != expected:
+        raise ValueError(f'S04 CNAME policy assembly identity mismatch: {case}')
+    if cname_provenance['observation_ms'] != 50:
+        raise ValueError(f'S04 CNAME policy observation window differs: {case}')
+    validate_cname(cname_report['packets'], json.loads(cname_input))
+print('S04 original Core and Advanced Blocking CNAME chains, client questions and upstream observations match the locked inputs.')
