@@ -122,6 +122,7 @@ async fn tls_round(
     let server = TcpListener::bind(loopback()).await.unwrap();
     let local = server.local_addr().unwrap();
     let (log, mut observed) = mpsc::unbounded_channel();
+    let early_limit = policy.max_early_data_size;
     let expected_bytes = offer.unwrap_or_default().to_vec();
     let listener = tokio::spawn(async move {
         let (tcp, peer) = server.accept().await.unwrap();
@@ -165,8 +166,11 @@ async fn tls_round(
         .await
         .unwrap();
     let tls = stream.get_ref().1;
-    assert_eq!(tls.handshake_kind(), Some(expected));
-    assert_eq!(tls.is_early_data_accepted(), accepted);
+    let kind = tls.handshake_kind().unwrap();
+    let received = tls.is_early_data_accepted();
+    assert_eq!(kind, expected);
+    assert_eq!(received, accepted);
+    let before = observed.len();
     assert!(matches!(
         observed.try_recv(),
         Err(mpsc::error::TryRecvError::Empty)
@@ -195,8 +199,13 @@ async fn tls_round(
         _ => unreachable!(),
     }
     listener.await.unwrap();
+    let after = observed.len();
     assert_eq!(observed.recv().await.unwrap(), AFTER);
     assert!(observed.recv().await.is_none());
+    println!(
+        "S03-EARLY-001 {transport:?} kind={kind:?} limit={early_limit} offered={} accepted={received} before_followup={before} followup={after}",
+        offer.is_some()
+    );
 }
 
 #[tokio::test]
@@ -301,8 +310,10 @@ async fn quic_round(
     policy: ServerConfig,
     endpoint: &quinn::Endpoint,
     certificate: &CertificateDer<'static>,
+    issuer: &CertificateDer<'static>,
     early: Option<bool>,
 ) {
+    let early_limit = policy.max_early_data_size;
     let server =
         QuicListener::bind_tls(loopback(), protocol, policy, IngressLimits::default()).unwrap();
     let connecting = endpoint
@@ -315,7 +326,7 @@ async fn quic_round(
             let _ = wait.await;
         }))
     };
-    let (connection, listener) = if let Some(accept) = early {
+    let (connection, listener, received) = if let Some(accept) = early {
         let (connection, handshake) = connecting
             .into_0rtt()
             .unwrap_or_else(|_| panic!("missing early ticket"));
@@ -326,10 +337,10 @@ async fn quic_round(
             tokio::task::yield_now().await;
         }
         let listener = start();
-        assert_eq!(handshake.await, accept);
+        let received = handshake.await;
+        assert_eq!(received, accept);
         if accept {
             quic_reply(reply, protocol, EARLY).await;
-            assert_eq!(observed.recv().await.unwrap(), EARLY);
         } else {
             assert!(matches!(
                 reply.read_to_end(4096).await,
@@ -338,11 +349,11 @@ async fn quic_round(
                 ))
             ));
         }
-        (connection, listener)
+        (connection, listener, received)
     } else {
         let connecting = connecting.into_0rtt().err().expect("unexpected early keys");
         let listener = start();
-        (connecting.await.unwrap(), listener)
+        (connecting.await.unwrap(), listener, false)
     };
     let chain = connection
         .peer_identity()
@@ -350,6 +361,15 @@ async fn quic_round(
         .downcast::<Vec<CertificateDer<'static>>>()
         .unwrap();
     assert_eq!(chain.as_slice(), std::slice::from_ref(certificate));
+    let original_identity = &chain[0] == issuer;
+    let transport = match protocol {
+        QuicProtocol::Doq => Transport::Doq,
+        QuicProtocol::Doh3 => Transport::Doh3,
+    };
+    let before = observed.len();
+    if received {
+        assert_eq!(observed.recv().await.unwrap(), EARLY);
+    }
     assert!(matches!(
         observed.try_recv(),
         Err(mpsc::error::TryRecvError::Empty)
@@ -359,8 +379,18 @@ async fn quic_round(
     quic_reply(reply, protocol, AFTER).await;
     stop.send(()).unwrap();
     listener.await.unwrap().unwrap();
+    let after = observed.len();
     assert_eq!(observed.recv().await.unwrap(), AFTER);
     assert!(observed.recv().await.is_none());
+    println!(
+        "S03-EARLY-001 {transport:?} identity={} limit={early_limit} offered={} accepted={received} before_followup={before} followup={after}",
+        if original_identity {
+            "issuer"
+        } else {
+            "rotated"
+        },
+        early.is_some()
+    );
 }
 
 #[tokio::test]
@@ -390,7 +420,15 @@ async fn quic_rejects_live_early_requests_and_dispatches_once_after_resumption()
                 (&normal, &cached, &certs[0], None),
                 (&normal, &fresh, &certs[1], None),
             ] {
-                quic_round(protocol, policy.clone(), endpoint, expected, early).await;
+                quic_round(
+                    protocol,
+                    policy.clone(),
+                    endpoint,
+                    expected,
+                    &certs[0],
+                    early,
+                )
+                .await;
             }
         }
     })

@@ -7,7 +7,8 @@ cd "$root"
 case "${1:-authority}" in
     authority) project=Authority; compare=compare_authority.py ;;
     zones) project=ZoneLifecycle; compare=compare_zones.py ;;
-    *) echo "usage: $0 [authority|zones]" >&2; exit 2 ;;
+    decode) project=Decode; compare=compare_decode.py ;;
+    *) echo "usage: $0 [authority|zones|decode]" >&2; exit 2 ;;
 esac
 runs="$root/.reference/${1:-authority}-runs"
 mkdir -p "$runs"

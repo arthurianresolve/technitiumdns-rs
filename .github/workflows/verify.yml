@@ -23,6 +23,8 @@ jobs:
       - run: cargo +1.99.1 test --workspace --locked --offline
       - run: python3 tools/check_api_plan.py
       - run: python3 tools/reference/verify_evidence.py
+      - name: Compare DNS record boundaries and decoder work twice
+        run: bash tools/reference/replay_decode.sh
       - name: Replay DNS service on isolated loopback twice
         run: |
           for pass in 1 2; do

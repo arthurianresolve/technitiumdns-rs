@@ -105,10 +105,17 @@ impl Datagram {
         }
         let mut decoder = BinDecoder::new(bytes);
         let header = Header::read(&mut decoder).map_err(|_| WireError::InvalidMessage)?;
+        #[cfg(test)]
+        measure::note(|w| w.consumed += decoder.index());
         if !within_decode_budget(bytes, &header, limit) {
             return Err(WireError::InvalidMessage);
         }
-        let message = read_sections(&mut decoder, header).map_err(|_| WireError::InvalidMessage)?;
+        #[cfg(test)]
+        let start = decoder.index();
+        let sections = read_sections(&mut decoder, header);
+        #[cfg(test)]
+        measure::note(|w| w.consumed += decoder.index() - start);
+        let message = sections.map_err(|_| WireError::InvalidMessage)?;
         if !decoder.is_empty() {
             return Err(WireError::TrailingBytes);
         }
@@ -390,7 +397,10 @@ fn within_decode_budget(bytes: &[u8], header: &Header, limit: usize) -> bool {
     // Each pointer target is a strictly earlier 14-bit offset. The cheap bound
     // covers small messages without a second scan.
     let names = questions + 3 * records;
-    if names * bytes.len().min(1 << 14) <= limit {
+    let upper_bound = names * bytes.len().min(1 << 14);
+    if upper_bound <= limit {
+        #[cfg(test)]
+        measure::note(|w| w.pointer_bound += upper_bound);
         return true;
     }
 
@@ -402,6 +412,8 @@ fn within_decode_budget(bytes: &[u8], header: &Header, limit: usize) -> bool {
     let mut end = 0;
     let mut hops = 0;
     for (offset, pair) in bytes.windows(2).enumerate() {
+        #[cfg(test)]
+        measure::note(|w| w.scanned_pairs += 1);
         if pair[0] & 0xc0 != 0xc0 {
             continue;
         }
@@ -409,6 +421,8 @@ fn within_decode_budget(bytes: &[u8], header: &Header, limit: usize) -> bool {
         if target >= end && target < offset {
             end = offset;
             hops += 1;
+            #[cfg(test)]
+            measure::note(|w| w.pointer_bound += names);
             if hops * names > limit {
                 return false;
             }
@@ -421,6 +435,8 @@ fn within_decode_budget(bytes: &[u8], header: &Header, limit: usize) -> bool {
 // UPDATE mode permits zero-length placeholders, so check them against the
 // original opcode below. This avoids restarting the decoder on an empty RR.
 fn read_sections(decoder: &mut BinDecoder<'_>, header: Header) -> Result<Message, DecodeError> {
+    #[cfg(test)]
+    measure::note(|w| w.passes += 1);
     let Header {
         mut metadata,
         counts,
@@ -448,12 +464,16 @@ fn read_sections(decoder: &mut BinDecoder<'_>, header: Header) -> Result<Message
         .chain(&mut authorities)
         .chain(&mut additionals)
     {
+        #[cfg(test)]
+        measure::note(|w| w.records_checked += 1);
         if metadata.op_code != OpCode::Update
             && let RData::Update0(code) = record.data
         {
             if !matches!(code, RecordType::Unknown(_)) {
                 return Err(DecodeError::InvalidEmptyRecord);
             }
+            #[cfg(test)]
+            measure::note(|w| w.empty_conversions += 1);
             record.data = RData::Unknown {
                 code,
                 rdata: NULL::new(),
@@ -483,51 +503,4 @@ pub(crate) fn opaque_rdata(data: &RData) -> Option<(u16, &[u8])> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn q036_decode_budget_counts_whole_frame_including_empty_records() {
-        // One question and two records reserve seven name slots. Both
-        // pointers refer to the same suffix and cannot be successive hops.
-        let mut bytes = vec![0, 1, 0x84, 0, 0, 1, 0, 2, 0, 0, 0, 0];
-        bytes.extend_from_slice(b"\x01a\0\0\x01\0\x01");
-        let suffix = u8::try_from(bytes.len()).unwrap();
-        bytes.extend_from_slice(b"\xc0\x0c\xfd\xe8\0\x01\0\0\0\x01\0\0");
-        let owner = bytes.len();
-        bytes.extend_from_slice(b"\xc0\x0c\0\x01\0\x01\0\0\0\x01\0\x04\x7f\0\0\x01");
-        assert_eq!(
-            Datagram::decode_with_budget(&bytes, 6).unwrap_err(),
-            WireError::InvalidMessage
-        );
-        let original = Datagram::decode_with_budget(&bytes, 7)
-            .unwrap()
-            .encode_public()
-            .unwrap();
-        // Now the second owner uses a two-hop suffix. The same decoded
-        // records require a different conservative bound on traversal.
-        bytes[owner + 1] = suffix;
-        assert_eq!(
-            Datagram::decode_with_budget(&bytes, 13).unwrap_err(),
-            WireError::InvalidMessage
-        );
-        assert_eq!(
-            Datagram::decode_with_budget(&bytes, 14)
-                .unwrap()
-                .encode_public()
-                .unwrap(),
-            original
-        );
-        // With both owners spelled out the same records need no jumps.
-        for offset in [owner, usize::from(suffix)] {
-            bytes.splice(offset..offset + 2, *b"\x01a\0");
-        }
-        assert_eq!(
-            Datagram::decode_with_budget(&bytes, 0)
-                .unwrap()
-                .encode_public()
-                .unwrap(),
-            original
-        );
-    }
-}
+mod measure;

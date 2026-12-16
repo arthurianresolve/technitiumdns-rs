@@ -2,12 +2,15 @@
 //! One client and one real listener per process. Memory and CPU include both.
 //! Each cycle holds a large response, observes cancellation of an independent
 //! lookup, closes the connection and verifies the sole slot on a fresh one.
+//! Each multiplexed connection first fills all 16 stream slots twice, without
+//! client resets. The second wave requires the first wave's capacity back.
 use std::num::NonZeroUsize;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::time::Instant;
 
 use tokio::runtime::Handle;
-use tokio::time::sleep;
+use tokio::time::{Instant as Deadline, sleep, timeout_at};
 
 use super::*;
 
@@ -22,6 +25,16 @@ const PEAK_LIMIT_KIB: u64 = 96 * 1024;
 const GROWTH_LIMIT_KIB: u64 = 16 * 1024;
 const TASK_LIMIT: usize = 32;
 const LARGE: usize = u16::MAX as usize;
+const STREAMS: usize = 16; // Match the encrypted listeners' MAX_STREAMS.
+const WAVES: usize = 2;
+const RESET_GRACE: Duration = Duration::from_millis(75);
+const EXPECTED_WRITES: usize = CYCLES * WAVES * STREAMS;
+
+fn stalled_query() -> Vec<u8> {
+    let mut packet = query(0);
+    packet[13] = b'w';
+    packet
+}
 
 fn held_query() -> Vec<u8> {
     let mut packet = query(0);
@@ -50,6 +63,13 @@ struct Probe {
     replies: AtomicUsize,
     peak_tasks: AtomicUsize,
     max_drop_us: AtomicUsize,
+    deadlines: Mutex<Vec<Deadline>>,
+    stalled: AtomicUsize,
+    peak_stalled: AtomicUsize,
+    drained: AtomicUsize,
+    server_resets: AtomicUsize,
+    reused: AtomicUsize,
+    max_reset_lag_us: AtomicUsize,
 }
 
 struct Lookup<'a> {
@@ -67,10 +87,11 @@ impl Drop for Lookup<'_> {
 }
 
 impl Probe {
-    fn sample(&self) {
+    fn sample(&self) -> usize {
         let tasks = Handle::current().metrics().num_alive_tasks();
         self.peak_tasks.fetch_max(tasks, Relaxed);
         assert!(tasks <= TASK_LIMIT);
+        tasks
     }
 
     async fn dispatch(self: Arc<Self>, request: ClientRequest) -> Option<Vec<u8>> {
@@ -86,7 +107,17 @@ impl Probe {
             return self.pending.clone().dispatch(request).await;
         }
         let mut reply = answer(request.payload);
-        if reply[13] == b'h' {
+        if reply[13] == b'w' {
+            self.deadlines
+                .lock()
+                .unwrap()
+                .push(request.ingress.deadline);
+            self.stalled.fetch_add(1, Relaxed);
+            // Spend half the request budget in the resolver. A fresh request
+            // timeout at write time would now exceed RESET_GRACE.
+            sleep(DEADLINE / 2).await;
+            reply.resize(LARGE, 0);
+        } else if reply[13] == b'h' {
             self.large.fetch_add(1, Relaxed);
             // Synthetic transport bytes only. No zone data or recursion.
             reply.resize(LARGE, 0);
@@ -94,6 +125,63 @@ impl Probe {
             self.replies.fetch_add(1, Relaxed);
         }
         Some(reply)
+    }
+
+    async fn observe_resets(&self, wave: usize, resets: impl AsyncFnOnce(Deadline)) {
+        // All response headers (or DoQ length fields) arrived. Hold every
+        // response open with no more flow credit until the server resets it.
+        let active = self.sample();
+        let deadlines = std::mem::take(&mut *self.deadlines.lock().unwrap());
+        assert_eq!(deadlines.len(), STREAMS);
+        let first = *deadlines.iter().min().unwrap();
+        let last = *deadlines.iter().max().unwrap();
+        assert!(
+            Deadline::now() < first,
+            "streams were not concurrently stalled"
+        );
+        if wave > 0 {
+            self.reused.fetch_add(STREAMS, Relaxed);
+        }
+        let before = self.server_resets.load(Relaxed);
+        let stalled = self.stalled.load(Relaxed) - before;
+        assert_eq!(stalled, STREAMS);
+        self.peak_stalled.fetch_max(stalled, Relaxed);
+        timeout_at(last + RESET_GRACE, resets(first))
+            .await
+            .expect("stalled responses outlived their request deadlines");
+        assert_eq!(self.server_resets.load(Relaxed) - before, STREAMS);
+        // The client issues and holds streams in this test task. Its driver
+        // and connection stay alive. Observe all per-stream tasks leaving the
+        // runtime before allowing the next wave to start.
+        assert_eq!(
+            active,
+            self.sample() + STREAMS,
+            "stream tasks did not drain"
+        );
+        self.drained.fetch_add(STREAMS, Relaxed);
+        let lag = Deadline::now().saturating_duration_since(last);
+        assert!(lag <= RESET_GRACE);
+        self.max_reset_lag_us
+            .fetch_max(lag.as_micros() as usize, Relaxed);
+    }
+
+    fn server_reset(&self, first: Deadline) {
+        assert!(Deadline::now() >= first, "premature server reset");
+        self.server_resets.fetch_add(1, Relaxed);
+    }
+
+    fn writes_complete(&self, protocol: Transport) -> bool {
+        let expected = if protocol == Transport::Dot {
+            0
+        } else {
+            EXPECTED_WRITES
+        };
+        self.stalled.load(Relaxed) == expected
+            && self.peak_stalled.load(Relaxed) == expected.min(STREAMS)
+            && self.server_resets.load(Relaxed) == expected
+            && self.drained.load(Relaxed) == expected
+            && self.reused.load(Relaxed) == expected / WAVES * (WAVES - 1)
+            && self.deadlines.lock().unwrap().is_empty()
     }
 
     fn held_since(&self, start: Instant) {
@@ -136,6 +224,25 @@ fn unchanged_replies_do_not_mask_an_unreleased_lookup() {
     assert!(probe.complete());
     probe.released.fetch_sub(1, Relaxed);
     assert!(!probe.complete());
+}
+
+#[test]
+fn fresh_replies_do_not_mask_missing_deadline_resets_or_stream_reuse() {
+    let probe = Probe::default();
+    probe.replies.store(CYCLES, Relaxed);
+    probe.stalled.store(EXPECTED_WRITES, Relaxed);
+    probe.peak_stalled.store(STREAMS, Relaxed);
+    probe.drained.store(EXPECTED_WRITES, Relaxed);
+    probe.server_resets.store(EXPECTED_WRITES - 1, Relaxed);
+    probe.reused.store(CYCLES * STREAMS, Relaxed);
+    assert!(!probe.writes_complete(Transport::Doh2));
+    probe.server_reset(Deadline::now());
+    assert!(probe.writes_complete(Transport::Doh2));
+    probe.drained.fetch_sub(1, Relaxed);
+    assert!(!probe.writes_complete(Transport::Doh2));
+    probe.drained.fetch_add(1, Relaxed);
+    probe.reused.fetch_sub(1, Relaxed);
+    assert!(!probe.writes_complete(Transport::Doh2));
 }
 
 struct Client {
@@ -203,6 +310,31 @@ impl Client {
             let driver = tokio::spawn(connection);
             client = client.ready().await.unwrap();
             if stress {
+                for wave in 0..WAVES {
+                    let mut requests = Vec::new();
+                    for _ in 0..STREAMS {
+                        client = client.ready().await.unwrap();
+                        requests.push(client.send_request(get(&stalled_query()), true).unwrap());
+                    }
+                    let mut held = Vec::new();
+                    for (response, body) in requests {
+                        let response = response.await.unwrap();
+                        assert_http(&response, StatusCode::OK, LARGE);
+                        assert!(!response.body().is_end_stream());
+                        held.push((response, body));
+                    }
+                    self.probe
+                        .observe_resets(wave, async |first| {
+                            for (_, body) in &mut held {
+                                let reason = std::future::poll_fn(|cx| body.poll_reset(cx))
+                                    .await
+                                    .unwrap();
+                                assert_eq!(reason, h2::Reason::CANCEL);
+                                self.probe.server_reset(first);
+                            }
+                        })
+                        .await;
+                }
                 let (response, mut body) = client.send_request(get(&held_query()), true).unwrap();
                 let held = response.await.unwrap();
                 assert_http(&held, StatusCode::OK, LARGE);
@@ -250,6 +382,25 @@ impl Client {
                 dns_frame(&answer(packet.to_vec()))
             );
         } else {
+            for wave in 0..WAVES {
+                let mut held = Vec::new();
+                for _ in 0..STREAMS {
+                    held.push(send(connection, &stalled_query()).await);
+                }
+                for stream in &mut held {
+                    let mut size = [0; 2];
+                    stream.read_exact(&mut size).await.unwrap();
+                    assert_eq!(u16::from_be_bytes(size), u16::MAX);
+                }
+                self.probe
+                    .observe_resets(wave, async |first| {
+                        for stream in &mut held {
+                            assert_eq!(stream.received_reset().await.unwrap(), Some(1u8.into()));
+                            self.probe.server_reset(first);
+                        }
+                    })
+                    .await;
+            }
             let mut held = send(connection, &held_query()).await;
             let mut size = [0; 2];
             held.read_exact(&mut size).await.unwrap();
@@ -286,6 +437,48 @@ impl Client {
             }
             assert_eq!(wire, answer(packet.to_vec()));
         } else {
+            for wave in 0..WAVES {
+                let before = connection.stats().frame_rx.reset_stream;
+                let mut held = Vec::new();
+                for _ in 0..STREAMS {
+                    let mut stream = client.send_request(get(&stalled_query())).await.unwrap();
+                    stream.finish().await.unwrap();
+                    held.push(stream);
+                }
+                for stream in &mut held {
+                    assert_http(
+                        &stream.recv_response().await.unwrap(),
+                        StatusCode::OK,
+                        LARGE,
+                    );
+                }
+                self.probe
+                    .observe_resets(wave, async |first| {
+                        // H3 has no poll_reset. Wait for QUIC RESET_STREAM frames
+                        // before polling DATA, which could grant fresh credit.
+                        while connection.stats().frame_rx.reset_stream == before {
+                            sleep(Duration::from_millis(1)).await;
+                        }
+                        assert!(Deadline::now() >= first, "premature HTTP/3 reset");
+                        while connection.stats().frame_rx.reset_stream - before < STREAMS as u64 {
+                            sleep(Duration::from_millis(1)).await;
+                        }
+                        for stream in &mut held {
+                            loop {
+                                match stream.recv_data().await {
+                                    Ok(Some(_)) => continue,
+                                    Err(h3::error::StreamError::RemoteTerminate {
+                                        code: Code::H3_REQUEST_CANCELLED,
+                                        ..
+                                    }) => break,
+                                    _ => panic!("missing HTTP/3 deadline reset"),
+                                }
+                            }
+                            self.probe.server_reset(first);
+                        }
+                    })
+                    .await;
+            }
             let mut held = client.send_request(get(&held_query())).await.unwrap();
             held.finish().await.unwrap();
             assert_http(&held.recv_response().await.unwrap(), StatusCode::OK, LARGE);
@@ -463,7 +656,7 @@ async fn measure(protocol: Transport) {
     let cpu_ms = ((cpu_ticks() - ticks) * 1000).div_ceil(hz);
     let remaining = Handle::current().metrics().num_alive_tasks();
     println!(
-        "S03-EARLY-002 {protocol:?} cycles={CYCLES} pending={} released={} expired={} peak_pending={} max_hold_us={} large={} replies={} sampled_tasks={} remaining_tasks={remaining} max_drop_us={} max_cycle_ms={} shutdown_us={} elapsed_ms={} cpu_ms={cpu_ms} hz={hz} baseline_kib={baseline} peak_kib={peak} settled_kib={settled}",
+        "S03-EARLY-002 {protocol:?} cycles={CYCLES} pending={} released={} expired={} peak_pending={} max_hold_us={} large={} replies={} stalled={} peak_stalled={} server_resets={} drained={} reused={} max_reset_lag_us={} sampled_tasks={} remaining_tasks={remaining} max_drop_us={} max_cycle_ms={} shutdown_us={} elapsed_ms={} cpu_ms={cpu_ms} hz={hz} baseline_kib={baseline} peak_kib={peak} settled_kib={settled}",
         probe.started.load(Relaxed),
         probe.released.load(Relaxed),
         probe.expired.load(Relaxed),
@@ -471,6 +664,12 @@ async fn measure(protocol: Transport) {
         probe.max_hold_us.load(Relaxed),
         probe.large.load(Relaxed),
         probe.replies.load(Relaxed),
+        probe.stalled.load(Relaxed),
+        probe.peak_stalled.load(Relaxed),
+        probe.server_resets.load(Relaxed),
+        probe.drained.load(Relaxed),
+        probe.reused.load(Relaxed),
+        probe.max_reset_lag_us.load(Relaxed),
         probe.peak_tasks.load(Relaxed),
         probe.max_drop_us.load(Relaxed),
         worst.as_millis(),
@@ -478,6 +677,7 @@ async fn measure(protocol: Transport) {
         start.elapsed().as_millis()
     );
     assert!(probe.complete());
+    assert!(probe.writes_complete(protocol));
     assert_eq!(probe.peak_pending.load(Relaxed), 1);
     // A request deadline must not be credited as a successful stream reset.
     let expired = if protocol == Transport::Dot {

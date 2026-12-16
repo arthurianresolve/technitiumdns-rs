@@ -4,3 +4,4 @@ __pycache__/
 **/obj/
 /target/
 /tools/resolver-spike/target/
+/tools/decode-alloc/target/

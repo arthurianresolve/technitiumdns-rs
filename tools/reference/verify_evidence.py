@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from compare import compare, ROOT
 from compare_authority import verify as verify_authority
+from compare_decode import verify as verify_decode
+from verify_encrypted import verify as verify_encrypted
 from compare_zones import verify as verify_zones
 from reviewed_evidence import verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
@@ -371,3 +373,9 @@ print(f'S06 verified {len(authority_cases)} original observations and rejected s
 zone_cases = verify_zones()
 print(f"S06 verified {len(zone_cases['publication'])} publication states and "
       f"{len(zone_cases['delegation'])} delegation phases against the pinned capture.")
+
+decode_cases = verify_decode()
+print(f"S06 verified {len(decode_cases)} original decoder layouts and 16 allocation measurements.")
+
+verify_encrypted()
+print("S06 verified 40 handshake observations and eight short encrypted listener runs.")
