@@ -2,15 +2,19 @@
 
 16 December 2026. **S06 in progress** on the Rust 1.99.1 workspace. This record
 covers primary and forwarding zones against the [revision 0.10 cases](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md).
-The [S05 acceptance boundary](../s05/EXIT.md) remains in place. No new
-Technitium captures or MC/DC independence pairs were measured for this change.
+The [S05 acceptance boundary](../s05/EXIT.md) remains in place. The [paired replay and resource measurements](REPLAY.md) cover 21 client queries
+and two short release runs per encrypted transport. Q011 is resolved for the
+tested UDP sequence. MC/DC independence pairs remain unmeasured here.
 
 ## Operator contract
 
 Use the [README example](../../README.md) with a DNS listener. Authority is off
 unless explicitly configured. The same dispatcher handles every listener.
 Authority is global across clients. Recursion eligibility controls RA and
-fallback for names outside all served zones. Restrict listener reachability
+fallback for names outside all served zones. A direct referral with RD clear
+also clears RA. A non-root zone cannot answer its own apex DS query. A hosted
+parent can answer at the corresponding delegation. Otherwise the request
+continues through normal policy and recursion eligibility. Restrict listener reachability
 appropriately for the data in the manifest.
 
 | Arguments | Startup and reload |
@@ -60,7 +64,9 @@ remote catalogue ingestion, zone signing, dynamic UPDATE or transfer service.
 - The [loader](../../crates/tdns-authority/src/zone.rs) limits input to 8 MiB,
   4096 zones, 65536 owners including empty nonterminals and 64 records per
   owner. It checks conservative uncompressed owner and referral budgets of
-  40000 and 50000 bytes. Local alias chasing stops after 16 links. A loop or
+  40000 and 50000 bytes. Apex NS replies can include local A and AAAA RRsets
+  from the same snapshot. They omit data below delegation cuts and skip whole
+  optional RRsets that would exceed the 50000-byte NS budget. Local alias chasing stops after 16 links. A loop or
   longer chain returns SERVFAIL. An external target ends at the CNAME.
 
 ## Native forwarder zones
@@ -152,12 +158,12 @@ need comparison.
 
 | Case | Observation | Remaining work |
 |---|---|---|
-| Q011, Q025 | The [dispatcher counter](../../crates/tdnsd/src/authority.rs) observed zero resolver entries for local positive, negative and referral answers across both RD values and two recursion policies. An eligible external control entered once. The [daemon test](../../crates/tdnsd/tests/authority.rs) checked cold and warm lookup, local override, recovery with an empty cache and a held resolver worker. | Capture the matching upstream primary cases and review parity. |
-| Q024, Q033 | [Daemon overlays](../../crates/tdnsd/tests/authority/forwarder_zone.rs) compare two overlapping views, both orders of application rules, identical reply bytes from different peers, a single local edit and a late old-route answer. Missing bindings rejected the candidate before durable replacement. The previous generation survived restart. | Compare the combined primary, native and application variants directly on the pinned original. |
+| Q011, Q025 | The [dispatcher counter](../../crates/tdnsd/src/authority.rs) observed zero resolver entries for local positive, negative and referral answers across both RD values and two recursion policies. An eligible external control entered once. The [daemon test](../../crates/tdnsd/tests/authority.rs) checked cold and warm lookup, local override, recovery with an empty cache and a held resolver worker. | [Q011 review](REPLAY.md#q011-review) covers cold, warm and local replies. Repeat the paired comparison under Q025 saturation. |
+| Q024, Q033 | [Daemon overlays](../../crates/tdnsd/tests/authority/forwarder_zone.rs) compare two overlapping views, both orders of application rules, identical reply bytes from different peers, a single local edit and a late old-route answer. Missing bindings rejected the candidate before durable replacement. The previous generation survived restart. | [Paired queries 41012–41015](REPLAY.md#client-and-peer-comparison) cover the native route. Compare overlapping application rules on the original. |
 | S06-PUBLISH-001/002 | [Store tests](../../crates/tdns-authority/src/store.rs) exercise a pinned reader, exclusive writer, stale candidate, sync failure, abandoned staging file and restart. [Zone tests](../../crates/tdns-authority/tests/zone.rs) compare alias target, address, serial, catalogue collision and neighbouring membership changes. | Tests also cover a deadline mid-validation, stop before rename, cleanup, and finishing after rename. External power loss, live catalogue replication and transfer concurrency remain open. |
 | S06-DELEG-001/002 | [Zone tests](../../crates/tdns-authority/tests/zone.rs) and [wire tests](../../crates/tdns-wire/tests/authority_wire.rs) cover opaque bytes, reload, unchanged NS referrals, glue, parent DS, child authority and independent unknown types. | AXFR, IXFR, signing and any experimental interpretation. |
 | S02-DECODE-001/002 | The [decoder](../../crates/tdns-wire/src/datagram.rs) checks minimum section sizes before allocation, limits frames to 65535 bytes and uses one section pass including empty opaque records. Hickory bounds expanded names to 255 bytes. Tests vary the compression budget and check exact consumption. [Loopback tests](../../crates/tdns-engine/tests/decode_ingress.rs) returned FORMERR for 16 invalid requests per transport with no controller, authority, resolver or postprocessor calls. Each immediately following valid request succeeded on the same socket or stream. | The 4194304 pointer-work budget is a conservative upper bound. Large valid payloads with many apparent pointer spans may be rejected. The separate Linux probe measured process peak RSS from 3460 to 3716 KiB over 256 pairs of 4095 and 4096 bytes. Allocation counts and over-budget traversal across every transport remain open. |
-| S03-EARLY-001/002 | [TLS tests](../../crates/tdns-transport/src/tls.rs) check all four ALPN policies, a positive early-data control, a resumed offer rejected with the production policy and a stalled write. The [DoT listener test](../../crates/tdns-transport/tests/encrypted.rs) reuses the sole permit after timeout. | The [live offers](../../crates/tdns-transport/src/early_data.rs) below cover all four transports. Sustained CPU and peak/settled memory plus S07 UPDATE replay remain open. |
+| S03-EARLY-001/002 | [TLS tests](../../crates/tdns-transport/src/tls.rs) check all four ALPN policies, a positive early-data control, a resumed offer rejected with the production policy and a stalled write. The [DoT listener test](../../crates/tdns-transport/tests/encrypted.rs) reuses the sole permit after timeout. | The [live offers](../../crates/tdns-transport/src/early_data.rs) below cover all four transports. [Two short release runs](REPLAY.md#q037-resource-measurements) measured CPU, memory, drops and recovery. Independent stream write deadlines, S07 UPDATE replay and S15 sustained load remain open. |
 | S07-UPDATE-001 | An ordinary listener returns NOTIMP for an unsigned UPDATE. The [read-only control](../../crates/tdnsd/tests/authority.rs) compares committed bytes and answers before and after restart. | S07 still owns TSIG authentication, authorisation, transfer recovery and refresh scheduling (Q038–Q039). S10 owns key retention and recovery (Q041). |
 
 Run from the repository root with locked dependencies available locally.
