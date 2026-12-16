@@ -1,4 +1,428 @@
 {
+  "cache_first": [
+    {
+      "backend": "hickory",
+      "failed_refresh": {
+        "after_failure": {
+          "address": "192.0.2.1",
+          "expires_at": 2,
+          "generation": 1,
+          "retry_at": 7,
+          "stale_until": 12
+        },
+        "at_stale_limit_waited_for_peer": true,
+        "backoff_peer_requests": 0,
+        "early_stale": {
+          "address": "192.0.2.1",
+          "generation": 1,
+          "refresh": "started",
+          "source": "stale_cache",
+          "ttl": 30
+        },
+        "failed_refresh_peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "recovered": {
+          "address": "192.0.2.3",
+          "generation": 2,
+          "refresh": null,
+          "source": "upstream",
+          "ttl": 20
+        },
+        "recovery_peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "stale_during_backoff": {
+          "address": "192.0.2.1",
+          "generation": 1,
+          "refresh": "failure_backoff",
+          "source": "stale_cache",
+          "ttl": 30
+        }
+      },
+      "late_refresh": {
+        "lost_refresh_control_rejected": true,
+        "next_read": {
+          "address": "192.0.2.2",
+          "generation": 2,
+          "refresh": null,
+          "source": "fresh_cache",
+          "ttl": 19
+        },
+        "next_read_peer_requests": 0,
+        "original": {
+          "address": "192.0.2.1",
+          "expires_at": 2,
+          "generation": 1,
+          "retry_at": 0,
+          "stale_until": 12
+        },
+        "prime_peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "published": {
+          "address": "192.0.2.2",
+          "expires_at": 24,
+          "generation": 2,
+          "retry_at": 0,
+          "stale_until": 34
+        },
+        "refresh_peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "refresh_waiters": 0,
+        "refresh_workers": 1,
+        "repeated_stale": {
+          "address": "192.0.2.1",
+          "generation": 1,
+          "refresh": "joined",
+          "source": "stale_cache",
+          "ttl": 30
+        },
+        "stale": {
+          "address": "192.0.2.1",
+          "generation": 1,
+          "refresh": "started",
+          "source": "stale_cache",
+          "ttl": 30
+        },
+        "stale_wire_with_edns": {
+          "address": "192.0.2.1",
+          "authenticated_data": false,
+          "ede": 3,
+          "ttl": 30
+        },
+        "stale_wire_without_edns": {
+          "address": "192.0.2.1",
+          "authenticated_data": false,
+          "ede": null,
+          "ttl": 30
+        }
+      },
+      "warm_at_capacity": {
+        "deferred_peer_requests": 0,
+        "held_peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "other_view_miss_rejected": true,
+        "prime_peer_queries": [
+          {
+            "peer": "127.0.0.12",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ],
+        "reply": {
+          "address": "192.0.2.3",
+          "generation": 1,
+          "refresh": null,
+          "source": "fresh_cache",
+          "ttl": 57
+        },
+        "stale_with_refresh_deferred": {
+          "address": "192.0.2.3",
+          "generation": 1,
+          "refresh": "deferred",
+          "source": "stale_cache",
+          "ttl": 30
+        },
+        "waiters": 1,
+        "warm_peer_requests": 0,
+        "workers": 1
+      }
+    },
+    {
+      "backend": "mock",
+      "failed_refresh": {
+        "after_failure": {
+          "address": "192.0.2.1",
+          "expires_at": 2,
+          "generation": 1,
+          "retry_at": 7,
+          "stale_until": 12
+        },
+        "at_stale_limit_waited_for_peer": true,
+        "backoff_peer_requests": 0,
+        "early_stale": {
+          "address": "192.0.2.1",
+          "generation": 1,
+          "refresh": "started",
+          "source": "stale_cache",
+          "ttl": 30
+        },
+        "failed_refresh_peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "recovered": {
+          "address": "192.0.2.3",
+          "generation": 2,
+          "refresh": null,
+          "source": "upstream",
+          "ttl": 20
+        },
+        "recovery_peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "stale_during_backoff": {
+          "address": "192.0.2.1",
+          "generation": 1,
+          "refresh": "failure_backoff",
+          "source": "stale_cache",
+          "ttl": 30
+        }
+      },
+      "late_refresh": {
+        "lost_refresh_control_rejected": true,
+        "next_read": {
+          "address": "192.0.2.2",
+          "generation": 2,
+          "refresh": null,
+          "source": "fresh_cache",
+          "ttl": 19
+        },
+        "next_read_peer_requests": 0,
+        "original": {
+          "address": "192.0.2.1",
+          "expires_at": 2,
+          "generation": 1,
+          "retry_at": 0,
+          "stale_until": 12
+        },
+        "prime_peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "published": {
+          "address": "192.0.2.2",
+          "expires_at": 24,
+          "generation": 2,
+          "retry_at": 0,
+          "stale_until": 34
+        },
+        "refresh_peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "refresh_waiters": 0,
+        "refresh_workers": 1,
+        "repeated_stale": {
+          "address": "192.0.2.1",
+          "generation": 1,
+          "refresh": "joined",
+          "source": "stale_cache",
+          "ttl": 30
+        },
+        "stale": {
+          "address": "192.0.2.1",
+          "generation": 1,
+          "refresh": "started",
+          "source": "stale_cache",
+          "ttl": 30
+        },
+        "stale_wire_with_edns": {
+          "address": "192.0.2.1",
+          "authenticated_data": false,
+          "ede": 3,
+          "ttl": 30
+        },
+        "stale_wire_without_edns": {
+          "address": "192.0.2.1",
+          "authenticated_data": false,
+          "ede": null,
+          "ttl": 30
+        }
+      },
+      "warm_at_capacity": {
+        "deferred_peer_requests": 0,
+        "held_peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "other_view_miss_rejected": true,
+        "prime_peer_queries": [
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ],
+        "reply": {
+          "address": "192.0.2.3",
+          "generation": 1,
+          "refresh": null,
+          "source": "fresh_cache",
+          "ttl": 57
+        },
+        "stale_with_refresh_deferred": {
+          "address": "192.0.2.3",
+          "generation": 1,
+          "refresh": "deferred",
+          "source": "stale_cache",
+          "ttl": 30
+        },
+        "waiters": 1,
+        "warm_peer_requests": 0,
+        "workers": 1
+      }
+    }
+  ],
   "question": "lab.example.com.",
   "same_view_deadlines": [
     {

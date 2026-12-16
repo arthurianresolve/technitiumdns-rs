@@ -2,7 +2,7 @@ use std::io;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
 use hickory_resolver::proto::{
-    op::{Message, MessageType},
+    op::{Message, MessageType, ResponseCode},
     rr::{
         Name, RData, Record, RecordType,
         rdata::{A, SOA, opt::EdnsCode},
@@ -99,6 +99,15 @@ impl Peer {
     }
 
     pub async fn release(&self, request: &HeldQuery, answer: Ipv4Addr) -> io::Result<()> {
+        self.release_with_ttl(request, answer, 60).await
+    }
+
+    pub async fn release_with_ttl(
+        &self,
+        request: &HeldQuery,
+        answer: Ipv4Addr,
+        ttl: u32,
+    ) -> io::Result<()> {
         eprintln!(
             "peer {} releasing {answer} to {} (DNS ID {})",
             self.ip, request.remote, request.wire.metadata.id
@@ -106,9 +115,15 @@ impl Peer {
         let mut reply = response(request);
         reply.add_answer(Record::from_rdata(
             request.wire.queries[0].name().clone(),
-            60,
+            ttl,
             RData::A(A(answer)),
         ));
+        self.send(request, &reply).await
+    }
+
+    pub async fn fail(&self, request: &HeldQuery) -> io::Result<()> {
+        let mut reply = response(request);
+        reply.metadata.response_code = ResponseCode::ServFail;
         self.send(request, &reply).await
     }
 

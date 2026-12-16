@@ -20,13 +20,23 @@ pub enum Adapter {
     Hickory(Box<Recursor<BoundProvider>>),
     Mock {
         route: Route,
-        cache: Mutex<Option<Message>>,
+        cache: Option<Mutex<Option<Message>>>,
         transaction: AtomicU16,
     },
 }
 
+#[derive(Clone, Copy)]
+pub struct PositiveAnswer {
+    pub address: Ipv4Addr,
+    pub ttl: u32,
+}
+
 impl Adapter {
     pub fn new(backend: Backend, route: Route) -> io::Result<Self> {
+        Self::with_response_cache(backend, route, 32)
+    }
+
+    pub fn with_response_cache(backend: Backend, route: Route, capacity: u64) -> io::Result<Self> {
         if !route.peer.is_loopback() || !route.source.is_loopback() {
             return Err(io::Error::other("probe routes require loopback endpoints"));
         }
@@ -34,7 +44,7 @@ impl Adapter {
             Backend::Hickory => {
                 let config = RecursorOptions {
                     ns_cache_size: 8,
-                    response_cache_size: 32,
+                    response_cache_size: capacity,
                     allow_server: vec![IpAddr::V4(route.peer).into()],
                     ..RecursorOptions::default()
                 };
@@ -49,13 +59,19 @@ impl Adapter {
             }
             Backend::Mock => Ok(Self::Mock {
                 route,
-                cache: Mutex::new(None),
+                cache: (capacity > 0).then(|| Mutex::new(None)),
                 transaction: AtomicU16::new(0),
             }),
         }
     }
 
     pub async fn lookup(&self, query: Query) -> io::Result<Ipv4Addr> {
+        self.lookup_positive(query)
+            .await
+            .map(|answer| answer.address)
+    }
+
+    pub async fn lookup_positive(&self, query: Query) -> io::Result<PositiveAnswer> {
         let response = match self {
             Self::Hickory(recursor) => recursor
                 .resolve(query.clone(), Instant::now(), false)
@@ -66,13 +82,17 @@ impl Adapter {
                 cache,
                 transaction,
             } => {
-                let cached = cache.lock().unwrap().clone();
+                let cached = cache
+                    .as_ref()
+                    .and_then(|cache| cache.lock().unwrap().clone());
                 if let Some(message) = cached.filter(|message| message.queries == [query.clone()]) {
                     message
                 } else {
                     let id = transaction.fetch_add(1, Ordering::Relaxed);
                     let message = mock_lookup(*route, query.clone(), id).await?;
-                    *cache.lock().unwrap() = Some(message.clone());
+                    if let Some(cache) = cache {
+                        *cache.lock().unwrap() = Some(message.clone());
+                    }
                     message
                 }
             }
@@ -96,7 +116,10 @@ impl Adapter {
             return Err(io::Error::other("resolver response answer owner differs"));
         }
         match answer.data {
-            RData::A(address) => Ok(address.0),
+            RData::A(address) => Ok(PositiveAnswer {
+                address: address.0,
+                ttl: answer.ttl,
+            }),
             _ => Err(io::Error::other("resolver response needs an IPv4 answer")),
         }
     }

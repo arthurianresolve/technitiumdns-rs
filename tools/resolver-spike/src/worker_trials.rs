@@ -112,6 +112,7 @@ fn workers(backend: Backend, budget: Duration) -> io::Result<Workers> {
             waiters: 2,
             worker_budget: budget,
         },
+        None,
     ))
 }
 

@@ -9,7 +9,8 @@ use serde::Serialize;
 use tokio::sync::{oneshot, watch};
 use tokio::time::{Instant, timeout_at};
 
-use crate::adapter::Adapter;
+use crate::adapter::{Adapter, PositiveAnswer};
+use crate::cache::{Cache, Entry, Hit, Refresh, Reply};
 
 #[derive(Clone, Debug)]
 pub enum Failure {
@@ -42,7 +43,8 @@ impl std::fmt::Display for Failure {
 
 impl std::error::Error for Failure {}
 
-type Answer = Result<Ipv4Addr, Failure>;
+type Answer = Result<Reply, Failure>;
+type BackendAnswer = Result<PositiveAnswer, Failure>;
 
 pub struct Limits {
     pub workers: usize,
@@ -64,7 +66,7 @@ pub struct Counts {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-struct Key {
+pub(crate) struct Key {
     view: usize,
     query: Query,
 }
@@ -73,12 +75,14 @@ struct Flight {
     cancel: Option<oneshot::Sender<()>>,
     reply: watch::Receiver<Option<Answer>>,
     waiters: usize,
+    retain_refresh: bool,
 }
 
 #[derive(Default)]
 struct State {
     work: HashMap<Key, Flight>,
     counts: Counts,
+    cache: Option<Cache>,
 }
 
 pub struct Workers {
@@ -88,21 +92,67 @@ pub struct Workers {
 }
 
 impl Workers {
-    pub fn new(adapters: Vec<Arc<Adapter>>, limits: Limits) -> Self {
+    pub fn new(adapters: Vec<Arc<Adapter>>, limits: Limits, cache: Option<Cache>) -> Self {
         Self {
             adapters,
             limits,
-            state: Arc::new(Mutex::new(State::default())),
+            state: Arc::new(Mutex::new(State {
+                cache,
+                ..State::default()
+            })),
         }
     }
 
     pub fn admit(&self, view: usize, query: Query, deadline: Instant) -> Result<Ticket, Failure> {
-        let adapter = self.adapters.get(view).ok_or(Failure::UnknownView)?;
         let key = Key { view, query };
         let mut state = self.state.lock().unwrap();
+        self.check_caller(view, deadline)?;
+        self.attach(&mut state, key, deadline)
+    }
+
+    pub async fn resolve(&self, view: usize, query: Query, deadline: Instant) -> Answer {
+        let ticket = {
+            let key = Key { view, query };
+            let mut state = self.state.lock().unwrap();
+            self.check_caller(view, deadline)?;
+            match state.cache.as_mut().and_then(|cache| cache.read(&key)) {
+                Some(Hit::Fresh(reply)) => return Ok(reply),
+                Some(Hit::Stale {
+                    mut reply,
+                    in_backoff,
+                }) => {
+                    reply.refresh = Some(if in_backoff {
+                        Refresh::FailureBackoff
+                    } else {
+                        self.retain_refresh(&mut state, key)
+                    });
+                    return Ok(reply);
+                }
+                None => self.attach(&mut state, key, deadline)?,
+            }
+        };
+        ticket.wait_reply().await
+    }
+
+    pub fn cache_entry(&self, view: usize, query: Query) -> Option<Entry> {
+        self.state
+            .lock()
+            .unwrap()
+            .cache
+            .as_ref()?
+            .get(&Key { view, query })
+    }
+
+    fn check_caller(&self, view: usize, deadline: Instant) -> Result<(), Failure> {
+        self.adapters.get(view).ok_or(Failure::UnknownView)?;
         if Instant::now() >= deadline {
-            return Err(Failure::CallerDeadline);
+            Err(Failure::CallerDeadline)
+        } else {
+            Ok(())
         }
+    }
+
+    fn attach(&self, state: &mut State, key: Key, deadline: Instant) -> Result<Ticket, Failure> {
         if state.counts.waiters >= self.limits.waiters {
             return Err(Failure::WaiterLimit);
         }
@@ -113,34 +163,7 @@ impl Workers {
             flight.waiters += 1;
             flight.reply.clone()
         } else {
-            if state.work.len() >= self.limits.workers {
-                return Err(Failure::WorkerLimit);
-            }
-            let (send_cancel, cancel) = oneshot::channel();
-            let (send_reply, reply) = watch::channel(None);
-            state.work.insert(
-                key.clone(),
-                Flight {
-                    cancel: Some(send_cancel),
-                    reply: reply.clone(),
-                    waiters: 1,
-                },
-            );
-            state.counts.started += 1;
-            state.counts.workers = state.work.len();
-            state.counts.peak_workers = state.counts.peak_workers.max(state.counts.workers);
-            let owner = Owner {
-                key: key.clone(),
-                state: Arc::clone(&self.state),
-                reply: Some(send_reply),
-            };
-            tokio::spawn(run_lookup(
-                owner,
-                Arc::clone(adapter),
-                cancel,
-                Instant::now() + self.limits.worker_budget,
-            ));
-            reply
+            self.start(state, key.clone(), 1, false)?
         };
         state.counts.waiters += 1;
         state.counts.peak_waiters = state.counts.peak_waiters.max(state.counts.waiters);
@@ -150,6 +173,59 @@ impl Workers {
             state: Arc::clone(&self.state),
             reply,
         })
+    }
+
+    fn retain_refresh(&self, state: &mut State, key: Key) -> Refresh {
+        if let Some(flight) = state.work.get_mut(&key) {
+            if flight.cancel.is_none() {
+                return Refresh::Deferred;
+            }
+            flight.retain_refresh = true;
+            return Refresh::Joined;
+        }
+        match self.start(state, key, 0, true) {
+            Ok(_) => Refresh::Started,
+            Err(_) => Refresh::Deferred,
+        }
+    }
+
+    fn start(
+        &self,
+        state: &mut State,
+        key: Key,
+        waiters: usize,
+        retain_refresh: bool,
+    ) -> Result<watch::Receiver<Option<Answer>>, Failure> {
+        if state.work.len() >= self.limits.workers {
+            return Err(Failure::WorkerLimit);
+        }
+        let adapter = Arc::clone(&self.adapters[key.view]);
+        let (send_cancel, cancel) = oneshot::channel();
+        let (send_reply, reply) = watch::channel(None);
+        state.work.insert(
+            key.clone(),
+            Flight {
+                cancel: Some(send_cancel),
+                reply: reply.clone(),
+                waiters,
+                retain_refresh,
+            },
+        );
+        state.counts.started += 1;
+        state.counts.workers = state.work.len();
+        state.counts.peak_workers = state.counts.peak_workers.max(state.counts.workers);
+        let owner = Owner {
+            key,
+            state: Arc::clone(&self.state),
+            reply: Some(send_reply),
+        };
+        tokio::spawn(run_lookup(
+            owner,
+            adapter,
+            cancel,
+            Instant::now() + self.limits.worker_budget,
+        ));
+        Ok(reply)
     }
 
     pub fn counts(&self) -> Counts {
@@ -165,7 +241,11 @@ pub struct Ticket {
 }
 
 impl Ticket {
-    pub async fn wait(mut self) -> Answer {
+    pub async fn wait(self) -> Result<Ipv4Addr, Failure> {
+        self.wait_reply().await.map(|reply| reply.address)
+    }
+
+    async fn wait_reply(mut self) -> Answer {
         let reply = timeout_at(self.deadline, self.reply.wait_for(Option::is_some)).await;
         if Instant::now() >= self.deadline {
             return Err(Failure::CallerDeadline);
@@ -188,6 +268,7 @@ impl Drop for Ticket {
         {
             flight.waiters -= 1;
             if flight.waiters == 0
+                && !flight.retain_refresh
                 && let Some(cancel) = flight.cancel.take()
             {
                 let _ = cancel.send(());
@@ -203,19 +284,40 @@ struct Owner {
 }
 
 impl Owner {
-    fn finish(&mut self, answer: Answer) {
+    fn finish(&mut self, answer: BackendAnswer) {
         let Some(reply) = self.reply.take() else {
             return;
         };
         let mut state = self.state.lock().unwrap();
+        let cancelled = state
+            .work
+            .remove(&self.key)
+            .is_some_and(|flight| flight.cancel.is_none());
+        let answer = match answer {
+            _ if cancelled => Err(Failure::Cancelled),
+            Ok(answer) => {
+                let generation = state
+                    .cache
+                    .as_mut()
+                    .and_then(|cache| cache.publish(&self.key, answer));
+                Ok(Reply::upstream(answer, generation))
+            }
+            Err(error) => {
+                if matches!(error, Failure::WorkerDeadline | Failure::Upstream(_))
+                    && let Some(cache) = &mut state.cache
+                {
+                    cache.refresh_failed(&self.key);
+                }
+                Err(error)
+            }
+        };
         match answer {
             Err(Failure::Cancelled) => state.counts.cancelled += 1,
             Err(Failure::WorkerDeadline) => state.counts.expired += 1,
             Err(Failure::WorkerStopped) => state.counts.stopped += 1,
             _ => state.counts.completed += 1,
         }
-        // Remove the entry before making the terminal result visible to waiters.
-        state.work.remove(&self.key);
+        // Publish cache state and release the worker slot as one registry update.
         state.counts.workers = state.work.len();
         drop(state);
         reply.send_replace(Some(answer));
@@ -239,7 +341,7 @@ async fn run_lookup(
         if Instant::now() >= deadline {
             return Err(Failure::WorkerDeadline);
         }
-        match timeout_at(deadline, adapter.lookup(query)).await {
+        match timeout_at(deadline, adapter.lookup_positive(query)).await {
             Ok(result) if Instant::now() < deadline => {
                 result.map_err(|error| Failure::Upstream(Arc::new(error)))
             }

@@ -81,12 +81,31 @@ attempt. The normalized report preserves both counts separately from the
 admission peaks. These results cover parts of Q025 and Q026 at the adapter
 boundary. [Worker observations](resolver-spike-observations.json#L492)
 
-The resolver decision remains open for integrated request attribution,
-the warm and local paths at capacity, stale refresh and late cache
-updates, local authority and conditional forwarding injection, encrypted
-egress, DNSSEC status and EDE. The solitary deadline cases account for a
-late reply sent to a released socket. Q027 still needs a late success
-delivered to an active worker and an independently observed cache update.
+## Cache-first admission and retained refresh
+
+This trial disables the adapter response cache and uses a bounded cache of
+positive A answers at the worker boundary. The cache and worker registry
+share one lock for lookup, publication and slot release. A stale hit can
+retain one background refresh under the same worker limit. Cache time
+advances explicitly while peer delivery is controlled independently.
+[Cache implementation](../../tools/resolver-spike/src/cache.rs) · [Trial code](../../tools/resolver-spike/src/cache_trials.rs)
+
+| Trial | Observed on both adapters |
+| --- | --- |
+| Cache hits at capacity | One cold worker and its waiter stayed active. A different cold key was refused. The warm view returned its own `192.0.2.3` with TTL 57 from an initial TTL of 60. At expiry the same view got stale TTL 30 with its refresh deferred. Both hits left admission counters unchanged and sent zero requests to the warm view's peer through their quiet windows. |
+| Late success after a stale response | At time 2, the stale answer started one refresh. A second stale read reused that worker and there were zero caller waiters. The peer released `192.0.2.2` with TTL 20 at time 4. The cache published generation 2 with expiry 24. At time 5 the next read returned the new address with TTL 19 and zero peer requests. Substituting the old stale response failed the refresh check. |
+| Early SERVFAIL and stale limit | An upstream SERVFAIL at time 2 kept generation 1 and expiry 2, with retry eligible at time 7. A read at time 3 returned stale with zero peer requests. At the stale limit, time 12, the caller waited for the peer and received a fresh answer. |
+
+The probe encoded and decoded the stale wire response with TTL 30, AD
+clear and EDE 3 when the client had EDNS. A client without EDNS received
+the stale answer without EDE. The fixture uses unsigned positive answers
+and an immediate stale policy. [RFC 8767 §4](https://www.rfc-editor.org/rfc/rfc8767.html#section-4) · [RFC 8914 §4.4](https://www.rfc-editor.org/rfc/rfc8914.html#section-4.4) · [Observations](resolver-spike-observations.json#L2)
+
+Q025–Q027 remain open. The selected resolver still needs integrated
+request attribution across transports, local authority at capacity,
+conditional forwarding, encrypted egress, live DNSSEC validation and
+negative refresh behavior. The final stale policy also needs a fresh
+reply that arrives during its client wait interval.
 
 ```sh
 cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml
