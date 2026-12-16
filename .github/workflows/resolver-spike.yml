@@ -3,6 +3,10 @@ name: Resolver trial
 on:
   pull_request:
     paths:
+      - 'crates/tdns-engine/**'
+      - 'crates/tdns-policy/**'
+      - 'crates/tdns-transport/**'
+      - 'crates/tdns-wire/**'
       - 'tools/resolver-spike/**'
       - 'tools/reference/**'
       - 'evidence/s05/**'
@@ -10,6 +14,10 @@ on:
   push:
     branches: [dev]
     paths:
+      - 'crates/tdns-engine/**'
+      - 'crates/tdns-policy/**'
+      - 'crates/tdns-transport/**'
+      - 'crates/tdns-wire/**'
       - 'tools/resolver-spike/**'
       - 'tools/reference/**'
       - 'evidence/s05/**'
@@ -62,6 +70,20 @@ jobs:
             diff -u "$RUNNER_TEMP/$mode-a.json" "$RUNNER_TEMP/$mode-b.json"
             diff -u "../../evidence/s05/resolver-spike-$mode.json" "$RUNNER_TEMP/$mode-a.json"
             echo "Both $mode runs matched the recorded report."
+          done
+      - name: Compare dispatched UDP client replies with the pinned original twice
+        run: |
+          set -euo pipefail
+          outer=$(readlink /proc/self/ns/net)
+          for pass in a b; do
+            record=$(mktemp)
+            timeout 25 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              sysctl -qw net.ipv4.ip_unprivileged_port_start=0
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs "$3" "$4" --client-validation
+            ' sh "$(id -u)" "$(id -g)" "$PWD/target/debug/tdns-resolver-spike" "$outer" > "$record"
+            python3 -B ../reference/compare_resolver_clients.py "$record"
+            rm "$record"
           done
       - name: Replay resolver source binding on isolated interfaces
         run: TDNS_EGRESS_SUDO=1 bash egress.sh

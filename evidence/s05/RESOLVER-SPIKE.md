@@ -1,5 +1,7 @@
 # S05 resolver decision spike
 
+The [client comparison and component decision](RESOLVER-CLIENTS.md) supersedes the pending selection notes in the individual experiments below. The unwrapped results remain the regression baseline. The live comparison uses the workspace dispatcher and a separate, bounded validation context per trial partition.
+
 The standalone probe compares a Hickory `Recursor` with a UDP mock against
 the same loopback authority fixtures. It uses a separate Cargo workspace
 and lockfile. Both backends run in fresh Linux network namespaces whose

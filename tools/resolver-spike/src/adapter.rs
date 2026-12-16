@@ -21,6 +21,8 @@ use crate::{Backend, Route};
 
 #[cfg(feature = "validation")]
 pub mod dnssec_answer;
+#[cfg(feature = "validation")]
+pub mod validation_context;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum LookupMode {
@@ -529,7 +531,7 @@ impl BoundProvider {
         Ok(provider)
     }
 
-    fn with_connection(route: Route, expected: ConnectionConfig) -> io::Result<Self> {
+    pub(crate) fn with_connection(route: Route, expected: ConnectionConfig) -> io::Result<Self> {
         let isolated_egress = route.peer == Ipv4Addr::new(192, 0, 2, 200)
             && (route.source == Ipv4Addr::new(192, 0, 2, 10)
                 || route.source == Ipv4Addr::new(192, 0, 2, 11));

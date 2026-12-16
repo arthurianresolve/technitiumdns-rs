@@ -1,5 +1,7 @@
 # S05 concurrent forwarding views
 
+The later [dispatcher review](#dispatcher-review) supersedes the earlier open status for Q010.
+
 `S05-VIEW-001` and `S05-VIEW-002` exercise Q010 with the pinned Advanced
 Forwarding app and the original server's recursive reply path. The app ran
 through an observing authoritative handler registered on a disposable server.
@@ -84,3 +86,11 @@ now exercises each missing view and the complete cache. For each outcome
 it verifies the consistent count, then changes only that count and requires
 rejection. The [wire tests](../../tools/reference/test_compare_resolver_reply.py)
 also check the owner and class of each view's A answer.
+
+## Dispatcher review
+
+Q010 revision 2 concerns attribution of concurrent cold misses and warm reads. The [dispatcher replay](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49788568475) uses [two independent listeners](../../tools/resolver-spike/src/validation_trials/client/views.rs) and the [workspace policy and dispatcher](../../tools/resolver-spike/src/validation_trials/client/dispatcher.rs). For each of the two answer patterns it tests all four combinations of validation intent and a fifth configuration with peer assignments reversed. Both initiation orders start from empty partitions. Two independent socket tasks use different signing keys. A fresh dispatcher models a replaced configuration. This does not measure a hot reload during a lookup.
+
+The first view must reach the intended socket before the second is polled. Both peers wait at a barrier before either can reply. A merged miss times out. Each trace records the receiving socket, source, RD, CD, DO and absence of public ECS. The test substitutes the other peer's source and destination on a disposable copy and requires rejection. Each validated cold miss uses eight peer questions, including exactly one A. Each nonvalidating miss uses one A. Each warm repeat has zero additional requests over 50 ms. The response ID, address, AD status and record count must also match the view.
+
+The original and the Rust dispatcher both isolate the observed misses. Keep both Rust entries for their valid lifetime in this two-view trial. Reproducing the original's occasional extra warm lookup offers no benefit for isolation. The answer to Q010 is limited to these cases, together with the original and the separate iterative and mock trials above. Reopen for changes to view keys, route selection or cache ownership. Production capacity, reloads with in-flight work and encrypted reuse have separate gates.

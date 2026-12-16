@@ -17,13 +17,21 @@ use hickory_resolver::proto::rr::rdata::opt::EdnsCode;
 
 pub(crate) const SHORT_SIGNATURE_LIFETIME: Duration = Duration::from_secs(10);
 
-#[derive(Clone, Copy)]
 pub(crate) enum PeerMode {
     ReferenceCapture,
     Forwarded,
+    Paired(std::sync::Arc<tokio::sync::Barrier>),
     Iterative,
     Delegated,
+    OriginalIterative,
+    ClientIterative,
 }
+
+const ORIGINAL_CHILDREN: [Ipv4Addr; 3] = [
+    Ipv4Addr::new(192, 0, 2, 13),
+    Ipv4Addr::new(192, 0, 2, 14),
+    Ipv4Addr::new(192, 0, 2, 15),
+];
 
 pub(super) const CHILDREN: [Ipv4Addr; 3] = [
     Ipv4Addr::new(127, 0, 0, 13),
@@ -53,6 +61,24 @@ async fn receive<'a>(
             Err(error) => return Err(error),
         }
     }
+}
+
+/// Reference-only authoritative tree in a network namespace with no non-loopback interfaces.
+pub async fn serve_iterative(workload: &str, anchor: &Path) -> io::Result<()> {
+    serve_at(
+        workload,
+        SocketAddr::from((Ipv4Addr::new(192, 0, 2, 12), 53)),
+        PeerMode::OriginalIterative,
+        None,
+        |root| write_anchor(root, anchor),
+        |observation| {
+            let mut output = io::stdout().lock();
+            serde_json::to_writer(&mut output, &observation)?;
+            writeln!(output)?;
+            output.flush()
+        },
+    )
+    .await
 }
 
 pub async fn serve(workload: &str, anchor: &Path, coordination: Option<&Path>) -> io::Result<()> {
@@ -116,13 +142,23 @@ pub(crate) async fn serve_at(
     ready: impl FnOnce(&DnssecSigner) -> io::Result<()>,
     mut observe: impl FnMut(PeerQuery) -> io::Result<()>,
 ) -> io::Result<()> {
-    let iterative = matches!(mode, PeerMode::Iterative | PeerMode::Delegated);
+    let client_tree = matches!(
+        mode,
+        PeerMode::OriginalIterative | PeerMode::ClientIterative
+    );
+    let iterative = client_tree || matches!(mode, PeerMode::Iterative | PeerMode::Delegated);
+    let child_peers = if matches!(mode, PeerMode::OriginalIterative) {
+        ORIGINAL_CHILDREN
+    } else {
+        CHILDREN
+    };
     let stale = matches!(
         workload,
         "stale_valid" | "stale_bogus_early" | "stale_bogus_late" | "stale_signature_expiry"
     );
     let scenario = match workload {
         "signed"
+        | "signed_second"
         | "stale_valid"
         | "stale_bogus_early"
         | "stale_bogus_late"
@@ -136,8 +172,16 @@ pub(crate) async fn serve_at(
     let com = zone_signer("com.")?;
     let parent = zone_signer(PARENT)?;
     let child = zone_signer(QUESTION)?;
-    let zone = SignedZone::with_keys(&parent, &child)?;
+    let mut zone = SignedZone::with_keys(&parent, &child)?;
     let inception = OffsetDateTime::now_utc() - Duration::from_secs(60);
+    if workload == "signed_second" {
+        zone.leaf = signed(
+            &child,
+            child.signer_name(),
+            RData::A(A(crate::SECOND_ANSWER)),
+            inception,
+        )?;
+    }
     let mut stale_leaf = if stale {
         Some(StaleLeaf::new(
             &child,
@@ -165,11 +209,11 @@ pub(crate) async fn serve_at(
     let parent_ds = delegation(&com, &parent, inception)?;
 
     let root_socket = tokio::net::UdpSocket::bind(address).await?;
-    let children = if matches!(mode, PeerMode::Delegated) {
+    let children = if client_tree || matches!(mode, PeerMode::Delegated) {
         Some([
-            tokio::net::UdpSocket::bind((CHILDREN[0], 53)).await?,
-            tokio::net::UdpSocket::bind((CHILDREN[1], 53)).await?,
-            tokio::net::UdpSocket::bind((CHILDREN[2], 53)).await?,
+            tokio::net::UdpSocket::bind((child_peers[0], 53)).await?,
+            tokio::net::UdpSocket::bind((child_peers[1], 53)).await?,
+            tokio::net::UdpSocket::bind((child_peers[2], 53)).await?,
         ])
     } else {
         None
@@ -194,13 +238,85 @@ pub(crate) async fn serve_at(
             _ => None,
         };
         let mut leaf_phase = None;
-        let mut reply = if iterative
+        // An original iterative lookup may ask the full name at each delegation
+        // instead of using Hickory's NS minimisation. Never answer a leaf A from
+        // the root, com or example.com authority.
+        if client_tree {
+            let required = match (name.as_str(), kind) {
+                (".", RecordType::DNSKEY) | ("com.", RecordType::DS) => Some(address.ip()),
+                ("com.", RecordType::DNSKEY) | (PARENT, RecordType::DS) => {
+                    Some(IpAddr::V4(child_peers[0]))
+                }
+                (PARENT, RecordType::DNSKEY) | (QUESTION, RecordType::DS) => {
+                    Some(IpAddr::V4(child_peers[1]))
+                }
+                (QUESTION, RecordType::DNSKEY) => Some(IpAddr::V4(child_peers[2])),
+                _ => None,
+            };
+            if let Some(required) = required
+                && receiver != required
+            {
+                return Err(io::Error::other(format!(
+                    "delegation data for {name} {kind:?} went to {receiver}, not {required}"
+                )));
+            }
+        }
+        let requested_do = message
+            .edns
+            .as_ref()
+            .is_some_and(|edns| edns.flags().dnssec_ok);
+        let is_cut = client_tree
+            && matches!(kind, RecordType::A | RecordType::NS)
+            && name != "."
+            && receiver != child_peers[2];
+        let mut reply = if is_cut {
+            let (cut, next, proof) = if receiver == address.ip() {
+                ("com.", child_peers[0], com_ds.as_slice())
+            } else if receiver == child_peers[0] {
+                (PARENT, child_peers[1], parent_ds.as_slice())
+            } else {
+                let proof = match scenario {
+                    Scenario::InsecureDelegation => &zone.insecure[2..],
+                    Scenario::WrongDelegationKey => zone.wrong_ds.as_slice(),
+                    _ => zone.ds.as_slice(),
+                };
+                (QUESTION, child_peers[2], proof)
+            };
+            if name != cut && !name.ends_with(&format!(".{cut}")) {
+                return Err(io::Error::other(format!(
+                    "unexpected referral for {question} at {receiver}"
+                )));
+            }
+            let mut reply = referral(&message, question, cut, next.into())?;
+            if requested_do {
+                reply.add_authorities(proof.iter().cloned());
+            }
+            reply
+        } else if client_tree && kind == RecordType::NS && name == "." && receiver == address.ip() {
+            let mut reply = encrypted_peer::response(&message, question);
+            let host = Name::from_ascii("a.root.test.").map_err(io::Error::other)?;
+            let ns = RData::NS(NS(host.clone()));
+            if requested_do {
+                reply.add_answers(signed(&root, &Name::root(), ns, inception)?);
+            } else {
+                reply.add_answer(Record::from_rdata(Name::root(), 60, ns));
+            }
+            reply.add_additional(Record::from_rdata(
+                host,
+                60,
+                RData::A(A(match address.ip() {
+                    IpAddr::V4(ip) => ip,
+                    _ => return Err(io::Error::other("expected IPv4 root")),
+                })),
+            ));
+            reply
+        } else if iterative
             && kind == RecordType::NS
             && matches!(name.as_str(), "com." | PARENT | QUESTION)
         {
             if children.is_none() {
                 referral(&message, question, &name, address.ip())?
-            } else if receiver == CHILDREN[2] && name == QUESTION {
+            } else if receiver == child_peers[2] && name == QUESTION {
                 // For an unsigned child Hickory asks the child itself for its apex NS.
                 let mut reply = encrypted_peer::response(&message, question);
                 let server = Name::from_ascii(format!("ns.{name}")).map_err(io::Error::other)?;
@@ -212,9 +328,9 @@ pub(crate) async fn serve_at(
                 reply
             } else {
                 let next = match name.as_str() {
-                    "com." => CHILDREN[0],
-                    PARENT => CHILDREN[1],
-                    _ => CHILDREN[2],
+                    "com." => child_peers[0],
+                    PARENT => child_peers[1],
+                    _ => child_peers[2],
                 };
                 referral(&message, question, &name, next.into())?
             }
@@ -241,16 +357,17 @@ pub(crate) async fn serve_at(
         } else {
             zone.respond(scenario, &message, question)?
         };
-        if iterative && !(kind == RecordType::NS && reply.answers.is_empty()) {
+        if iterative && !is_cut && (kind != RecordType::NS || !reply.answers.is_empty()) {
             reply.metadata.authoritative = true;
         }
         if children.is_some() {
             reply.metadata.recursion_available = false;
-            reply.metadata.recursion_desired = false;
+            reply.metadata.recursion_desired = client_tree && message.metadata.recursion_desired;
         }
         observe(PeerQuery {
             receiver,
-            listener: matches!(mode, PeerMode::Forwarded).then_some(listener),
+            listener: (client_tree || matches!(mode, PeerMode::Forwarded | PeerMode::Paired(_)))
+                .then_some(listener),
             name,
             kind: u16::from(kind),
             source: from.ip(),
@@ -268,6 +385,13 @@ pub(crate) async fn serve_at(
             cd: message.metadata.checking_disabled,
             leaf: leaf_phase,
         })?;
+        // Do not release either cold answer until both independent listeners
+        // have recorded the A request. A wrongly coalesced lookup times out.
+        if let PeerMode::Paired(barrier) = &mode
+            && kind == RecordType::A
+        {
+            barrier.wait().await;
+        }
         if leaf_phase == Some("refresh")
             && let Some(leaf) = &stale_leaf
         {

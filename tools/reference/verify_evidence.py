@@ -10,6 +10,7 @@ from reviewed_evidence import verify_group, verify_s00, verify_s03, verify_s04_d
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
+from compare_resolver_iterative import verify_report as verify_iterative_report
 from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_resolver_disconnect import CONTROLS as RESOLVER_DISCONNECT_CONTROLS, validate_trial as validate_resolver_disconnect
 from compare_resolver_sharing import CONTROLS as RESOLVER_SHARING_CONTROLS, validate_trial as validate_resolver_sharing
@@ -200,7 +201,7 @@ verify_s05_summaries(ROOT)
 print('S05 input schedules, worker, encrypted and validation baselines match their reviewed matrices and digests.')
 print('S05 same-client encrypted adapter failure and correction match the recorded traces; original behavior and backend selection remain open.')
 print('S05 isolated veth resolver source-bind trials match the recorded peer and typed failure traces; original resolver parity remains open.')
-print('S05 iterative validation adapter matrix matches its recorded observations; reference equivalence and backend selection remain open.')
+print('S05 iterative validation adapter matrix matches its recorded observations. The live client comparison runs separately.')
 print('S05 UDP forwarded validation adapter outcomes and peer traces match the recorded matrix; paired comparison follows.')
 s05 = ROOT / 'evidence/s05'
 reply_inputs = (s05 / 'resolver-reply-inputs.json').read_bytes()
@@ -311,7 +312,10 @@ print('S05 original DNSSEC validator observations match the locked case membersh
 if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),
                    compare_forwarded_validation()):
     raise ValueError('S05 forwarded validation comparison changed')
-print('S05 UDP forwarded validation differences reproduce from independent original and adapter records; candidate client replies remain unverified.')
+print('S05 unwrapped forwarding adapter differences reproduce from original and adapter records.')
+verify_iterative_report(json.loads((s05 / 'resolver-iterative-reference.json').read_bytes()),
+                        (s05 / 'resolver-iterative-inputs.json').read_bytes(), validation_provenance)
+print('S05 original iterative DNSSEC replies, validation modes and four-authority traces match.')
 
 signed_stale_inputs = (s05 / 'resolver-signed-stale-inputs.json').read_bytes()
 signed_stale_spec = json.loads(signed_stale_inputs)

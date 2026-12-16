@@ -209,7 +209,7 @@ During the trial, use the same controlled peer and workload for each adapter. Fo
 
 The file ledger maps source paths to proposed slices. S00 establishes the reference and the first testable contract before production coding. Each later slice adds cases for its own scope before implementing the corresponding behaviour. Close a slice only when its exit criteria and the [shared acceptance rules](#acceptance-and-upstream-changes) hold.
 
-**Current work is S05.** The [S04 addendum](../evidence/s04/REVIEW-02.md) reconciles the H3 fixtures and the Q022 retention checks. Per-feed check times remain unobserved. Complete the [resolver decision trial](../evidence/s05/RESOLVER-SPIKE.md) before choosing a production backend.
+**Current work is S05.** The [S04 addendum](../evidence/s04/REVIEW-02.md) reconciles the H3 fixtures and the Q022 retention checks. Per-feed check times remain unobserved. The [resolver decision](../evidence/s05/RESOLVER-CLIENTS.md) selects unmodified Hickory behind a project-owned adapter for the tested paths. Carry the [trial limits](../evidence/s05/RESOLVER-SPIKE.md) into integration. The service and slice acceptance gates remain open.
 
 Use `open` for the current unaccepted work, `planned` for later work, `blocked` for a named unmet prerequisite and `accepted` only with a linked review record. Update this table and its supporting record together. Keep the evidence for any reopened slice, explain what changed and reassess dependent slices. A prototype or successful command alone cannot change a status.
 

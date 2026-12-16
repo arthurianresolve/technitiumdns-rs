@@ -1,5 +1,7 @@
 # Original resolver DNSSEC validation
 
+The later [dispatched UDP comparison](RESOLVER-CLIENTS.md) retains the diagnostics and CD behaviour lost at the raw adapter boundary. The original, unwrapped and wrapped results remain separate.
+
 For `S05-FORWARD-002` (Q033), a pinned Technitium server accepted UDP requests
 on loopback and used its actual conditional forwarder and DNSSEC validator.
 Each trial started a new server and a new signed peer in a private, loopback-only
