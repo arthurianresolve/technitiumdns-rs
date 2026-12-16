@@ -515,35 +515,58 @@ if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').r
     raise ValueError('S05 forwarded validation comparison changed')
 print('S05 UDP forwarded validation differences reproduce from independent original and adapter records; candidate client replies remain unverified.')
 
+validation_edns_input = (s05 / 'resolver-validation-edns-inputs.json').read_bytes()
+validation_edns_reference = (s05 / 'resolver-validation-edns-reference.json').read_bytes()
+if hashlib.sha256(validation_edns_input).hexdigest() != 'd7932ea91157c13effa9a1be885f148885e6512e0f1804345c2b70185a1037e0':
+    raise ValueError('S05 EDNS validation reference input changed')
+if hashlib.sha256(validation_edns_reference).hexdigest() != '678a3c149516301f126e0812882819b375a171f6968b929c2d0bf18fcf2a004e':
+    raise ValueError('S05 EDNS validation reference report changed')
+edns_reference = json.loads(validation_edns_reference)
+if (edns_reference.get('input_sha256') != hashlib.sha256(validation_edns_input).hexdigest()
+        or edns_reference.get('reply', {}).get('ad') is not True
+        or edns_reference.get('reply', {}).get('addresses') != ['192.0.2.1']
+        or len(edns_reference.get('peer', [])) != 8
+        or any(row.get('unknown_edns') is not False for row in edns_reference['peer'])
+        or len(edns_reference.get('controls_rejected', [])) != 4):
+    raise ValueError('S05 EDNS validation reference observation changed')
+print('S05 pinned original removed the unknown client EDNS option from all eight validation peer queries in two independent server processes.')
+
 production_validation_path = s05 / 'resolver-spike-production-validation.json'
 production_validation_bytes = production_validation_path.read_bytes()
-if hashlib.sha256(production_validation_bytes).hexdigest() != '1c7cb25ea812d3f73827daf3f271f5a341ab876e9f2f53e42b5939ee5037b0dd':
+if hashlib.sha256(production_validation_bytes).hexdigest() != '487c2c15272d07e5556f02fc728e18b76a5f925e1e506d8fc708d730b81f6cad':
     raise ValueError('S05 production validation adapter report changed')
 production_validation = json.loads(production_validation_bytes)
 if production_validation.get('case') != 'S05-FORWARD-002':
     raise ValueError('S05 production validation adapter case changed')
 expected_validation_outcomes = (
-    ('signed', 'secure', 8),
-    ('altered_signature', 'bogus', 8),
-    ('wrong_delegation_key', 'bogus', 8),
-    ('insecure_delegation', 'insecure', 9),
+    ('signed', 'secure', 8, None),
+    ('altered_signature', 'bogus', 8, None),
+    ('wrong_delegation_key', 'bogus', 8, None),
+    ('insecure_delegation', 'insecure', 9, None),
+    ('signed', 'secure', 8, 'client_unknown_edns'),
 )
 trials = production_validation.get('trials')
 if not isinstance(trials, list) or len(trials) != len(expected_validation_outcomes):
     raise ValueError('S05 production validation adapter case membership changed')
-for trial, (scenario, outcome, count) in zip(trials, expected_validation_outcomes):
+for trial, (scenario, outcome, count, input_variant) in zip(trials, expected_validation_outcomes):
     peer_queries = trial.get('peer_queries')
     if (trial.get('scenario') != scenario or trial.get('outcome') != outcome
+            or trial.get('input') != input_variant
             or not isinstance(peer_queries, list) or len(peer_queries) != count
             or any(row.get('listener') != '127.0.0.12:8854'
                    or row.get('source') != '127.0.0.1'
                    or row.get('rd') is not True or row.get('cd') is not True
                    or row.get('do') is not True or row.get('ecs') is not False
+                   or row.get('unknown_edns') is not (False if input_variant else None)
                    for row in peer_queries)
             or peer_queries[0].get('name') != 'lab.example.com.'
             or peer_queries[0].get('type') != 1):
         raise ValueError(f'S05 production validation adapter observation changed: {scenario}')
-print('S05 native UDP validation adapter classified secure, insecure and two bogus chains in two isolated candidate processes; client reply and cache parity remain open.')
+if ([row['unknown_edns'] for row in trials[-1]['peer_queries']]
+        != [row['unknown_edns'] for row in edns_reference['peer']]
+        or len(trials[-1]['peer_queries']) != edns_reference['reply']['peer_queries']):
+    raise ValueError('S05 original and native EDNS validation peer observations differ')
+print('S05 native UDP validation adapter classified secure, insecure and two bogus chains and isolated the client EDNS option in two isolated candidate processes; client reply and cache parity remain open.')
 
 signed_stale_inputs = (s05 / 'resolver-signed-stale-inputs.json').read_bytes()
 signed_stale_spec = json.loads(signed_stale_inputs)
@@ -810,8 +833,7 @@ required_deviations = {'S05-ECS-LONGEST', 'S05-ECS-EXPIRED', 'S05-ECS-EXACT',
                        'S05-ECS-ZERO-UPSTREAM', 'S05-ECS-ZERO-WARM',
                        'S05-ECS-VIEW', 'S05-SHARE-STRICT', 'S05-UDP-STALE-ID',
                        'S05-VIEW-ATOMIC', 'S05-PEER-BROADCAST', 'S05-DOT-TRUST',
-                       'S05-NEG-ADMISSION', 'S05-STALE-REFERRAL',
-                       'S05-DNSSEC-EDNS-ISOLATION'}
+                       'S05-NEG-ADMISSION', 'S05-STALE-REFERRAL'}
 if not required_deviations.issubset({row['id'] for row in deviations}):
     raise ValueError('required S05 compatibility deviation entry missing')
 if len({row['id'] for row in deviations}) != len(deviations):

@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use hickory_resolver::config::ConnectionConfig;
 use hickory_resolver::net::{DnsError, NetError};
+use hickory_resolver::proto::rr::rdata::opt::EdnsOption;
 use hickory_resolver::proto::{dnssec::TrustAnchors, rr::LowerName};
 use serde::Serialize;
 use tdns_resolver::dnssec::{ValidationError, validate_forwarded_a};
@@ -29,24 +30,39 @@ pub struct ProductionReport {
 #[derive(Serialize)]
 struct ProductionTrial {
     scenario: Scenario,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    input: Option<&'static str>,
     outcome: &'static str,
     peer_queries: Vec<PeerQuery>,
 }
 
 pub async fn production_trial() -> io::Result<ProductionReport> {
     let mut trials = Vec::new();
-    for (scenario, workload, expected) in [
-        (Scenario::Signed, "signed", "secure"),
-        (Scenario::AlteredSignature, "altered_signature", "bogus"),
+    for (scenario, workload, expected, input) in [
+        (Scenario::Signed, "signed", "secure", None),
+        (
+            Scenario::AlteredSignature,
+            "altered_signature",
+            "bogus",
+            None,
+        ),
         (
             Scenario::WrongDelegationKey,
             "wrong_delegation_key",
             "bogus",
+            None,
         ),
         (
             Scenario::InsecureDelegation,
             "insecure_delegation",
             "insecure",
+            None,
+        ),
+        (
+            Scenario::Signed,
+            "signed_edns_option",
+            "secure",
+            Some("client_unknown_edns"),
         ),
     ] {
         let route = ROUTES[1];
@@ -83,6 +99,13 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
             let mut query_message = hickory_resolver::proto::op::Message::query();
             query_message.metadata.recursion_desired = true;
             query_message.add_query(query());
+            if input.is_some() {
+                query_message
+                    .edns
+                    .get_or_insert_with(hickory_resolver::proto::op::Edns::new)
+                    .options_mut()
+                    .insert(EdnsOption::Unknown(65_001, vec![1, 2, 3]));
+            }
             let request = Datagram::decode(&query_message.to_vec().map_err(io::Error::other)?)
                 .map_err(io::Error::other)?;
             let sources = OutboundSources::new(Some(route.source), None)?;
@@ -122,6 +145,7 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                         && row.rd
                         && row.cd
                         && row.dnssec_ok
+                        && row.unknown_edns == input.map(|_| false)
                 });
             if !route_ok {
                 return Err(io::Error::other(format!(
@@ -131,6 +155,7 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
             }
             Ok(ProductionTrial {
                 scenario,
+                input,
                 outcome,
                 peer_queries,
             })

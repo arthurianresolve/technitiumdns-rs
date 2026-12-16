@@ -80,6 +80,8 @@ pub(crate) struct PeerQuery {
     pub cd: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ecs: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unknown_edns: Option<bool>,
     #[serde(rename = "do")]
     pub dnssec_ok: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -123,6 +125,7 @@ pub(crate) async fn serve_at(
     );
     let scenario = match workload {
         "signed"
+        | "signed_edns_option"
         | "stale_valid"
         | "stale_bogus_early"
         | "stale_bogus_late"
@@ -260,6 +263,12 @@ pub(crate) async fn serve_at(
                     .edns
                     .as_ref()
                     .is_some_and(|edns| edns.options().get(EdnsCode::Subnet).is_some())
+            }),
+            unknown_edns: (workload == "signed_edns_option").then(|| {
+                message
+                    .edns
+                    .as_ref()
+                    .is_some_and(|edns| edns.options().get(EdnsCode::Unknown(65_001)).is_some())
             }),
             dnssec_ok: message
                 .edns

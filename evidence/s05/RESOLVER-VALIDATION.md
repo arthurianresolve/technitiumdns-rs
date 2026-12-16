@@ -109,19 +109,25 @@ when they have one uniform secure or insecure proof. It rejects mixed proof
 and non-`NOERROR` responses; these are local structural tests, with no
 multi-address original observation yet.
 The adapter also constructs validation peer queries from the checked question
-instead of forwarding client EDNS options. A loopback test puts an unknown
-option in the client request and observes its absence upstream. The original
-capture checked public ECS but did not include this unknown-option input, so
-the privacy choice is recorded as a [potential deviation](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
-pending a matched reference trial and independent review.
+instead of forwarding client EDNS options. The separate [pinned input](resolver-validation-edns-inputs.json)
+sent option 65001 with bytes `01 02 03` to the original server. Independent
+server processes `1667451` and `1667503` returned a secure A and RRSIG with
+AD set and emitted eight RD/DO/CD peer queries; the peer measured
+`unknown_edns: false` on every query. Four comparator mutations were
+rejected. The [normalized reference report](resolver-validation-edns-reference.json)
+retains the input digest, loaded assembly identities, response fields and
+typed peer observations. Raw packets remain under `.reference/`. The Rust
+adapter's loopback test and isolated signed-peer trial also measured zero
+forwarded unknown options. This is a match for the captured input, so the
+potential deviation entry was removed.
 
 The [synthetic candidate report](resolver-spike-production-validation.json)
 reuses the signed peer topology and private root anchor from the independent
 spike. Two fresh network-namespace processes produced identical normalized
-SHA-256 `1c7cb25ea812d3f73827daf3f271f5a341ab876e9f2f53e42b5939ee5037b0dd`.
+SHA-256 `487c2c15272d07e5556f02fc728e18b76a5f925e1e506d8fc708d730b81f6cad`.
 The [replay command](../../tools/resolver-spike/run.sh) rebuilds the adapter,
 checks source digests and repeats both processes. The offline evidence checker
-pins the report's four scenarios, typed outcomes, peer counts and flags.
+pins the report's five trials, typed outcomes, peer counts and flags.
 
 | Scenario | Production adapter proof | Peer requests | Pinned original cold peer requests |
 | --- | --- | ---: | ---: |
@@ -129,6 +135,7 @@ pins the report's four scenarios, typed outcomes, peer counts and flags.
 | Altered signature | bogus | 8 | 8 |
 | Wrong delegation key | bogus | 8 | 8 |
 | Insecure delegation | insecure | 9 | 7 |
+| Signed with unknown client EDNS option | secure; option absent on all peer queries | 8 | 8 |
 
 Every observed production-adapter peer query carried RD, DO and CD and no
 public ECS. The loopback peer saw the kernel-selected `127.0.0.1` source;
@@ -149,6 +156,7 @@ development dependencies on the production Rust crates.
 
 ```sh
 bash tools/reference/capture_resolver_validation.sh
+bash tools/reference/capture_resolver_validation.sh --edns-isolation
 bash tools/resolver-spike/run.sh --forwarded-validation
 bash tools/resolver-spike/run.sh --production-validation
 python3 tools/reference/verify_evidence.py

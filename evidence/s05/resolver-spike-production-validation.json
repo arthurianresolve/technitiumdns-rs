@@ -354,6 +354,101 @@
           "type": 48
         }
       ]
+    },
+    {
+      "scenario": "signed",
+      "input": "client_unknown_edns",
+      "outcome": "secure",
+      "peer_queries": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "unknown_edns": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "unknown_edns": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "unknown_edns": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "unknown_edns": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "unknown_edns": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "unknown_edns": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "unknown_edns": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "unknown_edns": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        }
+      ]
     }
   ]
 }
