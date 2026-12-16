@@ -1,0 +1,389 @@
+{
+  "provenance": {
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "identity": "BouncyCastle.Cryptography, Version=2.0.0.0, Culture=neutral, PublicKeyToken=072edcf4a5328938",
+        "sha256": "ef92fc661e8d7ba8ec4d39a7cdfcdba41f14cb327f0d24fe79d0b5bb428899b5"
+      }
+    ],
+    "culture": "en-US",
+    "observation_ms": 50
+  },
+  "trials": [
+    {
+      "scenario": "signed",
+      "reply": {
+        "id": 14100,
+        "phase": "cold_no_do",
+        "rcode": 0,
+        "ad": true,
+        "cd": false,
+        "answers": [
+          1
+        ],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          }
+        ],
+        "peer_queries": 8,
+        "addresses": [
+          "192.0.2.1"
+        ],
+        "signatures": [],
+        "dnssec_ok": false
+      },
+      "peer": [
+        {
+          "cd": true,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        }
+      ]
+    },
+    {
+      "scenario": "altered_signature",
+      "reply": {
+        "id": 14100,
+        "phase": "cold_no_do",
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "answers": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 6,
+            "text": "Attack detected! lab.example.com A IN"
+          }
+        ],
+        "peer_queries": 8,
+        "addresses": [],
+        "signatures": [],
+        "dnssec_ok": false
+      },
+      "peer": [
+        {
+          "cd": true,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        }
+      ]
+    },
+    {
+      "scenario": "wrong_delegation_key",
+      "reply": {
+        "id": 14100,
+        "phase": "cold_no_do",
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "answers": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 9,
+            "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+          }
+        ],
+        "peer_queries": 8,
+        "addresses": [],
+        "signatures": [],
+        "dnssec_ok": false
+      },
+      "peer": [
+        {
+          "cd": true,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        }
+      ]
+    },
+    {
+      "scenario": "insecure_delegation",
+      "reply": {
+        "id": 14100,
+        "phase": "cold_no_do",
+        "rcode": 0,
+        "ad": false,
+        "cd": false,
+        "answers": [
+          1
+        ],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          }
+        ],
+        "peer_queries": 7,
+        "addresses": [
+          "192.0.2.1"
+        ],
+        "signatures": [],
+        "dnssec_ok": false
+      },
+      "peer": [
+        {
+          "cd": true,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": true,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        }
+      ]
+    }
+  ],
+  "input_sha256": "37f3aa76aacdec171085d3f53e9627d609f77061c7852a379982b17d44649f4d",
+  "controls_rejected": [
+    "wire AD changed",
+    "delegation peer observation removed",
+    "client DO changed",
+    "reused process"
+  ]
+}

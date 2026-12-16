@@ -87,9 +87,11 @@ else
             ? [new EDnsOption((EDnsOptionCode)unknown.GetProperty("code").GetUInt16(),
                 new EDnsUnknownOptionData(Convert.FromHexString(unknown.GetProperty("data_hex").GetString()!)))]
             : null;
+        bool clientDo = !query.TryGetProperty("do", out var dnssecOk) || dnssecOk.GetBoolean();
         var request = new DnsDatagram(id++, false, DnsOpcode.StandardQuery, false, false, true, false,
             false, query.GetProperty("cd").GetBoolean(), DnsResponseCode.NoError, [question],
-            udpPayloadSize: server.UdpPayloadSize, ednsFlags: EDnsHeaderFlags.DNSSEC_OK,
+            udpPayloadSize: server.UdpPayloadSize,
+            ednsFlags: clientDo ? EDnsHeaderFlags.DNSSEC_OK : EDnsHeaderFlags.None,
             options: clientOptions);
         var exchange = await ValidationExchange.QueryAsync(client, endpoint, request, timeout.Token);
         await Task.Delay(observationMs, timeout.Token);

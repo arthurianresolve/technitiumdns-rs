@@ -9,7 +9,8 @@ case "${1:-}" in
     '') fixture=resolver-validation; comparator=compare_resolver_validation ;;
     --stale) fixture=resolver-signed-stale; comparator=compare_resolver_signed_stale ;;
     --edns-isolation) fixture=resolver-validation-edns; comparator=compare_resolver_validation_edns ;;
-    *) printf 'Usage: %s [--stale|--edns-isolation]\n' "$0" >&2; exit 2 ;;
+    --no-do) fixture=resolver-validation-no-do; comparator=compare_resolver_validation_no_do ;;
+    *) printf 'Usage: %s [--stale|--edns-isolation|--no-do]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
