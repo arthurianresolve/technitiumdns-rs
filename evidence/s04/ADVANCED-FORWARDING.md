@@ -152,8 +152,8 @@ including `1e1`, `1.50` and `-0`.
 
 ## Rust configuration import
 
-All seven forwarding corpora enter through `tdns-config` and the policy
-compiler. The 227 observations reproduce the pinned startup categories and
+All eight forwarding corpora enter through `tdns-config` and the policy
+compiler. The 241 observations reproduce the pinned startup categories and
 route decisions, with the three reviewed AdGuard loop exclusions recorded
 separately. The replay still uses controlled authority and resolver
 observers. The configuration retains ordered rules, forwarder references,
@@ -161,7 +161,7 @@ file references and target DNSSEC settings. It normalizes client prefixes,
 rejects duplicates and keeps dangling longest prefixes inert. Rust tests
 also cover disabled groups, a global disable and input and target expansion
 bounds.
-[AdGuard loop exclusions](ADGUARD-UPSTREAM.md#endpoint-scheme-matrix)
+[AdGuard loop exclusions](ADGUARD-UPSTREAM.md#endpoint-scheme-matrix) · [Forwarding decision cases](FORWARDING-DECISIONS.md)
 
 The importer accepts strict JSON and limits each document to 128 KiB and
 the estimated expansion of named targets to 4 MiB. Referenced proxies and
@@ -174,6 +174,7 @@ tools/reference/capture_forwarding.sh --single-label-order
 tools/reference/capture_forwarding.sh --rule-edges
 tools/reference/capture_forwarding.sh --config-startup
 tools/reference/capture_forwarding.sh --config-domains
+tools/reference/capture_forwarding.sh --route-decisions
 python3 tools/reference/verify_evidence.py
 cargo +1.99.1 test -p tdns-config --test forwarding --locked --offline
 cargo +1.99.1 test -p tdns-engine --test forwarding --locked --offline

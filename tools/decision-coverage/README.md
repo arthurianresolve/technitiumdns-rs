@@ -55,3 +55,17 @@ trials. The prepared response carries the same immutable question as the
 request. The left condition is always evaluated. Compare the fallback body's
 counter with the two condition paths. Equal external truncation outcomes
 are possible even when the internal retry decision differs.
+
+## S04 forwarding suppression and precedence
+
+Run `python3 tools/decision-coverage/s04_forwarding.py` for one instrumented
+process per request and `--replay` to verify a retained run. The ordinary
+MSRV test replays the full pinned fixture. The coverage runner verifies the
+resolver handoff and counted authority probes before reading the matching
+compiled condition paths.
+
+The pair rule permits completion of skipped precedence operands from the
+single-domain ASCII rule inputs. The compiled path still records the operand
+as skipped. For suppression, a skipped authority lookup cannot establish
+what the callback would have returned. See the [S04 scope and
+gaps](../../evidence/s04/FORWARDING-DECISIONS.md).
