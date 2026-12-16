@@ -6,12 +6,12 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
 mode=${1:-parse}
 usage() {
-    echo 'usage: tools/reference/capture_policy_lists.sh [--refresh | --core-wire | --core-report | --core-report-mode | --advanced-select | --advanced-select-ipv6 | --advanced-wire | --advanced-regex | --advanced-report | --advanced-report-mode]' >&2
+    echo 'usage: tools/reference/capture_policy_lists.sh [--refresh | --check-time | --core-wire | --core-report | --core-report-mode | --advanced-select | --advanced-select-ipv6 | --advanced-wire | --advanced-regex | --advanced-report | --advanced-report-mode]' >&2
     exit 2
 }
 [[ $# -le 1 ]] || usage
 case "$mode" in
-    parse|--refresh|--core-wire|--core-report|--core-report-mode|--advanced-select|--advanced-select-ipv6|--advanced-wire|--advanced-regex|--advanced-report|--advanced-report-mode) ;;
+    parse|--refresh|--check-time|--core-wire|--core-report|--core-report-mode|--advanced-select|--advanced-select-ipv6|--advanced-wire|--advanced-regex|--advanced-report|--advanced-report-mode) ;;
     *) usage ;;
 esac
 mkdir -p .reference/policy-list-runs
@@ -39,16 +39,18 @@ app_sha=$(sha256sum "$record/app/AdvancedBlockingApp.dll" | cut -d ' ' -f1)
 common_sha=$(sha256sum "$reference/DnsServerCore.ApplicationCommon.dll" | cut -d ' ' -f1)
 manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 outer_ns=$(readlink /proc/self/ns/net)
-if [[ $mode == --refresh ]]; then
+if [[ $mode == --refresh || $mode == --check-time ]]; then
     inputs="$root/evidence/s04/list-refresh-inputs.json"
     for capture in a b; do
         mkdir "$record/config-$capture"
         # Expand variables in the child shell after entering the network namespace.
         # shellcheck disable=SC2016
         timeout 35 unshare --user --map-root-user --net -- bash -ec '
-            run=$1; inputs=$2; dotnet=$3; program=$4; outer_ns=$5; manifest=$6; app_sha=$7; common_sha=$8
+            run=$1; inputs=$2; dotnet=$3; program=$4; outer_ns=$5; manifest=$6; app_sha=$7; common_sha=$8; mode=$9
             ip link set lo up
-            python3 tools/reference/policy_list_peer.py "$inputs" "$run" >"$run/peer.log" 2>&1 &
+            timing=(); program_mode=()
+            if [[ $mode == --check-time ]]; then timing=(--timing); program_mode=(check-time); fi
+            python3 tools/reference/policy_list_peer.py "$inputs" "$run" "${timing[@]}" >"$run/peer.log" 2>&1 &
             peer=$!
             trap '\''kill "$peer" 2>/dev/null || true; wait "$peer" 2>/dev/null || true'\'' EXIT
             for attempt in {1..100}; do
@@ -60,12 +62,16 @@ if [[ $mode == --refresh ]]; then
             unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
             for phase in refresh restart; do
                 "$dotnet" "$program" "$run" "$outer_ns" "$manifest" "$inputs" "$app_sha" "$common_sha" \
-                    "$phase" "$endpoint" >"$run/$phase.jsonl" 2>"$run/$phase.stderr"
+                    "$phase" "$endpoint" "${program_mode[@]}" >"$run/$phase.jsonl" 2>"$run/$phase.stderr"
             done
         ' policy-refresh "$record/config-$capture" "$inputs" "$dotnet" "$record/bin/PolicyLists.dll" \
-            "$outer_ns" "$manifest" "$app_sha" "$common_sha"
+            "$outer_ns" "$manifest" "$app_sha" "$common_sha" "$mode"
     done
-    python3 tools/reference/compare_policy_refresh.py "$record" "$inputs"
+    if [[ $mode == --check-time ]]; then
+        python3 tools/reference/compare_policy_check_time.py "$record" "$inputs"
+    else
+        python3 tools/reference/compare_policy_refresh.py "$record" "$inputs"
+    fi
     exit
 fi
 

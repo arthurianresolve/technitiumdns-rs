@@ -9,6 +9,7 @@ from compare import compare, ROOT
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
+from compare_policy_check_time import validate_report as validate_check_time_report
 from compare_policy_refresh import validate_reviewed_refresh
 from compare_policy_report import validate_reports
 from compare_policy_selector import validate_selectors
@@ -117,6 +118,8 @@ for variant in parse_report['variants']:
     if [row['name'] for row in variant['observations']] != parse_inputs['queries']:
         raise ValueError('S04 parser fixture membership is incomplete')
 validate_reviewed_refresh(refresh_report, refresh_inputs)
+validate_check_time_report(json.loads((s04 / 'list-check-time-observations.json').read_text()),
+                           refresh_inputs, refresh_report)
 validate_packets(wire_report['packets'], wire_inputs)
 validate_reports(core_reports['reports'], report_inputs)
 validate_reports(core_report_modes['reports'], core_report_mode_inputs)
@@ -129,6 +132,7 @@ validate_handoff(advanced_reports['packets'], advanced_report_inputs)
 validate_advanced_wire(advanced_report_modes['packets'], advanced_report_mode_inputs)
 validate_report_modes(advanced_report_modes['packets'], advanced_report_mode_inputs)
 print('S04 input digests, pinned assembly identities, parser cases, refresh states, core and Advanced Blocking packets, reports and selectors agree.')
+print('S04 per-feed HTTP timing windows agree with the frozen refresh baseline; internal per-feed check clocks remain unverified.')
 
 forwarding_input = (s04 / 'forwarding-inputs.json').read_bytes()
 forwarding_report = json.loads((s04 / 'forwarding-reference.json').read_text())

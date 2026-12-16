@@ -3,18 +3,21 @@
 
 import argparse
 from collections import Counter
+from contextlib import nullcontext
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 from pathlib import Path
+from time import time_ns
 
 
 FIRST_MODIFIED = 'Mon, 14 Dec 2026 10:00:00 GMT'
 SECOND_MODIFIED = 'Mon, 14 Dec 2026 11:00:00 GMT'
 
 
-def serve(inputs, run):
+def serve(inputs, run, timing=False):
     requests = Counter()
-    with (run / 'peer.jsonl').open('w', buffering=1) as log:
+    with (run / 'peer.jsonl').open('w', buffering=1) as log, (
+            (run / 'peer-timing.jsonl').open('w', buffering=1) if timing else nullcontext()) as clock:
         class Handler(BaseHTTPRequestHandler):
             protocol_version = 'HTTP/1.1'
 
@@ -29,6 +32,7 @@ def serve(inputs, run):
                     return
                 requests[self.path] += 1
                 count = requests[self.path]
+                received_ns = time_ns()
                 first = count == 1
                 variant = inputs['variants'][case]
                 status = 200 if feed == 'A' else variant['initial' if first else 'update']
@@ -50,6 +54,11 @@ def serve(inputs, run):
                 self.send_header('Content-Length', str(len(content)))
                 self.end_headers()
                 self.wfile.write(content)
+                self.wfile.flush()
+                if timing:
+                    print(json.dumps({'backend': backend, 'variant': case, 'feed': feed,
+                                      'request': count, 'received_unix_ns': received_ns,
+                                      'responded_unix_ns': time_ns()}), file=clock)
 
         with HTTPServer(('127.0.0.1', 0), Handler) as server:
             (run / 'peer-port').write_text(str(server.server_port))
@@ -60,5 +69,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inputs', type=Path)
     parser.add_argument('run', type=Path)
+    parser.add_argument('--timing', action='store_true')
     args = parser.parse_args()
-    serve(json.loads(args.inputs.read_bytes()), args.run)
+    serve(json.loads(args.inputs.read_bytes()), args.run, args.timing)

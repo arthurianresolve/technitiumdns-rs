@@ -12,7 +12,10 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class RefreshCases
 {
-    public static async Task RunAsync(string scratch, string phase, string endpoint, string inputPath)
+    private const int CheckTimeQuietMs = 150;
+
+    public static async Task RunAsync(string scratch, string phase, string endpoint, string inputPath,
+        bool captureCheckTime)
     {
         if (phase is not ("refresh" or "restart"))
             throw new ArgumentException("Unknown refresh phase", nameof(phase));
@@ -20,12 +23,13 @@ internal static class RefreshCases
         string[] names = inputs.RootElement.GetProperty("names").EnumerateArray().Select(n => n.GetString()!).ToArray();
         foreach (var variant in inputs.RootElement.GetProperty("variants").EnumerateObject())
         {
-            await ObserveCoreAsync(scratch, endpoint, phase, variant.Name, names);
-            await ObserveAppAsync(scratch, endpoint, phase, variant.Name, names);
+            await ObserveCoreAsync(scratch, endpoint, phase, variant.Name, names, captureCheckTime);
+            await ObserveAppAsync(scratch, endpoint, phase, variant.Name, names, captureCheckTime);
         }
     }
 
-    private static async Task ObserveCoreAsync(string scratch, string endpoint, string phase, string variant, string[] names)
+    private static async Task ObserveCoreAsync(string scratch, string endpoint, string phase, string variant,
+        string[] names, bool captureCheckTime)
     {
         var dir = Path.Combine(scratch, "core", variant);
         Directory.CreateDirectory(dir);
@@ -54,11 +58,13 @@ internal static class RefreshCases
 
         if (phase == "restart")
         {
+            long started = DateTime.UtcNow.Ticks;
             core.LoadConfigFile();
             if (!core.BlockListUrls.SequenceEqual(urls) || core.BlockListUpdateEnabled)
                 throw new InvalidDataException("Core restart failed to restore the saved feed configuration");
             await ObserveAsync(() => Invoke(core, "IsZoneBlocked", "a-new.lab.example.com", null) is not null);
             Snapshot(phase, null);
+            await EmitTimingAsync(scratch, phase, "core", variant, "restart", started, captureCheckTime);
             return;
         }
 
@@ -66,17 +72,20 @@ internal static class RefreshCases
         core.BlockListUrls = urls;
         foreach (string stage in new[] { "initial", "updated" })
         {
+            long started = DateTime.UtcNow.Ticks;
             var previous = core.BlockListLastUpdatedOn;
             var start = DateTime.UtcNow;
             core.ForceUpdateBlockLists();
             await ObserveAsync(() => core.BlockListLastUpdatedOn > previous);
             bool checkedNow = core.BlockListLastUpdatedOn >= start && core.BlockListLastUpdatedOn <= DateTime.UtcNow;
             Snapshot(stage, checkedNow);
+            await EmitTimingAsync(scratch, phase, "core", variant, stage, started, captureCheckTime);
         }
         core.SaveConfigFile();
     }
 
-    private static async Task ObserveAppAsync(string scratch, string endpoint, string phase, string variant, string[] names)
+    private static async Task ObserveAppAsync(string scratch, string endpoint, string phase, string variant,
+        string[] names, bool captureCheckTime)
     {
         string dir = Path.Combine(scratch, "advanced", variant);
         Directory.CreateDirectory(Path.Combine(dir, "blocklists"));
@@ -99,13 +108,32 @@ internal static class RefreshCases
             Emit(variant, "advanced", stage, urls, dir, matches, null, downloaded, null, observed.HttpErrors);
         }
 
+        long started = DateTime.UtcNow.Ticks;
         await Task.WhenAll(lists.Select(list => (Task)Invoke(list, "LoadAsync")!));
-        Snapshot(phase == "restart" ? "restart" : "initial", null);
+        string firstStage = phase == "restart" ? "restart" : "initial";
+        Snapshot(firstStage, null);
+        await EmitTimingAsync(scratch, phase, "advanced", variant, firstStage, started, captureCheckTime);
         if (phase == "refresh")
         {
+            started = DateTime.UtcNow.Ticks;
             bool[] downloaded = await Task.WhenAll(lists.Select(list => (Task<bool>)Invoke(list, "UpdateAsync")!));
             Snapshot("updated", downloaded);
+            await EmitTimingAsync(scratch, phase, "advanced", variant, "updated", started, captureCheckTime);
         }
+    }
+
+    private static async Task EmitTimingAsync(string scratch, string phase, string backend, string variant,
+        string stage, long started, bool enabled)
+    {
+        if (!enabled)
+            return;
+        long actionEnded = DateTime.UtcNow.Ticks;
+        await Task.Delay(CheckTimeQuietMs);
+        File.AppendAllText(Path.Combine(scratch, $"timing-{phase}.jsonl"), JsonSerializer.Serialize(new {
+            process = Environment.ProcessId, backend, variant, stage,
+            started_ticks = started, action_ended_ticks = actionEnded, ended_ticks = DateTime.UtcNow.Ticks,
+            quiet_ms = CheckTimeQuietMs
+        }) + "\n");
     }
 
     private static void Emit(string variant, string backend, string stage, string[] urls, string dir,

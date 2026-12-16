@@ -12,7 +12,7 @@ using DnsServerCore.Dns;
 using TechnitiumLibrary.Net.Dns;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
-if (args.Length is not (6 or 7 or 8) || new FileInfo("/proc/self/ns/net").LinkTarget == args[1])
+if (args.Length is not (6 or 7 or 8 or 9) || new FileInfo("/proc/self/ns/net").LinkTarget == args[1])
     throw new ArgumentException("Supply a scratch folder and run in a fresh network namespace");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
     ? throw new FileNotFoundException("Excluded advisory dependency from list probe")
@@ -50,9 +50,11 @@ if (args.Length == 7 && args[6] == "advanced-wire")
     RejectExcludedAssembly();
     return;
 }
-if (args.Length == 8)
+if (args.Length is 8 or 9)
 {
-    await RefreshCases.RunAsync(scratch, args[6], args[7], args[3]);
+    if (args.Length == 9 && args[8] != "check-time")
+        throw new ArgumentException("Unknown refresh observation mode");
+    await RefreshCases.RunAsync(scratch, args[6], args[7], args[3], args.Length == 9);
     RejectExcludedAssembly();
     return;
 }

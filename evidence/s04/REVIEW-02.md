@@ -61,6 +61,11 @@ modification times and HTTP exchanges. The Rust cache unit test observes a
 clock supplied by the test. Neither live run reports a per-feed check clock.
 This assertion earns no comparison credit.
 
+A new [paired timing capture](CHECK-TIME.md) brackets each original feed's
+HTTP check activity and the restart quiet window. It adds per-feed external
+event times and confirms the frozen refresh baseline. It does not expose an
+internal per-feed check clock, so the assertion remains open.
+
 At the pinned revision, Core has a single `BlockListLastUpdatedOn` value.
 Advanced Blocking also keeps one `_blockListUrlLastUpdatedOn` value, while
 its list instances expose `LastModified`, which is a file or HTTP validator
@@ -68,13 +73,12 @@ time. These source fields do not provide a per-feed check clock. This source
 inspection does not replace new reference observations of each feed's check
 activity and its timing. [Core aggregate field](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L1108-L1116) · [Advanced aggregate field](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L72-L102) · [Advanced list mtime](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L1325-L1327)
 
-At the next feed observer or scheduling change, capture each feed's own
-check time before refresh, after publication or failure, and after restart
-on both backends. Distinguish an unavailable clock from an observed absence
-after restart. Repeat with independent reference processes, document the
-clock precision and reject a shifted timestamp outside that bound. If a
-backend exposes only aggregate time, record the limit and keep the assertion
-open pending explicit scope review.
+For closure, obtain direct per-feed check clocks before refresh, after
+publication or failure, and after restart on both backends. Distinguish
+an unavailable clock from an observed absence after restart. Repeat with
+independent reference processes, document the clock precision and reject a
+shifted timestamp outside that bound. If a backend exposes only aggregate
+time, keep the assertion open pending explicit scope review.
 
 ## Replay
 
