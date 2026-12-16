@@ -7,7 +7,7 @@ use base64::{
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
 };
 use bytes::{Buf, Bytes};
-use http::{Request, StatusCode, header};
+use http::{Request, Response, StatusCode, header};
 use quinn::crypto::rustls::QuicClientConfig;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName};
 use rustls::{ClientConfig, RootCertStore, ServerConfig};
@@ -397,7 +397,7 @@ async fn doh2_outbound_authenticates_and_bounds_one_wire_exchange() {
         )
         .await
         .unwrap();
-        assert_eq!(result, answer(message));
+        assert_eq!(result, (answer(message), 0));
         let (ingress, name) = log.recv().await.unwrap();
         assert_eq!(ingress.transport, Transport::Doh2);
         assert_eq!(
@@ -495,7 +495,7 @@ async fn doh_outbound_uses_bounded_http1_when_h2_is_unavailable() {
                 assert_eq!(&request[header_end..header_end + expected.len()], expected);
                 let reply = answer(expected);
                 let split = reply.len() / 2;
-                let mut response = b"HTTP/1.1 200 OK\r\nContent-Type: application/dns-message\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n".to_vec();
+                let mut response = b"HTTP/1.1 200 OK\r\nContent-Type: application/dns-message\r\nAge: 30\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n".to_vec();
                 for part in [&reply[..split], &reply[split..]] {
                     response.extend_from_slice(format!("{:X}\r\n", part.len()).as_bytes());
                     response.extend_from_slice(part);
@@ -524,9 +524,79 @@ async fn doh_outbound_uses_bounded_http1_when_h2_is_unavailable() {
             )
             .await
             .unwrap();
-            assert_eq!(result, answer(message));
+            assert_eq!(result, (answer(message), 30));
             task.await.unwrap();
         }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn doh2_outbound_reports_age_header() {
+    timeout(WINDOW, async {
+        let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+        let mut config = ServerConfig::builder_with_provider(Arc::new(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        ))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![pair.cert.der().clone()],
+            PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
+        )
+        .unwrap();
+        config.alpn_protocols = vec![b"h2".to_vec()];
+        let acceptor = TlsAcceptor::from(Arc::new(config));
+        let listener = TcpListener::bind(loopback()).await.unwrap();
+        let peer = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let tls = acceptor.accept(stream).await.unwrap();
+            let mut connection = h2::server::handshake(tls).await.unwrap();
+            let (request, mut respond) = connection.accept().await.unwrap().unwrap();
+            assert_eq!(request.uri().path(), "/dns-query");
+            let mut body = request.into_body();
+            let mut wire = Vec::new();
+            while let Some(chunk) = body.data().await {
+                wire.extend_from_slice(&chunk.unwrap());
+            }
+            let response = Response::builder()
+                .status(StatusCode::OK)
+                .header(header::CONTENT_TYPE, DNS_TYPE)
+                .header(header::AGE, "30")
+                .body(())
+                .unwrap();
+            let mut body = respond.send_response(response, false).unwrap();
+            body.send_data(Bytes::from(answer(wire)), true).unwrap();
+            while connection.accept().await.is_some() {}
+        });
+        let trusted = TlsTrust::from_doh_pem(
+            format!(
+                "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+                STANDARD.encode(pair.cert.der().as_ref())
+            )
+            .as_bytes(),
+        )
+        .unwrap();
+        let uri = format!("https://localhost:{}/dns-query", peer.port())
+            .parse()
+            .unwrap();
+        let message = query(61011);
+        let result = exchange_doh(
+            &trusted,
+            OutboundSources::default(),
+            peer,
+            "localhost",
+            &uri,
+            &message,
+            tokio::time::Instant::now() + WINDOW,
+        )
+        .await
+        .unwrap();
+        assert_eq!(result, (answer(message), 30));
+        server.abort();
     })
     .await
     .unwrap();

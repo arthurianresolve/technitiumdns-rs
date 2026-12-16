@@ -1528,6 +1528,7 @@ dependencies = [
  "tdns-transport",
  "tdns-wire",
  "tokio",
+ "tokio-rustls",
 ]
 
 [[package]]

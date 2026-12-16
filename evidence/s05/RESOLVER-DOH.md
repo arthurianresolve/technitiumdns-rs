@@ -27,21 +27,23 @@ not an accepted Q033 or S05 result.
 
 The [isolated reference runner](../../tools/reference/ResolverViews/ResolverDohForwarding.cs)
 uses the original Advanced Forwarding app and DnsServer at the pinned source
-revisions. Its [five inputs](resolver-doh-forwarding-inputs.json) select one
+revisions. Its [seven inputs](resolver-doh-forwarding-inputs.json) select one
 HTTPS forwarder with a concrete loopback bootstrap IP. A disposable peer
 offers HTTP/2, HTTP/1.1 only, or an HTTP/2 certificate with a mismatched
 name. Two more HTTP/2 cases return DNS bytes labeled `text/plain` and redirect
-once to a second path. The test certificate is trusted only inside the reference process
-through `SSL_CERT_FILE`; no host trust store or production network is changed.
+once to a second path. Two HTTP/2 inputs return an A record with DNS TTL 60
+and an HTTP `Age` of 30 or 70 seconds. The test certificate is trusted only
+inside the reference process through `SSL_CERT_FILE`; no host trust store or
+production network is changed.
 
 The [normalized reference](resolver-doh-forwarding-reference.json) compares
-two captures of each input in ten independent .NET processes per run. Run
-directories `run.T0iDJ0` and `run.u1QuPI` produced identical normalized SHA-256
-`cd073b8c7c536081516012ac1f35cdbcfaf2277fa144964c47d90b67a406f676`.
+two captures of each input in 14 independent .NET processes per run. Run
+directories `run.0nUow7` and `run.lJnqha` produced identical normalized SHA-256
+`ae2fc38249424af8aecf54863cdec296637ffbc7ce0ae5f9958258e68ac3a7be`.
 The comparator independently checks selected routes, loaded assembly SHA-256,
-HTTP envelope and DNS wire bytes, both client replies and nine negative
+HTTP envelope and DNS wire bytes, both client replies and 11 negative
 controls. Its inputs and normalized report have ordered group digest
-`0d929b136cad6b7b685904cb12b61bf92cc5e9dccc1592989df03cd76b0441c0`.
+`18472f3433d45d5d779867d3e7c5e80da3f4fbf926e6c644a9deca3c0b13a6a0`.
 
 | Peer setting | Observed peer request | Cold and warm client result |
 | --- | --- | --- |
@@ -50,6 +52,8 @@ controls. Its inputs and normalized report have ordered group digest
 | Wrong certificate name | Zero HTTP requests | SERVFAIL with EDE 0 and 13 on both client queries |
 | `text/plain` response carrying DNS bytes | One HTTP/2 POST | A answer and warm hit |
 | 307 to a second path on the same origin | Two HTTP/2 POSTs | A answer and warm hit |
+| `Age: 30` on DNS TTL 60 | One HTTP/2 POST | A TTL 60 on both queries; warm hit |
+| `Age: 70` on DNS TTL 60 | One HTTP/2 POST | A TTL 60 on both queries; warm hit |
 
 The original source requests HTTP/2 with a lower-version fallback. The Rust
 route now negotiates HTTP/2 or HTTP/1.1 on the same source-bound authenticated
@@ -63,7 +67,7 @@ The candidate returns SERVFAIL and sends no DNS payload for a wrong
 certificate name, matching those observed fields. Its EDNS reply omits the
 original's EDE 0 and 13 diagnostics. This is an open Q033 response deviation,
 not an approved improvement. The original's default trust anchors,
-unbootstrapped hostnames, Age header handling and other HTTP error paths have
+unbootstrapped hostnames and other HTTP error paths have
 not been compared. Q033 also requires separate transport and validation
 variation and later S06 reruns.
 
@@ -75,6 +79,22 @@ improvements recorded as pending in the
 The transport regression checks 302, wrong media and an oversized declared
 body over a controlled HTTP/1.1 peer. HTTP/2 receives the same shared response
 validation. No reference observation of an oversized body has been claimed.
+
+The pinned server ignores the measured HTTP `Age` values when returning and
+caching the DNS answer. The Rust client instead validates one decimal `Age`
+header, subtracts it from each DNS resource-record TTL with saturation at
+zero, and does this before cache admission. An invalid, duplicated or
+unrepresentable Age rejects the HTTP response. With `Age: 30`, the candidate
+returns TTL 30 and reuses the answer with its remaining TTL. With `Age: 70`,
+it returns TTL 0 and obtains a second peer answer for the next query. This is
+an intentional standards improvement under
+[RFC 8484 section 5.1](https://www.rfc-editor.org/rfc/rfc8484.html#section-5.1),
+recorded as `S05-DOH-AGE` in the
+[deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+The controlled HTTP/1.1 resolver regression checks both TTL and peer count;
+an HTTP/2 transport regression checks Age extraction through the shared
+header validator. Independent review, a matched HTTP/2 resolver replay and
+Q033's other variations remain open.
 
 ```sh
 bash tools/reference/capture_resolver_views.sh --doh-forwarding
@@ -108,8 +128,11 @@ Reproduce the candidate checks from the repository root:
 ```sh
 cargo +1.99.1 test --locked --offline -p tdns-transport --test encrypted doh2_outbound_authenticates_and_bounds_one_wire_exchange
 cargo +1.99.1 test --locked --offline -p tdns-transport --test encrypted doh_outbound_uses_bounded_http1_when_h2_is_unavailable
+cargo +1.99.1 test --locked --offline -p tdns-transport --test encrypted doh2_outbound_reports_age_header
 cargo +1.99.1 test --locked --offline -p tdns-transport --test encrypted doh_http1_rejects_redirect_wrong_media_and_oversized_body
+cargo +1.99.1 test --locked --offline -p tdns-transport response_age_requires_one_decimal_value
 cargo +1.99.1 test --locked --offline -p tdns-resolver --test doh_forwarding
+cargo +1.99.1 test --locked --offline -p tdns-wire --test datagram doh_age_saturates_ttls_in_each_dns_record_section
 cargo +1.99.1 test --locked --offline -p tdnsd --bin tdnsd forwarding::tests::https_requires_concrete_bootstrap_and_matching_port
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_forward_002_http
 ```

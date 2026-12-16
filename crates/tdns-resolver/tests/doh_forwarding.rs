@@ -1,5 +1,6 @@
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::num::NonZeroUsize;
+use std::sync::Arc;
 use std::time::Duration;
 
 use base64::Engine as _;
@@ -11,9 +12,11 @@ use tdns_cache::{CacheLimits, Namespace};
 use tdns_resolver::{ForwarderLimits, ResolveError, UdpForwarder};
 use tdns_transport::{IngressLimits, OutboundSources, TlsIdentity, TlsTrust, serve_doh2};
 use tdns_wire::datagram::Datagram;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::{Instant, timeout};
+use tokio_rustls::TlsAcceptor;
 
 fn pem(der: &[u8]) -> Vec<u8> {
     format!(
@@ -31,6 +34,150 @@ fn query(id: u16) -> Datagram {
         RecordType::A,
     ));
     Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+#[tokio::test]
+async fn s05_forward_002_doh_age_reduces_ttl_before_cache_admission() {
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-doh-forwarding-reference.json"
+    ))
+    .unwrap();
+    let rows = reference["trials"].as_array().unwrap();
+    for (scenario, age, expected_ttl, expected_requests) in
+        [("age-30", 30, 30u32, 1), ("age-expired", 70, 0u32, 2)]
+    {
+        let row = rows.iter().find(|row| row["scenario"] == scenario).unwrap();
+        assert_eq!(row["age_header"], age);
+        assert_eq!(row["peer_request_count"], 1);
+        assert_eq!(row["replies"][0]["ttl"], 60);
+        assert_eq!(row["replies"][1]["ttl"], 60);
+
+        let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+        let trusted = TlsTrust::from_doh_pem(&pem(pair.cert.der().as_ref())).unwrap();
+        let config = rustls::ServerConfig::builder_with_provider(Arc::new(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        ))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![pair.cert.der().clone()],
+            PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
+        )
+        .unwrap();
+        let acceptor = TlsAcceptor::from(Arc::new(config));
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let peer = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            for _ in 0..expected_requests {
+                let (stream, _) = timeout(Duration::from_secs(2), listener.accept())
+                    .await
+                    .unwrap()
+                    .unwrap();
+                let mut stream = acceptor.accept(stream).await.unwrap();
+                let mut request = Vec::new();
+                let mut chunk = [0; 1024];
+                let header_end = loop {
+                    let size = stream.read(&mut chunk).await.unwrap();
+                    assert_ne!(size, 0);
+                    request.extend_from_slice(&chunk[..size]);
+                    assert!(request.len() < 8192);
+                    if let Some(position) =
+                        request.windows(4).position(|bytes| bytes == b"\r\n\r\n")
+                    {
+                        break position + 4;
+                    }
+                };
+                let headers = String::from_utf8_lossy(&request[..header_end]).to_ascii_lowercase();
+                assert!(headers.starts_with("post /dns-query http/1.1\r\n"));
+                let length: usize = headers
+                    .lines()
+                    .find_map(|line| line.strip_prefix("content-length: "))
+                    .unwrap()
+                    .trim()
+                    .parse()
+                    .unwrap();
+                while request.len() < header_end + length {
+                    let size = stream.read(&mut chunk).await.unwrap();
+                    assert_ne!(size, 0);
+                    request.extend_from_slice(&chunk[..size]);
+                }
+                let upstream =
+                    Message::from_vec(&request[header_end..header_end + length]).unwrap();
+                assert_eq!(upstream.metadata.id, 0);
+                let mut answer = Message::new(0, MessageType::Response, upstream.metadata.op_code);
+                answer.queries.clone_from(&upstream.queries);
+                answer.add_answer(Record::from_rdata(
+                    upstream.queries[0].name.clone(),
+                    60,
+                    RData::A(A(Ipv4Addr::new(192, 0, 2, 45))),
+                ));
+                let wire = answer.to_vec().unwrap();
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/dns-message\r\nAge: {age}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    wire.len()
+                );
+                stream.write_all(response.as_bytes()).await.unwrap();
+                stream.write_all(&wire).await.unwrap();
+                stream.shutdown().await.unwrap();
+            }
+        });
+        let limits = ForwarderLimits {
+            cache: CacheLimits {
+                entries: NonZeroUsize::new(8).unwrap(),
+                bytes: NonZeroUsize::new(4096).unwrap(),
+            },
+            active: NonZeroUsize::new(2).unwrap(),
+            waiters: NonZeroUsize::new(2).unwrap(),
+            udp_payload: 1232,
+            max_ecs_v4: 24,
+            max_ecs_v6: 56,
+        };
+        let forwarder = UdpForwarder::new(peer, OutboundSources::default(), limits)
+            .unwrap()
+            .for_https_peer(
+                peer,
+                "localhost",
+                &format!("https://localhost:{}/dns-query", peer.port()),
+                trusted,
+            )
+            .unwrap();
+        let namespace = Namespace {
+            policy_view: 1,
+            route: 1,
+            route_generation: 1,
+            validation_policy: 0,
+            validation_generation: 1,
+            policy_generation: 1,
+        };
+        for phase in 0..2 {
+            let id = row["replies"][phase]["id"].as_u64().unwrap() as u16;
+            let response = forwarder
+                .resolve(
+                    &query(id),
+                    IpAddr::V4(Ipv4Addr::LOCALHOST),
+                    namespace,
+                    Instant::now() + Duration::from_secs(2),
+                )
+                .await
+                .unwrap();
+            let decoded = Message::from_vec(&response.encode_public().unwrap()).unwrap();
+            assert_eq!(decoded.metadata.id, id, "{scenario} phase {phase}");
+            assert_eq!(
+                decoded.answers[0].data,
+                RData::A(A(Ipv4Addr::new(192, 0, 2, 45)))
+            );
+            assert!(
+                (expected_ttl.saturating_sub(1)..=expected_ttl).contains(&decoded.answers[0].ttl),
+                "{scenario} phase {phase}: {}",
+                decoded.answers[0].ttl
+            );
+        }
+        timeout(Duration::from_secs(2), server)
+            .await
+            .unwrap()
+            .unwrap();
+    }
 }
 
 #[tokio::test]

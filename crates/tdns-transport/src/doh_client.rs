@@ -27,7 +27,7 @@ pub async fn exchange_doh(
     uri: &Uri,
     query: &[u8],
     deadline: Instant,
-) -> io::Result<Vec<u8>> {
+) -> io::Result<(Vec<u8>, u64)> {
     if query.is_empty() || query.len() > MAX_DNS_MESSAGE {
         return Err(invalid("invalid DoH DNS message length"));
     }
@@ -57,7 +57,7 @@ async fn exchange_h2(
     uri: &Uri,
     query: &[u8],
     deadline: Instant,
-) -> io::Result<Vec<u8>> {
+) -> io::Result<(Vec<u8>, u64)> {
     let (mut sender, connection) = timeout_at(deadline, h2::client::handshake(stream))
         .await?
         .map_err(io::Error::other)?;
@@ -83,14 +83,14 @@ async fn exchange_h2(
         let response = timeout_at(deadline, response)
             .await?
             .map_err(io::Error::other)?;
-        validate_response(response.status(), response.headers())?;
+        let age_seconds = validate_response(response.status(), response.headers())?;
         let mut response_body = response.into_body();
         let mut wire = Vec::new();
         while let Some(chunk) = timeout_at(deadline, response_body.data()).await? {
             let chunk = chunk.map_err(io::Error::other)?;
             append_wire(&mut wire, &chunk)?;
         }
-        finish_wire(wire)
+        finish_wire(wire).map(|wire| (wire, age_seconds))
     }
     .await;
     driver.abort_all();
@@ -102,7 +102,7 @@ async fn exchange_h1(
     uri: &Uri,
     query: &[u8],
     deadline: Instant,
-) -> io::Result<Vec<u8>> {
+) -> io::Result<(Vec<u8>, u64)> {
     let (mut sender, connection) = timeout_at(
         deadline,
         http1::handshake::<_, Full<Bytes>>(TokioIo::new(stream)),
@@ -127,7 +127,7 @@ async fn exchange_h1(
         let response = timeout_at(deadline, sender.send_request(request))
             .await?
             .map_err(io::Error::other)?;
-        validate_response(response.status(), response.headers())?;
+        let age_seconds = validate_response(response.status(), response.headers())?;
         let mut body = response.into_body();
         let mut wire = Vec::new();
         while let Some(frame) = timeout_at(deadline, body.frame()).await? {
@@ -136,14 +136,14 @@ async fn exchange_h1(
                 append_wire(&mut wire, &data)?;
             }
         }
-        finish_wire(wire)
+        finish_wire(wire).map(|wire| (wire, age_seconds))
     }
     .await;
     driver.abort_all();
     result
 }
 
-fn validate_response(status: StatusCode, headers: &HeaderMap) -> io::Result<()> {
+fn validate_response(status: StatusCode, headers: &HeaderMap) -> io::Result<u64> {
     if !status.is_success()
         || !headers.get(header::CONTENT_TYPE).is_some_and(|value| {
             value
@@ -173,7 +173,28 @@ fn validate_response(status: StatusCode, headers: &HeaderMap) -> io::Result<()> 
             "invalid DoH DNS response length",
         ));
     }
-    Ok(())
+    let mut ages = headers.get_all(header::AGE).iter();
+    let age_seconds = match ages.next() {
+        None => 0,
+        Some(value) => {
+            let value = value.to_str().map_err(|_| invalid_response_age())?;
+            if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
+                return Err(invalid_response_age());
+            }
+            value.parse::<u64>().map_err(|_| invalid_response_age())?
+        }
+    };
+    if ages.next().is_some() {
+        return Err(invalid_response_age());
+    }
+    Ok(age_seconds)
+}
+
+fn invalid_response_age() -> io::Error {
+    io::Error::new(
+        io::ErrorKind::InvalidData,
+        "invalid DoH response Age header",
+    )
 }
 
 fn append_wire(wire: &mut Vec<u8>, chunk: &[u8]) -> io::Result<()> {
@@ -200,4 +221,37 @@ fn finish_wire(wire: Vec<u8>) -> io::Result<Vec<u8>> {
 
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn response_age_requires_one_decimal_value() {
+        let mut headers = HeaderMap::new();
+        headers.insert(header::CONTENT_TYPE, DNS_MEDIA_TYPE.parse().unwrap());
+        assert_eq!(validate_response(StatusCode::OK, &headers).unwrap(), 0);
+        headers.insert(header::AGE, "00030".parse().unwrap());
+        assert_eq!(validate_response(StatusCode::OK, &headers).unwrap(), 30);
+
+        for value in ["-1", "+1", "1, 2", "bad", "18446744073709551616"] {
+            headers.insert(header::AGE, value.parse().unwrap());
+            assert_eq!(
+                validate_response(StatusCode::OK, &headers)
+                    .unwrap_err()
+                    .kind(),
+                io::ErrorKind::InvalidData,
+                "{value}"
+            );
+        }
+        headers.insert(header::AGE, "30".parse().unwrap());
+        headers.append(header::AGE, "40".parse().unwrap());
+        assert_eq!(
+            validate_response(StatusCode::OK, &headers)
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidData
+        );
+    }
 }

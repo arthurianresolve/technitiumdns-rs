@@ -1201,7 +1201,7 @@ impl PeerForwarder {
         let mut doh_query = query_bytes.to_vec();
         let client_id = [doh_query[0], doh_query[1]];
         doh_query[..2].copy_from_slice(&0u16.to_be_bytes());
-        let wire = exchange_doh(
+        let (wire, age_seconds) = exchange_doh(
             &route.trust,
             self.sources,
             self.peer,
@@ -1219,7 +1219,9 @@ impl PeerForwarder {
         let mut client_wire = wire;
         client_wire[..2].copy_from_slice(&client_id);
         let length = client_wire.len();
-        Ok((Datagram::decode(&client_wire)?, length))
+        let mut response = Datagram::decode(&client_wire)?;
+        response.age_resource_records(age_seconds);
+        Ok((response, length))
     }
 }
 

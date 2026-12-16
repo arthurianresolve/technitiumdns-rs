@@ -1,14 +1,40 @@
 use std::net::{IpAddr, Ipv4Addr};
 
 use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
-use hickory_proto::rr::RData;
+use hickory_proto::rr::rdata::A;
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RecordType};
+use hickory_proto::rr::{RData, Record};
 use ipnet::IpNet;
 use serde_json::{Value, json};
 use tdns_wire::datagram::{Datagram, PrivateType, WireError};
 
 use tdns_testkit::dns_fixtures::{SoaFixture, fixture_soa, put_rr, put_u16};
+
+#[test]
+fn doh_age_saturates_ttls_in_each_dns_record_section() {
+    let name = Name::from_ascii("age.example.").unwrap();
+    let record = |ttl| {
+        Record::from_rdata(
+            name.clone(),
+            ttl,
+            RData::A(A("192.0.2.45".parse().unwrap())),
+        )
+    };
+    let mut message = Message::new(1, MessageType::Response, OpCode::Query);
+    message.add_answer(record(60));
+    message.add_authority(record(20));
+    message.add_additional(record(10));
+    let mut datagram = Datagram::decode(&message.to_vec().unwrap()).unwrap();
+    datagram.age_resource_records(30);
+    let aged = Message::from_vec(&datagram.encode_public().unwrap()).unwrap();
+    assert_eq!(aged.answers[0].ttl, 30);
+    assert_eq!(aged.authorities[0].ttl, 0);
+    assert_eq!(aged.additionals[0].ttl, 0);
+    datagram.age_resource_records(u64::MAX);
+    let expired = Message::from_vec(&datagram.encode_public().unwrap()).unwrap();
+    assert_eq!(expired.answers[0].ttl, 0);
+}
 
 #[test]
 fn many_failure_diagnostics_keep_the_newest_reply_encodable() {

@@ -134,6 +134,21 @@ impl Datagram {
         self.0.metadata.id
     }
 
+    /// Apply an HTTP Age value to DNS records before a DoH reply is returned
+    /// or admitted to the resolver cache. OPT is not a resource record here.
+    pub fn age_resource_records(&mut self, age_seconds: u64) {
+        let age = u32::try_from(age_seconds).unwrap_or(u32::MAX);
+        for record in self
+            .0
+            .answers
+            .iter_mut()
+            .chain(self.0.authorities.iter_mut())
+            .chain(self.0.additionals.iter_mut())
+        {
+            record.ttl = record.ttl.saturating_sub(age);
+        }
+    }
+
     pub fn is_request(&self) -> bool {
         self.0.metadata.message_type == MessageType::Query
     }
