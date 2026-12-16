@@ -1,0 +1,294 @@
+//! Bounded UDP forwarding boundary for the S05 DNSSEC validator.
+//!
+//! This uses Hickory's signature and delegation verifier without its
+//! resolver cache. Client reply shaping and cache admission remain outside
+//! this module until the pinned validation matrix is integrated.
+
+use std::net::{Ipv4Addr, SocketAddr};
+use std::pin::Pin;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use hickory_net::NetError;
+use hickory_net::dnssec::DnssecDnsHandle;
+use hickory_net::runtime::TokioRuntimeProvider;
+use hickory_net::xfer::{DnsHandle, DnsResponseStream, FirstAnswer};
+use hickory_proto::dnssec::{Proof, TrustAnchors, rdata::RRSIG};
+use hickory_proto::op::{DnsRequest, DnsRequestOptions, DnsResponse, Edns, Message};
+use hickory_proto::rr::{DNSClass, RData, RecordType};
+use tdns_transport::OutboundSources;
+use tdns_wire::datagram::Datagram;
+use tokio::time::{Instant, timeout_at};
+
+use crate::validate_peer;
+
+const MAX_VALIDATION_QUERIES: usize = 64;
+
+/// A checked positive A result. A bogus or indeterminate proof is never
+/// exposed as an answer by this boundary.
+#[derive(Debug)]
+pub struct ValidatedA {
+    pub address: Ipv4Addr,
+    pub proof: Proof,
+    pub response: DnsResponse,
+}
+
+#[derive(Debug)]
+pub enum ValidationError {
+    InvalidQuery,
+    InvalidPeer,
+    InvalidResponse,
+    Bogus,
+    Indeterminate,
+    Network(NetError),
+}
+
+#[derive(Clone)]
+struct BoundUdpHandle {
+    peer: SocketAddr,
+    sources: OutboundSources,
+    deadline: Instant,
+    requests: Arc<AtomicUsize>,
+}
+
+impl DnsHandle for BoundUdpHandle {
+    type Response = DnsResponseStream;
+    type Runtime = TokioRuntimeProvider;
+
+    fn send(&self, request: DnsRequest) -> Self::Response {
+        let this = self.clone();
+        DnsResponseStream::from(Box::pin(async move { this.exchange(request).await }) as Pin<Box<_>>)
+    }
+}
+
+impl BoundUdpHandle {
+    async fn exchange(&self, request: DnsRequest) -> Result<DnsResponse, NetError> {
+        if self.deadline <= Instant::now() {
+            return Err(NetError::Timeout);
+        }
+        if self
+            .requests
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |count| {
+                (count < MAX_VALIDATION_QUERIES).then_some(count + 1)
+            })
+            .is_err()
+        {
+            return Err(NetError::Busy);
+        }
+        let (mut message, _) = request.into_parts();
+        if message.queries.len() != 1 {
+            return Err(NetError::from("DNSSEC peer request needs one question"));
+        }
+        // The validator checks the complete response locally. Ask the peer
+        // for raw signatures and do not accept its AD assertion as proof.
+        message.metadata.authentic_data = false;
+        message.metadata.checking_disabled = true;
+        message
+            .edns
+            .get_or_insert_with(Edns::new)
+            .set_dnssec_ok(true)
+            .set_max_payload(1232);
+        let wire = message.to_vec()?;
+        let query =
+            Datagram::decode(&wire).map_err(|_| NetError::from("invalid DNSSEC peer query"))?;
+        let socket = timeout_at(
+            self.deadline,
+            self.sources.connect_udp(self.peer, self.deadline),
+        )
+        .await
+        .map_err(|_| NetError::Timeout)??;
+        timeout_at(self.deadline, socket.send(&wire))
+            .await
+            .map_err(|_| NetError::Timeout)??;
+        let mut buffer = vec![0; u16::MAX as usize];
+        loop {
+            let size = timeout_at(self.deadline, socket.recv(&mut buffer))
+                .await
+                .map_err(|_| NetError::Timeout)??;
+            if size < 2 || u16::from_be_bytes([buffer[0], buffer[1]]) != query.id() {
+                continue;
+            }
+            let response = Datagram::decode(&buffer[..size])
+                .map_err(|_| NetError::from("invalid DNSSEC peer response"))?;
+            if !response.is_answer_to(&query) {
+                continue;
+            }
+            if response.is_truncated() {
+                return Err(NetError::from("truncated DNSSEC peer response"));
+            }
+            let mut wire_response = buffer[..size].to_vec();
+            wire_response[3] &= !0x20; // Upstream AD is not local proof.
+            return DnsResponse::from_buffer(wire_response).map_err(NetError::from);
+        }
+    }
+}
+
+/// Validate one forwarding A answer against an explicit trust-anchor set.
+/// The same absolute deadline bounds the answer and every DNSKEY/DS request.
+/// This first adapter supports UDP and no public ECS; route admission remains
+/// disabled until CD/DO reply shaping and failure caching are integrated.
+pub async fn validate_forwarded_a(
+    request: &Datagram,
+    peer: SocketAddr,
+    sources: OutboundSources,
+    anchors: Arc<TrustAnchors>,
+    deadline: Instant,
+) -> Result<ValidatedA, ValidationError> {
+    if !request.is_request()
+        || !request.is_standard_query()
+        || !request.recursion_desired()
+        || request.is_signed()
+        || !matches!(
+            request.single_question(),
+            Some((_, DNSClass::IN, RecordType::A))
+        )
+        || request
+            .request_ecs()
+            .map_err(|_| ValidationError::InvalidQuery)?
+            .is_some()
+    {
+        return Err(ValidationError::InvalidQuery);
+    }
+    validate_peer(peer).map_err(|_| ValidationError::InvalidPeer)?;
+    let wire = request
+        .encode_internal()
+        .map_err(|_| ValidationError::InvalidQuery)?;
+    let mut message = Message::from_vec(&wire).map_err(|_| ValidationError::InvalidQuery)?;
+    message.metadata.id = Message::query().metadata.id;
+    let mut options = DnsRequestOptions::default();
+    options.edns_payload_len = 1232;
+    let handle = DnssecDnsHandle::with_trust_anchor(
+        BoundUdpHandle {
+            peer,
+            sources,
+            deadline,
+            requests: Arc::new(AtomicUsize::new(0)),
+        },
+        anchors,
+    );
+    let response = timeout_at(
+        deadline,
+        handle
+            .send(DnsRequest::new(message, options))
+            .first_answer(),
+    )
+    .await
+    .map_err(|_| ValidationError::Network(NetError::Timeout))?
+    .map_err(ValidationError::Network)?;
+    let (question_name, _, _) = request
+        .single_question()
+        .ok_or(ValidationError::InvalidQuery)?;
+    let mut addresses = response
+        .answers
+        .iter()
+        .filter_map(|record| match record.data {
+            RData::A(address)
+                if record.name == *question_name && record.dns_class == DNSClass::IN =>
+            {
+                Some((address.0, record.proof))
+            }
+            _ => None,
+        });
+    let Some((address, proof)) = addresses.next() else {
+        return Err(ValidationError::InvalidResponse);
+    };
+    if addresses.next().is_some() {
+        return Err(ValidationError::InvalidResponse);
+    }
+    match proof {
+        Proof::Secure => {
+            if !response.answers.iter().any(|record| {
+                record.name == *question_name
+                    && record.dns_class == DNSClass::IN
+                    && record.proof == Proof::Secure
+                    && record.try_borrow::<RRSIG>().is_some_and(|signature| {
+                        signature.data().input().type_covered == RecordType::A
+                    })
+            }) {
+                return Err(ValidationError::InvalidResponse);
+            }
+        }
+        Proof::Insecure => {}
+        Proof::Bogus => return Err(ValidationError::Bogus),
+        Proof::Indeterminate => return Err(ValidationError::Indeterminate),
+    }
+    Ok(ValidatedA {
+        address,
+        proof,
+        response,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    use hickory_proto::op::{MessageType, Query};
+    use hickory_proto::rr::{Name, Record, rdata::A};
+    use tokio::net::UdpSocket;
+
+    #[tokio::test]
+    async fn validation_peer_flags_and_untrusted_ad_are_bounded_by_the_adapter() {
+        let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let handle = BoundUdpHandle {
+            peer: peer.local_addr().unwrap(),
+            sources: OutboundSources::default(),
+            deadline: Instant::now() + Duration::from_secs(1),
+            requests: Arc::new(AtomicUsize::new(0)),
+        };
+        let mut question = Message::query();
+        question.metadata.recursion_desired = true;
+        question.add_query(Query::query(
+            Name::from_ascii("lab.example.com.").unwrap(),
+            RecordType::A,
+        ));
+        let mut lookup = tokio::spawn(async move {
+            handle
+                .exchange(DnsRequest::new(question, DnsRequestOptions::default()))
+                .await
+        });
+        let mut buffer = [0; 4096];
+        let (size, source) = timeout_at(
+            Instant::now() + Duration::from_secs(1),
+            peer.recv_from(&mut buffer),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        let upstream = Message::from_vec(&buffer[..size]).unwrap();
+        assert!(upstream.metadata.recursion_desired);
+        assert!(upstream.metadata.checking_disabled);
+        assert!(!upstream.metadata.authentic_data);
+        assert!(upstream.edns.as_ref().unwrap().flags().dnssec_ok);
+
+        let mut reply = Message::new(
+            upstream.metadata.id,
+            MessageType::Response,
+            upstream.metadata.op_code,
+        );
+        reply.queries.clone_from(&upstream.queries);
+        reply.metadata.authentic_data = true;
+        reply.add_answer(Record::from_rdata(
+            upstream.queries[0].name.clone(),
+            60,
+            RData::A(A(Ipv4Addr::new(192, 0, 2, 42))),
+        ));
+        let mut stale = reply.clone();
+        stale.metadata.id = stale.metadata.id.wrapping_add(1);
+        peer.send_to(&stale.to_vec().unwrap(), source)
+            .await
+            .unwrap();
+        assert!(
+            timeout_at(Instant::now() + Duration::from_millis(50), &mut lookup)
+                .await
+                .is_err()
+        );
+        peer.send_to(&reply.to_vec().unwrap(), source)
+            .await
+            .unwrap();
+        let response = lookup.await.unwrap().unwrap();
+        assert!(!response.metadata.authentic_data);
+        assert_eq!(response.answers[0].proof, Proof::Indeterminate);
+    }
+}

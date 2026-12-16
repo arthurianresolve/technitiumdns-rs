@@ -24,6 +24,8 @@ use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, watch};
 use tokio::task::JoinSet;
 use tokio::time::{Instant, sleep_until, timeout_at};
 
+pub mod dnssec;
+
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 struct QuestionKey {
     name: String,
