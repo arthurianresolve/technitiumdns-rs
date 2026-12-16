@@ -4,15 +4,16 @@ Rust-native reimplementation project for Technitium DNS Server.
 
 ## Implementation status · 16 December 2026
 
-This branch holds the [plan and acceptance gates](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates). The reviewed [development snapshot](https://github.com/arthurianresolve/technitiumdns-rs/blob/ead450c3116f1c6f4ecc46662fa22f8fddfaf92d/README.md) targets Rust 2024 and MSRV 1.99.1. Run daemon and replay commands from that snapshot.
+This branch holds the [plan and acceptance gates](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates). The reviewed [development snapshot](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/README.md) targets Rust 2024 and MSRV 1.99.1. Run daemon and replay commands from that snapshot.
 
 | Slices | Status | Evidence and next step |
 | --- | --- | --- |
-| S00–S04 | Accepted within scope | The [paired reference](https://github.com/arthurianresolve/technitiumdns-rs/blob/ead450c3116f1c6f4ecc46662fa22f8fddfaf92d/evidence/s00/review-2026-12-15/ACCEPTANCE.md) freezes 24 TTL outcomes. The workspace, codecs, transports and policy have separate reviews through the [S04 addendum](https://github.com/arthurianresolve/technitiumdns-rs/blob/ead450c3116f1c6f4ecc46662fa22f8fddfaf92d/evidence/s04/REVIEW-02.md). |
-| S05 | Open | The [daemon](https://github.com/arthurianresolve/technitiumdns-rs/blob/ead450c3116f1c6f4ecc46662fa22f8fddfaf92d/evidence/s05/RESOLVER-SERVICE.md) supports opt-in recursion and forwarding. Complete the [resolver comparisons](technitiumdns-rs/Technitium-Rust-Architecture.md#s05-remaining-verification) before acceptance. |
-| S06–S15 | Planned | Repeat local authority and forwarding checks in S06. Keep release qualification separate from functional acceptance. |
+| S00–S04 | Accepted within scope | The [paired reference](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s00/review-2026-12-15/ACCEPTANCE.md) freezes 24 TTL outcomes. The workspace, codecs, transports and policy have separate reviews through the [S04 addendum](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s04/REVIEW-02.md). |
+| S05 | Accepted within scope | [Resolver exit review](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s05/EXIT.md) covers bounded work, signed stale recovery, forwarding and the reviewed differences. |
+| S06 | Open | Start Q011 with native authority. Repeat admission and conditional forwarding with local zones. |
+| S07–S15 | Planned | Keep release qualification separate from functional acceptance. |
 
-At [ead450c](https://github.com/arthurianresolve/technitiumdns-rs/commit/ead450c3116f1c6f4ecc46662fa22f8fddfaf92d), [Verify](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49845194333), [Resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49845194342) and [Rust dependency advisory check](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49845194154) passed. The [behaviour register](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv) records 15 resolved and 18 open questions. Each resolution applies to its stated gate.
+At the tested implementation [db98a32](https://github.com/arthurianresolve/technitiumdns-rs/commit/db98a32679d0b208f41ef07e49511c954e284c37), [Verify](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49906113073) and [Resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49906113106) passed. The [Rust dependency advisory check](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49905046752) passed on [e3d0b6b](https://github.com/arthurianresolve/technitiumdns-rs/commit/e3d0b6b29117485f780c3a07bbf32fd8768ee474), the parent with identical lockfiles. The [behaviour register](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv) records 19 resolved and 14 open questions. Each resolution applies to its stated gate.
 
 ## Verification resources
 
