@@ -13,6 +13,7 @@ from compare_forwarding import validate_forwarding
 from compare_resolver_iterative import verify_report as verify_iterative_report
 from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_resolver_disconnect import CONTROLS as RESOLVER_DISCONNECT_CONTROLS, validate_trial as validate_resolver_disconnect
+from compare_resolver_admission import validate as validate_resolver_admission
 from compare_resolver_prefetch import validate as validate_resolver_prefetch
 from compare_resolver_sharing import CONTROLS as RESOLVER_SHARING_CONTROLS, validate_trial as validate_resolver_sharing
 from compare_policy_check_time import validate_report as validate_check_time_report
@@ -247,6 +248,14 @@ verify_group(ROOT, [sharing_input_path, sharing_report_path],
              '462b0ec6c2c7379b0c8f560b17fcf9f192778eaa835baf13c4154ebf5f915b62',
              'S05 original shared-work reference')
 print('S05 original first-caller timeout, surviving shared worker, second-caller answer and warm cache match the paired capture.')
+
+admission_input_path = s05 / 'resolver-admission-inputs.json'
+admission_report_path = s05 / 'resolver-admission-reference.json'
+validate_resolver_admission(json.loads(admission_report_path.read_bytes()), admission_input_path.read_bytes(), sharing_provenance)
+verify_group(ROOT, [admission_input_path, admission_report_path],
+             '0760fe2f2e544cf72bd4c33cecd3fa54a74deb6e9fec8ee95e5003d50d12f65e',
+             'S05 original admission reference')
+print('S05 original saturated queue, warm answer and shared lookup match the paired capture.')
 
 prefetch_input_path = s05 / 'resolver-prefetch-inputs.json'
 prefetch_report_path = s05 / 'resolver-prefetch-reference.json'

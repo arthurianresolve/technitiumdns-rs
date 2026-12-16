@@ -11,6 +11,7 @@ ipnet.workspace = true
 tdns-config = { path = "../tdns-config" }
 tdns-engine = { path = "../tdns-engine" }
 tdns-policy = { path = "../tdns-policy" }
+tdns-resolver = { path = "../tdns-resolver" }
 tdns-transport = { path = "../tdns-transport" }
 tdns-wire = { path = "../tdns-wire" }
 tokio = { workspace = true, features = ["sync"] }

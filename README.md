@@ -10,8 +10,48 @@ reference TTL observations. The Rust workspace builds on Linux with
 `cargo +1.99.1 test --workspace --locked`. The current daemon exposes a local
 readiness endpoint. Run `cargo +1.99.1 run -p tdnsd -- --admin-listen 127.0.0.1:0`
 to start it on a disposable port. Add `--dns-listen 127.0.0.1:0` to enable a
-loopback DNS listener on UDP and TCP. The daemon currently serves in policy-only
-mode when blocking is configured. Other ordinary queries return REFUSED.
+loopback DNS listener on UDP and TCP. Recursion starts disabled. Blocking
+policies can still answer locally. Other ordinary queries return REFUSED
+until a resolver is configured.
+
+For S05 development, add `--resolver-config resolver.json` with at least one DNS
+listener. This example requires a synthetic upstream listening on loopback.
+It opts out of DNSSEC validation for this unsigned test peer.
+
+```json
+{
+  "views": [
+    {
+      "clients": "127.0.0.1/32",
+      "default": { "mode": "udp", "address": "127.0.0.1:8854", "validate": false }
+    }
+  ],
+  "limits": { "workers": 64, "queue": 0, "waiters": 512, "entries": 4096,
+              "cache_bytes": 16777216, "client_ms": 2500, "worker_ms": 4000,
+              "stale_secs": 0, "stale_wait_ms": 500,
+              "prefetch_eligibility": 60, "prefetch_trigger": 0 }
+}
+```
+
+The example shows the default limits. Select the most specific client prefix.
+With blocking enabled a client must be allowed by both configurations. Each
+view has an independent default route. Add `rules` to a view as a list of
+objects with `domains` and `target`. The latter has the same fields as a
+forwarding default. Exact names, suffixes and wildcards follow the existing
+forwarding policy. Each route and validation mode has its own cache identity.
+
+Use `udp`, `tcp`, `tls` or `https` with a literal socket address. Encrypted
+targets also require `tls_name` for platform certificate verification. HTTPS
+uses HTTP/2 at `/dns-query`. An iterative default requires `"mode":"iterative"`
+and a nonempty `roots` list of literal IPs in place of `address`. Supply
+`validate` explicitly on every target. An optional `source` selects the local
+IP. Reload by restarting the daemon. The cache is in memory only.
+
+The cache byte limit counts encoded reply bytes. Process memory also includes
+keys, allocator overhead, transport buffers and backend state. Stale serving
+and prefetch are off by default. See the [S05 service review](evidence/s05/RESOLVER-SERVICE.md)
+for test coverage and remaining limits before using the development build.
+
 The offline TTL reader is available through
 `cargo +1.99.1 run -p tdns-testkit -- path/to/observed.jsonl`.
 

@@ -23,6 +23,15 @@ jobs:
       - run: cargo +1.99.1 test --workspace --locked --offline
       - run: python3 tools/check_api_plan.py
       - run: python3 tools/reference/verify_evidence.py
+      - name: Replay DNS service on isolated loopback twice
+        run: |
+          for pass in 1 2; do
+            timeout 75 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              sysctl -qw net.ipv4.ip_unprivileged_port_start=0
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs python3 -Bu tools/reference/replay_resolver_service.py target/debug/tdnsd
+            ' sh "$(id -u)" "$(id -g)"
+          done
       - name: Smoke test Linux package
         run: |
           archive=$(python3 packaging/linux/package.py)

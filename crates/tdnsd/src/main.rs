@@ -18,17 +18,19 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--dot-listen IP:PORT] [--doh2-listen IP:PORT] [--doh3-listen IP:PORT] [--doq-listen IP:PORT]\n\
     [--tls-cert PEM_PATH --tls-key PEM_PATH]\n\
     [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust RULE]...\n\
-    [--blocking-config JSON_PATH]";
+    [--blocking-config JSON_PATH] [--resolver-config JSON_PATH]";
 
 struct Args {
     admin: Config,
     dns: dns::Config,
     blocking: Option<PathBuf>,
+    resolver: Option<PathBuf>,
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
     let mut admin = None;
     let mut blocking = None;
+    let mut resolver = None;
     let mut dns = dns::Config::default();
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -68,6 +70,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--tls-key" if dns.private_key.is_none() => {
                 dns.private_key = Some(args.next().ok_or(USAGE)?.into());
             }
+            "--resolver-config" if resolver.is_none() => {
+                resolver = Some(args.next().ok_or(USAGE)?.into());
+            }
             "--blocking-config" if blocking.is_none() => {
                 blocking = Some(args.next().ok_or(USAGE)?.into());
             }
@@ -79,6 +84,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         admin: admin.unwrap_or_default(),
         dns,
         blocking,
+        resolver,
     }))
 }
 
@@ -126,6 +132,17 @@ async fn run(config: Args) -> io::Result<()> {
     let mut terminate = signal(SignalKind::terminate())?;
     let admin = TcpListener::bind(config.admin.admin_addr()).await?;
     let listeners = config.dns.bind().await?;
+    let resolver = if let Some(path) = config.resolver {
+        if listeners.is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "resolver configuration requires a DNS listener",
+            ));
+        }
+        Some(tdns_resolver::Setup::read(std::fs::File::open(path)?)?)
+    } else {
+        None
+    };
     let blocking = config
         .blocking
         .map(|path| {
@@ -149,7 +166,7 @@ async fn run(config: Args) -> io::Result<()> {
     let mut services = JoinSet::new();
     services.spawn(serve(admin, wait_for_shutdown(watch.clone())));
     let policy = blocking.map(|service| service.start(&mut services, watch.clone()));
-    dns::start(listeners, &mut services, watch, policy)?;
+    dns::start(listeners, &mut services, watch, policy, resolver)?;
     let first = tokio::select! {
         _ = interrupt.recv() => Ok(()),
         _ = terminate.recv() => Ok(()),

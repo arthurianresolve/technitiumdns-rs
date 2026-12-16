@@ -8,10 +8,11 @@ test "$#" -le 1
 case "${1:-}" in
     '') fixture=resolver-reply; comparator=compare_resolver_reply; mode=() ;;
     --stale) fixture=resolver-stale; comparator=compare_resolver_stale; mode=(--stale) ;;
+    --admission) fixture=resolver-admission; comparator=compare_resolver_admission; mode=(--sharing) ;;
     --prefetch) fixture=resolver-prefetch; comparator=compare_resolver_prefetch; mode=(--sharing) ;;
     --sharing) fixture=resolver-sharing; comparator=compare_resolver_sharing; mode=(--sharing) ;;
     --disconnect) fixture=resolver-disconnect; comparator=compare_resolver_disconnect; mode=(--disconnect) ;;
-    *) printf 'Usage: %s [--stale|--prefetch|--sharing|--disconnect]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--admission|--stale|--prefetch|--sharing|--disconnect]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -45,10 +46,14 @@ if [[ ${TDNS_REFERENCE_SUDO:-0} == 1 ]]; then
         exec setpriv --reuid="$uid" --regid="$gid" --clear-groups --no-new-privs "$@"
     ' resolver-reply "$(id -u)" "$(id -g)")
 fi
+runtime=("$dotnet")
+if [[ ${1:-} == --admission ]]; then
+    runtime=(env DOTNET_PROCESSOR_COUNT=1 "$dotnet")
+fi
 for capture in a b; do
     mkdir "$record/config-$capture"
     if timeout 24 "${namespace[@]}" \
-        "$dotnet" "$record/bin/ResolverReply.dll" "$outer_ns" "$manifest" "$core" "$inputs" "$record/config-$capture" "${mode[@]}" \
+        "${runtime[@]}" "$record/bin/ResolverReply.dll" "$outer_ns" "$manifest" "$core" "$inputs" "$record/config-$capture" "${mode[@]}" \
         > "$record/reference-$capture.jsonl" 2> "$record/reference-$capture.stderr"; then
         continue
     else

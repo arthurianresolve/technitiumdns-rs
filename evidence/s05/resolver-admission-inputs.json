@@ -1,0 +1,11 @@
+{
+  "case": "S05-ADMISSION-001",
+  "name": "lab.example.com",
+  "address": "192.0.2.2",
+  "ttl": 60,
+  "udp_limit": 1232,
+  "first_id": 24300,
+  "client_timeout_ms": 2500,
+  "forwarder_timeout_ms": 4000,
+  "observation_ms": 50
+}
