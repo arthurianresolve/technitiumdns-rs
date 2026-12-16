@@ -146,7 +146,10 @@ pub(crate) fn load(
                 }).await?;
                 match result {
                     Ok(()) => eprintln!("tdnsd: authority published {}",active.snapshot().generation()),
-                    Err(error) => eprintln!("tdnsd: authority reload failed: {error}"),
+                    Err(error) => eprintln!(
+                        "tdnsd: authority reload failed: {error} (serving generation {})",
+                        active.snapshot().generation()
+                    ),
                 }
             }
         });

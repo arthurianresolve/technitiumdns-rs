@@ -361,6 +361,35 @@ fn q035_opaque_types_survive_public_wire_export_and_restart() {
 }
 
 #[test]
+fn q034_catalogue_cannot_be_a_served_primary_or_forwarder() {
+    // Authority manifests do not define catalogue zones. A hosted zone with
+    // the same name as a catalogue cannot fill both roles, in either order.
+    let mut member = zone(ORIGIN, vec![]);
+    member["catalogue"] = json!("EXAMPLE.ORG.");
+    assert!(Snapshot::parse(&manifest(1, &[member.clone()])).is_err());
+
+    let owner = "catalog.example.net.";
+    member["catalogue"] = json!("CATALOG.example.NET.");
+    let dir = Directory::new();
+    let store = Store::open(&dir.0).unwrap();
+    let valid = manifest(1, &[member.clone()]);
+    store.publish(&valid).unwrap();
+    for other in [
+        zone(owner, vec![]),
+        json!({"origin":owner,"forwarder":"branch","serial":1,"records":[]}),
+    ] {
+        for zones in [[member.clone(), other.clone()], [other, member.clone()]] {
+            let error = store.publish(&manifest(2, &zones)).unwrap_err();
+            assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+            assert_eq!(store.snapshot().generation(), 1);
+            assert_eq!(fs::read(dir.0.join("authority.json")).unwrap(), valid);
+        }
+    }
+    drop(store);
+    assert_eq!(Store::open(&dir.0).unwrap().snapshot().generation(), 1);
+}
+
+#[test]
 fn q034_publication_respects_catalogue_ownership_and_serial_arithmetic() {
     fn config(generation: u64, serial: u32, catalogue: &str, address: &str) -> Vec<u8> {
         let mut member = zone(ORIGIN, vec![rr(ORIGIN, "A", address)]);

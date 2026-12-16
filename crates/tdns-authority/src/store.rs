@@ -152,7 +152,17 @@ impl Store {
         sync: &impl Fn(&File) -> io::Result<()>,
     ) -> io::Result<()> {
         if let Some(snapshot) = &writer.pending {
-            sync(&self.directory)?;
+            sync(&self.directory).map_err(|error| {
+                // A restart may now recover a different generation from the one
+                // still serving. Distinguish this from a pre-rename rejection.
+                io::Error::new(
+                    error.kind(),
+                    format!(
+                        "authority generation {} renamed but directory sync failed: {error}",
+                        snapshot.generation()
+                    ),
+                )
+            })?;
             let previous = {
                 let mut live = self.active.write().unwrap_or_else(|e| e.into_inner());
                 std::mem::replace(&mut *live, Arc::clone(snapshot))
@@ -199,6 +209,8 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    mod publication;
 
     const FIRST: &[u8] = br#"{"generation":1,"zones":[]}"#;
     const SECOND: &[u8] = br#"{"generation":2,"zones":[]}"#;
@@ -373,26 +385,6 @@ mod tests {
         assert_eq!(store.snapshot().generation(), 2);
         drop(store);
         assert_eq!(Store::open(&dir.0).unwrap().snapshot().generation(), 2);
-    }
-
-    #[test]
-    fn readers_see_the_previous_generation_until_directory_sync() {
-        let dir = Directory::new();
-        let store = Store::open(&dir.0).unwrap();
-        store.publish(FIRST).unwrap();
-        let failed = store.publish_with_sync(
-            SECOND,
-            || Ok(()),
-            |_| Ok(()),
-            |_| {
-                assert_eq!(store.snapshot().generation(), 1);
-                Err(io::Error::other("injected directory sync failure"))
-            },
-        );
-        assert!(failed.is_err());
-        assert_eq!(store.snapshot().generation(), 1);
-        store.publish(SECOND).unwrap();
-        assert_eq!(store.snapshot().generation(), 2);
     }
 
     #[test]

@@ -248,6 +248,16 @@ impl Snapshot {
                 .map_err(|_| invalid("invalid zone labels"))?;
             snapshot.zones.insert(origin, zone);
         }
+        // Catalogue identifiers refer to a separate zone role. Resolve them
+        // after indexing every origin so the result cannot depend on input order.
+        for zone in snapshot.zones.values() {
+            if let Some(owner) = &zone.catalogue {
+                check()?;
+                if snapshot.zones.contains_key(owner) {
+                    return Err(invalid("catalogue name conflicts with a served zone"));
+                }
+            }
+        }
         Ok(snapshot)
     }
 

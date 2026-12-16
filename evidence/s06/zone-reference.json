@@ -1,0 +1,1070 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "assemblies": [
+      {
+        "assembly": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "digest": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "assembly": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "digest": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "assembly": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "digest": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "harness_sha256": {
+      "Delegation.cs": "30a4d15ec1f096741f8b4f95362cc0000f86f6d7c198e1e74f333723101edb39",
+      "Program.cs": "d9f811f68cb9003d8d3db8d70936212f90b7df479b1e23639d9cbc92d4c49066",
+      "Publication.cs": "bd5017d00fd911d9430760001a933cde749c78fb188308b8d826dcb3247cde61",
+      "ZoneLifecycle.csproj": "70fcd2646e51fd7e672411e2497b8d70aa63016ddc9f1d3216cfb7d903774e3d",
+      "packages.lock.json": "a29c6aa8cfb81874ff8bb78dc369d7416f28c9b8cc47e99592bfc019b20c41eb"
+    }
+  },
+  "runs": 2,
+  "cases": {
+    "publication": [
+      {
+        "case_id": "S06-PUBLISH-001",
+        "step": "initial",
+        "result": "created",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": null
+          }
+        ],
+        "members": []
+      },
+      {
+        "case_id": "S06-PUBLISH-001",
+        "step": "restart-initial",
+        "result": "loaded",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": null
+          }
+        ],
+        "members": []
+      },
+      {
+        "case_id": "S06-PUBLISH-001",
+        "step": "reject-apex-cname",
+        "result": "InvalidOperationException",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": null
+          }
+        ],
+        "members": []
+      },
+      {
+        "case_id": "S06-PUBLISH-001",
+        "step": "duplicate-zone-file",
+        "result": "DnsServerException",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": null
+          }
+        ],
+        "members": []
+      },
+      {
+        "case_id": "S06-PUBLISH-001",
+        "step": "restart-rejected",
+        "result": "loaded",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": null
+          }
+        ],
+        "members": []
+      },
+      {
+        "case_id": "S06-PUBLISH-001",
+        "step": "replacement",
+        "result": "imported",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 101,
+            "alias": "alias.lab.example.com.",
+            "target": "changed.lab.example.com.",
+            "address": "192.0.2.12",
+            "ttl": 60,
+            "catalog": null
+          }
+        ],
+        "members": []
+      },
+      {
+        "case_id": "S06-PUBLISH-001",
+        "step": "restart-replacement",
+        "result": "loaded",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 101,
+            "alias": "alias.lab.example.com.",
+            "target": "changed.lab.example.com.",
+            "address": "192.0.2.12",
+            "ttl": 60,
+            "catalog": null
+          }
+        ],
+        "members": []
+      },
+      {
+        "case_id": "S06-PUBLISH-002",
+        "step": "initial",
+        "result": "created",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": null
+          },
+          {
+            "name": "other.example.com.",
+            "serial": 200,
+            "alias": "alias.other.example.com.",
+            "target": "a.other.example.com.",
+            "address": "192.0.2.3",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          }
+        ],
+        "members": [
+          "other.example.com."
+        ]
+      },
+      {
+        "case_id": "S06-PUBLISH-002",
+        "step": "restart-initial",
+        "result": "loaded",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": null
+          },
+          {
+            "name": "other.example.com.",
+            "serial": 200,
+            "alias": "alias.other.example.com.",
+            "target": "a.other.example.com.",
+            "address": "192.0.2.3",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          }
+        ],
+        "members": [
+          "other.example.com."
+        ]
+      },
+      {
+        "case_id": "S06-PUBLISH-002",
+        "step": "duplicate-origin",
+        "result": "null",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": null
+          },
+          {
+            "name": "other.example.com.",
+            "serial": 200,
+            "alias": "alias.other.example.com.",
+            "target": "a.other.example.com.",
+            "address": "192.0.2.3",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          }
+        ],
+        "members": [
+          "other.example.com."
+        ]
+      },
+      {
+        "case_id": "S06-PUBLISH-002",
+        "step": "self-catalog",
+        "result": "DnsServerException",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": null
+          },
+          {
+            "name": "other.example.com.",
+            "serial": 200,
+            "alias": "alias.other.example.com.",
+            "target": "a.other.example.com.",
+            "address": "192.0.2.3",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          }
+        ],
+        "members": [
+          "other.example.com."
+        ]
+      },
+      {
+        "case_id": "S06-PUBLISH-002",
+        "step": "non-catalog",
+        "result": "DnsServerException",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": null
+          },
+          {
+            "name": "other.example.com.",
+            "serial": 200,
+            "alias": "alias.other.example.com.",
+            "target": "a.other.example.com.",
+            "address": "192.0.2.3",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          }
+        ],
+        "members": [
+          "other.example.com."
+        ]
+      },
+      {
+        "case_id": "S06-PUBLISH-002",
+        "step": "enroll",
+        "result": "added",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          },
+          {
+            "name": "other.example.com.",
+            "serial": 200,
+            "alias": "alias.other.example.com.",
+            "target": "a.other.example.com.",
+            "address": "192.0.2.3",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          }
+        ],
+        "members": [
+          "lab.example.com.",
+          "other.example.com."
+        ]
+      },
+      {
+        "case_id": "S06-PUBLISH-002",
+        "step": "duplicate-membership",
+        "result": "DnsServerException",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          },
+          {
+            "name": "other.example.com.",
+            "serial": 200,
+            "alias": "alias.other.example.com.",
+            "target": "a.other.example.com.",
+            "address": "192.0.2.3",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          }
+        ],
+        "members": [
+          "lab.example.com.",
+          "other.example.com."
+        ]
+      },
+      {
+        "case_id": "S06-PUBLISH-002",
+        "step": "restart-enrolled",
+        "result": "loaded",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          },
+          {
+            "name": "other.example.com.",
+            "serial": 200,
+            "alias": "alias.other.example.com.",
+            "target": "a.other.example.com.",
+            "address": "192.0.2.3",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          }
+        ],
+        "members": [
+          "lab.example.com.",
+          "other.example.com."
+        ]
+      },
+      {
+        "case_id": "S06-PUBLISH-002",
+        "step": "refresh",
+        "result": "imported",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          },
+          {
+            "name": "other.example.com.",
+            "serial": 201,
+            "alias": "alias.other.example.com.",
+            "target": "b.other.example.com.",
+            "address": "192.0.2.4",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          }
+        ],
+        "members": [
+          "lab.example.com.",
+          "other.example.com."
+        ]
+      },
+      {
+        "case_id": "S06-PUBLISH-002",
+        "step": "restart-refreshed",
+        "result": "loaded",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          },
+          {
+            "name": "other.example.com.",
+            "serial": 201,
+            "alias": "alias.other.example.com.",
+            "target": "b.other.example.com.",
+            "address": "192.0.2.4",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          }
+        ],
+        "members": [
+          "lab.example.com.",
+          "other.example.com."
+        ]
+      },
+      {
+        "case_id": "S06-PUBLISH-002",
+        "step": "remove",
+        "result": "removed",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": null
+          },
+          {
+            "name": "other.example.com.",
+            "serial": 201,
+            "alias": "alias.other.example.com.",
+            "target": "b.other.example.com.",
+            "address": "192.0.2.4",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          }
+        ],
+        "members": [
+          "other.example.com."
+        ]
+      },
+      {
+        "case_id": "S06-PUBLISH-002",
+        "step": "restart-removed",
+        "result": "loaded",
+        "zones": [
+          {
+            "name": "lab.example.com.",
+            "serial": 100,
+            "alias": "alias.lab.example.com.",
+            "target": "host.lab.example.com.",
+            "address": "192.0.2.2",
+            "ttl": 60,
+            "catalog": null
+          },
+          {
+            "name": "other.example.com.",
+            "serial": 201,
+            "alias": "alias.other.example.com.",
+            "target": "b.other.example.com.",
+            "address": "192.0.2.4",
+            "ttl": 60,
+            "catalog": "catalog.example.com."
+          }
+        ],
+        "members": [
+          "other.example.com."
+        ]
+      }
+    ],
+    "delegation": [
+      {
+        "phase": 0,
+        "serial": 100,
+        "opaque": [],
+        "replies": [
+          {
+            "id": 42001,
+            "question": "child.lab.example.com. IN TYPE2",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42002,
+            "question": "ns.child.lab.example.com. IN TYPE1",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42003,
+            "question": "child.lab.example.com. IN TYPE43",
+            "flags": "8480",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 100 14400 3600 604800 300"
+            ],
+            "additional": []
+          },
+          {
+            "id": 42004,
+            "question": "child.lab.example.com. IN TYPE61440",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42005,
+            "question": "child.lab.example.com. IN TYPE54",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42006,
+            "question": "child.lab.example.com. IN TYPE65003",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          }
+        ]
+      },
+      {
+        "phase": 1,
+        "serial": 101,
+        "opaque": [
+          {
+            "owner": "child.lab.example.com.",
+            "type": 54,
+            "class": 1,
+            "ttl": 72,
+            "rdata": "00ab00"
+          },
+          {
+            "owner": "child.lab.example.com.",
+            "type": 61440,
+            "class": 1,
+            "ttl": 71,
+            "rdata": "ff780003c00c00"
+          }
+        ],
+        "replies": [
+          {
+            "id": 42011,
+            "question": "child.lab.example.com. IN TYPE2",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42012,
+            "question": "ns.child.lab.example.com. IN TYPE1",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42013,
+            "question": "child.lab.example.com. IN TYPE43",
+            "flags": "8480",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 101 14400 3600 604800 300"
+            ],
+            "additional": []
+          },
+          {
+            "id": 42014,
+            "question": "child.lab.example.com. IN TYPE61440",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42015,
+            "question": "child.lab.example.com. IN TYPE54",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42016,
+            "question": "child.lab.example.com. IN TYPE65003",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          }
+        ]
+      },
+      {
+        "phase": 2,
+        "serial": 102,
+        "opaque": [],
+        "replies": [
+          {
+            "id": 42021,
+            "question": "child.lab.example.com. IN TYPE2",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42022,
+            "question": "ns.child.lab.example.com. IN TYPE1",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42023,
+            "question": "child.lab.example.com. IN TYPE43",
+            "flags": "8480",
+            "answer": [
+              "child.lab.example.com. 60 IN TYPE43 04d20f02abababababababababababababababababababababababababababababababab"
+            ],
+            "authority": [],
+            "additional": []
+          },
+          {
+            "id": 42024,
+            "question": "child.lab.example.com. IN TYPE61440",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42025,
+            "question": "child.lab.example.com. IN TYPE54",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42026,
+            "question": "child.lab.example.com. IN TYPE65003",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          }
+        ]
+      },
+      {
+        "phase": 3,
+        "serial": 103,
+        "opaque": [
+          {
+            "owner": "child.lab.example.com.",
+            "type": 54,
+            "class": 1,
+            "ttl": 72,
+            "rdata": "00ab00"
+          },
+          {
+            "owner": "child.lab.example.com.",
+            "type": 61440,
+            "class": 1,
+            "ttl": 71,
+            "rdata": "ff780003c00c00"
+          }
+        ],
+        "replies": [
+          {
+            "id": 42031,
+            "question": "child.lab.example.com. IN TYPE2",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42032,
+            "question": "ns.child.lab.example.com. IN TYPE1",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42033,
+            "question": "child.lab.example.com. IN TYPE43",
+            "flags": "8480",
+            "answer": [
+              "child.lab.example.com. 60 IN TYPE43 04d20f02abababababababababababababababababababababababababababababababab"
+            ],
+            "authority": [],
+            "additional": []
+          },
+          {
+            "id": 42034,
+            "question": "child.lab.example.com. IN TYPE61440",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42035,
+            "question": "child.lab.example.com. IN TYPE54",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          },
+          {
+            "id": 42036,
+            "question": "child.lab.example.com. IN TYPE65003",
+            "flags": "8000",
+            "answer": [],
+            "authority": [
+              "child.lab.example.com. 60 IN NS ns.child.lab.example.com."
+            ],
+            "additional": [
+              "ns.child.lab.example.com. 60 IN A 192.0.2.5"
+            ]
+          }
+        ]
+      },
+      {
+        "phase": 4,
+        "serial": 104,
+        "opaque": [
+          {
+            "owner": "child.lab.example.com.",
+            "type": 61440,
+            "class": 1,
+            "ttl": 71,
+            "rdata": "ff780003c00c00"
+          }
+        ],
+        "replies": [
+          {
+            "id": 42041,
+            "question": "child.lab.example.com. IN TYPE2",
+            "flags": "8480",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 104 14400 3600 604800 300"
+            ],
+            "additional": []
+          },
+          {
+            "id": 42042,
+            "question": "ns.child.lab.example.com. IN TYPE1",
+            "flags": "8483",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 104 14400 3600 604800 300"
+            ],
+            "additional": []
+          },
+          {
+            "id": 42043,
+            "question": "child.lab.example.com. IN TYPE43",
+            "flags": "8480",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 104 14400 3600 604800 300"
+            ],
+            "additional": []
+          },
+          {
+            "id": 42044,
+            "question": "child.lab.example.com. IN TYPE61440",
+            "flags": "8480",
+            "answer": [
+              "child.lab.example.com. 71 IN TYPE61440 ff780003c00c00"
+            ],
+            "authority": [],
+            "additional": []
+          },
+          {
+            "id": 42045,
+            "question": "child.lab.example.com. IN TYPE54",
+            "flags": "8480",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 104 14400 3600 604800 300"
+            ],
+            "additional": []
+          },
+          {
+            "id": 42046,
+            "question": "child.lab.example.com. IN TYPE65003",
+            "flags": "8480",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 104 14400 3600 604800 300"
+            ],
+            "additional": []
+          }
+        ]
+      },
+      {
+        "phase": 5,
+        "serial": 105,
+        "opaque": [
+          {
+            "owner": "child.lab.example.com.",
+            "type": 54,
+            "class": 1,
+            "ttl": 72,
+            "rdata": "00ab00"
+          }
+        ],
+        "replies": [
+          {
+            "id": 42051,
+            "question": "child.lab.example.com. IN TYPE2",
+            "flags": "8480",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 105 14400 3600 604800 300"
+            ],
+            "additional": []
+          },
+          {
+            "id": 42052,
+            "question": "ns.child.lab.example.com. IN TYPE1",
+            "flags": "8483",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 105 14400 3600 604800 300"
+            ],
+            "additional": []
+          },
+          {
+            "id": 42053,
+            "question": "child.lab.example.com. IN TYPE43",
+            "flags": "8480",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 105 14400 3600 604800 300"
+            ],
+            "additional": []
+          },
+          {
+            "id": 42054,
+            "question": "child.lab.example.com. IN TYPE61440",
+            "flags": "8480",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 105 14400 3600 604800 300"
+            ],
+            "additional": []
+          },
+          {
+            "id": 42055,
+            "question": "child.lab.example.com. IN TYPE54",
+            "flags": "8480",
+            "answer": [
+              "child.lab.example.com. 72 IN TYPE54 00ab00"
+            ],
+            "authority": [],
+            "additional": []
+          },
+          {
+            "id": 42056,
+            "question": "child.lab.example.com. IN TYPE65003",
+            "flags": "8480",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 105 14400 3600 604800 300"
+            ],
+            "additional": []
+          }
+        ]
+      },
+      {
+        "phase": 6,
+        "serial": 106,
+        "opaque": [
+          {
+            "owner": "child.lab.example.com.",
+            "type": 54,
+            "class": 1,
+            "ttl": 72,
+            "rdata": "00ab00"
+          },
+          {
+            "owner": "child.lab.example.com.",
+            "type": 61440,
+            "class": 1,
+            "ttl": 71,
+            "rdata": "ff780003c00c00"
+          },
+          {
+            "owner": "child.lab.example.com.",
+            "type": 65003,
+            "class": 1,
+            "ttl": 73,
+            "rdata": "c00c33"
+          }
+        ],
+        "replies": [
+          {
+            "id": 42061,
+            "question": "child.lab.example.com. IN TYPE2",
+            "flags": "8480",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 106 14400 3600 604800 300"
+            ],
+            "additional": []
+          },
+          {
+            "id": 42062,
+            "question": "ns.child.lab.example.com. IN TYPE1",
+            "flags": "8483",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 106 14400 3600 604800 300"
+            ],
+            "additional": []
+          },
+          {
+            "id": 42063,
+            "question": "child.lab.example.com. IN TYPE43",
+            "flags": "8480",
+            "answer": [],
+            "authority": [
+              "lab.example.com. 300 IN SOA ns.lab.example.com. hostmaster.lab.example.com. 106 14400 3600 604800 300"
+            ],
+            "additional": []
+          },
+          {
+            "id": 42064,
+            "question": "child.lab.example.com. IN TYPE61440",
+            "flags": "8480",
+            "answer": [
+              "child.lab.example.com. 71 IN TYPE61440 ff780003c00c00"
+            ],
+            "authority": [],
+            "additional": []
+          },
+          {
+            "id": 42065,
+            "question": "child.lab.example.com. IN TYPE54",
+            "flags": "8480",
+            "answer": [
+              "child.lab.example.com. 72 IN TYPE54 00ab00"
+            ],
+            "authority": [],
+            "additional": []
+          },
+          {
+            "id": 42066,
+            "question": "child.lab.example.com. IN TYPE65003",
+            "flags": "8480",
+            "answer": [
+              "child.lab.example.com. 73 IN TYPE65003 c00c33"
+            ],
+            "authority": [],
+            "additional": []
+          }
+        ]
+      }
+    ]
+  }
+}

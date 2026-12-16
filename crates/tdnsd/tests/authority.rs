@@ -153,16 +153,24 @@ impl Daemon {
     }
 
     fn send(&self, id: u16, name: &str) -> UdpSocket {
+        self.send_query(&query(id, name))
+    }
+
+    fn send_query(&self, msg: &Message) -> UdpSocket {
         let client = socket();
         client.connect(self.addr).unwrap();
-        client.send(&query(id, name).to_vec().unwrap()).unwrap();
+        client.send(&msg.to_vec().unwrap()).unwrap();
         client
     }
 
     fn tcp(&self, id: u16, name: &str) -> Message {
+        self.tcp_query(&query(id, name))
+    }
+
+    fn tcp_query(&self, msg: &Message) -> Message {
         let mut client = TcpStream::connect_timeout(&self.addr, WAIT).unwrap();
         client.set_read_timeout(Some(WAIT)).unwrap();
-        let wire = query(id, name).to_vec().unwrap();
+        let wire = msg.to_vec().unwrap();
         client
             .write_all(&u16::try_from(wire.len()).unwrap().to_be_bytes())
             .unwrap();
@@ -384,5 +392,9 @@ fn startup_requires_listener_valid_state_and_separate_input() {
     assert!(!state.join("authority.json").exists());
 }
 
+#[path = "authority/delegation.rs"]
+mod delegation;
 #[path = "authority/forwarder_zone.rs"]
 mod forwarder_zone;
+#[path = "authority/publication.rs"]
+mod publication;

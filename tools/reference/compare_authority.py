@@ -25,6 +25,8 @@ def rr(wire, record):
         require(not record.owner and record.ttl == 0 and not record.data, 'unexpected OPT details')
         return f'OPT {record.dns_class}'
     require(record.dns_class == 1, 'non-IN record')
+    if kind in (43, 54, 61440, 65003):
+        return f'{record.owner}. {record.ttl} IN TYPE{kind} {record.data.hex()}'
     if kind in (1, 28):
         ip = ipaddress.ip_address(record.data)
         require(ip.version == (4 if kind == 1 else 6), 'wrong address family')
@@ -43,12 +45,12 @@ def rr(wire, record):
     return f'{record.owner}. {record.ttl} IN {TYPES[kind]} {data}'
 
 
-def response(row, name, kind, flags):
+def response(row, name, kind, flags, *, edns=True):
     request = bytes.fromhex(row['query_hex'])
     wire = bytes.fromhex(row['response_hex'])
     require(len(request) >= 12 and len(wire) >= 12, 'short exchange')
     ident = int.from_bytes(request[:2], 'big')
-    require(request == query(ident, name, kind, flags), f'{ident} input drift')
+    require(request == query(ident, name, kind, flags, edns=edns), f'{ident} input drift')
     reply, bits, questions = struct.unpack_from('!3H', wire)
     require(reply == ident and bits & 0x8000 and questions == 1, f'{ident} uncorrelated reply')
     owner, end = read_name(wire, 12)
@@ -89,38 +91,51 @@ def read_rows(path):
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
-def provenance():
+def provenance(project='Authority'):
     approved = json.loads((ROOT / 'evidence/s04/core-wire-reference.json').read_bytes())['provenance']
     assemblies = [dict(assembly=a['identity'], digest=a['sha256']) for a in approved['assemblies']
                   if a['identity'].split(',')[0] in
                   ('DnsServerCore', 'TechnitiumLibrary.Net', 'DnsServerCore.ApplicationCommon')]
     require(len(assemblies) == 3, 'missing authority assembly identities')
-    source = ROOT / 'tools/reference/Authority'
+    source = ROOT / 'tools/reference' / project
     files = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in
-             (source / 'Program.cs', source / 'Authority.csproj', source / 'packages.lock.json')}
-    return dict(runtime=approved['runtime'], quiet_ms=QUIET_MS, assemblies=assemblies, harness_sha256=files)
+             (*sorted(source.glob('*.cs')), source / f'{project}.csproj', source / 'packages.lock.json')}
+    header = dict(runtime=approved['runtime'])
+    if project == 'Authority':
+        header['quiet_ms'] = QUIET_MS
+    return dict(**header, assemblies=assemblies, harness_sha256=files)
 
 
-def observe(directory):
-    meta = provenance()
+def paired(directory, project, decode):
+    meta = provenance(project)
     observations = []
     processes = []
     for label in ('a', 'b'):
         rows = read_rows(directory / f'reference-{label}.jsonl')
-        require(len(rows) == 4 + len(CASES) and rows[:3] == meta['assemblies'], 'capture header drift')
+        require(len(rows) > 4 and rows[:3] == meta['assemblies'], 'capture header drift')
         header = rows[3]
-        require(header['runtime'] == meta['runtime'] and header['quiet_ms'] == QUIET_MS,
+        pid = header.pop('process', None)
+        require(type(pid) is int and pid > 0, 'missing process identifier')
+        require(header == {k: v for k, v in meta.items() if k in ('runtime', 'quiet_ms')},
                 'runtime or observation window drift')
-        processes.append(header['process'])
-        observations.append(normalize(rows[4:], True))
+        processes.append(pid)
+        observations.append(decode(rows[4:]))
     require(processes[0] != processes[1], 'same reference process')
     require(observations[0] == observations[1], 'original runs disagree')
-    report = dict(provenance=meta, runs=2, cases=observations[0])
-    check_original(report)
+    return dict(provenance=meta, runs=2, cases=observations[0])
+
+
+def write_review(directory, report):
     with (directory / 'review.json').open('x') as out:
         json.dump(report, out, indent=2)
         out.write('\n')
-    print(f'{len(CASES)} paired observations written for review in {directory}/review.json')
+    print(f'Paired observations written for review in {directory}/review.json')
+
+
+def observe(directory):
+    report = paired(directory, 'Authority', lambda rows: normalize(rows, True))
+    check_original(report)
+    write_review(directory, report)
 
 
 def check_original(report):

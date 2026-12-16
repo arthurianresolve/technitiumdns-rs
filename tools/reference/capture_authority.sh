@@ -4,8 +4,14 @@ set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
-mkdir -p .reference/authority-runs
-record=$(mktemp -d "$root/.reference/authority-runs/run.XXXXXX")
+case "${1:-authority}" in
+    authority) project=Authority; compare=compare_authority.py ;;
+    zones) project=ZoneLifecycle; compare=compare_zones.py ;;
+    *) echo "usage: $0 [authority|zones]" >&2; exit 2 ;;
+esac
+runs="$root/.reference/${1:-authority}-runs"
+mkdir -p "$runs"
+record=$(mktemp -d "$runs/run.XXXXXX")
 printf 'Private S06 capture directory %s\n' "$record"
 
 export DOTNET_ROOT="$root/.reference/dotnet" DOTNET_CLI_HOME="$root/.reference/cli"
@@ -30,7 +36,7 @@ for name in ('TechnitiumLibrary', 'DnsServer'):
         raise SystemExit('wrong pinned checkout for ' + name)
     subprocess.run(git + ['diff', '--quiet', 'HEAD', '--'], check=True)
 PYTHON
-"$dotnet" build tools/reference/Authority/Authority.csproj -c Release -p:RestoreLockedMode=true \
+"$dotnet" build "tools/reference/$project/$project.csproj" -c Release -p:RestoreLockedMode=true \
     -p:ReferenceBin="$root/.reference/DnsServer/DnsServerCore/bin/Release" \
     -o "$record/bin" >"$record/build.log" 2>&1
 test ! -e "$record/bin/Microsoft.Bcl.Cryptography.dll"
@@ -38,11 +44,11 @@ test ! -e "$record/bin/Microsoft.Bcl.Cryptography.dll"
 outer=$(readlink /proc/self/ns/net)
 for capture in a b; do
     mkdir "$record/config-$capture"
-    timeout 30 unshare --user --map-root-user --net -- sh -ec '
+    timeout 65 unshare --user --map-root-user --net -- sh -ec '
         ip link set lo up
         exec "$@"
-    ' authority "$dotnet" "$record/bin/Authority.dll" "$record/config-$capture" "$outer" \
+    ' authority "$dotnet" "$record/bin/$project.dll" "$record/config-$capture" "$outer" \
         "$manifest" "$root/evidence/s04/core-wire-reference.json" \
         >"$record/reference-$capture.jsonl" 2>"$record/reference-$capture.stderr"
 done
-python3 -B tools/reference/compare_authority.py capture "$record"
+python3 -B "tools/reference/$compare" capture "$record"

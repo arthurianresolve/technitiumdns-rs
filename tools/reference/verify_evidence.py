@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from compare import compare, ROOT
 from compare_authority import verify as verify_authority
+from compare_zones import verify as verify_zones
 from reviewed_evidence import verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
@@ -366,3 +367,7 @@ if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():
 
 authority_cases = verify_authority()
 print(f'S06 verified {len(authority_cases)} original observations and rejected seven comparison controls.')
+
+zone_cases = verify_zones()
+print(f"S06 verified {len(zone_cases['publication'])} publication states and "
+      f"{len(zone_cases['delegation'])} delegation phases against the pinned capture.")

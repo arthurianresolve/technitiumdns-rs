@@ -64,9 +64,9 @@ def zones():
     return [primary, forwarder]
 
 
-def query(ident, name, kind, flags):
-    header = struct.pack('!6H', ident, flags, 1, 0, 0, 1)
-    return header + labels(name) + struct.pack('!HH', kind, 1) + OPT
+def query(ident, name, kind, flags, *, edns=True):
+    header = struct.pack('!6H', ident, flags, 1, 0, 0, int(edns))
+    return header + labels(name) + struct.pack('!HH', kind, 1) + (OPT if edns else b'')
 
 
 def respond(peer, sock, expected):
