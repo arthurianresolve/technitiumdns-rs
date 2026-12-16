@@ -1,5 +1,5 @@
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{SocketAddr, TcpListener, UdpSocket};
+use std::net::{IpAddr, SocketAddr, TcpListener, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -7,8 +7,9 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use hickory_proto::op::{Message, MessageType, OpCode, Query, ResponseCode};
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
 use hickory_proto::rr::rdata::A;
+use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 
 const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
@@ -99,7 +100,7 @@ fn start(config: &Path, default_udp: Option<SocketAddr>) -> (Daemon, SocketAddr)
     (daemon, listener)
 }
 
-fn forwarding_view_trial(reverse: bool, answers: [&str; 2]) {
+fn forwarding_view_trial(reverse: bool, answers: [&str; 2], ecs_probe: bool) {
     let scratch = Scratch::new();
     let config = scratch.0.join("forwarding.json");
     let left_peer = UdpSocket::bind("127.0.0.1:0").unwrap();
@@ -210,6 +211,88 @@ fn forwarding_view_trial(reverse: bool, answers: [&str; 2]) {
     assert_eq!(unmatched.metadata.id, 51004);
     assert_eq!(unmatched.metadata.response_code, ResponseCode::ServFail);
     assert!(unmatched.answers.is_empty());
+    if ecs_probe {
+        let client_subnet: IpAddr = "198.51.100.0".parse().unwrap();
+        let mut ecs_query = Message::new(53000, MessageType::Query, OpCode::Query);
+        ecs_query.metadata.recursion_desired = true;
+        ecs_query.add_query(Query::query(
+            Name::from_ascii("ecs.view-route.example.").unwrap(),
+            RecordType::A,
+        ));
+        let mut edns = Edns::new();
+        edns.set_max_payload(1232);
+        edns.options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(client_subnet, 25, 0)));
+        ecs_query.edns = Some(edns);
+        for (client, id) in [(&left_client, 53000), (&right_client, 53001)] {
+            ecs_query.metadata.id = id;
+            client
+                .send_to(&ecs_query.to_vec().unwrap(), listener)
+                .unwrap();
+        }
+        for (peer, id, address) in [
+            (&left_peer, 53000, answers[0]),
+            (&right_peer, 53001, answers[1]),
+        ] {
+            let (size, source) = peer.recv_from(&mut buffer).unwrap();
+            let upstream = Message::from_vec(&buffer[..size]).unwrap();
+            assert_eq!(upstream.metadata.id, id);
+            let Some(EdnsOption::Subnet(subnet)) = upstream
+                .edns
+                .as_ref()
+                .unwrap()
+                .options()
+                .get(EdnsCode::Subnet)
+            else {
+                panic!("missing public ECS at selected peer")
+            };
+            assert_eq!(subnet.addr(), client_subnet);
+            assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
+            let mut answer = Message::new(
+                upstream.metadata.id,
+                MessageType::Response,
+                upstream.metadata.op_code,
+            );
+            answer.queries.clone_from(&upstream.queries);
+            answer.add_answer(Record::from_rdata(
+                upstream.queries[0].name.clone(),
+                60,
+                RData::A(A(address.parse().unwrap())),
+            ));
+            peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
+        }
+        for (client, id, address) in [
+            (&left_client, 53000, answers[0]),
+            (&right_client, 53001, answers[1]),
+            (&left_client, 53002, answers[0]),
+            (&right_client, 53003, answers[1]),
+        ] {
+            if id >= 53002 {
+                ecs_query.metadata.id = id;
+                client
+                    .send_to(&ecs_query.to_vec().unwrap(), listener)
+                    .unwrap();
+            }
+            let (size, _) = client.recv_from(&mut buffer).unwrap();
+            let response = Message::from_vec(&buffer[..size]).unwrap();
+            assert_eq!(response.metadata.id, id);
+            assert_eq!(
+                response.answers[0].data,
+                RData::A(A(address.parse().unwrap()))
+            );
+            let Some(EdnsOption::Subnet(subnet)) = response
+                .edns
+                .as_ref()
+                .unwrap()
+                .options()
+                .get(EdnsCode::Subnet)
+            else {
+                panic!("missing public ECS on client reply")
+            };
+            assert_eq!(subnet.addr(), client_subnet);
+            assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (25, 0));
+        }
+    }
     for peer in [&left_peer, &right_peer] {
         peer.set_read_timeout(Some(Duration::from_millis(50)))
             .unwrap();
@@ -224,14 +307,19 @@ fn forwarding_view_trial(reverse: bool, answers: [&str; 2]) {
 
 #[test]
 fn s05_view_001_forwarding_config_sends_overlapping_views_to_distinct_peers() {
-    forwarding_view_trial(false, ["192.0.2.1", "192.0.2.1"]);
+    forwarding_view_trial(false, ["192.0.2.1", "192.0.2.1"], false);
 }
 
 #[test]
 fn s05_view_002_forwarding_config_keeps_different_answers_in_both_arrival_orders() {
     for reverse in [false, true] {
-        forwarding_view_trial(reverse, ["192.0.2.1", "192.0.2.2"]);
+        forwarding_view_trial(reverse, ["192.0.2.1", "192.0.2.2"], false);
     }
+}
+
+#[test]
+fn s05_ecs_001_private_route_views_keep_public_scope_zero_without_upstream_ecs() {
+    forwarding_view_trial(false, ["192.0.2.1", "192.0.2.2"], true);
 }
 
 #[test]

@@ -35,6 +35,10 @@ test selects a TCP route over a configured default UDP peer, checks its
 framed upstream exchange and warm answer, then sends an unmatched name to
 the default UDP peer. Startup controls verify rejection of unavailable
 route capabilities without a readiness announcement.
+The [routed ECS replay](ECS-CACHE-REVIEW.md) sends one public `/25` question
+through each private view. Both peers see the capped `/24` source; cold and
+warm client replies keep source `/25`, report scope 0 after no upstream ECS,
+and retain each view's distinct A answer with zero warm peer requests.
 
 The [process regression](../../crates/tdnsd/tests/process.rs) starts a fresh
 daemon and a disposable loopback UDP peer. A cold UDP client question reaches
