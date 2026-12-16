@@ -93,3 +93,10 @@ recorded four observations and confirmed both pairs at its compiled site. The
 recursion collector rejected all eight controls. Structural coverage of the
 forwarding decisions remains unmeasured.
 [Recursion rerun with forwarding](recursion-forwarding-replay.json) · [UDP rerun with forwarding](udp-forwarding-replay.json)
+
+Both collectors reran on `656b8389e192250e8ce0da7eab4a72cfe2792260` after
+recursive answers gained CNAME policy checks. Each repeated four observations
+and confirmed both pairs at its compiled site. The recursion collector
+rejected all eight controls. CNAME policy decisions still need structural
+attribution.
+[Recursion rerun with CNAME policy](recursion-cname-replay.json) · [UDP rerun with CNAME policy](udp-cname-replay.json)
