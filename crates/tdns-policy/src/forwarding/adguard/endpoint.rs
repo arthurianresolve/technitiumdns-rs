@@ -2,7 +2,7 @@
 
 use std::net::IpAddr;
 
-use url::{Host, Url};
+use url::{Host, Position, Url};
 
 use crate::{
     forwarding::{ForwardTarget, ForwardTransport},
@@ -38,20 +38,31 @@ pub(super) fn parse_address(
     };
     let (transport, host, port, endpoint) = if address.contains("://") {
         let mut uri = Url::parse(address).ok()?;
-        let host = uri.host()?.to_owned();
-        let port = uri.port().filter(|port| *port != 0);
+        let (host, original_host) = uri_host(address, &uri)?;
+        let port = uri.port();
+        let dns_port = port.filter(|port| *port != 0);
         match uri.scheme() {
             "http" | "https" | "h3" => {
                 if uri.path().is_empty() {
                     uri.set_path("/");
                 }
                 let port = port.unwrap_or(if uri.scheme() == "http" { 80 } else { 443 });
-                (ForwardTransport::Https, host, port, Some(uri.to_string()))
+                let display_host = if original_host.is_ascii() {
+                    host.to_string()
+                } else {
+                    original_host.to_lowercase()
+                };
+                let endpoint = format!(
+                    "{}{display_host}{}",
+                    &uri[..Position::BeforeHost],
+                    &uri[Position::AfterHost..]
+                );
+                (ForwardTransport::Https, host, port, Some(endpoint))
             }
-            "udp" => (ForwardTransport::Udp, host, port.unwrap_or(53), None),
-            "tcp" => (ForwardTransport::Tcp, host, port.unwrap_or(53), None),
-            "tls" => (ForwardTransport::Tls, host, port.unwrap_or(853), None),
-            "quic" => (ForwardTransport::Quic, host, port.unwrap_or(853), None),
+            "udp" => (ForwardTransport::Udp, host, dns_port.unwrap_or(53), None),
+            "tcp" => (ForwardTransport::Tcp, host, dns_port.unwrap_or(53), None),
+            "tls" => (ForwardTransport::Tls, host, dns_port.unwrap_or(853), None),
+            "quic" => (ForwardTransport::Quic, host, dns_port.unwrap_or(853), None),
             _ => return None,
         }
     } else {
@@ -66,10 +77,22 @@ pub(super) fn parse_address(
         };
         (transport, host, port, None)
     };
-    if matches!(&host, Host::Domain(name) if name.is_empty() || !valid_domain(name)) {
-        return None;
-    }
     let is_doh = endpoint.is_some();
+    let host_key = match &host {
+        Host::Domain(name) => {
+            // A rooted DoH authority names the same host as its DNS question.
+            let name = if is_doh {
+                name.strip_suffix('.').unwrap_or(name)
+            } else {
+                name
+            };
+            if name.is_empty() || !valid_domain(name) {
+                return None;
+            }
+            name.to_ascii_lowercase()
+        }
+        _ => host.to_string(),
+    };
     let mut endpoint = endpoint.unwrap_or_else(|| {
         if port == 53 {
             host.to_string()
@@ -93,8 +116,30 @@ pub(super) fn parse_address(
             endpoint,
             validate_dnssec: validation,
         },
-        host.to_string().to_ascii_lowercase(),
+        host_key,
     ))
+}
+
+fn uri_host<'a>(address: &'a str, uri: &Url) -> Option<(Host<String>, &'a str)> {
+    let (_, address) = address.split_once("://")?;
+    let authority = address.split(['/', '?', '#', '\\']).next()?;
+    let host_port = authority.rsplit('@').next()?;
+    if host_port.contains(['%', '*']) || host_port.bytes().any(|byte| byte.is_ascii_control()) {
+        return None;
+    }
+    let original_host = host_port.split(':').next()?;
+    let host = match uri.host()? {
+        // The URL parser leaves DNS names and IPv4 literals opaque for h3 and raw DNS schemes.
+        Host::Domain(_) if !matches!(uri.scheme(), "http" | "https") => {
+            if let Ok(ip) = original_host.parse() {
+                Host::Ipv4(ip)
+            } else {
+                Host::Domain(idna::domain_to_ascii(original_host).ok()?)
+            }
+        }
+        host => host.to_owned(),
+    };
+    Some((host, original_host))
 }
 
 fn parse_socket(address: &str) -> Option<(Host<String>, Option<u16>)> {

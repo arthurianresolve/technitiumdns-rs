@@ -1,0 +1,943 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "identity": "AdvancedForwardingApp, Version=5.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      }
+    ]
+  },
+  "observations": [
+    {
+      "snapshot": "unicode-bare",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "xn--bcher-kva.fixture.example:5353",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "unicode-https",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://b\u00fccher.fixture.example:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "unicode-https",
+      "id": "idn-loop",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://b\u00fccher.fixture.example:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "unicode-tls",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "xn--bcher-kva.fixture.example:5353",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "unicode-tls",
+      "id": "idn-loop",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "alabel-tls",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "xn--bcher-kva.fixture.example:5353",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "unicode-h3",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "h3://b\u00fccher.fixture.example:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "unicode-h3",
+      "id": "idn-loop",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "h3://b\u00fccher.fixture.example:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "opaque-uppercase",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "upper.fixture.example:5353",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "opaque-lowercase",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "upper.fixture.example:5353",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "bare-ip-bootstrap",
+      "id": "probe",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "tls-ip-bootstrap",
+      "id": "probe",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "https-ip-bootstrap",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://127.0.0.1:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "h3-ip-bootstrap",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "h3://127.0.0.1:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "https-omitted",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://example.test/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "https-explicit",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://example.test/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "h3-omitted",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "h3://example.test/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "h3-explicit",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "h3://example.test:443/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "tls-omitted",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "example.test:853",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "tls-explicit",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "example.test:853",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "tls-443",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "example.test:443",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "raw-bare-trailing-dot",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "example.test",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "bare-trailing-dot-with-port",
+      "id": "probe",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "https-trailing-dot",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://example.test.:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "https-trailing-dot",
+      "id": "rooted-loop",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://example.test.:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "tls-star",
+      "id": "probe",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "bare-edge-hyphen",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "-example.test:5353",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "tls-edge-hyphen",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "-example.test:5353",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "unicode-https-case",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://b\u00fccher.fixture.example:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "unicode-h3-case",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "h3://b\u00fccher.fixture.example:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "h3-uppercase",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "h3://upper.fixture.example:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "alabel-h3",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "h3://xn--bcher-kva.fixture.example:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "alabel-h3",
+      "id": "idn-loop",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "alabel-https",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://xn--bcher-kva.fixture.example:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "alabel-https",
+      "id": "idn-loop",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "percent-tls",
+      "id": "probe",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "percent-https",
+      "id": "probe",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "tls-ipv6",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "[2001:db8::1]:853",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "h3-port-zero",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "h3://example.test:0/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "https-port-zero",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://example.test:0/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "udp-uppercase",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "upper.fixture.example:5353",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "tls-mismatched-bootstrap",
+      "id": "probe",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "h3-bootstrap-ipv6",
+      "id": "probe",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "h3://[2001:db8::1]:5353/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "upstream.txt",
+          "loaded": true
+        }
+      ]
+    }
+  ],
+  "impact": {
+    "rejected": [
+      "bare-ip-bootstrap",
+      "bare-trailing-dot-with-port",
+      "percent-https",
+      "percent-tls",
+      "tls-ip-bootstrap",
+      "tls-mismatched-bootstrap",
+      "tls-star"
+    ],
+    "reference_routes_for_normalized_hosts": [
+      [
+        "https-trailing-dot",
+        "rooted-loop"
+      ],
+      [
+        "unicode-h3",
+        "idn-loop"
+      ],
+      [
+        "unicode-https",
+        "idn-loop"
+      ]
+    ]
+  },
+  "input_sha256": "e8f885b131bdc4632e8d4bc77457972cac9f4a4f2d955816c80530a431e817e5",
+  "controls_rejected": [
+    "replaced the explicit TLS default port",
+    "duplicated process",
+    "replaced the pinned H3 transport discriminator"
+  ]
+}

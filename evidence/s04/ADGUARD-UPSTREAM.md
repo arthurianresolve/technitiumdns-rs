@@ -50,8 +50,46 @@ catch-all and a one-character exact rule. Structural attribution for file
 parsing and publication is unmeasured.
 [Rule edges](ADVANCED-FORWARDING.md#additional-rule-edges)
 
+## Endpoint scheme matrix
+
+The original produced 43 matching observations in processes 555986 and
+556002. Processes 561298 and 561314 reproduced the comparison byte for
+byte. The prior 64 AdGuard observations also reproduced. The comparator
+rejected a changed explicit TLS default port, an `Https3` discriminator
+on the pinned H3 route, and reused process evidence.
+[Inputs](forwarding-adguard-schemes-inputs.json) · [Paired reference](forwarding-adguard-schemes-reference.json)
+
+| Variation | Observed selection |
+| --- | --- |
+| Unicode and case | A Unicode TLS host and its A-label produce the same ASCII target. Uppercase UDP, TLS and H3 URL hosts normalize to lowercase. HTTPS and H3 keep Unicode host spelling in the URI. |
+| Explicit and omitted ports | TLS at 853 and HTTPS at 443 select the same formatted target as their respective omitted ports. H3 preserves the explicit 443 in the endpoint text. A non-default TLS port of 443 is retained. |
+| Bootstrap IP | The non-DoH IPv4 literal and matching bootstrap reject the file in bare and TLS syntax. HTTPS and H3 elide a redundant bootstrap for the same numeric host. A differing TLS bootstrap port rejects the file. |
+| Rooted domains and escapes | A bare address without a port removes the final dot. A bare address with both a final dot and a port rejects the file. A rooted HTTPS host retains the dot. The two escaped URL hosts and the TLS wildcard authority reject the file. |
+
+The first Rust replay differed at `unicode-https / probe`. It returned an
+A-label in the HTTPS endpoint text. The corrected parser retains the
+Unicode URI and normalizes its separate host key. It also classifies opaque
+IPv4 URL hosts before applying the bootstrap rule and normalizes DNS names
+independently of URL numeric-host inference. The replay matches all file
+load outcomes and reproduces 40 complete reference rows.
+
+The implementation-side review retains a stricter loop exclusion for three
+rows. The original selects its default DoH route when the question uses
+the A-label for a configured Unicode HTTPS or H3 host, or the undotted form
+of a rooted HTTPS host. It checks the local zone once. Rust uses the same
+normalized identity for both forms and excludes that file with zero local
+probes for the request. This prevents a different spelling from defeating
+the file's self-host exclusion. Ordinary requests, as well as the ASCII
+host exclusion controls, retain the pinned decisions. Recheck the stated
+exceptions if resolver host resolution or file exclusion changes.
+
+The parser uses `idna` 1.1.0 directly for scheme-independent DNS name
+conversion. The crate was already locked through `url`, declares Rust
+1.57 and is MIT or Apache-2.0. The dependency list adds no resolved package.
+
 ```sh
 tools/reference/capture_forwarding.sh --adguard
+tools/reference/capture_forwarding.sh --adguard-schemes
 python3 tools/reference/verify_evidence.py
 cargo +1.99.1 test -p tdns-policy --test adguard_reload --locked --offline
 cargo +1.99.1 test -p tdns-engine --test forwarding --locked --offline

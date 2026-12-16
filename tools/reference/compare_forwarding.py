@@ -47,13 +47,15 @@ def validate_forwarding(observations, inputs):
                 require((route['protocol'], route['forwarder'], route['validation']) in targets,
                         'unexpected forwarding target')
             else:
-                require(route['protocol'] in ('Udp', 'Tcp', 'Tls', 'Quic', 'Https', 'Https3')
+                require(route['protocol'] in ('Udp', 'Tcp', 'Tls', 'Quic', 'Https')
                         and isinstance(route['forwarder'], str) and route['forwarder']
                         and type(route['validation']) is bool, 'invalid AdGuard forwarding target')
     if inputs.get('variant') == 'rule-edges':
         return validate_rule_edges(observations, adguard, queries)
     if inputs.get('variant') == 'config-startup':
         return validate_startup(observations, startup_errors)
+    if inputs.get('variant') == 'adguard-schemes':
+        return validate_adguard_schemes(observations, inputs)
     if adguard is not None:
         return validate_adguard(observations, adguard)
     if inputs.get('variant') == 'single-label-order':
@@ -138,6 +140,33 @@ def validate_adguard(observations, adguard):
     return {'rejected_cold': sorted(rejected), 'retained_on_invalid': list(reloads), 'changed_on_repair': list(reloads)}
 
 
+def validate_adguard_schemes(observations, inputs):
+    results = {(row['snapshot'], row['id']): row for row in observations}
+    rejected = set(inputs['endpointRejected'])
+    require(rejected <= inputs['snapshots'].keys(), 'unknown rejected endpoint case')
+    exclusions = {tuple(case) for case in inputs['normalizedLoopExclusions']}
+    require(exclusions <= results.keys(), 'unknown normalized host case')
+    for (snapshot, query), row in results.items():
+        files = inputs['adguard']['stages'][snapshot]['files']
+        loaded = snapshot not in rejected
+        require(row['file_loads'] == [{'file': source['file'], 'loaded': loaded} for source in files],
+                'endpoint load observation differs')
+        routed = loaded and (query == 'probe' or (snapshot, query) in exclusions)
+        require(bool(row['routes']) == routed and row['local_checks'] == int(routed),
+                'endpoint route or local-zone observation differs')
+        if routed:
+            require(row['rule'] == '*' and len(row['routes']) == 1 and row['routes'][0]['validation'],
+                    'invalid default endpoint route')
+    for before, after in [('tls-omitted', 'tls-explicit'), ('https-omitted', 'https-explicit'),
+                          ('opaque-uppercase', 'opaque-lowercase'), ('unicode-tls', 'alabel-tls')]:
+        require(results[before, 'probe']['routes'] == results[after, 'probe']['routes'],
+                'equivalent AdGuard endpoint spelling changed the route')
+    return {
+        'rejected': sorted(rejected),
+        'reference_routes_for_normalized_hosts': [list(case) for case in sorted(exclusions)],
+    }
+
+
 def single_label_impact(observations):
     catch_first = {row['id']: row for row in observations if row['snapshot'] == 'catch-all-first'}
     exact_first = {row['id']: row for row in observations if row['snapshot'] == 'exact-first'}
@@ -196,6 +225,11 @@ def main():
         duplicate['routes'] = reversed_order['routes']
         reason = 'first duplicate catch-all did not retain its target'
         description = 'replaced the first duplicate catch-all target'
+    elif inputs.get('variant') == 'adguard-schemes':
+        tls = next(row for row in changed[1] if row['snapshot'] == 'tls-explicit')
+        tls['routes'][0]['forwarder'] = 'example.test:443'
+        reason = 'equivalent AdGuard endpoint spelling changed the route'
+        description = 'replaced the explicit TLS default port'
     elif 'adguard' in inputs:
         repaired = next(row for row in first[1] if row['snapshot'] == 'reload-repaired' and row['id'] == 'lab.example.com')
         invalid = next(row for row in changed[1] if row['snapshot'] == 'reload-invalid' and row['id'] == 'lab.example.com')
@@ -214,8 +248,18 @@ def main():
         suppressed['routes'] = exact['routes']
         reason = 'route-only changes differ'
         description = 'suppressed route change while keeping its rule'
-    for pair, expected in (((changed, (second[0], changed[1])), reason),
-                           ((first, first), 'independent processes')):
+    controls = [
+        (description, (changed, (second[0], changed[1])), reason),
+        ('duplicated process', (first, first), 'independent processes'),
+    ]
+    if inputs.get('variant') == 'adguard-schemes':
+        changed_protocol = copy.deepcopy(first)
+        h3 = next(row for row in changed_protocol[1] if row['snapshot'] == 'h3-omitted')
+        h3['routes'][0]['protocol'] = 'Https3'
+        controls.append(('replaced the pinned H3 transport discriminator',
+                         (changed_protocol, (second[0], changed_protocol[1])),
+                         'invalid AdGuard forwarding target'))
+    for _, pair, expected in controls:
         try:
             compare(*pair, inputs)
         except ValueError as error:
@@ -223,7 +267,7 @@ def main():
         else:
             raise ValueError(f'negative control accepted: {expected}')
     result['input_sha256'] = hashlib.sha256(input_bytes).hexdigest()
-    result['controls_rejected'] = [description, 'duplicated process']
+    result['controls_rejected'] = [description for description, _, _ in controls]
     (args.run / 'forwarding-comparison.json').write_text(json.dumps(result, indent=2) + '\n')
     print(f"{len(result['observations'])} route-selection observations agreed in processes {first[0]['process']} and {second[0]['process']}")
 

@@ -40,6 +40,8 @@ struct Inputs {
     snapshots: BTreeMap<String, Vec<Rule>>,
     queries: Vec<Case>,
     adguard: Option<AdGuardInput>,
+    #[serde(default)]
+    normalized_loop_exclusions: Vec<[String; 2]>,
 }
 
 #[derive(Deserialize)]
@@ -397,6 +399,19 @@ async fn q033_forwarding_rule_edges_match_the_original_routes() {
     replay_with_files(&input, reference).await;
 }
 
+#[tokio::test]
+async fn q033_adguard_endpoint_schemes_match_the_reviewed_matrix() {
+    let input: Inputs = serde_json::from_str(include_str!(
+        "../../../evidence/s04/forwarding-adguard-schemes-inputs.json"
+    ))
+    .unwrap();
+    let reference: Reference = serde_json::from_str(include_str!(
+        "../../../evidence/s04/forwarding-adguard-schemes-reference.json"
+    ))
+    .unwrap();
+    replay_with_files(&input, reference).await;
+}
+
 async fn replay_with_files(input: &Inputs, reference: Reference) {
     let spec = input.adguard.as_ref().unwrap();
     let mut active = BTreeMap::new();
@@ -435,6 +450,17 @@ async fn replay_with_files(input: &Inputs, reference: Reference) {
 
 async fn assert_forwarding_case(input: &Inputs, row: &Observation, policy: ForwardingPolicy) {
     let case = input.queries.iter().find(|case| case.id == row.id).unwrap();
+    let (expected, expected_local_checks) = if input
+        .normalized_loop_exclusions
+        .iter()
+        .any(|[snapshot, id]| snapshot == &row.snapshot && id == &row.id)
+    {
+        assert!(row.route.is_some());
+        assert_eq!(row.local_checks, 1);
+        (&None, 0)
+    } else {
+        (&row.route, row.local_checks)
+    };
     let authority = Authority {
         locally_served: case.locally_served,
         local_checks: AtomicUsize::new(0),
@@ -452,7 +478,7 @@ async fn assert_forwarding_case(input: &Inputs, row: &Observation, policy: Forwa
     if case.rd {
         assert_eq!(
             actual.as_slice(),
-            std::slice::from_ref(&row.route),
+            std::slice::from_ref(expected),
             "{} / {}",
             row.snapshot,
             row.id
@@ -464,7 +490,7 @@ async fn assert_forwarding_case(input: &Inputs, row: &Observation, policy: Forwa
     }
     assert_eq!(
         authority.local_checks.load(Ordering::Relaxed),
-        row.local_checks,
+        expected_local_checks,
         "{} / {}",
         row.snapshot,
         row.id

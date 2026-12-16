@@ -1,0 +1,624 @@
+{
+  "case": "S05-FORWARD-001",
+  "variant": "adguard-schemes",
+  "endpointRejected": [
+    "bare-ip-bootstrap",
+    "tls-ip-bootstrap",
+    "bare-trailing-dot-with-port",
+    "tls-star",
+    "percent-tls",
+    "percent-https",
+    "tls-mismatched-bootstrap"
+  ],
+  "normalizedLoopExclusions": [
+    [
+      "unicode-https",
+      "idn-loop"
+    ],
+    [
+      "unicode-h3",
+      "idn-loop"
+    ],
+    [
+      "https-trailing-dot",
+      "rooted-loop"
+    ]
+  ],
+  "networkGroupMap": {
+    "127.0.0.0/8": "primary"
+  },
+  "forwarders": [],
+  "narrowRules": [],
+  "snapshots": {
+    "unicode-bare": [],
+    "unicode-https": [],
+    "unicode-tls": [],
+    "alabel-tls": [],
+    "unicode-h3": [],
+    "opaque-uppercase": [],
+    "opaque-lowercase": [],
+    "bare-ip-bootstrap": [],
+    "tls-ip-bootstrap": [],
+    "https-ip-bootstrap": [],
+    "h3-ip-bootstrap": [],
+    "https-omitted": [],
+    "https-explicit": [],
+    "h3-omitted": [],
+    "h3-explicit": [],
+    "tls-omitted": [],
+    "tls-explicit": [],
+    "tls-443": [],
+    "raw-bare-trailing-dot": [],
+    "bare-trailing-dot-with-port": [],
+    "https-trailing-dot": [],
+    "tls-star": [],
+    "bare-edge-hyphen": [],
+    "tls-edge-hyphen": [],
+    "unicode-https-case": [],
+    "unicode-h3-case": [],
+    "h3-uppercase": [],
+    "alabel-h3": [],
+    "alabel-https": [],
+    "percent-tls": [],
+    "percent-https": [],
+    "tls-ipv6": [],
+    "h3-port-zero": [],
+    "https-port-zero": [],
+    "udp-uppercase": [],
+    "tls-mismatched-bootstrap": [],
+    "h3-bootstrap-ipv6": []
+  },
+  "queries": [
+    {
+      "id": "probe",
+      "name": "decision.fixture.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "idn-loop",
+      "name": "xn--bcher-kva.fixture.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "rooted-loop",
+      "name": "example.test",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    }
+  ],
+  "adguard": {
+    "bodies": {
+      "unicode-bare": "bücher.fixture.example:5353\n",
+      "unicode-https": "https://bücher.fixture.example:5353/dns-query\n",
+      "unicode-tls": "tls://bücher.fixture.example:5353\n",
+      "alabel-tls": "tls://xn--bcher-kva.fixture.example:5353\n",
+      "unicode-h3": "h3://bücher.fixture.example:5353/dns-query\n",
+      "opaque-uppercase": "tls://UPPER.fixture.example:5353\n",
+      "opaque-lowercase": "tls://upper.fixture.example:5353\n",
+      "bare-ip-bootstrap": "127.0.0.1:5353 (127.0.0.1)\n",
+      "tls-ip-bootstrap": "tls://127.0.0.1:5353 (127.0.0.1)\n",
+      "https-ip-bootstrap": "https://127.0.0.1:5353/dns-query (127.0.0.1)\n",
+      "h3-ip-bootstrap": "h3://127.0.0.1:5353/dns-query (127.0.0.1)\n",
+      "https-omitted": "https://example.test/dns-query\n",
+      "https-explicit": "https://example.test:443/dns-query\n",
+      "h3-omitted": "h3://example.test/dns-query\n",
+      "h3-explicit": "h3://example.test:443/dns-query\n",
+      "tls-omitted": "tls://example.test\n",
+      "tls-explicit": "tls://example.test:853\n",
+      "tls-443": "tls://example.test:443\n",
+      "raw-bare-trailing-dot": "example.test.\n",
+      "bare-trailing-dot-with-port": "example.test.:5353\n",
+      "https-trailing-dot": "https://example.test.:5353/dns-query\n",
+      "tls-star": "tls://*.example.test:5353\n",
+      "bare-edge-hyphen": "-example.test:5353\n",
+      "tls-edge-hyphen": "tls://-example.test:5353\n",
+      "unicode-https-case": "https://BÜCHER.Fixture.Example:5353/dns-query\n",
+      "unicode-h3-case": "H3://BÜCHER.Fixture.Example:5353/dns-query\n",
+      "h3-uppercase": "h3://UPPER.fixture.example:5353/dns-query\n",
+      "alabel-h3": "h3://xn--bcher-kva.fixture.example:5353/dns-query\n",
+      "alabel-https": "https://xn--bcher-kva.fixture.example:5353/dns-query\n",
+      "percent-tls": "tls://%62%C3%BCcher.fixture.example:5353\n",
+      "percent-https": "https://%62%C3%BCcher.fixture.example:5353/dns-query\n",
+      "tls-ipv6": "tls://[2001:db8::1]:853\n",
+      "h3-port-zero": "h3://example.test:0/dns-query\n",
+      "https-port-zero": "https://example.test:0/dns-query\n",
+      "udp-uppercase": "udp://UPPER.fixture.example:5353\n",
+      "tls-mismatched-bootstrap": "tls://example.test:853 (192.0.2.1:443)\n",
+      "h3-bootstrap-ipv6": "h3://[2001:db8::1]:5353/dns-query ([2001:db8::1])\n"
+    },
+    "stages": {
+      "unicode-bare": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "unicode-bare",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "unicode-https": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "unicode-https",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe",
+          "idn-loop"
+        ]
+      },
+      "unicode-tls": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "unicode-tls",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe",
+          "idn-loop"
+        ]
+      },
+      "alabel-tls": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "alabel-tls",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "unicode-h3": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "unicode-h3",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe",
+          "idn-loop"
+        ]
+      },
+      "opaque-uppercase": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "opaque-uppercase",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "opaque-lowercase": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "opaque-lowercase",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "bare-ip-bootstrap": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "bare-ip-bootstrap",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "tls-ip-bootstrap": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "tls-ip-bootstrap",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "https-ip-bootstrap": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "https-ip-bootstrap",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "h3-ip-bootstrap": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "h3-ip-bootstrap",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "https-omitted": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "https-omitted",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "https-explicit": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "https-explicit",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "h3-omitted": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "h3-omitted",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "h3-explicit": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "h3-explicit",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "tls-omitted": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "tls-omitted",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "tls-explicit": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "tls-explicit",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "tls-443": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "tls-443",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "raw-bare-trailing-dot": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "raw-bare-trailing-dot",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "bare-trailing-dot-with-port": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "bare-trailing-dot-with-port",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "https-trailing-dot": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "https-trailing-dot",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe",
+          "rooted-loop"
+        ]
+      },
+      "tls-star": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "tls-star",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "bare-edge-hyphen": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "bare-edge-hyphen",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "tls-edge-hyphen": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "tls-edge-hyphen",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "unicode-https-case": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "unicode-https-case",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "unicode-h3-case": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "unicode-h3-case",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "h3-uppercase": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "h3-uppercase",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "alabel-h3": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "alabel-h3",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe",
+          "idn-loop"
+        ]
+      },
+      "alabel-https": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "alabel-https",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe",
+          "idn-loop"
+        ]
+      },
+      "percent-tls": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "percent-tls",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "percent-https": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "percent-https",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "tls-ipv6": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "tls-ipv6",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "h3-port-zero": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "h3-port-zero",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "https-port-zero": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "https-port-zero",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "udp-uppercase": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "udp-uppercase",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "tls-mismatched-bootstrap": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "tls-mismatched-bootstrap",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      },
+      "h3-bootstrap-ipv6": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "upstream.txt",
+            "body": "h3-bootstrap-ipv6",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "probe"
+        ]
+      }
+    }
+  }
+}

@@ -7,6 +7,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+idna.workspace = true
 ipnet.workspace = true
 regex.workspace = true
 sha2.workspace = true
