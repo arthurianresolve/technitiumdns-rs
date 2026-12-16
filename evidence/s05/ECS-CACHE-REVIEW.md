@@ -1,6 +1,6 @@
 # S05 ECS cache selection source review
 
-`S05-ECS-001` (Q034) is open. No Rust production ECS cache exists yet. The pinned original cache path has been captured, while the original client-wire and policy-view paths remain unobserved. This review records a source-level conflict, a Rust scope selector and a test gate; it is not S05 acceptance evidence.
+`S05-ECS-001` (Q034) is open. No Rust production ECS cache exists yet. The pinned original cache and UDP client-wire paths have been captured; policy-view partitioning and integrated Rust resolution remain unobserved. This review records a source-level conflict, a Rust scope selector and a test gate; it is not S05 acceptance evidence.
 
 The pinned `DnsServer` checkout is `9c16176002f17d88a255180d2668169411dc39e7`. In `DnsServerCore/Dns/Zones/CacheZone.cs`, `QueryRecords` first excludes cache subnets longer than the query subnet. Among remaining matching subnets, its comparison at [line 422](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/CacheZone.cs#L415-L426) replaces the selected entry when the candidate prefix length is *smaller*. Given matching /16 and /24 entries and a /24 query subnet, this source path chooses /16. It selects a subnet before it validates the RRset, so expiry or type availability can affect the final result and must be measured.
 
@@ -20,10 +20,33 @@ python3 -B tools/reference/verify_evidence.py
 cargo +1.99.1 test --locked --offline -p tdns-engine --test ecs_reference
 ```
 
-This capture exercises the original cache manager directly. It does not measure a client DNS packet, upstream peer count, policy-view partition, response expiry or an integrated Rust resolver. Those observations are still required by Q034. The absence of peer instrumentation here is missing evidence, not a measured zero.
+This direct capture does not measure a client DNS packet or upstream peer count. The separate wire capture below supplies those observations. Policy-view partition, response expiry and integrated Rust resolution remain open.
+
+## Original UDP client-wire capture
+
+The [wire report](resolver-ecs-wire-reference.json) uses the same pinned inputs after priming the original cache manager. The server receives each ECS query from `127.0.0.31` on an isolated loopback UDP listener at `127.0.0.1:54058`; the recorded reply peer is that listener. An independent UDP peer at `127.0.0.11:53011` is configured as the forwarder; a marker packet first proves its observer socket works. For every client query, the comparator checks exact query bytes, reply header and question, A data and TTL, the response ECS option bytes, and a 50 ms quiet window at the peer. The five replies matched the direct cache result. Both insertion orders returned `192.0.2.16` with ECS scope /16; the IPv6 overlap returned `192.0.2.48` with scope /48. The peer received zero resolver queries in all five measured windows.
+
+Two paired captures used independent processes `1070408`, `1070534`, `1070909` and `1070997`. Their normalized reports match byte for byte with SHA-256 `2d888f1a10a88bb0455b73a5c7f41af920be343604955600b500db21722fd723`. Five negative controls were rejected: changed wire A data, changed wire ECS scope, missing positive observer control, hidden upstream request and reused process. A prior manual wire attempt failed before observation because the fixture set `ForwarderTimeout` below the original setter's 1000 ms minimum; the corrected run uses 1000 ms. The raw failure remains in ignored `.reference/resolver-ecs-wire-runs/manual/`.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --ecs-wire
+python3 -B tools/reference/verify_evidence.py
+```
+
+This is a synthetic loopback client and peer, not the public issue reporter's unpublished sequence. It establishes the pinned server's result for these exact inputs, with measured zero upstream activity. It does not establish ECS behavior across policy views, cache expiry or the eventual Rust resolver path.
 
 For `technitiumdns-rs`, keep genuine ECS separate from private `PolicyViewId`. The backend-neutral [Rust selector](../../crates/tdns-engine/src/ecs_cache.rs) now chooses the longest live covering scope among entries already isolated by query tuple and view; it consults exact-source entries only when no covering scope matches. Four unit tests cover both /16 and /24 insertion orders, expiry, an exact-source fallback and IPv6. The selector is not wired to a production resolver or cache. It does not parse ECS, admit cache entries or prove that a response scope is eligible. Those responsibilities remain in S05.
 
-This is a deliberate standards-oriented compatibility deviation from the pinned C# selection rule, not a claim that the original server has been fixed. The direct original cache result and RFC expectation are recorded separately. Do not change the Q025 resolver trial to treat public ECS as a view marker. S05 backend selection, Q034 and this case remain open until the client-wire and view captures, integrated Rust candidate run and reviewer decision exist.
+This is a deliberate standards-oriented compatibility deviation from the pinned C# selection rule, not a claim that the original server has been fixed. The original cache and wire results and RFC expectation are recorded separately. Do not change the Q025 resolver trial to treat public ECS as a view marker. S05 backend selection, Q034 and this case remain open until the policy-view and expiry captures, integrated Rust candidate run and reviewer decision exist.
+
+| Deviation field | Recorded decision for `S05-ECS-001` |
+|---|---|
+| Exact cases and fields | `ipv4-broad-then-narrow`, `ipv4-narrow-then-broad`, `ipv6-broad-then-narrow`: selected A address and response ECS scope. TTL remains 120 in the captured reference. |
+| Pinned original | IPv4 `192.0.2.16` with /16 scope in both orders; IPv6 `192.0.2.48` with /48 scope. Both direct lookup and client wire agree. |
+| Intended Rust result | IPv4 `192.0.2.24` with /24 scope in both orders; IPv6 `192.0.2.56` with /56 scope, provided each entry is eligible, live and in the same query tuple and policy view. |
+| Reason | RFC 7871 §7.3.2 selects the most specific eligible covering scope. A broader answer can be wrong for the narrower subnet even while its own cache entry remains live. |
+| Review decision | Pending. The selector and its differential regression are implemented, but no integrated Rust resolver result or S05 approval exists. |
+| Regression | `crates/tdns-engine/tests/ecs_reference.rs` asserts the three differences and the two matching controls against the frozen independent reference; `ecs_cache.rs` covers expiry, exact-source fallback and IPv6. |
+| Re-evaluation | Repeat reference capture if the pinned upstream, eligibility rules or RFC interpretation changes; review again after policy-view and expiry observations, cache integration, or a proposed return to the original behavior. |
 
 Verification on Rust 1.99.1: `cargo +1.99.1 test --locked --offline -p tdns-engine ecs_cache` passed four tests; `cargo +1.99.1 test --locked --offline --workspace` passed; `cargo +1.99.1 clippy --locked --offline --workspace --all-targets -- -D warnings` passed. The selector's MC/DC condition occurrences and integrated DNS replies remain unmeasured.

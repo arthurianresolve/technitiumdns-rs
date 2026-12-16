@@ -14,6 +14,7 @@ from compare_forwarded_validation import load_report as compare_forwarded_valida
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
 from compare_resolver_disconnect import CONTROLS as RESOLVER_DISCONNECT_CONTROLS, validate_trial as validate_resolver_disconnect
 from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
+from compare_resolver_ecs_wire import validate_reference as validate_resolver_ecs_wire_reference
 from compare_resolver_sharing import CONTROLS as RESOLVER_SHARING_CONTROLS, validate_trial as validate_resolver_sharing
 from compare_policy_check_time import validate_report as validate_check_time_report
 from compare_policy_refresh import validate_reviewed_refresh
@@ -391,7 +392,14 @@ validate_resolver_ecs_reference(ecs_report, ecs_inputs)
 verify_group(ROOT, [ecs_input_path, ecs_report_path],
              'c74f0f5dfd06d683318f42be4a43c50c712832b5156dca07d49ea570a829f73d',
              'S05 original ECS cache selection reference')
-print('S05 direct cache path selects the broader matching ECS scope in three overlapping cases; client-wire parity remains open.')
+print('S05 direct cache path selects the broader matching ECS scope in three overlapping cases.')
+ecs_wire_report_path = s05 / 'resolver-ecs-wire-reference.json'
+ecs_wire_report = json.loads(ecs_wire_report_path.read_bytes())
+validate_resolver_ecs_wire_reference(ecs_wire_report, ecs_inputs)
+verify_group(ROOT, [ecs_input_path, ecs_wire_report_path],
+             'bb6c280f8ea585e5b9e9f91e257e706058c46de4dbbad930ec9f1577a03563dc',
+             'S05 original ECS client-wire reference')
+print('S05 original UDP replies returned the broader ECS scope with zero observed upstream requests; policy-view parity remains open.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():

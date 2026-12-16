@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Net;
+using System.Net.Sockets;
 using System.Text.Json;
 using DnsServerCore;
 using DnsServerCore.Dns;
@@ -8,7 +10,7 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverEcs
 {
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool wire)
     {
         string name = spec.GetProperty("name").GetString()!;
         uint ttl = spec.GetProperty("ttl").GetUInt32();
@@ -16,15 +18,51 @@ internal static class ResolverEcs
         ushort firstId = spec.GetProperty("first_id").GetUInt16();
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
         await using var log = new LogManager(true, config);
-        await using var server = new DnsServer(config, config, new IPEndPoint(IPAddress.Loopback, 0), log, "fixture.example");
+        var endpoint = new IPEndPoint(IPAddress.Loopback, wire ? 54058 : 0);
+        await using var server = new DnsServer(config, config, endpoint, log, "fixture.example");
         server.EnableCachePrefetch = server.ServeStale = server.DnssecValidation = false;
         var cache = server.CacheZoneManager;
         cache.MinimumRecordTtl = 0;
-        Console.WriteLine(JsonSerializer.Serialize(new {
-            process = Environment.ProcessId, runtime = Environment.Version.ToString(),
-            culture = CultureInfo.CurrentCulture.Name, assemblies,
-            path = "CacheZoneManager.CacheResponse/Query", case_id = spec.GetProperty("case").GetString(),
-        }));
+        var peerEndpoint = new IPEndPoint(IPAddress.Parse("127.0.0.11"), 53011);
+        using var peer = wire ? new UdpClient(peerEndpoint) : null;
+        using var control = wire ? new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)) : null;
+        using var clientSocket = wire ? new UdpClient(new IPEndPoint(IPAddress.Parse("127.0.0.31"), 0)) : null;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        Task<UdpReceiveResult>? unexpected = null;
+        if (wire)
+        {
+            server.Recursion = DnsServerRecursion.Allow;
+            server.EDnsClientSubnet = true;
+            server.ForwarderRetries = 1;
+            server.ForwarderTimeout = 1000;
+            server.ClientTimeout = 1000;
+            server.Forwarders = [new NameServerAddress(peerEndpoint)];
+            await server.StartAsync(true);
+            clientSocket!.Connect(endpoint);
+            control!.Connect(peerEndpoint);
+            byte[] marker = [0x73, 0x35, 0x65];
+            await control.SendAsync(marker, timeout.Token);
+            var observed = await peer!.ReceiveAsync(timeout.Token);
+            if (!observed.Buffer.AsSpan().SequenceEqual(marker) ||
+                !observed.RemoteEndPoint.Equals(control.Client.LocalEndPoint))
+                throw new InvalidDataException("ECS peer observer control did not reach its socket");
+            unexpected = peer.ReceiveAsync(timeout.Token).AsTask();
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+                culture = CultureInfo.CurrentCulture.Name, assemblies,
+                path = "DnsServer UDP/CacheZoneManager", case_id = spec.GetProperty("case").GetString(),
+                peer_observer_control = true, quiet_window_ms = 50,
+                forwarder_peer = peerEndpoint.ToString(),
+            }));
+        }
+        else
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+                culture = CultureInfo.CurrentCulture.Name, assemblies,
+                path = "CacheZoneManager.CacheResponse/Query", case_id = spec.GetProperty("case").GetString(),
+            }));
+        }
 
         int index = 0;
         foreach (var scenario in spec.GetProperty("scenarios").EnumerateArray())
@@ -58,15 +96,52 @@ internal static class ResolverEcs
             var request = Request((ushort)(firstId + index), client, clientSource);
             var reply = cache.Query(request);
             var selected = reply?.Answer.SingleOrDefault(record => record.Type == DnsResourceRecordType.A);
-            Console.WriteLine(JsonSerializer.Serialize(new {
-                id = scenario.GetProperty("id").GetString(), query_id = request.Identifier,
-                query_address = client.ToString(), query_source = clientSource,
-                query_ecs = request.GetEDnsClientSubnetOption()?.ToString(),
-                entries, selected_address = (selected?.RDATA as DnsARecordData)?.Address.ToString(),
-                selected_ttl = selected?.TTL, selected_scope = reply?.GetEDnsClientSubnetOption()?.ScopePrefixLength,
-            }));
+            if (wire)
+            {
+                byte[] queryBytes = Write(request);
+                await clientSocket!.SendAsync(queryBytes, timeout.Token);
+                var answerTask = clientSocket.ReceiveAsync(timeout.Token).AsTask();
+                if (await Task.WhenAny(answerTask, unexpected!) != answerTask)
+                    throw new InvalidDataException("ECS lookup reached the controlled peer despite a cache entry");
+                var packet = await answerTask;
+                var response = Read(packet.Buffer);
+                if (!packet.RemoteEndPoint.Equals(endpoint) || response.Identifier != request.Identifier ||
+                    response.Question.Count != 1 || !response.Question.Single().Equals(question))
+                    throw new InvalidDataException("ECS client response did not match the query");
+                var wireAnswer = response.Answer.SingleOrDefault(record => record.Type == DnsResourceRecordType.A);
+                var quiet = Task.Delay(50, timeout.Token);
+                if (unexpected!.IsCompleted || await Task.WhenAny(unexpected, quiet) != quiet)
+                    throw new InvalidDataException("ECS lookup sent a peer request during the quiet window");
+                Console.WriteLine(JsonSerializer.Serialize(new {
+                    id = scenario.GetProperty("id").GetString(), query_id = request.Identifier,
+                    query_address = client.ToString(), query_source = clientSource,
+                    query_ecs = request.GetEDnsClientSubnetOption()?.ToString(),
+                    entries, selected_address = (selected?.RDATA as DnsARecordData)?.Address.ToString(),
+                    selected_ttl = selected?.TTL, selected_scope = reply?.GetEDnsClientSubnetOption()?.ScopePrefixLength,
+                    query_hex = Convert.ToHexStringLower(queryBytes),
+                    response_hex = Convert.ToHexStringLower(packet.Buffer),
+                    wire_address = (wireAnswer?.RDATA as DnsARecordData)?.Address.ToString(),
+                    wire_ttl = wireAnswer?.TTL,
+                    wire_scope = response.GetEDnsClientSubnetOption()?.ScopePrefixLength,
+                    reply_peer = packet.RemoteEndPoint.ToString(),
+                    client_source_address = ((IPEndPoint)clientSocket.Client.LocalEndPoint!).Address.ToString(),
+                    peer_requests = 0,
+                }));
+            }
+            else
+            {
+                Console.WriteLine(JsonSerializer.Serialize(new {
+                    id = scenario.GetProperty("id").GetString(), query_id = request.Identifier,
+                    query_address = client.ToString(), query_source = clientSource,
+                    query_ecs = request.GetEDnsClientSubnetOption()?.ToString(),
+                    entries, selected_address = (selected?.RDATA as DnsARecordData)?.Address.ToString(),
+                    selected_ttl = selected?.TTL, selected_scope = reply?.GetEDnsClientSubnetOption()?.ScopePrefixLength,
+                }));
+            }
             index++;
         }
+        if (wire)
+            await server.StopAsync();
         if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
             throw new InvalidOperationException("Excluded advisory dependency loaded");
 
@@ -74,5 +149,21 @@ internal static class ResolverEcs
             DnsOpcode.StandardQuery, false, false, true, false, false, false,
             DnsResponseCode.NoError, [question], udpPayloadSize: udpLimit,
             options: EDnsClientSubnetOptionData.GetEDnsClientSubnetOption(source, 0, client));
+
+        static byte[] Write(DnsDatagram packet)
+        {
+            using var stream = new MemoryStream();
+            packet.WriteTo(stream);
+            return stream.ToArray();
+        }
+
+        static DnsDatagram Read(byte[] data)
+        {
+            using var stream = new MemoryStream(data);
+            var packet = DnsDatagram.ReadFrom(stream);
+            if (stream.Position != stream.Length)
+                throw new InvalidDataException("Unconsumed ECS DNS packet bytes");
+            return packet;
+        }
     }
 }

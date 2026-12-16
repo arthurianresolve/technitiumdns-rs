@@ -1,0 +1,180 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "path": "DnsServer UDP/CacheZoneManager",
+    "case_id": "S05-ECS-001",
+    "peer_observer_control": true,
+    "quiet_window_ms": 50,
+    "forwarder_peer": "127.0.0.11:53011"
+  },
+  "rows": [
+    {
+      "id": "ipv4-broad-then-narrow",
+      "query_id": 28000,
+      "query_address": "198.51.100.8",
+      "query_source": 24,
+      "query_ecs": "[IPv4 24 0 198.51.100.8]",
+      "entries": [
+        {
+          "scope": "198.51.0.0/16",
+          "address": "192.0.2.16",
+          "expired": false
+        },
+        {
+          "scope": "198.51.100.0/24",
+          "address": "192.0.2.24",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.16",
+      "selected_ttl": 120,
+      "selected_scope": 16,
+      "query_hex": "6d600100000100000000000103656373036c6162076578616d706c6503636f6d000001000100002904d000000000000b0008000700011800c63364",
+      "response_hex": "6d608180000100010000000103656373036c6162076578616d706c6503636f6d0000010001c00c00010001000000780004c000021000002904d000000000000b0008000700011810c63364",
+      "wire_address": "192.0.2.16",
+      "wire_ttl": 120,
+      "wire_scope": 16,
+      "reply_peer": "127.0.0.1:54058",
+      "client_source_address": "127.0.0.31",
+      "peer_requests": 0
+    },
+    {
+      "id": "ipv4-narrow-then-broad",
+      "query_id": 28001,
+      "query_address": "198.51.100.8",
+      "query_source": 24,
+      "query_ecs": "[IPv4 24 0 198.51.100.8]",
+      "entries": [
+        {
+          "scope": "198.51.0.0/16",
+          "address": "192.0.2.16",
+          "expired": false
+        },
+        {
+          "scope": "198.51.100.0/24",
+          "address": "192.0.2.24",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.16",
+      "selected_ttl": 120,
+      "selected_scope": 16,
+      "query_hex": "6d610100000100000000000103656373036c6162076578616d706c6503636f6d000001000100002904d000000000000b0008000700011800c63364",
+      "response_hex": "6d618180000100010000000103656373036c6162076578616d706c6503636f6d0000010001c00c00010001000000780004c000021000002904d000000000000b0008000700011810c63364",
+      "wire_address": "192.0.2.16",
+      "wire_ttl": 120,
+      "wire_scope": 16,
+      "reply_peer": "127.0.0.1:54058",
+      "client_source_address": "127.0.0.31",
+      "peer_requests": 0
+    },
+    {
+      "id": "ipv4-broad-only",
+      "query_id": 28002,
+      "query_address": "198.51.100.8",
+      "query_source": 24,
+      "query_ecs": "[IPv4 24 0 198.51.100.8]",
+      "entries": [
+        {
+          "scope": "198.51.0.0/16",
+          "address": "192.0.2.16",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.16",
+      "selected_ttl": 120,
+      "selected_scope": 16,
+      "query_hex": "6d620100000100000000000103656373036c6162076578616d706c6503636f6d000001000100002904d000000000000b0008000700011800c63364",
+      "response_hex": "6d628180000100010000000103656373036c6162076578616d706c6503636f6d0000010001c00c00010001000000780004c000021000002904d000000000000b0008000700011810c63364",
+      "wire_address": "192.0.2.16",
+      "wire_ttl": 120,
+      "wire_scope": 16,
+      "reply_peer": "127.0.0.1:54058",
+      "client_source_address": "127.0.0.31",
+      "peer_requests": 0
+    },
+    {
+      "id": "ipv4-outside-narrow",
+      "query_id": 28003,
+      "query_address": "198.51.101.8",
+      "query_source": 24,
+      "query_ecs": "[IPv4 24 0 198.51.101.8]",
+      "entries": [
+        {
+          "scope": "198.51.0.0/16",
+          "address": "192.0.2.16",
+          "expired": false
+        },
+        {
+          "scope": "198.51.100.0/24",
+          "address": "192.0.2.24",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.16",
+      "selected_ttl": 120,
+      "selected_scope": 16,
+      "query_hex": "6d630100000100000000000103656373036c6162076578616d706c6503636f6d000001000100002904d000000000000b0008000700011800c63365",
+      "response_hex": "6d638180000100010000000103656373036c6162076578616d706c6503636f6d0000010001c00c00010001000000780004c000021000002904d000000000000b0008000700011810c63365",
+      "wire_address": "192.0.2.16",
+      "wire_ttl": 120,
+      "wire_scope": 16,
+      "reply_peer": "127.0.0.1:54058",
+      "client_source_address": "127.0.0.31",
+      "peer_requests": 0
+    },
+    {
+      "id": "ipv6-broad-then-narrow",
+      "query_id": 28004,
+      "query_address": "2001:db8:1:123::8",
+      "query_source": 56,
+      "query_ecs": "[IPv6 56 0 2001:db8:1:123::8]",
+      "entries": [
+        {
+          "scope": "2001:db8:1:100::/56",
+          "address": "192.0.2.56",
+          "expired": false
+        },
+        {
+          "scope": "2001:db8:1::/48",
+          "address": "192.0.2.48",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.48",
+      "selected_ttl": 120,
+      "selected_scope": 48,
+      "query_hex": "6d640100000100000000000103656373036c6162076578616d706c6503636f6d000001000100002904d000000000000f0008000b0002380020010db8000101",
+      "response_hex": "6d648180000100010000000103656373036c6162076578616d706c6503636f6d0000010001c00c00010001000000780004c000023000002904d000000000000f0008000b0002383020010db8000101",
+      "wire_address": "192.0.2.48",
+      "wire_ttl": 120,
+      "wire_scope": 48,
+      "reply_peer": "127.0.0.1:54058",
+      "client_source_address": "127.0.0.31",
+      "peer_requests": 0
+    }
+  ],
+  "input_sha256": "5ec9549af9a0071791f8bde112ae3ea5aa1ae86fb58e8d29d09c1087c06533fa",
+  "controls_rejected": [
+    "wire A changed",
+    "wire ECS scope changed",
+    "peer observer control removed",
+    "hidden upstream request",
+    "reused process"
+  ]
+}

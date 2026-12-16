@@ -80,12 +80,12 @@ def validate_rows(rows, inputs):
     return comparisons
 
 
-def validate_provenance(provenance, inputs):
+def validate_provenance(provenance, inputs, path="CacheZoneManager.CacheResponse/Query"):
     require(
         provenance["culture"] == "en-US"
         and provenance["runtime"] == "10.0.16"
         and provenance["case_id"] == inputs["case"] == "S05-ECS-001"
-        and provenance["path"] == "CacheZoneManager.CacheResponse/Query"
+        and provenance["path"] == path
         and {entry["identity"].split(",")[0] for entry in provenance["assemblies"]}
         == {"DnsServerCore", "TechnitiumLibrary.Net", "DnsServerCore.ApplicationCommon"},
         "ECS capture identity differs",

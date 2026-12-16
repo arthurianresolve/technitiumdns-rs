@@ -12,7 +12,8 @@ case "${1:-}" in
     --disconnect) fixture=resolver-disconnect; comparator=compare_resolver_disconnect; mode=(--disconnect) ;;
     --admission) fixture=resolver-admission; comparator=compare_resolver_admission; mode=(--admission) ;;
     --ecs) fixture=resolver-ecs; comparator=compare_resolver_ecs; mode=(--ecs) ;;
-    *) printf 'Usage: %s [--stale|--sharing|--disconnect|--admission|--ecs]\n' "$0" >&2; exit 2 ;;
+    --ecs-wire) fixture=resolver-ecs-wire; input_fixture=resolver-ecs; comparator=compare_resolver_ecs_wire; mode=(--ecs-wire) ;;
+    *) printf 'Usage: %s [--stale|--sharing|--disconnect|--admission|--ecs|--ecs-wire]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -35,7 +36,7 @@ test ! -e "$record/bin/Microsoft.Bcl.Cryptography.dll"
 
 manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 core="$root/evidence/s04/core-wire-reference.json"
-inputs="$root/evidence/s05/$fixture-inputs.json"
+inputs="$root/evidence/s05/${input_fixture:-$fixture}-inputs.json"
 outer_ns=$(readlink /proc/self/ns/net)
 runner=("$dotnet")
 if [[ ${1:-} == --admission ]]; then
