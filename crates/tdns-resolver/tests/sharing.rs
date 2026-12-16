@@ -10,7 +10,7 @@ use hickory_proto::rr::{Name, RData, Record, RecordType};
 use tdns_cache::{CacheLimits, Namespace};
 use tdns_resolver::{ForwarderLimits, PeerProtocol, ResolveError, UdpForwarder, WorkCounts};
 use tdns_transport::OutboundSources;
-use tdns_wire::datagram::Datagram;
+use tdns_wire::datagram::{Datagram, WireError};
 use tokio::net::UdpSocket;
 use tokio::time::{Instant, sleep_until, timeout};
 
@@ -748,6 +748,81 @@ async fn capped_ecs_inputs_that_share_upstream_prefix_keep_distinct_flights() {
     assert_eq!((first.id(), second.id()), (101, 202));
     assert_eq!(first.ecs_option().unwrap().unwrap().source_prefix, 25);
     assert_eq!(second.ecs_option().unwrap().unwrap().source_prefix, 25);
+}
+
+#[tokio::test]
+async fn malformed_late_udp_transaction_does_not_end_current_lookup() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let forwarder = Arc::new(
+        UdpForwarder::new(
+            peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            limits(),
+        )
+        .unwrap(),
+    );
+    let worker = Arc::clone(&forwarder);
+    let mut lookup = tokio::spawn(async move {
+        worker
+            .resolve(
+                &query(502),
+                "127.0.0.31".parse().unwrap(),
+                namespace(1),
+                Instant::now() + Duration::from_secs(1),
+            )
+            .await
+    });
+    let mut buffer = [0; 4096];
+    let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let current = reply(&buffer[..size]);
+    peer.send_to(&[0x01, 0xf5, 0xff], source).await.unwrap();
+    peer.send_to(&[0x01], source).await.unwrap();
+    assert!(
+        timeout(Duration::from_millis(50), &mut lookup)
+            .await
+            .is_err()
+    );
+    peer.send_to(&current, source).await.unwrap();
+    assert_eq!(lookup.await.unwrap().unwrap().id(), 502);
+    assert_eq!(forwarder.cache_entries().await, 1);
+}
+
+#[tokio::test]
+async fn malformed_current_udp_transaction_fails_without_cache_admission() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let forwarder = Arc::new(
+        UdpForwarder::new(
+            peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            limits(),
+        )
+        .unwrap(),
+    );
+    let worker = Arc::clone(&forwarder);
+    let lookup = tokio::spawn(async move {
+        worker
+            .resolve(
+                &query(502),
+                "127.0.0.31".parse().unwrap(),
+                namespace(1),
+                Instant::now() + Duration::from_secs(1),
+            )
+            .await
+    });
+    let mut buffer = [0; 4096];
+    let (_, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    peer.send_to(&[0x01, 0xf6, 0xff], source).await.unwrap();
+    assert!(matches!(
+        lookup.await.unwrap(),
+        Err(ResolveError::Wire(WireError::InvalidMessage))
+    ));
+    assert_eq!(forwarder.cache_entries().await, 0);
 }
 
 #[tokio::test]

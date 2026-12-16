@@ -380,6 +380,23 @@ reuse, but the pinned original server's behavior for this exact injected
 packet has not been captured. This choice improves resilience without
 accepting the stale data; malformed correlated replies still fail decoding.
 
+The UDP receive boundary now checks the two-byte transaction ID before DNS
+decoding. A malformed packet with another ID, or one too short to carry an ID,
+is ignored under the original worker deadline; a malformed packet with the
+current ID still fails decoding and cannot enter cache. In the new
+`malformed_late_udp_transaction_does_not_end_current_lookup` regression, the
+old code failed at the pending-lookup assertion after receiving a malformed
+old-ID packet. With the correction, the lookup remained pending through that
+packet and a one-byte packet, then accepted the current reply and cached it.
+The correlated-malformed negative control returned `InvalidMessage` and left
+the cache empty. This is the pending `S05-UDP-STALE-MALFORMED` robustness
+deviation in the [register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+The prechange test ran against revision `39f2dc5` with the new test still
+unstaged; no immutable failure log or paired run IDs were retained, so that
+reproduction-link requirement remains open.
+The pinned server has no matched malformed old-ID observation, so original
+parity and independent review remain open under `S05-SHARING-002` (Q026).
+
 ## Multi-target candidate sharing
 
 The [multi-target resolver trial](../../crates/tdns-resolver/tests/multi_target.rs)

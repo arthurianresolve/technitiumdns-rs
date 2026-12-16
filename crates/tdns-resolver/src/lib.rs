@@ -1019,6 +1019,14 @@ impl PeerForwarder {
                 let mut buffer = vec![0; u16::MAX as usize];
                 let (size, response) = loop {
                     let size = before_deadline(deadline, socket.recv(&mut buffer)).await?;
+                    // A late datagram can be malformed as well as stale.
+                    // Correlate its ID before decoding so an unrelated packet
+                    // cannot end the current lookup. A malformed packet with
+                    // the current ID is still a peer response error.
+                    if size < 2 || u16::from_be_bytes([buffer[0], buffer[1]]) != upstream_query.id()
+                    {
+                        continue;
+                    }
                     let response = Datagram::decode(&buffer[..size])?;
                     if response.is_answer_to(&upstream_query) {
                         break (size, response);
