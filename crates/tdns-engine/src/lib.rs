@@ -227,21 +227,15 @@ where
                 self.udp_limit,
             );
         }
-        if self.blocking.is_some() || self.advanced.is_some() {
-            let name = query.feed_name().map(|mut name| {
-                name.make_ascii_lowercase();
-                name
-            });
-            let input = PolicyQuery {
-                name: name.as_deref(),
-                kind,
-                ingress,
-                listener_name,
-            };
-            if let Some(reply) = self.blocking_reply(query, input, recursion_available) {
-                return reply;
+        let check_cnames = if self.blocking.is_some() || self.advanced.is_some() {
+            match self.blocking_decision(query, kind, ingress, listener_name, recursion_available) {
+                Decision::Block(reply) => return reply,
+                Decision::Allow => false,
+                Decision::Pass => true,
             }
-        }
+        } else {
+            false
+        };
         if !self.has_resolver {
             return error(ResponseCode::Refused);
         }
@@ -251,34 +245,66 @@ where
                 self.authority.serves_zone(query, ingress)
             })
         });
-        self.resolver
-            .resolve(query, ingress, route)
-            .await
-            .unwrap_or_else(|| error(ResponseCode::ServFail))
+        let Some(resolved) = self.resolver.resolve(query, ingress, route).await else {
+            return error(ResponseCode::ServFail);
+        };
+        if check_cnames && resolved.is_answer_to(query) && !resolved.is_signed() {
+            for (index, target) in resolved.cname_targets().enumerate() {
+                let Some(target_query) = query.cname_policy_query(target, self.udp_limit) else {
+                    continue;
+                };
+                match self.blocking_decision(&target_query, kind, ingress, listener_name, true) {
+                    Decision::Pass => {}
+                    Decision::Allow => break,
+                    Decision::Block(blocked) => {
+                        return query.cname_block_reply(
+                            &resolved,
+                            index + 1,
+                            blocked,
+                            self.udp_limit,
+                        );
+                    }
+                }
+            }
+        }
+        resolved
     }
 
-    fn blocking_reply(
+    fn blocking_decision(
         &self,
         query: &Datagram,
-        input: PolicyQuery<'_>,
+        kind: RecordType,
+        ingress: Ingress,
+        listener_name: Option<&ListenerName>,
         recursion_available: bool,
-    ) -> Option<Datagram> {
-        let core = match (&self.blocking, input.name) {
+    ) -> Decision {
+        let name = query.feed_name().map(|mut name| {
+            name.make_ascii_lowercase();
+            name
+        });
+        let name = name.as_deref();
+        let core = match (&self.blocking, name) {
             (Some(policy), Some(name)) => {
-                policy.decide(query, name, input.kind, recursion_available, self.udp_limit)
+                policy.decide(query, name, kind, recursion_available, self.udp_limit)
             }
             _ => Decision::Pass,
         };
         if matches!(core, Decision::Allow) {
-            return None;
+            return Decision::Allow;
         }
         let advanced = self.advanced.as_ref().map_or(Decision::Pass, |policy| {
+            let input = PolicyQuery {
+                name,
+                kind,
+                ingress,
+                listener_name,
+            };
             policy.decide(query, input, recursion_available, self.udp_limit)
         });
         match (core, advanced) {
-            (_, Decision::Allow) => None,
-            (Decision::Block(reply), _) | (_, Decision::Block(reply)) => Some(reply),
-            _ => None,
+            (_, Decision::Allow) => Decision::Allow,
+            (block @ Decision::Block(_), _) => block,
+            (_, advanced) => advanced,
         }
     }
 

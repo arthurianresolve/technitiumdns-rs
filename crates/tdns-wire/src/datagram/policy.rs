@@ -2,6 +2,7 @@
 
 use std::net::{Ipv4Addr, Ipv6Addr};
 
+use hickory_proto::op::{Edns, Message, MessageType, OpCode};
 use hickory_proto::rr::rdata::opt::EdnsOption;
 use hickory_proto::rr::rdata::{A, AAAA, NS, SOA, TXT};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
@@ -168,6 +169,61 @@ fn add_reports(reply: &mut Datagram, reports: Option<&[String]>) {
 }
 
 impl Datagram {
+    /// The targets in the leading CNAME records, in answer order.
+    pub fn cname_targets(&self) -> impl Iterator<Item = &Name> {
+        self.0.answers.iter().map_while(|record| {
+            let RData::CNAME(target) = &record.data else {
+                return None;
+            };
+            Some(&target.0)
+        })
+    }
+
+    /// Build the internal policy question for an upstream CNAME target.
+    pub fn cname_policy_query(&self, target: &Name, udp_limit: u16) -> Option<Self> {
+        if !target.iter().all(is_feed_label) {
+            return None;
+        }
+        let [question] = self.0.queries.as_slice() else {
+            return None;
+        };
+        let mut question = question.clone();
+        question.name = target.clone();
+        let mut packet = Message::new(0, MessageType::Query, OpCode::Query);
+        packet.metadata.recursion_desired = true;
+        packet.add_query(question);
+        let mut edns = Edns::new();
+        edns.set_max_payload(udp_limit);
+        packet.edns = Some(edns);
+        Some(Self(packet))
+    }
+
+    /// Rebuild the client reply from a target's block with the preceding CNAME records.
+    pub fn cname_block_reply(
+        &self,
+        resolved: &Self,
+        prefix_len: usize,
+        blocked: Self,
+        udp_limit: u16,
+    ) -> Self {
+        let mut reply = self.reply(blocked.response_code(), true, udp_limit);
+        reply.0.metadata.checking_disabled = false;
+        reply.0.answers = resolved
+            .0
+            .answers
+            .iter()
+            .take(prefix_len)
+            .cloned()
+            .chain(blocked.0.answers)
+            .collect();
+        reply.0.authorities = blocked.0.authorities;
+        reply.0.additionals = blocked.0.additionals;
+        if reply.0.edns.is_some() && blocked.0.edns.is_some() {
+            reply.0.edns = blocked.0.edns;
+        }
+        reply
+    }
+
     /// Full Latin-1 presentation used by the reference for regex matching.
     pub fn policy_pattern_subject(&self) -> Option<String> {
         let (name, _, _) = self.single_question()?;
@@ -192,11 +248,7 @@ impl Datagram {
         let (name, _, _) = self.single_question()?;
         let mut start = 0;
         for (index, label) in name.iter().enumerate() {
-            if label != b"*"
-                && !label
-                    .iter()
-                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'/'))
-            {
+            if !is_feed_label(label) {
                 start = index + 1;
             }
         }
@@ -209,4 +261,11 @@ impl Datagram {
         }
         (!suffix.is_empty() || name.is_root()).then_some(suffix)
     }
+}
+
+fn is_feed_label(label: &[u8]) -> bool {
+    label == b"*"
+        || label
+            .iter()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'/'))
 }
