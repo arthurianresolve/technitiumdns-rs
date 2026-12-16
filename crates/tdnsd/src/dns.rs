@@ -4,7 +4,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
+use tdns_engine::{Dispatcher, Lookup};
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, ProxyRule, ProxyTrust, QuicListener, QuicProtocol,
     TlsIdentity, bind_dns, serve_doh2, serve_dot, serve_proxy_tcp, serve_proxy_udp, serve_tcp,
@@ -190,22 +190,11 @@ impl Listener {
     }
 }
 
-/// No configured zones or upstream resolver are available yet.
+/// Authority remains unconfigured until native zone integration.
 struct Unconfigured;
 
 impl Lookup for Unconfigured {
     async fn lookup(&self, _: &Datagram, _: Ingress) -> Option<Datagram> {
-        None
-    }
-}
-
-impl Resolve for Unconfigured {
-    async fn resolve(
-        &self,
-        _: &Datagram,
-        _: Ingress,
-        _: Option<ForwardRoute<'_>>,
-    ) -> Option<Datagram> {
         None
     }
 }
@@ -215,22 +204,28 @@ pub(crate) fn start(
     services: &mut JoinSet<io::Result<()>>,
     stop: watch::Receiver<bool>,
     policy: Option<ActivePolicy>,
+    resolver:Option<tdns_resolver::Setup>,
 ) -> io::Result<()> {
-    let (clients, core, advanced) = match policy {
-        Some(policy) => (policy.clients, policy.core, policy.advanced),
-        None => (Vec::new(), None, None),
+    let (blocking_clients,core,advanced)=match policy {
+        Some(policy)=>(Some(policy.clients),policy.core,policy.advanced),
+        None=>(None,None,None),
     };
-    let dispatcher = Dispatcher::new(
-        Unconfigured,
-        Unconfigured,
-        move |ingress: Ingress| {
-            clients
-                .iter()
-                .any(|network| network.contains(&ingress.peer.ip().to_canonical()))
-        },
-        1232,
-    )?
-    .without_resolver();
+    let (clients,forwarding,service)=match resolver{
+        Some(setup)=>(Some(setup.clients),Some(setup.policy),Some(setup.service)),
+        None=>(None,None,None),
+    };
+    let dispatcher=Dispatcher::new(Unconfigured,service,move |ingress:Ingress|{
+        let ip=ingress.peer.ip().to_canonical();
+        let admitted=|networks:&Vec<ipnet::IpNet>|networks.iter().any(|net|net.contains(&ip));
+        match &clients{
+            Some(allowed)=>admitted(allowed) && blocking_clients.as_ref().is_none_or(admitted),
+            None=>blocking_clients.as_ref().is_some_and(admitted),
+        }
+    },1232)?;
+    let dispatcher=match forwarding {
+        Some(policy)=>dispatcher.with_forwarding_policy(policy),
+        None=>dispatcher.without_resolver(),
+    };
     let dispatcher = match core {
         Some(blocking) => dispatcher.with_core_feed_policy(blocking),
         None => dispatcher,

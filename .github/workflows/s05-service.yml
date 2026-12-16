@@ -14,12 +14,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Pinned original admission and recovery
+      - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt,clippy
+      - name: Prepare reviewed changes
         run: |
-          bash tools/reference/bootstrap.sh
-          TDNS_REFERENCE_SUDO=1 bash tools/reference/capture_resolver_reply.sh --admission
-          python3 -c 'import json,sys; print("NORMALIZED",json.dumps(json.load(open(sys.argv[1])),separators=(",",":")))' .reference/resolver-admission-runs/*/resolver-admission-comparison.json
-      - name: Compilation diagnostics
-        if: failure()
-        run: |
-          for f in .reference/resolver-admission-runs/*/build.log; do if test -f "$f"; then tail -20 "$f"; fi; done
+          cargo +1.99.1 fetch --locked 2> "$RUNNER_TEMP/fetch" || { tail -30 "$RUNNER_TEMP/fetch"; exit 1; }
+          cargo +1.99.1 fmt --all
+          echo BEGIN_PATCH
+          git diff -- Cargo.lock crates
+          echo END_PATCH
+      - name: Test the resolver
+        run: cargo +1.99.1 test --offline --locked -p tdns-resolver --quiet -- --nocapture
+      - name: Test the daemon
+        run: cargo +1.99.1 test --offline --locked -p tdnsd --quiet
+      - name: Lint the workspace
+        if: always()
+        run: cargo +1.99.1 clippy -q --offline --locked --workspace --all-targets -- -D warnings
