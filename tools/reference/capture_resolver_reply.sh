@@ -28,7 +28,8 @@ case "${1:-}" in
     --ecs-special-wire) fixture=resolver-ecs-special-wire; comparator=compare_resolver_ecs_special_wire; mode=(--ecs-special-wire) ;;
     --ecs-cap-wire) fixture=resolver-ecs-cap-wire; comparator=compare_resolver_ecs_cap_wire; mode=(--ecs-cap-wire) ;;
     --ecs-zero-wire) fixture=resolver-ecs-zero-wire; comparator=compare_resolver_ecs_zero_wire; mode=(--ecs-cap-wire) ;;
-    *) printf 'Usage: %s [--stale|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-zero-wire]\n' "$0" >&2; exit 2 ;;
+    --ecs-v6-cap-wire) fixture=resolver-ecs-v6-cap-wire; comparator=compare_resolver_ecs_v6_cap_wire; mode=(--ecs-cap-wire) ;;
+    *) printf 'Usage: %s [--stale|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-zero-wire|--ecs-v6-cap-wire]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")

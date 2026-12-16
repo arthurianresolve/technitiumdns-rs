@@ -19,6 +19,7 @@ from compare_resolver_ecs import validate_reference as validate_resolver_ecs_ref
 from compare_resolver_ecs_special import validate_reference as validate_resolver_ecs_special_reference
 from compare_resolver_ecs_special_wire import validate_reference as validate_resolver_ecs_special_wire_reference
 from compare_resolver_ecs_cap_wire import validate_reference as validate_resolver_ecs_cap_wire_reference
+from compare_resolver_ecs_v6_cap_wire import validate_reference as validate_resolver_ecs_v6_cap_wire_reference
 from compare_resolver_ecs_zero_wire import validate_reference as validate_resolver_ecs_zero_wire_reference
 from compare_resolver_ecs_expiry import validate_reference as validate_resolver_ecs_expiry_reference
 from compare_resolver_ecs_expiry_wire import validate_reference as validate_resolver_ecs_expiry_wire_reference
@@ -585,6 +586,17 @@ verify_group(ROOT, [ecs_cap_input_path, ecs_cap_report_path],
              '1370dd1a1c5277ab21ace373bc9e8d5e9d9260944b33a13e9b91dca408391dc2',
              'S05 original ECS source-cap client-wire reference')
 print('S05 original /25 ECS query reached its peer at /24; cold scope /32 became warm scope /24 with one peer request.')
+ecs_v6_cap_input_path = s05 / 'resolver-ecs-v6-cap-wire-inputs.json'
+ecs_v6_cap_report_path = s05 / 'resolver-ecs-v6-cap-wire-reference.json'
+ecs_v6_cap_input_bytes = ecs_v6_cap_input_path.read_bytes()
+ecs_v6_cap_inputs = json.loads(ecs_v6_cap_input_bytes)
+ecs_v6_cap_report = json.loads(ecs_v6_cap_report_path.read_bytes())
+validate_resolver_ecs_v6_cap_wire_reference(ecs_v6_cap_report, ecs_v6_cap_inputs,
+                                            ecs_v6_cap_input_bytes)
+verify_group(ROOT, [ecs_v6_cap_input_path, ecs_v6_cap_report_path],
+             '7522daa5ae8d3cd8cc7dd9f24814aadbf308f6ae4f91c77e4f4a62559fcb1258',
+             'S05 original IPv6 ECS source-cap client-wire reference')
+print('S05 original /64 IPv6 ECS query reached its peer at /56; cold scope /128 became warm scope /56 with one peer request.')
 ecs_zero_input_path = s05 / 'resolver-ecs-zero-wire-inputs.json'
 ecs_zero_report_path = s05 / 'resolver-ecs-zero-wire-reference.json'
 ecs_zero_input_bytes = ecs_zero_input_path.read_bytes()
@@ -671,7 +683,8 @@ with deviation_path.open(newline='') as source:
     if any(None in row for row in deviations):
         raise ValueError('compatibility deviation row has extra columns')
 required_deviations = {'S05-ECS-LONGEST', 'S05-ECS-EXPIRED', 'S05-ECS-EXACT',
-                       'S05-ECS-CAP-REPLY', 'S05-ECS-ZERO-UPSTREAM', 'S05-ECS-ZERO-WARM',
+                       'S05-ECS-CAP-REPLY', 'S05-ECS-V6-CAP-REPLY',
+                       'S05-ECS-ZERO-UPSTREAM', 'S05-ECS-ZERO-WARM',
                        'S05-ECS-VIEW', 'S05-SHARE-STRICT', 'S05-UDP-STALE-ID',
                        'S05-VIEW-ATOMIC', 'S05-PEER-BROADCAST', 'S05-DOT-TRUST',
                        'S05-NEG-ADMISSION', 'S05-STALE-REFERRAL'}

@@ -13,6 +13,7 @@ use hickory_proto::rr::rdata::A;
 use hickory_proto::rr::rdata::SOA;
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
+use ipnet::IpNet;
 use rustls::pki_types::PrivateKeyDer;
 use tdns_transport::{IngressLimits, TlsIdentity, serve_dot};
 
@@ -780,32 +781,36 @@ fn s05_ecs_001_daemon_zero_source_replays_pinned_client_query() {
     stop(&mut daemon);
 }
 
-#[test]
-fn s05_ecs_001_daemon_caps_upstream_source_and_preserves_reported_scope() {
-    let inputs: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-ecs-cap-wire-inputs.json"
-    ))
-    .unwrap();
-    let reference: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-ecs-cap-wire-reference.json"
-    ))
-    .unwrap();
+fn capped_source_daemon_trial(
+    inputs_text: &str,
+    reference_text: &str,
+    max_flag: &str,
+    expected: (u8, u8, u8),
+) {
+    let inputs: serde_json::Value = serde_json::from_str(inputs_text).unwrap();
+    let reference: serde_json::Value = serde_json::from_str(reference_text).unwrap();
+    let (client_source, max_source, peer_scope) = expected;
+    assert_eq!(
+        inputs["client_source"].as_u64(),
+        Some(u64::from(client_source))
+    );
+    assert_eq!(inputs["max_source"].as_u64(), Some(u64::from(max_source)));
+    assert_eq!(inputs["peer_scope"].as_u64(), Some(u64::from(peer_scope)));
     let original = &reference["comparison"];
-    assert_eq!(inputs["max_source"], 24);
-    assert_eq!(original["outbound_source"], 24);
+    assert_eq!(original["outbound_source"], max_source);
     assert_eq!(
         (
             original["cold"]["source"].as_u64(),
             original["cold"]["scope"].as_u64()
         ),
-        (Some(24), Some(32))
+        (Some(u64::from(max_source)), Some(u64::from(peer_scope)))
     );
     assert_eq!(
         (
             original["warm"]["source"].as_u64(),
             original["warm"]["scope"].as_u64()
         ),
-        (Some(25), Some(24))
+        (Some(u64::from(client_source)), Some(u64::from(max_source)))
     );
     assert_eq!(original["peer_requests"], 1);
 
@@ -819,7 +824,8 @@ fn s05_ecs_001_daemon_caps_upstream_source_and_preserves_reported_scope() {
         "groups": [{"name":"one","forwardings":[{"domains":[inputs["name"].as_str().unwrap()],"forwarders":["peer"]}]}]
     });
     std::fs::write(&config, document.to_string()).unwrap();
-    let (mut daemon, listener) = start_with_options(&config, None, None, &["--ecs-max-v4", "24"]);
+    let maximum = max_source.to_string();
+    let (mut daemon, listener) = start_with_options(&config, None, None, &[max_flag, &maximum]);
     let client = UdpSocket::bind("127.0.0.31:0").unwrap();
     client
         .set_read_timeout(Some(Duration::from_secs(2)))
@@ -832,6 +838,11 @@ fn s05_ecs_001_daemon_caps_upstream_source_and_preserves_reported_scope() {
     };
     let cold_query = decode_hex(reference["trial"]["cold"]["query_hex"].as_str().unwrap());
     let warm_query = decode_hex(reference["trial"]["warm"]["query_hex"].as_str().unwrap());
+    let client_address: IpAddr = inputs["client_address"].as_str().unwrap().parse().unwrap();
+    let upstream_address = IpNet::new(client_address, max_source)
+        .unwrap()
+        .trunc()
+        .addr();
     let mut buffer = [0; 4096];
     client.send_to(&cold_query, listener).unwrap();
     let (size, source) = peer.recv_from(&mut buffer).unwrap();
@@ -845,15 +856,11 @@ fn s05_ecs_001_daemon_caps_upstream_source_and_preserves_reported_scope() {
     else {
         panic!("capped upstream query omitted ECS")
     };
+    assert_eq!(subnet.addr(), upstream_address);
     assert_eq!(
-        subnet.addr(),
-        inputs["client_address"]
-            .as_str()
-            .unwrap()
-            .parse::<IpAddr>()
-            .unwrap()
+        (subnet.source_prefix(), subnet.scope_prefix()),
+        (max_source, 0)
     );
-    assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
     let mut answer = Message::new(
         upstream.metadata.id,
         MessageType::Response,
@@ -870,7 +877,11 @@ fn s05_ecs_001_daemon_caps_upstream_source_and_preserves_reported_scope() {
     let mut edns = Edns::new();
     edns.set_max_payload(inputs["udp_limit"].as_u64().unwrap() as u16);
     edns.options_mut()
-        .insert(EdnsOption::Subnet(ClientSubnet::new(subnet.addr(), 24, 32)));
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            subnet.addr(),
+            max_source,
+            peer_scope,
+        )));
     answer.set_edns(edns);
     peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
 
@@ -900,27 +911,42 @@ fn s05_ecs_001_daemon_caps_upstream_source_and_preserves_reported_scope() {
         else {
             panic!("capped route reply omitted ECS")
         };
-        assert_eq!(
-            reply_ecs.addr(),
-            inputs["client_address"]
-                .as_str()
-                .unwrap()
-                .parse::<IpAddr>()
-                .unwrap()
-        );
+        assert_eq!(reply_ecs.addr(), client_address);
         assert_eq!(
             (reply_ecs.source_prefix(), reply_ecs.scope_prefix()),
-            (25, 32)
+            (client_source, peer_scope)
         );
     }
     peer.set_read_timeout(Some(Duration::from_millis(
         inputs["observation_ms"].as_u64().unwrap(),
     )))
     .unwrap();
-    assert!(
-        matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
-    );
+    assert!(matches!(
+        peer.recv_from(&mut buffer),
+        Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+    ));
     stop(&mut daemon);
+}
+
+#[test]
+fn s05_ecs_001_daemon_caps_upstream_source_and_preserves_reported_scope() {
+    capped_source_daemon_trial(
+        include_str!("../../../evidence/s05/resolver-ecs-cap-wire-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-ecs-cap-wire-reference.json"),
+        "--ecs-max-v4",
+        (25, 24, 32),
+    );
+}
+
+#[test]
+fn s05_ecs_001_daemon_ipv6_cap_preserves_reported_scope() {
+    capped_source_daemon_trial(
+        include_str!("../../../evidence/s05/resolver-ecs-v6-cap-wire-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-ecs-v6-cap-wire-reference.json"),
+        "--ecs-max-v6",
+        (64, 56, 128),
+    );
 }
 
 #[test]

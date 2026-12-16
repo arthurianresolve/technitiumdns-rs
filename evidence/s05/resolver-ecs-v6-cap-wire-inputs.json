@@ -1,0 +1,13 @@
+{
+  "case": "S05-ECS-001",
+  "name": "ecs-v6-cap.lab.example.com",
+  "client_address": "2001:db8:1:123::",
+  "client_source": 64,
+  "max_source": 56,
+  "peer_scope": 128,
+  "answer": "192.0.2.56",
+  "ttl": 120,
+  "udp_limit": 1232,
+  "first_id": 28700,
+  "observation_ms": 50
+}

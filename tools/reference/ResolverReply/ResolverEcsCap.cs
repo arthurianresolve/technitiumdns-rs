@@ -13,6 +13,7 @@ internal static class ResolverEcsCap
     {
         string name = spec.GetProperty("name").GetString()!;
         var clientAddress = IPAddress.Parse(spec.GetProperty("client_address").GetString()!);
+        bool ipv6 = clientAddress.AddressFamily == AddressFamily.InterNetworkV6;
         var answerAddress = IPAddress.Parse(spec.GetProperty("answer").GetString()!);
         byte clientSource = spec.GetProperty("client_source").GetByte();
         byte maximum = spec.GetProperty("max_source").GetByte();
@@ -35,7 +36,10 @@ internal static class ResolverEcsCap
         server.Recursion = DnsServerRecursion.Allow;
         server.EnableBlocking = server.EnableCachePrefetch = server.ServeStale = server.DnssecValidation = false;
         server.EDnsClientSubnet = true;
-        server.EDnsClientSubnetIPv4PrefixLength = maximum;
+        if (ipv6)
+            server.EDnsClientSubnetIPv6PrefixLength = maximum;
+        else
+            server.EDnsClientSubnetIPv4PrefixLength = maximum;
         server.ForwarderRetries = 1;
         server.ForwarderTimeout = server.ClientTimeout = 1000;
         server.UdpPayloadSize = limit;
@@ -53,7 +57,8 @@ internal static class ResolverEcsCap
             process = Environment.ProcessId, runtime = Environment.Version.ToString(),
             culture = System.Globalization.CultureInfo.CurrentCulture.Name, assemblies,
             path = "DnsServer UDP/Forwarder", case_id = spec.GetProperty("case").GetString(),
-            peer_observer_control = true, max_source = server.EDnsClientSubnetIPv4PrefixLength,
+            peer_observer_control = true,
+            max_source = ipv6 ? server.EDnsClientSubnetIPv6PrefixLength : server.EDnsClientSubnetIPv4PrefixLength,
             forwarder_peer = peerEndpoint.ToString(), observation_ms = observationMs,
         }));
 
