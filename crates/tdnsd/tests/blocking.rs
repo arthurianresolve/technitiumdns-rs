@@ -48,12 +48,16 @@ struct Daemon(Child);
 
 impl Daemon {
     fn start(config: &Path) -> (Self, SocketAddr) {
+        Self::start_on(config, "127.0.0.1:0")
+    }
+
+    fn start_on(config: &Path, listen: &str) -> (Self, SocketAddr) {
         let child = Command::new(env!("CARGO_BIN_EXE_tdnsd"))
             .args([
                 "--admin-listen",
                 "127.0.0.1:0",
                 "--dns-listen",
-                "127.0.0.1:0",
+                listen,
                 "--blocking-config",
             ])
             .arg(config)
@@ -335,7 +339,13 @@ fn udp(source: &str, addr: SocketAddr, packet: &[u8]) -> Message {
 }
 
 fn tcp(addr: SocketAddr, packet: &[u8]) -> Message {
-    let mut client = TcpStream::connect_timeout(&addr, Duration::from_secs(2)).unwrap();
+    tcp_exchange(
+        TcpStream::connect_timeout(&addr, Duration::from_secs(2)).unwrap(),
+        packet,
+    )
+}
+
+fn tcp_exchange(mut client: TcpStream, packet: &[u8]) -> Message {
     client
         .set_read_timeout(Some(Duration::from_secs(2)))
         .unwrap();
@@ -348,6 +358,111 @@ fn tcp(addr: SocketAddr, packet: &[u8]) -> Message {
     let mut data = vec![0; usize::from(u16::from_be_bytes(length))];
     client.read_exact(&mut data).unwrap();
     Message::from_vec(&data).unwrap()
+}
+
+#[test]
+#[ignore = "requires isolated scoped IPv6 sockets; run tools/transport/check_scoped_listener.sh"]
+fn advanced_scoped_listener_reports_the_reference_group() {
+    let outer = std::env::var("TDNS_SCOPED_OUTER_NS").unwrap();
+    assert_ne!(
+        std::fs::read_link("/proc/self/ns/net").unwrap(),
+        Path::new(&outer)
+    );
+    let scope: u32 = std::env::var("TDNS_SCOPED_LOOPBACK_ID")
+        .unwrap()
+        .parse()
+        .unwrap();
+    let inputs: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s04/advanced-select-ipv6-inputs.json"
+    ))
+    .unwrap();
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s04/advanced-select-ipv6-reference.json"
+    ))
+    .unwrap();
+    let cases = inputs["queries"].as_array().unwrap();
+    let rows = reference["selections"].as_array().unwrap();
+    assert_eq!(cases.len(), rows.len());
+    let rule = &inputs["listener_rules"][0];
+    let (listen_ip, rule_scope) = rule["address"].as_str().unwrap().rsplit_once('%').unwrap();
+    let listen = format!("[{listen_ip}%{scope}]:55353");
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let scratch = Scratch::new();
+    let mut question = query("policy.lab.example.com.");
+    question.queries[0].query_type = RecordType::TXT;
+    let wire = question.to_vec().unwrap();
+
+    for (case, expected) in cases.iter().zip(rows) {
+        let id = case["id"].as_str().unwrap();
+        assert_eq!(expected["id"], id);
+        let (rule_ip, case_scope) = case["ip"].as_str().unwrap().rsplit_once('%').unwrap();
+        let configured_scope = if case_scope == rule_scope {
+            scope
+        } else {
+            scope + 1
+        };
+        let configured_port = if case["port"] == rule["port"] {
+            55353
+        } else {
+            55354
+        };
+        let client = case["client"].as_str().unwrap();
+        let source = format!("[{client}]:0");
+        let config = scratch.0.join(format!("{id}.json"));
+        let policy = json!({
+            "cache_directory": "feeds",
+            "clients": [format!("{client}/128")],
+            "advanced": {
+                "listeners": [{"endpoint": format!("[{rule_ip}%{configured_scope}]:{configured_port}"),
+                               "group": "scoped-listener"}],
+                "networks": [{"network":"2001:db8:1::/48", "group":"narrow6"}],
+                "groups": [
+                    {"name":"scoped-listener", "reporting":true, "block":["policy.lab.example.com"],
+                     "response":{"kind":"nx_domain"}},
+                    {"name":"narrow6", "reporting":true, "block":["policy.lab.example.com"],
+                     "response":{"kind":"nx_domain"}}
+                ]
+            }
+        });
+        std::fs::write(&config, serde_json::to_vec(&policy).unwrap()).unwrap();
+        let (daemon, address) = Daemon::start_on(&config, &listen);
+        assert_eq!(address, listen.parse().unwrap());
+        let stream = runtime.block_on(async {
+            let client = tokio::net::TcpSocket::new_v6().unwrap();
+            client.bind(source.parse().unwrap()).unwrap();
+            tokio::time::timeout(Duration::from_secs(2), client.connect(address))
+                .await
+                .unwrap()
+                .unwrap()
+                .into_std()
+                .unwrap()
+        });
+        stream.set_nonblocking(false).unwrap();
+        for (transport, response) in [
+            ("udp", udp(&source, address, &wire)),
+            ("tcp", tcp_exchange(stream, &wire)),
+        ] {
+            assert_eq!(response.metadata.id, question.metadata.id);
+            assert_eq!(response.queries, question.queries);
+            assert_eq!(response.metadata.response_code, ResponseCode::NoError);
+            let reports: Vec<_> = response
+                .answers
+                .iter()
+                .map(|record| {
+                    let RData::TXT(text) = &record.data else {
+                        panic!("expected a scoped listener TXT report")
+                    };
+                    String::from_utf8(text.txt_data.iter().flatten().copied().collect()).unwrap()
+                })
+                .collect();
+            assert_eq!(json!(reports), expected["reports"], "{id} {transport}");
+            println!("{id} {transport} {}", reports.join(" | "));
+        }
+        daemon.stop();
+    }
 }
 
 #[test]

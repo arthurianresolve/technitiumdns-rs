@@ -1,0 +1,225 @@
+{
+  "commit": "5a18dfe491f887b3f17c138b280dd7a0b0563997",
+  "build": {
+    "compiler": [
+      "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+      "binary: rustc",
+      "commit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+      "commit-date: 2026-11-08",
+      "host: x86_64-unknown-linux-gnu",
+      "release: 1.102.0-nightly",
+      "LLVM version: 23.1.5"
+    ],
+    "target": "x86_64-unknown-linux-gnu",
+    "llvm_cov": [
+      "LLVM (http://llvm.org/):",
+      "  LLVM version 23.1.5-rust-1.102.0-nightly",
+      "  Optimized build."
+    ],
+    "flags": "-C instrument-coverage -Z coverage-options=condition"
+  },
+  "inputs": {
+    "crates/tdns-policy/src/selector.rs": "8a0ad697dcf6f5ea7d6151b1acfc5f24c9e56be94b42b7bab6f68f11a2b8bbd9",
+    "crates/tdns-policy/tests/selector.rs": "59676b21ac8e54910fc6db4a77e7288c9d8b6b7dce141b44d9d0aea52df633c8",
+    "evidence/s04/advanced-select-ipv6-inputs.json": "1664540c50091fcb4fadb15251f970cf8734dfb007781c100292a3f5f51e9b27",
+    "evidence/s04/advanced-select-ipv6-reference.json": "778ebc15dffd69633a25bf537a83f419d4326906ea6170953b07cb4f59258a20",
+    "Cargo.lock": "a4d0b95490efe6011698c6026afd905d874a495b8c70db9ab50d6dad3d0f4934",
+    "tools/decision-coverage/s04_listener.py": "d00a9560a65eca7073b6a9af474f628cc3e3f1e1db316b8c8078ed865c7beaf3",
+    "tools/decision-coverage/s03_recursion.py": "2cf4b0c6bc0f543c8c73f0dbf57319e29eae48f2a37a9b8655f3370e2d877428"
+  },
+  "decision": "S04-LISTENER.ipv6_address_and_scope",
+  "source": "crates/tdns-policy/src/selector.rs",
+  "conditions": {
+    "expected.port() != 0": [
+      71,
+      8
+    ],
+    "expected.port() != actual.port()": [
+      71,
+      32
+    ],
+    "expected.ip() == actual.ip() &&": [
+      77,
+      13
+    ],
+    "expected.scope_id() == actual.scope_id()": [
+      77,
+      45
+    ]
+  },
+  "observations": [
+    {
+      "case": "S04-LISTENER-001",
+      "application": {
+        "case": "S04-LISTENER-001",
+        "client": "2001:db8:1::7",
+        "configured": "[fe80::53%7]:53",
+        "group": "scoped-listener",
+        "listener": "[fe80::53%7]:53",
+        "snapshot": "wildcard-first"
+      },
+      "occurrence": "_RNvNtCs1NSlJOYVt2I_11tdns_policy8selector14socket_matches",
+      "binary_sha256": "cccd31e29174854e387faf78c949ce56af0c4aebbfabc1050a0c6abab2ddc940",
+      "evaluation": "81d942cbea07e915f8d8f25d9c7a86ebcbfb007683fbbf251c62670cb1d5a5d9",
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "path": "TFTT",
+      "outcome": true
+    },
+    {
+      "case": "S04-LISTENER-002",
+      "application": {
+        "case": "S04-LISTENER-002",
+        "client": "2001:db8:1::7",
+        "configured": "[fe80::53%7]:53",
+        "group": "narrow6",
+        "listener": "[fe80::54%7]:53",
+        "snapshot": "wildcard-first"
+      },
+      "occurrence": "_RNvNtCs1NSlJOYVt2I_11tdns_policy8selector14socket_matches",
+      "binary_sha256": "cccd31e29174854e387faf78c949ce56af0c4aebbfabc1050a0c6abab2ddc940",
+      "evaluation": "ca57bc697f401a1d3a56626bb2c214150db3a37f47604d2c66b78d53c3ec3abc",
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "path": "TFF-",
+      "outcome": false
+    },
+    {
+      "case": "S04-LISTENER-003",
+      "application": {
+        "case": "S04-LISTENER-003",
+        "client": "2001:db8:1::7",
+        "configured": "[fe80::53%7]:53",
+        "group": "narrow6",
+        "listener": "[fe80::53%8]:53",
+        "snapshot": "wildcard-first"
+      },
+      "occurrence": "_RNvNtCs1NSlJOYVt2I_11tdns_policy8selector14socket_matches",
+      "binary_sha256": "cccd31e29174854e387faf78c949ce56af0c4aebbfabc1050a0c6abab2ddc940",
+      "evaluation": "339b66307f65ee98a24f4abfe413a23fc5f32f3c4af010b9340f88a91864cd52",
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "path": "TFTF",
+      "outcome": false
+    },
+    {
+      "case": "S04-LISTENER-004",
+      "application": {
+        "case": "S04-LISTENER-004",
+        "client": "2001:db8:1::7",
+        "configured": "[fe80::53%7]:53",
+        "group": "narrow6",
+        "listener": "[fe80::53%7]:5353",
+        "snapshot": "wildcard-first"
+      },
+      "occurrence": "_RNvNtCs1NSlJOYVt2I_11tdns_policy8selector14socket_matches",
+      "binary_sha256": "cccd31e29174854e387faf78c949ce56af0c4aebbfabc1050a0c6abab2ddc940",
+      "evaluation": "2bffa8c4109ef315ef3e18a20baa1d7476247e7eeaa21baa015e9675d33ae1b3",
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "path": "TT--",
+      "outcome": false
+    }
+  ],
+  "pairs": [
+    {
+      "condition": "address",
+      "cases": [
+        "S04-LISTENER-001",
+        "S04-LISTENER-002"
+      ],
+      "fixed_listener_inputs": {
+        "scope": 7,
+        "port": 53
+      },
+      "rule": "unique-cause-compatible/ipv6-listener-v1",
+      "non_target_proof": "scope comparison is pure and both scope IDs stayed fixed"
+    },
+    {
+      "condition": "scope",
+      "cases": [
+        "S04-LISTENER-001",
+        "S04-LISTENER-003"
+      ],
+      "fixed_listener_inputs": {
+        "address": "fe80::53",
+        "port": 53
+      },
+      "rule": "unique-cause-compatible/ipv6-listener-v1",
+      "non_target_proof": "address comparison evaluated true in both invocations"
+    }
+  ],
+  "controls_rejected": [
+    "wrong binary",
+    "merged invocations",
+    "wrong application observation",
+    "both operands changed",
+    "reused profile",
+    "port rejected before target"
+  ],
+  "scope": "Only address and scope comparison in the IPv6 arm. The port check is a control."
+}

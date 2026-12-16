@@ -43,13 +43,24 @@ byte for byte. The comparator rejected a changed group with an unchanged
 TXT report and reuse of a process. [Inputs](advanced-select-ipv6-inputs.json) · [Paired reference](advanced-select-ipv6-reference.json)
 
 The MSRV test replays the group decision with a `SocketAddr` that preserves
-the numeric IPv6 scope ID. These cases use controlled listener metadata and
-the original app's serialized report. A daemon run on a scoped interface
-remains separate evidence.
+the numeric IPv6 scope ID. The daemon replay also matched all four reports
+over both UDP and TCP in a private Linux namespace. It holds the bound
+endpoint fixed and changes the configured rule. It maps the reference scope
+to the kernel's loopback interface ID and admits only the synthetic IPv6
+client to avoid conflating the selector with the recursion ACL.
+
+At `5a18dfe` the optional collector used nightly `2026-11-09` and LLVM
+23.1.5 to observe one `socket_matches` call per case. It measured eligible
+independence pairs `001`/`002` for address and `001`/`003` for scope. The port
+control `004` skipped both IPv6 comparisons. The collector rejected six
+controls, and replay regenerated the report byte for byte. The result
+covers these two IPv6 conditions in the test build. [Decision record](advanced-select-ipv6-decisions.json)
 
 ```sh
 bash tools/reference/capture_policy_lists.sh --advanced-select
 bash tools/reference/capture_policy_lists.sh --advanced-select-ipv6
 python3 tools/reference/verify_evidence.py
 cargo +1.99.1 test -p tdns-policy --test selector --locked --offline
+bash tools/transport/check_scoped_listener.sh
+python3 tools/decision-coverage/s04_listener.py
 ```
