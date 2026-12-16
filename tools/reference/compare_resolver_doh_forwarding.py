@@ -22,6 +22,8 @@ CONTROLS = (
     'process identity reused',
     'response media type changed',
     'redirect hop removed',
+    'Age header changed',
+    'client TTL changed',
 )
 
 
@@ -89,6 +91,7 @@ def validate(header, observed, inputs, trial):
                     and peer['host'] == f"{trial['host']}:{inputs['peer'].rsplit(':', 1)[1]}"
                     and peer['content_type'] == peer['accept'] == 'application/dns-message'
                     and peer['http_status'] == (307 if redirect else 200)
+                    and peer['age_header'] == trial.get('age')
                     and peer['response_content_type'] == (None if redirect else media),
                     'outbound DoH HTTP version or request envelope differs')
             require(bytes.fromhex(peer['query_hex']) == expected_query
@@ -104,17 +107,19 @@ def validate(header, observed, inputs, trial):
         require(reply['phase'] == phase and reply['id'] == identifier
                 and reply['rcode'] == (0 if valid else 2)
                 and reply['address'] == ('192.0.2.45' if valid else None)
+                and reply['ttl'] == (60 if valid else None)
                 and reply['ad'] is False and reply['cd'] is False and reply['ra'] is True
                 and reply['ede'] == ede and bytes.fromhex(reply['wire_hex']) == expected_wire,
                 'outbound DoH client answer or diagnostic changed')
         normalized_replies.append({key: reply[key] for key in
-                                   ('phase', 'id', 'rcode', 'address', 'ad', 'cd', 'ra', 'ede')})
+                                   ('phase', 'id', 'rcode', 'address', 'ttl', 'ad', 'cd', 'ra', 'ede')})
     return {'case_id': inputs['case_id'], 'scenario': scenario, 'endpoint': expected_endpoint,
             'http_version': ('HTTP/1.1' if trial['protocol'] == 'http1' else 'HTTP/2') if valid else None,
             'route_count': len(observed['routes']), 'peer_request_count': len(requests),
             'response_media_type': 'text/plain' if scenario == 'wrong-media' else (
                 'application/dns-message' if valid else None),
             'redirect_hops': 1 if scenario == 'redirect' else 0,
+            'age_header': trial.get('age'),
             'replies': normalized_replies, 'quiet_ms': inputs['quiet_ms']}
 
 
@@ -190,6 +195,22 @@ def compare(run, inputs):
         pass
     else:
         raise ValueError(f'outbound DoH control accepted: {CONTROLS[8]}')
+    age_header, age_observed = copy.deepcopy(load(run, 'a', 5))
+    age_observed['peer_requests'][0]['age_header'] = 0
+    try:
+        validate(age_header, age_observed, inputs, inputs['trials'][5])
+    except ValueError:
+        pass
+    else:
+        raise ValueError(f'outbound DoH control accepted: {CONTROLS[9]}')
+    ttl_header, ttl_observed = copy.deepcopy(load(run, 'a', 5))
+    ttl_observed['replies'][0]['ttl'] = 30
+    try:
+        validate(ttl_header, ttl_observed, inputs, inputs['trials'][5])
+    except ValueError:
+        pass
+    else:
+        raise ValueError(f'outbound DoH control accepted: {CONTROLS[10]}')
     return {'provenance': provenance, 'trials': trials, 'controls_rejected': list(CONTROLS)}
 
 
@@ -215,6 +236,7 @@ def validate_report(report, inputs):
                 and observed['response_media_type'] == ('text/plain' if trial['scenario'] == 'wrong-media' else
                     'application/dns-message' if valid else None)
                 and observed['redirect_hops'] == int(trial['scenario'] == 'redirect')
+                and observed['age_header'] == trial.get('age')
                 and len(observed['replies']) == 2,
                 'outbound DoH submitted trial differs')
         for index, reply in enumerate(observed['replies']):
@@ -222,6 +244,7 @@ def validate_report(report, inputs):
                     and reply['phase'] == ('cold' if index == 0 else 'warm')
                     and reply['rcode'] == (0 if valid else 2)
                     and reply['address'] == ('192.0.2.45' if valid else None)
+                    and reply['ttl'] == (60 if valid else None)
                     and reply['ad'] is False and reply['cd'] is False and reply['ra'] is True
                     and reply['ede'] == expected_reply(inputs, reply['id'], valid)[1],
                     'outbound DoH submitted client reply differs')

@@ -31,12 +31,14 @@
       "peer_request_count": 1,
       "response_media_type": "application/dns-message",
       "redirect_hops": 0,
+      "age_header": null,
       "replies": [
         {
           "phase": "cold",
           "id": 32200,
           "rcode": 0,
           "address": "192.0.2.45",
+          "ttl": 60,
           "ad": false,
           "cd": false,
           "ra": true,
@@ -47,6 +49,7 @@
           "id": 32201,
           "rcode": 0,
           "address": "192.0.2.45",
+          "ttl": 60,
           "ad": false,
           "cd": false,
           "ra": true,
@@ -64,12 +67,14 @@
       "peer_request_count": 1,
       "response_media_type": "application/dns-message",
       "redirect_hops": 0,
+      "age_header": null,
       "replies": [
         {
           "phase": "cold",
           "id": 32202,
           "rcode": 0,
           "address": "192.0.2.45",
+          "ttl": 60,
           "ad": false,
           "cd": false,
           "ra": true,
@@ -80,6 +85,7 @@
           "id": 32203,
           "rcode": 0,
           "address": "192.0.2.45",
+          "ttl": 60,
           "ad": false,
           "cd": false,
           "ra": true,
@@ -97,12 +103,14 @@
       "peer_request_count": 0,
       "response_media_type": null,
       "redirect_hops": 0,
+      "age_header": null,
       "replies": [
         {
           "phase": "cold",
           "id": 32204,
           "rcode": 2,
           "address": null,
+          "ttl": null,
           "ad": false,
           "cd": false,
           "ra": true,
@@ -122,6 +130,7 @@
           "id": 32205,
           "rcode": 2,
           "address": null,
+          "ttl": null,
           "ad": false,
           "cd": false,
           "ra": true,
@@ -148,12 +157,14 @@
       "peer_request_count": 1,
       "response_media_type": "text/plain",
       "redirect_hops": 0,
+      "age_header": null,
       "replies": [
         {
           "phase": "cold",
           "id": 32206,
           "rcode": 0,
           "address": "192.0.2.45",
+          "ttl": 60,
           "ad": false,
           "cd": false,
           "ra": true,
@@ -164,6 +175,7 @@
           "id": 32207,
           "rcode": 0,
           "address": "192.0.2.45",
+          "ttl": 60,
           "ad": false,
           "cd": false,
           "ra": true,
@@ -181,12 +193,14 @@
       "peer_request_count": 2,
       "response_media_type": "application/dns-message",
       "redirect_hops": 1,
+      "age_header": null,
       "replies": [
         {
           "phase": "cold",
           "id": 32208,
           "rcode": 0,
           "address": "192.0.2.45",
+          "ttl": 60,
           "ad": false,
           "cd": false,
           "ra": true,
@@ -197,6 +211,79 @@
           "id": 32209,
           "rcode": 0,
           "address": "192.0.2.45",
+          "ttl": 60,
+          "ad": false,
+          "cd": false,
+          "ra": true,
+          "ede": []
+        }
+      ],
+      "quiet_ms": 100
+    },
+    {
+      "case_id": "S05-FORWARD-002",
+      "scenario": "age-30",
+      "endpoint": "https://localhost:53054/dns-query (127.0.0.1:53054)",
+      "http_version": "HTTP/2",
+      "route_count": 2,
+      "peer_request_count": 1,
+      "response_media_type": "application/dns-message",
+      "redirect_hops": 0,
+      "age_header": 30,
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32210,
+          "rcode": 0,
+          "address": "192.0.2.45",
+          "ttl": 60,
+          "ad": false,
+          "cd": false,
+          "ra": true,
+          "ede": []
+        },
+        {
+          "phase": "warm",
+          "id": 32211,
+          "rcode": 0,
+          "address": "192.0.2.45",
+          "ttl": 60,
+          "ad": false,
+          "cd": false,
+          "ra": true,
+          "ede": []
+        }
+      ],
+      "quiet_ms": 100
+    },
+    {
+      "case_id": "S05-FORWARD-002",
+      "scenario": "age-expired",
+      "endpoint": "https://localhost:53054/dns-query (127.0.0.1:53054)",
+      "http_version": "HTTP/2",
+      "route_count": 2,
+      "peer_request_count": 1,
+      "response_media_type": "application/dns-message",
+      "redirect_hops": 0,
+      "age_header": 70,
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32212,
+          "rcode": 0,
+          "address": "192.0.2.45",
+          "ttl": 60,
+          "ad": false,
+          "cd": false,
+          "ra": true,
+          "ede": []
+        },
+        {
+          "phase": "warm",
+          "id": 32213,
+          "rcode": 0,
+          "address": "192.0.2.45",
+          "ttl": 60,
           "ad": false,
           "cd": false,
           "ra": true,
@@ -215,6 +302,8 @@
     "loaded assembly digest changed",
     "process identity reused",
     "response media type changed",
-    "redirect hop removed"
+    "redirect hop removed",
+    "Age header changed",
+    "client TTL changed"
   ]
 }

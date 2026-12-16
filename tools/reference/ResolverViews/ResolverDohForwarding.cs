@@ -27,6 +27,7 @@ internal static class ResolverDohForwarding
         string scenario = trial.GetProperty("scenario").GetString()!;
         string protocol = trial.GetProperty("protocol").GetString()!;
         string host = trial.GetProperty("host").GetString()!;
+        int? age = trial.TryGetProperty("age", out var ageProperty) ? ageProperty.GetInt32() : null;
         string name = spec.GetProperty("name").GetString()!;
         ushort id = trial.GetProperty("query_id").GetUInt16();
         int quietMs = spec.GetProperty("quiet_ms").GetInt32();
@@ -34,7 +35,7 @@ internal static class ResolverDohForwarding
         var clientEndpoint = IPEndPoint.Parse(spec.GetProperty("client").GetString()!);
         var peerEndpoint = IPEndPoint.Parse(spec.GetProperty("peer").GetString()!);
         if (protocol is not ("http1" or "http2") || quietMs is < 50 or > 1000 ||
-            !IPAddress.IsLoopback(peerEndpoint.Address) || id == ushort.MaxValue)
+            !IPAddress.IsLoopback(peerEndpoint.Address) || id == ushort.MaxValue || age is < 0 or > 1000)
             throw new InvalidDataException("Invalid outbound DoH capture fixture");
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
@@ -67,6 +68,7 @@ internal static class ResolverDohForwarding
                 host = context.Request.Host.ToString(), content_type = context.Request.ContentType,
                 accept = context.Request.Headers.Accept.ToString(), query_hex = Convert.ToHexStringLower(requestWire),
                 http_status = redirect ? 307 : 200,
+                age_header = age,
                 response_content_type = redirect ? null : scenario == "wrong-media" ? "text/plain" : "application/dns-message",
                 response_hex = redirect ? null : Convert.ToHexStringLower(responseWire) });
             if (redirect)
@@ -76,6 +78,8 @@ internal static class ResolverDohForwarding
                 return;
             }
             context.Response.ContentType = scenario == "wrong-media" ? "text/plain" : "application/dns-message";
+            if (age is not null)
+                context.Response.Headers.Age = age.Value.ToString(CultureInfo.InvariantCulture);
             context.Response.ContentLength = responseWire.Length;
             await context.Response.Body.WriteAsync(responseWire, timeout.Token);
         }
@@ -128,8 +132,9 @@ internal static class ResolverDohForwarding
                 throw new InvalidDataException("Uncorrelated outbound DoH client reply");
             var address = response.Answer.Select(record => record.RDATA).OfType<DnsARecordData>()
                 .Select(data => data.Address.ToString()).SingleOrDefault();
+            uint? ttl = response.Answer.SingleOrDefault(record => record.Type == DnsResourceRecordType.A)?.TTL;
             replies.Add(new { phase, id = response.Identifier, rcode = (int)response.RCODE,
-                address, ad = response.AuthenticData, cd = response.CheckingDisabled,
+                address, ttl, ad = response.AuthenticData, cd = response.CheckingDisabled,
                 ra = response.RecursionAvailable,
                 ede = response.EDNS?.Options.Select(option => option.Data).OfType<EDnsExtendedDnsErrorOptionData>()
                     .Select(data => new { code = (int)data.InfoCode, text = data.ExtraText }).ToArray(),
