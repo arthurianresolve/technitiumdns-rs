@@ -1,0 +1,62 @@
+# S05 resolver decision spike
+
+The standalone probe compares a Hickory `Recursor` with a UDP mock against
+the same loopback authority fixtures. It uses a separate Cargo workspace
+and lockfile. Both backends run in fresh Linux network namespaces whose
+only active interface is loopback. Resolver, net and proto are all pinned
+to Hickory 0.26.4 at `12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa`. The probe
+uses the `recursor` and `tokio` features. The Hickory crates and `once_cell`
+declare MIT or Apache-2.0 licensing. The standalone build enables
+`once_cell/std` to resolve the critical-section link failure seen with the
+minimal dependency graph. Its locked build and Clippy passed on Rust
+1.99.1. `cargo-audit` 0.23.0 passed with warnings denied for the standalone
+lockfile. [Hickory release](https://github.com/hickory-dns/hickory-dns/releases/tag/v0.26.4) · [Connection provider source](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/resolver/src/connection_provider.rs)
+
+Two isolated runs produced the same normalized result. The run directory
+contains the compiler identity, hashes of the source and binary, and peer
+logs with DNS IDs and UDP ports. The runner compares each pair with the
+stored adapter observations and retains the run if they differ.
+[Observations](resolver-spike-observations.json)
+
+| Trial | Hickory | Mock |
+| --- | --- | --- |
+| Two simultaneous views with equal responses | Each peer received three NS questions and one A question from its assigned source. Both callers were waiting before release. | Each peer received one A question from its assigned source. Both callers were waiting before release. |
+| Two views with different responses in both arrival orders | Each view returned its peer's address. The peer-swap control failed. | Each view returned its peer's address. The peer-swap control failed. |
+| Warm repeat for each view scenario | The answer remained specific to its view. Both peers observed zero requests through the warm operation and the following 50 ms. | Same. |
+| Solitary caller expired with its reply held | The peer received two A attempts with the same DNS transaction ID before expiry. The last UDP port was reusable before the late reply. A new lookup reached the peer and returned the replacement address. | The peer received one A attempt. The port was reusable before the late reply. A new lookup reached the peer and returned the replacement address. |
+| Two callers in one view with distinct deadlines | The two A attempts belonged to one transaction. The 750 ms caller expired. The 3 s caller received the held answer on the surviving socket. | Each caller opened its own transaction. The short caller expired, and the long caller received the held answer on its own socket. |
+
+The view probe binds Hickory's outbound UDP source through a custom
+`ConnectionProvider`. The two destination peers independently record the
+sender address and their own receiving address. The same unsigned A
+question goes to both peers. The observer holds the first A response until
+the other peer receives its own question. On a disposable copy of each
+trace, swapping the destination labels trips the source-to-peer check even
+when answer data is equal. The provider also confines the probe to its
+configured loopback peer and UDP. This measures separate recursor instances
+per view. [Q010 design](../../technitiumdns-rs/Technitium-Rust-Architecture.md#checks-across-dns-components)
+
+The initial cancellation fixture stopped reading after the first held A
+question. A retransmission carrying the old DNS ID then sat in the peer
+queue and the harness misidentified it as recovery traffic. The corrected
+fixture observes attempts through the caller deadline and keeps a separate
+50 ms arrival window before it releases the late reply. Neither backend had
+peer arrivals in that window. Both rebound sockets received the late packet,
+and the next cache read required a new A request and returned `192.0.2.2`.
+The same-view trial verifies the second future was polled before the first
+deadline, and the peer holds all replies until the short caller expires.
+
+These are adapter capability observations for Q010 and Q026. The release
+decision remains open for integrated request attribution, admission and
+waiter limits, stale refresh and late cache updates, local authority and
+conditional forwarding injection, encrypted egress, DNSSEC status and EDE.
+The solitary deadline case accounts for a late reply sent to a released
+socket. Q027 still needs a late success delivered to an active worker and
+an independently observed cache update.
+
+```sh
+cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml
+cargo-audit audit --file tools/resolver-spike/Cargo.lock --deny warnings
+cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --all-targets -- -D warnings
+bash tools/resolver-spike/run.sh
+```

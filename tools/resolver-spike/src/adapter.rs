@@ -1,0 +1,158 @@
+use std::io;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU16, Ordering};
+use std::time::Instant;
+
+use hickory_resolver::config::{ConnectionConfig, ProtocolConfig};
+use hickory_resolver::net::{NetError, runtime::TokioRuntimeProvider};
+use hickory_resolver::proto::{
+    op::{Message, Query, ResponseCode},
+    rr::RData,
+};
+use hickory_resolver::recursor::{Recursor, RecursorOptions};
+use hickory_resolver::{ConnectionProvider, PoolContext};
+use tokio::net::UdpSocket;
+
+use crate::{Backend, Route};
+
+pub enum Adapter {
+    Hickory(Box<Recursor<BoundProvider>>),
+    Mock {
+        route: Route,
+        cache: Mutex<Option<Message>>,
+        transaction: AtomicU16,
+    },
+}
+
+impl Adapter {
+    pub fn new(backend: Backend, route: Route) -> io::Result<Self> {
+        if !route.peer.is_loopback() || !route.source.is_loopback() {
+            return Err(io::Error::other("probe routes require loopback endpoints"));
+        }
+        match backend {
+            Backend::Hickory => {
+                let config = RecursorOptions {
+                    ns_cache_size: 8,
+                    response_cache_size: 32,
+                    allow_server: vec![IpAddr::V4(route.peer).into()],
+                    ..RecursorOptions::default()
+                };
+                let provider = BoundProvider {
+                    runtime: TokioRuntimeProvider::default(),
+                    route,
+                };
+                Recursor::with_options(&[route.peer.into()], config, provider)
+                    .map(Box::new)
+                    .map(Self::Hickory)
+                    .map_err(io::Error::other)
+            }
+            Backend::Mock => Ok(Self::Mock {
+                route,
+                cache: Mutex::new(None),
+                transaction: AtomicU16::new(0),
+            }),
+        }
+    }
+
+    pub async fn lookup(&self, query: Query) -> io::Result<Ipv4Addr> {
+        let response = match self {
+            Self::Hickory(recursor) => recursor
+                .resolve(query.clone(), Instant::now(), false)
+                .await
+                .map_err(io::Error::other)?,
+            Self::Mock {
+                route,
+                cache,
+                transaction,
+            } => {
+                let cached = cache.lock().unwrap().clone();
+                if let Some(message) = cached.filter(|message| message.queries == [query.clone()]) {
+                    message
+                } else {
+                    let id = transaction.fetch_add(1, Ordering::Relaxed);
+                    let message = mock_lookup(*route, query.clone(), id).await?;
+                    *cache.lock().unwrap() = Some(message.clone());
+                    message
+                }
+            }
+        };
+        if response.metadata.response_code != ResponseCode::NoError
+            || response.queries != [query.clone()]
+            || response.edns.as_ref().is_some_and(|edns| {
+                edns.options()
+                    .get(hickory_resolver::proto::rr::rdata::opt::EdnsCode::Subnet)
+                    .is_some()
+            })
+        {
+            return Err(io::Error::other(
+                "resolver response question or public ECS differs",
+            ));
+        }
+        let [answer] = response.answers.as_slice() else {
+            return Err(io::Error::other("resolver response needs one answer"));
+        };
+        if &answer.name != query.name() {
+            return Err(io::Error::other("resolver response answer owner differs"));
+        }
+        match answer.data {
+            RData::A(address) => Ok(address.0),
+            _ => Err(io::Error::other("resolver response needs an IPv4 answer")),
+        }
+    }
+}
+
+async fn mock_lookup(route: Route, question: Query, id: u16) -> io::Result<Message> {
+    let socket = UdpSocket::bind((route.source, 0)).await?;
+    socket.connect((route.peer, 53)).await?;
+    let mut query = Message::query();
+    query.metadata.id = id;
+    query.add_query(question);
+    socket
+        .send(&query.to_vec().map_err(io::Error::other)?)
+        .await?;
+    let mut buf = [0; 4096];
+    let len = socket.recv(&mut buf).await?;
+    let message = Message::from_vec(&buf[..len]).map_err(io::Error::other)?;
+    if message.metadata.id != query.metadata.id {
+        return Err(io::Error::other(
+            "mock received a different DNS transaction",
+        ));
+    }
+    Ok(message)
+}
+
+#[derive(Clone)]
+pub struct BoundProvider {
+    runtime: TokioRuntimeProvider,
+    route: Route,
+}
+
+impl ConnectionProvider for BoundProvider {
+    type Conn = <TokioRuntimeProvider as ConnectionProvider>::Conn;
+    type FutureConn = <TokioRuntimeProvider as ConnectionProvider>::FutureConn;
+    type RuntimeProvider = TokioRuntimeProvider;
+
+    fn new_connection(
+        &self,
+        ip: IpAddr,
+        config: &ConnectionConfig,
+        context: &PoolContext,
+    ) -> Result<Self::FutureConn, NetError> {
+        if ip != IpAddr::V4(self.route.peer)
+            || config.port != 53
+            || !matches!(config.protocol, ProtocolConfig::Udp)
+        {
+            return Err(NetError::from(
+                "unexpected destination or transport in UDP probe",
+            ));
+        }
+        let mut config = config.clone();
+        config.bind_addr = Some(SocketAddr::new(self.route.source.into(), 0));
+        self.runtime.new_connection(ip, &config, context)
+    }
+
+    fn runtime_provider(&self) -> &Self::RuntimeProvider {
+        &self.runtime
+    }
+}

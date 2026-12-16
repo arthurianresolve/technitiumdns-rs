@@ -1,0 +1,128 @@
+use std::io;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+
+use hickory_resolver::proto::{
+    op::{Message, MessageType},
+    rr::{
+        Name, RData, Record, RecordType,
+        rdata::{A, SOA, opt::EdnsCode},
+    },
+};
+use serde::Serialize;
+use tokio::net::UdpSocket;
+
+use crate::QUESTION;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Observation {
+    pub source: IpAddr,
+    pub peer: Ipv4Addr,
+    pub question: String,
+    pub record_type: String,
+}
+
+pub struct HeldQuery {
+    pub remote: SocketAddr,
+    pub wire: Message,
+}
+
+pub struct Peer {
+    pub socket: UdpSocket,
+    pub ip: Ipv4Addr,
+}
+
+impl Peer {
+    pub async fn bind(ip: Ipv4Addr) -> io::Result<Self> {
+        Ok(Self {
+            socket: UdpSocket::bind((ip, 53)).await?,
+            ip,
+        })
+    }
+
+    pub async fn hold_address_query(&self, seen: &mut Vec<Observation>) -> io::Result<HeldQuery> {
+        let mut buf = [0; 4096];
+        loop {
+            let (length, remote) = self.socket.recv_from(&mut buf).await?;
+            let wire = Message::from_vec(&buf[..length]).map_err(io::Error::other)?;
+            let [query] = wire.queries.as_slice() else {
+                return Err(io::Error::other("peer expected one question"));
+            };
+            let name = query.name().to_ascii();
+            eprintln!(
+                "peer {} received {} {} from {remote} (DNS ID {})",
+                self.ip,
+                query.name(),
+                query.query_type(),
+                wire.metadata.id
+            );
+            if wire.metadata.message_type != MessageType::Query
+                || wire.metadata.recursion_desired
+                || wire
+                    .edns
+                    .as_ref()
+                    .is_some_and(|edns| edns.options().get(EdnsCode::Subnet).is_some())
+            {
+                return Err(io::Error::other(
+                    "peer received an unexpected packet or public ECS",
+                ));
+            }
+            seen.push(Observation {
+                source: remote.ip(),
+                peer: self.ip,
+                question: name.clone(),
+                record_type: query.query_type().to_string(),
+            });
+            let kind = query.query_type();
+            let request = HeldQuery { remote, wire };
+            match kind {
+                RecordType::A if name == QUESTION => return Ok(request),
+                RecordType::NS if matches!(name.as_str(), "com." | "example.com." | QUESTION) => {
+                    let mut reply = response(&request);
+                    reply.add_authority(Record::from_rdata(
+                        Name::root(),
+                        60,
+                        RData::SOA(SOA::new(
+                            Name::from_ascii("ns.").unwrap(),
+                            Name::from_ascii("hostmaster.").unwrap(),
+                            1,
+                            60,
+                            60,
+                            600,
+                            60,
+                        )),
+                    ));
+                    self.send(&request, &reply).await?;
+                }
+                _ => return Err(io::Error::other("peer received an unexpected question")),
+            }
+        }
+    }
+
+    pub async fn release(&self, request: &HeldQuery, answer: Ipv4Addr) -> io::Result<()> {
+        eprintln!(
+            "peer {} releasing {answer} to {} (DNS ID {})",
+            self.ip, request.remote, request.wire.metadata.id
+        );
+        let mut reply = response(request);
+        reply.add_answer(Record::from_rdata(
+            request.wire.queries[0].name().clone(),
+            60,
+            RData::A(A(answer)),
+        ));
+        self.send(request, &reply).await
+    }
+
+    async fn send(&self, request: &HeldQuery, reply: &Message) -> io::Result<()> {
+        self.socket
+            .send_to(&reply.to_vec().map_err(io::Error::other)?, request.remote)
+            .await?;
+        Ok(())
+    }
+}
+
+fn response(request: &HeldQuery) -> Message {
+    let mut reply = Message::response(request.wire.metadata.id, request.wire.metadata.op_code);
+    reply.metadata.authoritative = true;
+    reply.add_query(request.wire.queries[0].clone());
+    reply
+}

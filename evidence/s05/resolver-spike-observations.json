@@ -1,0 +1,471 @@
+{
+  "question": "lab.example.com.",
+  "same_view_deadlines": [
+    {
+      "address_attempts_on_first_transaction": 2,
+      "address_attempts_on_second_transaction": 0,
+      "backend": "hickory",
+      "first_caller_deadline_ms": 750,
+      "first_caller_expired": true,
+      "outstanding_socket_at_release": true,
+      "peer_observations_before_expiry": [
+        {
+          "peer": "127.0.0.11",
+          "question": "com.",
+          "record_type": "NS",
+          "source": "127.0.0.21"
+        },
+        {
+          "peer": "127.0.0.11",
+          "question": "example.com.",
+          "record_type": "NS",
+          "source": "127.0.0.21"
+        },
+        {
+          "peer": "127.0.0.11",
+          "question": "lab.example.com.",
+          "record_type": "NS",
+          "source": "127.0.0.21"
+        },
+        {
+          "peer": "127.0.0.11",
+          "question": "lab.example.com.",
+          "record_type": "A",
+          "source": "127.0.0.21"
+        },
+        {
+          "peer": "127.0.0.11",
+          "question": "lab.example.com.",
+          "record_type": "A",
+          "source": "127.0.0.21"
+        }
+      ],
+      "peer_requests_after_release": 0,
+      "second_caller_answer": "192.0.2.2",
+      "second_caller_deadline_ms": 3000,
+      "second_caller_polled_before_expiry": true
+    },
+    {
+      "address_attempts_on_first_transaction": 1,
+      "address_attempts_on_second_transaction": 1,
+      "backend": "mock",
+      "first_caller_deadline_ms": 750,
+      "first_caller_expired": true,
+      "outstanding_socket_at_release": true,
+      "peer_observations_before_expiry": [
+        {
+          "peer": "127.0.0.11",
+          "question": "lab.example.com.",
+          "record_type": "A",
+          "source": "127.0.0.21"
+        },
+        {
+          "peer": "127.0.0.11",
+          "question": "lab.example.com.",
+          "record_type": "A",
+          "source": "127.0.0.21"
+        }
+      ],
+      "peer_requests_after_release": 0,
+      "second_caller_answer": "192.0.2.2",
+      "second_caller_deadline_ms": 3000,
+      "second_caller_polled_before_expiry": true
+    }
+  ],
+  "solitary_cancellation": [
+    {
+      "address_attempts_before_expiry": 2,
+      "backend": "hickory",
+      "caller_deadline_ms": 750,
+      "caller_expired": true,
+      "held_lookup": [
+        {
+          "peer": "127.0.0.11",
+          "question": "com.",
+          "record_type": "NS",
+          "source": "127.0.0.21"
+        },
+        {
+          "peer": "127.0.0.11",
+          "question": "example.com.",
+          "record_type": "NS",
+          "source": "127.0.0.21"
+        },
+        {
+          "peer": "127.0.0.11",
+          "question": "lab.example.com.",
+          "record_type": "NS",
+          "source": "127.0.0.21"
+        },
+        {
+          "peer": "127.0.0.11",
+          "question": "lab.example.com.",
+          "record_type": "A",
+          "source": "127.0.0.21"
+        },
+        {
+          "peer": "127.0.0.11",
+          "question": "lab.example.com.",
+          "record_type": "A",
+          "source": "127.0.0.21"
+        }
+      ],
+      "late_reply_observed_on_rebound_socket": true,
+      "peer_arrivals_after_expiry": [],
+      "retry_answer": "192.0.2.2",
+      "retry_lookup": [
+        {
+          "peer": "127.0.0.11",
+          "question": "lab.example.com.",
+          "record_type": "A",
+          "source": "127.0.0.21"
+        }
+      ],
+      "source_in_use_before_deadline": true,
+      "source_reusable_before_late_reply": true
+    },
+    {
+      "address_attempts_before_expiry": 1,
+      "backend": "mock",
+      "caller_deadline_ms": 750,
+      "caller_expired": true,
+      "held_lookup": [
+        {
+          "peer": "127.0.0.11",
+          "question": "lab.example.com.",
+          "record_type": "A",
+          "source": "127.0.0.21"
+        }
+      ],
+      "late_reply_observed_on_rebound_socket": true,
+      "peer_arrivals_after_expiry": [],
+      "retry_answer": "192.0.2.2",
+      "retry_lookup": [
+        {
+          "peer": "127.0.0.11",
+          "question": "lab.example.com.",
+          "record_type": "A",
+          "source": "127.0.0.21"
+        }
+      ],
+      "source_in_use_before_deadline": true,
+      "source_reusable_before_late_reply": true
+    }
+  ],
+  "source_release_window_ms": 120,
+  "views": [
+    {
+      "backend": "hickory",
+      "both_waiting_before_release": true,
+      "case": "S05-VIEW-001",
+      "cold": [
+        [
+          {
+            "peer": "127.0.0.11",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        [
+          {
+            "peer": "127.0.0.12",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ]
+      ],
+      "cold_answers": [
+        "192.0.2.1",
+        "192.0.2.1"
+      ],
+      "first_held_view": 0,
+      "swapped_peer_labels_rejected": true,
+      "warm_answers": [
+        "192.0.2.1",
+        "192.0.2.1"
+      ],
+      "warm_peer_requests": 0
+    },
+    {
+      "backend": "hickory",
+      "both_waiting_before_release": true,
+      "case": "S05-VIEW-002",
+      "cold": [
+        [
+          {
+            "peer": "127.0.0.11",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        [
+          {
+            "peer": "127.0.0.12",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ]
+      ],
+      "cold_answers": [
+        "192.0.2.1",
+        "192.0.2.2"
+      ],
+      "first_held_view": 0,
+      "swapped_peer_labels_rejected": true,
+      "warm_answers": [
+        "192.0.2.1",
+        "192.0.2.2"
+      ],
+      "warm_peer_requests": 0
+    },
+    {
+      "backend": "hickory",
+      "both_waiting_before_release": true,
+      "case": "S05-VIEW-002",
+      "cold": [
+        [
+          {
+            "peer": "127.0.0.11",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        [
+          {
+            "peer": "127.0.0.12",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ]
+      ],
+      "cold_answers": [
+        "192.0.2.1",
+        "192.0.2.2"
+      ],
+      "first_held_view": 1,
+      "swapped_peer_labels_rejected": true,
+      "warm_answers": [
+        "192.0.2.1",
+        "192.0.2.2"
+      ],
+      "warm_peer_requests": 0
+    },
+    {
+      "backend": "mock",
+      "both_waiting_before_release": true,
+      "case": "S05-VIEW-001",
+      "cold": [
+        [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        [
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ]
+      ],
+      "cold_answers": [
+        "192.0.2.1",
+        "192.0.2.1"
+      ],
+      "first_held_view": 0,
+      "swapped_peer_labels_rejected": true,
+      "warm_answers": [
+        "192.0.2.1",
+        "192.0.2.1"
+      ],
+      "warm_peer_requests": 0
+    },
+    {
+      "backend": "mock",
+      "both_waiting_before_release": true,
+      "case": "S05-VIEW-002",
+      "cold": [
+        [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        [
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ]
+      ],
+      "cold_answers": [
+        "192.0.2.1",
+        "192.0.2.2"
+      ],
+      "first_held_view": 0,
+      "swapped_peer_labels_rejected": true,
+      "warm_answers": [
+        "192.0.2.1",
+        "192.0.2.2"
+      ],
+      "warm_peer_requests": 0
+    },
+    {
+      "backend": "mock",
+      "both_waiting_before_release": true,
+      "case": "S05-VIEW-002",
+      "cold": [
+        [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        [
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ]
+      ],
+      "cold_answers": [
+        "192.0.2.1",
+        "192.0.2.2"
+      ],
+      "first_held_view": 1,
+      "swapped_peer_labels_rejected": true,
+      "warm_answers": [
+        "192.0.2.1",
+        "192.0.2.2"
+      ],
+      "warm_peer_requests": 0
+    }
+  ],
+  "warm_quiet_window_ms": 50
+}
