@@ -89,6 +89,7 @@ struct State {
 pub struct Workers {
     adapters: Vec<Arc<Adapter>>,
     limits: Limits,
+    retain_fills: bool,
     state: Arc<Mutex<State>>,
 }
 
@@ -97,11 +98,20 @@ impl Workers {
         Self {
             adapters,
             limits,
+            retain_fills: false,
             state: Arc::new(Mutex::new(State {
                 cache,
                 ..State::default()
             })),
         }
+    }
+
+    /// The caller can leave a cacheable miss while its bounded owner completes.
+    /// Queued callers and direct non-cacheable lookups still release normally.
+    #[cfg(feature = "validation")]
+    pub fn retain_cache_fills(mut self) -> Self {
+        self.retain_fills = true;
+        self
     }
 
     pub fn admit(&self, view: usize, query: Query, deadline: Instant) -> Result<Ticket, Failure> {
@@ -145,7 +155,16 @@ impl Workers {
                         return Ok(reply);
                     }
                 }
-                None => (self.attach(&mut state, key, deadline)?, None),
+                None => {
+                    let ticket = self.attach(&mut state, key, deadline)?;
+                    if self.retain_fills
+                        && state.cache.is_some()
+                        && let Some(flight) = state.work.get_mut(&ticket.key)
+                    {
+                        flight.retain_refresh = true;
+                    }
+                    (ticket, None)
+                }
             }
         };
         match stale_wait {

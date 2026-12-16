@@ -34,11 +34,19 @@ case "$#:${1:-}" in
         features=(--features validation)
         probe=(--validation)
         ;;
+    1:--sharing-clients)
+        target="$target/validation"
+        baseline="$root/evidence/s05/resolver-sharing-reference.json"
+        features=(--features validation)
+        probe=(--sharing-clients)
+        compare_clients=compare_sharing_clients.py
+        ;;
     1:--client-validation)
         target="$target/validation"
         baseline="$root/evidence/s05/resolver-iterative-reference.json"
         features=(--features validation)
         probe=(--client-validation)
+        compare_clients=compare_resolver_clients.py
         ;;
     1:--iterative-validation)
         target="$target/validation"
@@ -66,7 +74,7 @@ case "$#:${1:-}" in
         features=(--features validation)
         probe=(--signed-stale)
         ;;
-    *) printf 'Usage: %s [--encrypted|--encrypted-cancel|--encrypted-reuse|--validation|--client-validation|--iterative-validation|--forwarded-validation|--stale|--signed-stale|--forwarding-views]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--encrypted|--encrypted-cancel|--encrypted-reuse|--validation|--client-validation|--sharing-clients|--iterative-validation|--forwarded-validation|--stale|--signed-stale|--forwarding-views]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p "$root/.reference/resolver-spike"
 record=$(mktemp -d "$root/.reference/resolver-spike/run.XXXXXX")
@@ -85,6 +93,8 @@ sha256sum "$directory/Cargo.toml" "$directory/Cargo.lock" "$directory/run.sh" "$
     "$root/evidence/s05/resolver-views-inputs.json" "$root/evidence/s05/resolver-views-reference.json" \
     "$root/evidence/s05/resolver-iterative-inputs.json" "$root/evidence/s05/resolver-validation-inputs.json" \
     "$root/evidence/s05/resolver-validation-reference.json" "$root/evidence/s05/resolver-spike-forwarded-validation.json" \
+    "$root/evidence/s05/resolver-sharing-inputs.json" "$root/evidence/s05/resolver-disconnect-inputs.json" \
+    "$root/evidence/s05/resolver-disconnect-reference.json" "$root/tools/reference/compare_sharing_clients.py" \
     "$root/tools/reference/compare_resolver_clients.py" "$binary" "$baseline" >"$record/sha256.txt"
 outer_ns=$(readlink /proc/self/ns/net)
 for trial in a b; do
@@ -97,10 +107,10 @@ for trial in a b; do
         sh "$binary" "$outer_ns" "${probe[@]}" "${coordination[@]}" >"$record/observations-$trial.json" 2>"$record/run-$trial.stderr"
 done
 sha256sum --status --check "$record/sha256.txt"
-if [[ ${1:-} == --client-validation ]]; then
+if [[ -n ${compare_clients:-} ]]; then
     # Fresh keys produce different signatures. Decode each wire run independently.
     for trial in a b; do
-        python3 -B "$root/tools/reference/compare_resolver_clients.py" "$record/observations-$trial.json"
+        python3 -B "$root/tools/reference/$compare_clients" "$record/observations-$trial.json"
     done
     exit 0
 fi

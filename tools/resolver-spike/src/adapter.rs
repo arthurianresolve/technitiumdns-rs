@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use hickory_resolver::config::{ConnectionConfig, NameServerConfig, ResolveHosts, ResolverConfig};
-use hickory_resolver::net::{DnsError, NetError, runtime::TokioRuntimeProvider};
+use hickory_resolver::net::{DnsError, DnsHandle, NetError, runtime::TokioRuntimeProvider};
 #[cfg(feature = "validation")]
 use hickory_resolver::proto::dnssec::Proof;
 use hickory_resolver::proto::{
@@ -467,7 +467,16 @@ pub(crate) fn forwarder(
     route: Route,
     connection: ConnectionConfig,
 ) -> io::Result<ResolverBuilder<BoundProvider>> {
-    let provider = BoundProvider::with_connection(route, connection.clone())?;
+    forwarding_builder(route, connection, None)
+}
+
+pub(crate) fn forwarding_builder(
+    route: Route,
+    connection: ConnectionConfig,
+    retry_interval: Option<std::time::Duration>,
+) -> io::Result<ResolverBuilder<BoundProvider>> {
+    let mut provider = BoundProvider::with_connection(route, connection.clone())?;
+    provider.retry_interval = retry_interval;
     let mut server = NameServerConfig::udp(route.peer.into());
     server.connections = vec![connection];
     let config = ResolverConfig::from_name_servers(vec![server]);
@@ -514,6 +523,7 @@ pub struct BoundProvider {
     source: Ipv4Addr,
     peers: Vec<Ipv4Addr>,
     expected: ConnectionConfig,
+    retry_interval: Option<std::time::Duration>,
 }
 
 impl BoundProvider {
@@ -545,13 +555,36 @@ impl BoundProvider {
             source: route.source,
             peers: vec![route.peer],
             expected,
+            retry_interval: None,
         })
     }
 }
 
+type RuntimeConnection = <TokioRuntimeProvider as ConnectionProvider>::Conn;
+
+#[derive(Clone)]
+pub struct BoundConnection {
+    inner: RuntimeConnection,
+    retry_interval: Option<std::time::Duration>,
+}
+
+impl DnsHandle for BoundConnection {
+    type Response = <RuntimeConnection as DnsHandle>::Response;
+    type Runtime = TokioRuntimeProvider;
+
+    fn send(&self, mut request: hickory_resolver::proto::op::DnsRequest) -> Self::Response {
+        // Resolver attempts and retransmissions inside one UDP exchange are
+        // independent. Only a route with an explicit interval overrides this.
+        if let Some(interval) = self.retry_interval {
+            request.options_mut().retry_interval = interval;
+        }
+        self.inner.send(request)
+    }
+}
+
 impl ConnectionProvider for BoundProvider {
-    type Conn = <TokioRuntimeProvider as ConnectionProvider>::Conn;
-    type FutureConn = <TokioRuntimeProvider as ConnectionProvider>::FutureConn;
+    type Conn = BoundConnection;
+    type FutureConn = std::pin::Pin<Box<dyn Future<Output = Result<Self::Conn, NetError>> + Send>>;
     type RuntimeProvider = TokioRuntimeProvider;
 
     fn new_connection(
@@ -570,7 +603,14 @@ impl ConnectionProvider for BoundProvider {
         }
         let mut config = config.clone();
         config.bind_addr = Some(SocketAddr::new(self.source.into(), 0));
-        self.runtime.new_connection(ip, &config, context)
+        let connection = self.runtime.new_connection(ip, &config, context)?;
+        let retry_interval = self.retry_interval;
+        Ok(Box::pin(async move {
+            Ok(BoundConnection {
+                inner: connection.await?,
+                retry_interval,
+            })
+        }))
     }
 
     fn runtime_provider(&self) -> &Self::RuntimeProvider {

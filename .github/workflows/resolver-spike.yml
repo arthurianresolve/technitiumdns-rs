@@ -71,19 +71,25 @@ jobs:
             diff -u "../../evidence/s05/resolver-spike-$mode.json" "$RUNNER_TEMP/$mode-a.json"
             echo "Both $mode runs matched the recorded report."
           done
-      - name: Compare dispatched UDP client replies with the pinned original twice
+      - name: Compare UDP validation and TCP/UDP worker lifetimes with the original twice
         run: |
           set -euo pipefail
           outer=$(readlink /proc/self/ns/net)
-          for pass in a b; do
-            record=$(mktemp)
-            timeout 25 sudo unshare --net -- sh -ec '
-              ip link set lo up
-              sysctl -qw net.ipv4.ip_unprivileged_port_start=0
-              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs "$3" "$4" --client-validation
-            ' sh "$(id -u)" "$(id -g)" "$PWD/target/debug/tdns-resolver-spike" "$outer" > "$record"
-            python3 -B ../reference/compare_resolver_clients.py "$record"
-            rm "$record"
+          for mode in client-validation sharing-clients; do
+            case "$mode" in
+              client-validation) check=compare_resolver_clients.py ;;
+              sharing-clients) check=compare_sharing_clients.py ;;
+            esac
+            for pass in a b; do
+              record=$(mktemp)
+              timeout 25 sudo unshare --net -- sh -ec '
+                ip link set lo up
+                sysctl -qw net.ipv4.ip_unprivileged_port_start=0
+                exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs "$3" "$4" "$5"
+              ' sh "$(id -u)" "$(id -g)" "$PWD/target/debug/tdns-resolver-spike" "$outer" "--$mode" > "$record"
+              python3 -B "../reference/$check" "$record"
+              rm "$record"
+            done
           done
       - name: Replay resolver source binding on isolated interfaces
         run: TDNS_EGRESS_SUDO=1 bash egress.sh

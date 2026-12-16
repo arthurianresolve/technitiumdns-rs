@@ -31,6 +31,7 @@ pub mod client;
 pub mod forwarded;
 pub mod iterative;
 pub mod reference_peer;
+pub mod sharing;
 
 const PARENT: &str = "example.com.";
 const TTL: u32 = 60;
