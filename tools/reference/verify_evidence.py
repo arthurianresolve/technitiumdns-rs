@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
+import unittest
 from compare import compare, ROOT
 from compare_advanced_wire import validate_handoff, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
@@ -167,3 +168,7 @@ for case, expected in (
         raise ValueError(f'S04 CNAME policy observation window differs: {case}')
     validate_cname(cname_report['packets'], json.loads(cname_input))
 print('S04 original Core and Advanced Blocking CNAME chains, client questions and upstream observations match the locked inputs.')
+
+comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
+if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():
+    raise SystemExit(1)

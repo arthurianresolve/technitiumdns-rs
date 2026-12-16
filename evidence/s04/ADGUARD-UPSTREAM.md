@@ -59,6 +59,13 @@ rejected a changed explicit TLS default port, an `Https3` discriminator
 on the pinned H3 route, and reused process evidence.
 [Inputs](forwarding-adguard-schemes-inputs.json) · [Paired reference](forwarding-adguard-schemes-reference.json)
 
+The offline comparator tests reproduce two earlier false agreements. Both
+copies accepted an H3 endpoint labeled `Tcp`, and either copy could present
+`true` for a probe count of `1`. The verifier now requires `Https` for an
+AdGuard `h3://` route and checks probe count types in both copies. The CI
+tests use disposable mutations of the submitted observations.
+[Comparator tests](../../tools/reference/test_compare_forwarding.py)
+
 | Variation | Observed selection |
 | --- | --- |
 | Unicode and case | A Unicode TLS host and its A-label produce the same ASCII target. Uppercase UDP, TLS and H3 URL hosts normalize to lowercase. HTTPS and H3 keep Unicode host spelling in the URI. |

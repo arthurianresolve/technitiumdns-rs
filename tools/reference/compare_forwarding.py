@@ -33,7 +33,8 @@ def validate_forwarding(observations, inputs):
                     'forwarding startup error category differs')
             continue
         require(row['public_ecs'] is False, 'shadow ECS changed public ECS')
-        require(row['local_checks'] in (0, 1), 'unexpected local-zone observer count')
+        local_checks = row.get('local_checks')
+        require(type(local_checks) is int and local_checks in (0, 1), 'unexpected local-zone observer count')
         if row['routes'] is None:
             require(all(row[key] is None for key in ('network', 'group', 'rule')), 'fallthrough carries selected-route data')
             continue
@@ -50,6 +51,8 @@ def validate_forwarding(observations, inputs):
                 require(route['protocol'] in ('Udp', 'Tcp', 'Tls', 'Quic', 'Https')
                         and isinstance(route['forwarder'], str) and route['forwarder']
                         and type(route['validation']) is bool, 'invalid AdGuard forwarding target')
+                if route['forwarder'].lower().startswith('h3://'):
+                    require(route['protocol'] == 'Https', 'H3 endpoint requires the HTTPS discriminator')
     if inputs.get('variant') == 'rule-edges':
         return validate_rule_edges(observations, adguard, queries)
     if inputs.get('variant') == 'config-startup':
@@ -201,7 +204,10 @@ def compare(first, second, inputs):
     provenance = {key: value for key, value in left.items() if key != 'process'}
     require(provenance == {key: value for key, value in right.items() if key != 'process'}, 'process provenance drift')
     require(first_rows == second_rows, 'original forwarding observations differ')
-    return {'provenance': provenance, 'observations': first_rows, 'impact': validate_forwarding(first_rows, inputs)}
+    # Equal JSON objects can still carry different types, such as 1 and true.
+    impact = validate_forwarding(first_rows, inputs)
+    validate_forwarding(second_rows, inputs)
+    return {'provenance': provenance, 'observations': first_rows, 'impact': impact}
 
 
 def main():
