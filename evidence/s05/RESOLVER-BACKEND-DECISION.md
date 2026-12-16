@@ -40,16 +40,19 @@ caller deadlines. The daemon enables a default UDP path with `--upstream-udp`
 and native single-target UDP/TCP/DoT routes with `--forwarding-config`;
 its [process tests](DAEMON-FORWARDING.md) cover cold/warm packets, TC fallback,
 cross-transport sharing, a sole TCP disconnect and two private forwarding
-views. DoH routes, per-forwarder validation, multiple targets and
+views. DoH routes, per-forwarder validation, multi-target stale mode and
 AdGuard upstream files remain unimplemented. The cache now admits narrow
 SOA-backed unsigned negative answers and opt-in unsigned stale responses;
 failure caching and signed stale outcomes remain open.
 
 The [pinned same-priority multi-target reference](RESOLVER-MULTI-TARGET.md)
-now measures concurrent dispatch, first-success selection and a failed
-peer followed by a successful peer. Native multi-target routing remains
-unimplemented until the candidate preserves loser cancellation and cache
-ownership under that schedule.
+measures concurrent dispatch, first-success selection and a failed peer
+followed by a successful peer. The native candidate now runs up to 64 peers
+concurrently, cancels unfinished peers after the first successful result and
+allows only the winner to publish a cache entry. A fresh-daemon replay checks
+the three pinned schedules, and a simultaneous-response stress test checks
+cache ownership. Multi-target stale mode and cross-client shared flights
+remain unavailable; S05 has no acceptance credit for those paths.
 
 The shared work boundary now reserves 50 queued positions per active slot,
 separate from caller waiter permits; the

@@ -27,15 +27,18 @@ client receives `SERVFAIL` without OPT. Peer and worker failures do not use
 that waiting diagnostic.
 
 `--forwarding-config JSON_PATH` now loads a native Advanced Forwarding
-policy before readiness. Each active rule currently supports one concrete
-IP target over UDP or TCP, or an authenticated DoT target with a concrete
-bootstrap IP and `--forwarding-ca PEM_PATH`. DNSSEC validation remains disabled. Route selection
+policy before readiness. Each active rule supports up to 64 concrete IP
+targets over UDP or TCP, or authenticated DoT targets with concrete bootstrap
+IPs and `--forwarding-ca PEM_PATH`. Same-priority targets start concurrently;
+the first NoError, NXDOMAIN or YXDOMAIN answer wins, and unfinished peers are
+cancelled. DNSSEC validation remains disabled. Route selection
 overrides `--upstream-udp`; an unmatched name uses that default peer when it
 is configured. A forwarding-only daemon has no implicit default peer. All
 routes share the same bounded cache and worker limits, while the selected
 view, route, peer and transport keep their answers separate. An unavailable
-transport, validation mode, UDP/TCP hostname target, multiple target rule
-or AdGuard upstream file fails startup before readiness. These are explicit
+transport, validation mode, UDP/TCP hostname target, a route with more than
+64 targets, a multi-target route combined with `--serve-stale-seconds`, or an
+AdGuard upstream file fails startup before readiness. These are explicit
 S05 capability gaps, not accepted compatibility exceptions. The loaded routes
 remain fixed until the daemon restarts.
 
@@ -46,7 +49,11 @@ both client arrival orders, including warm cache checks. A separate process
 test selects a TCP route over a configured default UDP peer, checks its
 framed upstream exchange and warm answer, then sends an unmatched name to
 the default UDP peer. Startup controls verify rejection of unavailable
-route capabilities without a readiness announcement.
+route capabilities without a readiness announcement. The
+[multi-target replay](RESOLVER-MULTI-TARGET.md#rust-candidate) compares three
+pinned first-success schedules through a fresh daemon for each case. Both UDP
+peers receive the question before either is answered; the warm client receives
+the winning A record with no new peer query.
 The [routed ECS replay](ECS-CACHE-REVIEW.md) sends one public `/25` question
 through each private view. Both peers see the capped `/24` source; cold and
 warm client replies keep source `/25`, report scope 0 after no upstream ECS,
@@ -109,8 +116,8 @@ cache, signed stale serving, broader sharing cases or actual memory use. Q009's 
 rerun and S05 acceptance remain open.
 
 Verification on Rust 1.99.1: the locked offline workspace tests, strict
-Clippy, 65 offline evidence tests and API plan checker passed with the native
-route integration. After moving the route cases to their own test file, all
-four focused forwarding-config tests and strict workspace Clippy passed.
+Clippy, 69 offline evidence tests and API plan checker passed with the native
+route integration. The multi-target process cases and simultaneous-answer
+cache ownership stress test also passed.
 The API checker reported 287 method/path pairs and one fallback; optional
 client and upstream source comparisons were not supplied in that run.

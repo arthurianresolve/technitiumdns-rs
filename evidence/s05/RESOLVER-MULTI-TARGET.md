@@ -51,3 +51,44 @@ same-priority UDP targets. It does not prove loser socket cancellation,
 cross-transport behavior, priority ordering, DNSSEC validation, warm cache
 behavior or arbitrary failure aggregation. Those remain open for the Rust
 candidate and S05 acceptance.
+
+## Rust candidate
+
+Implementation commit: `4e6df163770b6a3c153f65e9e4a56cd4e1382691`.
+
+The [resolver selection](../../crates/tdns-resolver/src/lib.rs) starts one
+bounded task per concrete route target. It returns the first NoError,
+NXDOMAIN or YXDOMAIN result; a SERVFAIL does not end the race. A shared
+winner claim prevents a nearly simultaneous successful loser from publishing
+to the common cache. After selection, pending tasks are aborted. A warm
+answer is checked before starting peer work.
+
+The [daemon packet replay](../../crates/tdnsd/tests/forwarding_config.rs)
+uses the pinned input and reference files. A fresh process for each schedule
+queries both loopback peers before either receives a reply. The observed
+client A answer and TTL match each reference schedule. The failed-first case
+holds the client without a reply until the second peer succeeds. A new-ID
+warm client gets the winning A with zero new peer packets over a 50 ms window
+per peer. The [simultaneous response regression](../../crates/tdns-resolver/tests/multi_target.rs)
+repeats eight trials; each has one retained cache entry and the same winning
+answer on a warm read with zero new peer packets over 20 ms per peer. It also
+checks that NXDOMAIN and YXDOMAIN win after a held SERVFAIL. Those two status
+cases are code and synthetic regression checks, not matched reference captures.
+
+Two current limits are deliberate admission rules and are recorded in the
+[compatibility deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv):
+more than 64 concurrent targets fail before readiness, and multi-target
+routes with serve-stale enabled fail before readiness. Their pinned-server
+admission behavior has not been captured, so neither is approved as a
+compatibility exception.
+
+The reference does not yet cover all-failure EDE aggregation, cross-transport
+targets, concurrent identical-client flight sharing, priority ordering or
+stale refresh after one target fails. The candidate's multi-target path does
+not use the single-peer shared-flight registry. Q025 and Q033 and S05
+acceptance remain open.
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_forward_002_multi_target_first_success_and_held_failure_match_reference
+cargo +1.99.1 test --locked --offline -p tdns-resolver --test multi_target
+```
