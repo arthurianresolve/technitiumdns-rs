@@ -438,13 +438,289 @@
       },
       "type": "TXT",
       "direct_block": true
+    },
+    {
+      "id": 1900,
+      "name": "empty-report-A-edns-0",
+      "type": "A",
+      "edns": false,
+      "cd": false,
+      "client": "127.0.0.3",
+      "direct_block": true,
+      "rules": {
+        "empty-report": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1901,
+      "name": "empty-report-A-edns-1",
+      "type": "A",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.3",
+      "direct_block": true,
+      "rules": {
+        "empty-report": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1902,
+      "name": "empty-report-AAAA-edns-0",
+      "type": "AAAA",
+      "edns": false,
+      "cd": false,
+      "client": "127.0.0.3",
+      "direct_block": true,
+      "rules": {
+        "empty-report": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1903,
+      "name": "empty-report-AAAA-edns-1",
+      "type": "AAAA",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.3",
+      "direct_block": true,
+      "rules": {
+        "empty-report": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1904,
+      "name": "empty-silent-A-edns-0",
+      "type": "A",
+      "edns": false,
+      "cd": false,
+      "client": "127.0.0.4",
+      "direct_block": true,
+      "rules": {
+        "empty-silent": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1905,
+      "name": "empty-silent-A-edns-1",
+      "type": "A",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.4",
+      "direct_block": true,
+      "rules": {
+        "empty-silent": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1906,
+      "name": "empty-silent-AAAA-edns-0",
+      "type": "AAAA",
+      "edns": false,
+      "cd": false,
+      "client": "127.0.0.4",
+      "direct_block": true,
+      "rules": {
+        "empty-silent": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1907,
+      "name": "empty-silent-AAAA-edns-1",
+      "type": "AAAA",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.4",
+      "direct_block": true,
+      "rules": {
+        "empty-silent": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1908,
+      "name": "ipv4-only-A-edns-0",
+      "type": "A",
+      "edns": false,
+      "cd": false,
+      "client": "127.0.0.5",
+      "direct_block": true,
+      "rules": {
+        "ipv4-only": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1909,
+      "name": "ipv4-only-A-edns-1",
+      "type": "A",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.5",
+      "direct_block": true,
+      "rules": {
+        "ipv4-only": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1910,
+      "name": "ipv4-only-AAAA-edns-0",
+      "type": "AAAA",
+      "edns": false,
+      "cd": false,
+      "client": "127.0.0.5",
+      "direct_block": true,
+      "rules": {
+        "ipv4-only": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1911,
+      "name": "ipv4-only-AAAA-edns-1",
+      "type": "AAAA",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.5",
+      "direct_block": true,
+      "rules": {
+        "ipv4-only": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1912,
+      "name": "ipv6-only-A-edns-0",
+      "type": "A",
+      "edns": false,
+      "cd": false,
+      "client": "127.0.0.6",
+      "direct_block": true,
+      "rules": {
+        "ipv6-only": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1913,
+      "name": "ipv6-only-A-edns-1",
+      "type": "A",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.6",
+      "direct_block": true,
+      "rules": {
+        "ipv6-only": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1914,
+      "name": "ipv6-only-AAAA-edns-0",
+      "type": "AAAA",
+      "edns": false,
+      "cd": false,
+      "client": "127.0.0.6",
+      "direct_block": true,
+      "rules": {
+        "ipv6-only": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
+    },
+    {
+      "id": 1915,
+      "name": "ipv6-only-AAAA-edns-1",
+      "type": "AAAA",
+      "edns": true,
+      "cd": false,
+      "client": "127.0.0.6",
+      "direct_block": true,
+      "rules": {
+        "ipv6-only": {
+          "block": [
+            "alias.lab.example.com"
+          ],
+          "allow": []
+        }
+      }
     }
   ],
   "advanced": {
     "networks": {
       "127.0.0.0/8": "report",
       "127.0.0.2/32": "narrow",
-      "::1/128": "narrow"
+      "::1/128": "narrow",
+      "127.0.0.3/32": "empty-report",
+      "127.0.0.4/32": "empty-silent",
+      "127.0.0.5/32": "ipv4-only",
+      "127.0.0.6/32": "ipv6-only"
     },
     "groups": [
       {
@@ -459,6 +735,30 @@
         "name": "narrow",
         "reporting": false,
         "addresses": null
+      },
+      {
+        "name": "empty-report",
+        "reporting": true,
+        "addresses": []
+      },
+      {
+        "name": "empty-silent",
+        "reporting": false,
+        "addresses": []
+      },
+      {
+        "name": "ipv4-only",
+        "reporting": true,
+        "addresses": [
+          "192.0.2.77"
+        ]
+      },
+      {
+        "name": "ipv6-only",
+        "reporting": true,
+        "addresses": [
+          "2001:db8::77"
+        ]
       }
     ]
   },

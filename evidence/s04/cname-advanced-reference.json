@@ -766,9 +766,307 @@
       "client": "127.0.0.1",
       "listener": "127.0.0.1:54055",
       "selected_group": "report"
+    },
+    {
+      "id": 1900,
+      "test": "empty-report-A-edns-0",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [],
+      "authority": [],
+      "ede": null,
+      "peer_queries": [],
+      "query_hex": "076c0100000100000000000005616c696173036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "076c8100000100000000000005616c696173036c6162076578616d706c6503636f6d0000010001",
+      "client": "127.0.0.3",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "empty-report"
+    },
+    {
+      "id": 1901,
+      "test": "empty-report-A-edns-1",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [],
+      "authority": [],
+      "ede": [
+        {
+          "code": 15,
+          "text": "source=advanced-blocking-app; group=empty-report; domain=alias.lab.example.com"
+        }
+      ],
+      "peer_queries": [],
+      "query_hex": "076d0100000100000000000105616c696173036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "response_hex": "076d8100000100000000000105616c696173036c6162076578616d706c6503636f6d000001000100002904d0000000000054000f0050000f736f757263653d616476616e6365642d626c6f636b696e672d6170703b2067726f75703d656d7074792d7265706f72743b20646f6d61696e3d616c6961732e6c61622e6578616d706c652e636f6d",
+      "client": "127.0.0.3",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "empty-report"
+    },
+    {
+      "id": 1902,
+      "test": "empty-report-AAAA-edns-0",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [],
+      "authority": [],
+      "ede": null,
+      "peer_queries": [],
+      "query_hex": "076e0100000100000000000005616c696173036c6162076578616d706c6503636f6d00001c0001",
+      "response_hex": "076e8100000100000000000005616c696173036c6162076578616d706c6503636f6d00001c0001",
+      "client": "127.0.0.3",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "empty-report"
+    },
+    {
+      "id": 1903,
+      "test": "empty-report-AAAA-edns-1",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [],
+      "authority": [],
+      "ede": [
+        {
+          "code": 15,
+          "text": "source=advanced-blocking-app; group=empty-report; domain=alias.lab.example.com"
+        }
+      ],
+      "peer_queries": [],
+      "query_hex": "076f0100000100000000000105616c696173036c6162076578616d706c6503636f6d00001c000100002904d0000000000000",
+      "response_hex": "076f8100000100000000000105616c696173036c6162076578616d706c6503636f6d00001c000100002904d0000000000054000f0050000f736f757263653d616476616e6365642d626c6f636b696e672d6170703b2067726f75703d656d7074792d7265706f72743b20646f6d61696e3d616c6961732e6c61622e6578616d706c652e636f6d",
+      "client": "127.0.0.3",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "empty-report"
+    },
+    {
+      "id": 1904,
+      "test": "empty-silent-A-edns-0",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [],
+      "authority": [],
+      "ede": null,
+      "peer_queries": [],
+      "query_hex": "07700100000100000000000005616c696173036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "07708180000100000000000005616c696173036c6162076578616d706c6503636f6d0000010001",
+      "client": "127.0.0.4",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "empty-silent"
+    },
+    {
+      "id": 1905,
+      "test": "empty-silent-A-edns-1",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [],
+      "authority": [],
+      "ede": [],
+      "peer_queries": [],
+      "query_hex": "07710100000100000000000105616c696173036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "response_hex": "07718180000100000000000105616c696173036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "client": "127.0.0.4",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "empty-silent"
+    },
+    {
+      "id": 1906,
+      "test": "empty-silent-AAAA-edns-0",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [],
+      "authority": [],
+      "ede": null,
+      "peer_queries": [],
+      "query_hex": "07720100000100000000000005616c696173036c6162076578616d706c6503636f6d00001c0001",
+      "response_hex": "07728180000100000000000005616c696173036c6162076578616d706c6503636f6d00001c0001",
+      "client": "127.0.0.4",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "empty-silent"
+    },
+    {
+      "id": 1907,
+      "test": "empty-silent-AAAA-edns-1",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [],
+      "authority": [],
+      "ede": [],
+      "peer_queries": [],
+      "query_hex": "07730100000100000000000105616c696173036c6162076578616d706c6503636f6d00001c000100002904d0000000000000",
+      "response_hex": "07738180000100000000000105616c696173036c6162076578616d706c6503636f6d00001c000100002904d0000000000000",
+      "client": "127.0.0.4",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "empty-silent"
+    },
+    {
+      "id": 1908,
+      "test": "ipv4-only-A-edns-0",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [
+        {
+          "owner": "alias.lab.example.com",
+          "type": "A",
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "authority": [],
+      "ede": null,
+      "peer_queries": [],
+      "query_hex": "07740100000100000000000005616c696173036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "07748100000100010000000005616c696173036c6162076578616d706c6503636f6d0000010001c00c000100010000001e0004c000024d",
+      "client": "127.0.0.5",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "ipv4-only"
+    },
+    {
+      "id": 1909,
+      "test": "ipv4-only-A-edns-1",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [
+        {
+          "owner": "alias.lab.example.com",
+          "type": "A",
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "authority": [],
+      "ede": [
+        {
+          "code": 15,
+          "text": "source=advanced-blocking-app; group=ipv4-only; domain=alias.lab.example.com"
+        }
+      ],
+      "peer_queries": [],
+      "query_hex": "07750100000100000000000105616c696173036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "response_hex": "07758100000100010000000105616c696173036c6162076578616d706c6503636f6d0000010001c00c000100010000001e0004c000024d00002904d0000000000051000f004d000f736f757263653d616476616e6365642d626c6f636b696e672d6170703b2067726f75703d697076342d6f6e6c793b20646f6d61696e3d616c6961732e6c61622e6578616d706c652e636f6d",
+      "client": "127.0.0.5",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "ipv4-only"
+    },
+    {
+      "id": 1910,
+      "test": "ipv4-only-AAAA-edns-0",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [],
+      "authority": [],
+      "ede": null,
+      "peer_queries": [],
+      "query_hex": "07760100000100000000000005616c696173036c6162076578616d706c6503636f6d00001c0001",
+      "response_hex": "07768100000100000000000005616c696173036c6162076578616d706c6503636f6d00001c0001",
+      "client": "127.0.0.5",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "ipv4-only"
+    },
+    {
+      "id": 1911,
+      "test": "ipv4-only-AAAA-edns-1",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [],
+      "authority": [],
+      "ede": [
+        {
+          "code": 15,
+          "text": "source=advanced-blocking-app; group=ipv4-only; domain=alias.lab.example.com"
+        }
+      ],
+      "peer_queries": [],
+      "query_hex": "07770100000100000000000105616c696173036c6162076578616d706c6503636f6d00001c000100002904d0000000000000",
+      "response_hex": "07778100000100000000000105616c696173036c6162076578616d706c6503636f6d00001c000100002904d0000000000051000f004d000f736f757263653d616476616e6365642d626c6f636b696e672d6170703b2067726f75703d697076342d6f6e6c793b20646f6d61696e3d616c6961732e6c61622e6578616d706c652e636f6d",
+      "client": "127.0.0.5",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "ipv4-only"
+    },
+    {
+      "id": 1912,
+      "test": "ipv6-only-A-edns-0",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [],
+      "authority": [],
+      "ede": null,
+      "peer_queries": [],
+      "query_hex": "07780100000100000000000005616c696173036c6162076578616d706c6503636f6d0000010001",
+      "response_hex": "07788100000100000000000005616c696173036c6162076578616d706c6503636f6d0000010001",
+      "client": "127.0.0.6",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "ipv6-only"
+    },
+    {
+      "id": 1913,
+      "test": "ipv6-only-A-edns-1",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [],
+      "authority": [],
+      "ede": [
+        {
+          "code": 15,
+          "text": "source=advanced-blocking-app; group=ipv6-only; domain=alias.lab.example.com"
+        }
+      ],
+      "peer_queries": [],
+      "query_hex": "07790100000100000000000105616c696173036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+      "response_hex": "07798100000100000000000105616c696173036c6162076578616d706c6503636f6d000001000100002904d0000000000051000f004d000f736f757263653d616476616e6365642d626c6f636b696e672d6170703b2067726f75703d697076362d6f6e6c793b20646f6d61696e3d616c6961732e6c61622e6578616d706c652e636f6d",
+      "client": "127.0.0.6",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "ipv6-only"
+    },
+    {
+      "id": 1914,
+      "test": "ipv6-only-AAAA-edns-0",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [
+        {
+          "owner": "alias.lab.example.com",
+          "type": "AAAA",
+          "ttl": 30,
+          "data": "2001:db8::77"
+        }
+      ],
+      "authority": [],
+      "ede": null,
+      "peer_queries": [],
+      "query_hex": "077a0100000100000000000005616c696173036c6162076578616d706c6503636f6d00001c0001",
+      "response_hex": "077a8100000100010000000005616c696173036c6162076578616d706c6503636f6d00001c0001c00c001c00010000001e001020010db8000000000000000000000077",
+      "client": "127.0.0.6",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "ipv6-only"
+    },
+    {
+      "id": 1915,
+      "test": "ipv6-only-AAAA-edns-1",
+      "question": "alias.lab.example.com",
+      "rcode": "NoError",
+      "answers": [
+        {
+          "owner": "alias.lab.example.com",
+          "type": "AAAA",
+          "ttl": 30,
+          "data": "2001:db8::77"
+        }
+      ],
+      "authority": [],
+      "ede": [
+        {
+          "code": 15,
+          "text": "source=advanced-blocking-app; group=ipv6-only; domain=alias.lab.example.com"
+        }
+      ],
+      "peer_queries": [],
+      "query_hex": "077b0100000100000000000105616c696173036c6162076578616d706c6503636f6d00001c000100002904d0000000000000",
+      "response_hex": "077b8100000100010000000105616c696173036c6162076578616d706c6503636f6d00001c0001c00c001c00010000001e001020010db800000000000000000000007700002904d0000000000051000f004d000f736f757263653d616476616e6365642d626c6f636b696e672d6170703b2067726f75703d697076362d6f6e6c793b20646f6d61696e3d616c6961732e6c61622e6578616d706c652e636f6d",
+      "client": "127.0.0.6",
+      "listener": "127.0.0.1:54055",
+      "selected_group": "ipv6-only"
     }
   ],
-  "input_sha256": "5664a5aeb2ea1eee69bf032122206fd4c7c4548455e339b61fd4af5084e1ab5c",
+  "input_sha256": "dde2f766ffdcf93dc1cf0221725560f55e1bc4e720eabda517049cc68a6df2e6",
   "controls_rejected": [
     "missing peer call with the original reply",
     "changed target with unchanged section counts",

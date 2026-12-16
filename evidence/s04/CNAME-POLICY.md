@@ -50,9 +50,11 @@ run omitted required empty arrays from the app configuration. It was
 discarded after the server logged an initialization error.
 [Locked inputs](cname-advanced-inputs.json) · [Paired reference](cname-advanced-reference.json)
 
-The paired captures in processes 472770 and 473161 agreed on all 20 cases.
-The rerun in 475789 and 476184 reproduced the submitted comparison. The
-first 16 also match the earlier captures. The corpus covers IPv4 and
+The first paired captures in processes 472770 and 473161 agreed on 20 cases.
+The rerun in 475789 and 476184 reproduced that comparison. The expanded
+capture in processes 495716 and 496401 agreed on all 36 cases and preserved
+the first 20 packet observations. Processes 497389 and 498078 reproduced
+the expanded comparison byte for byte. The corpus covers IPv4 and
 IPv6 clients, an overlapping client group, and separate listener address
 and port controls. It includes Core and app rules that can allow or block
 the same name. The four negative controls reject a lost peer call, a changed
@@ -66,13 +68,21 @@ CNAME target, a swapped group with the same reply, and reused provenance.
 | Both policy layers block | Core supplies the NXDOMAIN and EDE. |
 | Either layer allows a name | That allow suppresses a competing block at the original or intermediate name. |
 | App reports a TXT block | The answer identifies the group and triggering name. An EDNS client receives an empty OPT, including for a direct TXT block. |
+| Direct A or AAAA block with no address for the requested family | NOERROR with empty answer and authority sections. Reporting adds EDE 15 only when the query carries EDNS. |
+| Direct A or AAAA block with a configured address for that family | NOERROR with one address of the requested type. The other family follows the empty-answer case. |
+
+The 16 added direct-block cases cross A and AAAA, EDNS present and absent,
+and four groups with empty, IPv4-only or IPv6-only address lists. The two
+empty groups exercise reporting enabled and disabled. All 16 recorded zero
+upstream requests in the server's 50 ms observation window. Recursive
+cases in the same capture supply positive peer observations.
 
 The first native replay of the direct TXT case lost OPT. The isolated app's
 report generator omits OPT and the original server adds it during final
 response processing. The Rust dispatcher now finalizes OPT after its
 postprocessors and before applying the UDP size limit or encoding a stream
 reply. The standalone app-reply representation stays compatible. The native
-CNAME replay matches all 20 Advanced Blocking and eight Core packets.
+CNAME replay matches all 36 Advanced Blocking and eight Core packets.
 
 ```sh
 tools/reference/capture_cname_policy.sh
