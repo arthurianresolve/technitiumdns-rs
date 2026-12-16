@@ -10,6 +10,17 @@
     "percent-https",
     "tls-mismatched-bootstrap"
   ],
+  "expectedH3Endpoints": {
+    "unicode-h3": "h3://bücher.fixture.example:5353/dns-query",
+    "h3-ip-bootstrap": "h3://127.0.0.1:5353/dns-query",
+    "h3-omitted": "h3://example.test/dns-query",
+    "h3-explicit": "h3://example.test:443/dns-query",
+    "unicode-h3-case": "h3://bücher.fixture.example:5353/dns-query",
+    "h3-uppercase": "h3://upper.fixture.example:5353/dns-query",
+    "alabel-h3": "h3://xn--bcher-kva.fixture.example:5353/dns-query",
+    "h3-port-zero": "h3://example.test:0/dns-query",
+    "h3-bootstrap-ipv6": "h3://[2001:db8::1]:5353/dns-query"
+  },
   "normalizedLoopExclusions": [
     [
       "unicode-https",

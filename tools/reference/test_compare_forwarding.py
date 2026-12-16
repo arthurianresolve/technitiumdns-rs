@@ -57,6 +57,22 @@ class ForwardingComparatorTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'H3 endpoint scheme differs'):
                     compare(*captures, inputs)
 
+    def test_rejects_changed_h3_path_in_both_captures(self):
+        for fixture in ('forwarding-adguard', 'forwarding-adguard-schemes'):
+            inputs, _, baseline = self.fixture(fixture)
+            h3_queries = [(row['snapshot'], row['id']) for row in baseline[0][1]
+                          if any(route['forwarder'].startswith('h3://') for route in row['routes'] or ())]
+            self.assertTrue(h3_queries)
+            for snapshot, query in h3_queries:
+                with self.subTest(fixture=fixture, snapshot=snapshot, query=query):
+                    captures = copy.deepcopy(baseline)
+                    for _, rows in captures:
+                        row = next(row for row in rows if (row['snapshot'], row['id']) == (snapshot, query))
+                        route = next(route for route in row['routes'] if route['forwarder'].startswith('h3://'))
+                        route['forwarder'] += '-changed'
+                    with self.assertRaisesRegex(ValueError, 'H3 endpoint spelling differs'):
+                        compare(*captures, inputs)
+
     def test_rejects_numeric_dnssec_validation_in_either_capture(self):
         inputs, _, baseline = self.fixture('forwarding')
         for changed in ((0,), (1,), (0, 1)):

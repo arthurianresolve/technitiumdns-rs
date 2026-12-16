@@ -934,10 +934,11 @@
       ]
     ]
   },
-  "input_sha256": "e8f885b131bdc4632e8d4bc77457972cac9f4a4f2d955816c80530a431e817e5",
+  "input_sha256": "521cce3813ddbfb3b298fc3edf0eecb456cb183692aff1e3ad0184ef528785c4",
   "controls_rejected": [
     "replaced the explicit TLS default port",
     "duplicated process",
-    "replaced the pinned H3 transport discriminator"
+    "replaced the pinned H3 transport discriminator",
+    "replaced the pinned H3 authority"
   ]
 }

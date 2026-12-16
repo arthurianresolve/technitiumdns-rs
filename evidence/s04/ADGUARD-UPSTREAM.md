@@ -80,6 +80,15 @@ scheme (750176/750198) fixtures reproduced all 50, 64 and 43 observations.
 The old and corrected comparators emitted byte-identical reports from those
 captures and both matched the committed reference reports.
 
+The path mutation added during the S05 review passed in both capture copies
+for nine of the eleven H3 routes before the comparator checked the complete
+endpoint. It now rejects a changed path on every H3 row in both fixture
+families. The scheme capture also rejects a substituted H3 authority while
+keeping the scheme, port, path and protocol intact. Reference processes
+826032 and 826048 reproduced all 43 scheme observations and rejected the
+four controls. Only the input digest and the control list changed in the
+report. Processes 826618 and 826634 reproduced the 64 base AdGuard observations.
+
 | Variation | Observed selection |
 | --- | --- |
 | Unicode and case | A Unicode TLS host and its A-label produce the same ASCII target. Uppercase UDP, TLS and H3 URL hosts normalize to lowercase. HTTPS and H3 keep Unicode host spelling in the URI. |

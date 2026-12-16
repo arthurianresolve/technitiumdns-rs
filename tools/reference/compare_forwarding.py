@@ -210,6 +210,8 @@ def validate_adguard(observations, adguard):
             routes = row['routes'] or []
             require(len(routes) == 1 and routes[0]['forwarder'].startswith('h3://'),
                     'H3 endpoint scheme differs')
+            require(routes[0]['forwarder'] == 'h3://doh.fixture.example/dns-query',
+                    'H3 endpoint spelling differs')
         if snapshot.startswith('reload-'):
             reloads.setdefault(row['id'], {})[snapshot] = (row['rule'], row['routes'], row['local_checks'])
     require(len(rejected) == 5 and len(reloads) == 2, 'AdGuard failure or reload cases are incomplete')
@@ -228,6 +230,8 @@ def validate_adguard_schemes(observations, inputs):
     require(rejected <= inputs['snapshots'].keys(), 'unknown rejected endpoint case')
     exclusions = {tuple(case) for case in inputs['normalizedLoopExclusions']}
     require(exclusions <= results.keys(), 'unknown normalized host case')
+    h3_endpoints = inputs['expectedH3Endpoints']
+    checked_h3 = set()
     for (snapshot, query), row in results.items():
         files = adguard['stages'][snapshot]['files']
         loaded = snapshot not in rejected
@@ -242,11 +246,11 @@ def validate_adguard_schemes(observations, inputs):
             expected_h3 = adguard['bodies'][files[0]['body']].lower().startswith('h3://')
             actual_h3 = row['routes'][0]['forwarder'].startswith('h3://')
             require(expected_h3 == actual_h3, 'H3 endpoint scheme differs')
-    for snapshot in ('h3-omitted', 'h3-explicit'):
-        source = adguard['stages'][snapshot]['files'][0]
-        expected = adguard['bodies'][source['body']].removesuffix('\n')
-        require(results[snapshot, 'probe']['routes'][0]['forwarder'] == expected,
-                'H3 endpoint spelling differs')
+            if expected_h3:
+                require(row['routes'][0]['forwarder'] == h3_endpoints.get(snapshot),
+                        f'H3 endpoint spelling differs for {snapshot}/{query}')
+                checked_h3.add(snapshot)
+    require(checked_h3 == h3_endpoints.keys(), 'unused H3 endpoint expectation')
     for before, after in [('tls-omitted', 'tls-explicit'), ('https-omitted', 'https-explicit'),
                           ('opaque-uppercase', 'opaque-lowercase'), ('unicode-tls', 'alabel-tls')]:
         require(results[before, 'probe']['routes'] == results[after, 'probe']['routes'],
@@ -370,6 +374,12 @@ def main():
         controls.append(('replaced the pinned H3 transport discriminator',
                          (changed_protocol, (second[0], changed_protocol[1])),
                          'invalid AdGuard forwarding target'))
+        changed_authority = copy.deepcopy(first)
+        h3 = next(row for row in changed_authority[1] if (row['snapshot'], row['id']) == ('h3-uppercase', 'probe'))
+        h3['routes'][0]['forwarder'] = 'h3://wrong.fixture.example:5353/dns-query'
+        controls.append(('replaced the pinned H3 authority',
+                         (changed_authority, (second[0], changed_authority[1])),
+                         'H3 endpoint spelling differs'))
     for _, pair, expected in controls:
         try:
             compare(*pair, inputs)
