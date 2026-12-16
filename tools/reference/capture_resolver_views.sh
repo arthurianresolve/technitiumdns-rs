@@ -12,7 +12,8 @@ case "${1:-}" in
     --ecs-joint) fixture=resolver-ecs-joint; comparator=compare_resolver_ecs_joint; mode=(--ecs-joint) ;;
     --multi-target) fixture=resolver-multi-target; comparator=compare_resolver_multi_target; mode=(--multi-target) ;;
     --multi-target-sharing) fixture=resolver-multi-target-sharing; comparator=compare_resolver_multi_target_sharing; mode=(--multi-target-sharing) ;;
-    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-target-sharing]\n' "$0" >&2; exit 2 ;;
+    --doh-forwarding) fixture=resolver-doh-forwarding; comparator=compare_resolver_doh_forwarding; mode=(--doh-forwarding) ;;
+    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-target-sharing|--doh-forwarding]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -44,6 +45,16 @@ manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 common="$root/evidence/s04/core-wire-reference.json"
 inputs="$root/evidence/s05/$fixture-inputs.json"
 outer_ns=$(readlink /proc/self/ns/net)
+if [[ ${1:-} == --doh-forwarding ]]; then
+    trap 'rm -f -- "$record/local.key" "$record"/*-*/config/server.pfx' EXIT
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj /CN=localhost \
+        -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -addext basicConstraints=critical,CA:FALSE \
+        -addext extendedKeyUsage=serverAuth -keyout "$record/local.key" -out "$record/local.crt" \
+        >"$record/cert.log" 2>&1
+    export SSL_CERT_FILE="$record/local.crt"
+    mkdir "$record/trust"
+    export SSL_CERT_DIR="$record/trust"
+fi
 runner=("$dotnet")
 if [[ ${1:-} == --admission || ${1:-} == --admission-reverse ]]; then
     cpu=$(awk '/Cpus_allowed_list:/ {split($2, cores, /[,-]/); print cores[1]}' /proc/self/status)
@@ -57,6 +68,10 @@ for capture in a b; do
     for ((index=0; index<count; index++)); do
         trial="$record/$capture-$index"
         mkdir -p "$trial/config"
+        if [[ ${1:-} == --doh-forwarding ]]; then
+            openssl pkcs12 -export -in "$record/local.crt" -inkey "$record/local.key" \
+                -out "$trial/config/server.pfx" -passout pass:disposable
+        fi
         timeout 20 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; exec "$@"' resolver-views \
             "${runner[@]}" "$record/bin/ResolverViews.dll" "$outer_ns" "$manifest" "$common" "$inputs" \
             "$index" "$app_sha" "$trial/config" "${mode[@]}" >"$trial/reference.jsonl" 2>"$trial/reference.stderr"

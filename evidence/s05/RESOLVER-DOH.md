@@ -22,6 +22,45 @@ runtime trust rotation are still capability gaps. Mixed and multi-target
 DoH2 routes have no matched verification yet. This is a candidate route,
 not an accepted Q033 or S05 result.
 
+## Pinned outbound HTTPS observation
+
+The [isolated reference runner](../../tools/reference/ResolverViews/ResolverDohForwarding.cs)
+uses the original Advanced Forwarding app and DnsServer at the pinned source
+revisions. Its [three inputs](resolver-doh-forwarding-inputs.json) select one
+HTTPS forwarder with a concrete loopback bootstrap IP. A disposable peer
+offers HTTP/2, HTTP/1.1 only, or an HTTP/2 certificate with a mismatched
+name. The test certificate is trusted only inside the reference process
+through `SSL_CERT_FILE`; no host trust store or production network is changed.
+
+The [normalized reference](resolver-doh-forwarding-reference.json) compares
+two captures of each input in six independent .NET processes per run. Run
+directories `run.qyTlZG` and `run.rQqEZj` produced identical normalized SHA-256
+`cd7621091e0fa5580facb3c38e08fec4fbc2a69c969b093ab35a92df50ab81d9`.
+The comparator independently checks selected routes, loaded assembly SHA-256,
+HTTP envelope and DNS wire bytes, both client replies and seven negative
+controls. Its inputs and normalized report have ordered group digest
+`ca907bf482c0653546a5607c562373c299eaad8e779644751d10be47e2e7a64f`.
+
+| Peer setting | Observed peer request | Cold and warm client result |
+| --- | --- | --- |
+| HTTP/2 | One POST `/dns-query`, HTTP/2, DNS media type | A `192.0.2.45`, TTL 60; zero second peer requests |
+| HTTP/1.1 only | One POST `/dns-query`, HTTP/1.1, DNS media type | Same A answer and warm hit |
+| Wrong certificate name | Zero HTTP requests | SERVFAIL with EDE 0 and 13 on both client queries |
+
+The HTTP/1.1 case is an observed candidate gap. The original source requests
+HTTP/2 with a lower-version fallback; the current Rust route requires HTTP/2
+ALPN and cannot complete that case. The next implementation step is a bounded
+HTTP/1.1 exchange on the same source-bound authenticated TLS stream, followed
+by a matched daemon replay. The certificate-name result supports the current
+Rust rejection policy; it does not establish parity for the original's default
+trust anchors or for unbootstrapped hostnames. Q033 also requires separate
+transport and validation variation, exact flags, errors and later S06 reruns.
+
+```sh
+bash tools/reference/capture_resolver_views.sh --doh-forwarding
+python3 -B tools/reference/verify_evidence.py
+```
+
 The transport test uses a memory-generated certificate and disposable
 loopback DoH2 server. It checks one successful wire exchange, HTTP/2 ingress,
 certificate-name rejection and oversized-query rejection. The daemon test
@@ -36,12 +75,12 @@ objects. The first URI has one cold peer exchange and a warm hit; a second
 URI causes a second peer exchange; an untrusted CA on the first URI fails
 TLS rather than reusing either cached answer.
 
-These are Rust candidate observations only. The original's response bytes,
-transport selection, source binding, HTTP errors, certificate policy, EDE,
-cache reuse and validation flags remain unmeasured. Capture the pinned
-original with the same controlled peer and vary transport and validation
-independently before resolving Q033 or claiming compatibility. Re-run the
-S06 local-authority integration case at its later gate.
+The Rust checks below are synthetic candidate observations. The matched
+candidate's complete client wire, source binding, HTTP error matrix, default
+trust policy, connection reuse and validation flags remain unmeasured. Vary
+transport and validation independently before resolving Q033 or claiming
+compatibility. Re-run the S06 local-authority integration case at its later
+gate.
 
 Reproduce the candidate checks from the repository root:
 

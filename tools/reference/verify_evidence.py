@@ -54,6 +54,7 @@ from compare_resolver_views import validate_candidate as validate_view_candidate
 from compare_resolver_view_admission import validate_report as validate_view_admission_report
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
 from compare_resolver_multi_target_sharing import validate_report as validate_multi_target_sharing_report
+from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
 
 folder = ROOT / 'evidence/s00'
 verify_s00(folder)
@@ -742,6 +743,16 @@ verify_group(ROOT, [multi_share_input_path, multi_share_report_path],
              '2182ca74f234be7d2ef12c7091a46c8e2e8e5de141790335a4480a878ebf1841',
              'S05 original multi-target client sharing reference')
 print('S05 same-address clients shared one two-peer worker; different private client addresses kept two workers. Different-address warm state was not captured.')
+
+doh_input_path = s05 / 'resolver-doh-forwarding-inputs.json'
+doh_report_path = s05 / 'resolver-doh-forwarding-reference.json'
+doh_inputs = json.loads(doh_input_path.read_bytes())
+doh_report = json.loads(doh_report_path.read_bytes())
+validate_doh_forwarding_report(doh_report, doh_inputs)
+verify_group(ROOT, [doh_input_path, doh_report_path],
+             'ca907bf482c0653546a5607c562373c299eaad8e779644751d10be47e2e7a64f',
+             'S05 original outbound DoH version and certificate-name reference')
+print('S05 original outbound HTTPS selected HTTP/2 or HTTP/1.1 at the peer, reused each valid answer warm and sent no HTTP request with a wrong certificate name.')
 
 deviation_path = ROOT / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
 with deviation_path.open(newline='') as source:
