@@ -388,16 +388,6 @@
           "rd": true,
           "source": "127.0.0.1",
           "type": 48
-        },
-        {
-          "listener": "127.0.0.12:8854",
-          "cd": true,
-          "ecs": false,
-          "do": true,
-          "name": "example.com.",
-          "rd": true,
-          "source": "127.0.0.1",
-          "type": 48
         }
       ]
     },
@@ -907,16 +897,6 @@
           "rd": true,
           "source": "127.0.0.1",
           "type": 48
-        },
-        {
-          "listener": "127.0.0.12:8854",
-          "cd": true,
-          "ecs": false,
-          "do": true,
-          "name": "example.com.",
-          "rd": true,
-          "source": "127.0.0.1",
-          "type": 48
         }
       ]
     },
@@ -1314,16 +1294,6 @@
           "ecs": false,
           "do": true,
           "name": ".",
-          "rd": true,
-          "source": "127.0.0.1",
-          "type": 48
-        },
-        {
-          "listener": "127.0.0.12:8854",
-          "cd": true,
-          "ecs": false,
-          "do": true,
-          "name": "example.com.",
           "rd": true,
           "source": "127.0.0.1",
           "type": 48
@@ -1721,16 +1691,6 @@
           "rd": true,
           "source": "127.0.0.1",
           "type": 48
-        },
-        {
-          "listener": "127.0.0.12:8854",
-          "cd": true,
-          "ecs": false,
-          "do": true,
-          "name": "example.com.",
-          "rd": true,
-          "source": "127.0.0.1",
-          "type": 48
         }
       ]
     },
@@ -2139,16 +2099,6 @@
           "rd": true,
           "source": "127.0.0.1",
           "type": 48
-        },
-        {
-          "listener": "127.0.0.12:8854",
-          "cd": true,
-          "ecs": false,
-          "do": true,
-          "name": "example.com.",
-          "rd": true,
-          "source": "127.0.0.1",
-          "type": 48
         }
       ]
     },
@@ -2537,6 +2487,74 @@
           "rd": true,
           "source": "127.0.0.1",
           "type": 48
+        }
+      ]
+    },
+    {
+      "scenario": "signed",
+      "input": "dual_signature",
+      "outcome": "secure",
+      "client_reply": {
+        "rcode": 0,
+        "ad": true,
+        "cd": false,
+        "edns_present": true,
+        "dnssec_ok": true,
+        "answers": [
+          1,
+          46,
+          46
+        ],
+        "addresses": [
+          "192.0.2.1"
+        ],
+        "signatures": [
+          {
+            "type_covered": 1,
+            "algorithm": 15
+          },
+          {
+            "type_covered": 1,
+            "algorithm": 15
+          }
+        ],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          }
+        ]
+      },
+      "peer_queries": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
         },
         {
           "listener": "127.0.0.12:8854",
@@ -2544,6 +2562,46 @@
           "ecs": false,
           "do": true,
           "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
           "rd": true,
           "source": "127.0.0.1",
           "type": 48

@@ -258,6 +258,12 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
             "insecure",
             Some("client_no_do_cd"),
         ),
+        (
+            Scenario::Signed,
+            "signed_dual_signature",
+            "secure",
+            Some("dual_signature"),
+        ),
     ] {
         let route = ROUTES[1];
         let (ready_tx, ready_rx) = oneshot::channel();

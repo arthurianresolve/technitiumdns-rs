@@ -50,6 +50,7 @@ from compare_resolver_stale_sharing import (CONTROLS as RESOLVER_STALE_SHARING_C
                                            validate_trial as validate_resolver_stale_sharing)
 from compare_resolver_validation import (CONTROLS as RESOLVER_VALIDATION_CONTROLS,
                                          same_record, validate_trials as validate_resolver_trials)
+from compare_resolver_validation_dual_signature import CONTROLS as DUAL_SIGNATURE_CONTROLS
 from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
 from compare_resolver_view_admission import validate_report as validate_view_admission_report
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
@@ -531,6 +532,25 @@ if (edns_reference.get('input_sha256') != hashlib.sha256(validation_edns_input).
     raise ValueError('S05 EDNS validation reference observation changed')
 print('S05 pinned original removed the unknown client EDNS option from all eight validation peer queries in two independent server processes.')
 
+dual_signature_input = (s05 / 'resolver-validation-dual-signature-inputs.json').read_bytes()
+dual_signature_reference = (s05 / 'resolver-validation-dual-signature-reference.json').read_bytes()
+if hashlib.sha256(dual_signature_input).hexdigest() != '7e6ce946347291638070dc394df6e319cda698b09a0232ffdba3100bf99382fa':
+    raise ValueError('S05 dual-signature validation input changed')
+if hashlib.sha256(dual_signature_reference).hexdigest() != '706438325790f72d5918e50d07c0ead797e57cc9355fffae6bbc20012c8b9d6e':
+    raise ValueError('S05 dual-signature validation reference changed')
+dual_signature_reference = json.loads(dual_signature_reference)
+dual_assemblies = dual_signature_reference['provenance']['assemblies']
+if (dual_signature_reference.get('input_sha256') != hashlib.sha256(dual_signature_input).hexdigest()
+        or dual_signature_reference.get('controls_rejected') != list(DUAL_SIGNATURE_CONTROLS)
+        or {row['identity'].split(', ', 1)[0]: row['sha256'] for row in dual_assemblies}
+            != expected_validation_assemblies
+        or dual_signature_reference['reply']['answers'] != [1, 46, 46]
+        or dual_signature_reference['reply']['ad'] is not True
+        or dual_signature_reference['signatures_distinct'] is not True
+        or len(dual_signature_reference['peer']) != 8):
+    raise ValueError('S05 dual-signature reference observation changed')
+print('S05 original returned two distinct signed RRSIGs with AD set after eight validation peer queries.')
+
 validation_no_do_input = (s05 / 'resolver-validation-no-do-inputs.json').read_bytes()
 validation_no_do_reference = (s05 / 'resolver-validation-no-do-reference.json').read_bytes()
 if hashlib.sha256(validation_no_do_input).hexdigest() != '37f3aa76aacdec171085d3f53e9627d609f77061c7852a379982b17d44649f4d':
@@ -628,7 +648,7 @@ print('S05 original no-DO CD validation returned A with EDE after full validatio
 
 production_validation_path = s05 / 'resolver-spike-production-validation.json'
 production_validation_bytes = production_validation_path.read_bytes()
-if hashlib.sha256(production_validation_bytes).hexdigest() != '3adbcd7796a423d19319c1aad32b9d8de872183452da9150439699169c5c711d':
+if hashlib.sha256(production_validation_bytes).hexdigest() != '21164c3492b453b9a21036f71c66dc67bbbd01fb86dcb63415f4c005fe533179':
     raise ValueError('S05 production validation adapter report changed')
 production_validation = json.loads(production_validation_bytes)
 if production_validation.get('case') != 'S05-FORWARD-002':
@@ -637,28 +657,29 @@ expected_validation_outcomes = (
     ('signed', 'secure', 8, None),
     ('altered_signature', 'bogus', 8, None),
     ('wrong_delegation_key', 'bogus', 8, None),
-    ('insecure_delegation', 'insecure', 9, None),
+    ('insecure_delegation', 'insecure', 8, None),
     ('signed', 'secure', 8, 'client_unknown_edns'),
     ('signed', 'secure', 8, 'client_no_do'),
     ('altered_signature', 'bogus', 8, 'client_no_do'),
     ('wrong_delegation_key', 'bogus', 8, 'client_no_do'),
-    ('insecure_delegation', 'insecure', 9, 'client_no_do'),
+    ('insecure_delegation', 'insecure', 8, 'client_no_do'),
     ('signed', 'secure', 8, 'client_no_edns'),
     ('altered_signature', 'bogus', 8, 'client_no_edns'),
     ('wrong_delegation_key', 'bogus', 8, 'client_no_edns'),
-    ('insecure_delegation', 'insecure', 9, 'client_no_edns'),
+    ('insecure_delegation', 'insecure', 8, 'client_no_edns'),
     ('signed', 'secure', 8, 'client_cd'),
     ('altered_signature', 'bogus', 8, 'client_cd'),
     ('wrong_delegation_key', 'bogus', 8, 'client_cd'),
-    ('insecure_delegation', 'insecure', 9, 'client_cd'),
+    ('insecure_delegation', 'insecure', 8, 'client_cd'),
     ('signed', 'secure', 8, 'client_no_edns_cd'),
     ('altered_signature', 'bogus', 8, 'client_no_edns_cd'),
     ('wrong_delegation_key', 'bogus', 8, 'client_no_edns_cd'),
-    ('insecure_delegation', 'insecure', 9, 'client_no_edns_cd'),
+    ('insecure_delegation', 'insecure', 8, 'client_no_edns_cd'),
     ('signed', 'secure', 8, 'client_no_do_cd'),
     ('altered_signature', 'bogus', 8, 'client_no_do_cd'),
     ('wrong_delegation_key', 'bogus', 8, 'client_no_do_cd'),
-    ('insecure_delegation', 'insecure', 9, 'client_no_do_cd'),
+    ('insecure_delegation', 'insecure', 8, 'client_no_do_cd'),
+    ('signed', 'secure', 8, 'dual_signature'),
 )
 trials = production_validation.get('trials')
 if not isinstance(trials, list) or len(trials) != len(expected_validation_outcomes):
@@ -728,13 +749,20 @@ for index, original in ((21, no_do_cd_reference['trials'][0]['reply']),
         raise ValueError(f'S05 no-DO CD positive client reply differs from pinned original: {index}')
 if any('client_reply' in trials[index] for index in (22, 23)):
     raise ValueError('S05 no-DO CD bogus proof escaped without a checked response mapping')
+expected_dual = {field: dual_signature_reference['reply'][field] for field in client_fields}
+expected_dual.update(edns_present=True, dnssec_ok=True)
+if not same_record(trials[25].get('client_reply'), expected_dual):
+    raise ValueError('S05 dual-signature client reply differs from pinned original')
+if sorted((row['name'], row['type']) for row in trials[25]['peer_queries']) != sorted(
+        (row['name'], row['type']) for row in dual_signature_reference['peer']):
+    raise ValueError('S05 dual-signature validation peer question multiset differs')
 for index, original in enumerate(no_do_cd_reference['trials'], start=21):
     reference_questions = [(row['name'], row['type']) for row in original['peer']]
     candidate_questions = [(row['name'], row['type']) for row in trials[index]['peer_queries']]
-    additional = [] if index != 24 else [('lab.example.com.', 2), ('example.com.', 48)]
+    additional = [] if index != 24 else [('lab.example.com.', 2)]
     if sorted(candidate_questions) != sorted(reference_questions + additional):
         raise ValueError(f'S05 no-DO CD validation question multiset differs: {index}')
-print('S05 native UDP validation adapter matched seventeen pinned cold client replies across EDNS and CD modes; EDNS bogus replies and cache parity remain open.')
+print('S05 native UDP validation adapter matched eighteen pinned cold client replies across EDNS and CD modes; EDNS bogus replies and cache parity remain open.')
 
 signed_stale_inputs = (s05 / 'resolver-signed-stale-inputs.json').read_bytes()
 signed_stale_spec = json.loads(signed_stale_inputs)

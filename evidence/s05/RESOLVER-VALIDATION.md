@@ -112,25 +112,52 @@ when they have one uniform secure or insecure proof. It rejects mixed proof
 and non-`NOERROR` responses; these are local structural tests, with no
 multi-address original observation yet.
 
-`S05-VAL-SIG-PROOF-001` is a candidate-only proof-consistency regression.
+`S05-VAL-SIG-PROOF-001` now has a matched signed multi-signature capture.
 Hickory 0.26.4 marks only the RRSIG selected for a successful RRset proof;
 other returned RRSIGs can remain indeterminate. The adapter now accepts a
 secure A RRset when at least one covering RRSIG has secure proof, even if an
 extra signature remains unverified. It rejects a contradictory secure RRSIG
 on a bogus A RRset before the no-EDNS CD path can return that A answer. The
 synthetic boundary test sets these proof states explicitly; it does not claim
-cryptographic verification or an original-server observation. Before the
+cryptographic verification. Before the
 change, `cargo +1.99.1 test --locked --offline -p tdns-resolver
 bogus_a_rejects_mixed_signature_proof_before_cd_answer` failed its
 `InvalidResponse` assertion (exit 101). After the correction, the renamed
 `s05_val_sig_proof_001_selected_signature_and_contradictory_cd_answer` test
 passes, including rejection of a CD reply for the contradictory proof, and
-the complete resolver crate suite passes. Two isolated production-adapter
-spike runs reproduced the frozen 25-trial candidate report byte for byte.
-The [pending deviation entry](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
-records the missing pinned multi-signature comparison. EDNS bogus failure
-reasons remain unavailable at this boundary, so this control does not close
-Q033 or enable the daemon validation route.
+the complete resolver crate suite passes. The original-server comparison and
+candidate replay are recorded below. A contradictory Hickory-internal proof
+has no equivalent original-server observation; the [deviation entry](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+remains pending independent review. EDNS bogus failure reasons remain
+unavailable at this boundary, so this control does not close Q033 or enable
+the daemon validation route.
+
+The [dual-signature input](resolver-validation-dual-signature-inputs.json)
+adds a second, distinct RRSIG over the same A RRset. The controlled peer
+verifies both generated signatures with the child DNSKEY before serving
+them. The pinned server returned A plus both RRSIGs, AD set, EDE 0 and eight
+validation peer queries. Six independent .NET processes (`1781516`,
+`1781568`, `1782194`, `1782244`, `1789200`, `1789251`) produced the same [normalized report](resolver-validation-dual-signature-reference.json),
+SHA-256 `706438325790f72d5918e50d07c0ead797e57cc9355fffae6bbc20012c8b9d6e`.
+The comparator checks exact client request and response bytes, two distinct
+RRSIG payloads, the peer question sequence, loaded assembly SHA-256 and
+process independence; six mutations were rejected. The first paired capture
+exited at the not-yet-written comparator after preserving both raw runs.
+The Rust adapter returns the same typed client fields and sends eight peer
+queries in two isolated candidate processes. Its pre-coalescing trial in
+`.reference/resolver-spike/run.08qZQ3/` returned the same answer but sent
+15 peer requests; the corrected run under `run.pKc8hU/` sent eight. The
+transaction-local coalescer keys the complete outbound query except its DNS
+ID, rebinds each reply ID, shares only a successful peer response and keeps
+the original deadline and 64-query cap. Unit tests cover one shared peer
+request and a canceled leader that lets a waiting duplicate retry.
+
+```sh
+bash tools/reference/capture_resolver_validation.sh --dual-signature
+bash tools/resolver-spike/run.sh --production-validation
+cargo +1.99.1 test --locked --offline -p tdns-resolver
+python3 -B tools/reference/verify_evidence.py
+```
 The adapter also constructs validation peer queries from the checked question
 instead of forwarding client EDNS options. The separate [pinned input](resolver-validation-edns-inputs.json)
 sent option 65001 with bytes `01 02 03` to the original server. Independent
@@ -147,38 +174,39 @@ potential deviation entry was removed.
 The [synthetic candidate report](resolver-spike-production-validation.json)
 reuses the signed peer topology and private root anchor from the independent
 spike. Two fresh network-namespace processes produced identical normalized
-SHA-256 `3adbcd7796a423d19319c1aad32b9d8de872183452da9150439699169c5c711d`.
+SHA-256 `21164c3492b453b9a21036f71c66dc67bbbd01fb86dcb63415f4c005fe533179`.
 The [replay command](../../tools/resolver-spike/run.sh) rebuilds the adapter,
 checks source digests and repeats both processes. The offline evidence checker
-pins the report's 25 trials, typed outcomes, peer counts and flags.
+pins the report's 26 trials, typed outcomes, peer counts and flags.
 
 | Scenario | Production adapter proof | Peer requests | Pinned original cold peer requests |
 | --- | --- | ---: | ---: |
 | Valid signature | secure | 8 | 8 |
 | Altered signature | bogus | 8 | 8 |
 | Wrong delegation key | bogus | 8 | 8 |
-| Insecure delegation | insecure | 9 | 7 |
+| Insecure delegation | insecure | 8 | 7 |
 | Signed with unknown client EDNS option | secure; option absent on all peer queries | 8 | 8 |
 | Signed with client DO clear | secure | 8 | 8 |
 | Altered signature with client DO clear | bogus | 8 | 8 |
 | Wrong delegation key with client DO clear | bogus | 8 | 8 |
-| Insecure delegation with client DO clear | insecure | 9 | 7 |
+| Insecure delegation with client DO clear | insecure | 8 | 7 |
 | Signed without client EDNS | secure | 8 | 8 |
 | Altered signature without client EDNS | bogus | 8 | 8 |
 | Wrong delegation key without client EDNS | bogus | 8 | 8 |
-| Insecure delegation without client EDNS | insecure | 9 | 7 |
+| Insecure delegation without client EDNS | insecure | 8 | 7 |
 | Signed with cold client CD set | secure | 8 | 8 |
 | Altered signature with cold client CD set | bogus | 8 | 8 |
 | Wrong delegation key with cold client CD set | bogus | 8 | 8 |
-| Insecure delegation with cold client CD set | insecure | 9 | 7 |
+| Insecure delegation with cold client CD set | insecure | 8 | 7 |
 | Signed without EDNS, with cold client CD set | secure | 8 | 8 |
 | Altered signature without EDNS, with cold client CD set | bogus | 8 | 8 |
 | Wrong delegation key without EDNS, with cold client CD set | bogus | 8 | 8 |
-| Insecure delegation without EDNS, with cold client CD set | insecure | 9 | 7 |
+| Insecure delegation without EDNS, with cold client CD set | insecure | 8 | 7 |
 | Signed with DO clear and cold client CD set | secure | 8 | 8 |
 | Altered signature with DO clear and cold client CD set | bogus | 8 | 8 |
 | Wrong delegation key with DO clear and cold client CD set | bogus | 8 | 8 |
-| Insecure delegation with DO clear and cold client CD set | insecure | 9 | 7 |
+| Insecure delegation with DO clear and cold client CD set | insecure | 8 | 7 |
+| Signed A with two distinct RRSIGs | secure; A and both signatures returned | 8 | 8 |
 
 For clients with or without EDNS, the adapter now rebinds the locally verified positive
 reply to the client transaction. The wire crate accepts only project-owned
@@ -227,16 +255,16 @@ controls were rejected. The candidate matches the signed and insecure
 positive replies but emits no client packet for either bogus chain. For the
 three signed-chain cases, candidate and original peer question multisets
 match, but query order differs. The insecure candidate asks for one extra
-leaf NS and repeats the parent DNSKEY, accounting for its two extra requests.
-The candidate report contains 15 answer replies and two bare no-EDNS
+leaf NS, accounting for its remaining extra request after coalescing.
+The candidate report contains 16 answer replies and two bare no-EDNS
 SERVFAIL replies for bogus validation. The latter preserve the client question
 and ID, clear AD, and omit OPT, EDE and answers; a focused Rust regression
 rejects the same mapping for EDNS clients and other validation errors.
 The offline checker compares RCODE, AD, CD, DO, answer types, addresses,
 RRSIG metadata and EDE to the corresponding pinned original cold replies;
-all seventeen matched. The eight EDNS bogus trials still expose only typed `Bogus`,
+all eighteen matched. The eight EDNS bogus trials still expose only typed `Bogus`,
 with no client packet. Warm replies, EDNS failure diagnostics, EDNS CD bogus-answer mapping and
-daemon routing remain open. These seventeen matched replies do not create
+daemon routing remain open. These eighteen matched replies do not create
 an improved-behavior compatibility deviation.
 MC/DC remains unmeasured for the new request-admission, proof/record-admission
 and reply-formatting decisions. These focused tests and replay
@@ -245,14 +273,15 @@ pairs or release coverage credit.
 During the positive-reply boundary change, candidate runs `run.RBTkPG` and
 `run.5rP38k` under `.reference/resolver-spike/` failed on the altered-signature
 case with `InvalidResponse`: an ancillary RRSIG proof label differed from the
-bogus A proof. The corrected boundary returns `Bogus` before ancillary-proof
-checks, while rejecting unrelated records from positive replies. Run
+bogus A proof. The current boundary requires a secure RRSIG witness exactly
+when the A proof is secure, while allowing other unselected RRSIG proofs and
+rejecting unrelated records from positive replies. Run
 `run.6xCOFJ` reproduced the recorded outcomes in two isolated processes.
 
 Every observed production-adapter peer query carried RD, DO and CD and no
 public ECS. The loopback peer saw the kernel-selected `127.0.0.1` source;
 the pinned original source was also loopback, while the older Hickory spike
-bound `127.0.0.22`. The two additional insecure-delegation requests are a
+bound `127.0.0.22`. The remaining extra insecure-delegation request is a
 candidate difference, not an accepted compatibility deviation. This test
 does not produce client DNS packets or warm/cache observations, so it cannot
 close Q033 or S05. Error reasons remain indistinguishable as bogus proof;

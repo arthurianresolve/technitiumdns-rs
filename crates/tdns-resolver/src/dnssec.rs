@@ -4,6 +4,7 @@
 //! resolver cache. Positive A reply formatting is available;
 //! failure replies and cache admission remain outside this module.
 
+use std::collections::HashMap;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::pin::Pin;
 use std::sync::Arc;
@@ -21,11 +22,13 @@ use hickory_proto::rr::{DNSClass, RData, RecordType};
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::{Datagram, ValidatedDnssecStatus};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::sync::{Mutex, OnceCell};
 use tokio::time::{Instant, timeout_at};
 
 use crate::validate_peer;
 
 const MAX_VALIDATION_QUERIES: usize = 64;
+type SharedValidationQueries = Arc<Mutex<HashMap<Vec<u8>, Arc<OnceCell<DnsResponse>>>>>;
 
 /// A checked positive A RRset. A bogus or indeterminate proof is never
 /// exposed as an answer by this boundary.
@@ -105,6 +108,7 @@ struct BoundUdpHandle {
     sources: OutboundSources,
     deadline: Instant,
     requests: Arc<AtomicUsize>,
+    shared: SharedValidationQueries,
 }
 
 impl DnsHandle for BoundUdpHandle {
@@ -122,15 +126,6 @@ impl BoundUdpHandle {
         if self.deadline <= Instant::now() {
             return Err(NetError::Timeout);
         }
-        if self
-            .requests
-            .try_update(Ordering::Relaxed, Ordering::Relaxed, |count| {
-                (count < MAX_VALIDATION_QUERIES).then_some(count + 1)
-            })
-            .is_err()
-        {
-            return Err(NetError::Busy);
-        }
         let (mut message, _) = request.into_parts();
         if message.queries.len() != 1 {
             return Err(NetError::from("DNSSEC peer request needs one question"));
@@ -145,15 +140,55 @@ impl BoundUdpHandle {
             .set_dnssec_ok(true)
             .set_max_payload(1232);
         let wire = message.to_vec()?;
+        // DNS IDs differ between concurrent validation branches. Every other
+        // wire byte must match before the branches may share peer work.
+        let mut key = wire.clone();
+        key[..2].fill(0);
+        let cell = {
+            let mut shared = timeout_at(self.deadline, self.shared.lock())
+                .await
+                .map_err(|_| NetError::Timeout)?;
+            if let Some(cell) = shared.get(&key) {
+                Arc::clone(cell)
+            } else {
+                if shared.len() >= MAX_VALIDATION_QUERIES {
+                    return Err(NetError::Busy);
+                }
+                let cell = Arc::new(OnceCell::new());
+                shared.insert(key, Arc::clone(&cell));
+                cell
+            }
+        };
+        let response = timeout_at(
+            self.deadline,
+            cell.get_or_try_init(|| self.exchange_once(&wire)),
+        )
+        .await
+        .map_err(|_| NetError::Timeout)??;
+        let mut rebound = response.as_buffer().to_vec();
+        rebound[..2].copy_from_slice(&wire[..2]);
+        DnsResponse::from_buffer(rebound).map_err(NetError::from)
+    }
+
+    async fn exchange_once(&self, wire: &[u8]) -> Result<DnsResponse, NetError> {
+        if self
+            .requests
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |count| {
+                (count < MAX_VALIDATION_QUERIES).then_some(count + 1)
+            })
+            .is_err()
+        {
+            return Err(NetError::Busy);
+        }
         let query =
-            Datagram::decode(&wire).map_err(|_| NetError::from("invalid DNSSEC peer query"))?;
+            Datagram::decode(wire).map_err(|_| NetError::from("invalid DNSSEC peer query"))?;
         let socket = timeout_at(
             self.deadline,
             self.sources.connect_udp(self.peer, self.deadline),
         )
         .await
         .map_err(|_| NetError::Timeout)??;
-        timeout_at(self.deadline, socket.send(&wire))
+        timeout_at(self.deadline, socket.send(wire))
             .await
             .map_err(|_| NetError::Timeout)??;
         let mut buffer = vec![0; u16::MAX as usize];
@@ -167,14 +202,14 @@ impl BoundUdpHandle {
             let truncated_header = size >= 12 && buffer[2] & 0x82 == 0x82 && buffer[2] & 0x78 == 0;
             let response = match Datagram::decode(&buffer[..size]) {
                 Ok(response) => response,
-                Err(_) if truncated_header => return self.exchange_tcp(&wire, &query).await,
+                Err(_) if truncated_header => return self.exchange_tcp(wire, &query).await,
                 Err(_) => return Err(NetError::from("invalid DNSSEC peer response")),
             };
             if !response.is_answer_to(&query) {
                 continue;
             }
             if response.is_truncated() {
-                return self.exchange_tcp(&wire, &query).await;
+                return self.exchange_tcp(wire, &query).await;
             }
             let mut wire_response = buffer[..size].to_vec();
             wire_response[3] &= !0x20; // Upstream AD is not local proof.
@@ -267,6 +302,7 @@ pub async fn validate_forwarded_a(
             sources,
             deadline,
             requests: Arc::new(AtomicUsize::new(0)),
+            shared: Arc::new(Mutex::new(HashMap::new())),
         },
         anchors,
     );
@@ -618,6 +654,7 @@ mod tests {
             sources: OutboundSources::default(),
             deadline: Instant::now() + Duration::from_secs(1),
             requests: Arc::new(AtomicUsize::new(0)),
+            shared: Arc::new(Mutex::new(HashMap::new())),
         };
         let mut question = Message::query();
         question.metadata.recursion_desired = true;
@@ -675,6 +712,139 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn s05_val_sig_proof_001_duplicate_validation_questions_share_one_peer_reply() {
+        let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let requests = Arc::new(AtomicUsize::new(0));
+        let handle = BoundUdpHandle {
+            peer: peer.local_addr().unwrap(),
+            sources: OutboundSources::default(),
+            deadline: Instant::now() + Duration::from_secs(1),
+            requests: Arc::clone(&requests),
+            shared: Arc::new(Mutex::new(HashMap::new())),
+        };
+        let mut query = Message::query();
+        query.metadata.id = 101;
+        query.metadata.recursion_desired = true;
+        query.add_query(Query::query(
+            Name::from_ascii("lab.example.com.").unwrap(),
+            RecordType::DNSKEY,
+        ));
+        let mut second_query = query.clone();
+        second_query.metadata.id = 102;
+        let first = tokio::spawn({
+            let handle = handle.clone();
+            async move {
+                handle
+                    .exchange(DnsRequest::new(query, DnsRequestOptions::default()))
+                    .await
+            }
+        });
+        let second = tokio::spawn(async move {
+            handle
+                .exchange(DnsRequest::new(second_query, DnsRequestOptions::default()))
+                .await
+        });
+
+        let mut buffer = [0; 4096];
+        let (size, source) = timeout_at(
+            Instant::now() + Duration::from_secs(1),
+            peer.recv_from(&mut buffer),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        let upstream = Message::from_vec(&buffer[..size]).unwrap();
+        assert!(matches!(upstream.metadata.id, 101 | 102));
+        assert!(
+            timeout_at(
+                Instant::now() + Duration::from_millis(50),
+                peer.recv_from(&mut buffer)
+            )
+            .await
+            .is_err()
+        );
+        let mut reply = Message::new(
+            upstream.metadata.id,
+            MessageType::Response,
+            upstream.metadata.op_code,
+        );
+        reply.queries.clone_from(&upstream.queries);
+        peer.send_to(&reply.to_vec().unwrap(), source)
+            .await
+            .unwrap();
+        let first = first.await.unwrap().unwrap();
+        let second = second.await.unwrap().unwrap();
+        assert_eq!((first.metadata.id, second.metadata.id), (101, 102));
+        assert_eq!(requests.load(Ordering::Relaxed), 1);
+    }
+
+    #[tokio::test]
+    async fn cancelled_validation_query_allows_a_waiting_duplicate_to_retry() {
+        let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let requests = Arc::new(AtomicUsize::new(0));
+        let handle = BoundUdpHandle {
+            peer: peer.local_addr().unwrap(),
+            sources: OutboundSources::default(),
+            deadline: Instant::now() + Duration::from_secs(1),
+            requests: Arc::clone(&requests),
+            shared: Arc::new(Mutex::new(HashMap::new())),
+        };
+        let mut query = Message::query();
+        query.metadata.id = 201;
+        query.add_query(Query::query(
+            Name::from_ascii("lab.example.com.").unwrap(),
+            RecordType::DNSKEY,
+        ));
+        let mut retry = query.clone();
+        retry.metadata.id = 202;
+        let first = tokio::spawn({
+            let handle = handle.clone();
+            async move {
+                handle
+                    .exchange(DnsRequest::new(query, DnsRequestOptions::default()))
+                    .await
+            }
+        });
+        let mut buffer = [0; 4096];
+        let (_, _) = timeout_at(
+            Instant::now() + Duration::from_secs(1),
+            peer.recv_from(&mut buffer),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        let second = tokio::spawn(async move {
+            handle
+                .exchange(DnsRequest::new(retry, DnsRequestOptions::default()))
+                .await
+        });
+        tokio::task::yield_now().await;
+        first.abort();
+        assert!(first.await.unwrap_err().is_cancelled());
+
+        let (size, source) = timeout_at(
+            Instant::now() + Duration::from_secs(1),
+            peer.recv_from(&mut buffer),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        let upstream = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(upstream.metadata.id, 202);
+        let mut reply = Message::new(
+            upstream.metadata.id,
+            MessageType::Response,
+            upstream.metadata.op_code,
+        );
+        reply.queries.clone_from(&upstream.queries);
+        peer.send_to(&reply.to_vec().unwrap(), source)
+            .await
+            .unwrap();
+        assert_eq!(second.await.unwrap().unwrap().metadata.id, 202);
+        assert_eq!(requests.load(Ordering::Relaxed), 2);
+    }
+
+    #[tokio::test]
     async fn truncated_validation_reply_retries_the_same_query_over_tcp() {
         let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let tcp = TcpListener::bind(udp.local_addr().unwrap()).await.unwrap();
@@ -683,6 +853,7 @@ mod tests {
             sources: OutboundSources::default(),
             deadline: Instant::now() + Duration::from_secs(2),
             requests: Arc::new(AtomicUsize::new(0)),
+            shared: Arc::new(Mutex::new(HashMap::new())),
         };
         let mut question = Message::query();
         question.metadata.recursion_desired = true;
