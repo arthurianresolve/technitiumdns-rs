@@ -37,7 +37,7 @@ pub struct ValidatedA {
 }
 
 impl ValidatedA {
-    /// Rebind the locally checked result to a DO-enabled client query.
+    /// Rebind the locally checked result to an EDNS client query.
     pub fn client_reply(
         &self,
         request: &Datagram,

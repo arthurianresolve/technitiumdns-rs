@@ -151,6 +151,25 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
             "secure",
             Some("client_unknown_edns"),
         ),
+        (Scenario::Signed, "signed", "secure", Some("client_no_do")),
+        (
+            Scenario::AlteredSignature,
+            "altered_signature",
+            "bogus",
+            Some("client_no_do"),
+        ),
+        (
+            Scenario::WrongDelegationKey,
+            "wrong_delegation_key",
+            "bogus",
+            Some("client_no_do"),
+        ),
+        (
+            Scenario::InsecureDelegation,
+            "insecure_delegation",
+            "insecure",
+            Some("client_no_do"),
+        ),
     ] {
         let route = ROUTES[1];
         let (ready_tx, ready_rx) = oneshot::channel();
@@ -186,7 +205,7 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
             let mut query_message = hickory_resolver::proto::op::Message::query();
             query_message.metadata.recursion_desired = true;
             query_message.add_query(query());
-            if input.is_some() {
+            if input == Some("client_unknown_edns") {
                 query_message
                     .edns
                     .get_or_insert_with(hickory_resolver::proto::op::Edns::new)
@@ -196,7 +215,7 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
             query_message
                 .edns
                 .get_or_insert_with(hickory_resolver::proto::op::Edns::new)
-                .set_dnssec_ok(true);
+                .set_dnssec_ok(input != Some("client_no_do"));
             let request = Datagram::decode(&query_message.to_vec().map_err(io::Error::other)?)
                 .map_err(io::Error::other)?;
             let sources = OutboundSources::new(Some(route.source), None)?;
@@ -246,7 +265,8 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                         && row.rd
                         && row.cd
                         && row.dnssec_ok
-                        && row.unknown_edns == input.map(|_| false)
+                        && row.unknown_edns
+                            == (input == Some("client_unknown_edns")).then_some(false)
                 });
             if !route_ok {
                 return Err(io::Error::other(format!(

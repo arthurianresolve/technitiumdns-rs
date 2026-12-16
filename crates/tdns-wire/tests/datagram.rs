@@ -90,12 +90,23 @@ fn s05_forward_002_validated_a_reply_uses_local_proof_and_only_peer_ede() {
     assert!(secure.metadata.authentic_data);
     assert_eq!(secure.metadata.id, 7);
 
-    let mut no_do = client;
+    let mut no_do = client.clone();
     no_do.edns.as_mut().unwrap().set_dnssec_ok(false);
     let no_do = Datagram::decode(&no_do.to_vec().unwrap()).unwrap();
+    let mut no_do_reply = Datagram::decode(&wire).unwrap();
+    no_do_reply
+        .shape_validated_a_response(&no_do, 1232, ValidatedDnssecStatus::Secure)
+        .unwrap();
+    let no_do_reply = Message::from_vec(&no_do_reply.encode_public().unwrap()).unwrap();
+    assert!(no_do_reply.metadata.authentic_data);
+    assert!(!no_do_reply.edns.as_ref().unwrap().flags().dnssec_ok);
+    assert_eq!(no_do_reply.answers.len(), 1);
+
+    client.edns = None;
+    let no_edns = Datagram::decode(&client.to_vec().unwrap()).unwrap();
     let mut rejected = Datagram::decode(&wire).unwrap();
     assert!(matches!(
-        rejected.shape_validated_a_response(&no_do, 1232, ValidatedDnssecStatus::Secure),
+        rejected.shape_validated_a_response(&no_edns, 1232, ValidatedDnssecStatus::Secure),
         Err(WireError::InvalidMessage)
     ));
 }

@@ -460,35 +460,44 @@ impl Datagram {
         Ok(())
     }
 
-    /// Format a locally validated A reply for a client that requested DNSSEC
-    /// records. The caller must supply proof from a trusted validator, never
-    /// from the upstream AD bit. Other client DNSSEC modes remain outside
-    /// this first S05 boundary.
+    /// Format a locally validated A reply for an EDNS client. The caller must
+    /// supply status from a trusted validator, never from the upstream AD bit.
+    /// An EDNS client with DO clear receives only the A RRset and its EDE.
     pub fn shape_validated_a_response(
         &mut self,
         request: &Self,
         server_limit: u16,
         status: ValidatedDnssecStatus,
     ) -> Result<(), WireError> {
-        if !matches!(
-            request.single_question(),
-            Some((_, DNSClass::IN, RecordType::A))
-        ) || !request
-            .0
-            .edns
-            .as_ref()
-            .is_some_and(|edns| edns.flags().dnssec_ok)
+        let Some((name, DNSClass::IN, RecordType::A)) = request.single_question() else {
+            return Err(WireError::InvalidMessage);
+        };
+        let Some(client_edns) = request.0.edns.as_ref() else {
+            return Err(WireError::InvalidMessage);
+        };
+        if self.0.answers.iter().any(|record| {
+            record.name != *name
+                || record.dns_class != DNSClass::IN
+                || !matches!(record.record_type(), RecordType::A | RecordType::RRSIG)
+        }) || !self.0.authorities.is_empty()
+            || !self.0.additionals.is_empty()
             || self.response_code() != ResponseCode::NoError
             || self.ecs_option()?.is_some()
         {
             return Err(WireError::InvalidMessage);
         }
+        let client_do = client_edns.flags().dnssec_ok;
         let diagnostics: Vec<_> = self.response_ede().map(<[u8]>::to_vec).collect();
         self.0.metadata.id = request.id();
         self.shape_recursive_response(request, server_limit)?;
         self.0.metadata.authentic_data = status == ValidatedDnssecStatus::Secure;
+        if !client_do {
+            self.0
+                .answers
+                .retain(|record| record.record_type() == RecordType::A);
+        }
         let mut edns = response_edns(server_limit);
-        edns.set_dnssec_ok(true);
+        edns.set_dnssec_ok(client_do);
         self.0.edns = Some(edns);
         for data in diagnostics {
             self.append_response_ede(&data)?;

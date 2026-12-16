@@ -531,9 +531,28 @@ if (edns_reference.get('input_sha256') != hashlib.sha256(validation_edns_input).
     raise ValueError('S05 EDNS validation reference observation changed')
 print('S05 pinned original removed the unknown client EDNS option from all eight validation peer queries in two independent server processes.')
 
+validation_no_do_input = (s05 / 'resolver-validation-no-do-inputs.json').read_bytes()
+validation_no_do_reference = (s05 / 'resolver-validation-no-do-reference.json').read_bytes()
+if hashlib.sha256(validation_no_do_input).hexdigest() != '37f3aa76aacdec171085d3f53e9627d609f77061c7852a379982b17d44649f4d':
+    raise ValueError('S05 no-DO validation reference input changed')
+if hashlib.sha256(validation_no_do_reference).hexdigest() != 'ab2ca03d785db5548f5dcfdc697db973ab91bb851a4dc3d83a8eb962b5d20444':
+    raise ValueError('S05 no-DO validation reference report changed')
+no_do_reference = json.loads(validation_no_do_reference)
+if (no_do_reference.get('input_sha256') != hashlib.sha256(validation_no_do_input).hexdigest()
+        or no_do_reference.get('provenance') != validation_provenance
+        or no_do_reference.get('controls_rejected') != [
+            'wire AD changed', 'delegation peer observation removed',
+            'client DO changed', 'reused process']
+        or [trial.get('scenario') for trial in no_do_reference.get('trials', [])]
+        != ['signed', 'altered_signature', 'wrong_delegation_key', 'insecure_delegation']
+        or [trial.get('reply', {}).get('dnssec_ok') for trial in no_do_reference['trials']]
+        != [False] * 4):
+    raise ValueError('S05 no-DO validation reference observation changed')
+print('S05 original no-DO DNSSEC validation replies and peer observations match four independently captured scenarios.')
+
 production_validation_path = s05 / 'resolver-spike-production-validation.json'
 production_validation_bytes = production_validation_path.read_bytes()
-if hashlib.sha256(production_validation_bytes).hexdigest() != '75b760d89bc08f43ed4c9d152d0638b4a2db3fd31c46e7aea836161654ec0ba2':
+if hashlib.sha256(production_validation_bytes).hexdigest() != 'ba2aa1f686ac1d288c11b5e5c6e1a9bf584bad9a6ab400b7da5568eb6f1aeb33':
     raise ValueError('S05 production validation adapter report changed')
 production_validation = json.loads(production_validation_bytes)
 if production_validation.get('case') != 'S05-FORWARD-002':
@@ -544,6 +563,10 @@ expected_validation_outcomes = (
     ('wrong_delegation_key', 'bogus', 8, None),
     ('insecure_delegation', 'insecure', 9, None),
     ('signed', 'secure', 8, 'client_unknown_edns'),
+    ('signed', 'secure', 8, 'client_no_do'),
+    ('altered_signature', 'bogus', 8, 'client_no_do'),
+    ('wrong_delegation_key', 'bogus', 8, 'client_no_do'),
+    ('insecure_delegation', 'insecure', 9, 'client_no_do'),
 )
 trials = production_validation.get('trials')
 if not isinstance(trials, list) or len(trials) != len(expected_validation_outcomes):
@@ -557,14 +580,14 @@ for trial, (scenario, outcome, count, input_variant) in zip(trials, expected_val
                    or row.get('source') != '127.0.0.1'
                    or row.get('rd') is not True or row.get('cd') is not True
                    or row.get('do') is not True or row.get('ecs') is not False
-                   or row.get('unknown_edns') is not (False if input_variant else None)
+                   or row.get('unknown_edns') is not (False if input_variant == 'client_unknown_edns' else None)
                    for row in peer_queries)
             or peer_queries[0].get('name') != 'lab.example.com.'
             or peer_queries[0].get('type') != 1):
         raise ValueError(f'S05 production validation adapter observation changed: {scenario}')
-if ([row['unknown_edns'] for row in trials[-1]['peer_queries']]
+if ([row['unknown_edns'] for row in trials[4]['peer_queries']]
         != [row['unknown_edns'] for row in edns_reference['peer']]
-        or len(trials[-1]['peer_queries']) != edns_reference['reply']['peer_queries']):
+        or len(trials[4]['peer_queries']) != edns_reference['reply']['peer_queries']):
     raise ValueError('S05 original and native EDNS validation peer observations differ')
 client_fields = ('rcode', 'ad', 'cd', 'answers', 'addresses', 'signatures', 'ede')
 for index, original in ((0, validation_report['trials'][0]['replies'][0]),
@@ -576,7 +599,15 @@ for index, original in ((0, validation_report['trials'][0]['replies'][0]),
         raise ValueError(f'S05 validated A client reply differs from pinned original: {index}')
 if any('client_reply' in trials[index] for index in (1, 2)):
     raise ValueError('S05 bogus proof escaped into a positive client reply')
-print('S05 native UDP validation adapter matched three pinned cold positive client replies and isolated the client EDNS option; bogus replies and cache parity remain open.')
+for index, original in ((5, no_do_reference['trials'][0]['reply']),
+                        (8, no_do_reference['trials'][3]['reply'])):
+    expected_reply = {field: original[field] for field in client_fields}
+    expected_reply['dnssec_ok'] = False
+    if not same_record(trials[index].get('client_reply'), expected_reply):
+        raise ValueError(f'S05 no-DO validated A client reply differs from pinned original: {index}')
+if any('client_reply' in trials[index] for index in (6, 7)):
+    raise ValueError('S05 no-DO bogus proof escaped into a positive client reply')
+print('S05 native UDP validation adapter matched five pinned cold positive client replies across DO modes; bogus replies and cache parity remain open.')
 
 signed_stale_inputs = (s05 / 'resolver-signed-stale-inputs.json').read_bytes()
 signed_stale_spec = json.loads(signed_stale_inputs)
