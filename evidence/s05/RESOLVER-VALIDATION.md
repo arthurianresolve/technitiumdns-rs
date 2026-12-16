@@ -273,7 +273,8 @@ the response OPT DO bit against the raw wire; the refreshed
 bit as `dnssec_ok`. Removing this new field leaves every previous normalized
 field unchanged. Four original comparator controls were rejected. The
 [candidate replay](../../tools/resolver-spike/run.sh) then reproduced its
-new report twice in isolated processes under `.reference/resolver-spike/run.AdNRle`.
+new report twice in isolated processes under `.reference/resolver-spike/run.Sh5YmD`
+from clean commit `8758d6e5aaa4efd10aeb35fe5ce56a17815ba2a1`.
 Both files matched byte for byte. The candidate report SHA-256 is pinned by
 the offline verifier. The diagnostic probes and failed pre-correction
 comparison remain ignored under `.reference/resolver-spike/`; the comparison
