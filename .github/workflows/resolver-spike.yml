@@ -3,6 +3,7 @@ name: Resolver trial
 on:
   pull_request:
     paths:
+      - 'crates/tdns-authority/**'
       - 'crates/tdns-engine/**'
       - 'crates/tdns-policy/**'
       - 'crates/tdns-resolver/**'
@@ -18,6 +19,7 @@ on:
   push:
     branches: [dev]
     paths:
+      - 'crates/tdns-authority/**'
       - 'crates/tdns-engine/**'
       - 'crates/tdns-policy/**'
       - 'crates/tdns-resolver/**'

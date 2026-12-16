@@ -232,7 +232,7 @@ The [authority and transport checks](Technitium-Rust-Authority-Checks.md) add 18
 
 The file ledger maps source paths to proposed slices. S00 establishes the reference and the first testable contract before production coding. Each later slice adds cases for its own scope before implementing the corresponding behaviour. Close a slice only when its exit criteria and the [shared acceptance rules](#acceptance-and-upstream-changes) hold.
 
-**Current work is S06.** The [S04 addendum](../evidence/s04/REVIEW-02.md) retains the per-feed timing limit. The [S05 review](../evidence/s05/EXIT.md) accepts the bounded resolver for its stated scope. Q011 requires the real authority to replace the controlled lookup used at saturation.
+**Current work is S06.** The [S04 addendum](../evidence/s04/REVIEW-02.md) retains the per-feed timing limit. The [S05 review](../evidence/s05/EXIT.md) accepts the bounded resolver for its stated scope. The [S06 work record](../evidence/s06/AUTHORITY.md) covers the native authority at saturation, conditional forwarding, special names, publication and transport checks. Q011 and Q034–Q037 await review.
 
 Use `open` for the current unaccepted work, `planned` for later work, `blocked` for a named unmet prerequisite and `accepted` only with a linked review record. Update this table and its supporting record together. Keep the evidence for any reopened slice, explain what changed and reassess dependent slices. A prototype or successful command alone cannot change a status.
 

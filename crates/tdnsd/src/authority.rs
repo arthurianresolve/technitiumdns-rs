@@ -2,14 +2,18 @@ use std::fs::File;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use tdns_authority::{MAX_BYTES, Snapshot, Store};
-use tdns_engine::Lookup;
+use tdns_engine::{Lookup, LookupResult};
+use tdns_resolver::ForwarderNames;
 use tdns_transport::Ingress;
 use tdns_wire::datagram::Datagram;
 use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::watch;
 use tokio::task::{JoinSet, spawn_blocking};
+
+const PUBLICATION_BUDGET: Duration = Duration::from_secs(5);
 
 pub(crate) enum Authority {
     Disabled,
@@ -18,11 +22,20 @@ pub(crate) enum Authority {
 }
 
 impl Lookup for Authority {
-    async fn lookup(&self, query: &Datagram, _: Ingress) -> Option<Datagram> {
+    async fn lookup(&self, query: &Datagram, ingress: Ingress) -> Option<Datagram> {
+        self.lookup_route(query, ingress, false).await.into_answer()
+    }
+
+    async fn lookup_route(
+        &self,
+        query: &Datagram,
+        _: Ingress,
+        recursion_available: bool,
+    ) -> LookupResult {
         match self {
-            Self::Disabled => None,
-            Self::Static(snapshot) => snapshot.answer(query),
-            Self::Durable(store) => store.snapshot().answer(query),
+            Self::Disabled => LookupResult::Miss,
+            Self::Static(snapshot) => snapshot.lookup(query, recursion_available),
+            Self::Durable(store) => store.snapshot().lookup(query, recursion_available),
         }
     }
 }
@@ -41,12 +54,45 @@ fn read(path: &Path, state: Option<&Path>) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
+fn check_publication(stop: &watch::Receiver<bool>, deadline: Instant) -> io::Result<()> {
+    if *stop.borrow() || stop.has_changed().is_err() {
+        return Err(io::Error::new(
+            io::ErrorKind::Interrupted,
+            "authority publication cancelled by shutdown",
+        ));
+    }
+    if Instant::now() >= deadline {
+        return Err(io::Error::new(
+            io::ErrorKind::TimedOut,
+            "authority publication deadline expired",
+        ));
+    }
+    Ok(())
+}
+
+fn publish(
+    store: &Store,
+    source: &Path,
+    state: &Path,
+    stop: &watch::Receiver<bool>,
+    deadline: Instant,
+    routes: &ForwarderNames,
+) -> io::Result<()> {
+    let check = || check_publication(stop, deadline);
+    check()?;
+    let bytes = read(source, Some(state))?;
+    store.publish_validated(&bytes, check, |snapshot| {
+        snapshot.check_forwarders(|name| routes.contains(name))
+    })
+}
+
 pub(crate) fn load(
     config: Option<PathBuf>,
     state: Option<PathBuf>,
     listening: bool,
     services: &mut JoinSet<io::Result<()>>,
     stop: watch::Receiver<bool>,
+    routes: ForwarderNames,
 ) -> io::Result<Authority> {
     if config.is_none() && state.is_none() {
         return Ok(Authority::Disabled);
@@ -59,16 +105,25 @@ pub(crate) fn load(
     }
     let Some(dir) = state else {
         let path = config.ok_or_else(|| io::Error::other("missing authority input"))?;
-        return Ok(Authority::Static(Snapshot::parse(&read(&path, None)?)?));
+        let snapshot = Snapshot::parse(&read(&path, None)?)?;
+        snapshot.check_forwarders(|name| routes.contains(name))?;
+        return Ok(Authority::Static(snapshot));
     };
     let store = Arc::new(Store::open(&dir)?);
     if let Some(path) = config {
         let dir = dir.canonicalize()?;
-        store.publish(&read(&path, Some(&dir))?)?;
+        publish(
+            &store,
+            &path,
+            &dir,
+            &stop,
+            Instant::now() + PUBLICATION_BUDGET,
+            &routes,
+        )?;
         let mut reload = signal(SignalKind::hangup())?;
         let active = Arc::clone(&store);
         services.spawn(async move {
-            let shutdown = crate::wait_for_shutdown(stop);
+            let shutdown = crate::wait_for_shutdown(stop.clone());
             tokio::pin!(shutdown);
             loop {
                 tokio::select! {
@@ -78,22 +133,167 @@ pub(crate) fn load(
                         if event.is_none() {return Err(io::Error::other("lost authority reload signal"));}
                     }
                 }
-                // One blocking writer at a time. Shutdown joins a publication already in progress.
+                // Include worker queue time. Always join the writer: dropping a
+                // timed-out blocking task would leave it free to publish later.
+                let deadline = Instant::now() + PUBLICATION_BUDGET;
                 let store = Arc::clone(&active);
                 let source = path.clone();
                 let state = dir.clone();
-                match spawn_blocking(move || store.publish(&read(&source, Some(&state))?)).await? {
+                let cancel = stop.clone();
+                let routes = routes.clone();
+                let result = spawn_blocking(move || {
+                    publish(&store, &source, &state, &cancel, deadline, &routes)
+                }).await?;
+                match result {
                     Ok(()) => eprintln!("tdnsd: authority published {}",active.snapshot().generation()),
                     Err(error) => eprintln!("tdnsd: authority reload failed: {error}"),
                 }
             }
         });
-    } else if store.snapshot().generation() == 0 {
-        return Err(io::Error::other(
-            "authority state has no committed generation",
-        ));
+    } else {
+        let snapshot = store.snapshot();
+        if snapshot.generation() == 0 {
+            return Err(io::Error::other(
+                "authority state has no committed generation",
+            ));
+        }
+        snapshot.check_forwarders(|name| routes.contains(name))?;
     }
     Ok(Authority::Durable(store))
+}
+
+#[cfg(test)]
+mod publication_tests {
+    use super::*;
+    use std::fs;
+
+    struct TestDir(PathBuf);
+
+    impl TestDir {
+        fn new() -> Self {
+            for id in 0u64.. {
+                let path = std::env::temp_dir()
+                    .join(format!("tdnsd-validation-{}-{id}", std::process::id()));
+                match fs::create_dir(&path) {
+                    Ok(()) => return Self(path),
+                    Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+                    Err(e) => panic!("test directory: {e}"),
+                }
+            }
+            unreachable!()
+        }
+    }
+
+    impl Drop for TestDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn q033_missing_forwarder_blocks_static_recovered_and_replayed_startup() {
+        let dir = TestDir::new();
+        let state = dir.0.join("state");
+        let input = dir.0.join("zones.json");
+        let manifest = br#"{"generation":1,"zones":[{
+        "origin":"lab.example.com.","forwarder":"withdrawn","serial":1,"records":[]
+    }]}"#;
+        fs::write(&input, manifest).unwrap();
+        let reject = |config, state| {
+            let (_sender, stop) = watch::channel(false);
+            let mut services = JoinSet::new();
+            let Err(error) = load(
+                config,
+                state,
+                true,
+                &mut services,
+                stop,
+                ForwarderNames::default(),
+            ) else {
+                panic!("accepted manifest with a missing route")
+            };
+            assert!(error.to_string().contains("forwarder unavailable"));
+            assert!(services.is_empty());
+        };
+        reject(Some(input.clone()), None);
+        reject(Some(input.clone()), Some(state.clone()));
+        assert!(!state.join("authority.json").exists());
+        // The committed bytes are valid when the named route is present.
+        let store = Store::open(&state).unwrap();
+        store
+            .publish_validated(
+                manifest,
+                || Ok(()),
+                |s| s.check_forwarders(|name| name == "withdrawn"),
+            )
+            .unwrap();
+        drop(store);
+        reject(None, Some(state.clone()));
+        reject(Some(input), Some(state.clone()));
+        assert_eq!(fs::read(state.join("authority.json")).unwrap(), manifest);
+    }
+
+    #[test]
+    fn q034_publication_checks_real_deadline_and_shutdown_channel() {
+        let (sender, stop) = watch::channel(false);
+        let deadline = Instant::now() + PUBLICATION_BUDGET;
+        check_publication(&stop, deadline).unwrap();
+        assert_eq!(
+            check_publication(&stop, Instant::now()).unwrap_err().kind(),
+            io::ErrorKind::TimedOut
+        );
+        sender.send_replace(true);
+        assert_eq!(
+            check_publication(&stop, deadline).unwrap_err().kind(),
+            io::ErrorKind::Interrupted
+        );
+        let (sender, stop) = watch::channel(false);
+        drop(sender);
+        assert_eq!(
+            check_publication(&stop, deadline).unwrap_err().kind(),
+            io::ErrorKind::Interrupted
+        );
+    }
+
+    #[tokio::test]
+    async fn q034_shutdown_during_validation_joins_writer_without_publishing() {
+        use std::sync::mpsc;
+
+        let path = TestDir::new();
+        let store = Arc::new(Store::open(&path.0).unwrap());
+        store.publish(br#"{"generation":1,"zones":[]}"#).unwrap();
+        let active = Arc::clone(&store);
+        let (sender, stop) = watch::channel(false);
+        let entered = Arc::new(tokio::sync::Notify::new());
+        let validating = Arc::clone(&entered);
+        let (resume, hold) = mpsc::channel();
+        let writer = spawn_blocking(move || {
+            let deadline = Instant::now() + PUBLICATION_BUDGET;
+            active.publish_validated(
+                br#"{"generation":2,"zones":[]}"#,
+                || check_publication(&stop, deadline),
+                |_| {
+                    validating.notify_one();
+                    hold.recv_timeout(PUBLICATION_BUDGET)
+                        .map_err(io::Error::other)
+                },
+            )
+        });
+        tokio::time::timeout(PUBLICATION_BUDGET, entered.notified())
+            .await
+            .unwrap();
+        assert_eq!(store.snapshot().generation(), 1);
+        sender.send_replace(true);
+        resume.send(()).unwrap();
+        assert_eq!(
+            writer.await.unwrap().unwrap_err().kind(),
+            io::ErrorKind::Interrupted
+        );
+        drop(store);
+        // Reacquiring the exclusive lock immediately also checks writer lifetime.
+        let recovered = Store::open(&path.0).unwrap();
+        assert_eq!(recovered.snapshot().generation(), 1);
+    }
 }
 
 #[cfg(test)]

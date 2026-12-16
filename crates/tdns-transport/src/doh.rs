@@ -54,7 +54,7 @@ where
     .await
 }
 
-async fn serve_h2<F, Reply>(
+pub(crate) async fn serve_h2<F, Reply>(
     stream: TlsStream<tokio::net::TcpStream>,
     peer: SocketAddr,
     listener: SocketAddr,

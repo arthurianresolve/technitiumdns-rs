@@ -4,12 +4,14 @@ Install dnspython[dnssec]==2.9.2 in a disposable virtual environment. Run this f
 without arguments for the offline check. Run independent_dnssec_controls.py
 for the negative controls. To compare the real daemon, build
 cargo +1.99.1 build --locked -p tdnsd --features tdns-resolver/fixture-roots
-and pass target/debug/tdnsd as the sole argument. Only loopback is used.
+and pass target/debug/tdnsd as the sole argument. Append --native-forwarder
+for the S06 Q033 overlay with a competing exact route. Only loopback is used.
 
 The fixture models one key per zone and an exact-owner NSEC proof of no DS.
 It regenerates signed data in memory and compares reviewed S05 observations.
 It does not replay historical signatures or validate arbitrary DNS responses.
 """
+from contextlib import nullcontext
 import select
 import sys
 import time
@@ -28,7 +30,8 @@ from dns.rdatatype import A, DNSKEY, DS, NS, NSEC, SOA
 from compare_resolver_clients import decode, same_record
 from compare_resolver_validation import validate_trials
 from replay_daemon_dnssec import request
-from replay_resolver_service import channel, daemon, fixture, quiet, require, target
+from replay_resolver_service import (channel, check_fallback, daemon, fixture, forwarding_zone,
+                                     quiet, require, target)
 
 TTL = 60
 ROOT, COM, PARENT, LEAF = ZONES = tuple(map(dns.name.from_text, (
@@ -130,10 +133,15 @@ def receive(client, peer, records, trace):
         peer.sendto(reply.to_wire(), remote)
 
 
-def compare_daemon(records, anchor, spec, row):
-    with channel('127.0.0.12') as peer:
+def compare_daemon(records, anchor, spec, row, *, native=False):
+    with channel('127.0.0.12') as peer, (channel() if native else nullcontext()) as fallback:
         route = target(peer, source='127.0.0.22') | dict(validate=True, fixture_key=list(anchor))
         views = [dict(clients='127.0.0.1/32', default=route)]
+        zone = None
+        if native:
+            zone = forwarding_zone(spec['name'])
+            views[0].update(default=target(fallback), forwarders=[dict(name='blue', target=route)],
+                            rules=[dict(domains=[spec['name']], target=target(fallback))])
         trace = []
         expected = Counter(records.keys())
         if row['scenario'] == 'insecure_delegation':
@@ -141,7 +149,9 @@ def compare_daemon(records, anchor, spec, row):
             expected[PARENT, DNSKEY] += 1
         else:
             del expected[LEAF, NS]
-        with daemon(None, views=views) as (client, _):
+        with daemon(None, views=views, zone=zone) as (client, _):
+            if native:
+                check_fallback(client, fallback)
             for i in (0, 1, 2, 1):
                 query = spec['queries'][i]
                 wire = request(client, spec, i, query['cd'])
@@ -157,13 +167,19 @@ def compare_daemon(records, anchor, spec, row):
                 original.pop('peer_queries')
                 require(same_record(actual, original), f'got {actual}, expected {original}')
             quiet(peer)
+            if native:
+                quiet(fallback)
         print('  daemon cold/warm/CD/checked matched, peer requests', len(trace),
               'original', len(row['peer']))
 
 
 def main():
-    require(len(sys.argv) <= 2, 'usage: independent_dnssec.py [path-to-fixture-tdnsd]')
-    live = len(sys.argv) == 2
+    native = len(sys.argv) == 3 and sys.argv[2] == '--native-forwarder'
+    require(len(sys.argv) <= 2 or native,
+            'usage: independent_dnssec.py [path-to-fixture-tdnsd [--native-forwarder]]')
+    live = len(sys.argv) >= 2
+    if native:
+        print('Q033 S06 native forwarding zone with competing unchecked UDP route')
     now = int(time.time()) if live else 1_800_000_000
     print('dnspython', dns.__version__, 'cryptography', cryptography.__version__,
           'validation time', now, 'kdig skipped')
@@ -184,7 +200,7 @@ def main():
             require(chain(records, None, now) == 'unverified', 'local signature replaced chain evidence')
         print(scenario, 'per-zone', local, 'anchored', verdict)
         if live:
-            compare_daemon(records, anchor, spec, row)
+            compare_daemon(records, anchor, spec, row, native=native)
     if not live:
         print('Offline check only, daemon comparison skipped')
 

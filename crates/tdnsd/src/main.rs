@@ -177,6 +177,10 @@ async fn run(config: Args) -> io::Result<()> {
         !listeners.is_empty(),
         &mut services,
         watch.clone(),
+        resolver
+            .as_ref()
+            .map(|setup| setup.forwarder_names.clone())
+            .unwrap_or_default(),
     )?;
     {
         let mut out = io::stdout().lock();

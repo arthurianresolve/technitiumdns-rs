@@ -9,7 +9,8 @@ import tempfile
 import time
 
 from compare_resolver_clients import decode, same_record
-from replay_resolver_service import channel, daemon, fixture, question, quiet, require, target
+from replay_resolver_service import (channel, check_fallback, daemon, fixture, forwarding_zone,
+                                     question, quiet, require, target)
 from policy_report_wire import sections, report_text
 from compare_resolver_signed_stale import signed_packet
 
@@ -37,7 +38,7 @@ def certificates(root):
 
 
 @contextlib.contextmanager
-def authority(mode, scenario, validate, **limits):
+def authority(mode, scenario, validate, *, native=False, **limits):
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         encrypted = mode in ('tls', 'https')
@@ -53,11 +54,21 @@ def authority(mode, scenario, validate, **limits):
                     mode='iterative', roots=['127.0.0.12'])
                 route.update(source='127.0.0.22', fixture_key=list(key), validate=validate)
                 views = [dict(clients='127.0.0.1/32', default=route)]
+                zone = None
                 with channel() as fallback:
                     if encrypted:
                         route.update(mode=mode, tls_name='peer.lab.example.com')
                         views[0].update(default=target(fallback), rules=[dict(domains=['lab.example.com'], target=route)])
-                    with daemon(None, views=views, environment=environment, **limits) as (client, _):
+                    if native:
+                        require(encrypted, 'native matrix needs a TLS or HTTPS target')
+                        zone = forwarding_zone('lab.example.com')
+                        # An exact application match and the default both lead to
+                        # the fallback observer. Neither can answer this fixture.
+                        views[0].update(forwarders=[dict(name='blue', target=route)],
+                                        rules=[dict(domains=['lab.example.com'], target=target(fallback))])
+                    with daemon(None, views=views, environment=environment, zone=zone, **limits) as (client, _):
+                        if native:
+                            check_fallback(client, fallback)
                         yield client, root, peer
                         quiet(fallback)
                         require(peer.poll() is None, 'fixture authority failed')
@@ -80,23 +91,25 @@ def observations(root):
 
 def matrix():
     issues = []
-    for mode in ('iterative', 'validation', 'tls', 'https'):
+    modes = [('iterative', False), ('validation', False), ('tls', False), ('https', False),
+             ('tls', True), ('https', True)]
+    for mode, native in modes:
         try:
-            compare_mode(mode)
+            compare_mode(mode, native)
         except (ValueError, OSError) as exc:
-            issues.append((mode, str(exc)))
-            print(mode, exc)
+            issues.append((mode, native, str(exc)))
+            print(mode, 'native', native, exc)
     require(not issues, str(issues))
 
 
-def compare_mode(mode):
+def compare_mode(mode, native=False):
     spec, report = fixture('iterative' if mode == 'iterative' else 'validation')
     require([(r['scenario'], r['validation']) for r in report['trials']] ==
             [(r['scenario'], r['validation']) for r in spec['trials']], 'missing or reordered trial')
     for row in report['trials']:
         validate = row['validation']
         label = (mode, row['scenario'], validate)
-        with authority(*label) as (client, root, _):
+        with authority(*label, native=native) as (client, root, _):
             for i in (0, 1, 2, 1):
                 query = spec['queries'][i]
                 sent = request(client, spec, i, query['cd'])
@@ -136,7 +149,7 @@ def compare_mode(mode):
             require(plain[:2] == bare[:2] and not sections(plain)[2] and not plain[3] & 32
                     and plain[3] & 15 == row['replies'][1]['rcode'] and observations(root) == cold,
                     f'wrong no-EDNS response {label}')
-            print('Paired daemon', label, 'checked cold/warm/CD/checked, requests',
+            print('Paired daemon', label, 'native', native, 'checked cold/warm/CD/checked, requests',
                   len(cold), 'original', len(row['peer']))
 
 

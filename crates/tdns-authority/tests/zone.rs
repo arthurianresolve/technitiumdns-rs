@@ -485,3 +485,54 @@ fn parent_ds_and_child_alias_target_come_from_the_same_snapshot() {
         assert!(Snapshot::parse(&manifest(1, &[zone(ORIGIN, records)])).is_err());
     }
 }
+
+#[test]
+fn forwarder_identity_and_missing_targets_are_checked_without_network_access() {
+    use tdns_authority::LookupResult;
+    let input = |generation, serial, target: &str| {
+        manifest(
+            generation,
+            &[json!({
+                "origin":ORIGIN, "serial":serial, "forwarder":target, "records":[
+                    rr("web.example.org.","CNAME","www.example.org."),
+                    rr("host.example.org.","AAAA","2001:db8::1"),
+                    rr(CHILD,"NS",NS_CHILD),
+                ]
+            })],
+        )
+    };
+    let first = Snapshot::parse(&input(1, 1, "peer_1")).unwrap();
+    let renamed = Snapshot::parse(&input(2, 1, "peer_2")).unwrap();
+    assert!(first.validate_successor(&renamed).is_err());
+    let advanced = Snapshot::parse(&input(2, 2, "peer_2")).unwrap();
+    first.validate_successor(&advanced).unwrap();
+    assert!(first.check_forwarders(|name| name == "peer_1").is_ok());
+    assert!(first.check_forwarders(|name| name == "peer_2").is_err());
+    for name in ["www.example.org.", "host.example.org.", ORIGIN] {
+        assert!(matches!(first.lookup(&question(name,RecordType::A),true),
+                         LookupResult::Forward(peer) if &*peer == "peer_1"));
+    }
+    let alias = lookup(&first, "web.example.org.", RecordType::A);
+    assert_eq!(alias.answers.len(), 1);
+    assert_eq!(alias.answers[0].record_type(), RecordType::CNAME);
+    assert!(alias.authorities.is_empty());
+    assert_eq!(
+        lookup(&first, "host.example.org.", RecordType::AAAA)
+            .answers
+            .len(),
+        1
+    );
+    let referral = lookup(&first, NS_CHILD, RecordType::A);
+    assert!(!referral.metadata.authoritative);
+    assert_eq!(referral.authorities[0].record_type(), RecordType::NS);
+    for bad in ["", "two words", "host:53", "a.b", &"x".repeat(65)] {
+        assert!(Snapshot::parse(&input(1, 1, bad)).is_err());
+    }
+    for bad in [
+        json!({"origin":ORIGIN,"serial":1,"records":[]}),
+        json!({"origin":ORIGIN,"serial":1,"records":[],"primary":"ns.example.org.","forwarder":"x"}),
+        json!({"origin":ORIGIN,"serial":1,"records":[rr(ORIGIN,"NS","ns.example.org.")],"forwarder":"x"}),
+    ] {
+        assert!(Snapshot::parse(&manifest(1, &[bad])).is_err());
+    }
+}

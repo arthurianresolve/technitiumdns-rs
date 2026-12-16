@@ -33,6 +33,19 @@ impl QuicListener {
         identity: &TlsIdentity,
         limits: IngressLimits,
     ) -> io::Result<Self> {
+        let alpn: &[u8] = match protocol {
+            QuicProtocol::Doq => b"doq",
+            QuicProtocol::Doh3 => b"h3",
+        };
+        Self::bind_tls(addr, protocol, identity.server_config(alpn, true)?, limits)
+    }
+
+    pub(crate) fn bind_tls(
+        addr: SocketAddr,
+        protocol: QuicProtocol,
+        tls: rustls::ServerConfig,
+        limits: IngressLimits,
+    ) -> io::Result<Self> {
         limits.validate()?;
         if addr.ip().is_unspecified() {
             return Err(io::Error::new(
@@ -40,12 +53,11 @@ impl QuicListener {
                 "QUIC ingress requires a concrete address",
             ));
         }
-        let (alpn, unidirectional_streams, receive_window): (&[u8], u32, u32) = match protocol {
-            QuicProtocol::Doq => (b"doq", 0, u32::from(limits.max_request_bytes) + 2),
-            QuicProtocol::Doh3 => (b"h3", 8, 128 * 1024),
+        let (unidirectional_streams, receive_window) = match protocol {
+            QuicProtocol::Doq => (0, u32::from(limits.max_request_bytes) + 2),
+            QuicProtocol::Doh3 => (8, 128 * 1024),
         };
-        let crypto = QuicServerConfig::try_from(identity.server_config(alpn, true)?)
-            .map_err(io::Error::other)?;
+        let crypto = QuicServerConfig::try_from(tls).map_err(io::Error::other)?;
         let mut server = quinn::ServerConfig::with_crypto(Arc::new(crypto));
         server.migration(false);
         let mut transport = quinn::TransportConfig::default();

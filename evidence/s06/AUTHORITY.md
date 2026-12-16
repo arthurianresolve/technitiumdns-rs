@@ -1,7 +1,7 @@
 # Native authority and transport checks
 
 16 December 2026. **S06 in progress** on the Rust 1.99.1 workspace. This record
-covers the first implementation against the [revision 0.10 cases](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md).
+covers primary and forwarding zones against the [revision 0.10 cases](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md).
 The [S05 acceptance boundary](../s05/EXIT.md) remains in place. No new
 Technitium captures or MC/DC independence pairs were measured for this change.
 
@@ -20,7 +20,11 @@ appropriately for the data in the manifest.
 | `--authority-state DIR` | Require an existing committed generation. Recover it without consulting the candidate file. |
 
 Use SIGHUP only with both flags. The daemon registers its reload handler only
-in that mode. Shutdown joins a publication already in progress. Use a private
+in that mode. Durable candidate publication has a five-second cooperative
+deadline from submission through the last pre-rename check. Shutdown cancels
+pending validation and joins the writer. Once admitted, the rename and sync
+complete even during shutdown. A single filesystem call or JSON decode can
+outlast the deadline. Use a private
 local directory on a filesystem supporting file locks, atomic rename and
 directory sync. A single daemon locks DIR. The writer stages and syncs a
 complete file, renames it to `authority.json`, syncs DIR and then switches
@@ -41,7 +45,7 @@ the owner. A duplicate origin or direct change of owner rejects the entire
 candidate. This is a trusted local configuration interface. There is no
 remote catalogue ingestion, zone signing, dynamic UPDATE or transfer service.
 
-- Use absolute ASCII DNS names and a 32-bit serial. The loader supplies apex NS
+- Use absolute ASCII DNS names and a 32-bit serial. For a primary the loader supplies apex NS
   from `primary` and an SOA with hostmaster mailbox, refresh 14400, retry 3600,
   expire 604800, TTL and negative minimum 300 seconds.
 - Each record has `name`, `type`, `value` and `ttl`. Use A, AAAA, NS, PTR,
@@ -59,15 +63,101 @@ remote catalogue ingestion, zone signing, dynamic UPDATE or transfer service.
   40000 and 50000 bytes. Local alias chasing stops after 16 links. A loop or
   longer chain returns SERVFAIL. An external target ends at the CNAME.
 
+## Native forwarder zones
+
+A zone has exactly one `primary` or `forwarder`. The latter identifies a named
+target in each resolver view. This example uses synthetic loopback servers.
+The local A record answers directly. A query for an absent address type or
+another name in the zone selects port 8855. Port 8854 serves the default route.
+
+`--authority-config zones.json`
+
+```json
+{
+  "generation": 1,
+  "zones": [{
+    "origin": "lab.example.com.",
+    "serial": 1,
+    "forwarder": "branch",
+    "records": [
+      {"name": "local.lab.example.com.", "type": "A", "value": "192.0.2.10", "ttl": 60}
+    ]
+  }]
+}
+```
+
+`--resolver-config resolver.json`
+
+```json
+{
+  "views": [{
+    "clients": "127.0.0.1/32",
+    "default": {"mode": "udp", "address": "127.0.0.1:8854", "validate": false},
+    "forwarders": [{
+      "name": "branch",
+      "target": {"mode": "udp", "address": "127.0.0.1:8855", "validate": false}
+    }]
+  }]
+}
+```
+
+Names are case-sensitive and use 1 to 64 ASCII letters, digits, underscores
+or hyphens. Each view binds a name at most once. Defaults, application rules
+and named targets share the existing 64-route limit. Named targets use the
+same UDP, TCP, TLS or HTTPS settings and validation choices as conditional
+rules. An iterative target is invalid here. Configure target definitions at
+startup. SIGHUP changes the manifest and can select a different existing
+target. Increment the zone serial when changing the name.
+
+A name missing from any configured view rejects startup, recovery or a reload
+that references it. A native zone selects the most specific admitted client
+view. The selected target takes precedence over application rules, including
+an exact match. An unavailable target cannot silently fall back to another
+route. RD, recursion ACLs, blocking and CNAME policy remain in effect. The
+backend index separates cached and in-flight work by view and target. An
+unchanged backend can reuse a still-valid cache entry across generations.
+
+A forwarder zone has no synthetic apex SOA or NS. Child NS cuts and more
+specific primary zones still apply. A CNAME whose target needs remote data
+returns the local chain for the client to follow. Combined local and remote
+CNAME completion remains open. See the pinned [authority
+ordering](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3921-L3974)
+and [forwarder fallback](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/AuthZoneManager.cs#L3958-L3986).
+The explicit permission check is a Rust requirement pending paired capture.
+
+## Special zones
+
+In the authority manifest, `"locally_served_zones": true` enables [101 built-in
+zones and four negative suffixes](../../crates/tdns-authority/src/special.rs).
+Use an empty `zones` array if no custom zones are needed. This is opt-in to
+preserve existing Rust deployments. The pinned [special zone
+manager](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/SpecialZoneManager.cs#L36-L234)
+uses local service by default in the original server.
+
+The Rust dispatcher checks RD and recursion availability. An explicit non-root
+zone takes precedence. Otherwise a matching special zone wins over a root
+zone and a bare catch-all. A more specific forwarding policy may override a
+built-in answer. The resolver can still apply its own special-use rules,
+including loopback answers for localhost. The peer test uses
+`router.home.arpa.` so the observed override involves a real upstream.
+
+The four negative suffixes are `test.`, `invalid.`, `local.` and `onion.`.
+DS at a built-in apex and DS under those four suffixes bypass the built-in
+answer. Default SOA, NS and address or PTR TTLs are 900, 14400 and 3600
+seconds respectively. Configurable SOA contact and TTLs, EDNS EXPIRE and
+application precedence when an explicit non-root zone also exists still
+need comparison.
+
 ## Test evidence and remaining work
 
 | Case | Observation | Remaining work |
 |---|---|---|
-| Q011, Q025 | The [dispatcher counter](../../crates/tdnsd/src/authority.rs) observed zero resolver entries for local positive, negative and referral answers across both RD values and two recursion policies. An eligible external control entered once. The [daemon test](../../crates/tdnsd/tests/authority.rs) checked cold and warm lookup, local override, recovery with an empty cache and a held resolver worker. | Separately capture reference parity, Q024 configuration transitions and Q033 forwarding zones. |
-| S06-PUBLISH-001/002 | [Store tests](../../crates/tdns-authority/src/store.rs) exercise a pinned reader, exclusive writer, stale candidate, sync failure, abandoned staging file and restart. [Zone tests](../../crates/tdns-authority/tests/zone.rs) compare alias target, address, serial, catalogue collision and neighbouring membership changes. | Timed validation cancellation, interruption at every persistence boundary, live catalogue replication and transfer concurrency. |
+| Q011, Q025 | The [dispatcher counter](../../crates/tdnsd/src/authority.rs) observed zero resolver entries for local positive, negative and referral answers across both RD values and two recursion policies. An eligible external control entered once. The [daemon test](../../crates/tdnsd/tests/authority.rs) checked cold and warm lookup, local override, recovery with an empty cache and a held resolver worker. | Capture the matching upstream primary cases and review parity. |
+| Q024, Q033 | [Daemon overlays](../../crates/tdnsd/tests/authority/forwarder_zone.rs) compare two overlapping views, both orders of application rules, identical reply bytes from different peers, a single local edit and a late old-route answer. Missing bindings rejected the candidate before durable replacement. The previous generation survived restart. | Compare the combined primary, native and application variants directly on the pinned original. |
+| S06-PUBLISH-001/002 | [Store tests](../../crates/tdns-authority/src/store.rs) exercise a pinned reader, exclusive writer, stale candidate, sync failure, abandoned staging file and restart. [Zone tests](../../crates/tdns-authority/tests/zone.rs) compare alias target, address, serial, catalogue collision and neighbouring membership changes. | Tests also cover a deadline mid-validation, stop before rename, cleanup, and finishing after rename. External power loss, live catalogue replication and transfer concurrency remain open. |
 | S06-DELEG-001/002 | [Zone tests](../../crates/tdns-authority/tests/zone.rs) and [wire tests](../../crates/tdns-wire/tests/authority_wire.rs) cover opaque bytes, reload, unchanged NS referrals, glue, parent DS, child authority and independent unknown types. | AXFR, IXFR, signing and any experimental interpretation. |
-| S02-DECODE-001/002 | The [decoder](../../crates/tdns-wire/src/datagram.rs) checks minimum section sizes before allocation, limits frames to 65535 bytes and uses one section pass including empty opaque records. Hickory bounds expanded names to 255 bytes. Tests vary the compression budget and check exact consumption. | The 4194304 pointer-work budget is a conservative upper bound. Large valid payloads with many apparent pointer spans may be rejected. Measure heap and dispatch across the full transport corpus. |
-| S03-EARLY-001/002 | [TLS tests](../../crates/tdns-transport/src/tls.rs) check all four ALPN policies, a positive early-data control, a resumed offer rejected with the production policy and a stalled write. The [DoT listener test](../../crates/tdns-transport/tests/encrypted.rs) reuses the sole permit after timeout. | Live offers per transport, cancellation under sustained load, CPU and peak/settled memory. |
+| S02-DECODE-001/002 | The [decoder](../../crates/tdns-wire/src/datagram.rs) checks minimum section sizes before allocation, limits frames to 65535 bytes and uses one section pass including empty opaque records. Hickory bounds expanded names to 255 bytes. Tests vary the compression budget and check exact consumption. [Loopback tests](../../crates/tdns-engine/tests/decode_ingress.rs) returned FORMERR for 16 invalid requests per transport with no controller, authority, resolver or postprocessor calls. Each immediately following valid request succeeded on the same socket or stream. | The 4194304 pointer-work budget is a conservative upper bound. Large valid payloads with many apparent pointer spans may be rejected. The separate Linux probe measured process peak RSS from 3460 to 3716 KiB over 256 pairs of 4095 and 4096 bytes. Allocation counts and over-budget traversal across every transport remain open. |
+| S03-EARLY-001/002 | [TLS tests](../../crates/tdns-transport/src/tls.rs) check all four ALPN policies, a positive early-data control, a resumed offer rejected with the production policy and a stalled write. The [DoT listener test](../../crates/tdns-transport/tests/encrypted.rs) reuses the sole permit after timeout. | The [live offers](../../crates/tdns-transport/src/early_data.rs) below cover all four transports. Sustained CPU and peak/settled memory plus S07 UPDATE replay remain open. |
 | S07-UPDATE-001 | An ordinary listener returns NOTIMP for an unsigned UPDATE. The [read-only control](../../crates/tdnsd/tests/authority.rs) compares committed bytes and answers before and after restart. | S07 still owns TSIG authentication, authorisation, transfer recovery and refresh scheduling (Q038–Q039). S10 owns key retention and recovery (Q041). |
 
 Run from the repository root with locked dependencies available locally.
@@ -80,6 +170,34 @@ cargo +1.99.1 test --workspace --locked --offline
 python3 -B tools/check_api_plan.py
 python3 -B tools/reference/verify_evidence.py
 ```
+
+## Forwarding and transport reproduction
+
+The two UDP orderings and both views were replayed twice. Controls used
+distinct upstream sockets that return equal addresses. Swapping the peer
+observations was rejected. The DoT replay also checked the selected source,
+certificate name mismatch, CD and DO, the warm answer and fallback silence.
+The signed daemon matrix in the resolver trial repeats the validation cases
+over native DoT and DoH/2 targets with a competing exact application rule.
+The original S05 assertions for source, transport, cold and warm traffic, AD,
+CD, EDE, no-EDNS replies and peer counts apply to both route types.
+
+```sh
+# Use a test environment with loopback only and OpenSSL for disposable certificates.
+python3 -B tools/reference/replay_authority_forwarding.py target/debug/tdnsd
+cargo +1.99.1 test --locked --offline -p tdns-engine --test decode_ingress -- --ignored --exact q036_decode_peak_rss --nocapture
+cargo +1.99.1 test --locked --offline -p tdns-transport --lib early_data
+```
+
+The early-data controls use ephemeral ticket stores. Each ALPN has five
+connections covering an issuing handshake, accepted control, rejected offer,
+normal resumption and fresh client. TLS tests use fixture-managed handshakes
+and the production DNS stream handlers. QUIC tests observe transmission
+before server acceptance and a rejected early stream. Quinn's resumption
+check uses peer identity across a certificate rotation, with a fresh-client
+control. DoQ and HTTP/3 each released 16 held requests on two disconnects
+and another 15 at shutdown. A successful request preceded the final hold.
+No early-data tickets are enabled in production.
 
 ## Q040 independent validation
 
@@ -94,10 +212,12 @@ python3 -B tools/reference/independent_dnssec.py
 python3 -B tools/reference/independent_dnssec_controls.py
 cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
 python3 -B tools/reference/independent_dnssec.py target/debug/tdnsd
+python3 -B tools/reference/independent_dnssec.py target/debug/tdnsd --native-forwarder
 ```
 
 Two runs matched the cold, warm, checking-disabled and checked-again assertions
-in all three cases. With the leaf signature and DNSKEY held constant, the
+in all three cases. Two native UDP forwarder runs reproduced these results
+with a competing application rule and a verified fallback observer. With the leaf signature and DNSKEY held constant, the
 matching and mismatching parent DS produced secure and bogus verdicts. Both
 used eight peer queries, matching the reference. Authenticated absence of DS
 produced an insecure verdict with nine peer requests versus seven in the

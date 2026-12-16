@@ -1688,6 +1688,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7b2093cf4c8eb1e67749a6762251bc9cd836b6fc171623bd0a9d324d37af2417"
 
 [[package]]
+name = "tdns-authority"
+version = "0.1.0"
+dependencies = [
+ "hickory-proto",
+ "serde",
+ "serde_json",
+ "tdns-wire",
+]
+
+[[package]]
 name = "tdns-config"
 version = "0.1.0"
 dependencies = [
@@ -1700,6 +1710,7 @@ dependencies = [
 name = "tdns-engine"
 version = "0.1.0"
 dependencies = [
+ "tdns-authority",
  "tdns-policy",
  "tdns-transport",
  "tdns-wire",

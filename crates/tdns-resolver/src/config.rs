@@ -1,15 +1,28 @@
-use super::{Service, backend::Backend, pool::Pool};
+use super::{ClientView, Service, backend::Backend, pool::Pool};
 use ipnet::IpNet;
 use serde::Deserialize;
 use std::{
+    collections::{BTreeMap, BTreeSet},
     io::{self, Read},
     net::{IpAddr, SocketAddr},
+    sync::Arc,
 };
 use tdns_policy::forwarding::{
     ForwardGroup, ForwardRule, ForwardTarget, ForwardTransport, ForwardingPolicy,
 };
 
+/// Only names present in every client view can be selected by a global zone.
+#[derive(Clone, Default)]
+pub struct ForwarderNames(Arc<BTreeSet<Arc<str>>>);
+
+impl ForwarderNames {
+    pub fn contains(&self, name: &str) -> bool {
+        self.0.contains(name)
+    }
+}
+
 pub struct Setup {
+    pub forwarder_names: ForwarderNames,
     pub clients: Vec<IpNet>,
     pub policy: ForwardingPolicy,
     pub service: Service,
@@ -30,6 +43,15 @@ struct View {
     default: Target,
     #[serde(default)]
     rules: Vec<Rule>,
+    #[serde(default)]
+    forwarders: Vec<NamedForwarder>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NamedForwarder {
+    name: String,
+    target: Target,
 }
 
 #[derive(Deserialize)]
@@ -131,7 +153,13 @@ impl Setup {
                 ),
             )
         })?;
-        if views.is_empty() || views.iter().map(|view| 1 + view.rules.len()).sum::<usize>() > 64 {
+        if views.is_empty()
+            || views
+                .iter()
+                .map(|view| 1 + view.rules.len() + view.forwarders.len())
+                .sum::<usize>()
+                > 64
+        {
             return Err(invalid(
                 "resolver requires 1 to 64 routes including view defaults",
             ));
@@ -152,7 +180,8 @@ impl Setup {
         let mut networks = Vec::new();
         let mut groups = Vec::new();
         let mut backends = Vec::new();
-        let mut defaults = Vec::new();
+        let mut client_views = Vec::new();
+        let mut shared: Option<BTreeSet<Arc<str>>> = None;
         for view in views {
             let network: IpNet = view
                 .clients
@@ -162,7 +191,7 @@ impl Setup {
                 return Err(invalid("noncanonical or duplicate resolver client prefix"));
             }
             networks.push((network, groups.len()));
-            defaults.push((network, backends.len()));
+            let default = backends.len();
             backends.push(Backend::build(view.default, limits)?);
             let mut rules = Vec::new();
             for rule in view.rules {
@@ -180,6 +209,37 @@ impl Setup {
                 );
                 backends.push(Backend::build(rule.target, limits)?);
             }
+            // Each view and named target gets its own backend index. The index
+            // also partitions cache entries, coalescing, prefetch and stale data.
+            let mut forwarders = BTreeMap::new();
+            for NamedForwarder { name, target } in view.forwarders {
+                if !tdns_engine::valid_forwarder_name(&name)
+                    || forwarders.contains_key(name.as_str())
+                {
+                    return Err(invalid("invalid or duplicate native forwarder name"));
+                }
+                let route = ForwardTarget {
+                    transport: target.mode.transport()?,
+                    endpoint: backends.len().to_string(),
+                    validate_dnssec: target.validate,
+                };
+                forwarders.insert(
+                    Arc::<str>::from(name),
+                    Arc::<[ForwardTarget]>::from([route]),
+                );
+                backends.push(Backend::build(target, limits)?);
+            }
+            match &mut shared {
+                Some(names) => names.retain(|name| forwarders.contains_key(name)),
+                None => shared = Some(forwarders.keys().cloned().collect()),
+            }
+            client_views.push(ClientView {
+                network,
+                group: network.to_string(),
+                default,
+                end: backends.len(),
+                forwarders,
+            });
             groups.push(ForwardGroup {
                 name: network.to_string(),
                 enabled: true,
@@ -188,13 +248,51 @@ impl Setup {
             });
         }
         Ok(Self {
+            forwarder_names: ForwarderNames(Arc::new(shared.unwrap_or_default())),
             clients: networks.iter().map(|(net, _)| *net).collect(),
             policy: ForwardingPolicy::new(networks, groups)
                 .ok_or_else(|| invalid("invalid resolver views"))?,
             service: Service {
-                defaults,
+                views: client_views,
                 pool: Pool::new(backends, limits),
             },
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{Value, json};
+
+    #[tokio::test]
+    async fn native_forwarders_share_the_route_budget_and_require_unique_names_per_view() {
+        let address = json!({"mode":"udp","address":"127.0.0.1:8854","validate":false});
+        let named = |name: &str| json!({"name":name,"target":address});
+        let config = |forwarders: Vec<Value>| {
+            let bytes = serde_json::to_vec(&json!({"views":[{
+                "clients":"127.0.0.1/32","default":address,"forwarders":forwarders,
+                "rules":[{"domains":["*"],"target":address}]
+            }]}))
+            .unwrap();
+            Setup::read(bytes.as_slice())
+        };
+        let names = |count| {
+            (0..count)
+                .map(|id| named(&format!("route-{id}")))
+                .collect::<Vec<_>>()
+        };
+        let setup = config(names(62)).unwrap();
+        assert!(setup.forwarder_names.contains("route-61"));
+        assert!(!setup.forwarder_names.contains("route-62"));
+        assert!(config(names(63)).is_err());
+        assert!(config(vec![named("blue"), named("blue")]).is_err());
+        assert!(config(vec![named("wire.name")]).is_err());
+        assert!(
+            config(vec![
+                json!({"name":"iter","target":{"mode":"iterative","validate":true}})
+            ])
+            .is_err()
+        );
     }
 }

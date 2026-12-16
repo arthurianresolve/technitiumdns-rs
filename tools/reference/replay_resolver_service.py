@@ -46,8 +46,12 @@ def target(peer, source='127.0.0.1'):
     return dict(mode='udp', address=f'{ip}:{port}', validate=False, source=source)
 
 
+def forwarding_zone(origin):
+    return dict(origin=origin + '.', serial=1, forwarder='blue', records=[])
+
+
 @contextlib.contextmanager
-def daemon(peer, views=None, environment=None, processes=None, **limits):
+def daemon(peer, views=None, environment=None, processes=None, zone=None, **limits):
     if views is None:
         views = [dict(clients='127.0.0.1/32', default=target(peer))]
     with tempfile.TemporaryDirectory() as folder:
@@ -55,6 +59,10 @@ def daemon(peer, views=None, environment=None, processes=None, **limits):
         path.write_text(json.dumps(dict(views=views, limits=limits)))
         cmd = [sys.argv[1], '--admin-listen', '127.0.0.1:0', '--dns-listen', '127.0.0.1:0',
                '--resolver-config', str(path)]
+        if zone is not None:
+            manifest = Path(folder) / 'candidate.json'
+            manifest.write_text(json.dumps(dict(generation=1, zones=[zone])))
+            cmd.extend(['--authority-config', str(manifest)])
         with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, env=environment) as proc:
             try:
                 require(proc.stdout.readline().startswith('admin listening on '), 'no admin readiness')
@@ -122,6 +130,14 @@ def release(peer, request, address, ttl, kind='positive', zone=None, serial=1):
 def match(client, query, spec, expected):
     actual = packet(receive(client, query), spec, expected['id'], expected['rcode'])
     check_record(actual, expected, spec['name'])
+
+
+def check_fallback(client, peer):
+    """Prove the competing UDP route works before testing its silence."""
+    other = 'outside.example.com'
+    control = send(client, other, 116)
+    release(peer, hold(peer, other), '192.0.2.4', 60)
+    packet(receive(client, control), dict(name=other, address='192.0.2.4', ttl=60, udp_limit=1232), 116, 0)
 
 
 def admission():
@@ -364,7 +380,7 @@ def source_changes(context, environment, sync):
         print('Q031 four established TCP and TLS streams retained connection identity before fresh-bind removal tests.')
 
 
-def encrypted(sync=None):
+def encrypted(sync=None, *, native=False):
     # Test-only roots in the child process. Do not edit the OS certificate store.
     import os
     import ssl
@@ -396,11 +412,17 @@ def encrypted(sync=None):
         for validate in (False, True):
             for tls_name in ('resolver.example', 'mismatch.example'):
                 secure = dict(target(listener, '127.0.0.29'), mode='tls', tls_name=tls_name, validate=validate)
+                name = 'secure.example.com'
                 rules = [dict(domains=['*.example.com'], target=target(base)),
-                         dict(domains=['secure.example.com'], target=secure)]
+                         dict(domains=[name], target=target(base) if native else secure)]
                 route = [dict(clients='127.0.0.1/32', default=target(base), rules=rules)]
-                with daemon(base, views=route, environment=environment) as (client, _):
-                    name = 'secure.example.com'
+                zone = None
+                if native:
+                    zone = forwarding_zone(name)
+                    route[0]['forwarders'] = [dict(name='blue', target=secure)]
+                with daemon(base, views=route, environment=environment, zone=zone) as (client, _):
+                    if native:
+                        check_fallback(client, base)
                     wire = send(client, name, 117)
                     conn, remote = listener.accept()
                     require(remote[0] == '127.0.0.29', 'encrypted route source changed')
@@ -441,11 +463,16 @@ def encrypted(sync=None):
                                     packet(receive(client, wire), expected, 117, 0)
                                     packet(receive(client, send(client, name, 118)), expected, 118, 0)
                                     require(not tls.pending(), 'unexpected warm query over TLS')
+                                    if native:
+                                        quiet(tls)
                     if validate or tls_name == 'mismatch.example':
                         failed = bytes.fromhex(receive(client, wire)['response_hex'])
                         require(failed[3] & 15 == 2 and not sections(failed)[0], 'encrypted failure was accepted')
                     quiet(base)
-    print('Q033 matched encrypted route, peer source, CD/DO, warm reply, name mismatch and no UDP fallback.')
+                    if native:
+                        quiet(listener)
+    print(('Q033 S06 native' if native else 'Q033'),
+          'matched encrypted route, peer source, CD/DO, warm reply, name mismatch and no UDP fallback.')
 
 
 def disconnect():

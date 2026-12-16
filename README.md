@@ -15,8 +15,8 @@ policies can still answer locally. Other ordinary queries return REFUSED
 until a resolver is configured.
 
 To serve a small unsigned primary zone, save this as `zones.json` and add
-`--authority-config zones.json` to a DNS listener. Native authority runs before
-recursive policy and cache lookup. A local NXDOMAIN also ends the lookup.
+`--authority-config zones.json` to a DNS listener. A matching primary zone answers before
+recursive policy and cache lookup. Its NXDOMAIN also ends the lookup.
 
 ```json
 {
@@ -40,6 +40,14 @@ Increase the generation for each change and advance the SOA serial of every
 changed zone. **Omitted zones are removed.** For recovery, start with the state
 directory alone. Read the [format, limits and recovery rules](evidence/s06/AUTHORITY.md#operator-contract)
 before enabling persistence.
+
+For a native forwarding zone, replace `primary` with `"forwarder": "branch"`
+and define a target named `branch` in each resolver view. A local RRset wins.
+Missing names and types use that view's target after recursion and blocking
+checks. See the [paired example and reload rules](evidence/s06/AUTHORITY.md#native-forwarder-zones).
+To opt into local service for special names such as `localhost.` and private
+reverse zones, set `"locally_served_zones": true` beside `generation`.
+This setting applies to eligible recursive queries and defaults to false.
 
 For opt-in resolution, add `--resolver-config resolver.json` with at least one DNS
 listener. This example requires a synthetic upstream listening on loopback.

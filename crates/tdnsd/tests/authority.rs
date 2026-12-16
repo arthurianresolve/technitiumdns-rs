@@ -383,3 +383,6 @@ fn startup_requires_listener_valid_state_and_separate_input() {
     reject(true, Some(&inside), "outside the state directory");
     assert!(!state.join("authority.json").exists());
 }
+
+#[path = "authority/forwarder_zone.rs"]
+mod forwarder_zone;

@@ -1,6 +1,7 @@
 //! An immutable, unsigned authority. The manifest is a complete replacement.
 use std::collections::BTreeMap;
 use std::io;
+use std::sync::Arc;
 
 use hickory_proto::rr::rdata::{A, AAAA, CNAME, NS, NULL, PTR, SOA, TXT};
 use hickory_proto::rr::{DNSClass, Name, RData, Record, RecordType};
@@ -22,6 +23,8 @@ fn invalid(reason: &'static str) -> io::Error {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Manifest {
+    #[serde(default)]
+    locally_served_zones: bool,
     generation: u64,
     zones: Vec<ZoneInput>,
 }
@@ -31,7 +34,8 @@ struct Manifest {
 struct ZoneInput {
     origin: String,
     serial: u32,
-    primary: String,
+    primary: Option<String>,
+    forwarder: Option<String>,
     catalogue: Option<String>,
     records: Vec<Binding>,
 }
@@ -160,22 +164,57 @@ impl Binding {
 
 #[derive(Default, Debug)]
 pub struct Snapshot {
+    locally_served_zones: bool,
     generation: u64,
     index: SuffixIndex<Name>,
     zones: BTreeMap<Name, Zone>,
+}
+
+/// One decision against a single manifest. A native route is private to the
+/// dispatcher and never becomes a record in the response.
+#[derive(Debug)]
+pub enum LookupResult {
+    Answer(Datagram),
+    /// An explicit policy route can override this built-in zone. A catch-all cannot.
+    Special(Datagram),
+    Forward(Arc<str>),
+    Miss,
+}
+
+impl LookupResult {
+    pub fn into_answer(self) -> Option<Datagram> {
+        match self {
+            Self::Answer(answer) | Self::Special(answer) => Some(answer),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Source {
+    Primary(Box<Record>),
+    Forward(Arc<str>),
 }
 
 #[derive(Debug)]
 struct Zone {
     catalogue: Option<Name>,
     serial: u32,
-    soa: Record,
+    source: Source,
     // Empty vectors are empty nonterminals. They participate in wildcard selection.
     owners: BTreeMap<Name, Vec<Record>>,
 }
 
 impl Snapshot {
     pub fn parse(bytes: &[u8]) -> io::Result<Self> {
+        Self::parse_checked(bytes, &|| Ok(()))
+    }
+
+    pub(crate) fn parse_checked(
+        bytes: &[u8],
+        check: &impl Fn() -> io::Result<()>,
+    ) -> io::Result<Self> {
+        check()?;
         if bytes.len() > MAX_BYTES {
             return Err(invalid("oversized authority manifest"));
         }
@@ -186,15 +225,17 @@ impl Snapshot {
         }
         let mut snapshot = Self {
             generation: manifest.generation,
+            locally_served_zones: manifest.locally_served_zones,
             ..Self::default()
         };
         let mut remaining = MAX_NAMES;
         for input in manifest.zones {
+            check()?;
             let origin = absolute(&input.origin)?;
             if origin.is_wildcard() || snapshot.zones.contains_key(&origin) {
                 return Err(invalid("duplicate or wildcard zone"));
             }
-            let zone = Zone::build(&origin, input, &mut remaining)?;
+            let zone = Zone::build(&origin, input, &mut remaining, check)?;
             snapshot
                 .index
                 .insert(&origin.iter().collect::<Vec<_>>(), origin.clone())
@@ -204,15 +245,40 @@ impl Snapshot {
         Ok(snapshot)
     }
 
+    /// Validate route availability against the immutable resolver configuration
+    /// before making a candidate visible, including on recovery.
+    pub fn check_forwarders(&self, available: impl Fn(&str) -> bool) -> io::Result<()> {
+        for zone in self.zones.values() {
+            if let Source::Forward(name) = &zone.source
+                && !available(name)
+            {
+                return Err(invalid(
+                    "forwarder unavailable in one or more resolver views",
+                ));
+            }
+        }
+        Ok(())
+    }
+
     pub fn generation(&self) -> u64 {
         self.generation
     }
 
     pub fn validate_successor(&self, proposed: &Self) -> io::Result<()> {
+        self.validate_successor_checked(proposed, &|| Ok(()))
+    }
+
+    pub(crate) fn validate_successor_checked(
+        &self,
+        proposed: &Self,
+        check: &impl Fn() -> io::Result<()>,
+    ) -> io::Result<()> {
+        check()?;
         if proposed.generation <= self.generation {
             return Err(invalid("authority generation must increase"));
         }
         for (origin, new) in &proposed.zones {
+            check()?;
             let Some(old) = self.zones.get(origin) else {
                 continue;
             };
@@ -250,39 +316,102 @@ impl Snapshot {
     }
 }
 
+/// Route names are opaque configuration identifiers, case-sensitive and
+/// distinct from DNS names or upstream addresses.
+pub fn valid_forwarder_name(name: &str) -> bool {
+    (1..=64).contains(&name.len())
+        && name
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+}
+
 impl Zone {
-    fn build(origin: &Name, input: ZoneInput, remaining: &mut usize) -> io::Result<Self> {
-        let primary = absolute(&input.primary)?;
-        let catalogue = input.catalogue.as_deref().map(absolute).transpose()?;
-        if primary.is_wildcard()
-            || primary.is_root()
-            || catalogue.as_ref().is_some_and(Name::is_wildcard)
-        {
-            return Err(invalid("invalid primary or catalogue"));
+    fn negative(
+        &self,
+        request: &Datagram,
+        status: ResponseCode,
+        answers: Vec<Record>,
+    ) -> LookupResult {
+        match &self.source {
+            Source::Primary(soa) => {
+                LookupResult::Answer(request.reply(status, false, 1232).with_zone_records(
+                    true,
+                    answers,
+                    vec![(**soa).clone()],
+                    vec![],
+                ))
+            }
+            Source::Forward(name) if answers.is_empty() => LookupResult::Forward(Arc::clone(name)),
+            // A local alias was already found. Do not send the original
+            // question upstream or label a remote target NXDOMAIN.
+            Source::Forward(_) => LookupResult::Answer(
+                request
+                    .reply(ResponseCode::NoError, false, 1232)
+                    .with_zone_records(true, answers, vec![], vec![]),
+            ),
         }
-        let mailbox = Name::from_ascii("hostmaster")
-            .and_then(|n| n.append_domain(origin))
-            .map_err(|_| invalid("invalid SOA mailbox"))?;
-        let soa = Record::from_rdata(
-            origin.clone(),
-            SOA_TTL,
-            RData::SOA(SOA::new(
-                primary.clone(),
-                mailbox,
-                input.serial,
-                14400,
-                3600,
-                604800,
-                SOA_TTL,
-            )),
-        );
-        let ns = Record::from_rdata(origin.clone(), SOA_TTL, RData::NS(NS(primary)));
-        let mut owners = BTreeMap::from([(origin.clone(), vec![soa.clone(), ns])]);
+    }
+
+    fn build(
+        origin: &Name,
+        input: ZoneInput,
+        remaining: &mut usize,
+        check: &impl Fn() -> io::Result<()>,
+    ) -> io::Result<Self> {
+        let catalogue = input.catalogue.as_deref().map(absolute).transpose()?;
+        if catalogue
+            .as_ref()
+            .is_some_and(|c| c.is_wildcard() || c.is_root())
+        {
+            return Err(invalid("invalid catalogue name"));
+        }
+        let (source, apex) = match (input.primary, input.forwarder) {
+            (Some(primary), None) => {
+                let primary = absolute(&primary)?;
+                if primary.is_wildcard() || primary.is_root() {
+                    return Err(invalid("invalid primary name"));
+                }
+                let mailbox = Name::from_ascii("hostmaster")
+                    .and_then(|n| n.append_domain(origin))
+                    .map_err(|_| invalid("invalid SOA mailbox"))?;
+                let soa = Record::from_rdata(
+                    origin.clone(),
+                    SOA_TTL,
+                    RData::SOA(SOA::new(
+                        primary.clone(),
+                        mailbox,
+                        input.serial,
+                        14400,
+                        3600,
+                        604800,
+                        SOA_TTL,
+                    )),
+                );
+                let ns = Record::from_rdata(origin.clone(), SOA_TTL, RData::NS(NS(primary)));
+                (Source::Primary(Box::new(soa.clone())), vec![soa, ns])
+            }
+            (None, Some(name)) if valid_forwarder_name(&name) => {
+                (Source::Forward(Arc::from(name)), vec![])
+            }
+            _ => {
+                return Err(invalid(
+                    "zone requires exactly one primary or named forwarder",
+                ));
+            }
+        };
+        let mut owners = BTreeMap::from([(origin.clone(), apex)]);
         *remaining = remaining
             .checked_sub(1)
             .ok_or_else(|| invalid("too many owner names"))?;
         for binding in input.records {
+            check()?;
             let record = binding.record()?;
+            if record.name == *origin
+                && record.record_type() == RecordType::NS
+                && matches!(source, Source::Forward(_))
+            {
+                return Err(invalid("apex NS conflicts with native forwarder"));
+            }
             if !origin.zone_of(&record.name) {
                 return Err(invalid("owner outside zone"));
             }
@@ -310,6 +439,7 @@ impl Zone {
         // Leave space for a full alias chain, a negative SOA and EDNS, including
         // when an ANY query synthesises a long owner from a short wildcard.
         for (owner, records) in &owners {
+            check()?;
             let at_cut =
                 owner != origin && records.iter().any(|r| r.record_type() == RecordType::NS);
             if !at_cut && records.iter().any(|r| r.record_type() == RecordType::DS) {
@@ -355,13 +485,14 @@ impl Zone {
         Ok(Self {
             catalogue,
             serial: input.serial,
-            soa,
+            source,
             owners,
         })
     }
 
     fn same_records(&self, other: &Self) -> bool {
-        self.owners == other.owners
+        self.source == other.source
+            && self.owners == other.owners
             && self
                 .owners
                 .values()
@@ -398,15 +529,32 @@ impl Zone {
 }
 
 impl Snapshot {
-    /// Each alias follows the most specific zone in the same pinned generation.
-    /// No resolver work is scheduled for an incomplete external target.
+    /// Local responses only. Dispatchers should use lookup to distinguish an
+    /// ordinary miss from a named route.
     pub fn answer(&self, request: &Datagram) -> Option<Datagram> {
-        let (name, DNSClass::IN, kind) = request.single_question()? else {
-            return None;
-        };
-        let (origin, zone) = self.authority(name, kind)?;
-        Some(self.respond(request, kind, name, origin, zone))
+        self.lookup(request, false).into_answer()
     }
+
+    /// Each alias follows the most specific zone in the same pinned generation.
+    pub fn lookup(&self, request: &Datagram, recursion_available: bool) -> LookupResult {
+        let Some((name, DNSClass::IN, kind)) = request.single_question() else {
+            return LookupResult::Miss;
+        };
+        let selected = self.authority(name, kind);
+        if self.locally_served_zones
+            && recursion_available
+            && request.recursion_desired()
+            && selected.is_none_or(|(origin, _)| origin.is_root())
+            && let Some(local) = crate::special::answer(request, name, kind)
+        {
+            return LookupResult::Special(local);
+        }
+        let Some((origin, zone)) = selected else {
+            return LookupResult::Miss;
+        };
+        self.respond(request, kind, name, origin, zone)
+    }
+
     fn respond<'a>(
         &'a self,
         request: &Datagram,
@@ -414,7 +562,7 @@ impl Snapshot {
         name: &Name,
         mut origin: &'a Name,
         mut zone: &'a Zone,
-    ) -> Datagram {
+    ) -> LookupResult {
         let mut answers = Vec::new();
         let mut current = name.clone();
         let reply = |status| request.reply(status, false, 1232);
@@ -442,20 +590,15 @@ impl Snapshot {
                         );
                     }
                 }
-                return reply(ResponseCode::NoError).with_zone_records(
+                return LookupResult::Answer(reply(ResponseCode::NoError).with_zone_records(
                     !answers.is_empty(),
                     answers,
                     servers,
                     glue,
-                );
+                ));
             }
             let Some(records) = zone.records(&current) else {
-                return reply(ResponseCode::NXDomain).with_zone_records(
-                    true,
-                    answers,
-                    vec![zone.soa.clone()],
-                    vec![],
-                );
+                return zone.negative(request, ResponseCode::NXDomain, answers);
             };
             let mut alias = None;
             let before = answers.len();
@@ -478,18 +621,16 @@ impl Snapshot {
                 current = target.clone();
                 continue;
             }
-            let authority = if answers.len() == before {
-                vec![zone.soa.clone()]
-            } else {
-                vec![]
-            };
-            return reply(ResponseCode::NoError).with_zone_records(
+            if answers.len() == before {
+                return zone.negative(request, ResponseCode::NoError, answers);
+            }
+            return LookupResult::Answer(reply(ResponseCode::NoError).with_zone_records(
                 true,
                 answers,
-                authority,
                 vec![],
-            );
+                vec![],
+            ));
         }
-        reply(ResponseCode::ServFail)
+        LookupResult::Answer(reply(ResponseCode::ServFail))
     }
 }

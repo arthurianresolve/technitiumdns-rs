@@ -82,12 +82,36 @@ impl Store {
     /// Repeating the exact committed bytes is a no-op. A change requires a
     /// strictly newer generation, including after process restart.
     pub fn publish(&self, bytes: &[u8]) -> io::Result<()> {
-        self.publish_with_sync(bytes, File::sync_all)
+        self.publish_checked(bytes, || Ok(()))
+    }
+
+    /// Cooperatively cancel validation or staging by returning an error from
+    /// `check`. The last check admits the rename. Once admitted, a commit must
+    /// finish even on shutdown. The callback must not re-enter the writer.
+    pub fn publish_checked(
+        &self,
+        bytes: &[u8],
+        check: impl Fn() -> io::Result<()>,
+    ) -> io::Result<()> {
+        self.publish_validated(bytes, check, |_| Ok(()))
+    }
+
+    /// Apply deployment-specific checks before staging, including on an exact
+    /// replay where the surrounding configuration may have changed.
+    pub fn publish_validated(
+        &self,
+        bytes: &[u8],
+        check: impl Fn() -> io::Result<()>,
+        validate: impl Fn(&Snapshot) -> io::Result<()>,
+    ) -> io::Result<()> {
+        self.publish_with_sync(bytes, check, validate, File::sync_all)
     }
 
     fn publish_with_sync(
         &self,
         bytes: &[u8],
+        check: impl Fn() -> io::Result<()>,
+        validate: impl Fn(&Snapshot) -> io::Result<()>,
         sync: impl Fn(&File) -> io::Result<()>,
     ) -> io::Result<()> {
         let mut writer = self
@@ -95,10 +119,13 @@ impl Store {
             .lock()
             .map_err(|_| io::Error::other("authority writer failed"))?;
         self.complete(&mut writer, &sync)?;
+        check()?;
         if !bytes.is_empty() && writer.bytes == bytes {
-            return Ok(());
+            validate(&self.snapshot())?;
+            return check();
         }
-        let candidate = Arc::new(Snapshot::parse(bytes)?);
+        let candidate = Arc::new(Snapshot::parse_checked(bytes, &check)?);
+        check()?;
         let previous = self.snapshot();
         if candidate.generation() <= previous.generation() {
             return Err(io::Error::new(
@@ -106,9 +133,12 @@ impl Store {
                 "authority generation must increase",
             ));
         }
-        previous.validate_successor(&candidate)?;
+        previous.validate_successor_checked(&candidate, &check)?;
+        check()?;
+        validate(&candidate)?;
+        check()?;
         let owned = bytes.to_vec();
-        self.replace(bytes)?;
+        self.replace(bytes, &check)?;
         writer.bytes = owned;
         writer.pending = Some(candidate);
         self.complete(&mut writer, &sync)
@@ -133,7 +163,7 @@ impl Store {
         Ok(())
     }
 
-    fn replace(&self, bytes: &[u8]) -> io::Result<()> {
+    fn replace(&self, bytes: &[u8], check: &impl Fn() -> io::Result<()>) -> io::Result<()> {
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -142,6 +172,7 @@ impl Store {
             options.mode(0o600);
         }
         let (temporary, mut file) = loop {
+            check()?;
             let seq = SEQUENCE.fetch_add(1, Ordering::Relaxed);
             let name = format!(".authority-{}-{seq}.pending", std::process::id());
             let path = self.path.join(name);
@@ -155,6 +186,7 @@ impl Store {
             file.write_all(bytes)?;
             file.sync_all()?;
             drop(file);
+            check()?;
             fs::rename(&temporary, self.path.join(ACTIVE))
         })();
         if result.is_err() {
@@ -219,14 +251,144 @@ mod tests {
     }
 
     #[test]
+    fn q034_deadline_can_interrupt_validation_before_a_late_error() {
+        use serde_json::json;
+        use std::cell::Cell;
+
+        let dir = Directory::new();
+        let store = Store::open(&dir.0).unwrap();
+        store.publish(FIRST).unwrap();
+        let records = (0..32)
+            .map(|i| {
+                json!({
+                    "name":format!("node{i}.example.org."), "type":"A", "ttl":60,
+                    "value":if i == 31 { "invalid-address" } else { "192.0.2.1" }
+                })
+            })
+            .collect::<Vec<_>>();
+        let input = serde_json::to_vec(&json!({"generation":2,"zones":[{
+            "origin":"example.org.", "primary":"ns.example.org.", "serial":2, "records":records
+        }]}))
+        .unwrap();
+        assert_eq!(
+            store.publish(&input).unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
+
+        // Expire the budget during record processing. Checking only at the
+        // beginning and end of validation would return the late parse error.
+        let checks = Cell::new(0);
+        let result = store.publish_checked(&input, || {
+            checks.set(checks.get() + 1);
+            if checks.get() == 16 {
+                return Err(io::ErrorKind::TimedOut.into());
+            }
+            Ok(())
+        });
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::TimedOut);
+        assert_eq!(store.snapshot().generation(), 1);
+        assert_eq!(fs::read(dir.0.join(ACTIVE)).unwrap(), FIRST);
+        store.publish(SECOND).unwrap();
+        assert_eq!(store.snapshot().generation(), 2);
+    }
+
+    #[test]
+    fn q034_external_validation_is_required_on_replay_and_replacement() {
+        let dir = Directory::new();
+        let store = Store::open(&dir.0).unwrap();
+        store.publish(FIRST).unwrap();
+        for (generation, bytes) in [(1, FIRST), (2, SECOND)] {
+            let result = store.publish_validated(
+                bytes,
+                || Ok(()),
+                |candidate| {
+                    assert_eq!(candidate.generation(), generation);
+                    assert_eq!(fs::read_dir(&dir.0)?.count(), 1);
+                    Err(io::ErrorKind::InvalidData.into())
+                },
+            );
+            assert_eq!(result.unwrap_err().kind(), io::ErrorKind::InvalidData);
+            assert_eq!(store.snapshot().generation(), 1);
+            assert_eq!(fs::read(dir.0.join(ACTIVE)).unwrap(), FIRST);
+        }
+    }
+
+    #[test]
+    fn q034_cancel_after_staging_keeps_previous_generation_and_cleans_up() {
+        let dir = Directory::new();
+        let store = Store::open(&dir.0).unwrap();
+        store.publish(FIRST).unwrap();
+        let pinned = store.snapshot();
+        for reason in [io::ErrorKind::Interrupted, io::ErrorKind::TimedOut] {
+            let result = store.publish_checked(SECOND, || {
+                for file in fs::read_dir(&dir.0)? {
+                    let path = file?.path();
+                    if path.extension().is_some_and(|ext| ext == "pending") {
+                        assert_eq!(fs::read(path)?, SECOND);
+                        return Err(io::Error::from(reason));
+                    }
+                }
+                Ok(())
+            });
+            assert_eq!(result.unwrap_err().kind(), reason);
+            assert!(Arc::ptr_eq(&pinned, &store.snapshot()));
+            assert_eq!(fs::read(dir.0.join(ACTIVE)).unwrap(), FIRST);
+            assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
+        }
+        drop(store);
+        let reopened = Store::open(&dir.0).unwrap();
+        assert_eq!(reopened.snapshot().generation(), 1);
+        reopened.publish(SECOND).unwrap();
+        assert_eq!(reopened.snapshot().generation(), 2);
+    }
+
+    #[test]
+    fn q034_shutdown_after_rename_finishes_commit_before_return() {
+        use std::cell::Cell;
+
+        let dir = Directory::new();
+        let store = Store::open(&dir.0).unwrap();
+        store.publish(FIRST).unwrap();
+        let stopped = Cell::new(false);
+        store
+            .publish_with_sync(
+                SECOND,
+                || {
+                    if stopped.get() {
+                        Err(io::ErrorKind::Interrupted.into())
+                    } else {
+                        Ok(())
+                    }
+                },
+                |_| Ok(()),
+                |directory| {
+                    stopped.set(true);
+                    assert_eq!(fs::read(dir.0.join(ACTIVE))?, SECOND);
+                    assert_eq!(store.snapshot().generation(), 1);
+                    directory.sync_all()
+                },
+            )
+            .unwrap();
+        assert!(stopped.get());
+        assert_eq!(store.snapshot().generation(), 2);
+        drop(store);
+        assert_eq!(Store::open(&dir.0).unwrap().snapshot().generation(), 2);
+    }
+
+    #[test]
     fn readers_see_the_previous_generation_until_directory_sync() {
         let dir = Directory::new();
         let store = Store::open(&dir.0).unwrap();
         store.publish(FIRST).unwrap();
-        let failed = store.publish_with_sync(SECOND, |_| {
-            assert_eq!(store.snapshot().generation(), 1);
-            Err(io::Error::other("injected directory sync failure"))
-        });
+        let failed = store.publish_with_sync(
+            SECOND,
+            || Ok(()),
+            |_| Ok(()),
+            |_| {
+                assert_eq!(store.snapshot().generation(), 1);
+                Err(io::Error::other("injected directory sync failure"))
+            },
+        );
         assert!(failed.is_err());
         assert_eq!(store.snapshot().generation(), 1);
         store.publish(SECOND).unwrap();
