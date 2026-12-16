@@ -8,8 +8,9 @@ use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::Duration;
 
-use tdns_transport::OutboundSources;
+use tdns_transport::{IngressLimits, OutboundSources};
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::watch;
@@ -24,7 +25,7 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--blocking-config JSON_PATH] [--forwarding-config JSON_PATH] [--forwarding-ca PEM_PATH] [--upstream-udp IP:PORT]\n\
     [--serve-stale-seconds 10..604800] [--outbound-v4 IPV4] [--outbound-v6 IPV6]\n\
     [--ecs-max-v4 0..32] [--ecs-max-v6 0..128]\n\
-    [--resolver-active 1..64] [--resolver-waiters 1..256]";
+    [--resolver-active 1..64] [--resolver-waiters 1..256] [--dns-request-timeout-ms 100..60000]";
 
 struct Args {
     admin: Config,
@@ -38,6 +39,7 @@ struct Args {
     ecs_max_v6: u8,
     resolver_active: NonZeroUsize,
     resolver_waiters: NonZeroUsize,
+    dns_request_timeout: Duration,
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
@@ -52,6 +54,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut ecs_max_v6 = None;
     let mut resolver_active = None;
     let mut resolver_waiters = None;
+    let mut dns_request_timeout = None;
     let mut dns = dns::Config::default();
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -155,6 +158,16 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--resolver-waiters" if resolver_waiters.is_none() => {
                 resolver_waiters = Some(resolver_limit(&mut args, 256, "resolver waiter limit")?);
             }
+            "--dns-request-timeout-ms" if dns_request_timeout.is_none() => {
+                let value = args.next().ok_or(USAGE)?;
+                let milliseconds = value
+                    .parse::<u64>()
+                    .map_err(|_| "invalid DNS request timeout")?;
+                if !(100..=60_000).contains(&milliseconds) {
+                    return Err("DNS request timeout must be 100..60000 ms".into());
+                }
+                dns_request_timeout = Some(Duration::from_millis(milliseconds));
+            }
             _ => return Err(USAGE.to_owned()),
         }
     }
@@ -179,6 +192,21 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     {
         return Err("resolver limits require a resolver peer".into());
     }
+    if dns_request_timeout.is_some()
+        && [
+            dns.dns,
+            dns.dot,
+            dns.doh2,
+            dns.doh3,
+            dns.doq,
+            dns.proxy_udp,
+            dns.proxy_tcp,
+        ]
+        .iter()
+        .all(Option::is_none)
+    {
+        return Err("DNS request timeout requires a DNS listener".into());
+    }
     Ok(Some(Args {
         admin: admin.unwrap_or_default(),
         dns,
@@ -191,6 +219,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         ecs_max_v6: ecs_max_v6.unwrap_or(56),
         resolver_active: resolver_active.unwrap_or(NonZeroUsize::new(64).unwrap()),
         resolver_waiters: resolver_waiters.unwrap_or(NonZeroUsize::new(256).unwrap()),
+        dns_request_timeout: dns_request_timeout.unwrap_or(Duration::from_secs(3)),
     }))
 }
 
@@ -252,7 +281,11 @@ async fn run(config: Args) -> io::Result<()> {
     let mut terminate = signal(SignalKind::terminate())?;
     let admin = TcpListener::bind(config.admin.admin_addr()).await?;
     let upstream_udp = config.dns.upstream_udp;
-    let listeners = config.dns.bind().await?;
+    let ingress_limits = IngressLimits {
+        request_timeout: config.dns_request_timeout,
+        ..IngressLimits::default()
+    };
+    let listeners = config.dns.bind(ingress_limits).await?;
     let blocking = config
         .blocking
         .map(|path| {
@@ -291,6 +324,7 @@ async fn run(config: Args) -> io::Result<()> {
         &mut services,
         watch,
         policy,
+        ingress_limits,
         dns::ResolverConfig {
             forwarding,
             upstream_udp,

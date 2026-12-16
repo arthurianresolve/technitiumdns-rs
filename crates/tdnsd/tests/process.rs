@@ -151,6 +151,26 @@ fn rejects_invalid_resolver_limits_before_readiness() {
 }
 
 #[test]
+fn rejects_invalid_dns_request_timeouts_before_readiness() {
+    for value in ["0", "99", "60001", "not-a-duration"] {
+        let output = Command::new(DAEMON)
+            .args(["--dns-request-timeout-ms", value])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{value}");
+        assert!(output.stdout.is_empty(), "{value} became ready");
+        assert!(String::from_utf8_lossy(&output.stderr).contains("DNS request timeout"));
+    }
+    let output = Command::new(DAEMON)
+        .args(["--dns-request-timeout-ms", "1000"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("requires a DNS listener"));
+}
+
+#[test]
 fn loopback_readiness_size_limit_and_sigterm() {
     let child = Command::new(DAEMON)
         .args(["--admin-listen", "127.0.0.1:0"])

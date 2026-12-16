@@ -82,7 +82,7 @@ impl Config {
         }
     }
 
-    pub(crate) async fn bind(self) -> io::Result<Vec<Listener>> {
+    pub(crate) async fn bind(self, limits: IngressLimits) -> io::Result<Vec<Listener>> {
         let mut listeners = Vec::new();
         if let Some(addr) = self.dns {
             let (tcp, udp) = bind_dns(addr).await?;
@@ -121,8 +121,7 @@ impl Config {
                 (self.doq, QuicProtocol::Doq, "DoQ"),
             ] {
                 if let Some(addr) = addr {
-                    let listener =
-                        QuicListener::bind(addr, protocol, &identity, IngressLimits::default())?;
+                    let listener = QuicListener::bind(addr, protocol, &identity, limits)?;
                     listeners.push(Listener::Quic(listener, name));
                 }
             }
@@ -173,11 +172,11 @@ impl Listener {
         services: &mut JoinSet<io::Result<()>>,
         handler: F,
         stop: watch::Receiver<bool>,
+        limits: IngressLimits,
     ) where
         F: Fn(ClientRequest) -> Reply + Clone + Send + Sync + 'static,
         Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
     {
-        let limits = IngressLimits::default();
         match self {
             Self::Dns(tcp, udp) => {
                 services.spawn(serve_tcp(
@@ -405,6 +404,7 @@ pub(crate) fn start(
     services: &mut JoinSet<io::Result<()>>,
     stop: watch::Receiver<bool>,
     policy: Option<ActivePolicy>,
+    ingress_limits: IngressLimits,
     resolver_config: ResolverConfig,
 ) -> io::Result<()> {
     let ResolverConfig {
@@ -540,7 +540,7 @@ pub(crate) fn start(
         async move { dispatcher.dispatch(request).await }
     };
     for listener in listeners {
-        listener.spawn(services, handler.clone(), stop.clone());
+        listener.spawn(services, handler.clone(), stop.clone(), ingress_limits);
     }
     Ok(())
 }
