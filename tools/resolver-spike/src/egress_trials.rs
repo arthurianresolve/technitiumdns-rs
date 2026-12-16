@@ -11,6 +11,7 @@ use hickory_resolver::proto::{
 use serde::Serialize;
 use tokio::time::{Duration, sleep, timeout};
 
+use crate::adapter::egress_connection_attempts;
 use crate::{Adapter, Backend, Route};
 
 const PEER: Ipv4Addr = Ipv4Addr::new(192, 0, 2, 200);
@@ -35,6 +36,7 @@ struct Trial {
     question: String,
     answer: Option<Ipv4Addr>,
     error: Option<&'static str>,
+    connection_attempts: usize,
 }
 
 fn route(source: Ipv4Addr) -> Route {
@@ -53,8 +55,14 @@ fn question(backend: Backend, phase: &'static str) -> io::Result<(Query, String)
     Ok((query, name))
 }
 
-async fn lookup(adapter: &Adapter, backend: Backend, phase: &'static str) -> io::Result<Trial> {
+async fn lookup(
+    adapter: &Adapter,
+    backend: Backend,
+    phase: &'static str,
+    source: Ipv4Addr,
+) -> io::Result<Trial> {
     let (query, name) = question(backend, phase)?;
+    let before = egress_connection_attempts(backend, source);
     let answer = timeout(DEADLINE, adapter.lookup(query))
         .await
         .map_err(|_| io::Error::other("egress lookup deadline"))??;
@@ -69,6 +77,7 @@ async fn lookup(adapter: &Adapter, backend: Backend, phase: &'static str) -> io:
         question: name,
         answer: Some(answer),
         error: None,
+        connection_attempts: egress_connection_attempts(backend, source) - before,
     })
 }
 
@@ -80,6 +89,7 @@ fn address_unavailable(error: &io::Error) -> bool {
 
 async fn missing_b(adapter: &Adapter, backend: Backend, phase: &'static str) -> io::Result<Trial> {
     let (query, name) = question(backend, phase)?;
+    let before = egress_connection_attempts(backend, B);
     let result = timeout(DEADLINE, adapter.lookup(query))
         .await
         .map_err(|_| io::Error::other("missing-address lookup deadline"))?;
@@ -100,6 +110,7 @@ async fn missing_b(adapter: &Adapter, backend: Backend, phase: &'static str) -> 
         question: name,
         answer: None,
         error: Some("address_unavailable"),
+        connection_attempts: egress_connection_attempts(backend, B) - before,
     })
 }
 
@@ -121,9 +132,9 @@ pub async fn run(record: &Path) -> io::Result<Report> {
     for backend in [Backend::Hickory, Backend::Mock] {
         let a = Adapter::forwarding(backend, route(A))?;
         let b = Adapter::forwarding(backend, route(B))?;
-        trials.push(lookup(&a, backend, "a-initial").await?);
-        trials.push(lookup(&b, backend, "b-initial").await?);
-        trials.push(lookup(&a, backend, "a-retained").await?);
+        trials.push(lookup(&a, backend, "a-initial", A).await?);
+        trials.push(lookup(&b, backend, "b-initial", B).await?);
+        trials.push(lookup(&a, backend, "a-retained", A).await?);
         adapters.push((backend, a, b));
     }
 
@@ -138,15 +149,15 @@ pub async fn run(record: &Path) -> io::Result<Report> {
         if started.elapsed() < Duration::from_millis(50) {
             return Err(io::Error::other("missing-address quiet window ended early"));
         }
-        trials.push(lookup(a, *backend, "a-after-removal").await?);
+        trials.push(lookup(a, *backend, "a-after-removal", A).await?);
     }
 
     std::fs::write(record.join("restore-b"), b"")?;
     await_marker(record, "b-restored").await?;
     for (backend, _, b) in &adapters {
-        trials.push(lookup(b, *backend, "b-retained-after-restore").await?);
+        trials.push(lookup(b, *backend, "b-retained-after-restore", B).await?);
         let restored = Adapter::forwarding(*backend, route(B))?;
-        trials.push(lookup(&restored, *backend, "b-restored").await?);
+        trials.push(lookup(&restored, *backend, "b-restored", B).await?);
     }
     Ok(Report {
         cases: ["S03-EGRESS-001", "S03-EGRESS-002"],

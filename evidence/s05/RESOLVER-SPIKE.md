@@ -265,22 +265,40 @@ address-unavailable error. The peer observed zero B queries through the
 checked 50 ms window, while the retained A adapter still reached the peer.
 Restoring B let both retained and fresh B adapters reach the peer from B.
 The expanded [report](resolver-spike-egress.json) records 16 typed outcomes,
-12 observed peer requests and three rejected controls: a wrong B source, a
-removed observed request and an injected retained-B request while its source
-address was absent. The earlier 12 outcomes and 10 peer events are unchanged.
+12 observed peer requests and five rejected controls: a wrong B source, a
+removed observed request, an injected retained-B request while its source
+address was absent, an invalid UDP source port, and a changed connection
+attempt count. The earlier 12 outcomes
+and 10 peer events are unchanged. Probe counters record each call to
+Hickory's `BoundProvider.new_connection` and each mock UDP bind attempt.
+Hickory's retained A adapter made **zero** new provider calls on both its
+second and post-removal successful lookups. The peer saw different UDP source
+ports in the sampled raw runs; these random ports are checked for validity
+but excluded from the frozen report. The mock made one bind attempt per lookup.
+With B removed, fresh and retained Hickory adapters made three and two
+provider calls respectively, both returned `address_unavailable`, and neither
+sent a peer packet. After restoration, retained B made one provider call and
+succeeded from B; the fresh B adapter also succeeded. Every raw source port
+was checked as a valid UDP port before normalization. Port inequality is not
+an acceptance assertion because ephemeral allocation can repeat a port.
 Two clean outer runs each matched the report across two isolated namespace
 pairs. The initial expanded runs failed the old comparator and baseline before
 the new phases were reviewed; their raw records remain ignored under
 `.reference/resolver-spike/egress/`. An earlier probe exposed a classifier
 error: Hickory wrapped address-unavailable `io::Error` in `NetError::Io`; the
 classifier inspects that typed variant.
+The first connection-counter run likewise failed the prior comparator.
+An intermediate report compared random UDP port equality; it was replaced
+with range validation before freezing this deterministic baseline. Its raw
+ports remain in the ignored run directories.
 
 This is an S05 Q031 adapter observation, not an original server comparison.
 It covers UDP forwarding source binding and fresh and retained adapter
-failure and recovery after an address disappears. The peer trace records
-source IP but not UDP source port or the adapter's connection creation; actual
-socket reuse remains unverified. A settings change, encrypted forwarding,
-iterative resolution and the production dispatcher require separate evidence.
+failure and recovery after an address disappears. Provider-call counts show
+when Hickory reuses its logical connection path, but do not prove physical
+UDP socket reuse. A settings change, original-server parity, encrypted
+forwarding, iterative resolution and the production dispatcher require
+separate evidence.
 The S05 resolver decision remains pending.
 
 ## Encrypted caller cancellation

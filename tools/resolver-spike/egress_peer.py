@@ -75,6 +75,7 @@ async def serve(record):
                 try:
                     name, response = reply(packet)
                     trace.write(json.dumps({'question': name, 'source': source[0],
+                                            'source_port': source[1],
                                             'listener': PEER, 'transport': 'udp'}) + '\n')
                     self.transport.sendto(response, source)
                 except Exception as error:
@@ -96,11 +97,18 @@ def expected_events():
 
 def check_events(events):
     expected = expected_events()
-    if events != expected:
-        for index, (seen, want) in enumerate(zip(events, expected)):
+    normalized = []
+    for event in events:
+        port = event.get('source_port')
+        if type(port) is not int or not 1 <= port <= 65535:
+            raise ValueError('egress peer source port is invalid')
+        normalized.append({key: value for key, value in event.items() if key != 'source_port'})
+    if normalized != expected:
+        for index, (seen, want) in enumerate(zip(normalized, expected)):
             if seen != want:
                 raise ValueError(f'egress peer event {index} differs: {seen!r} != {want!r}')
-        raise ValueError(f'egress peer event count differs: {len(events)} != {len(expected)}')
+        raise ValueError(f'egress peer event count differs: {len(normalized)} != {len(expected)}')
+    return normalized
 
 
 def check_client(report):
@@ -113,10 +121,16 @@ def check_client(report):
         ('mock', 'b-missing', B), ('mock', 'b-retained-after-removal', B), PHASES[7],
         *PHASES[8:],
     ]
+    hickory_attempts = {
+        'a-initial': 1, 'b-initial': 1, 'a-retained': 0,
+        'b-missing': 3, 'b-retained-after-removal': 2, 'a-after-removal': 0,
+        'b-retained-after-restore': 1, 'b-restored': 1,
+    }
     expected = [dict(backend=backend, phase=phase,
                      question=f'{backend}-{phase}.lab.example.com.',
                      answer=None if phase in ('b-missing', 'b-retained-after-removal') else ADDRESS,
-                     error='address_unavailable' if phase in ('b-missing', 'b-retained-after-removal') else None)
+                     error='address_unavailable' if phase in ('b-missing', 'b-retained-after-removal') else None,
+                     connection_attempts=hickory_attempts[phase] if backend == 'hickory' else 1)
                 for backend, phase, _ in phases]
     if report['trials'] != expected:
         raise ValueError('egress client outcomes differ')
@@ -126,7 +140,7 @@ def compare(record):
     client = json.loads((record / 'client.json').read_text())
     check_client(client)
     events = [json.loads(line) for line in (record / 'peer.jsonl').read_text().splitlines()]
-    check_events(events)
+    normalized = check_events(events)
     wrong_source = copy.deepcopy(events)
     wrong_source[1]['source'] = A
     missing_query = copy.deepcopy(events)
@@ -134,20 +148,31 @@ def compare(record):
     hidden_removed_query = copy.deepcopy(events)
     hidden_removed_query.insert(6, {
         'question': 'hickory-b-retained-after-removal.lab.example.com.',
-        'source': B, 'listener': PEER, 'transport': 'udp',
+        'source': B, 'source_port': 40000, 'listener': PEER, 'transport': 'udp',
     })
-    for changed in (wrong_source, missing_query, hidden_removed_query):
+    invalid_port = copy.deepcopy(events)
+    invalid_port[0]['source_port'] = 0
+    for changed in (wrong_source, missing_query, hidden_removed_query, invalid_port):
         try:
             check_events(changed)
         except ValueError:
             pass
         else:
             raise ValueError('egress peer negative control was accepted')
+    changed_attempts = copy.deepcopy(client)
+    changed_attempts['trials'][2]['connection_attempts'] = 1
+    try:
+        check_client(changed_attempts)
+    except ValueError:
+        pass
+    else:
+        raise ValueError('egress connection-attempt control was accepted')
     print(json.dumps({'cases': client['cases'], 'integration': client['integration'],
                       'trials': client['trials'],
                       'minimum_quiet_ms': client['minimum_quiet_ms'],
                       'quiet_windows_verified': client['quiet_windows_verified'],
-                      'peer_events': events, 'negative_controls_rejected': 3}, indent=2))
+                      'peer_events': normalized,
+                      'negative_controls_rejected': 5}, indent=2))
 
 
 if __name__ == '__main__':

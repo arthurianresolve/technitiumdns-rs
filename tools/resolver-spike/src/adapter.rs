@@ -1,6 +1,6 @@
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
-use std::sync::atomic::{AtomicU16, Ordering};
+use std::sync::atomic::{AtomicU16, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -18,6 +18,29 @@ use serde::{Serialize, Serializer, ser::SerializeStruct};
 use tokio::net::UdpSocket;
 
 use crate::{Backend, Route};
+
+static EGRESS_HICKORY_ATTEMPTS: [AtomicUsize; 2] = [AtomicUsize::new(0), AtomicUsize::new(0)];
+static EGRESS_MOCK_ATTEMPTS: [AtomicUsize; 2] = [AtomicUsize::new(0), AtomicUsize::new(0)];
+
+fn egress_source_slot(source: Ipv4Addr, peer: Ipv4Addr) -> Option<usize> {
+    if peer != Ipv4Addr::new(192, 0, 2, 200) {
+        return None;
+    }
+    match source.octets() {
+        [192, 0, 2, 10] => Some(0),
+        [192, 0, 2, 11] => Some(1),
+        _ => None,
+    }
+}
+
+pub(crate) fn egress_connection_attempts(backend: Backend, source: Ipv4Addr) -> usize {
+    let index = egress_source_slot(source, Ipv4Addr::new(192, 0, 2, 200))
+        .expect("egress trial source is A or B");
+    match backend {
+        Backend::Hickory => EGRESS_HICKORY_ATTEMPTS[index].load(Ordering::Relaxed),
+        Backend::Mock => EGRESS_MOCK_ATTEMPTS[index].load(Ordering::Relaxed),
+    }
+}
 
 #[cfg(feature = "validation")]
 pub mod dnssec_answer;
@@ -483,6 +506,9 @@ async fn mock_lookup(
     id: u16,
     forwarding: bool,
 ) -> io::Result<Message> {
+    if let Some(index) = egress_source_slot(route.source, route.peer) {
+        EGRESS_MOCK_ATTEMPTS[index].fetch_add(1, Ordering::Relaxed);
+    }
     let socket = UdpSocket::bind((route.source, 0)).await?;
     socket.connect((route.peer, 53)).await?;
     let mut query = Message::query();
@@ -565,6 +591,11 @@ impl ConnectionProvider for BoundProvider {
             return Err(NetError::from(
                 "unexpected destination or transport in resolver probe",
             ));
+        }
+        if let IpAddr::V4(peer) = ip
+            && let Some(index) = egress_source_slot(self.source, peer)
+        {
+            EGRESS_HICKORY_ATTEMPTS[index].fetch_add(1, Ordering::Relaxed);
         }
         let mut config = config.clone();
         config.bind_addr = Some(SocketAddr::new(self.source.into(), 0));
