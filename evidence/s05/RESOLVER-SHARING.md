@@ -93,8 +93,38 @@ test name comparison because the fixture name lacked a trailing DNS root dot;
 the corrected query construction passed. The replay checks each timeout
 response and ID, late cache answer and zero extra peer traffic. It cannot
 observe the daemon's internal worker registry, so that part of the original
-observation remains unmatched. Q026 stays open for cancellation, stale
-eligibility, encrypted transports and worker cleanup after recovery.
+observation remains unmatched. The recovery schedule below checks worker
+cleanup; Q026 stays open for cancellation, stale eligibility and encrypted
+transports.
+
+## Worker cleanup and a distinct lookup after recovery
+
+The paired `S05-SHARING-002` recovery schedule extends the same two expired
+UDP callers with a direct observation of the original server's task registry.
+After the late controlled peer answer, its shared worker left the registry.
+The first name stayed warm with zero further peer questions. A query for
+`recovered.lab.example.com` then reached the synthetic peer once and returned
+`192.0.2.3` with its own client ID; a final 50 ms peer window had no extra
+requests. [Inputs](resolver-all-expired-recovery-inputs.json) ·
+[Paired reference](resolver-all-expired-recovery-reference.json)
+
+Processes `1436291` and `1436340` matched with the pinned loaded assembly
+digests and isolated network namespaces. Eight controls were rejected,
+including removal of worker cleanup, changing the fresh answer and removing
+the fresh peer request. The earlier sharing and all-expired reports were
+reproduced byte for byte after the runner extension. Raw packets remain under
+`.reference/`. The Rust daemon replay
+`s05_sharing_002_daemon_releases_capacity_for_fresh_lookup_after_all_expire`
+uses one active resolver slot, verifies both timeout replies and the warm
+answer, then checks that the distinct query reaches the peer and returns the
+pinned fresh answer. The daemon test infers released capacity from that peer
+request; it does not inspect the internal task registry. Q026 remains open for
+explicit cancellation, stale eligibility and encrypted transport schedules.
+
+The first offline verifier run after this extension failed because the shared
+`question()` comparator helper's signature had changed, breaking the
+disconnected-work checker. Restoring its original input form corrected the
+helper; the full verifier then passed 78 tests.
 
 ## Rust candidate: bounded unsigned A sharing
 
@@ -209,6 +239,7 @@ schedules; the different-address warm state is missing evidence.
 ```sh
 bash tools/reference/capture_resolver_reply.sh --sharing
 bash tools/reference/capture_resolver_reply.sh --all-expired
+bash tools/reference/capture_resolver_reply.sh --all-expired-recovery
 bash tools/reference/capture_resolver_reply.sh --disconnect
 python3 tools/reference/verify_evidence.py
 ```

@@ -482,14 +482,23 @@ fn s05_admission_001_daemon_udp_and_tcp_waiters_use_one_second_deadlines() {
 
 #[test]
 fn s05_sharing_002_daemon_all_expired_callers_still_warm_cache() {
-    let inputs: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-all-expired-inputs.json"
-    ))
-    .unwrap();
-    let reference: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-all-expired-reference.json"
-    ))
-    .unwrap();
+    replay_all_expired(
+        include_str!("../../../evidence/s05/resolver-all-expired-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-all-expired-reference.json"),
+    );
+}
+
+#[test]
+fn s05_sharing_002_daemon_releases_capacity_for_fresh_lookup_after_all_expire() {
+    replay_all_expired(
+        include_str!("../../../evidence/s05/resolver-all-expired-recovery-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-all-expired-recovery-reference.json"),
+    );
+}
+
+fn replay_all_expired(inputs_json: &str, reference_json: &str) {
+    let inputs: serde_json::Value = serde_json::from_str(inputs_json).unwrap();
+    let reference: serde_json::Value = serde_json::from_str(reference_json).unwrap();
     let expected = &reference["trials"][0];
     assert_eq!(expected["worker_pending_after_both_replies"], true);
     let client_timeout = inputs["client_timeout_ms"].as_u64().unwrap();
@@ -583,6 +592,59 @@ fn s05_sharing_002_daemon_all_expired_callers_still_warm_cache() {
     assert!(
         matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
     );
+    if let Some(name) = inputs["fresh_name"].as_str() {
+        let fresh_expected = &expected["fresh"];
+        assert_eq!(expected["worker_released_after_reply"], true);
+        assert_eq!(expected["fresh_peer_requests"], 1);
+        query.metadata.id = fresh_expected["id"].as_u64().unwrap() as u16;
+        query.queries.clear();
+        query.add_query(Query::query(
+            Name::from_ascii(format!("{name}.")).unwrap(),
+            RecordType::A,
+        ));
+        second.send_to(&query.to_vec().unwrap(), listener).unwrap();
+        peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        let (size, fresh_source) = peer.recv_from(&mut buffer).unwrap();
+        let fresh_upstream = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(fresh_upstream.queries, query.queries);
+        let mut fresh_answer = Message::new(
+            fresh_upstream.metadata.id,
+            MessageType::Response,
+            fresh_upstream.metadata.op_code,
+        );
+        fresh_answer.queries.clone_from(&fresh_upstream.queries);
+        fresh_answer.add_answer(Record::from_rdata(
+            fresh_upstream.queries[0].name.clone(),
+            inputs["ttl"].as_u64().unwrap() as u32,
+            RData::A(A(inputs["fresh_address"]
+                .as_str()
+                .unwrap()
+                .parse()
+                .unwrap())),
+        ));
+        peer.send_to(&fresh_answer.to_vec().unwrap(), fresh_source)
+            .unwrap();
+        let (size, _) = second.recv_from(&mut buffer).unwrap();
+        let fresh_reply = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(fresh_reply.metadata.id, query.metadata.id);
+        assert_eq!(fresh_reply.metadata.response_code, ResponseCode::NoError);
+        assert_eq!(fresh_reply.answers.len(), 1);
+        assert_eq!(
+            fresh_reply.answers[0].data,
+            RData::A(A(fresh_expected["answer"]
+                .as_str()
+                .unwrap()
+                .parse()
+                .unwrap()))
+        );
+        peer.set_read_timeout(Some(Duration::from_millis(
+            inputs["observation_ms"].as_u64().unwrap(),
+        )))
+        .unwrap();
+        assert!(
+            matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+        );
+    }
     stop(&mut daemon);
 }
 
