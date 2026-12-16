@@ -1,0 +1,21 @@
+{
+  "case": "S05-SHARING-001",
+  "ineligible": true,
+  "name": "stale-share.lab.example.com",
+  "negative_zone": "lab.example.com",
+  "old_address": "192.0.2.1",
+  "new_address": "192.0.2.2",
+  "prime_ttl": 1,
+  "refresh_ttl": 20,
+  "stale_answer_ttl": 30,
+  "expiry_reset_ttl": 10,
+  "stale_window": 10,
+  "refresh_wait_ms": 600,
+  "client_timeout_ms": 2500,
+  "forwarder_timeout_ms": 4000,
+  "join_delay_ms": 250,
+  "release_delay_ms": 1000,
+  "observation_ms": 50,
+  "udp_limit": 1232,
+  "first_id": 25200
+}

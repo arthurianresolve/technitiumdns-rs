@@ -32,3 +32,31 @@ class ResolverStaleSharingTests(unittest.TestCase):
                 target[field] = wrong
                 with self.assertRaisesRegex(ValueError, 'stale-sharing result, peer count or worker state'):
                     validate_trial(changed, self.inputs)
+
+
+class ResolverIneligibleStaleSharingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        evidence = ROOT / 'evidence/s05'
+        cls.inputs = json.loads((evidence / 'resolver-stale-sharing-ineligible-inputs.json').read_bytes())
+        cls.report = json.loads((evidence / 'resolver-stale-sharing-ineligible-reference.json').read_bytes())
+
+    def test_paired_reference(self):
+        self.assertEqual(len(self.report['trials']), 1)
+        validate_trial(self.report['trials'][0], self.inputs)
+
+    def test_pending_callers_and_fresh_answers_are_required(self):
+        for section, field, wrong in (
+            ('first', 'ede', [{'code': 3, 'text': 'stale-share.lab.example.com A IN'}]),
+            ('second', 'records', []),
+            (None, 'stale_eligible_before_refresh', True),
+            (None, 'first_pending_after_wait', False),
+            (None, 'second_pending_after_wait', False),
+            (None, 'worker_pending_before_release', False),
+        ):
+            with self.subTest(section=section, field=field):
+                changed = copy.deepcopy(self.report['trials'][0])
+                target = changed if section is None else changed[section]
+                target[field] = wrong
+                with self.assertRaisesRegex(ValueError, 'stale-sharing result, peer count or worker state'):
+                    validate_trial(changed, self.inputs)

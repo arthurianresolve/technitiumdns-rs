@@ -40,6 +40,7 @@ from compare_resolver_stale import (
     CONTROLS as RESOLVER_STALE_CONTROLS, validate_candidate as validate_stale_candidate, validate_trials as validate_stale_trials,
 )
 from compare_resolver_stale_sharing import (CONTROLS as RESOLVER_STALE_SHARING_CONTROLS,
+                                           INELIGIBLE_CONTROLS,
                                            validate_trial as validate_resolver_stale_sharing)
 from compare_resolver_validation import (CONTROLS as RESOLVER_VALIDATION_CONTROLS,
                                          same_record, validate_trials as validate_resolver_trials)
@@ -316,6 +317,22 @@ verify_group(ROOT, [stale_sharing_input_path, stale_sharing_report_path],
              '8d66cbeba7dcbe2bf566dcfdf11c7e5c624e172ca0f93c68abd6b0a9043d63f0',
              'S05 original stale-sharing reference')
 print('S05 two staggered clients received their own stale replies while one refresh remained pending.')
+
+ineligible_input_path = s05 / 'resolver-stale-sharing-ineligible-inputs.json'
+ineligible_report_path = s05 / 'resolver-stale-sharing-ineligible-reference.json'
+ineligible_inputs = ineligible_input_path.read_bytes()
+ineligible_spec = json.loads(ineligible_inputs)
+ineligible_report = json.loads(ineligible_report_path.read_bytes())
+if (hashlib.sha256(ineligible_inputs).hexdigest() != ineligible_report['input_sha256']
+        or ineligible_report['provenance'] != stale_sharing_report['provenance']
+        or ineligible_report['controls_rejected'] != list(INELIGIBLE_CONTROLS)
+        or len(ineligible_report['trials']) != 1):
+    raise ValueError('S05 original ineligible stale-sharing observation record differs')
+validate_resolver_stale_sharing(ineligible_report['trials'][0], ineligible_spec)
+verify_group(ROOT, [ineligible_input_path, ineligible_report_path],
+             '8f61556659e1b288c902627a33f18bd3a070ca10c20091a6c6528a149075a9f2',
+             'S05 original ineligible stale-sharing reference')
+print('S05 two staggered clients waited beyond stale eligibility and received one fresh shared answer.')
 
 disconnect_input_path = s05 / 'resolver-disconnect-inputs.json'
 disconnect_report_path = s05 / 'resolver-disconnect-reference.json'

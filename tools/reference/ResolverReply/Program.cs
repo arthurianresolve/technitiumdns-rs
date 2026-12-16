@@ -13,6 +13,7 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 bool stale = args.Length == 6 && args[5] == "--stale";
 bool staleSharing = args.Length == 6 && args[5] == "--stale-sharing";
+bool staleSharingIneligible = args.Length == 6 && args[5] == "--stale-sharing-ineligible";
 bool sharing = args.Length == 6 && args[5] == "--sharing";
 bool allExpired = args.Length == 6 && args[5] == "--all-expired";
 bool allExpiredRecovery = args.Length == 6 && args[5] == "--all-expired-recovery";
@@ -26,7 +27,7 @@ bool ecsExpiryWire = args.Length == 6 && args[5] == "--ecs-expiry-wire";
 bool ecsViews = args.Length == 6 && args[5] == "--ecs-views";
 bool ecsSpecial = args.Length == 6 && args[5] == "--ecs-special";
 bool ecsSpecialWire = args.Length == 6 && args[5] == "--ecs-special-wire";
-if ((args.Length != 5 && !stale && !staleSharing && !sharing && !allExpired && !allExpiredRecovery && !disconnect && !sharedDisconnect && !admission && !ecs && !ecsWire && !ecsExpiry && !ecsExpiryWire && !ecsViews && !ecsSpecial && !ecsSpecialWire) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+if ((args.Length != 5 && !stale && !staleSharing && !staleSharingIneligible && !sharing && !allExpired && !allExpiredRecovery && !disconnect && !sharedDisconnect && !admission && !ecs && !ecsWire && !ecsExpiry && !ecsExpiryWire && !ecsViews && !ecsSpecial && !ecsSpecialWire) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run via the isolated recursive reply harness");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -57,9 +58,9 @@ if (stale)
     await ResolverStale.CaptureAsync(spec, args[4], assemblies);
     return;
 }
-if (staleSharing)
+if (staleSharing || staleSharingIneligible)
 {
-    await ResolverStaleSharing.CaptureAsync(spec, args[4], assemblies);
+    await ResolverStaleSharing.CaptureAsync(spec, args[4], assemblies, staleSharingIneligible);
     return;
 }
 if (sharing || allExpired || allExpiredRecovery)
