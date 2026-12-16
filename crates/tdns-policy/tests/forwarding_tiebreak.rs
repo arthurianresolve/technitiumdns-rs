@@ -1,0 +1,66 @@
+use std::net::{IpAddr, Ipv4Addr};
+
+use tdns_policy::forwarding::{
+    ForwardGroup, ForwardRule, ForwardTarget, ForwardTransport, ForwardingPolicy,
+};
+
+fn target(endpoint: &str) -> ForwardTarget {
+    ForwardTarget {
+        transport: ForwardTransport::Udp,
+        endpoint: endpoint.into(),
+        validate_dnssec: false,
+    }
+}
+
+fn policy(rules: &[(&str, &str)]) -> ForwardingPolicy {
+    let rules = rules
+        .iter()
+        .map(|(domain, endpoint)| {
+            ForwardRule::new(vec![(*domain).into()], vec![target(endpoint)]).unwrap()
+        })
+        .collect();
+    let group = ForwardGroup {
+        name: "primary".into(),
+        enabled: true,
+        rules,
+    };
+    ForwardingPolicy::new(vec![("127.0.0.0/8".parse().unwrap(), 0)], vec![group]).unwrap()
+}
+
+fn selected_rule(policy: &ForwardingPolicy, name: &str) -> Option<String> {
+    let labels: Vec<&[u8]> = name.split('.').map(str::as_bytes).collect();
+    policy
+        .select(IpAddr::V4(Ipv4Addr::LOCALHOST), &labels, || false)
+        .map(|route| route.rule.to_owned())
+}
+
+#[test]
+fn longer_exact_rule_beats_the_catch_all_in_either_order() {
+    // Control: this already works, so a failure below is specific to length one.
+    for rules in [
+        [("*", "127.0.0.1:1"), ("ab", "127.0.0.1:2")],
+        [("ab", "127.0.0.1:2"), ("*", "127.0.0.1:1")],
+    ] {
+        assert_eq!(selected_rule(&policy(&rules), "ab").as_deref(), Some("ab"));
+    }
+}
+
+#[test]
+fn one_character_exact_rule_beats_the_catch_all_in_either_order() {
+    for rules in [
+        [("*", "127.0.0.1:1"), ("a", "127.0.0.1:2")],
+        [("a", "127.0.0.1:2"), ("*", "127.0.0.1:1")],
+    ] {
+        assert_eq!(
+            selected_rule(&policy(&rules), "a").as_deref(),
+            Some("a"),
+            "rules {rules:?}"
+        );
+    }
+}
+
+#[test]
+fn one_character_exact_rule_does_not_capture_other_names() {
+    let both = policy(&[("*", "127.0.0.1:1"), ("a", "127.0.0.1:2")]);
+    assert_eq!(selected_rule(&both, "b").as_deref(), Some("*"));
+}

@@ -107,7 +107,7 @@ impl ForwardingPolicy {
             };
             if best.is_none_or(|(previous, _)| {
                 domain.len() > previous.len()
-                    || (domain.len() == previous.len() && previous.starts_with("*."))
+                    || (domain.len() == previous.len() && is_wildcard(previous))
             }) {
                 best = Some((domain, &rule.targets));
             }
@@ -123,6 +123,11 @@ impl ForwardingPolicy {
             targets,
         })
     }
+}
+
+/// The catch-all and a wildcard yield to an equally long exact name.
+fn is_wildcard(rule: &str) -> bool {
+    rule == "*" || rule.starts_with("*.")
 }
 
 // Within one rule entry, the reference walks from the full name toward its
