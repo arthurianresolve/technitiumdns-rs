@@ -234,6 +234,30 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
             "insecure",
             Some("client_no_edns_cd"),
         ),
+        (
+            Scenario::Signed,
+            "signed",
+            "secure",
+            Some("client_no_do_cd"),
+        ),
+        (
+            Scenario::AlteredSignature,
+            "altered_signature",
+            "bogus",
+            Some("client_no_do_cd"),
+        ),
+        (
+            Scenario::WrongDelegationKey,
+            "wrong_delegation_key",
+            "bogus",
+            Some("client_no_do_cd"),
+        ),
+        (
+            Scenario::InsecureDelegation,
+            "insecure_delegation",
+            "insecure",
+            Some("client_no_do_cd"),
+        ),
     ] {
         let route = ROUTES[1];
         let (ready_tx, ready_rx) = oneshot::channel();
@@ -268,8 +292,10 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                 .map_err(io::Error::other)?;
             let mut query_message = hickory_resolver::proto::op::Message::query();
             query_message.metadata.recursion_desired = true;
-            query_message.metadata.checking_disabled =
-                matches!(input, Some("client_cd" | "client_no_edns_cd"));
+            query_message.metadata.checking_disabled = matches!(
+                input,
+                Some("client_cd" | "client_no_edns_cd" | "client_no_do_cd")
+            );
             query_message.add_query(query());
             if input == Some("client_unknown_edns") {
                 query_message
@@ -282,7 +308,7 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                 query_message
                     .edns
                     .get_or_insert_with(hickory_resolver::proto::op::Edns::new)
-                    .set_dnssec_ok(input != Some("client_no_do"));
+                    .set_dnssec_ok(!matches!(input, Some("client_no_do" | "client_no_do_cd")));
             }
             let request = Datagram::decode(&query_message.to_vec().map_err(io::Error::other)?)
                 .map_err(io::Error::other)?;

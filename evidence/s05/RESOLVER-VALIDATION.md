@@ -127,10 +127,10 @@ potential deviation entry was removed.
 The [synthetic candidate report](resolver-spike-production-validation.json)
 reuses the signed peer topology and private root anchor from the independent
 spike. Two fresh network-namespace processes produced identical normalized
-SHA-256 `1ff4ac30ba43cb312b77e516779478dab87dfb20a2f53a83a3f84cf8a939c4f5`.
+SHA-256 `3adbcd7796a423d19319c1aad32b9d8de872183452da9150439699169c5c711d`.
 The [replay command](../../tools/resolver-spike/run.sh) rebuilds the adapter,
 checks source digests and repeats both processes. The offline evidence checker
-pins the report's 21 trials, typed outcomes, peer counts and flags.
+pins the report's 25 trials, typed outcomes, peer counts and flags.
 
 | Scenario | Production adapter proof | Peer requests | Pinned original cold peer requests |
 | --- | --- | ---: | ---: |
@@ -155,6 +155,10 @@ pins the report's 21 trials, typed outcomes, peer counts and flags.
 | Altered signature without EDNS, with cold client CD set | bogus | 8 | 8 |
 | Wrong delegation key without EDNS, with cold client CD set | bogus | 8 | 8 |
 | Insecure delegation without EDNS, with cold client CD set | insecure | 9 | 7 |
+| Signed with DO clear and cold client CD set | secure | 8 | 8 |
+| Altered signature with DO clear and cold client CD set | bogus | 8 | 8 |
+| Wrong delegation key with DO clear and cold client CD set | bogus | 8 | 8 |
+| Insecure delegation with DO clear and cold client CD set | insecure | 9 | 7 |
 
 For clients with or without EDNS, the adapter now rebinds the locally verified positive
 reply to the client transaction. The wire crate accepts only project-owned
@@ -195,15 +199,24 @@ replies match their original counterparts. No prechange live Rust run covered
 this combined mode; the old error mapper's missing CD condition establishes
 the reproduction gap. The corrected two-process replay includes all four
 combined-mode cases.
-The candidate report contains 13 answer replies and two bare no-EDNS
+The [no-DO CD inputs](resolver-validation-no-do-cd-inputs.json) ran twice in
+fresh original processes. The [normalized report](resolver-validation-no-do-cd-reference.json)
+shows A and EDE 0 for all four chains. The two bogus replies add EDE 6 or 9,
+keep CD set and AD clear, and omit RRSIG because DO is clear. Four comparator
+controls were rejected. The candidate matches the signed and insecure
+positive replies but emits no client packet for either bogus chain. For the
+three signed-chain cases, candidate and original peer question multisets
+match, but query order differs. The insecure candidate asks for one extra
+leaf NS and repeats the parent DNSKEY, accounting for its two extra requests.
+The candidate report contains 15 answer replies and two bare no-EDNS
 SERVFAIL replies for bogus validation. The latter preserve the client question
 and ID, clear AD, and omit OPT, EDE and answers; a focused Rust regression
 rejects the same mapping for EDNS clients and other validation errors.
 The offline checker compares RCODE, AD, CD, DO, answer types, addresses,
 RRSIG metadata and EDE to the corresponding pinned original cold replies;
-all fifteen matched. The six EDNS bogus trials still expose only typed `Bogus`,
+all seventeen matched. The eight EDNS bogus trials still expose only typed `Bogus`,
 with no client packet. Warm replies, EDNS failure diagnostics, EDNS CD bogus-answer mapping and
-daemon routing remain open. These fifteen matched replies do not create
+daemon routing remain open. These seventeen matched replies do not create
 an improved-behavior compatibility deviation.
 MC/DC remains unmeasured for the new request-admission, proof/record-admission
 and reply-formatting decisions. These focused tests and replay
@@ -240,6 +253,7 @@ bash tools/reference/capture_resolver_validation.sh --no-do
 bash tools/reference/capture_resolver_validation.sh --no-edns
 bash tools/reference/capture_resolver_validation.sh --cold-cd
 bash tools/reference/capture_resolver_validation.sh --no-edns-cd
+bash tools/reference/capture_resolver_validation.sh --no-do-cd
 bash tools/resolver-spike/run.sh --forwarded-validation
 bash tools/resolver-spike/run.sh --production-validation
 python3 tools/reference/verify_evidence.py

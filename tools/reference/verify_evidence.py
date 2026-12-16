@@ -607,9 +607,28 @@ if (no_edns_cd_reference.get('input_sha256') != hashlib.sha256(validation_no_edn
     raise ValueError('S05 no-EDNS CD validation reference observation changed')
 print('S05 original no-EDNS CD validation returned A after full validation work for secure, bogus and insecure chains.')
 
+validation_no_do_cd_input = (s05 / 'resolver-validation-no-do-cd-inputs.json').read_bytes()
+validation_no_do_cd_reference = (s05 / 'resolver-validation-no-do-cd-reference.json').read_bytes()
+if hashlib.sha256(validation_no_do_cd_input).hexdigest() != '10ae6c3fba1628033dc2afbe0cd9b1b1f4e5f87330151bf351d3d0e53d4b7085':
+    raise ValueError('S05 no-DO CD validation reference input changed')
+if hashlib.sha256(validation_no_do_cd_reference).hexdigest() != '73a3d8d53cfd4a2e0740d2adcf47964ee6e1f3e215957317710e6e76f312d173':
+    raise ValueError('S05 no-DO CD validation reference report changed')
+no_do_cd_reference = json.loads(validation_no_do_cd_reference)
+if (no_do_cd_reference.get('input_sha256') != hashlib.sha256(validation_no_do_cd_input).hexdigest()
+        or no_do_cd_reference.get('provenance') != validation_provenance
+        or no_do_cd_reference.get('controls_rejected') != [
+            'wire AD changed', 'delegation peer observation removed',
+            'client CD changed', 'reused process']
+        or [trial.get('scenario') for trial in no_do_cd_reference.get('trials', [])]
+        != ['signed', 'altered_signature', 'wrong_delegation_key', 'insecure_delegation']
+        or [trial.get('reply', {}).get('cd') for trial in no_do_cd_reference['trials']]
+        != [True] * 4):
+    raise ValueError('S05 no-DO CD validation reference observation changed')
+print('S05 original no-DO CD validation returned A with EDE after full validation work, including both bogus chains.')
+
 production_validation_path = s05 / 'resolver-spike-production-validation.json'
 production_validation_bytes = production_validation_path.read_bytes()
-if hashlib.sha256(production_validation_bytes).hexdigest() != '1ff4ac30ba43cb312b77e516779478dab87dfb20a2f53a83a3f84cf8a939c4f5':
+if hashlib.sha256(production_validation_bytes).hexdigest() != '3adbcd7796a423d19319c1aad32b9d8de872183452da9150439699169c5c711d':
     raise ValueError('S05 production validation adapter report changed')
 production_validation = json.loads(production_validation_bytes)
 if production_validation.get('case') != 'S05-FORWARD-002':
@@ -636,6 +655,10 @@ expected_validation_outcomes = (
     ('altered_signature', 'bogus', 8, 'client_no_edns_cd'),
     ('wrong_delegation_key', 'bogus', 8, 'client_no_edns_cd'),
     ('insecure_delegation', 'insecure', 9, 'client_no_edns_cd'),
+    ('signed', 'secure', 8, 'client_no_do_cd'),
+    ('altered_signature', 'bogus', 8, 'client_no_do_cd'),
+    ('wrong_delegation_key', 'bogus', 8, 'client_no_do_cd'),
+    ('insecure_delegation', 'insecure', 9, 'client_no_do_cd'),
 )
 trials = production_validation.get('trials')
 if not isinstance(trials, list) or len(trials) != len(expected_validation_outcomes):
@@ -697,7 +720,21 @@ for index, original in enumerate(no_edns_cd_reference['trials'], start=17):
     expected_reply.update(edns_present=False, dnssec_ok=False, ede=[])
     if not same_record(trials[index].get('client_reply'), expected_reply):
         raise ValueError(f'S05 no-EDNS CD client reply differs from pinned original: {index}')
-print('S05 native UDP validation adapter matched fifteen pinned cold client replies across EDNS and CD modes; EDNS bogus replies and cache parity remain open.')
+for index, original in ((21, no_do_cd_reference['trials'][0]['reply']),
+                        (24, no_do_cd_reference['trials'][3]['reply'])):
+    expected_reply = {field: original[field] for field in client_fields}
+    expected_reply.update(edns_present=True, dnssec_ok=False)
+    if not same_record(trials[index].get('client_reply'), expected_reply):
+        raise ValueError(f'S05 no-DO CD positive client reply differs from pinned original: {index}')
+if any('client_reply' in trials[index] for index in (22, 23)):
+    raise ValueError('S05 no-DO CD bogus proof escaped without a checked response mapping')
+for index, original in enumerate(no_do_cd_reference['trials'], start=21):
+    reference_questions = [(row['name'], row['type']) for row in original['peer']]
+    candidate_questions = [(row['name'], row['type']) for row in trials[index]['peer_queries']]
+    additional = [] if index != 24 else [('lab.example.com.', 2), ('example.com.', 48)]
+    if sorted(candidate_questions) != sorted(reference_questions + additional):
+        raise ValueError(f'S05 no-DO CD validation question multiset differs: {index}')
+print('S05 native UDP validation adapter matched seventeen pinned cold client replies across EDNS and CD modes; EDNS bogus replies and cache parity remain open.')
 
 signed_stale_inputs = (s05 / 'resolver-signed-stale-inputs.json').read_bytes()
 signed_stale_spec = json.loads(signed_stale_inputs)
