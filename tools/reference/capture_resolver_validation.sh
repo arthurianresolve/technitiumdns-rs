@@ -12,7 +12,8 @@ case "${1:-}" in
     --no-do) fixture=resolver-validation-no-do; comparator=compare_resolver_validation_no_do ;;
     --no-edns) fixture=resolver-validation-no-edns; comparator=compare_resolver_validation_no_edns ;;
     --cold-cd) fixture=resolver-validation-cold-cd; comparator=compare_resolver_validation_cold_cd ;;
-    *) printf 'Usage: %s [--stale|--edns-isolation|--no-do|--no-edns|--cold-cd]\n' "$0" >&2; exit 2 ;;
+    --no-edns-cd) fixture=resolver-validation-no-edns-cd; comparator=compare_resolver_validation_no_edns_cd ;;
+    *) printf 'Usage: %s [--stale|--edns-isolation|--no-do|--no-edns|--cold-cd|--no-edns-cd]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
