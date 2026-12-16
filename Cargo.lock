@@ -1456,6 +1456,13 @@ name = "tdns-authority"
 version = "0.1.0"
 
 [[package]]
+name = "tdns-cache"
+version = "0.1.0"
+dependencies = [
+ "ipnet",
+]
+
+[[package]]
 name = "tdns-config"
 version = "0.1.0"
 dependencies = [
@@ -1472,6 +1479,7 @@ dependencies = [
  "ipnet",
  "serde",
  "serde_json",
+ "tdns-cache",
  "tdns-config",
  "tdns-policy",
  "tdns-testkit",

@@ -1,11 +1,122 @@
 use std::net::IpAddr;
+use std::num::NonZeroUsize;
 
 use ipnet::IpNet;
 use serde_json::Value;
+use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
 use tdns_engine::ecs_cache::{
     ScopeUse, ScopedEntry, UpstreamEcsScope, classify_stored_scope, public_response_scope,
     select_scope,
 };
+
+fn scoped_cache() -> ScopedCache<&'static str, String> {
+    ScopedCache::new(CacheLimits {
+        entries: NonZeroUsize::new(8).unwrap(),
+        bytes: NonZeroUsize::new(1024).unwrap(),
+    })
+}
+
+fn cache_key() -> CacheKey<&'static str> {
+    CacheKey {
+        question: "ecs.lab.example.com./A/IN",
+        namespace: Namespace {
+            policy_view: 1,
+            route: 1,
+            route_generation: 1,
+            validation_policy: 1,
+            validation_generation: 1,
+            policy_generation: 1,
+        },
+    }
+}
+
+#[test]
+fn s05_ecs_001_bounded_cache_replays_frozen_overlap_inputs() {
+    let inputs: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-inputs.json"
+    ))
+    .unwrap();
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-reference.json"
+    ))
+    .unwrap();
+    for (case, expected) in inputs["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(reference["comparisons"].as_array().unwrap())
+    {
+        assert_eq!(case["id"], expected["id"]);
+        let mut cache = scoped_cache();
+        let client: IpAddr = case["query"]["address"].as_str().unwrap().parse().unwrap();
+        let source = u8::try_from(case["query"]["source"].as_u64().unwrap()).unwrap();
+        let maximum = if client.is_ipv4() { 32 } else { 128 };
+        for entry in case["entries"].as_array().unwrap() {
+            assert!(cache.insert(
+                cache_key(),
+                entry["address"].as_str().unwrap().parse().unwrap(),
+                u8::try_from(entry["source"].as_u64().unwrap()).unwrap(),
+                maximum,
+                UpstreamEcsScope::Reported(u8::try_from(entry["scope"].as_u64().unwrap()).unwrap()),
+                120,
+                1,
+                entry["answer"].as_str().unwrap().to_owned(),
+            ));
+        }
+        let hit = cache.lookup(&cache_key(), client, Some(source), 0).unwrap();
+        assert_eq!(hit.answer, expected["rfc_address"].as_str().unwrap());
+        assert_eq!(
+            hit.public_scope.map(u64::from),
+            expected["rfc_scope"].as_u64()
+        );
+        assert_eq!(hit.remaining_ttl, 120);
+    }
+}
+
+#[test]
+fn s05_ecs_001_bounded_cache_replays_frozen_exact_source_inputs() {
+    let inputs: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-inputs.json"
+    ))
+    .unwrap();
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-reference.json"
+    ))
+    .unwrap();
+    let maximum = u8::try_from(inputs["max_source"].as_u64().unwrap()).unwrap();
+    for (case, expected) in inputs["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(reference["comparisons"].as_array().unwrap())
+    {
+        assert_eq!(case["id"], expected["id"]);
+        let mut cache = scoped_cache();
+        let client: IpAddr = case["query"]["address"].as_str().unwrap().parse().unwrap();
+        let source = u8::try_from(case["query"]["source"].as_u64().unwrap()).unwrap();
+        for entry in case["entries"].as_array().unwrap() {
+            assert!(cache.insert(
+                cache_key(),
+                entry["address"].as_str().unwrap().parse().unwrap(),
+                u8::try_from(entry["source"].as_u64().unwrap()).unwrap(),
+                maximum,
+                UpstreamEcsScope::Reported(u8::try_from(entry["scope"].as_u64().unwrap()).unwrap()),
+                120,
+                1,
+                entry["answer"].as_str().unwrap().to_owned(),
+            ));
+        }
+        let hit = cache.lookup(&cache_key(), client, Some(source), 0);
+        assert_eq!(
+            hit.as_ref().map(|hit| hit.answer.as_str()),
+            expected["rfc_address"].as_str()
+        );
+        assert_eq!(
+            hit.and_then(|hit| hit.public_scope.map(u64::from)),
+            expected["rfc_response_scope"].as_u64()
+        );
+    }
+}
 
 #[test]
 fn s05_ecs_001_wire_query_exposes_the_exact_source_deviation() {

@@ -299,7 +299,7 @@ when Hickory reuses its logical connection path, but do not prove physical
 UDP socket reuse. A settings change, original-server parity, encrypted
 forwarding, iterative resolution and the production dispatcher require
 separate evidence.
-The S05 resolver decision remains pending.
+The [S05 backend decision](RESOLVER-BACKEND-DECISION.md) now selects project-owned orchestration. The Q031 integrated rerun and S05 acceptance remain pending.
 
 ## Encrypted caller cancellation
 
@@ -342,8 +342,8 @@ These are adapter and synthetic peer observations; they do not establish the
 original server's cancellation or connection policy.
 
 Multiple waiters, disconnect timing, and the original server's same-client
-late-response behavior remain open under Q026. S05 resolver selection remains
-pending. The separate [Q022 per-feed check timestamps](../s04/CHECK-TIME.md)
+late-response behavior remain open under Q026. The [backend selection](RESOLVER-BACKEND-DECISION.md)
+does not close these integration checks. The separate [Q022 per-feed check timestamps](../s04/CHECK-TIME.md)
 also require new reference observations; HTTP activity windows alone do not
 close that claim.
 
@@ -468,7 +468,7 @@ a production backend. The synthetic signer and validating candidate both use
 Hickory primitives; independent reference and standards evidence is still
 needed for DNSSEC conformance.
 
-Q025–Q027 and the resolver decision remain open. The remaining trials include
+Q025–Q027 remain open after the [backend selection](RESOLVER-BACKEND-DECISION.md). The remaining trials include
 original-equivalent iterative DNSSEC client replies and integrated Q031
 connection reuse.
 The unsigned stale wait trials cover early and late replacement for A and negative

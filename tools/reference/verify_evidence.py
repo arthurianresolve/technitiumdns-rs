@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify submitted synthetic observations offline; never writes expected evidence."""
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -208,9 +209,9 @@ print('S04 decision summaries match the case lists, pair counts and digests.')
 
 verify_s05_summaries(ROOT)
 print('S05 input schedules, worker, encrypted and validation baselines match their reviewed matrices and digests.')
-print('S05 same-client encrypted adapter failure and correction match the recorded traces; original behavior and backend selection remain open.')
+print('S05 same-client encrypted adapter failure and correction match the recorded traces; original behavior and integrated resolver parity remain open.')
 print('S05 isolated veth resolver source-bind trials match the recorded peer and typed failure traces; original resolver parity remains open.')
-print('S05 iterative validation adapter matrix matches its recorded observations; reference equivalence and backend selection remain open.')
+print('S05 iterative validation adapter matrix matches its recorded observations; reference equivalence and integrated resolver parity remain open.')
 print('S05 UDP forwarded validation adapter outcomes and peer traces match the recorded matrix; paired comparison follows.')
 s05 = ROOT / 'evidence/s05'
 reply_inputs = (s05 / 'resolver-reply-inputs.json').read_bytes()
@@ -460,6 +461,24 @@ verify_group(ROOT, [ecs_input_path, ecs_wire_report_path],
              'bb6c280f8ea585e5b9e9f91e257e706058c46de4dbbad930ec9f1577a03563dc',
              'S05 original ECS client-wire reference')
 print('S05 original UDP replies returned the broader ECS scope with zero observed upstream requests; policy-view parity remains open.')
+
+deviation_path = ROOT / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
+with deviation_path.open(newline='') as source:
+    deviations = list(csv.DictReader(source, delimiter='\t'))
+required_deviations = {'S05-ECS-LONGEST', 'S05-ECS-EXPIRED', 'S05-ECS-EXACT', 'S05-ECS-VIEW'}
+if not required_deviations.issubset({row['id'] for row in deviations}):
+    raise ValueError('S05 ECS compatibility deviation entry missing')
+if len({row['id'] for row in deviations}) != len(deviations):
+    raise ValueError('duplicate compatibility deviation ID')
+for row in deviations:
+    if any(not row[field].strip() for field in ('case_id', 'field', 'pinned_reference',
+            'intended_rust', 'reason', 'review_status')):
+        raise ValueError(f"incomplete compatibility deviation: {row['id']}")
+    for field in ('evidence', 'implementation', 'regression'):
+        paths = [item.strip() for item in row[field].split(';')]
+        if not paths or any(not item or not (ROOT / item).is_file() for item in paths):
+            raise ValueError(f"missing compatibility deviation {field}: {row['id']}")
+print('S05 improved-behavior ECS deviations have distinct IDs and existing evidence, implementation and regression paths; integrated review remains pending.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():
