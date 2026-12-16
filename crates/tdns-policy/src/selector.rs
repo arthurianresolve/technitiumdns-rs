@@ -51,15 +51,19 @@ impl<G> GroupSelector<G> {
         {
             return Some(group);
         }
-        let mut longest = None;
+        self.select_network(client).map(|(_, group)| group)
+    }
+
+    pub(crate) fn select_network(&self, client: IpAddr) -> Option<(IpNet, &G)> {
+        let mut longest: Option<(IpNet, &G)> = None;
         for (network, group) in &self.networks {
             if network.contains(&client)
-                && longest.is_none_or(|(prefix, _)| network.prefix_len() > prefix)
+                && longest.is_none_or(|(selected, _)| network.prefix_len() > selected.prefix_len())
             {
-                longest = Some((network.prefix_len(), group));
+                longest = Some((*network, group));
             }
         }
-        longest.map(|(_, group)| group)
+        longest
     }
 }
 

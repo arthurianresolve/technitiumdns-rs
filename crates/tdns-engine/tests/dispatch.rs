@@ -6,7 +6,7 @@ use std::{
 
 use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query};
 use hickory_proto::rr::{Name, RData, Record, RecordType, rdata::A};
-use tdns_engine::{Control, Dispatcher, Lookup};
+use tdns_engine::{Control, Dispatcher, ForwardRoute, Lookup, Resolve};
 use tdns_testkit::{CallObservation, ZeroCallVerdict, compare_zero_calls};
 use tdns_transport::{ClientRequest, Ingress, IngressLimits, Transport, serve_udp};
 use tdns_wire::datagram::{Datagram, ResponseCode};
@@ -36,8 +36,14 @@ impl Lookup for Authority {
     }
 }
 
-impl Lookup for Resolver {
-    async fn lookup(&self, query: &Datagram, _: Ingress) -> Option<Datagram> {
+impl Resolve for Resolver {
+    async fn resolve(
+        &self,
+        query: &Datagram,
+        _: Ingress,
+        route: Option<ForwardRoute<'_>>,
+    ) -> Option<Datagram> {
+        assert!(route.is_none());
         self.0.lock().unwrap().push(Event::Resolver(query.id()));
         let mut response = Message::from_vec(
             &query

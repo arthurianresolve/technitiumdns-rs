@@ -14,6 +14,9 @@ tokio = { workspace = true, features = ["sync"] }
 
 [dev-dependencies]
 hickory-proto.workspace = true
+ipnet.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 tdns-testkit = { path = "../tdns-testkit" }
 tokio = { workspace = true, features = ["sync"] }
 

@@ -4,7 +4,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use tdns_engine::{Dispatcher, Lookup};
+use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, ProxyRule, ProxyTrust, QuicListener, QuicProtocol,
     TlsIdentity, serve_doh2, serve_dot, serve_proxy_tcp, serve_proxy_udp, serve_tcp, serve_udp,
@@ -195,6 +195,17 @@ struct Unconfigured;
 
 impl Lookup for Unconfigured {
     async fn lookup(&self, _: &Datagram, _: Ingress) -> Option<Datagram> {
+        None
+    }
+}
+
+impl Resolve for Unconfigured {
+    async fn resolve(
+        &self,
+        _: &Datagram,
+        _: Ingress,
+        _: Option<ForwardRoute<'_>>,
+    ) -> Option<Datagram> {
         None
     }
 }

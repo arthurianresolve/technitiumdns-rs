@@ -1,5 +1,6 @@
 //! Domain list parsing and membership for the filtering policy.
 
+pub mod forwarding;
 mod patterns;
 pub mod refresh;
 pub mod selector;

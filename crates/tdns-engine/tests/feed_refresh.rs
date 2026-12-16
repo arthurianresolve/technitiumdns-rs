@@ -254,7 +254,7 @@ async fn core_feed_policy_runs_after_authority_and_before_recursive_work() {
     use hickory_proto::op::{Message, MessageType, OpCode, Query};
     use hickory_proto::rr::{Name, RecordType};
     use tdns_engine::blocking::{CoreFeedPolicy, ReportSource};
-    use tdns_engine::{Dispatcher, Lookup};
+    use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
     use tdns_transport::{ClientRequest, Ingress, Transport};
     use tdns_wire::datagram::{BlockingSoa, Datagram, ResponseCode};
 
@@ -267,8 +267,14 @@ async fn core_feed_policy_runs_after_authority_and_before_recursive_work() {
     }
 
     struct Resolver(Arc<AtomicU64>);
-    impl Lookup for Resolver {
-        async fn lookup(&self, request: &Datagram, _: Ingress) -> Option<Datagram> {
+    impl Resolve for Resolver {
+        async fn resolve(
+            &self,
+            request: &Datagram,
+            _: Ingress,
+            route: Option<ForwardRoute<'_>>,
+        ) -> Option<Datagram> {
+            assert!(route.is_none());
             self.0.fetch_add(1, Ordering::Relaxed);
             Some(request.reply(ResponseCode::NoError, true, 1232))
         }

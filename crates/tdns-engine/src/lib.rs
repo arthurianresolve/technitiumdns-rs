@@ -5,16 +5,34 @@ pub mod feeds;
 
 use std::{future::Future, io};
 
+use tdns_policy::forwarding::ForwardingPolicy;
 use tdns_transport::{ClientRequest, Ingress, ListenerName, Transport};
 use tdns_wire::datagram::{DNSClass, Datagram, RecordType, ResponseCode};
 
 use crate::blocking::{AdvancedPolicy, CoreFeedPolicy, Decision, PolicyQuery};
+
+pub use tdns_policy::forwarding::ForwardRoute;
 
 pub trait Lookup: Send + Sync {
     fn lookup(
         &self,
         request: &Datagram,
         ingress: Ingress,
+    ) -> impl Future<Output = Option<Datagram>> + Send;
+
+    /// Identify locally served names even when the lookup has no complete answer.
+    fn serves_zone(&self, _request: &Datagram, _ingress: Ingress) -> bool {
+        false
+    }
+}
+
+/// Resolves through the selected route or the configured default path.
+pub trait Resolve: Send + Sync {
+    fn resolve(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        route: Option<ForwardRoute<'_>>,
     ) -> impl Future<Output = Option<Datagram>> + Send;
 }
 
@@ -35,6 +53,7 @@ pub struct Dispatcher<A, R, P> {
     has_resolver: bool,
     blocking: Option<CoreFeedPolicy>,
     advanced: Option<AdvancedPolicy>,
+    forwarding: Option<ForwardingPolicy>,
     udp_limit: u16,
     controllers: Vec<Controller>,
     postprocessors: Vec<Postprocessor>,
@@ -43,7 +62,7 @@ pub struct Dispatcher<A, R, P> {
 impl<A, R, P> Dispatcher<A, R, P>
 where
     A: Lookup,
-    R: Lookup,
+    R: Resolve,
     P: Fn(Ingress) -> bool + Send + Sync,
 {
     pub fn new(authority: A, resolver: R, recursion_policy: P, udp_limit: u16) -> io::Result<Self> {
@@ -60,6 +79,7 @@ where
             has_resolver: true,
             blocking: None,
             advanced: None,
+            forwarding: None,
             udp_limit,
             controllers: Vec::new(),
             postprocessors: Vec::new(),
@@ -73,6 +93,11 @@ where
 
     pub fn with_advanced_policy(mut self, advanced: AdvancedPolicy) -> Self {
         self.advanced = Some(advanced);
+        self
+    }
+
+    pub fn with_forwarding_policy(mut self, forwarding: ForwardingPolicy) -> Self {
+        self.forwarding = Some(forwarding);
         self
     }
 
@@ -159,7 +184,7 @@ where
         if !query.is_standard_query() {
             return error(ResponseCode::NotImp);
         }
-        let Some((_, class, kind)) = query.single_question() else {
+        let Some((name, class, kind)) = query.single_question() else {
             return error(ResponseCode::FormErr);
         };
         if class != DNSClass::IN {
@@ -220,8 +245,14 @@ where
         if !self.has_resolver {
             return error(ResponseCode::Refused);
         }
+        let route = self.forwarding.as_ref().and_then(|policy| {
+            let labels: Vec<_> = name.iter().collect();
+            policy.select(ingress.peer.ip(), &labels, || {
+                self.authority.serves_zone(query, ingress)
+            })
+        });
         self.resolver
-            .lookup(query, ingress)
+            .resolve(query, ingress, route)
             .await
             .unwrap_or_else(|| error(ResponseCode::ServFail))
     }
