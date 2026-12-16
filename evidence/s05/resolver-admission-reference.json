@@ -24,12 +24,17 @@
   "trials": [
     {
       "case": "S05-ADMISSION-001",
+      "local_case": "S05-ADMISSION-002",
       "tasks_at_capacity": 51,
       "tasks_before_release": 51,
       "tasks_after_drain": 0,
       "queue_at_capacity": 50,
       "queue_before_release": 50,
       "queue_after_drain": 0,
+      "tasks_before_local": 51,
+      "tasks_after_local": 51,
+      "queue_before_local": 50,
+      "queue_after_local": 50,
       "overflow_had_no_reply": true,
       "quiet_peer_requests_at_capacity": 0,
       "quiet_peer_requests_after_retry": 0,
@@ -67,6 +72,28 @@
         "answer": "192.0.2.1",
         "ttl": 60,
         "ede": []
+      },
+      "local_at_capacity": {
+        "transport": "udp",
+        "id": 24256,
+        "rcode": 0,
+        "answer": "192.0.2.4",
+        "ttl": 60,
+        "ede": [],
+        "aa": true
+      },
+      "tcp_duplicate": {
+        "transport": "tcp",
+        "id": 24257,
+        "rcode": 2,
+        "answer": null,
+        "ttl": null,
+        "ede": [
+          {
+            "code": 0,
+            "text": "Waiting for resolver. Please try again."
+          }
+        ]
       },
       "prime_peer": {
         "name": "warm.lab.example.com",
@@ -443,13 +470,16 @@
       ]
     }
   ],
-  "input_sha256": "9ac1b12b0aff51c68505a71c1eac82a0faf1c751950376b2492fc3df51702481",
+  "input_sha256": "ab4d22cdf2be47c5a156efe3c2ffe62a633b1d122e8ea8edd102c5b821ef7298",
   "controls_rejected": [
     "removed a queued peer observation",
     "changed the overflow drop observation",
     "changed the warm cache answer at capacity",
     "hid an occupied resolver task",
     "hid a queued item",
+    "changed the local answer at capacity",
+    "changed the TCP frame length",
+    "left an occupied task after cleanup",
     "reused process"
   ]
 }

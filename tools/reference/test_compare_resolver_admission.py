@@ -23,11 +23,14 @@ class ResolverAdmissionTests(unittest.TestCase):
             (None, 'queue_at_capacity', 49),
             (None, 'queue_before_release', 49),
             (None, 'queue_after_drain', 1),
+            (None, 'tasks_after_drain', 1),
             (None, 'overflow_had_no_reply', False),
             (None, 'queue_filled_before_deadline', False),
             (None, 'quiet_peer_requests_at_capacity', 1),
             ('warm_at_capacity', 'answer', '192.0.2.1'),
+            ('local_at_capacity', 'answer', '192.0.2.1'),
             ('duplicate', 'rcode', 0),
+            ('tcp_duplicate', 'rcode', 0),
             ('retry', 'answer', '192.0.2.3'),
         ):
             with self.subTest(section=section, field=field):

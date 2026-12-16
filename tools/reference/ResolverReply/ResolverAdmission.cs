@@ -14,9 +14,11 @@ internal static class ResolverAdmission
     {
         string suffix = spec.GetProperty("suffix").GetString()!;
         string warmName = spec.GetProperty("warm_name").GetString()!;
+        string localName = spec.GetProperty("local_name").GetString()!;
         string prefix = spec.GetProperty("worker_prefix").GetString()!;
         var answer = IPAddress.Parse(spec.GetProperty("answer").GetString()!);
         var warmAnswer = IPAddress.Parse(spec.GetProperty("warm_answer").GetString()!);
+        var localAnswer = IPAddress.Parse(spec.GetProperty("local_answer").GetString()!);
         uint ttl = spec.GetProperty("ttl").GetUInt32();
         ushort limit = spec.GetProperty("udp_limit").GetUInt16();
         ushort firstId = spec.GetProperty("first_id").GetUInt16();
@@ -29,6 +31,7 @@ internal static class ResolverAdmission
         using var heldClient = Client();
         using var queueClient = Client();
         using var warmClient = Client();
+        using var localClient = Client();
         using var duplicateClient = Client();
         using var overflowClient = Client();
 
@@ -41,6 +44,10 @@ internal static class ResolverAdmission
         server.ForwarderRetries = 1;
         server.UdpPayloadSize = limit;
         server.Forwarders = [new NameServerAddress((IPEndPoint)upstream.Client.LocalEndPoint!)];
+        if (server.AuthZoneManager.CreatePrimaryZone("fixture.example") is null)
+            throw new InvalidDataException("Admission local authority could not be created");
+        server.AuthZoneManager.SetRecord("fixture.example", new DnsResourceRecord(localName,
+            DnsResourceRecordType.A, DnsClass.IN, ttl, new DnsARecordData(localAnswer)));
         if (Environment.ProcessorCount != 1)
             throw new InvalidDataException("Admission reference requires one affinity-limited processor");
         server.MaxConcurrentResolutionsPerCore = 1;
@@ -77,6 +84,12 @@ internal static class ResolverAdmission
         int queueAtCapacity = QueueOccupancy();
 
         var warmAtCapacity = await QueryAsync(warmClient, warmName, checked((ushort)(firstId + queueSize + 2)));
+        int tasksBeforeLocal = PendingWorkers();
+        int queueBeforeLocal = QueueOccupancy();
+        var localAtCapacity = await QueryAsync(localClient, localName, checked((ushort)(firstId + queueSize + 6)));
+        int tasksAfterLocal = PendingWorkers();
+        int queueAfterLocal = QueueOccupancy();
+        var tcpDuplicate = TcpQueryAsync(heldName, checked((ushort)(firstId + queueSize + 7)));
         var duplicate = QueryAsync(duplicateClient, heldName, checked((ushort)(firstId + queueSize + 3)));
         await SendAsync(overflowClient, WorkName(queueSize + 1), checked((ushort)(firstId + queueSize + 4)));
         int dropObservationMs = spec.GetProperty("drop_observation_ms").GetInt32();
@@ -86,6 +99,7 @@ internal static class ResolverAdmission
         if (overflowHadNoReply && dropObservedMs < dropObservationMs - 20)
             throw new InvalidDataException("Overflow response window ended early");
         var duplicateReply = await duplicate;
+        var tcpDuplicateReply = await tcpDuplicate;
         int tasksBeforeRelease = PendingWorkers();
         int queueBeforeRelease = QueueOccupancy();
         await AssertNoPeerRequestAsync();
@@ -113,11 +127,16 @@ internal static class ResolverAdmission
         if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
             throw new InvalidOperationException("Excluded advisory dependency loaded");
         Console.WriteLine(JsonSerializer.Serialize(new {
-            @case = spec.GetProperty("case").GetString(), prime = primeReply, warm_at_capacity = warmAtCapacity,
-            duplicate = duplicateReply, retry = retryReply,
+            @case = spec.GetProperty("case").GetString(),
+            local_case = spec.GetProperty("local_case").GetString(),
+            prime = primeReply, warm_at_capacity = warmAtCapacity,
+            local_at_capacity = localAtCapacity, duplicate = duplicateReply,
+            tcp_duplicate = tcpDuplicateReply, retry = retryReply,
             tasks_at_capacity = tasksAtCapacity, tasks_before_release = tasksBeforeRelease,
             tasks_after_drain = 0, queue_at_capacity = queueAtCapacity,
             queue_before_release = queueBeforeRelease, queue_after_drain = queueAfterDrain,
+            tasks_before_local = tasksBeforeLocal, tasks_after_local = tasksAfterLocal,
+            queue_before_local = queueBeforeLocal, queue_after_local = queueAfterLocal,
             queue_fill_ms = queueFillMs,
             overflow_observed_ms = dropObservedMs, overflow_had_no_reply = overflowHadNoReply,
             prime_peer = PeerRecord(primePeer), held_peer = PeerRecord(heldPeer),
@@ -176,6 +195,36 @@ internal static class ResolverAdmission
                 reply.Identifier != id || !reply.Question.Single().Name.Equals(name, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Uncorrelated admission client reply");
             return new Exchange(Hex(sent), Hex(received.Buffer),
+                (int)Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        }
+
+        async Task<TcpExchange> TcpQueryAsync(string name, ushort id)
+        {
+            byte[] sent = Wire(Request(name, id));
+            byte[] framed = new byte[sent.Length + 2];
+            framed[0] = checked((byte)(sent.Length >> 8));
+            framed[1] = checked((byte)sent.Length);
+            sent.CopyTo(framed, 2);
+            using var client = new TcpClient();
+            long start = Stopwatch.GetTimestamp();
+            await client.ConnectAsync(endpoint.Address, endpoint.Port, timeout.Token);
+            var stream = client.GetStream();
+            await stream.WriteAsync(framed, timeout.Token);
+            byte[] header = new byte[2];
+            await stream.ReadExactlyAsync(header, timeout.Token);
+            int length = header[0] * 256 + header[1];
+            if (length < 12)
+                throw new InvalidDataException("Admission TCP reply is too short");
+            byte[] received = new byte[length];
+            await stream.ReadExactlyAsync(received, timeout.Token);
+            var reply = Read(received);
+            if (!reply.IsResponse || reply.Identifier != id ||
+                !reply.Question.Single().Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Uncorrelated admission TCP reply");
+            byte[] framedReply = new byte[received.Length + 2];
+            header.CopyTo(framedReply, 0);
+            received.CopyTo(framedReply, 2);
+            return new TcpExchange(Hex(sent), Hex(received), Hex(framed), Hex(framedReply),
                 (int)Stopwatch.GetElapsedTime(start).TotalMilliseconds);
         }
 
@@ -267,4 +316,6 @@ internal static class ResolverAdmission
     }
 
     private sealed record Exchange(string query_hex, string response_hex, int elapsed_ms);
+    private sealed record TcpExchange(string query_hex, string response_hex,
+        string framed_query_hex, string framed_response_hex, int elapsed_ms);
 }
