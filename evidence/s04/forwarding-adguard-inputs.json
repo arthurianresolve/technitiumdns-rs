@@ -34,7 +34,15 @@
     "cold-invalid-port": [],
     "reload-initial": [],
     "reload-invalid": [],
-    "reload-repaired": []
+    "reload-repaired": [],
+    "loop-specific": [],
+    "loop-default": [],
+    "encoding-utf8-bom": [],
+    "encoding-utf16-le": [],
+    "encoding-utf16-be": [],
+    "encoding-utf32-le": [],
+    "encoding-utf32-be": [],
+    "invalid-domains": []
   },
   "queries": [
     {
@@ -169,6 +177,20 @@
       "client": "127.0.0.1",
       "rd": true,
       "locallyServed": true
+    },
+    {
+      "id": "default-host",
+      "name": "default.fixture.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "invalid-domain-target",
+      "name": "skip.fixture.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
     }
   ],
   "adguard": {
@@ -182,7 +204,11 @@
       "hash-first": "[/lab.example.com/]#\n127.0.0.1:55301\n",
       "hash-space": "127.0.0.1:55301\n[/lab.example.com/] #\n",
       "invalid-port": "127.0.0.1:55301\n[/lab.example.com/]127.0.0.1:70000\n",
-      "repaired": "127.0.0.1:55303\n[/lab.example.com/]127.0.0.1:55304\n"
+      "repaired": "127.0.0.1:55303\n[/lab.example.com/]127.0.0.1:55304\n",
+      "loop-specific": "tls://default.fixture.example\n[/fixture.example/]127.0.0.1:55309\n",
+      "loop-default": "tls://default.fixture.example\n[/else.example/]127.0.0.1:55309\n",
+      "encoded": "# café and 🧪\r127.0.0.1:55301\r[/lab.example.com/]127.0.0.1:55302\r",
+      "invalid-domains": "127.0.0.1:55301\n[/invalid%domain/lab.example.com/]127.0.0.1:55302\n[/invalid%only/]tls://skip.fixture.example\n"
     },
     "stages": {
       "file-only": {
@@ -372,6 +398,139 @@
         "queries": [
           "lab.example.com",
           "others.example.com"
+        ]
+      },
+      "loop-specific": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "loop.conf",
+            "body": "loop-specific",
+            "validation": true
+          },
+          {
+            "file": "secondary.conf",
+            "body": "secondary",
+            "validation": false
+          }
+        ],
+        "queries": [
+          "others.example.com",
+          "default-host"
+        ]
+      },
+      "loop-default": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "loop.conf",
+            "body": "loop-default",
+            "validation": true
+          },
+          {
+            "file": "secondary.conf",
+            "body": "secondary",
+            "validation": false
+          }
+        ],
+        "queries": [
+          "others.example.com",
+          "default-host"
+        ]
+      },
+      "encoding-utf8-bom": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "encoded.conf",
+            "body": "encoded",
+            "validation": true,
+            "encoding": "utf8-bom"
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com"
+        ]
+      },
+      "encoding-utf16-le": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "encoded.conf",
+            "body": "encoded",
+            "validation": true,
+            "encoding": "utf16-le"
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com"
+        ]
+      },
+      "encoding-utf16-be": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "encoded.conf",
+            "body": "encoded",
+            "validation": true,
+            "encoding": "utf16-be"
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com"
+        ]
+      },
+      "encoding-utf32-le": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "encoded.conf",
+            "body": "encoded",
+            "validation": true,
+            "encoding": "utf32-le"
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com"
+        ]
+      },
+      "encoding-utf32-be": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "encoded.conf",
+            "body": "encoded",
+            "validation": true,
+            "encoding": "utf32-be"
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com"
+        ]
+      },
+      "invalid-domains": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "mixed.conf",
+            "body": "invalid-domains",
+            "validation": true
+          },
+          {
+            "file": "secondary.conf",
+            "body": "secondary",
+            "validation": false
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com",
+          "invalid-domain-target"
         ]
       }
     }

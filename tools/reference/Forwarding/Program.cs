@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using AdvancedForwarding;
 using DnsServerCore.ApplicationCommon;
@@ -62,7 +63,16 @@ foreach (var snapshot in config.GetProperty("snapshots").EnumerateObject())
             string key = file.GetProperty("body").GetString()!;
             string body = adguard.GetProperty("bodies").GetProperty(key).GetString()!;
             string path = Path.Combine(observer.Folder, name);
-            File.WriteAllText(path, body);
+            var encoding = file.TryGetProperty("encoding", out var selected) ? selected.GetString() switch
+            {
+                "utf8-bom" => new UTF8Encoding(true),
+                "utf16-le" => new UnicodeEncoding(false, true),
+                "utf16-be" => new UnicodeEncoding(true, true),
+                "utf32-le" => new UTF32Encoding(false, true),
+                "utf32-be" => new UTF32Encoding(true, true),
+                _ => throw new InvalidDataException("Unknown AdGuard fixture encoding"),
+            } : (Encoding)new UTF8Encoding(false);
+            File.WriteAllText(path, body, encoding);
             File.SetLastWriteTimeUtc(path, revisionTime);
             return new { configFile = name, dnssecValidation = file.GetProperty("validation").GetBoolean() };
         }).ToArray();
