@@ -1,0 +1,24 @@
+{
+  "case": "S05-FORWARD-002",
+  "original_sha256": "17b53d7177962a46cd33c14be5f219f7e04dab95a5b0d69b5457661d477fb608",
+  "candidate_sha256": "bda042251380cd0945c08ceba4cef4376abf16d44fdfd5d11b8bd1f302523779",
+  "matched_reply_fields": 48,
+  "matched_peer_count_fields": 4,
+  "open_gaps": [
+    {
+      "scenario": "altered_signature",
+      "phase": "after_expiry",
+      "field": "peer_queries",
+      "original": 1,
+      "candidate": 8
+    },
+    {
+      "scenario": "wrong_delegation_key",
+      "phase": "after_expiry",
+      "field": "peer_queries",
+      "original": 2,
+      "candidate": 8
+    }
+  ],
+  "status": "partial; S05/Q033 open"
+}

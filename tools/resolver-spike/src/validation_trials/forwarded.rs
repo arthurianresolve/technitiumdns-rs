@@ -437,11 +437,23 @@ struct ProductionCacheTrial {
     cold_peer_queries: usize,
     warm_peer_queries: usize,
     cache_entries: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    after_expiry: Option<ClientReply>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    after_expiry_peer_queries: Option<usize>,
 }
 
 /// Exercise the project-owned validation cache against the same controlled
 /// signed peer as the pinned original's cold/warm S05-FORWARD-002 capture.
 pub async fn production_cache_trial() -> io::Result<ProductionCacheReport> {
+    run_production_cache_trial(false).await
+}
+
+pub async fn production_cache_expiry_trial() -> io::Result<ProductionCacheReport> {
+    run_production_cache_trial(true).await
+}
+
+async fn run_production_cache_trial(expiry: bool) -> io::Result<ProductionCacheReport> {
     let mut trials = Vec::new();
     for (scenario, workload, expected_queries, expected_ede) in [
         (Scenario::Signed, "signed", 8, None),
@@ -449,6 +461,10 @@ pub async fn production_cache_trial() -> io::Result<ProductionCacheReport> {
         (Scenario::WrongDelegationKey, "wrong_delegation_key", 8, Some(9)),
         (Scenario::InsecureDelegation, "insecure_delegation", 8, None),
     ] {
+        if expiry && !matches!(scenario, Scenario::AlteredSignature | Scenario::WrongDelegationKey)
+        {
+            continue;
+        }
         let route = ROUTES[1];
         let (ready_tx, ready_rx) = oneshot::channel();
         let observed = Arc::new(Mutex::new(Vec::new()));
@@ -547,6 +563,23 @@ pub async fn production_cache_trial() -> io::Result<ProductionCacheReport> {
             )?;
             require(cold.rcode == warm.rcode && cold.ad == warm.ad && cold.answers == warm.answers,
                 "cold and warm DNSSEC result changed")?;
+            let (after_expiry, after_expiry_peer_queries) = if expiry {
+                sleep(std::time::Duration::from_millis(11_250)).await;
+                let after = client_reply(
+                    forwarder
+                        .resolve(&request, namespace, Instant::now() + LOOKUP_BOUND)
+                        .await
+                        .map_err(|error| io::Error::other(format!("expired cache reply: {error:?}")))?,
+                    &request,
+                )?;
+                sleep(QUIET_WINDOW).await;
+                let count = observed.lock().unwrap().len() - cold_peer_queries;
+                require(after == cold, "expired bogus result changed")?;
+                require(count > 0, "expired bogus result did not reach peer")?;
+                (Some(after), Some(count))
+            } else {
+                (None, None)
+            };
             Ok(ProductionCacheTrial {
                 scenario,
                 cold,
@@ -554,6 +587,8 @@ pub async fn production_cache_trial() -> io::Result<ProductionCacheReport> {
                 cold_peer_queries,
                 warm_peer_queries,
                 cache_entries,
+                after_expiry,
+                after_expiry_peer_queries,
             })
         }
         .await;

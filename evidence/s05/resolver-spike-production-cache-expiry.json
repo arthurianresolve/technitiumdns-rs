@@ -1,0 +1,139 @@
+{
+  "case": "S05-FORWARD-002",
+  "trials": [
+    {
+      "scenario": "altered_signature",
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "edns_present": true,
+        "dnssec_ok": true,
+        "answers": [],
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 6,
+            "text": "Attack detected! lab.example.com A IN"
+          }
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "edns_present": true,
+        "dnssec_ok": true,
+        "answers": [],
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 6,
+            "text": "Attack detected! lab.example.com A IN"
+          }
+        ]
+      },
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "cache_entries": 1,
+      "after_expiry": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "edns_present": true,
+        "dnssec_ok": true,
+        "answers": [],
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 6,
+            "text": "Attack detected! lab.example.com A IN"
+          }
+        ]
+      },
+      "after_expiry_peer_queries": 8
+    },
+    {
+      "scenario": "wrong_delegation_key",
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "edns_present": true,
+        "dnssec_ok": true,
+        "answers": [],
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 9,
+            "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+          }
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "edns_present": true,
+        "dnssec_ok": true,
+        "answers": [],
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 9,
+            "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+          }
+        ]
+      },
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "cache_entries": 1,
+      "after_expiry": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "edns_present": true,
+        "dnssec_ok": true,
+        "answers": [],
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 9,
+            "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+          }
+        ]
+      },
+      "after_expiry_peer_queries": 8
+    }
+  ]
+}

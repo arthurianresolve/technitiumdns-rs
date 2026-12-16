@@ -95,14 +95,28 @@ and seven of eight phase-specific peer counts match. Secure, altered-signature,
 wrong-delegation-key and insecure warm phases each made **zero** additional
 peer requests. The insecure cold validation path made eight peer requests,
 while the original made seven. This is an open efficiency/trace gap, not an
-approved improved-behavior deviation. The tests do not establish persistent
-DS/DNSKEY reuse across expiry, same-key concurrent sharing, view route
-selection or daemon integration. Q033 and S05 remain open.
+approved improved-behavior deviation. The first trial does not establish
+same-key concurrent sharing, view route selection or daemon integration.
+Q033 and S05 remain open.
+
+A separate [post-expiry candidate run](resolver-spike-production-cache-expiry.json)
+repeated the two bogus chains twice in fresh network namespaces with the same
+11.25-second wait as the pinned original. The
+[comparison](resolver-production-cache-expiry-comparison.json) matches all 48
+client reply fields and four of six peer-count fields. Both candidate warm
+phases made zero new peer requests. After expiry, Rust fetched eight records
+for each chain, versus one new A query for an altered signature and A plus
+DNSKEY for the wrong delegation key in the original. This confirms that the
+project-owned cache does not yet retain validated delegation material across
+failure-cache expiry. The result remains an open S05 gap, not a deliberate
+compatibility exception.
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdns-resolver dnssec::cache
 bash tools/resolver-spike/run.sh --production-cache
 python3 -B tools/resolver-spike/check_production_cache.py
+bash tools/resolver-spike/run.sh --production-cache-expiry
+python3 -B tools/resolver-spike/check_production_cache.py --expiry
 ```
 
 ```sh
