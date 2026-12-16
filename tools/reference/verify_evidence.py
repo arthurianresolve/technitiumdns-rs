@@ -10,6 +10,7 @@ from reviewed_evidence import verify_group, verify_s00, verify_s03, verify_s04_d
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
+from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_policy_check_time import validate_report as validate_check_time_report
 from compare_policy_refresh import validate_reviewed_refresh
 from compare_policy_report import validate_reports
@@ -23,7 +24,8 @@ from compare_resolver_signed_stale import (
 from compare_resolver_stale import (
     CONTROLS as RESOLVER_STALE_CONTROLS, validate_candidate as validate_stale_candidate, validate_trials as validate_stale_trials,
 )
-from compare_resolver_validation import CONTROLS as RESOLVER_VALIDATION_CONTROLS, validate_trials as validate_resolver_trials
+from compare_resolver_validation import (CONTROLS as RESOLVER_VALIDATION_CONTROLS,
+                                         same_record, validate_trials as validate_resolver_trials)
 from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
 
 folder = ROOT / 'evidence/s00'
@@ -197,6 +199,7 @@ print('S05 input schedules, worker, encrypted and validation baselines match the
 print('S05 same-client encrypted adapter failure and correction match the recorded traces; original behavior and backend selection remain open.')
 print('S05 isolated veth resolver source-bind trials match the recorded peer and typed failure traces; original resolver parity remains open.')
 print('S05 iterative validation adapter matrix matches its recorded observations; reference equivalence and backend selection remain open.')
+print('S05 UDP forwarded validation adapter outcomes and peer traces match the recorded matrix; paired comparison follows.')
 s05 = ROOT / 'evidence/s05'
 reply_inputs = (s05 / 'resolver-reply-inputs.json').read_bytes()
 reply_report = json.loads((s05 / 'resolver-reply-reference.json').read_text())
@@ -253,6 +256,10 @@ if len(validation_assemblies) != len(expected_validation_assemblies) or {
     raise ValueError('S05 resolver validation assembly identity mismatch')
 validate_resolver_trials(validation_report['trials'], validation_spec)
 print('S05 original DNSSEC validator observations match the locked case membership and peer traffic.')
+if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),
+                   compare_forwarded_validation()):
+    raise ValueError('S05 forwarded validation comparison changed')
+print('S05 UDP forwarded validation differences reproduce from independent original and adapter records; candidate client replies remain unverified.')
 
 signed_stale_inputs = (s05 / 'resolver-signed-stale-inputs.json').read_bytes()
 signed_stale_spec = json.loads(signed_stale_inputs)

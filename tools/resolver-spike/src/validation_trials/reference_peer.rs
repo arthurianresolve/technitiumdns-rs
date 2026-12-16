@@ -20,6 +20,7 @@ pub(crate) const SHORT_SIGNATURE_LIFETIME: Duration = Duration::from_secs(10);
 #[derive(Clone, Copy)]
 pub(crate) enum PeerMode {
     ReferenceCapture,
+    Forwarded,
     Iterative,
     Delegated,
 }
@@ -74,6 +75,8 @@ pub(crate) struct PeerQuery {
     // Verified before comparing the two topologies with the original single-peer report.
     #[serde(skip)]
     pub receiver: IpAddr,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub listener: Option<SocketAddr>,
     pub cd: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ecs: Option<bool>,
@@ -113,7 +116,7 @@ pub(crate) async fn serve_at(
     ready: impl FnOnce(&DnssecSigner) -> io::Result<()>,
     mut observe: impl FnMut(PeerQuery) -> io::Result<()>,
 ) -> io::Result<()> {
-    let iterative = !matches!(mode, PeerMode::ReferenceCapture);
+    let iterative = matches!(mode, PeerMode::Iterative | PeerMode::Delegated);
     let stale = matches!(
         workload,
         "stale_valid" | "stale_bogus_early" | "stale_bogus_late" | "stale_signature_expiry"
@@ -175,7 +178,8 @@ pub(crate) async fn serve_at(
     let mut buffer = [0; 4096];
     loop {
         let (socket, size, from) = receive(&root_socket, children.as_ref(), &mut buffer).await?;
-        let receiver = socket.local_addr()?.ip();
+        let listener = socket.local_addr()?;
+        let receiver = listener.ip();
         let message = Message::from_vec(&buffer[..size]).map_err(io::Error::other)?;
         let [question] = message.queries.as_slice() else {
             return Err(io::Error::other("expected one reference peer question"));
@@ -246,11 +250,12 @@ pub(crate) async fn serve_at(
         }
         observe(PeerQuery {
             receiver,
+            listener: matches!(mode, PeerMode::Forwarded).then_some(listener),
             name,
             kind: u16::from(kind),
             source: from.ip(),
             rd: message.metadata.recursion_desired,
-            ecs: iterative.then(|| {
+            ecs: (!matches!(mode, PeerMode::ReferenceCapture)).then(|| {
                 message
                     .edns
                     .as_ref()

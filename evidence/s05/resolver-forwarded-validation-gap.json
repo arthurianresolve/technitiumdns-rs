@@ -1,0 +1,386 @@
+{
+  "case": "S05-FORWARD-002",
+  "reference_sha256": "fedf7ae2fd07a23585df559e02c0abed01f89ca70b3988e35f13182b297c7aec",
+  "adapter_sha256": "1521a74a5bdbba6bdf3d0db3b854f2862753d8a3a571e0d17b133e04a0f7c3b1",
+  "trials": [
+    {
+      "scenario": "signed",
+      "validation": true,
+      "original": {
+        "client_rcodes": [
+          0,
+          0,
+          0
+        ],
+        "client_ad": [
+          true,
+          true,
+          true
+        ],
+        "client_ede": [
+          [
+            0
+          ],
+          [],
+          []
+        ],
+        "client_signatures": [
+          1,
+          1,
+          1
+        ],
+        "peer_queries_by_phase": [
+          8,
+          0,
+          0
+        ],
+        "upstream_cd": [
+          true
+        ]
+      },
+      "adapter": {
+        "outcomes": [
+          "secure",
+          "secure",
+          "indeterminate"
+        ],
+        "observed_ede": [
+          [
+            0
+          ],
+          [],
+          [
+            0
+          ]
+        ],
+        "observed_signatures": [
+          1,
+          1,
+          0
+        ],
+        "peer_queries_by_phase": [
+          8,
+          0,
+          1
+        ],
+        "upstream_cd": [
+          false
+        ]
+      },
+      "measured_differences": [
+        "peer_query_counts",
+        "diagnostics",
+        "upstream_cd",
+        "signatures"
+      ],
+      "unverified": [
+        "candidate_client_reply"
+      ]
+    },
+    {
+      "scenario": "altered_signature",
+      "validation": true,
+      "original": {
+        "client_rcodes": [
+          2,
+          2,
+          0
+        ],
+        "client_ad": [
+          false,
+          false,
+          false
+        ],
+        "client_ede": [
+          [
+            0,
+            6
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ],
+        "client_signatures": [
+          0,
+          0,
+          1
+        ],
+        "peer_queries_by_phase": [
+          8,
+          0,
+          0
+        ],
+        "upstream_cd": [
+          true
+        ]
+      },
+      "adapter": {
+        "outcomes": [
+          "dnssec_bogus",
+          "dnssec_bogus",
+          "indeterminate"
+        ],
+        "observed_ede": [
+          [],
+          [],
+          [
+            0
+          ]
+        ],
+        "observed_signatures": [
+          0,
+          0,
+          0
+        ],
+        "peer_queries_by_phase": [
+          8,
+          1,
+          1
+        ],
+        "upstream_cd": [
+          false
+        ]
+      },
+      "measured_differences": [
+        "peer_query_counts",
+        "diagnostics",
+        "upstream_cd",
+        "signatures"
+      ],
+      "unverified": [
+        "candidate_client_reply"
+      ]
+    },
+    {
+      "scenario": "wrong_delegation_key",
+      "validation": true,
+      "original": {
+        "client_rcodes": [
+          2,
+          2,
+          0
+        ],
+        "client_ad": [
+          false,
+          false,
+          false
+        ],
+        "client_ede": [
+          [
+            0,
+            9
+          ],
+          [
+            0,
+            9
+          ],
+          [
+            0,
+            9
+          ]
+        ],
+        "client_signatures": [
+          0,
+          0,
+          1
+        ],
+        "peer_queries_by_phase": [
+          8,
+          0,
+          0
+        ],
+        "upstream_cd": [
+          true
+        ]
+      },
+      "adapter": {
+        "outcomes": [
+          "dnssec_bogus",
+          "dnssec_bogus",
+          "indeterminate"
+        ],
+        "observed_ede": [
+          [],
+          [],
+          [
+            0
+          ]
+        ],
+        "observed_signatures": [
+          0,
+          0,
+          0
+        ],
+        "peer_queries_by_phase": [
+          8,
+          1,
+          1
+        ],
+        "upstream_cd": [
+          false
+        ]
+      },
+      "measured_differences": [
+        "peer_query_counts",
+        "diagnostics",
+        "upstream_cd",
+        "signatures"
+      ],
+      "unverified": [
+        "candidate_client_reply"
+      ]
+    },
+    {
+      "scenario": "insecure_delegation",
+      "validation": true,
+      "original": {
+        "client_rcodes": [
+          0,
+          0,
+          0
+        ],
+        "client_ad": [
+          false,
+          false,
+          false
+        ],
+        "client_ede": [
+          [
+            0
+          ],
+          [],
+          []
+        ],
+        "client_signatures": [
+          0,
+          0,
+          0
+        ],
+        "peer_queries_by_phase": [
+          7,
+          0,
+          0
+        ],
+        "upstream_cd": [
+          true
+        ]
+      },
+      "adapter": {
+        "outcomes": [
+          "insecure",
+          "insecure",
+          "indeterminate"
+        ],
+        "observed_ede": [
+          [
+            0
+          ],
+          [],
+          [
+            0
+          ]
+        ],
+        "observed_signatures": [
+          0,
+          0,
+          0
+        ],
+        "peer_queries_by_phase": [
+          9,
+          0,
+          1
+        ],
+        "upstream_cd": [
+          false
+        ]
+      },
+      "measured_differences": [
+        "peer_query_counts",
+        "diagnostics",
+        "upstream_cd"
+      ],
+      "unverified": [
+        "candidate_client_reply"
+      ]
+    },
+    {
+      "scenario": "altered_signature",
+      "validation": false,
+      "original": {
+        "client_rcodes": [
+          0,
+          0,
+          0
+        ],
+        "client_ad": [
+          false,
+          false,
+          false
+        ],
+        "client_ede": [
+          [
+            0,
+            33
+          ],
+          [
+            33
+          ],
+          [
+            33
+          ]
+        ],
+        "client_signatures": [
+          0,
+          0,
+          0
+        ],
+        "peer_queries_by_phase": [
+          1,
+          0,
+          0
+        ],
+        "upstream_cd": [
+          false
+        ]
+      },
+      "adapter": {
+        "outcomes": [
+          "indeterminate",
+          "indeterminate",
+          "indeterminate"
+        ],
+        "observed_ede": [
+          [
+            0
+          ],
+          [],
+          []
+        ],
+        "observed_signatures": [
+          0,
+          0,
+          0
+        ],
+        "peer_queries_by_phase": [
+          1,
+          0,
+          0
+        ],
+        "upstream_cd": [
+          false
+        ]
+      },
+      "measured_differences": [
+        "diagnostics"
+      ],
+      "unverified": [
+        "candidate_client_reply"
+      ]
+    }
+  ]
+}

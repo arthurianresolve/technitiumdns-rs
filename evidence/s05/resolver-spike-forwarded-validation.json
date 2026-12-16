@@ -1,0 +1,591 @@
+{
+  "case": "S05-FORWARD-002",
+  "trials": [
+    {
+      "scenario": "signed",
+      "validation": true,
+      "cold": {
+        "address": "192.0.2.1",
+        "proof": "secure",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 1,
+        "validation_error": null
+      },
+      "warm": {
+        "address": "192.0.2.1",
+        "proof": "secure",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 1,
+        "validation_error": null
+      },
+      "checking_disabled": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "warm_queries": [],
+      "checking_disabled_queries": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "separate_bypass_adapter": true
+    },
+    {
+      "scenario": "altered_signature",
+      "validation": true,
+      "cold": {
+        "address": null,
+        "proof": null,
+        "rcode": null,
+        "ad": null,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": "dnssec_bogus"
+      },
+      "warm": {
+        "address": null,
+        "proof": null,
+        "rcode": null,
+        "ad": null,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": "dnssec_bogus"
+      },
+      "checking_disabled": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "warm_queries": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "checking_disabled_queries": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "separate_bypass_adapter": true
+    },
+    {
+      "scenario": "wrong_delegation_key",
+      "validation": true,
+      "cold": {
+        "address": null,
+        "proof": null,
+        "rcode": null,
+        "ad": null,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": "dnssec_bogus"
+      },
+      "warm": {
+        "address": null,
+        "proof": null,
+        "rcode": null,
+        "ad": null,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": "dnssec_bogus"
+      },
+      "checking_disabled": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "warm_queries": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "checking_disabled_queries": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "separate_bypass_adapter": true
+    },
+    {
+      "scenario": "insecure_delegation",
+      "validation": true,
+      "cold": {
+        "address": "192.0.2.1",
+        "proof": "insecure",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "warm": {
+        "address": "192.0.2.1",
+        "proof": "insecure",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "checking_disabled": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "warm_queries": [],
+      "checking_disabled_queries": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "separate_bypass_adapter": true
+    },
+    {
+      "scenario": "altered_signature",
+      "validation": false,
+      "cold": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "warm": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "checking_disabled": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "warm_queries": [],
+      "checking_disabled_queries": [],
+      "separate_bypass_adapter": false
+    }
+  ]
+}

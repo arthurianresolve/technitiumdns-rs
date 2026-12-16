@@ -238,6 +238,47 @@ def check_iterative_validation(report):
                 f'S05 iterative validation, peer activity, or controls differ for {scenario}/{backend}/{validating}')
 
 
+def check_forwarded_validation(report):
+    cases = [('signed', True), ('altered_signature', True), ('wrong_delegation_key', True),
+             ('insecure_delegation', True), ('altered_signature', False)]
+    require(report.get('case') == 'S05-FORWARD-002' and len(report['trials']) == len(cases),
+            'S05 forwarded validation matrix differs')
+
+    def outcome(proof, ede, signatures):
+        bogus = proof is None
+        return dict(address=None if bogus else '192.0.2.1', proof=proof,
+                    rcode=None if bogus else 0, ad=None if bogus else False,
+                    ede=ede, signatures=signatures,
+                    validation_error='dnssec_bogus' if bogus else None)
+
+    def question(name, kind, validating):
+        return dict(name=name, type=kind, source='127.0.0.22', listener='127.0.0.12:8854', rd=True, cd=False,
+                    ecs=False, **{'do': validating})
+
+    leaf = 'lab.example.com.'
+    for row, (scenario, validating) in zip(report['trials'], cases, strict=True):
+        bogus = validating and scenario in ('altered_signature', 'wrong_delegation_key')
+        secure = validating and scenario == 'signed'
+        proof = None if bogus else 'secure' if secure else 'insecure' if validating else 'indeterminate'
+        chain = [(leaf, 1)]
+        if validating:
+            chain.extend([(leaf, 2 if scenario == 'insecure_delegation' else 48),
+                          (leaf, 43), ('example.com.', 48), ('example.com.', 43),
+                          ('com.', 48), ('com.', 43), ('.', 48)])
+            if scenario == 'insecure_delegation':
+                chain.append(('example.com.', 48))
+        expected = dict(scenario=scenario, validation=validating,
+                        cold=outcome(proof, None if bogus else 0, int(secure)),
+                        warm=outcome(proof, None, int(secure)),
+                        checking_disabled=outcome('indeterminate', 0 if validating else None, 0),
+                        cold_queries=[question(name, kind, validating) for name, kind in chain],
+                        warm_queries=[question(leaf, 1, True)] if bogus else [],
+                        checking_disabled_queries=[question(leaf, 1, False)] if validating else [],
+                        separate_bypass_adapter=validating)
+        require(same_record(row, expected),
+                f'S05 forwarded validation outcome or peer trace differs for {scenario}/{validating}')
+
+
 def verify_s05_summaries(root):
     folder = root / 'evidence/s05'
     checks = {
@@ -266,6 +307,10 @@ def verify_s05_summaries(root):
     check_iterative_validation(json.loads(iterative.read_bytes()))
     verify_group(root, [iterative], 'edc4d87f8152a3b0db38d6b523f10976d63d947561c6ce7c244e429b8e15049a',
                  'S05 iterative resolver baseline')
+    forwarded = folder / 'resolver-spike-forwarded-validation.json'
+    check_forwarded_validation(json.loads(forwarded.read_bytes()))
+    verify_group(root, [forwarded], '888ca085283b5a3cd040fcb0fb94789e42b7c9e92cf8aa8828f5c424759d73e5',
+                 'S05 recorded forwarded validation adapter observations')
     # Bind the reviewed schedules separately from the captured observations.
     inputs = [folder / f'resolver-{kind}-inputs.json' for kind in
               ('reply', 'signed-stale', 'stale', 'validation', 'views')]

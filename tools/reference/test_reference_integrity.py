@@ -9,10 +9,11 @@ import unittest
 from unittest.mock import patch
 
 from compare import ROOT
+from compare_forwarded_validation import compare as compare_forwarded_validation
 import s00
 from reviewed_evidence import (
     check_encrypted, check_encrypted_cancel, check_encrypted_reuse, check_resolver_egress,
-    check_iterative_validation, check_transport,
+    check_forwarded_validation, check_iterative_validation, check_transport,
     check_validation, check_worker_trials,
     verify_s00, verify_s04_decisions,
 )
@@ -163,6 +164,41 @@ class SupplementalEvidenceTests(unittest.TestCase):
         del report['trials'][0]['cold_queries'][0]['ecs']
         with self.assertRaisesRegex(ValueError, 'iterative validation, peer activity'):
             check_iterative_validation(report)
+
+    def test_forwarded_validation_preserves_bogus_and_peer_differences(self):
+        path = ROOT / 'evidence/s05/resolver-spike-forwarded-validation.json'
+        check_forwarded_validation(json.loads(path.read_bytes()))
+        for trial, phase, field, wrong in (
+            (1, 'warm_queries', None, []),
+            (2, 'cold', 'validation_error', None),
+            (3, 'cold_queries', 8, None),
+            (4, 'checking_disabled', 'ede', 0),
+        ):
+            with self.subTest(trial=trial, phase=phase, field=field):
+                report = json.loads(path.read_bytes())
+                if phase == 'cold_queries':
+                    report['trials'][trial][phase].pop(field)
+                elif phase == 'warm_queries':
+                    report['trials'][trial][phase] = wrong
+                else:
+                    report['trials'][trial][phase][field] = wrong
+                with self.assertRaisesRegex(ValueError, 'forwarded validation outcome or peer trace'):
+                    check_forwarded_validation(report)
+
+    def test_forwarded_validation_comparison_keeps_reference_independent(self):
+        root = ROOT / 'evidence/s05'
+        inputs = json.loads((root / 'resolver-validation-inputs.json').read_bytes())
+        original = json.loads((root / 'resolver-validation-reference.json').read_bytes())
+        candidate = json.loads((root / 'resolver-spike-forwarded-validation.json').read_bytes())
+        comparison = compare_forwarded_validation(original, candidate, inputs, 'original', 'candidate')
+        self.assertEqual(len(comparison['trials']), 5)
+        original['trials'][1]['replies'][0]['ede'][-1]['code'] = 9
+        with self.assertRaisesRegex(ValueError, 'validation verdict differs'):
+            compare_forwarded_validation(original, candidate, inputs, 'original', 'candidate')
+        original = json.loads((root / 'resolver-validation-reference.json').read_bytes())
+        candidate['trials'][1]['cold_queries'][0]['cd'] = True
+        with self.assertRaisesRegex(ValueError, 'forwarded validation outcome or peer trace'):
+            compare_forwarded_validation(original, candidate, inputs, 'original', 'candidate')
 
     def test_iterative_chain_requires_each_delegation_in_order(self):
         path = ROOT / 'evidence/s05/resolver-spike-iterative-validation.json'
