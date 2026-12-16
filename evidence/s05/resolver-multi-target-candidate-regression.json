@@ -30,5 +30,11 @@
     "cause": "the fixture allowed two active peer jobs while the two routes requested four",
     "correction": "set the fixture active-work capacity to four; the separate-route trial then passed"
   },
+  "cross_private_view_assumption_failure": {
+    "test": "s05_sharing_001_multi_target_daemon_shares_across_private_client_addresses",
+    "observed": "the second client caused another query at each peer, contrary to the initial shared-work assertion",
+    "cause": "the clients selected distinct private /32 policy namespaces despite using the same named group",
+    "correction": "assert two workers and two queries per peer, then compare the pinned distinct-address reference"
+  },
   "status": "candidate regression corrected; S05 acceptance remains open"
 }

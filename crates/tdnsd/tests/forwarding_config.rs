@@ -978,6 +978,20 @@ fn s05_forward_002_multi_target_first_success_and_held_failure_match_reference()
 
 #[test]
 fn s05_sharing_001_multi_target_daemon_reuses_worker_after_first_client_timeout() {
+    run_multi_target_daemon_sharing("127.0.0.1");
+}
+
+#[test]
+fn s05_sharing_001_multi_target_daemon_separates_private_client_addresses() {
+    run_multi_target_daemon_sharing("127.0.0.2");
+}
+
+fn run_multi_target_daemon_sharing(second_address: &str) {
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-target-sharing-reference.json"
+    ))
+    .unwrap();
+    let expected = &reference["trials"][usize::from(second_address != "127.0.0.1")];
     let scratch = Scratch::new();
     let config = scratch.0.join("multi-sharing.json");
     let peers = [
@@ -988,14 +1002,14 @@ fn s05_sharing_001_multi_target_daemon_reuses_worker_after_first_client_timeout(
         peer.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
     }
     let document = serde_json::json!({
-        "networkGroupMap": {"127.0.0.1/32":"one"},
+        "networkGroupMap": {"127.0.0.1/32":"one", "127.0.0.2/32":"one"},
         "forwarders": [{"name":"both","forwarderProtocol":"Udp","forwarderAddresses":peers.iter().map(|peer| peer.local_addr().unwrap().to_string()).collect::<Vec<_>>(),"dnssecValidation":false}],
         "groups": [{"name":"one","forwardings":[{"domains":["sharing.lab.example.com"],"forwarders":["both"]}]}]
     });
     std::fs::write(&config, document.to_string()).unwrap();
     let (mut daemon, listener) = start(&config, None);
     let first = UdpSocket::bind("127.0.0.1:0").unwrap();
-    let second = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let second = UdpSocket::bind(format!("{second_address}:0")).unwrap();
     for client in [&first, &second] {
         client
             .set_read_timeout(Some(Duration::from_secs(5)))
@@ -1015,11 +1029,26 @@ fn s05_sharing_001_multi_target_daemon_reuses_worker_after_first_client_timeout(
         let (size, source) = peer.recv_from(&mut buffer).unwrap();
         let upstream = Message::from_vec(&buffer[..size]).unwrap();
         assert_eq!(upstream.queries, query.queries);
-        observed.push((upstream, source));
+        observed.push(vec![(upstream, source)]);
     }
     thread::sleep(Duration::from_secs(1));
     query.metadata.id = 47001;
     second.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    if second_address != "127.0.0.1" {
+        for (index, peer) in peers.iter().enumerate() {
+            let (size, source) = peer.recv_from(&mut buffer).unwrap();
+            let upstream = Message::from_vec(&buffer[..size]).unwrap();
+            assert_eq!(upstream.queries, query.queries);
+            observed[index].push((upstream, source));
+        }
+    }
+    assert_eq!(
+        observed[0].len() as u64,
+        expected["peer_requests_before_release"][0]
+            .as_u64()
+            .unwrap()
+    );
+    assert_eq!(observed[1].len(), observed[0].len());
     let (size, _) = first.recv_from(&mut buffer).unwrap();
     let timed_out = Message::from_vec(&buffer[..size]).unwrap();
     assert_eq!(timed_out.metadata.id, 47000);
@@ -1031,16 +1060,15 @@ fn s05_sharing_001_multi_target_daemon_reuses_worker_after_first_client_timeout(
     else {
         panic!("multi-target client wait lost EDE");
     };
-    let reference: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-sharing-reference.json"
-    ))
-    .unwrap();
-    let expected = &reference["trials"][0]["first"]["ede"][0];
+    let expected_ede = &expected["first"]["ede"][0];
     assert_eq!(
         u64::from(u16::from_be_bytes([ede[0], ede[1]])),
-        expected["code"]
+        expected_ede["code"]
     );
-    assert_eq!(std::str::from_utf8(&ede[2..]).unwrap(), expected["text"]);
+    assert_eq!(
+        std::str::from_utf8(&ede[2..]).unwrap(),
+        expected_ede["text"]
+    );
     for peer in &peers {
         peer.set_read_timeout(Some(Duration::from_millis(50)))
             .unwrap();
@@ -1049,29 +1077,46 @@ fn s05_sharing_001_multi_target_daemon_reuses_worker_after_first_client_timeout(
             Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
         ));
     }
-    let (upstream, source) = &observed[1];
-    let mut answer = Message::new(
-        upstream.metadata.id,
-        MessageType::Response,
-        upstream.metadata.op_code,
-    );
-    answer.queries.clone_from(&upstream.queries);
-    answer.add_answer(Record::from_rdata(
-        upstream.queries[0].name.clone(),
-        60,
-        RData::A(A("192.0.2.12".parse().unwrap())),
-    ));
-    peers[1].send_to(&answer.to_vec().unwrap(), source).unwrap();
+    for (upstream, source) in &observed[1] {
+        let mut answer = Message::new(
+            upstream.metadata.id,
+            MessageType::Response,
+            upstream.metadata.op_code,
+        );
+        answer.queries.clone_from(&upstream.queries);
+        answer.add_answer(Record::from_rdata(
+            upstream.queries[0].name.clone(),
+            60,
+            RData::A(A("192.0.2.12".parse().unwrap())),
+        ));
+        peers[1].send_to(&answer.to_vec().unwrap(), source).unwrap();
+    }
     let (size, _) = second.recv_from(&mut buffer).unwrap();
     let survived = Message::from_vec(&buffer[..size]).unwrap();
     assert_eq!(survived.metadata.id, 47001);
-    assert_eq!(survived.answers[0].data, answer.answers[0].data);
-    query.metadata.id = 47002;
-    first.send_to(&query.to_vec().unwrap(), listener).unwrap();
-    let (size, _) = first.recv_from(&mut buffer).unwrap();
+    assert_eq!(
+        survived.answers[0].data,
+        RData::A(A(expected["second"]["answer"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()))
+    );
+    if second_address == "127.0.0.1" {
+        query.metadata.id = 47002;
+        first.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    } else {
+        query.metadata.id = 47002;
+        second.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    }
+    let (size, _) = if second_address == "127.0.0.1" {
+        first.recv_from(&mut buffer).unwrap()
+    } else {
+        second.recv_from(&mut buffer).unwrap()
+    };
     let warm = Message::from_vec(&buffer[..size]).unwrap();
     assert_eq!(warm.metadata.id, 47002);
-    assert_eq!(warm.answers[0].data, answer.answers[0].data);
+    assert_eq!(warm.answers[0].data, survived.answers[0].data);
     for peer in &peers {
         assert!(matches!(
             peer.recv_from(&mut buffer),
