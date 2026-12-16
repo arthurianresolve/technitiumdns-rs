@@ -1,13 +1,41 @@
 use std::net::{IpAddr, Ipv4Addr};
 
-use hickory_proto::op::Message;
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
 use hickory_proto::rr::RData;
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
+use hickory_proto::rr::{Name, RecordType};
 use ipnet::IpNet;
 use serde_json::{Value, json};
 use tdns_wire::datagram::{Datagram, PrivateType, WireError};
 
 use tdns_testkit::dns_fixtures::{SoaFixture, fixture_soa, put_rr, put_u16};
+
+#[test]
+fn many_failure_diagnostics_keep_the_newest_reply_encodable() {
+    let mut query = Message::new(47000, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii("failures.example.").unwrap(),
+        RecordType::A,
+    ));
+    query.set_edns(Edns::new());
+    let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+    let mut reply = request.reply(ResponseCode::ServFail, true, 1232);
+    let newest = [22u16.to_be_bytes().as_slice(), &vec![b'n'; 40000]].concat();
+    let oldest = [22u16.to_be_bytes().as_slice(), &vec![b'o'; 40000]].concat();
+    reply.append_response_ede(&newest).unwrap();
+    reply.append_response_ede(&oldest).unwrap();
+    assert!(matches!(
+        reply.encode_internal(),
+        Err(WireError::Oversized | WireError::CannotEncode)
+    ));
+    reply.fit_response_ede().unwrap();
+    assert_eq!(
+        reply.response_ede().collect::<Vec<_>>(),
+        vec![newest.as_slice()]
+    );
+    assert!(reply.encode_internal().is_ok());
+}
 
 #[test]
 fn q033_original_recursive_replies_keep_dnssec_flags_and_diagnostics_on_udp() {

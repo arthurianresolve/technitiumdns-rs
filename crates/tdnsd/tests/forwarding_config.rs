@@ -672,7 +672,13 @@ fn forwarding_config_rejects_unavailable_route_capabilities_before_readiness() {
         });
         std::fs::write(&config, document.to_string()).unwrap();
         let mut child = Command::new(DAEMON)
-            .args(["--dns-listen", "127.0.0.1:0", "--forwarding-config"])
+            .args([
+                "--admin-listen",
+                "127.0.0.1:0",
+                "--dns-listen",
+                "127.0.0.1:0",
+                "--forwarding-config",
+            ])
             .arg(&config)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -722,6 +728,8 @@ fn multi_target_stale_mode_fails_before_readiness() {
     std::fs::write(&config, document.to_string()).unwrap();
     let mut child = Command::new(DAEMON)
         .args([
+            "--admin-listen",
+            "127.0.0.1:0",
             "--dns-listen",
             "127.0.0.1:0",
             "--forwarding-config",
@@ -780,9 +788,13 @@ fn s05_forward_002_multi_target_first_success_and_held_failure_match_reference()
     for (index, trial) in inputs["trials"].as_array().unwrap().iter().enumerate() {
         let expected = &reference["trials"][index];
         let first_fails = trial["first_fails"].as_bool().unwrap();
+        let all_fail_ede = trial["all_fail_ede"].as_bool().unwrap_or(false);
         let first_reply = trial["fast_peer"].as_u64().unwrap() as usize;
         let winner = if first_fails { 1 } else { first_reply };
-        assert_eq!(expected["winner"].as_u64(), Some(winner as u64));
+        assert_eq!(
+            expected["winner"].as_u64(),
+            (!all_fail_ede).then_some(winner as u64)
+        );
         assert_eq!(expected["peer_count"].as_u64(), Some(2));
         let scratch = Scratch::new();
         let config = scratch.0.join("multi-forwarding.json");
@@ -814,6 +826,11 @@ fn s05_forward_002_multi_target_first_success_and_held_failure_match_reference()
             Name::from_ascii(format!("{}.", inputs["name"].as_str().unwrap())).unwrap(),
             RecordType::A,
         ));
+        if all_fail_ede {
+            let mut edns = Edns::new();
+            edns.set_max_payload(1232);
+            query.set_edns(edns);
+        }
         client.send_to(&query.to_vec().unwrap(), listener).unwrap();
         let mut buffer = [0; 4096];
         let requests = peers
@@ -841,6 +858,14 @@ fn s05_forward_002_multi_target_first_success_and_held_failure_match_reference()
                     RData::A(A(format!("192.0.2.{}", peer_index + 11).parse().unwrap())),
                 ));
             }
+            if all_fail_ede {
+                let mut edns = Edns::new();
+                edns.set_max_payload(1232);
+                let mut data = (22u16 + peer_index as u16).to_be_bytes().to_vec();
+                data.extend_from_slice(format!("peer-{peer_index}").as_bytes());
+                edns.options_mut().insert(EdnsOption::Unknown(15, data));
+                answer.set_edns(edns);
+            }
             peers[peer_index]
                 .send_to(&answer.to_vec().unwrap(), source)
                 .unwrap();
@@ -858,12 +883,67 @@ fn s05_forward_002_multi_target_first_success_and_held_failure_match_reference()
             client
                 .set_read_timeout(Some(Duration::from_secs(2)))
                 .unwrap();
-            reply(1, ResponseCode::NoError);
+            reply(
+                1,
+                if all_fail_ede {
+                    ResponseCode::Refused
+                } else {
+                    ResponseCode::NoError
+                },
+            );
         } else {
             reply(first_reply, ResponseCode::NoError);
         }
         let (size, _) = client.recv_from(&mut buffer).unwrap();
         let cold = Message::from_vec(&buffer[..size]).unwrap();
+        if all_fail_ede {
+            assert_eq!(cold.metadata.response_code, ResponseCode::ServFail);
+            assert!(cold.answers.is_empty());
+            let ede = cold
+                .edns
+                .as_ref()
+                .unwrap()
+                .options()
+                .as_ref()
+                .iter()
+                .filter_map(|(code, option)| match (code, option) {
+                    (EdnsCode::Unknown(15), EdnsOption::Unknown(15, data)) if data.len() >= 2 => {
+                        Some(
+                            serde_json::json!({"code": u16::from_be_bytes([data[0], data[1]]),
+                                                "text": std::str::from_utf8(&data[2..]).unwrap()}),
+                        )
+                    }
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            let expected_ede = expected["ede"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|item| {
+                    let mut item = item.clone();
+                    let mut text = item["text"].as_str().unwrap().to_owned();
+                    for reference in inputs["peers"].as_array().unwrap() {
+                        text = text.replace(reference.as_str().unwrap(), "upstream");
+                    }
+                    item["text"] = serde_json::Value::String(text);
+                    item
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(ede, expected_ede);
+            for item in &ede {
+                for peer in &peers {
+                    assert!(
+                        !item["text"]
+                            .as_str()
+                            .unwrap()
+                            .contains(&peer.local_addr().unwrap().to_string())
+                    );
+                }
+            }
+            stop(&mut daemon);
+            continue;
+        }
         assert_eq!(cold.metadata.response_code, ResponseCode::NoError);
         assert_eq!(cold.answers[0].ttl, 60);
         assert_eq!(

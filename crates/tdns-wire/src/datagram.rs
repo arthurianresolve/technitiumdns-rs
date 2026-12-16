@@ -316,6 +316,57 @@ impl Datagram {
         reply
     }
 
+    /// Return the raw EDE payloads in wire order for a failed upstream reply.
+    /// The caller can retain multiple diagnostics without decoding their text.
+    pub fn response_ede(&self) -> impl Iterator<Item = &[u8]> {
+        self.0
+            .edns
+            .iter()
+            .flat_map(|edns| edns.options().as_ref().iter())
+            .filter_map(|(code, option)| match (code, option) {
+                (EdnsCode::Unknown(15), EdnsOption::Unknown(15, data)) if data.len() >= 2 => {
+                    Some(data.as_slice())
+                }
+                _ => None,
+            })
+    }
+
+    /// Append a validated EDE payload to an EDNS client reply.
+    pub fn append_response_ede(&mut self, data: &[u8]) -> Result<(), WireError> {
+        if self.is_request() || data.len() < 2 || data.len() > u16::MAX as usize {
+            return Err(WireError::InvalidMessage);
+        }
+        if let Some(edns) = self.0.edns.as_mut() {
+            edns.options_mut()
+                .insert(EdnsOption::Unknown(policy::EDE_OPTION, data.to_vec()));
+        }
+        Ok(())
+    }
+
+    /// Keep a failure reply encodable when many upstreams supplied large EDE
+    /// payloads. Discard the diagnostic tail first; the caller places the
+    /// latest peer's diagnostics at the front.
+    pub fn fit_response_ede(&mut self) -> Result<(), WireError> {
+        loop {
+            match self.encode_internal() {
+                Ok(_) => return Ok(()),
+                Err(WireError::Oversized | WireError::CannotEncode) => {}
+                Err(error) => return Err(error),
+            }
+            let Some(edns) = self.0.edns.as_mut() else {
+                return Err(WireError::Oversized);
+            };
+            let options = edns.options_mut().as_mut();
+            let Some(index) = options
+                .iter()
+                .rposition(|(code, _)| *code == EdnsCode::Unknown(policy::EDE_OPTION))
+            else {
+                return Err(WireError::Oversized);
+            };
+            options.remove(index);
+        }
+    }
+
     /// Match OPT presence to the client's EDNS negotiation before sending a reply.
     pub fn reconcile_edns(&mut self, request: &Self, server_limit: u16) {
         if request.0.edns.is_some() {

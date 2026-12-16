@@ -201,6 +201,7 @@ pub async fn resolve_first_success(
     if candidates.iter().any(|(peer, _)| peer.stale.is_some()) {
         return Err(ResolveError::Unsupported);
     }
+    let udp_payload = candidates[0].0.limits.udp_payload;
     if request.eligible_unsigned_a_cache_query() {
         for (peer, namespace) in &candidates {
             if let Some(hit) = peer
@@ -225,7 +226,7 @@ pub async fn resolve_first_success(
                 .await
         });
     }
-    let mut last_response = None;
+    let mut failed_responses = Vec::new();
     let mut last_error = None;
     while let Some(done) = tasks.join_next().await {
         match done {
@@ -238,18 +239,51 @@ pub async fn resolve_first_success(
                 tasks.shutdown().await;
                 return Ok(response);
             }
-            Ok(Ok(response)) => last_response = Some(response),
+            Ok(Ok(response)) => failed_responses.push(response),
             Ok(Err(error)) => last_error = Some(error),
             Err(_) => last_error = Some(ResolveError::InvalidResponse),
         }
     }
-    if let Some(response) = last_response {
-        return Ok(response);
+    if !failed_responses.is_empty() {
+        return all_failed_response(request, &failed_responses, udp_payload);
     }
     if deadline <= Instant::now() {
         return Err(ResolveError::ClientWaitTimedOut);
     }
     Err(last_error.unwrap_or(ResolveError::InvalidResponse))
+}
+
+fn all_failed_response(
+    request: &Datagram,
+    failures: &[Datagram],
+    udp_payload: u16,
+) -> Result<Datagram, ResolveError> {
+    let (name, class, kind) = request
+        .single_question()
+        .ok_or(ResolveError::InvalidQuery)?;
+    let question = format!("{} {kind} {class}", name.to_ascii());
+    let mut result = request.reply(ResponseCode::ServFail, true, udp_payload);
+    for (index, response) in failures.iter().rev().enumerate() {
+        for data in response.response_ede() {
+            result.append_response_ede(data)?;
+        }
+        let status = match response.response_code() {
+            ResponseCode::ServFail => "ServerFailure".to_owned(),
+            ResponseCode::Refused => "Refused".to_owned(),
+            other => format!("{other:?}"),
+        };
+        let text = format!("upstream returned RCODE={status} for {question}");
+        let mut data = 22u16.to_be_bytes().to_vec();
+        data.extend_from_slice(text.as_bytes());
+        result.append_response_ede(&data)?;
+        if index == 0 && failures.len() > 1 {
+            let mut data = 13u16.to_be_bytes().to_vec();
+            data.extend_from_slice(question.as_bytes());
+            result.append_response_ede(&data)?;
+        }
+    }
+    result.fit_response_ede()?;
+    Ok(result)
 }
 
 impl PeerForwarder {
