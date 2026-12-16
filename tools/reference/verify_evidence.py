@@ -40,6 +40,7 @@ from compare_resolver_validation import (CONTROLS as RESOLVER_VALIDATION_CONTROL
                                          same_record, validate_trials as validate_resolver_trials)
 from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
 from compare_resolver_view_admission import validate_report as validate_view_admission_report
+from compare_resolver_multi_target import validate_report as validate_multi_target_report
 
 folder = ROOT / 'evidence/s00'
 verify_s00(folder)
@@ -461,6 +462,16 @@ verify_group(ROOT, [ecs_input_path, ecs_wire_report_path],
              'bb6c280f8ea585e5b9e9f91e257e706058c46de4dbbad930ec9f1577a03563dc',
              'S05 original ECS client-wire reference')
 print('S05 original UDP replies returned the broader ECS scope with zero observed upstream requests; policy-view parity remains open.')
+
+multi_input_path = s05 / 'resolver-multi-target-inputs.json'
+multi_report_path = s05 / 'resolver-multi-target-reference.json'
+multi_inputs = json.loads(multi_input_path.read_bytes())
+multi_report = json.loads(multi_report_path.read_bytes())
+validate_multi_target_report(multi_report, multi_inputs)
+verify_group(ROOT, [multi_input_path, multi_report_path],
+             '4afcbfb4248385ed00d6050b5cd574502ec4e53fee211c80b400359883b6f519',
+             'S05 original concurrent multi-target forwarder reference')
+print('S05 original same-priority forwarders both received the query; the first success won after a held failure or held peer.')
 
 deviation_path = ROOT / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
 with deviation_path.open(newline='') as source:

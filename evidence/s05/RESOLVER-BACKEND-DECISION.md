@@ -44,6 +44,13 @@ views. DoH routes, per-forwarder validation, multiple targets and
 AdGuard upstream files remain unimplemented. The cache now admits narrow
 SOA-backed unsigned negative answers and opt-in unsigned stale responses;
 failure caching and signed stale outcomes remain open.
+
+The [pinned same-priority multi-target reference](RESOLVER-MULTI-TARGET.md)
+now measures concurrent dispatch, first-success selection and a failed
+peer followed by a successful peer. Native multi-target routing remains
+unimplemented until the candidate preserves loser cancellation and cache
+ownership under that schedule.
+
 The shared work boundary now reserves 50 queued positions per active slot,
 separate from caller waiter permits; the
 [Q025 trial](RESOLVER-ADMISSION.md#rust-candidate-work-admission) checks the

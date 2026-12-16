@@ -1,0 +1,11 @@
+{
+  "name": "multi-forward.lab.example.com",
+  "server": "127.0.0.10:53053",
+  "client": "127.0.0.31:0",
+  "peers": ["127.0.0.11:53011", "127.0.0.12:53012"],
+  "trials": [
+    {"case_id": "S05-FORWARD-002", "scenario": "first-peer-success", "query_id": 32100, "fast_peer": 0, "first_fails": false},
+    {"case_id": "S05-FORWARD-002", "scenario": "second-peer-success", "query_id": 32101, "fast_peer": 1, "first_fails": false},
+    {"case_id": "S05-FORWARD-002", "scenario": "first-peer-failure", "query_id": 32102, "fast_peer": 0, "first_fails": true}
+  ]
+}
