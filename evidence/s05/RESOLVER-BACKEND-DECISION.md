@@ -41,9 +41,14 @@ and native UDP/TCP/DoT/HTTPS routes with `--forwarding-config`;
 its [process tests](DAEMON-FORWARDING.md) cover cold/warm packets, TC fallback,
 cross-transport sharing, a sole TCP disconnect and two private forwarding
 views. [Pinned outbound HTTPS captures](RESOLVER-DOH.md) now cover HTTP/2,
-HTTP/1.1 fallback and certificate-name failure. The candidate replays both
-successful versions but still lacks the original failure EDE; broader
-transport behavior remains open. Per-forwarder
+HTTP/1.1 fallback, HTTP Age and certificate-name failure. The candidate
+replays both successful versions and accounts for Age before cache admission.
+It returns a fixed EDE 23 for a rejected TLS certificate, an intentional
+diagnostic difference from the pinned EDE 0 and 13 recorded as
+`S05-TLS-CERT-EDE` in the
+[compatibility deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+The [pinned DoT capture](RESOLVER-DOT.md) and daemon replay observe the same
+certificate difference; broader transport behavior remains open. Per-forwarder
 validation, multi-target stale mode and AdGuard upstream files remain
 unimplemented. The cache now admits narrow
 SOA-backed unsigned negative answers and opt-in unsigned stale responses;
