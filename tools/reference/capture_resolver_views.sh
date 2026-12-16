@@ -11,7 +11,8 @@ case "${1:-}" in
     --admission-reverse) fixture=resolver-view-admission-reverse; comparator=compare_resolver_view_admission; mode=(--admission) ;;
     --ecs-joint) fixture=resolver-ecs-joint; comparator=compare_resolver_ecs_joint; mode=(--ecs-joint) ;;
     --multi-target) fixture=resolver-multi-target; comparator=compare_resolver_multi_target; mode=(--multi-target) ;;
-    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target]\n' "$0" >&2; exit 2 ;;
+    --multi-target-sharing) fixture=resolver-multi-target-sharing; comparator=compare_resolver_multi_target_sharing; mode=(--multi-target-sharing) ;;
+    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-target-sharing]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")

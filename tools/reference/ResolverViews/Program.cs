@@ -17,7 +17,8 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 bool admission = args.Length == 8 && args[7] == "--admission";
 bool ecsJoint = args.Length == 8 && args[7] == "--ecs-joint";
 bool multiTarget = args.Length == 8 && args[7] == "--multi-target";
-if ((args.Length != 7 && !admission && !ecsJoint && !multiTarget) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+bool multiSharing = args.Length == 8 && args[7] == "--multi-target-sharing";
+if ((args.Length != 7 && !admission && !ecsJoint && !multiTarget && !multiSharing) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run through the isolated resolver view capture script");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -58,6 +59,11 @@ if (ecsJoint)
 if (multiTarget)
 {
     await ResolverMultiTarget.CaptureAsync(spec, int.Parse(args[4], CultureInfo.InvariantCulture), args[6], assemblies);
+    return;
+}
+if (multiSharing)
+{
+    await ResolverMultiTargetSharing.CaptureAsync(spec, int.Parse(args[4], CultureInfo.InvariantCulture), args[6], assemblies);
     return;
 }
 

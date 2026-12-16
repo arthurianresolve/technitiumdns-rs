@@ -1,0 +1,126 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "identity": "AdvancedForwardingApp, Version=5.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      }
+    ]
+  },
+  "trials": [
+    {
+      "case_id": "S05-SHARING-001",
+      "route_case_id": "S05-FORWARD-002",
+      "scenario": "same-client-address",
+      "client_addresses": [
+        "127.0.0.31",
+        "127.0.0.31"
+      ],
+      "warm_client_index": 0,
+      "first": {
+        "id": 32200,
+        "rcode": 2,
+        "answer": null,
+        "ttl": null,
+        "ede": [
+          {
+            "code": 0,
+            "text": "Waiting for resolver. Please try again."
+          }
+        ]
+      },
+      "second": {
+        "id": 32201,
+        "rcode": 0,
+        "answer": "192.0.2.12",
+        "ttl": 60,
+        "ede": []
+      },
+      "warm": {
+        "id": 32202,
+        "rcode": 0,
+        "answer": "192.0.2.12",
+        "ttl": 60,
+        "ede": []
+      },
+      "second_pending_at_first_reply": true,
+      "pending_workers_at_first_reply": 1,
+      "peer_requests_before_release": [
+        1,
+        1
+      ],
+      "peer_requests_after_release": [
+        0,
+        0
+      ],
+      "route_shadows": [
+        "127.0.0.31/32",
+        "127.0.0.31/32",
+        "127.0.0.31/32"
+      ]
+    },
+    {
+      "case_id": "S05-SHARING-001",
+      "route_case_id": "S05-FORWARD-002",
+      "scenario": "different-client-addresses",
+      "client_addresses": [
+        "127.0.0.31",
+        "127.0.0.32"
+      ],
+      "warm_client_index": null,
+      "first": {
+        "id": 32200,
+        "rcode": 2,
+        "answer": null,
+        "ttl": null,
+        "ede": [
+          {
+            "code": 0,
+            "text": "Waiting for resolver. Please try again."
+          }
+        ]
+      },
+      "second": {
+        "id": 32201,
+        "rcode": 0,
+        "answer": "192.0.2.12",
+        "ttl": 60,
+        "ede": []
+      },
+      "warm": null,
+      "second_pending_at_first_reply": true,
+      "pending_workers_at_first_reply": 2,
+      "peer_requests_before_release": [
+        2,
+        2
+      ],
+      "peer_requests_after_release": null,
+      "route_shadows": [
+        "127.0.0.31/32",
+        "127.0.0.32/32"
+      ]
+    }
+  ],
+  "controls_rejected": [
+    "peer request count changed",
+    "surviving client answer changed",
+    "pending worker count changed",
+    "loaded assembly digest changed",
+    "process identity reused"
+  ],
+  "input_sha256": "e76d87e49ea40d25fd795227f0beb83586a96421aa2e44003ed38434563bb619"
+}

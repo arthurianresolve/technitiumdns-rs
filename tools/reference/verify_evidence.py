@@ -41,6 +41,7 @@ from compare_resolver_validation import (CONTROLS as RESOLVER_VALIDATION_CONTROL
 from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
 from compare_resolver_view_admission import validate_report as validate_view_admission_report
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
+from compare_resolver_multi_target_sharing import validate_report as validate_multi_target_sharing_report
 
 folder = ROOT / 'evidence/s00'
 verify_s00(folder)
@@ -472,6 +473,17 @@ verify_group(ROOT, [multi_input_path, multi_report_path],
              '706c435f703f930080f06283570288ff9b60ad324fffc8451e2a973f81424b89',
              'S05 original concurrent multi-target forwarder reference')
 print('S05 original same-priority forwarders both received the query; first success and all-failure EDE order match the pinned schedules.')
+
+multi_share_input_path = s05 / 'resolver-multi-target-sharing-inputs.json'
+multi_share_report_path = s05 / 'resolver-multi-target-sharing-reference.json'
+multi_share_input_bytes = multi_share_input_path.read_bytes()
+multi_share_inputs = json.loads(multi_share_input_bytes)
+multi_share_report = json.loads(multi_share_report_path.read_bytes())
+validate_multi_target_sharing_report(multi_share_report, multi_share_inputs, multi_share_input_bytes)
+verify_group(ROOT, [multi_share_input_path, multi_share_report_path],
+             '2182ca74f234be7d2ef12c7091a46c8e2e8e5de141790335a4480a878ebf1841',
+             'S05 original multi-target client sharing reference')
+print('S05 same-address clients shared one two-peer worker; different private client addresses kept two workers. Different-address warm state was not captured.')
 
 deviation_path = ROOT / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
 with deviation_path.open(newline='') as source:
