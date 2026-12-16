@@ -277,6 +277,15 @@ standalone profile adds Hickory's AWS-LC-backed DNSSEC feature and uses the
 already locked `time` crate to set signature validity relative to each test
 run. Keys remain in process memory.
 
+The current iterative adapter calls `Recursor::with_options`. In pinned Hickory
+0.26.4 that constructor passes `DnssecPolicy::default()`, whose default is
+`SecurityUnaware`; enabling the Cargo DNSSEC feature alone does not change it.
+The signed results above are forwarding results. The iterative trial still
+needs `Recursor::new` with `ValidateWithStaticKey`, a synthetic root anchor and
+the full root-to-leaf chain before any iterative validation outcome can be
+claimed. [Adapter](../../tools/resolver-spike/src/adapter.rs) ·
+[Pinned constructor](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/resolver/src/recursor/mod.rs)
+
 Q025–Q027 and the resolver decision remain open. The remaining adapter trials
 include same-connection encrypted cancellation and iterative DNSSEC validation.
 The unsigned stale wait trials cover early and late replacement for A and negative
