@@ -12,8 +12,8 @@ Separate Codex reviews checked the decoder and encrypted transport results.
 The decoder review also decoded the eight original packets with dnspython
 2.9.2 and reproduced the allocation figures. The transport review checked
 the baseline sources, pressure test identity, handshakes and both release
-runs. These are functional results without MC/DC credit. S06 remains open
-for the combined Q024, Q025 and Q033 authority comparisons.
+runs. These are functional results without MC/DC credit. The [S06 review](EXIT.md) records
+the later Q024, Q025 and Q033 authority comparisons.
 
 ## Q036 bounded decoding
 

@@ -1,6 +1,6 @@
 # S06 authority comparison and encrypted transport measurements
 
-16 December 2026. **Q011 resolved for the UDP A query below. S06 remains open.**
+16 December 2026. **Q011 resolved for the UDP A query below.** See the [S06 review](EXIT.md) for subsequent integration results.
 Codex reviewed the captures, original dispatch path and Rust counters. A
 separate Codex review decoded both reference captures and the Rust reply set
 with dnspython 2.9.2 and reran the Rust counter test. No human approval or
@@ -83,9 +83,10 @@ the differences before correction.
 | 41021 | Authoritative NODATA with child SOA, 0x8480 | REFUSED with empty authority section, 0x8085 |
 
 The DS decision follows the [parent-side lookup](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/AuthZoneManager.cs#L3396-L3404).
-The referral test uses RD clear. Resolving a delegation for a permitted RD
-client, following external CNAME targets and selecting among overlapping
-application rules need separate comparisons. The NS-only case supplies one
+The initial referral test used RD clear. The [permission matrix](EXIT.md#referral-and-permission-differences)
+compares both RD values. The [route comparison](EXIT.md#q024-and-q033-routing)
+covers overlapping application rules. Following external CNAME targets remains
+outside these tests. The NS-only case supplies one
 Q035 control. It does not cover experimental delegation signalling.
 
 ### Reproduce

@@ -1,6 +1,6 @@
 # Native authority and transport checks
 
-17 December 2026. **S06 in progress** on the Rust 1.99.1 workspace. This record
+17 December 2026. **[S06 accepted for the reviewed scope](EXIT.md)** on the Rust 1.99.1 workspace. This record
 covers primary and forwarding zones against the [revision 0.10 cases](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md).
 The [S05 acceptance boundary](../s05/EXIT.md) remains in place. The [paired replay and resource measurements](REPLAY.md) cover 21 client queries
 and two short release runs per encrypted transport. Q011 is resolved for the
@@ -14,8 +14,8 @@ unmeasured here.
 Use the [README example](../../README.md) with a DNS listener. Authority is off
 unless explicitly configured. The same dispatcher handles every listener.
 Authority is global across clients. Recursion eligibility controls RA and
-fallback for names outside all served zones. A direct referral with RD clear
-also clears RA. A non-root zone cannot answer its own apex DS query. A hosted
+fallback for names outside all served zones. The server returns a direct referral at a delegated child even when
+the client is eligible for recursion. A referral with RD clear also clears RA. A non-root zone cannot answer its own apex DS query. A hosted
 parent can answer at the corresponding delegation. Otherwise the request
 continues through normal policy and recursion eligibility. Restrict listener reachability
 appropriately for the data in the manifest.
@@ -152,7 +152,8 @@ returns the local chain for the client to follow. Combined local and remote
 CNAME completion remains open. See the pinned [authority
 ordering](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3921-L3974)
 and [forwarder fallback](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/AuthZoneManager.cs#L3958-L3986).
-The explicit permission check is a Rust requirement pending paired capture.
+The [paired comparison](EXIT.md#referral-and-permission-differences) records
+the stricter Rust permission check and direct referral behaviour.
 
 ## Special zones
 
@@ -181,8 +182,8 @@ need comparison.
 
 | Case | Observation | Remaining work |
 |---|---|---|
-| Q011, Q025 | The [dispatcher counter](../../crates/tdnsd/src/authority.rs) observed zero resolver entries for local positive, negative and referral answers across both RD values and two recursion policies. An eligible external control entered once. The [daemon test](../../crates/tdnsd/tests/authority.rs) checked cold and warm lookup, local override, recovery with an empty cache and a held resolver worker. | [Q011 review](REPLAY.md#q011-review) covers cold, warm and local replies. Repeat the paired comparison under Q025 saturation. |
-| Q024, Q033 | [Daemon overlays](../../crates/tdnsd/tests/authority/forwarder_zone.rs) compare two overlapping views, both orders of application rules, identical reply bytes from different peers, a single local edit and a late old-route answer. Missing bindings rejected the candidate before durable replacement. The previous generation survived restart. | [Paired queries 41012–41015](REPLAY.md#client-and-peer-comparison) cover the native route. Compare overlapping application rules on the original. |
+| Q011, Q025 | The [dispatcher counter](../../crates/tdnsd/src/authority.rs) observed zero resolver entries for local positive, negative and referral answers across both RD values and two recursion policies. An eligible external control entered once. The [daemon test](../../crates/tdnsd/tests/authority.rs) checked cold and warm lookup, local override, recovery with an empty cache and a held resolver worker. | [Q011 review](REPLAY.md#q011-review) covers cold, warm and local replies. The [Q025 paired check](EXIT.md#q025-admission) covers the held miss, warm answer and native UDP/TCP replies. |
+| Q024, Q033 | [Daemon overlays](../../crates/tdnsd/tests/authority/forwarder_zone.rs) compare two overlapping views, both orders of application rules, identical reply bytes from different peers, a single local edit and a late old-route answer. Missing bindings rejected the candidate before durable replacement. The previous generation survived restart. | [Paired queries 41012–41015](REPLAY.md#client-and-peer-comparison) cover the native route. The [Q024 and Q033 comparison](EXIT.md#q024-and-q033-routing) covers both application orders and the native overrides. |
 | S06-PUBLISH-001/002 | [Store tests](../../crates/tdns-authority/src/store.rs) exercise a pinned reader, exclusive writer, stale candidate, sync failure, abandoned staging file and restart. [Zone tests](../../crates/tdns-authority/tests/zone.rs) compare alias target, address, serial, catalogue collision and neighbouring membership changes. | [Q034 review](ZONES.md#q034-publication-and-ownership) includes live DNS, durable state and failed sync recovery. Power loss, live catalogue replication and transfer concurrency remain open. |
 | S06-DELEG-001/002 | [Zone tests](../../crates/tdns-authority/tests/zone.rs) and [wire tests](../../crates/tdns-wire/tests/authority_wire.rs) cover opaque bytes, reload, unchanged NS referrals, glue, parent DS, child authority and independent unknown types. | [Q035 review](ZONES.md#q035-legacy-delegation) includes seven paired phases. AXFR, IXFR, signing and experimental interpretation remain outside this check. |
 | S02-DECODE-001/002 | The [Q036 review](LIMITS.md#q036-bounded-decoding) covers eight original layouts, 22 work traces and 16 allocation cases. Both UDP and TCP rejected 20 invalid requests each, with no controller, authority, resolver or postprocessor calls. Each local and resolver control then succeeded. The committed zone survived reopening. | The work estimate can reject large valid inputs. The budget rejection used a reduced threshold in the wire test. Allocation limits apply to the measured fixtures. Repeat when the codec or limits change. |

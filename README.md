@@ -2,7 +2,7 @@
 
 Rust-native reimplementation project for Technitium DNS Server.
 
-The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S05 have scoped acceptance records. The [S05 review](evidence/s05/EXIT.md) records the resolver comparisons and limitations. S06 is in progress. See [native authority tests and open work](evidence/s06/AUTHORITY.md) and the [revision 0.10 checks](technitiumdns-rs/Technitium-Rust-Authority-Checks.md) for Q034–Q042. The project targets Rust 2024 with MSRV 1.99.1.
+The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S06 have scoped acceptance records. The [S06 review](evidence/s06/EXIT.md) covers native authority, forwarding and the remaining compatibility differences. [S07](technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery) is open for authenticated updates and transfers. The project targets Rust 2024 with MSRV 1.99.1.
 
 The [S00 review](evidence/s00/review-2026-12-15/ACCEPTANCE.md) freezes the
 reference TTL observations. The Rust workspace builds on Linux with
@@ -50,7 +50,11 @@ if the names overlap.
 For a native forwarding zone, replace `primary` with `"forwarder": "branch"`
 and define a target named `branch` in each resolver view. A local RRset wins.
 Missing names and types use that view's target after recursion and blocking
-checks. See the [paired example and reload rules](evidence/s06/AUTHORITY.md#native-forwarder-zones).
+checks. Rust requires both RD and recursion permission for native forwarding.
+For a delegated child it returns the NS referral and available glue even to a
+permitted recursive client. See the [compatibility differences](evidence/s06/EXIT.md#referral-and-permission-differences)
+and [paired example and reload rules](evidence/s06/AUTHORITY.md#native-forwarder-zones).
+
 To opt into local service for special names such as `localhost.` and private
 reverse zones, set `"locally_served_zones": true` beside `generation`.
 This setting applies to eligible recursive queries and defaults to false.

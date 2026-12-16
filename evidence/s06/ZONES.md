@@ -3,8 +3,7 @@
 **16 December 2026. Q034 and Q035 resolved at revision 2 for the scopes below.**
 Codex reviewed the source, captures, comparison controls and Rust tests. A
 second Codex review independently decoded the DNS exchanges with dnspython
-2.9.2 and reconciled both runs. The reference observations agreed. The [subsequent review](LIMITS.md) covers Q036 and Q037. S06 remains
-open for the outstanding integration checks. These functional
+2.9.2 and reconciled both runs. The reference observations agreed. The [subsequent review](LIMITS.md) covers Q036 and Q037. The [S06 review](EXIT.md) records the final integration checks. These functional
 results give no MC/DC credit.
 
 [Revision tested](https://github.com/arthurianresolve/technitiumdns-rs/commit/9a488e171dd364370c52fa06334120720b1dda5c)
