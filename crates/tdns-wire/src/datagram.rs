@@ -303,6 +303,10 @@ impl Datagram {
                 .any(|record| matches!(record.record_type(), RecordType::TSIG | RecordType::SIG))
     }
 
+    pub fn has_edns(&self) -> bool {
+        self.0.edns.is_some()
+    }
+
     pub fn is_answer_to(&self, request: &Self) -> bool {
         !self.is_request()
             && request.is_request()

@@ -250,16 +250,18 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                 Instant::now() + LOOKUP_BOUND,
             )
             .await;
-            let client_reply = answer
-                .as_ref()
-                .ok()
-                .map(|validated| {
+            let client_reply = match &answer {
+                Ok(validated) => {
                     let shaped = validated
                         .client_reply(&request, 1232)
                         .map_err(|error| io::Error::other(format!("client reply: {error:?}")))?;
-                    client_reply(shaped, &request)
-                })
-                .transpose()?;
+                    Some(client_reply(shaped, &request)?)
+                }
+                Err(error) => error
+                    .no_edns_client_reply(&request, 1232)
+                    .map(|reply| client_reply(reply, &request))
+                    .transpose()?,
+            };
             sleep(QUIET_WINDOW).await;
             let outcome = match answer {
                 Ok(answer) if answer.addresses == [crate::FIRST_ANSWER] => match answer.proof {

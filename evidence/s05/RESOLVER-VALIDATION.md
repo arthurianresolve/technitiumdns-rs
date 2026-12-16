@@ -104,7 +104,7 @@ within the original deadline. A local loopback test sends an incomplete TC
 reply, verifies the identical framed TCP query, and rejects upstream AD.
 Bogus and indeterminate proof cannot leave this boundary as a positive A
 answer. The route remains disabled in the daemon: this first adapter has no
-bogus client reply mapping, failure cache, CD bypass or
+EDNS bogus client reply mapping, failure cache, CD bypass or
 public ECS. The TCP fallback test is candidate-only; a pinned reference
 observation for truncated validation subqueries is still missing.
 The positive-answer boundary now retains all A records at the queried owner
@@ -127,7 +127,7 @@ potential deviation entry was removed.
 The [synthetic candidate report](resolver-spike-production-validation.json)
 reuses the signed peer topology and private root anchor from the independent
 spike. Two fresh network-namespace processes produced identical normalized
-SHA-256 `2ac651a667b38cc547160b5bb349d1f650ab1261253464a12d76c819957f85d0`.
+SHA-256 `6d67cb7615e47225ba4e040883c022d0eedfe8913a084397e2edbcf994ae6e8a`.
 The [replay command](../../tools/resolver-spike/run.sh) rebuilds the adapter,
 checks source digests and repeats both processes. The offline evidence checker
 pins the report's 13 trials, typed outcomes, peer counts and flags.
@@ -164,12 +164,15 @@ client DO, plus process reuse, were rejected. Raw packets remain under
 were also run twice in independent processes. The [normalized no-EDNS reference](resolver-validation-no-edns-reference.json)
 records four exact client requests and replies, assembly provenance and peer
 observations; both runs agreed, and four comparator controls were rejected.
-The candidate report contains seven positive client replies.
+The candidate report contains seven positive replies and two bare no-EDNS
+SERVFAIL replies for bogus validation. The latter preserve the client question
+and ID, clear AD, and omit OPT, EDE and answers; a focused Rust regression
+rejects the same mapping for EDNS clients and other validation errors.
 The offline checker compares RCODE, AD, CD, DO, answer types, addresses,
 RRSIG metadata and EDE to the corresponding pinned original cold replies;
-all seven matched. The six bogus trials still expose only typed `Bogus`,
-with no client packet. Warm replies, failure diagnostics, CD bypass and
-daemon routing remain open. The seven matched positive replies do not create
+all nine matched. The four EDNS bogus trials still expose only typed `Bogus`,
+with no client packet. Warm replies, EDNS failure diagnostics, CD bypass and
+daemon routing remain open. These nine matched replies do not create
 an improved-behavior compatibility deviation.
 MC/DC remains unmeasured for the new request-admission, proof/record-admission
 and reply-formatting decisions. These focused tests and replay

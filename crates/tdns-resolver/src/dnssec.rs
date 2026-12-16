@@ -72,6 +72,16 @@ pub enum ValidationError {
     Network(NetError),
 }
 
+impl ValidationError {
+    /// The pinned server gives a bare SERVFAIL for bogus validation when the
+    /// client has no EDNS. EDNS failures need a distinct EDE reason and remain
+    /// outside this response boundary.
+    pub fn no_edns_client_reply(&self, request: &Datagram, server_limit: u16) -> Option<Datagram> {
+        (matches!(self, Self::Bogus) && !request.has_edns())
+            .then(|| request.reply(ResponseCode::ServFail, true, server_limit))
+    }
+}
+
 #[derive(Clone)]
 struct BoundUdpHandle {
     peer: SocketAddr,
@@ -324,6 +334,41 @@ mod tests {
     use hickory_proto::rr::rdata::opt::{EdnsCode, EdnsOption};
     use hickory_proto::rr::{Name, Record, rdata::A};
     use tokio::net::{TcpListener, UdpSocket};
+
+    #[test]
+    fn bogus_no_edns_reply_is_servfail_without_opt_or_answer() {
+        let mut query = Message::query();
+        query.metadata.id = 41;
+        query.metadata.recursion_desired = true;
+        query.add_query(Query::query(
+            Name::from_ascii("lab.example.com.").unwrap(),
+            RecordType::A,
+        ));
+        let no_edns = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+        let reply = ValidationError::Bogus
+            .no_edns_client_reply(&no_edns, 1232)
+            .unwrap();
+        let message = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+        assert!(reply.is_answer_to(&no_edns));
+        assert_eq!(message.metadata.response_code, ResponseCode::ServFail);
+        assert!(message.metadata.recursion_available);
+        assert!(!message.metadata.authentic_data);
+        assert!(message.answers.is_empty());
+        assert!(message.edns.is_none());
+
+        query.edns = Some(Edns::new());
+        let with_edns = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+        assert!(
+            ValidationError::Bogus
+                .no_edns_client_reply(&with_edns, 1232)
+                .is_none()
+        );
+        assert!(
+            ValidationError::InvalidResponse
+                .no_edns_client_reply(&no_edns, 1232)
+                .is_none()
+        );
+    }
 
     #[test]
     fn positive_a_rrset_requires_uniform_proof_and_noerror() {

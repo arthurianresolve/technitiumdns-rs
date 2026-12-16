@@ -1026,6 +1026,17 @@
       "scenario": "altered_signature",
       "input": "client_no_edns",
       "outcome": "bogus",
+      "client_reply": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "edns_present": false,
+        "dnssec_ok": false,
+        "answers": [],
+        "addresses": [],
+        "signatures": [],
+        "ede": []
+      },
       "peer_queries": [
         {
           "listener": "127.0.0.12:8854",
@@ -1113,6 +1124,17 @@
       "scenario": "wrong_delegation_key",
       "input": "client_no_edns",
       "outcome": "bogus",
+      "client_reply": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "edns_present": false,
+        "dnssec_ok": false,
+        "answers": [],
+        "addresses": [],
+        "signatures": [],
+        "ede": []
+      },
       "peer_queries": [
         {
           "listener": "127.0.0.12:8854",
