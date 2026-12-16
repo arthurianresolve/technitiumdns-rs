@@ -4,16 +4,14 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::time::Instant;
 
-use hickory_resolver::config::{
-    ConnectionConfig, NameServerConfig, ProtocolConfig, ResolveHosts, ResolverConfig,
-};
+use hickory_resolver::config::{ConnectionConfig, NameServerConfig, ResolveHosts, ResolverConfig};
 use hickory_resolver::net::{NetError, runtime::TokioRuntimeProvider};
 use hickory_resolver::proto::{
     op::{Edns, Message, Query, ResponseCode},
     rr::RData,
 };
 use hickory_resolver::recursor::{Recursor, RecursorOptions};
-use hickory_resolver::{ConnectionProvider, PoolContext, Resolver};
+use hickory_resolver::{ConnectionProvider, PoolContext, Resolver, ResolverBuilder};
 use tokio::net::UdpSocket;
 
 use crate::{Backend, Route};
@@ -78,29 +76,21 @@ impl Adapter {
     }
 
     pub fn forwarding(backend: Backend, route: Route) -> io::Result<Self> {
-        let provider = BoundProvider::new(route)?;
         match backend {
-            Backend::Hickory => {
-                let config = ResolverConfig::from_name_servers(vec![NameServerConfig::udp(
-                    route.peer.into(),
-                )]);
-                let mut builder = Resolver::builder_with_config(config, provider);
-                let options = builder.options_mut();
-                options.use_hosts_file = ResolveHosts::Never;
-                options.cache_size = 32;
-                options.recursion_desired = true;
-                builder
-                    .build()
-                    .map(Box::new)
-                    .map(Self::HickoryForward)
-                    .map_err(io::Error::other)
+            Backend::Hickory => forwarder(route, ConnectionConfig::udp())?
+                .build()
+                .map(Box::new)
+                .map(Self::HickoryForward)
+                .map_err(io::Error::other),
+            Backend::Mock => {
+                BoundProvider::new(route)?;
+                Ok(Self::Mock {
+                    route,
+                    forwarding: true,
+                    cache: Some(Mutex::new(None)),
+                    transaction: AtomicU16::new(0),
+                })
             }
-            Backend::Mock => Ok(Self::Mock {
-                route,
-                forwarding: true,
-                cache: Some(Mutex::new(None)),
-                transaction: AtomicU16::new(0),
-            }),
         }
     }
 
@@ -183,6 +173,22 @@ impl Adapter {
     }
 }
 
+pub(crate) fn forwarder(
+    route: Route,
+    connection: ConnectionConfig,
+) -> io::Result<ResolverBuilder<BoundProvider>> {
+    let provider = BoundProvider::with_connection(route, connection.clone())?;
+    let mut server = NameServerConfig::udp(route.peer.into());
+    server.connections = vec![connection];
+    let config = ResolverConfig::from_name_servers(vec![server]);
+    let mut builder = Resolver::builder_with_config(config, provider);
+    let options = builder.options_mut();
+    options.use_hosts_file = ResolveHosts::Never;
+    options.cache_size = 32;
+    options.recursion_desired = true;
+    Ok(builder)
+}
+
 async fn mock_lookup(
     route: Route,
     question: Query,
@@ -216,16 +222,22 @@ async fn mock_lookup(
 pub struct BoundProvider {
     runtime: TokioRuntimeProvider,
     route: Route,
+    expected: ConnectionConfig,
 }
 
 impl BoundProvider {
     fn new(route: Route) -> io::Result<Self> {
+        Self::with_connection(route, ConnectionConfig::udp())
+    }
+
+    fn with_connection(route: Route, expected: ConnectionConfig) -> io::Result<Self> {
         if !route.peer.is_loopback() || !route.source.is_loopback() {
             return Err(io::Error::other("probe routes require loopback endpoints"));
         }
         Ok(Self {
             runtime: TokioRuntimeProvider::default(),
             route,
+            expected,
         })
     }
 }
@@ -242,11 +254,11 @@ impl ConnectionProvider for BoundProvider {
         context: &PoolContext,
     ) -> Result<Self::FutureConn, NetError> {
         if ip != IpAddr::V4(self.route.peer)
-            || config.port != 53
-            || !matches!(config.protocol, ProtocolConfig::Udp)
+            || config.port != self.expected.port
+            || config.protocol != self.expected.protocol
         {
             return Err(NetError::from(
-                "unexpected destination or transport in UDP probe",
+                "unexpected destination or transport in resolver probe",
             ));
         }
         let mut config = config.clone();

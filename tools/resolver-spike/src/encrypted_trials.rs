@@ -1,0 +1,508 @@
+use std::future::Future;
+use std::io;
+use std::net::{Ipv4Addr, SocketAddr};
+use std::sync::{Arc, Mutex};
+
+use bytes::Bytes;
+use hickory_resolver::config::ConnectionConfig;
+use hickory_resolver::net::NetError;
+use hickory_resolver::proto::{
+    op::{Edns, Message, Query, ResponseCode},
+    rr::{Name, RData, RecordType},
+};
+use http::{Method, Request, StatusCode, header};
+use rustls::{
+    CertificateError, ClientConfig, Error as TlsError, RootCertStore, ServerConfig,
+    pki_types::{CertificateDer, PrivateKeyDer, ServerName},
+};
+use serde::Serialize;
+use tokio::net::{TcpListener, TcpSocket, TcpStream, UdpSocket};
+use tokio::task::JoinSet;
+use tokio::time::{sleep, timeout};
+use tokio_rustls::{TlsConnector, client::TlsStream};
+
+use crate::adapter::forwarder;
+use crate::encrypted_peer::{
+    self, DNS_MIME, HOST, Observation, PATH, SECOND_QUESTION, Trace, Transport,
+};
+use crate::{
+    Adapter, Backend, FIRST_ANSWER, LOOKUP_BOUND, QUESTION, QUIET_WINDOW, ROUTES, Route,
+    SECOND_ANSWER, require,
+};
+
+const PORT: u16 = 8853;
+const WRONG_HOST: &str = "unrelated.lab.example.com";
+const HICKORY_RETRIES: usize = 1;
+
+#[derive(Serialize)]
+pub struct Report {
+    case: &'static str,
+    udp_observer_control: bool,
+    results: Vec<Trial>,
+}
+
+#[derive(Serialize)]
+struct Trial {
+    backend: Backend,
+    transport: Transport,
+    queries: Vec<Observation>,
+    answers: [Ipv4Addr; 3],
+    warm_peer_requests: usize,
+    accepted_connections: usize,
+    two_cold_queries_reused_connection: bool,
+    wrong_source_control_rejected: bool,
+    wrong_transport_control_rejected: bool,
+    untrusted: Rejection,
+    wrong_name: Rejection,
+}
+
+#[derive(Serialize)]
+struct Rejection {
+    client_error: &'static str,
+    peer_handshakes: Vec<&'static str>,
+    dns_requests: usize,
+    udp_requests: usize,
+}
+
+struct Fixture {
+    tcp: TcpListener,
+    udp: UdpSocket,
+    certificate: CertificateDer<'static>,
+    server_tls: ServerConfig,
+    route: Route,
+    address: SocketAddr,
+}
+
+impl Fixture {
+    async fn new() -> io::Result<Self> {
+        let route = ROUTES[1];
+        let address = SocketAddr::new(route.peer.into(), PORT);
+        let cert =
+            rcgen::generate_simple_self_signed(vec![HOST.to_owned()]).map_err(io::Error::other)?;
+        let certificate = cert.cert.der().clone();
+        let key =
+            PrivateKeyDer::try_from(cert.signing_key.serialize_der()).map_err(io::Error::other)?;
+        let server_tls = ServerConfig::builder_with_provider(crypto())
+            .with_safe_default_protocol_versions()
+            .map_err(io::Error::other)?
+            .with_no_client_auth()
+            .with_single_cert(vec![certificate.clone()], key)
+            .map_err(io::Error::other)?;
+        Ok(Self {
+            tcp: TcpListener::bind(address).await?,
+            udp: UdpSocket::bind(address).await?,
+            certificate,
+            server_tls,
+            route,
+            address,
+        })
+    }
+
+    fn client(
+        &self,
+        backend: Backend,
+        transport: Transport,
+        name: &'static str,
+        trusted: bool,
+    ) -> io::Result<Client> {
+        let mut roots = RootCertStore::empty();
+        if trusted {
+            roots
+                .add(self.certificate.clone())
+                .map_err(io::Error::other)?;
+        }
+        let mut tls = ClientConfig::builder_with_provider(crypto())
+            .with_safe_default_protocol_versions()
+            .map_err(io::Error::other)?
+            .with_root_certificates(roots)
+            .with_no_client_auth();
+        tls.alpn_protocols = vec![transport.alpn()];
+        match backend {
+            Backend::Hickory => {
+                let mut connection = match transport {
+                    Transport::Dot => ConnectionConfig::tls(name.into()),
+                    Transport::Doh2 => ConnectionConfig::https(name.into(), Some(PATH.into())),
+                };
+                connection.port = self.address.port();
+                let mut builder = forwarder(self.route, connection)?;
+                builder.options_mut().attempts = HICKORY_RETRIES;
+                let resolver = builder
+                    .with_tls_config(tls)
+                    .build()
+                    .map_err(io::Error::other)?;
+                Ok(Client::Hickory(Adapter::HickoryForward(Box::new(resolver))))
+            }
+            Backend::Mock => Ok(Client::Mock(Mock {
+                transport,
+                source: self.route.source,
+                address: self.address,
+                name,
+                tls: TlsConnector::from(Arc::new(tls)),
+                connection: None,
+                drivers: JoinSet::new(),
+                cached: None,
+            })),
+        }
+    }
+
+    async fn observe<T>(
+        &self,
+        transport: Transport,
+        probe: impl Future<Output = io::Result<T>>,
+    ) -> io::Result<(T, Trace)> {
+        let trace = Arc::new(Mutex::new(Trace::default()));
+        let mut tls = self.server_tls.clone();
+        tls.alpn_protocols = vec![transport.alpn()];
+        let mut unexpected = [0; 4096];
+        let result = tokio::select! {
+            biased;
+            packet = self.udp.recv_from(&mut unexpected) => {
+                packet?;
+                return Err(io::Error::other("encrypted forwarder sent plain DNS"));
+            }
+            result = encrypted_peer::serve(&self.tcp, tls, transport, &trace) => {
+                result?;
+                return Err(io::Error::other("encrypted peer ended before the probe"));
+            }
+            result = timeout(LOOKUP_BOUND, async {
+                let result = probe.await?;
+                sleep(QUIET_WINDOW).await;
+                Ok::<_, io::Error>(result)
+            }) => result??,
+        };
+        let observed = std::mem::take(&mut *trace.lock().unwrap());
+        Ok((result, observed))
+    }
+}
+
+pub async fn run() -> io::Result<Report> {
+    let fixture = Fixture::new().await?;
+    let sender = UdpSocket::bind((fixture.route.source, 0)).await?;
+    let mut control = Message::query();
+    control.add_query(query(QUESTION));
+    let packet = control.to_vec().map_err(io::Error::other)?;
+    sender.send_to(&packet, fixture.address).await?;
+    let mut buf = [0; 4096];
+    let (length, source) = timeout(LOOKUP_BOUND, fixture.udp.recv_from(&mut buf)).await??;
+    require(
+        source == sender.local_addr()? && buf[..length] == packet,
+        "UDP fallback observer missed its control packet",
+    )?;
+    let mut results = Vec::new();
+    for backend in [Backend::Hickory, Backend::Mock] {
+        for transport in [Transport::Dot, Transport::Doh2] {
+            results.push(trial(&fixture, backend, transport).await.map_err(|error| {
+                io::Error::other(format!("{backend:?} {transport:?}: {error}"))
+            })?);
+        }
+    }
+    Ok(Report {
+        case: "S05-FORWARD-002",
+        udp_observer_control: true,
+        results,
+    })
+}
+
+async fn trial(fixture: &Fixture, backend: Backend, transport: Transport) -> io::Result<Trial> {
+    let mut client = fixture.client(backend, transport, HOST, true)?;
+    let probe = async {
+        let question = query(QUESTION);
+        Ok([
+            client.lookup(question.clone()).await?,
+            client.lookup(question).await?,
+            client.lookup(query(SECOND_QUESTION)).await?,
+        ])
+    };
+    let (answers, mut observed) = fixture.observe(transport, probe).await?;
+    require(
+        answers == [FIRST_ANSWER, FIRST_ANSWER, SECOND_ANSWER],
+        "encrypted answers differ from the fixture",
+    )?;
+    let sni = if matches!((backend, transport), (Backend::Hickory, Transport::Dot)) {
+        None
+    } else {
+        Some(HOST)
+    };
+    verify_peer(fixture, transport, sni, &observed.queries)?;
+    require(
+        observed.handshake_failures.is_empty()
+            && observed.accepted.len() == 1
+            && observed
+                .queries
+                .iter()
+                .all(|row| row.connection == observed.accepted[0]),
+        "cold lookups did not share the observed encrypted connection",
+    )?;
+    let source = observed.queries[0].source;
+    observed.queries[0].source = ROUTES[0].source.into();
+    let rejected = verify_peer(fixture, transport, sni, &observed.queries).is_err();
+    observed.queries[0].source = source;
+    require(
+        rejected,
+        "the wrong-source observation passed with the same answer",
+    )?;
+    observed.queries[0].transport = match transport {
+        Transport::Dot => Transport::Doh2,
+        Transport::Doh2 => Transport::Dot,
+    };
+    let rejected = verify_peer(fixture, transport, sni, &observed.queries).is_err();
+    observed.queries[0].transport = transport;
+    require(
+        rejected,
+        "the wrong-transport observation passed with the same answer",
+    )?;
+
+    let untrusted = rejection(fixture, backend, transport, HOST, false, "unknown_ca").await?;
+    let wrong_name = rejection(
+        fixture,
+        backend,
+        transport,
+        WRONG_HOST,
+        true,
+        "bad_certificate",
+    )
+    .await?;
+    Ok(Trial {
+        backend,
+        transport,
+        queries: observed.queries,
+        answers,
+        warm_peer_requests: 0,
+        accepted_connections: observed.accepted.len(),
+        two_cold_queries_reused_connection: true,
+        wrong_source_control_rejected: true,
+        wrong_transport_control_rejected: true,
+        untrusted,
+        wrong_name,
+    })
+}
+
+async fn rejection(
+    fixture: &Fixture,
+    backend: Backend,
+    transport: Transport,
+    name: &'static str,
+    trusted: bool,
+    alert: &'static str,
+) -> io::Result<Rejection> {
+    let mut client = fixture.client(backend, transport, name, trusted)?;
+    let (client_error, observed) = fixture
+        .observe(transport, async {
+            let Err(error) = client.lookup(query(QUESTION)).await else {
+                return Err(io::Error::other(
+                    "certificate control unexpectedly returned an answer",
+                ));
+            };
+            classify_certificate(&error).ok_or_else(|| {
+                io::Error::other(format!("unexpected certificate control error: {error:?}"))
+            })
+        })
+        .await?;
+    let client_reason = if trusted {
+        "hostname_mismatch"
+    } else {
+        "unknown_issuer"
+    };
+    let attempts = match backend {
+        Backend::Hickory => HICKORY_RETRIES + 1,
+        Backend::Mock => 1,
+    };
+    if client_error != client_reason
+        || !observed.queries.is_empty()
+        || observed.handshake_failures.len() != attempts
+        || !observed
+            .handshake_failures
+            .iter()
+            .all(|failure| *failure == alert || *failure == "handshake_eof")
+        || observed.accepted.len() != attempts
+        || !observed
+            .accepted
+            .iter()
+            .all(|address| address.ip() == fixture.route.source)
+    {
+        return Err(io::Error::other(format!(
+            "{name} certificate control expected {client_reason}/{alert}, observed {client_error}/{:?}, {} connects, {} queries",
+            observed.handshake_failures,
+            observed.accepted.len(),
+            observed.queries.len()
+        )));
+    }
+    Ok(Rejection {
+        client_error,
+        peer_handshakes: observed.handshake_failures,
+        dns_requests: 0,
+        udp_requests: 0,
+    })
+}
+
+fn classify_certificate(error: &io::Error) -> Option<&'static str> {
+    let mut inner = error.get_ref()?;
+    if let Some(NetError::Io(error)) = inner.downcast_ref::<NetError>() {
+        inner = error.get_ref()?;
+    }
+    match inner.downcast_ref::<TlsError>()? {
+        TlsError::InvalidCertificate(CertificateError::UnknownIssuer) => Some("unknown_issuer"),
+        TlsError::InvalidCertificate(
+            CertificateError::NotValidForName | CertificateError::NotValidForNameContext { .. },
+        ) => Some("hostname_mismatch"),
+        _ => None,
+    }
+}
+
+fn verify_peer(
+    fixture: &Fixture,
+    transport: Transport,
+    sni: Option<&str>,
+    queries: &[Observation],
+) -> io::Result<()> {
+    require(
+        queries
+            .iter()
+            .map(|row| row.question.as_str())
+            .eq([QUESTION, SECOND_QUESTION]),
+        "expected two cold questions and zero requests for the warm lookup",
+    )?;
+    let alpn = transport.alpn();
+    for row in queries {
+        if row.source != fixture.route.source
+            || row.listener != fixture.address
+            || row.transport != transport
+            || row.sni.as_deref() != sni
+            || row.alpn.as_deref().map(str::as_bytes) != Some(alpn.as_slice())
+        {
+            return Err(io::Error::other(format!(
+                "encrypted peer observation differs: {row:?}"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn query(name: &str) -> Query {
+    Query::query(Name::from_ascii(name).unwrap(), RecordType::A)
+}
+
+fn crypto() -> Arc<rustls::crypto::CryptoProvider> {
+    Arc::new(rustls::crypto::aws_lc_rs::default_provider())
+}
+
+enum Client {
+    Hickory(Adapter),
+    Mock(Mock),
+}
+
+impl Client {
+    async fn lookup(&mut self, query: Query) -> io::Result<Ipv4Addr> {
+        match self {
+            Self::Hickory(adapter) => adapter.lookup(query).await,
+            Self::Mock(mock) => mock.lookup(query).await,
+        }
+    }
+}
+
+enum Connection {
+    Dot(Box<TlsStream<TcpStream>>),
+    Doh2(h2::client::SendRequest<Bytes>),
+}
+
+struct Mock {
+    transport: Transport,
+    source: Ipv4Addr,
+    address: SocketAddr,
+    name: &'static str,
+    tls: TlsConnector,
+    connection: Option<Connection>,
+    drivers: JoinSet<Result<(), h2::Error>>,
+    cached: Option<(Query, Ipv4Addr)>,
+}
+
+impl Mock {
+    async fn open(&mut self) -> io::Result<()> {
+        let socket = TcpSocket::new_v4()?;
+        socket.bind((self.source, 0).into())?;
+        let server = ServerName::try_from(self.name).map_err(io::Error::other)?;
+        let tls = self
+            .tls
+            .connect(server, socket.connect(self.address).await?)
+            .await?;
+        self.connection = Some(match self.transport {
+            Transport::Dot => Connection::Dot(Box::new(tls)),
+            Transport::Doh2 => {
+                let (sender, driver) =
+                    h2::client::handshake(tls).await.map_err(io::Error::other)?;
+                self.drivers.spawn(driver);
+                Connection::Doh2(sender)
+            }
+        });
+        Ok(())
+    }
+
+    async fn lookup(&mut self, question: Query) -> io::Result<Ipv4Addr> {
+        if let Some((original, answer)) = &self.cached
+            && question == *original
+        {
+            return Ok(*answer);
+        }
+        if self.connection.is_none() {
+            self.open().await?;
+        }
+        let mut request = Message::query();
+        request.metadata.recursion_desired = true;
+        request.add_query(question.clone());
+        request.set_edns(Edns::new());
+        let wire = request.to_vec().map_err(io::Error::other)?;
+        let wire = match self
+            .connection
+            .as_mut()
+            .expect("mock opened its connection")
+        {
+            Connection::Dot(tls) => {
+                encrypted_peer::write_frame(tls, &wire).await?;
+                encrypted_peer::read_frame(tls)
+                    .await?
+                    .ok_or_else(|| io::Error::other("mock peer closed without an answer"))?
+            }
+            Connection::Doh2(sender) => {
+                let request = Request::builder()
+                    .method(Method::POST)
+                    .uri(format!("https://{}{PATH}", self.name))
+                    .header(header::CONTENT_TYPE, DNS_MIME)
+                    .body(())
+                    .map_err(io::Error::other)?;
+                let mut sender = sender.clone().ready().await.map_err(io::Error::other)?;
+                let (reply, mut stream) = sender
+                    .send_request(request, false)
+                    .map_err(io::Error::other)?;
+                stream
+                    .send_data(Bytes::from(wire), true)
+                    .map_err(io::Error::other)?;
+                let reply = reply.await.map_err(io::Error::other)?;
+                require(
+                    reply.status() == StatusCode::OK
+                        && reply
+                            .headers()
+                            .get(header::CONTENT_TYPE)
+                            .is_some_and(|value| value == DNS_MIME),
+                    "mock received an invalid HTTP DNS response",
+                )?;
+                encrypted_peer::read_body(reply.into_body()).await?
+            }
+        };
+        let reply = Message::from_vec(&wire).map_err(io::Error::other)?;
+        let [record] = reply.answers.as_slice() else {
+            return Err(io::Error::other("mock expected one DNS answer"));
+        };
+        require(
+            reply.metadata.id == request.metadata.id
+                && reply.metadata.response_code == ResponseCode::NoError
+                && reply.queries == request.queries
+                && record.name == *question.name(),
+            "mock DNS response did not match its query",
+        )?;
+        let RData::A(address) = record.data else {
+            return Err(io::Error::other("mock answer was not IPv4"));
+        };
+        self.cached = Some((question, address.0));
+        Ok(address.0)
+    }
+}

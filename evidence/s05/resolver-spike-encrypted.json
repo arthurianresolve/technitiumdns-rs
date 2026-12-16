@@ -1,0 +1,202 @@
+{
+  "case": "S05-FORWARD-002",
+  "udp_observer_control": true,
+  "results": [
+    {
+      "backend": "hickory",
+      "transport": "dot",
+      "queries": [
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "dot",
+          "alpn": "dot",
+          "sni": null,
+          "question": "lab.example.com."
+        },
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "dot",
+          "alpn": "dot",
+          "sni": null,
+          "question": "other.lab.example.com."
+        }
+      ],
+      "answers": [
+        "192.0.2.1",
+        "192.0.2.1",
+        "192.0.2.2"
+      ],
+      "warm_peer_requests": 0,
+      "accepted_connections": 1,
+      "two_cold_queries_reused_connection": true,
+      "wrong_source_control_rejected": true,
+      "wrong_transport_control_rejected": true,
+      "untrusted": {
+        "client_error": "unknown_issuer",
+        "peer_handshakes": [
+          "handshake_eof",
+          "handshake_eof"
+        ],
+        "dns_requests": 0,
+        "udp_requests": 0
+      },
+      "wrong_name": {
+        "client_error": "hostname_mismatch",
+        "peer_handshakes": [
+          "handshake_eof",
+          "handshake_eof"
+        ],
+        "dns_requests": 0,
+        "udp_requests": 0
+      }
+    },
+    {
+      "backend": "hickory",
+      "transport": "doh2",
+      "queries": [
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "doh2",
+          "alpn": "h2",
+          "sni": "peer.lab.example.com",
+          "question": "lab.example.com."
+        },
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "doh2",
+          "alpn": "h2",
+          "sni": "peer.lab.example.com",
+          "question": "other.lab.example.com."
+        }
+      ],
+      "answers": [
+        "192.0.2.1",
+        "192.0.2.1",
+        "192.0.2.2"
+      ],
+      "warm_peer_requests": 0,
+      "accepted_connections": 1,
+      "two_cold_queries_reused_connection": true,
+      "wrong_source_control_rejected": true,
+      "wrong_transport_control_rejected": true,
+      "untrusted": {
+        "client_error": "unknown_issuer",
+        "peer_handshakes": [
+          "handshake_eof",
+          "handshake_eof"
+        ],
+        "dns_requests": 0,
+        "udp_requests": 0
+      },
+      "wrong_name": {
+        "client_error": "hostname_mismatch",
+        "peer_handshakes": [
+          "handshake_eof",
+          "handshake_eof"
+        ],
+        "dns_requests": 0,
+        "udp_requests": 0
+      }
+    },
+    {
+      "backend": "mock",
+      "transport": "dot",
+      "queries": [
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "dot",
+          "alpn": "dot",
+          "sni": "peer.lab.example.com",
+          "question": "lab.example.com."
+        },
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "dot",
+          "alpn": "dot",
+          "sni": "peer.lab.example.com",
+          "question": "other.lab.example.com."
+        }
+      ],
+      "answers": [
+        "192.0.2.1",
+        "192.0.2.1",
+        "192.0.2.2"
+      ],
+      "warm_peer_requests": 0,
+      "accepted_connections": 1,
+      "two_cold_queries_reused_connection": true,
+      "wrong_source_control_rejected": true,
+      "wrong_transport_control_rejected": true,
+      "untrusted": {
+        "client_error": "unknown_issuer",
+        "peer_handshakes": [
+          "unknown_ca"
+        ],
+        "dns_requests": 0,
+        "udp_requests": 0
+      },
+      "wrong_name": {
+        "client_error": "hostname_mismatch",
+        "peer_handshakes": [
+          "bad_certificate"
+        ],
+        "dns_requests": 0,
+        "udp_requests": 0
+      }
+    },
+    {
+      "backend": "mock",
+      "transport": "doh2",
+      "queries": [
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "doh2",
+          "alpn": "h2",
+          "sni": "peer.lab.example.com",
+          "question": "lab.example.com."
+        },
+        {
+          "source": "127.0.0.22",
+          "listener": "127.0.0.12:8853",
+          "transport": "doh2",
+          "alpn": "h2",
+          "sni": "peer.lab.example.com",
+          "question": "other.lab.example.com."
+        }
+      ],
+      "answers": [
+        "192.0.2.1",
+        "192.0.2.1",
+        "192.0.2.2"
+      ],
+      "warm_peer_requests": 0,
+      "accepted_connections": 1,
+      "two_cold_queries_reused_connection": true,
+      "wrong_source_control_rejected": true,
+      "wrong_transport_control_rejected": true,
+      "untrusted": {
+        "client_error": "unknown_issuer",
+        "peer_handshakes": [
+          "unknown_ca"
+        ],
+        "dns_requests": 0,
+        "udp_requests": 0
+      },
+      "wrong_name": {
+        "client_error": "hostname_mismatch",
+        "peer_handshakes": [
+          "bad_certificate"
+        ],
+        "dns_requests": 0,
+        "udp_requests": 0
+      }
+    }
+  ]
+}

@@ -1,6 +1,10 @@
 mod adapter;
 mod cache;
 mod cache_trials;
+#[cfg(feature = "encrypted")]
+mod encrypted_peer;
+#[cfg(feature = "encrypted")]
+mod encrypted_trials;
 mod outcome_trials;
 mod peer;
 mod route_trials;
@@ -113,6 +117,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or_else(|| io::Error::other("use tools/resolver-spike/run.sh"))?;
     if std::fs::read_link("/proc/self/ns/net")?.as_os_str() == outer {
         return Err(io::Error::other("probe requires a fresh network namespace").into());
+    }
+    match std::env::args().nth(2).as_deref() {
+        #[cfg(feature = "encrypted")]
+        Some("--encrypted") => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&encrypted_trials::run().await?)?
+            );
+            return Ok(());
+        }
+        Some(_) => return Err(io::Error::other("unsupported resolver probe mode").into()),
+        None => {}
     }
     let mut views = Vec::new();
     let mut cancellations = Vec::new();

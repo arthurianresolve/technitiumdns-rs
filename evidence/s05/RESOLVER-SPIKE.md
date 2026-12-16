@@ -170,14 +170,43 @@ positive answer without a new peer request. The corrected mock caches only
 positive answers. Its failure and negative-response cases now reach the
 configured peer on repeat.
 
+## Encrypted forwarding transport
+
+The optional `encrypted` profile exercises the transport part of
+`S05-FORWARD-002`. A fresh, memory-only synthetic certificate is trusted only
+by the trial client. Both the Hickory forwarder and the mock use the same
+listener at `127.0.0.12:8853`, bind `127.0.0.22`, and request the same names
+when switching from DoT to DoH over HTTP/2. The peer validates DNS framing for
+DoT and the POST authority, path, content type and body for DoH. It checks RD,
+QTYPE and the absence of public ECS inside the encrypted request.
+[Trial](../../tools/resolver-spike/src/encrypted_trials.rs) · [Peer](../../tools/resolver-spike/src/encrypted_peer.rs)
+
+| Check | Observed result |
+| --- | --- |
+| Transport and source attribution | Each of the four backend and transport combinations sent two cold queries on one authenticated connection. The warm lookup returned the cached answer and produced zero peer requests. The peer observed ALPN `dot` or `h2` as configured. Mutating the recorded source or transport while preserving the answer failed the observer. |
+| SNI | Hickory DoT sent no SNI. Hickory DoH and both mock transports sent `peer.lab.example.com`. The initial probe expected SNI for every transport and failed on DoT. The corrected observer keeps the four positive cases distinct. [Pinned DoT connector](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/net/src/tls.rs#L85-L108) |
+| Certificate controls | All four combinations returned a typed unknown-issuer error for an untrusted certificate and a typed hostname mismatch for the wrong name with a trusted issuer. Each Hickory case made two TCP attempts with one retry configured. The peer recorded handshake EOF for both attempts. Each mock case made one attempt and sent the corresponding TLS alert. Both controls produced zero DNS queries. |
+| Plain UDP fallback | The UDP observer received its positive control at the same endpoint. It received zero datagrams during all encrypted lookups and certificate failures and the 50 ms quiet windows. The provider admits only the configured destination and transport. |
+
+The standalone profile enables Hickory's AWS-LC-backed HTTPS feature and
+uses the existing Rustls, Tokio Rustls, HTTP/2 and rcgen versions for the
+fixture and mock transport. The locked Rust 1.99.1 build, strict Clippy and
+advisory audit passed. Both isolated runs reproduced the [encrypted report](resolver-spike-encrypted.json).
+SNI-dependent DoT endpoints need an explicit adapter disposition. Q033 still
+needs signed answers, per-forwarder validation, AD and EDE behavior, and
+tests against the pinned Technitium server. Q031 still needs resolver-integrated
+source selection on an isolated network with separate peer interfaces.
+
 Q025–Q027 and the resolver decision remain open. The remaining adapter trials
-include integrated request attribution, encrypted egress, live DNSSEC
-validation and negative refresh behavior. The final stale policy also needs
-a fresh reply that arrives during its client wait interval.
+include encrypted cancellation, live DNSSEC validation and negative refresh
+behavior. The final stale policy also needs a fresh reply that arrives during
+its client wait interval.
 
 ```sh
 cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml
 cargo-audit audit --file tools/resolver-spike/Cargo.lock --deny warnings
 cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --all-targets -- -D warnings
 bash tools/resolver-spike/run.sh
+cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features encrypted --target-dir tools/resolver-spike/target/encrypted --all-targets -- -D warnings
+bash tools/resolver-spike/run.sh --encrypted
 ```
