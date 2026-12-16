@@ -90,6 +90,12 @@ attempt. The normalized report preserves both counts separately from the
 admission peaks. These results cover parts of Q025 and Q026 at the adapter
 boundary. [Worker observations](resolver-spike-observations.json#L492)
 
+The [paired original capacity capture](RESOLVER-ADMISSION.md) fills one active
+worker and 50 queued misses. Its next distinct key receives no reply, while
+a warm hit bypasses admission and a same-key caller waits through its own
+timeout. The standalone worker's immediate distinct-key refusal is an open
+compatibility difference.
+
 ## Cache-first admission and retained refresh
 
 This trial disables the adapter response cache and uses a bounded cache of
