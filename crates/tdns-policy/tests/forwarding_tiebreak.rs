@@ -1,4 +1,7 @@
-use std::net::{IpAddr, Ipv4Addr};
+use std::{
+    cell::Cell,
+    net::{IpAddr, Ipv4Addr},
+};
 
 use tdns_config::forwarding::ForwardingConfig;
 use tdns_policy::forwarding::{
@@ -30,7 +33,11 @@ fn policy(rules: &[(&str, &str)]) -> ForwardingPolicy {
 }
 
 fn selected_rule(policy: &ForwardingPolicy, name: &str) -> Option<String> {
-    let labels: Vec<&[u8]> = name.split('.').map(str::as_bytes).collect();
+    let labels: Vec<&[u8]> = if name.is_empty() {
+        Vec::new()
+    } else {
+        name.split('.').map(str::as_bytes).collect()
+    };
     policy
         .select(IpAddr::V4(Ipv4Addr::LOCALHOST), &labels, || false)
         .map(|route| route.rule.to_string())
@@ -87,6 +94,130 @@ fn legacy_import_reports_invalid_domains_and_keeps_valid_neighbors() {
 fn one_character_exact_rule_does_not_capture_other_names() {
     let both = policy(&[("*", "127.0.0.1:1"), ("a", "127.0.0.1:2")]);
     assert_eq!(selected_rule(&both, "b").as_deref(), Some("*"));
+}
+
+#[test]
+fn wildcard_excludes_its_apex_and_exact_rule_includes_descendants() {
+    // S05-FORWARD-001: forwarding-inputs and forwarding-multi-pattern reference.
+    let rules = policy(&[
+        ("*.lab.example.com", "127.0.0.1:1"),
+        ("lab.example.com", "127.0.0.1:2"),
+    ]);
+    assert_eq!(
+        selected_rule(&rules, "lab.example.com").as_deref(),
+        Some("lab.example.com")
+    );
+    assert_eq!(
+        selected_rule(&rules, "a.lab.example.com").as_deref(),
+        Some("*.lab.example.com")
+    );
+    assert_eq!(selected_rule(&rules, "example.com"), None);
+
+    let exact = policy(&[("x.lab.example.com", "127.0.0.1:1")]);
+    assert_eq!(
+        selected_rule(&exact, "child.x.lab.example.com").as_deref(),
+        Some("x.lab.example.com")
+    );
+    assert_eq!(selected_rule(&exact, "lab.example.com"), None);
+
+    let nested = ForwardingPolicy::new(
+        vec![("127.0.0.0/8".parse().unwrap(), 0)],
+        vec![ForwardGroup {
+            name: "primary".into(),
+            enabled: true,
+            rules: vec![
+                ForwardRule::new(
+                    vec!["x.lab.example.com".into(), "*.x.lab.example.com".into()],
+                    vec![target("127.0.0.1:1")],
+                )
+                .unwrap(),
+            ],
+            upstream_files: Vec::new(),
+        }],
+    )
+    .unwrap();
+    assert_eq!(
+        selected_rule(&nested, "a.x.lab.example.com").as_deref(),
+        Some("*.x.lab.example.com")
+    );
+}
+
+#[test]
+fn query_case_folds_but_configured_rule_case_is_preserved() {
+    // S05-FORWARD-001: forwarding-rule-edges reference.
+    let lowercase = policy(&[("mixed.lab.example.com", "127.0.0.1:1")]);
+    assert_eq!(
+        selected_rule(&lowercase, "MiXeD.LAB.EXAMPLE.COM").as_deref(),
+        Some("mixed.lab.example.com")
+    );
+    let uppercase = policy(&[("MiXeD.lab.example.com", "127.0.0.1:1")]);
+    assert_eq!(selected_rule(&uppercase, "mixed.lab.example.com"), None);
+}
+
+#[test]
+fn empty_rule_matches_only_the_root() {
+    // S05-FORWARD-001: forwarding-rule-edges reference.
+    let root = policy(&[("", "127.0.0.1:1")]);
+    assert_eq!(selected_rule(&root, "").as_deref(), Some(""));
+    assert_eq!(selected_rule(&root, "other.example"), None);
+
+    let catch_all_first = policy(&[("*", "127.0.0.1:1"), ("", "127.0.0.1:2")]);
+    assert_eq!(selected_rule(&catch_all_first, "").as_deref(), Some("*"));
+}
+
+#[test]
+fn only_a_selected_nonempty_catch_all_consults_local_authority() {
+    // S04-ROUTE-002/003: route decisions and forwarding-inputs reference.
+    let calls = Cell::new(0);
+    let locally_served = || {
+        calls.set(calls.get() + 1);
+        true
+    };
+    let labels: &[&[u8]] = &[b"a"];
+
+    let catch_all = policy(&[("*", "127.0.0.1:1")]);
+    assert!(
+        catch_all
+            .select(IpAddr::V4(Ipv4Addr::LOCALHOST), labels, locally_served)
+            .is_none()
+    );
+    assert_eq!(calls.get(), 1);
+
+    let exact = policy(&[("a", "127.0.0.1:1")]);
+    assert!(
+        exact
+            .select(IpAddr::V4(Ipv4Addr::LOCALHOST), labels, locally_served)
+            .is_some()
+    );
+    assert_eq!(calls.get(), 1);
+
+    let empty = ForwardingPolicy::new(
+        vec![("127.0.0.0/8".parse().unwrap(), 0)],
+        vec![ForwardGroup {
+            name: "primary".into(),
+            enabled: true,
+            rules: vec![ForwardRule::new(vec!["*".into()], Vec::new()).unwrap()],
+            upstream_files: Vec::new(),
+        }],
+    )
+    .unwrap();
+    assert!(
+        empty
+            .select(IpAddr::V4(Ipv4Addr::LOCALHOST), labels, locally_served)
+            .is_none()
+    );
+    assert_eq!(calls.get(), 1);
+
+    assert!(
+        catch_all
+            .select(
+                IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1)),
+                labels,
+                locally_served
+            )
+            .is_none()
+    );
+    assert_eq!(calls.get(), 1);
 }
 
 #[test]
