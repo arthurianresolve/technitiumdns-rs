@@ -4,10 +4,11 @@ mod forwarding;
 mod lifecycle;
 
 use std::io::{self, Write};
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use tdns_transport::OutboundSources;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::watch;
@@ -20,7 +21,7 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--tls-cert PEM_PATH --tls-key PEM_PATH]\n\
     [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust RULE]...\n\
     [--blocking-config JSON_PATH] [--forwarding-config JSON_PATH] [--forwarding-ca PEM_PATH] [--upstream-udp IP:PORT]\n\
-    [--serve-stale-seconds 10..604800]";
+    [--serve-stale-seconds 10..604800] [--outbound-v4 IPV4] [--outbound-v6 IPV6]";
 
 struct Args {
     admin: Config,
@@ -29,6 +30,7 @@ struct Args {
     forwarding: Option<PathBuf>,
     forwarding_ca: Option<PathBuf>,
     stale_window: Option<u64>,
+    outbound_sources: OutboundSources,
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
@@ -37,6 +39,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut forwarding = None;
     let mut forwarding_ca = None;
     let mut stale_window = None;
+    let mut outbound_v4 = None;
+    let mut outbound_v6 = None;
     let mut dns = dns::Config::default();
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -96,15 +100,41 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                 }
                 stale_window = Some(seconds);
             }
+            "--outbound-v4" if outbound_v4.is_none() => {
+                outbound_v4 = Some(
+                    args.next()
+                        .ok_or(USAGE)?
+                        .parse::<Ipv4Addr>()
+                        .map_err(|_| "invalid outbound IPv4 address")?,
+                );
+            }
+            "--outbound-v6" if outbound_v6.is_none() => {
+                let value = args.next().ok_or(USAGE)?;
+                outbound_v6 = Some(
+                    value
+                        .parse::<Ipv6Addr>()
+                        .map(|ip| SocketAddrV6::new(ip, 0, 0, 0))
+                        .or_else(|_| value.parse::<SocketAddrV6>())
+                        .map_err(|_| "invalid outbound IPv6 address")?,
+                );
+            }
             _ => return Err(USAGE.to_owned()),
         }
     }
     dns.validate()?;
+    let outbound_sources =
+        OutboundSources::new(outbound_v4, outbound_v6).map_err(|error| error.to_string())?;
     if forwarding_ca.is_some() && forwarding.is_none() {
         return Err("--forwarding-ca requires --forwarding-config".into());
     }
     if stale_window.is_some() && dns.upstream_udp.is_none() && forwarding.is_none() {
         return Err("--serve-stale-seconds requires a resolver peer".into());
+    }
+    if (outbound_v4.is_some() || outbound_v6.is_some())
+        && dns.upstream_udp.is_none()
+        && forwarding.is_none()
+    {
+        return Err("outbound source selection requires a resolver peer".into());
     }
     Ok(Some(Args {
         admin: admin.unwrap_or_default(),
@@ -113,6 +143,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         forwarding,
         forwarding_ca,
         stale_window,
+        outbound_sources,
     }))
 }
 
@@ -199,9 +230,12 @@ async fn run(config: Args) -> io::Result<()> {
         &mut services,
         watch,
         policy,
-        forwarding,
-        upstream_udp,
-        config.stale_window,
+        dns::ResolverConfig {
+            forwarding,
+            upstream_udp,
+            stale_window: config.stale_window,
+            outbound_sources: config.outbound_sources,
+        },
     )?;
     io::stdout().lock().write_all(&readiness)?;
     let first = tokio::select! {

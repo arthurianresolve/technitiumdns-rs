@@ -358,15 +358,26 @@ impl Resolve for ConfiguredResolver {
     }
 }
 
+pub(crate) struct ResolverConfig {
+    pub(crate) forwarding: Option<Prepared>,
+    pub(crate) upstream_udp: Option<SocketAddr>,
+    pub(crate) stale_window: Option<u64>,
+    pub(crate) outbound_sources: OutboundSources,
+}
+
 pub(crate) fn start(
     listeners: Vec<Listener>,
     services: &mut JoinSet<io::Result<()>>,
     stop: watch::Receiver<bool>,
     policy: Option<ActivePolicy>,
-    forwarding: Option<Prepared>,
-    upstream_udp: Option<SocketAddr>,
-    stale_window: Option<u64>,
+    resolver_config: ResolverConfig,
 ) -> io::Result<()> {
+    let ResolverConfig {
+        forwarding,
+        upstream_udp,
+        stale_window,
+        outbound_sources,
+    } = resolver_config;
     let first_route = forwarding
         .as_ref()
         .and_then(|prepared| prepared.first.clone());
@@ -386,7 +397,7 @@ pub(crate) fn start(
                 } else {
                     peer.protocol
                 },
-                OutboundSources::default(),
+                outbound_sources,
                 ForwarderLimits {
                     cache: CacheLimits {
                         entries: NonZeroUsize::new(4096).expect("nonzero cache entry limit"),
@@ -418,6 +429,12 @@ pub(crate) fn start(
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "serve-stale requires an active resolver peer",
+        ));
+    }
+    if outbound_sources != OutboundSources::default() && resolver.is_none() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "outbound source selection requires an active resolver peer",
         ));
     }
     let has_resolver = resolver.is_some();

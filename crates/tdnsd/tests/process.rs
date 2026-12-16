@@ -68,6 +68,48 @@ fn refuses_non_loopback_admin() {
 }
 
 #[test]
+fn rejects_invalid_outbound_sources_before_readiness() {
+    for (flag, source) in [
+        ("--outbound-v4", "0.0.0.0"),
+        ("--outbound-v4", "224.0.0.1"),
+        ("--outbound-v4", "255.255.255.255"),
+        ("--outbound-v6", "::"),
+        ("--outbound-v6", "ff02::1"),
+        ("--outbound-v6", "::ffff:192.0.2.1"),
+        ("--outbound-v6", "fe80::1"),
+        ("--outbound-v6", "[2001:db8::1]:53"),
+    ] {
+        let output = Command::new(DAEMON)
+            .args([
+                "--admin-listen",
+                "127.0.0.1:0",
+                "--dns-listen",
+                "127.0.0.1:0",
+                "--upstream-udp",
+                "192.0.2.200:53",
+                flag,
+                source,
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{flag} {source}");
+        assert!(output.stdout.is_empty(), "{flag} {source} became ready");
+        assert!(
+            String::from_utf8_lossy(&output.stderr)
+                .contains("invalid configured DNS source address"),
+            "{flag} {source}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    let output = Command::new(DAEMON)
+        .args(["--outbound-v4", "192.0.2.11"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("requires a resolver peer"));
+}
+
+#[test]
 fn loopback_readiness_size_limit_and_sigterm() {
     let child = Command::new(DAEMON)
         .args(["--admin-listen", "127.0.0.1:0"])

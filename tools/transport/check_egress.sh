@@ -25,6 +25,10 @@ else:
     raise SystemExit("cannot find the egress test binary")
 ' <<<"$build")
             ;;
+        --daemon)
+            cargo +1.99.1 build --locked --offline -p tdnsd
+            runner="$root/target/debug/tdnsd"
+            ;;
         --reference)
             export DOTNET_ROOT="$root/.reference/dotnet"
             export DOTNET_CLI_HOME="$root/.reference/cli"
@@ -40,7 +44,7 @@ else:
             runner="$record/bin/Egress.dll"
             ;;
         *)
-            echo "usage: tools/transport/check_egress.sh [--reference]" >&2
+            echo "usage: tools/transport/check_egress.sh [--reference|--daemon]" >&2
             exit 2
             ;;
     esac
@@ -51,7 +55,11 @@ else:
     trap 'rm -f -- "$record/key.pem"' EXIT
     unshare --user --map-root-user --net -- "$root/tools/transport/check_egress.sh" \
         --in-namespace "$record" "$runner" "$(readlink /proc/self/ns/net)" "$mode"
-    python3 tools/transport/egress_peer.py compare "$record"
+    if [[ $mode == --daemon ]]; then
+        python3 tools/transport/daemon_egress.py compare "$record"
+    else
+        python3 tools/transport/egress_peer.py compare "$record"
+    fi
     exit
 fi
 
@@ -110,7 +118,9 @@ touch "$record/peer-configured"
 wait_for_file "$record/ready"
 
 export TDNS_EGRESS_CERT="$record/cert.pem"
-if [[ $mode == --reference ]]; then
+if [[ $mode == --daemon ]]; then
+    python3 tools/transport/daemon_egress.py run "$runner" "$record"
+elif [[ $mode == --reference ]]; then
     mkdir "$record/trust"
     export SSL_CERT_FILE="$record/cert.pem" SSL_CERT_DIR="$record/trust"
     for phase in rotate restart; do
