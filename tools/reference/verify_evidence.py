@@ -15,6 +15,7 @@ from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, 
 from compare_resolver_disconnect import CONTROLS as RESOLVER_DISCONNECT_CONTROLS, validate_trial as validate_resolver_disconnect
 from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
 from compare_resolver_ecs_expiry import validate_reference as validate_resolver_ecs_expiry_reference
+from compare_resolver_ecs_expiry_wire import validate_reference as validate_resolver_ecs_expiry_wire_reference
 from compare_resolver_ecs_wire import validate_reference as validate_resolver_ecs_wire_reference
 from compare_resolver_sharing import CONTROLS as RESOLVER_SHARING_CONTROLS, validate_trial as validate_resolver_sharing
 from compare_policy_check_time import validate_report as validate_check_time_report
@@ -403,6 +404,15 @@ verify_group(ROOT, [ecs_expiry_input_path, ecs_expiry_report_path],
              'e7eafb7844f22049a8da5fc1ea81c327870b8a4c3d2468b992946948a741e09e',
              'S05 original ECS cache expiry reference')
 print('S05 direct cache path misses a live narrow ECS entry when its broader entry is expired.')
+ecs_expiry_wire_input_path = s05 / 'resolver-ecs-expiry-wire-inputs.json'
+ecs_expiry_wire_report_path = s05 / 'resolver-ecs-expiry-wire-reference.json'
+ecs_expiry_wire_inputs = json.loads(ecs_expiry_wire_input_path.read_bytes())
+ecs_expiry_wire_report = json.loads(ecs_expiry_wire_report_path.read_bytes())
+validate_resolver_ecs_expiry_wire_reference(ecs_expiry_wire_report, ecs_expiry_wire_inputs)
+verify_group(ROOT, [ecs_expiry_wire_input_path, ecs_expiry_wire_report_path],
+             '7a2e880d2427b797386c71724468139536f3e9f42af19572c8d0706c91a1a974',
+             'S05 original ECS expiry client-wire reference')
+print('S05 expired broad ECS entry caused one forwarded query; the live broad control caused none.')
 ecs_wire_report_path = s05 / 'resolver-ecs-wire-reference.json'
 ecs_wire_report = json.loads(ecs_wire_report_path.read_bytes())
 validate_resolver_ecs_wire_reference(ecs_wire_report, ecs_inputs)

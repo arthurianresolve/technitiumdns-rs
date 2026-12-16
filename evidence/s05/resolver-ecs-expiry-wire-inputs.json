@@ -1,0 +1,29 @@
+{
+  "case": "S05-ECS-001",
+  "name": "ecs-expiry.lab.example.com",
+  "ttl": 120,
+  "udp_limit": 1232,
+  "first_id": 28100,
+  "scenarios": [
+    {
+      "id": "expired-broad-live-narrow",
+      "query": {"address": "198.51.100.8", "source": 24},
+      "entries": [
+        {"address": "198.51.100.0", "source": 24, "scope": 16, "answer": "192.0.2.16"},
+        {"address": "198.51.100.0", "source": 24, "scope": 24, "answer": "192.0.2.24"}
+      ],
+      "expire_answer": "192.0.2.16",
+      "forward_answer": "192.0.2.99",
+      "forward_ttl": 90
+    },
+    {
+      "id": "expired-narrow-live-broad",
+      "query": {"address": "198.51.100.8", "source": 24},
+      "entries": [
+        {"address": "198.51.100.0", "source": 24, "scope": 16, "answer": "192.0.2.16"},
+        {"address": "198.51.100.0", "source": 24, "scope": 24, "answer": "192.0.2.24"}
+      ],
+      "expire_answer": "192.0.2.24"
+    }
+  ]
+}

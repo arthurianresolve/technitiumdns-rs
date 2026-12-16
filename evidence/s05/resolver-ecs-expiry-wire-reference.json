@@ -1,0 +1,104 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "path": "DnsServer UDP/CacheZoneManager",
+    "case_id": "S05-ECS-001",
+    "peer_observer_control": true,
+    "quiet_window_ms": 50,
+    "forwarder_peer": "127.0.0.11:53011"
+  },
+  "rows": [
+    {
+      "id": "expired-broad-live-narrow",
+      "query_id": 28100,
+      "query_address": "198.51.100.8",
+      "query_source": 24,
+      "query_ecs": "[IPv4 24 0 198.51.100.8]",
+      "entries": [
+        {
+          "scope": "198.51.0.0/16",
+          "address": "192.0.2.16",
+          "expired": true
+        },
+        {
+          "scope": "198.51.100.0/24",
+          "address": "192.0.2.24",
+          "expired": false
+        }
+      ],
+      "selected_address": null,
+      "selected_ttl": null,
+      "selected_scope": null,
+      "query_hex": "6dc4010000010000000000010a6563732d657870697279036c6162076578616d706c6503636f6d000001000100002904d000000000000b0008000700011800c63364",
+      "response_hex": "6dc4818000010001000000010a6563732d657870697279036c6162076578616d706c6503636f6d0000010001c00c000100010000005a0004c000026300002904d000000000000b0008000700011800c63364",
+      "wire_address": "192.0.2.99",
+      "wire_ttl": 90,
+      "wire_scope": 0,
+      "reply_peer": "127.0.0.1:54058",
+      "client_source_address": "127.0.0.31",
+      "peer_requests": 1,
+      "peer_query_hex": "0000010000010000000000010a6563732d657870697279036c6162076578616d706c6503636f6d000001000100002904d000000000000b0008000700011800c63364",
+      "peer_query_ecs": "[IPv4 24 0 198.51.100.0]",
+      "peer_requester": "127.0.0.1:*",
+      "peer_response_hex": "0000818000010001000000000a6563732d657870697279036c6162076578616d706c6503636f6d0000010001c00c000100010000005a0004c0000263"
+    },
+    {
+      "id": "expired-narrow-live-broad",
+      "query_id": 28101,
+      "query_address": "198.51.100.8",
+      "query_source": 24,
+      "query_ecs": "[IPv4 24 0 198.51.100.8]",
+      "entries": [
+        {
+          "scope": "198.51.0.0/16",
+          "address": "192.0.2.16",
+          "expired": false
+        },
+        {
+          "scope": "198.51.100.0/24",
+          "address": "192.0.2.24",
+          "expired": true
+        }
+      ],
+      "selected_address": "192.0.2.16",
+      "selected_ttl": 120,
+      "selected_scope": 16,
+      "query_hex": "6dc5010000010000000000010a6563732d657870697279036c6162076578616d706c6503636f6d000001000100002904d000000000000b0008000700011800c63364",
+      "response_hex": "6dc5818000010001000000010a6563732d657870697279036c6162076578616d706c6503636f6d0000010001c00c00010001000000780004c000021000002904d000000000000b0008000700011810c63364",
+      "wire_address": "192.0.2.16",
+      "wire_ttl": 120,
+      "wire_scope": 16,
+      "reply_peer": "127.0.0.1:54058",
+      "client_source_address": "127.0.0.31",
+      "peer_requests": 0
+    }
+  ],
+  "normalization": {
+    "peer_dns_id": "zero the first two bytes of the peer query and synthetic peer response after checking equality",
+    "peer_udp_source_port": "replace with 127.0.0.1:* after checking the actual loopback source and valid port"
+  },
+  "input_sha256": "c4f6a1ae026405d02d3f7ad0c8f7781060e8dc968fc74b7b0e7deb692e3a6008",
+  "controls_rejected": [
+    "client A changed",
+    "peer query ECS changed",
+    "peer observer control removed",
+    "hidden peer request",
+    "peer source changed",
+    "reused process"
+  ]
+}

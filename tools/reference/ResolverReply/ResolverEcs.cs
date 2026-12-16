@@ -112,7 +112,27 @@ internal static class ResolverEcs
                 byte[] queryBytes = Write(request);
                 await clientSocket!.SendAsync(queryBytes, timeout.Token);
                 var answerTask = clientSocket.ReceiveAsync(timeout.Token).AsTask();
-                if (await Task.WhenAny(answerTask, unexpected!) != answerTask)
+                UdpReceiveResult? forwarded = null;
+                byte[]? forwardedResponse = null;
+                if (scenario.TryGetProperty("forward_answer", out var forwardAnswer))
+                {
+                    if (await Task.WhenAny(answerTask, unexpected!) != unexpected)
+                        throw new InvalidDataException("ECS expiry miss did not reach the controlled peer");
+                    forwarded = await unexpected!;
+                    var upstream = Read(forwarded.Value.Buffer);
+                    if (upstream.IsResponse || upstream.Question.Count != 1 ||
+                        !upstream.Question.Single().Equals(question))
+                        throw new InvalidDataException("ECS forwarded query did not match the client question");
+                    uint forwardTtl = scenario.GetProperty("forward_ttl").GetUInt32();
+                    forwardedResponse = Write(new DnsDatagram(upstream.Identifier, true,
+                        DnsOpcode.StandardQuery, false, false, true, true, false, false,
+                        DnsResponseCode.NoError, [question],
+                        [new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN,
+                            forwardTtl, new DnsARecordData(IPAddress.Parse(forwardAnswer.GetString()!)))]));
+                    await peer!.SendAsync(forwardedResponse, forwarded.Value.RemoteEndPoint, timeout.Token);
+                    unexpected = peer.ReceiveAsync(timeout.Token).AsTask();
+                }
+                else if (await Task.WhenAny(answerTask, unexpected!) != answerTask)
                     throw new InvalidDataException("ECS lookup reached the controlled peer despite a cache entry");
                 var packet = await answerTask;
                 var response = Read(packet.Buffer);
@@ -123,21 +143,31 @@ internal static class ResolverEcs
                 var quiet = Task.Delay(50, timeout.Token);
                 if (unexpected!.IsCompleted || await Task.WhenAny(unexpected, quiet) != quiet)
                     throw new InvalidDataException("ECS lookup sent a peer request during the quiet window");
-                Console.WriteLine(JsonSerializer.Serialize(new {
-                    id = scenario.GetProperty("id").GetString(), query_id = request.Identifier,
-                    query_address = client.ToString(), query_source = clientSource,
-                    query_ecs = request.GetEDnsClientSubnetOption()?.ToString(),
-                    entries, selected_address = (selected?.RDATA as DnsARecordData)?.Address.ToString(),
-                    selected_ttl = selected?.TTL, selected_scope = reply?.GetEDnsClientSubnetOption()?.ScopePrefixLength,
-                    query_hex = Convert.ToHexStringLower(queryBytes),
-                    response_hex = Convert.ToHexStringLower(packet.Buffer),
-                    wire_address = (wireAnswer?.RDATA as DnsARecordData)?.Address.ToString(),
-                    wire_ttl = wireAnswer?.TTL,
-                    wire_scope = response.GetEDnsClientSubnetOption()?.ScopePrefixLength,
-                    reply_peer = packet.RemoteEndPoint.ToString(),
-                    client_source_address = ((IPEndPoint)clientSocket.Client.LocalEndPoint!).Address.ToString(),
-                    peer_requests = 0,
-                }));
+                var row = new Dictionary<string, object?> {
+                    ["id"] = scenario.GetProperty("id").GetString(), ["query_id"] = request.Identifier,
+                    ["query_address"] = client.ToString(), ["query_source"] = clientSource,
+                    ["query_ecs"] = request.GetEDnsClientSubnetOption()?.ToString(),
+                    ["entries"] = entries,
+                    ["selected_address"] = (selected?.RDATA as DnsARecordData)?.Address.ToString(),
+                    ["selected_ttl"] = selected?.TTL,
+                    ["selected_scope"] = reply?.GetEDnsClientSubnetOption()?.ScopePrefixLength,
+                    ["query_hex"] = Convert.ToHexStringLower(queryBytes),
+                    ["response_hex"] = Convert.ToHexStringLower(packet.Buffer),
+                    ["wire_address"] = (wireAnswer?.RDATA as DnsARecordData)?.Address.ToString(),
+                    ["wire_ttl"] = wireAnswer?.TTL,
+                    ["wire_scope"] = response.GetEDnsClientSubnetOption()?.ScopePrefixLength,
+                    ["reply_peer"] = packet.RemoteEndPoint.ToString(),
+                    ["client_source_address"] = ((IPEndPoint)clientSocket.Client.LocalEndPoint!).Address.ToString(),
+                    ["peer_requests"] = forwarded is null ? 0 : 1,
+                };
+                if (forwarded is not null)
+                {
+                    row["peer_query_hex"] = Convert.ToHexStringLower(forwarded.Value.Buffer);
+                    row["peer_query_ecs"] = Read(forwarded.Value.Buffer).GetEDnsClientSubnetOption()?.ToString();
+                    row["peer_requester"] = forwarded.Value.RemoteEndPoint.ToString();
+                    row["peer_response_hex"] = Convert.ToHexStringLower(forwardedResponse!);
+                }
+                Console.WriteLine(JsonSerializer.Serialize(row));
             }
             else
             {
