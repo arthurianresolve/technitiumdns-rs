@@ -36,9 +36,10 @@ are consistent with the measured behavior. The packet and task observations
 do not directly prove when the second request entered `RecursiveResolveAsync`;
 its admission to the shared task is an inference. The standalone Rust worker trial
 also retains work when its first waiter expires, but its caller deadline is a
-typed error and its Hickory backend may retry the held UDP query. A production
-client-wire comparison, server-side disconnect detection, encrypted disconnects,
-distinct deadlines across transports, and capacity admission remain unverified.
+typed error and its Hickory backend may retry the held UDP query. The daemon
+replays below cover client wire, staggered deadlines and capacity admission.
+Encrypted disconnects and the server-side point of FIN consumption remain
+unverified.
 
 ## Sole TCP client disconnects while upstream is held
 
@@ -85,8 +86,8 @@ runner change. The Rust daemon replay
 `s05_sharing_002_daemon_tcp_disconnect_preserves_joined_udp_caller` confirms
 one peer request, the surviving UDP response ID and answer, its deadline,
 and a warm hit. The tests record the client-side close but cannot establish
-the exact instant at which either server consumed the TCP FIN. Q026 still
-needs stale eligibility and encrypted transport schedules.
+the exact instant at which either server consumed the TCP FIN. The stale
+schedules below cover eligibility; encrypted transport remains open.
 The first reference build failed because new C# local names shadowed locals
 in the existing branch; the corrected build produced the paired capture.
 Rerunning the frozen lone-disconnect capture also exposed an error-message
@@ -121,9 +122,9 @@ test name comparison because the fixture name lacked a trailing DNS root dot;
 the corrected query construction passed. The replay checks each timeout
 response and ID, late cache answer and zero extra peer traffic. It cannot
 observe the daemon's internal worker registry, so that part of the original
-observation remains unmatched. The recovery schedule below checks worker
-cleanup; Q026 stays open for cancellation, stale eligibility and encrypted
-transports.
+observation remains unmatched. The recovery, disconnect and stale schedules
+below address cleanup, cancellation effects and stale eligibility. Encrypted
+transports remain open.
 
 ## Worker cleanup and a distinct lookup after recovery
 
@@ -146,8 +147,9 @@ reproduced byte for byte after the runner extension. Raw packets remain under
 uses one active resolver slot, verifies both timeout replies and the warm
 answer, then checks that the distinct query reaches the peer and returns the
 pinned fresh answer. The daemon test infers released capacity from that peer
-request; it does not inspect the internal task registry. Q026 remains open for
-explicit cancellation, stale eligibility and encrypted transport schedules.
+request; it does not inspect the internal task registry. The later paired
+schedules address cancellation effects and stale eligibility; encrypted
+transport behavior remains open.
 
 The first offline verifier run after this extension failed because the shared
 `question()` comparator helper's signature had changed, breaking the
@@ -176,9 +178,38 @@ and worker state. The Rust daemon replay
 passed four fresh runs with the same client IDs, answers, TTL, EDE and peer
 count. It waits 1.1 seconds for the one-second prime TTL; unlike the original
 capture, it cannot inspect cache eligibility or the internal worker registry
-directly. Q026 remains open for the concurrent ineligible-stale schedule
-and encrypted transports. Q027 still requires its separate signed and
-failure-path reconciliation.
+directly. The ineligible control below completes the concurrent stale
+eligibility comparison. Q026 remains open for encrypted transports. Q027
+still requires its separate signed and failure-path reconciliation.
+
+## Two staggered callers after stale eligibility ends
+
+The paired `S05-SHARING-001` ineligible-stale schedule primed the same
+one-second A answer with a ten-second stale window. The original cache query
+API confirmed that both fresh and stale reads had become ineligible before
+the clients sent their requests. The synthetic peer held the refresh past
+both 600 ms stale waits. Both callers and one resolver task remained pending;
+one peer question had been observed. After the peer returned `192.0.2.2`,
+each client received that fresh answer with TTL 20, no EDE, and its own ID.
+The worker left the registry, and a warm read sent no new peer question.
+[Inputs](resolver-stale-sharing-ineligible-inputs.json) ·
+[Paired reference](resolver-stale-sharing-ineligible-reference.json)
+
+Processes `1465458` and `1465548` matched in isolated namespaces with pinned
+loaded assembly digests. Six controls were rejected, including a changed
+answer for either caller, a missing pending worker and a changed peer reply.
+The earlier eligible-stale report reproduced byte for byte with the extended
+runner. The Rust daemon replay
+`s05_sharing_001_daemon_ineligible_stale_callers_wait_for_one_fresh_reply`
+passed three fresh runs; it waits 11.1 seconds to cross the one-second prime
+TTL and ten-second stale window, then checks that neither caller receives an
+early reply and that both get the fresh peer answer. It cannot inspect
+internal cache eligibility or worker count directly. The first new reference
+build failed on C# definite assignment; a subsequent capture stopped at an
+insufficient three-second cache-transition bound. Those failed runs remain
+under ignored `.reference/`; the corrected 15-second bound produced the
+paired observation. Q026 and S05 remain open for encrypted transport and
+the remaining integration review.
 
 ## Rust candidate: bounded unsigned A sharing
 
@@ -297,5 +328,6 @@ bash tools/reference/capture_resolver_reply.sh --all-expired-recovery
 bash tools/reference/capture_resolver_reply.sh --disconnect
 bash tools/reference/capture_resolver_reply.sh --shared-disconnect
 bash tools/reference/capture_resolver_reply.sh --stale-sharing
+bash tools/reference/capture_resolver_reply.sh --stale-sharing-ineligible
 python3 tools/reference/verify_evidence.py
 ```

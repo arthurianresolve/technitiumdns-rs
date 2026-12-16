@@ -791,17 +791,29 @@ fn s05_sharing_002_daemon_tcp_disconnect_preserves_joined_udp_caller() {
 
 #[test]
 fn s05_sharing_001_daemon_staggered_callers_get_stale_while_one_refresh_continues() {
-    let inputs: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-stale-sharing-inputs.json"
-    ))
-    .unwrap();
-    let reference: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-stale-sharing-reference.json"
-    ))
-    .unwrap();
+    replay_stale_sharing(
+        include_str!("../../../evidence/s05/resolver-stale-sharing-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-stale-sharing-reference.json"),
+    );
+}
+
+#[test]
+fn s05_sharing_001_daemon_ineligible_stale_callers_wait_for_one_fresh_reply() {
+    replay_stale_sharing(
+        include_str!("../../../evidence/s05/resolver-stale-sharing-ineligible-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-stale-sharing-ineligible-reference.json"),
+    );
+}
+
+fn replay_stale_sharing(inputs_json: &str, reference_json: &str) {
+    let inputs: serde_json::Value = serde_json::from_str(inputs_json).unwrap();
+    let reference: serde_json::Value = serde_json::from_str(reference_json).unwrap();
     let expected = &reference["trials"][0];
-    assert_eq!(expected["stale_eligible_before_refresh"], true);
-    assert_eq!(expected["second_pending_at_first_stale"], true);
+    let ineligible = inputs["ineligible"].as_bool().unwrap_or(false);
+    assert_eq!(expected["stale_eligible_before_refresh"], !ineligible);
+    if !ineligible {
+        assert_eq!(expected["second_pending_at_first_stale"], true);
+    }
     let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
     peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
     let (mut daemon, listener) = start_with_stale(
@@ -868,7 +880,23 @@ fn s05_sharing_001_daemon_staggered_callers_get_stale_while_one_refresh_continue
         prime.answers[0].ttl,
         inputs["prime_ttl"].as_u64().unwrap() as u32
     );
-    thread::sleep(Duration::from_millis(1100));
+    assert_eq!(
+        prime.answers[0].data,
+        RData::A(A(expected["prime"]["records"][0]["address"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()))
+    );
+    if ineligible {
+        thread::sleep(
+            Duration::from_secs(
+                inputs["prime_ttl"].as_u64().unwrap() + inputs["stale_window"].as_u64().unwrap(),
+            ) + Duration::from_millis(100),
+        );
+    } else {
+        thread::sleep(Duration::from_millis(1100));
+    }
 
     query.metadata.id += 1;
     let first_at = Instant::now();
@@ -882,23 +910,40 @@ fn s05_sharing_001_daemon_staggered_callers_get_stale_while_one_refresh_continue
     query.metadata.id += 1;
     let second_at = Instant::now();
     second.send_to(&query.to_vec().unwrap(), listener).unwrap();
-    let (size, _) = first.recv_from(&mut buffer).unwrap();
-    let first_stale = Message::from_vec(&buffer[..size]).unwrap();
-    assert_stale_a(&first_stale, &expected["first"]);
-    assert!((450..=1300).contains(&first_at.elapsed().as_millis()));
-    second
-        .set_read_timeout(Some(Duration::from_millis(50)))
-        .unwrap();
-    assert!(
-        matches!(second.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
-    );
-    second
-        .set_read_timeout(Some(Duration::from_secs(3)))
-        .unwrap();
-    let (size, _) = second.recv_from(&mut buffer).unwrap();
-    let second_stale = Message::from_vec(&buffer[..size]).unwrap();
-    assert_stale_a(&second_stale, &expected["second"]);
-    assert!((450..=1300).contains(&second_at.elapsed().as_millis()));
+    if ineligible {
+        let remaining = inputs["release_delay_ms"].as_u64().unwrap()
+            - inputs["join_delay_ms"].as_u64().unwrap();
+        thread::sleep(Duration::from_millis(remaining));
+        for client in [&first, &second] {
+            client
+                .set_read_timeout(Some(Duration::from_millis(50)))
+                .unwrap();
+            assert!(
+                matches!(client.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+            );
+            client
+                .set_read_timeout(Some(Duration::from_secs(3)))
+                .unwrap();
+        }
+    } else {
+        let (size, _) = first.recv_from(&mut buffer).unwrap();
+        let first_stale = Message::from_vec(&buffer[..size]).unwrap();
+        assert_stale_a(&first_stale, &expected["first"]);
+        assert!((450..=1300).contains(&first_at.elapsed().as_millis()));
+        second
+            .set_read_timeout(Some(Duration::from_millis(50)))
+            .unwrap();
+        assert!(
+            matches!(second.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+        );
+        second
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let (size, _) = second.recv_from(&mut buffer).unwrap();
+        let second_stale = Message::from_vec(&buffer[..size]).unwrap();
+        assert_stale_a(&second_stale, &expected["second"]);
+        assert!((450..=1300).contains(&second_at.elapsed().as_millis()));
+    }
     peer.set_read_timeout(Some(Duration::from_millis(
         inputs["observation_ms"].as_u64().unwrap(),
     )))
@@ -916,6 +961,43 @@ fn s05_sharing_001_daemon_staggered_callers_get_stale_while_one_refresh_continue
         refresh_source,
     )
     .unwrap();
+    if ineligible {
+        for (client, phase, started) in
+            [(&first, "first", first_at), (&second, "second", second_at)]
+        {
+            let (size, _) = client.recv_from(&mut buffer).unwrap();
+            let fresh = Message::from_vec(&buffer[..size]).unwrap();
+            assert_eq!(
+                fresh.metadata.id,
+                expected[phase]["id"].as_u64().unwrap() as u16
+            );
+            assert_eq!(fresh.metadata.response_code, ResponseCode::NoError);
+            assert_eq!(fresh.answers.len(), 1);
+            assert_eq!(
+                fresh.answers[0].ttl,
+                expected[phase]["records"][0]["ttl"].as_u64().unwrap() as u32
+            );
+            assert_eq!(
+                fresh.answers[0].data,
+                RData::A(A(expected[phase]["records"][0]["address"]
+                    .as_str()
+                    .unwrap()
+                    .parse()
+                    .unwrap()))
+            );
+            assert!(
+                fresh
+                    .edns
+                    .as_ref()
+                    .and_then(|edns| edns.options().get(EdnsCode::Unknown(15)))
+                    .is_none()
+            );
+            assert!(
+                started.elapsed().as_millis()
+                    < u128::from(inputs["client_timeout_ms"].as_u64().unwrap())
+            );
+        }
+    }
     thread::sleep(Duration::from_millis(50));
     query.metadata.id += 1;
     first.send_to(&query.to_vec().unwrap(), listener).unwrap();
@@ -927,8 +1009,16 @@ fn s05_sharing_001_daemon_staggered_callers_get_stale_while_one_refresh_continue
     );
     assert_eq!(warm.answers.len(), 1);
     assert_eq!(
+        warm.answers[0].ttl,
+        expected["warm"]["records"][0]["ttl"].as_u64().unwrap() as u32
+    );
+    assert_eq!(
         warm.answers[0].data,
-        RData::A(A(inputs["new_address"].as_str().unwrap().parse().unwrap()))
+        RData::A(A(expected["warm"]["records"][0]["address"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()))
     );
     assert!(
         warm.edns
