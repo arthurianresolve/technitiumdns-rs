@@ -12,8 +12,8 @@ use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
 use tdns_resolver::{ForwarderLimits, PeerForwarder, PeerProtocol};
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, OutboundSources, ProxyRule, ProxyTrust, QuicListener,
-    QuicProtocol, TlsIdentity, bind_dns, serve_doh2, serve_dot, serve_proxy_tcp, serve_proxy_udp,
-    serve_tcp, serve_udp,
+    QuicProtocol, TlsIdentity, TlsTrust, bind_dns, serve_doh2, serve_dot, serve_proxy_tcp,
+    serve_proxy_udp, serve_tcp, serve_udp,
 };
 use tdns_wire::datagram::Datagram;
 use tokio::net::{TcpListener, UdpSocket};
@@ -237,6 +237,7 @@ struct ConfiguredResolver {
 
 struct RoutePeers {
     peers: HashMap<TargetKey, Peer>,
+    trust: Option<TlsTrust>,
     ids: Mutex<RouteIds>,
 }
 
@@ -297,7 +298,15 @@ impl Resolve for ConfiguredResolver {
                 let key = TargetKey::selected(target);
                 let peer = routes.peers.get(&key)?;
                 let namespace = routes.ids.lock().await.namespace(&route, key)?;
-                (base.for_peer(peer.address, peer.protocol).ok()?, namespace)
+                let selected = match peer.protocol {
+                    PeerProtocol::Tls => base.for_tls_peer(
+                        peer.address,
+                        peer.tls_name.as_deref()?,
+                        routes.trust.clone()?,
+                    ),
+                    _ => base.for_peer(peer.address, peer.protocol),
+                };
+                (selected.ok()?, namespace)
             }
             None if self.default_enabled => (
                 base.clone(),
@@ -327,18 +336,25 @@ pub(crate) fn start(
     forwarding: Option<Prepared>,
     upstream_udp: Option<SocketAddr>,
 ) -> io::Result<()> {
-    let first_route = forwarding.as_ref().and_then(|prepared| prepared.first);
+    let first_route = forwarding
+        .as_ref()
+        .and_then(|prepared| prepared.first.clone());
     let base_peer = upstream_udp
         .map(|address| Peer {
             address,
             protocol: PeerProtocol::Udp,
+            tls_name: None,
         })
         .or(first_route);
     let resolver = base_peer
         .map(|peer| {
             PeerForwarder::with_protocol(
                 peer.address,
-                peer.protocol,
+                if peer.protocol == PeerProtocol::Tls {
+                    PeerProtocol::Udp
+                } else {
+                    peer.protocol
+                },
                 OutboundSources::default(),
                 ForwarderLimits {
                     cache: CacheLimits {
@@ -362,6 +378,7 @@ pub(crate) fn start(
             Some(prepared.policy),
             Some(RoutePeers {
                 peers: prepared.peers,
+                trust: prepared.trust,
                 ids: Mutex::new(RouteIds::default()),
             }),
         ),

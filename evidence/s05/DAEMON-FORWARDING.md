@@ -20,12 +20,13 @@ printed after the resolver and request handlers are installed.
 
 `--forwarding-config JSON_PATH` now loads a native Advanced Forwarding
 policy before readiness. Each active rule currently supports one concrete
-IP target over UDP or TCP with DNSSEC validation disabled. Route selection
+IP target over UDP or TCP, or an authenticated DoT target with a concrete
+bootstrap IP and `--forwarding-ca PEM_PATH`. DNSSEC validation remains disabled. Route selection
 overrides `--upstream-udp`; an unmatched name uses that default peer when it
 is configured. A forwarding-only daemon has no implicit default peer. All
 routes share the same bounded cache and worker limits, while the selected
 view, route, peer and transport keep their answers separate. An unavailable
-transport, validation mode, hostname/bootstrap target, multiple target rule
+transport, validation mode, UDP/TCP hostname target, multiple target rule
 or AdGuard upstream file fails startup before readiness. These are explicit
 S05 capability gaps, not accepted compatibility exceptions. The loaded routes
 remain fixed until the daemon restarts.
@@ -42,6 +43,9 @@ The [routed ECS replay](ECS-CACHE-REVIEW.md) sends one public `/25` question
 through each private view. Both peers see the capped `/24` source; cold and
 warm client replies keep source `/25`, report scope 0 after no upstream ECS,
 and retain each view's distinct A answer with zero warm peer requests.
+The [DoT route test](RESOLVER-DOT.md) uses the pinned fixture's named endpoint
+form, verifies a trusted cold exchange and warm hit, and rejects both a wrong
+certificate name and an untrusted certificate before DNS payload delivery.
 
 The [process regression](../../crates/tdnsd/tests/process.rs) starts a fresh
 daemon and a disposable loopback UDP peer. A cold UDP client question reaches

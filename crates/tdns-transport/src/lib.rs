@@ -11,7 +11,7 @@ mod quic;
 mod tls;
 
 pub use doh::serve_doh2;
-pub use egress::OutboundSources;
+pub use egress::{OutboundSources, TlsTrust};
 pub use ingress::{
     ClientRequest, Ingress, IngressLimits, ListenerName, Transport, bind_dns, serve_tcp, serve_udp,
 };

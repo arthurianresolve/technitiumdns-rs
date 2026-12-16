@@ -1,11 +1,84 @@
 use std::future::Future;
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV6};
+use std::sync::Arc;
 
+use rustls::pki_types::CertificateDer;
 use rustls::pki_types::ServerName;
+use rustls::pki_types::pem::PemObject;
+use rustls::{ClientConfig, RootCertStore};
+use sha2::{Digest, Sha256};
 use tokio::net::{TcpSocket, TcpStream, UdpSocket};
 use tokio::time::{Instant, sleep_until};
 use tokio_rustls::{TlsConnector, client::TlsStream};
+
+/// A fixed, explicitly trusted certificate set for outbound DNS over TLS.
+/// Its digest is part of resolver cache identity.
+#[derive(Clone)]
+pub struct TlsTrust {
+    connector: TlsConnector,
+    digest: [u8; 32],
+}
+
+impl TlsTrust {
+    pub fn validate_name(name: &str) -> io::Result<()> {
+        ServerName::try_from(name.to_owned())
+            .map(|_| ())
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid upstream TLS name"))
+    }
+
+    pub fn from_pem(pem: &[u8]) -> io::Result<Self> {
+        let certificates = CertificateDer::pem_slice_iter(pem)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid upstream CA PEM"))?;
+        if certificates.is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "empty upstream CA PEM",
+            ));
+        }
+        let mut roots = RootCertStore::empty();
+        for certificate in certificates {
+            roots.add(certificate).map_err(|_| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "invalid upstream CA certificate",
+                )
+            })?;
+        }
+        let mut config = ClientConfig::builder_with_provider(Arc::new(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        ))
+        .with_safe_default_protocol_versions()
+        .map_err(io::Error::other)?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+        config.alpn_protocols = vec![b"dot".to_vec()];
+        Ok(Self {
+            connector: TlsConnector::from(Arc::new(config)),
+            digest: Sha256::digest(pem).into(),
+        })
+    }
+
+    pub fn digest(&self) -> [u8; 32] {
+        self.digest
+    }
+
+    pub async fn connect(
+        &self,
+        sources: OutboundSources,
+        upstream: SocketAddr,
+        name: &str,
+        deadline: Instant,
+    ) -> io::Result<TlsStream<TcpStream>> {
+        let name = ServerName::try_from(name.to_owned()).map_err(|_| {
+            io::Error::new(io::ErrorKind::InvalidInput, "invalid upstream TLS name")
+        })?;
+        sources
+            .connect_dot(upstream, name, &self.connector, deadline)
+            .await
+    }
+}
 
 /// Selected source addresses for newly opened upstream sockets.
 ///

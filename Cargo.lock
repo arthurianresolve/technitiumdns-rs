@@ -1514,7 +1514,10 @@ dependencies = [
 name = "tdns-resolver"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "hickory-proto",
+ "rcgen",
+ "rustls",
  "serde_json",
  "tdns-cache",
  "tdns-engine",
@@ -1570,8 +1573,11 @@ dependencies = [
 name = "tdnsd"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "hickory-proto",
  "ipnet",
+ "rcgen",
+ "rustls",
  "serde",
  "serde_json",
  "tdns-cache",

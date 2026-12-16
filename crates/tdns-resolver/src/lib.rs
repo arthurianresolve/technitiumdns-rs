@@ -1,6 +1,6 @@
 //! Project-owned resolver orchestration. This first S05 path forwards one
-//! explicit UDP or TCP query to a configured peer and caches only unsigned A replies.
-//! Iteration, encrypted forwarding and negative/failure caches remain separate
+//! explicit UDP, TCP or authenticated DoT query to a configured peer and caches only unsigned A replies.
+//! Iteration, DoH forwarding and negative/failure caches remain separate
 //! S05 obligations.
 
 use std::collections::HashMap;
@@ -14,9 +14,9 @@ use std::time::Duration;
 
 use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
-use tdns_transport::OutboundSources;
+use tdns_transport::{OutboundSources, TlsTrust};
 use tdns_wire::datagram::{Datagram, WireError};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{Mutex, Semaphore, watch};
 use tokio::time::{Instant, sleep_until, timeout_at};
 
@@ -27,6 +27,19 @@ struct QuestionKey {
     kind: u16,
     peer: SocketAddr,
     protocol: PeerProtocol,
+    tls: Option<TlsKey>,
+}
+
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+struct TlsKey {
+    name: String,
+    trust_digest: [u8; 32],
+}
+
+#[derive(Clone)]
+struct TlsRoute {
+    key: TlsKey,
+    trust: TlsTrust,
 }
 
 #[derive(Clone)]
@@ -88,6 +101,7 @@ struct FlightKey {
     namespace: Namespace,
     peer: SocketAddr,
     protocol: PeerProtocol,
+    tls: Option<TlsKey>,
     query: Vec<u8>,
 }
 
@@ -100,12 +114,14 @@ struct Flight {
 pub enum PeerProtocol {
     Udp,
     Tcp,
+    Tls,
 }
 
 #[derive(Clone)]
 pub struct PeerForwarder {
     peer: SocketAddr,
     protocol: PeerProtocol,
+    tls: Option<TlsRoute>,
     sources: OutboundSources,
     limits: ForwarderLimits,
     started: Instant,
@@ -133,6 +149,9 @@ impl PeerForwarder {
         sources: OutboundSources,
         limits: ForwarderLimits,
     ) -> Result<Self, ResolveError> {
+        if protocol == PeerProtocol::Tls {
+            return Err(ResolveError::Unsupported);
+        }
         validate_peer(peer)?;
         if limits.udp_payload < 512 || limits.max_ecs_v4 > 32 || limits.max_ecs_v6 > 128 {
             return Err(ResolveError::InvalidLimits);
@@ -140,6 +159,7 @@ impl PeerForwarder {
         Ok(Self {
             peer,
             protocol,
+            tls: None,
             sources,
             active: Arc::new(Semaphore::new(limits.active.get())),
             waiters: Arc::new(Semaphore::new(limits.waiters.get())),
@@ -151,13 +171,43 @@ impl PeerForwarder {
     }
 
     /// Share bounded work and cache storage with another peer. The peer and
-    /// protocol are part of both cache and flight keys, so a response cannot
+    /// protocol, TLS name and trust digest are part of both cache and flight keys, so a response cannot
     /// cross this boundary even if the caller reuses a namespace.
     pub fn for_peer(&self, peer: SocketAddr, protocol: PeerProtocol) -> Result<Self, ResolveError> {
+        if protocol == PeerProtocol::Tls {
+            return Err(ResolveError::Unsupported);
+        }
         validate_peer(peer)?;
         let mut selected = self.clone();
         selected.peer = peer;
         selected.protocol = protocol;
+        selected.tls = None;
+        Ok(selected)
+    }
+
+    /// Select a certificate-authenticated DoT peer while preserving the shared
+    /// work and cache limits. The name and trust set partition cached work.
+    pub fn for_tls_peer(
+        &self,
+        peer: SocketAddr,
+        name: &str,
+        trust: TlsTrust,
+    ) -> Result<Self, ResolveError> {
+        validate_peer(peer)?;
+        let name = name.trim_end_matches('.').to_ascii_lowercase();
+        if name.is_empty() || TlsTrust::validate_name(&name).is_err() {
+            return Err(ResolveError::InvalidPeer);
+        }
+        let mut selected = self.clone();
+        selected.peer = peer;
+        selected.protocol = PeerProtocol::Tls;
+        selected.tls = Some(TlsRoute {
+            key: TlsKey {
+                name,
+                trust_digest: trust.digest(),
+            },
+            trust,
+        });
         Ok(selected)
     }
 
@@ -224,6 +274,7 @@ impl PeerForwarder {
                 kind: u16::from(kind),
                 peer: self.peer,
                 protocol: self.protocol,
+                tls: self.tls.as_ref().map(|route| route.key.clone()),
             },
             namespace,
         };
@@ -274,6 +325,7 @@ impl PeerForwarder {
             namespace,
             peer: self.peer,
             protocol: self.protocol,
+            tls: self.tls.as_ref().map(|route| route.key.clone()),
             query,
         };
         let flight = {
@@ -375,6 +427,7 @@ impl PeerForwarder {
                 kind: u16::from(kind),
                 peer: self.peer,
                 protocol: self.protocol,
+                tls: self.tls.as_ref().map(|route| route.key.clone()),
             },
             namespace,
         };
@@ -427,6 +480,7 @@ impl PeerForwarder {
                 }
             }
             PeerProtocol::Tcp => self.tcp_exchange(&query_bytes, deadline).await?,
+            PeerProtocol::Tls => self.tls_exchange(&query_bytes, deadline).await?,
         };
         if !response.is_answer_to(&upstream_query) || response.is_truncated() {
             return Err(ResolveError::InvalidResponse);
@@ -471,7 +525,8 @@ impl PeerForwarder {
                 .saturating_add(size)
                 .saturating_add(std::mem::size_of::<CachedA>())
                 .saturating_add(std::mem::size_of::<CacheKey<QuestionKey>>())
-                .saturating_add(key.question.name.len());
+                .saturating_add(key.question.name.len())
+                .saturating_add(key.question.tls.as_ref().map_or(0, |tls| tls.name.len()));
             let mut cache = timeout_at(deadline, self.cache.lock())
                 .await
                 .map_err(|_| ResolveError::TimedOut)?;
@@ -502,24 +557,46 @@ impl PeerForwarder {
         query_bytes: &[u8],
         deadline: Instant,
     ) -> Result<(Datagram, usize), ResolveError> {
-        let mut stream = self
+        let stream = self
             .sources
             .connect_tcp(self.peer, deadline)
             .await
             .map_err(map_io)?;
-        let length = u16::try_from(query_bytes.len()).map_err(|_| ResolveError::Unsupported)?;
-        before_deadline(deadline, stream.write_all(&length.to_be_bytes())).await?;
-        before_deadline(deadline, stream.write_all(query_bytes)).await?;
-        let mut prefix = [0; 2];
-        before_deadline(deadline, stream.read_exact(&mut prefix)).await?;
-        let size = usize::from(u16::from_be_bytes(prefix));
-        if size < 12 {
-            return Err(ResolveError::InvalidResponse);
-        }
-        let mut frame = vec![0; size];
-        before_deadline(deadline, stream.read_exact(&mut frame)).await?;
-        Ok((Datagram::decode(&frame)?, size))
+        framed_exchange(stream, query_bytes, deadline).await
     }
+
+    async fn tls_exchange(
+        &self,
+        query_bytes: &[u8],
+        deadline: Instant,
+    ) -> Result<(Datagram, usize), ResolveError> {
+        let route = self.tls.as_ref().ok_or(ResolveError::Unsupported)?;
+        let stream = route
+            .trust
+            .connect(self.sources, self.peer, &route.key.name, deadline)
+            .await
+            .map_err(map_io)?;
+        framed_exchange(stream, query_bytes, deadline).await
+    }
+}
+
+async fn framed_exchange(
+    mut stream: impl AsyncRead + AsyncWrite + Unpin,
+    query_bytes: &[u8],
+    deadline: Instant,
+) -> Result<(Datagram, usize), ResolveError> {
+    let length = u16::try_from(query_bytes.len()).map_err(|_| ResolveError::Unsupported)?;
+    before_deadline(deadline, stream.write_all(&length.to_be_bytes())).await?;
+    before_deadline(deadline, stream.write_all(query_bytes)).await?;
+    let mut prefix = [0; 2];
+    before_deadline(deadline, stream.read_exact(&mut prefix)).await?;
+    let size = usize::from(u16::from_be_bytes(prefix));
+    if size < 12 {
+        return Err(ResolveError::InvalidResponse);
+    }
+    let mut frame = vec![0; size];
+    before_deadline(deadline, stream.read_exact(&mut frame)).await?;
+    Ok((Datagram::decode(&frame)?, size))
 }
 
 fn validate_peer(peer: SocketAddr) -> Result<(), ResolveError> {

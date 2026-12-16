@@ -2,13 +2,14 @@
 
 use std::collections::HashMap;
 use std::fs::File;
-use std::io;
+use std::io::{self, Read};
 use std::net::{IpAddr, SocketAddr};
 use std::path::Path;
 
 use tdns_config::forwarding::{ForwardingConfig, Protocol};
 use tdns_policy::forwarding::{ForwardTarget, ForwardTransport, ForwardingPolicy};
 use tdns_resolver::PeerProtocol;
+use tdns_transport::TlsTrust;
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct TargetKey {
@@ -25,24 +26,27 @@ impl TargetKey {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(crate) struct Peer {
     pub(crate) address: SocketAddr,
     pub(crate) protocol: PeerProtocol,
+    pub(crate) tls_name: Option<String>,
 }
 
 pub(crate) struct Prepared {
     pub(crate) policy: ForwardingPolicy,
     pub(crate) peers: HashMap<TargetKey, Peer>,
     pub(crate) first: Option<Peer>,
+    pub(crate) trust: Option<TlsTrust>,
 }
 
 impl Prepared {
-    pub(crate) fn load(path: &Path) -> io::Result<Self> {
+    pub(crate) fn load(path: &Path, ca: Option<&Path>) -> io::Result<Self> {
         let config = ForwardingConfig::read(File::open(path)?)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
         let mut peers = HashMap::new();
         let mut first = None;
+        let mut trust = None;
         if config.enabled {
             for group in &config.groups {
                 if !group.enabled {
@@ -75,12 +79,33 @@ impl Prepared {
                         let (transport, protocol) = match forwarder.protocol {
                             Protocol::Udp => (ForwardTransport::Udp, PeerProtocol::Udp),
                             Protocol::Tcp => (ForwardTransport::Tcp, PeerProtocol::Tcp),
+                            Protocol::Tls => (ForwardTransport::Tls, PeerProtocol::Tls),
                             _ => return Err(invalid("route transport is not available")),
                         };
                         for endpoint in &forwarder.addresses {
-                            let address = parse_peer(endpoint)?;
-                            let peer = Peer { address, protocol };
-                            first.get_or_insert(peer);
+                            let (address, tls_name) = if protocol == PeerProtocol::Tls {
+                                let ca = ca
+                                    .ok_or_else(|| invalid("TLS route requires --forwarding-ca"))?;
+                                if trust.is_none() {
+                                    let file = File::open(ca)?;
+                                    let mut pem = Vec::new();
+                                    file.take(1024 * 1024 + 1).read_to_end(&mut pem)?;
+                                    if pem.len() > 1024 * 1024 {
+                                        return Err(invalid("upstream CA PEM exceeds 1 MiB"));
+                                    }
+                                    trust = Some(TlsTrust::from_pem(&pem)?);
+                                }
+                                let (address, name) = parse_tls_peer(endpoint)?;
+                                (address, Some(name))
+                            } else {
+                                (parse_peer(endpoint, 53)?, None)
+                            };
+                            let peer = Peer {
+                                address,
+                                protocol,
+                                tls_name,
+                            };
+                            first.get_or_insert_with(|| peer.clone());
                             peers.insert(
                                 TargetKey {
                                     transport,
@@ -102,14 +127,56 @@ impl Prepared {
             policy,
             peers,
             first,
+            trust,
         })
     }
 }
 
-fn parse_peer(endpoint: &str) -> io::Result<SocketAddr> {
+fn parse_tls_peer(endpoint: &str) -> io::Result<(SocketAddr, String)> {
+    let endpoint = endpoint.strip_prefix("tls://").unwrap_or(endpoint);
+    let (authority, bootstrap) = match endpoint.split_once(" (") {
+        Some((authority, bootstrap)) => (
+            authority,
+            Some(
+                bootstrap
+                    .strip_suffix(')')
+                    .ok_or_else(|| invalid("invalid TLS bootstrap"))?,
+            ),
+        ),
+        None => (endpoint, None),
+    };
+    if let Some(bootstrap) = bootstrap {
+        let (name, port) = authority
+            .rsplit_once(':')
+            .ok_or_else(|| invalid("TLS name requires a port"))?;
+        let port = port
+            .parse::<u16>()
+            .map_err(|_| invalid("invalid TLS port"))?;
+        if port == 0 || name.is_empty() || name.contains(['/', '@', '?', '#', '[', ']']) {
+            return Err(invalid("invalid TLS authority"));
+        }
+        let address = parse_peer(bootstrap, port)?;
+        if address.port() != port {
+            return Err(invalid("TLS bootstrap port differs from endpoint port"));
+        }
+        if TlsTrust::validate_name(name).is_err() {
+            return Err(invalid("invalid TLS certificate name"));
+        }
+        Ok((address, name.to_ascii_lowercase()))
+    } else {
+        let address = parse_peer(authority, 853)?;
+        Ok((address, address.ip().to_string()))
+    }
+}
+
+fn parse_peer(endpoint: &str, default_port: u16) -> io::Result<SocketAddr> {
     let address = endpoint
         .parse::<SocketAddr>()
-        .or_else(|_| endpoint.parse::<IpAddr>().map(|ip| SocketAddr::new(ip, 53)))
+        .or_else(|_| {
+            endpoint
+                .parse::<IpAddr>()
+                .map(|ip| SocketAddr::new(ip, default_port))
+        })
         .map_err(|_| invalid("route requires a concrete IP peer with an optional port"))?;
     if address.port() == 0
         || address.ip().is_unspecified()

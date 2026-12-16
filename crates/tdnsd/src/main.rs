@@ -19,19 +19,21 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--dot-listen IP:PORT] [--doh2-listen IP:PORT] [--doh3-listen IP:PORT] [--doq-listen IP:PORT]\n\
     [--tls-cert PEM_PATH --tls-key PEM_PATH]\n\
     [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust RULE]...\n\
-    [--blocking-config JSON_PATH] [--forwarding-config JSON_PATH] [--upstream-udp IP:PORT]";
+    [--blocking-config JSON_PATH] [--forwarding-config JSON_PATH] [--forwarding-ca PEM_PATH] [--upstream-udp IP:PORT]";
 
 struct Args {
     admin: Config,
     dns: dns::Config,
     blocking: Option<PathBuf>,
     forwarding: Option<PathBuf>,
+    forwarding_ca: Option<PathBuf>,
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
     let mut admin = None;
     let mut blocking = None;
     let mut forwarding = None;
+    let mut forwarding_ca = None;
     let mut dns = dns::Config::default();
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -77,6 +79,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--forwarding-config" if forwarding.is_none() => {
                 forwarding = Some(args.next().ok_or(USAGE)?.into());
             }
+            "--forwarding-ca" if forwarding_ca.is_none() => {
+                forwarding_ca = Some(args.next().ok_or(USAGE)?.into());
+            }
             "--upstream-udp" if dns.upstream_udp.is_none() => {
                 dns.upstream_udp = Some(address_arg(&mut args)?);
             }
@@ -84,11 +89,15 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         }
     }
     dns.validate()?;
+    if forwarding_ca.is_some() && forwarding.is_none() {
+        return Err("--forwarding-ca requires --forwarding-config".into());
+    }
     Ok(Some(Args {
         admin: admin.unwrap_or_default(),
         dns,
         blocking,
         forwarding,
+        forwarding_ca,
     }))
 }
 
@@ -158,7 +167,7 @@ async fn run(config: Args) -> io::Result<()> {
                     "forwarding configuration requires a DNS listener",
                 ));
             }
-            forwarding::Prepared::load(&path)
+            forwarding::Prepared::load(&path, config.forwarding_ca.as_deref())
         })
         .transpose()?;
     let mut readiness = Vec::new();
