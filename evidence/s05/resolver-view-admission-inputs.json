@@ -1,5 +1,6 @@
 {
   "case": "S05-ADMISSION-001",
+  "cancel_case": "S05-ADMISSION-002",
   "scenario": "cross-view-at-capacity",
   "server": "127.0.0.1:54058",
   "clients": ["127.0.0.31", "127.0.0.32"],
@@ -13,6 +14,7 @@
   "queue_size": 50,
   "queue_wait_ms": 700,
   "client_timeout_ms": 1000,
+  "cancel_wait_ms": 1150,
   "forwarder_timeout_ms": 4000,
   "drop_observation_ms": 1300,
   "observation_ms": 50

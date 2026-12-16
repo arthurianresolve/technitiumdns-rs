@@ -15,6 +15,9 @@ from compare_resolver_views import expected_assemblies, peer_wire
 
 CONTROLS = (
     'changed the selected route at capacity',
+    'removed the canceled caller route',
+    'changed the canceled TCP frame length',
+    'hid an occupied task after cancellation',
     'changed the overflow client question',
     'changed the retry peer without changing its answer',
     'removed a queued peer observation',
@@ -56,13 +59,18 @@ def validate_trial(row, inputs):
     queue_size = inputs['queue_size']
     held = work_name(inputs, 0)
     counts = ('tasks_at_capacity', 'queue_at_capacity', 'tasks_before_release',
+              'tasks_after_cancel', 'queue_after_cancel',
               'queue_before_release', 'tasks_after_drain', 'queue_after_drain',
+              'quiet_peer0_after_cancel', 'quiet_peer1_after_cancel',
               'quiet_peer0_at_capacity', 'quiet_peer1_at_capacity',
               'quiet_peer0_after_retry', 'quiet_peer1_after_retry')
     require(all(type(row.get(field)) is int for field in counts)
             and all(type(value) is int for value in row.get('route_counts', [])),
             'cross-view admission count type differs')
     require(row.get('overflow_had_no_reply') is True
+            and row.get('cancel_had_no_reply') is True
+            and row.get('cancel_closed_before_deadline') is True
+            and row.get('cancel_observed_after_deadline') is True
             and row.get('queue_filled_before_deadline') is True
             and row.get('overflow_window_complete') is True,
             'cross-view admission observation flags differ')
@@ -70,6 +78,7 @@ def validate_trial(row, inputs):
              'rd': True, 'cd': False, 'do': False, 'public_ecs': False}
     expected = {
         'case': 'S05-ADMISSION-001',
+        'cancel_case': 'S05-ADMISSION-002',
         'scenario': 'cross-view-at-capacity',
         'held_peer': {'name': held, **peer0},
         'drained_peer': [{'name': work_name(inputs, index), **peer0}
@@ -79,11 +88,17 @@ def validate_trial(row, inputs):
                   'answer': inputs['addresses'][1], 'ttl': inputs['ttl'], 'ede': []},
         'overflow_query': {'source': inputs['clients'][1], 'id': inputs['first_id'] + queue_size + 1,
                            'name': held, 'rd': True, 'cd': False, 'do': False},
-        'route_counts': [queue_size + 1, 2],
+        'cancel_query': {'transport': 'tcp', 'source': inputs['clients'][0],
+                         'id': inputs['first_id'] + queue_size + 3,
+                         'name': held, 'rd': True, 'cd': False, 'do': False},
+        'route_counts': [queue_size + 2, 2],
+        'cancel_route': route(inputs, 0),
         'overflow_route': route(inputs, 1),
         'retry_route': route(inputs, 1),
         'tasks_at_capacity': queue_size + 1,
         'queue_at_capacity': queue_size,
+        'tasks_after_cancel': queue_size + 1,
+        'queue_after_cancel': queue_size,
         'tasks_before_release': queue_size + 1,
         'queue_before_release': queue_size,
         'tasks_after_drain': 0,
@@ -91,12 +106,18 @@ def validate_trial(row, inputs):
         'queue_filled_before_deadline': True,
         'overflow_window_complete': True,
         'overflow_had_no_reply': True,
+        'cancel_had_no_reply': True,
+        'cancel_closed_before_deadline': True,
+        'cancel_observed_after_deadline': True,
+        'quiet_peer0_after_cancel': 0,
+        'quiet_peer1_after_cancel': 0,
         'quiet_peer0_at_capacity': 0,
         'quiet_peer1_at_capacity': 0,
         'quiet_peer0_after_retry': 0,
         'quiet_peer1_after_retry': 0,
     }
-    require(inputs['case'] == expected['case'] and inputs['scenario'] == expected['scenario']
+    require(inputs['case'] == expected['case'] and inputs['cancel_case'] == expected['cancel_case']
+            and inputs['scenario'] == expected['scenario']
             and queue_size == 50 and row == expected,
             'cross-view admission capacity, route, peer, reply or cleanup differs')
 
@@ -106,6 +127,8 @@ def normalize(observed, inputs):
     queue_fill = observed['queue_fill_ms']
     drop_observed = observed['overflow_observed_ms']
     retry_elapsed = observed['retry']['elapsed_ms']
+    cancel_closed = observed['cancel_closed_after_ms']
+    cancel_observed = observed['cancel_observed_after_ms']
     require(type(queue_fill) is int and 0 <= queue_fill < inputs['queue_wait_ms'],
             'cross-view admission queue fill deadline differs')
     require(type(drop_observed) is int
@@ -113,13 +136,27 @@ def normalize(observed, inputs):
             'cross-view admission drop observation window differs')
     require(type(retry_elapsed) is int and 0 <= retry_elapsed < inputs['client_timeout_ms'],
             'cross-view admission retry deadline differs')
+    require(type(cancel_closed) is int and 0 <= cancel_closed < inputs['client_timeout_ms']
+            and type(cancel_observed) is int
+            and inputs['cancel_wait_ms'] <= cancel_observed < inputs['cancel_wait_ms'] + 1000,
+            'cross-view admission cancellation timing differs')
     routes = observed['routes']
-    require(routes == [route(inputs, 0)] * (queue_size + 1) + [route(inputs, 1)] * 2,
+    require(routes == [route(inputs, 0)] * (queue_size + 2) + [route(inputs, 1)] * 2,
             'cross-view admission selected route differs')
+    cancel_name = work_name(inputs, 0)
+    cancel_id = inputs['first_id'] + queue_size + 3
+    cancel_wire = bytes.fromhex(observed['cancel_query_hex'])
+    cancel_frame = bytes.fromhex(observed['cancel_frame_hex'])
+    opt = struct.pack('!BHHIH', 0, 41, inputs['udp_limit'], 0, 0)
+    require(len(cancel_frame) >= 2 and struct.unpack_from('!H', cancel_frame)[0] == len(cancel_wire)
+            and cancel_frame[2:] == cancel_wire, 'cross-view admission canceled TCP frame differs')
+    require(observed['cancel_source'] == inputs['clients'][0]
+            and cancel_wire == struct.pack('!6H', cancel_id, 0x0100, 1, 0, 0, 1)
+            + question({'name': cancel_name}) + opt,
+            'cross-view admission canceled client question differs')
     overflow_name = work_name(inputs, 0)
     overflow_id = inputs['first_id'] + queue_size + 1
     overflow_wire = bytes.fromhex(observed['overflow_query_hex'])
-    opt = struct.pack('!BHHIH', 0, 41, inputs['udp_limit'], 0, 0)
     require(observed['overflow_source'] == inputs['clients'][1]
             and overflow_wire == struct.pack('!6H', overflow_id, 0x0100, 1, 0, 0, 1)
             + question({'name': overflow_name}) + opt,
@@ -133,9 +170,13 @@ def normalize(observed, inputs):
     row = {key: value for key, value in observed.items() if key not in
            ('held_peer', 'drained_peer', 'retry_peer', 'retry', 'routes',
             'overflow_source', 'overflow_query_hex',
-            'queue_fill_ms', 'overflow_observed_ms')}
+            'cancel_source', 'cancel_query_hex', 'cancel_frame_hex',
+            'queue_fill_ms', 'overflow_observed_ms',
+            'cancel_closed_after_ms', 'cancel_observed_after_ms')}
     row['queue_filled_before_deadline'] = True
     row['overflow_window_complete'] = True
+    row['cancel_closed_before_deadline'] = True
+    row['cancel_observed_after_deadline'] = True
     row['held_peer'] = peer(observed['held_peer'], work_name(inputs, 0), 0, inputs)
     row['drained_peer'] = [peer(by_name[work_name(inputs, index)], work_name(inputs, index), 0, inputs)
                            for index in range(1, queue_size + 1)]
@@ -143,9 +184,13 @@ def normalize(observed, inputs):
     row['retry'] = packet(observed['retry'], {**inputs, 'name': work_name(inputs, 0),
                                                'address': inputs['addresses'][1]},
                           inputs['first_id'] + queue_size + 2, 0)
-    row['route_counts'] = [queue_size + 1, 2]
-    row['overflow_route'] = routes[queue_size + 1]
+    row['route_counts'] = [queue_size + 2, 2]
+    row['cancel_route'] = routes[queue_size + 1]
+    row['overflow_route'] = routes[queue_size + 2]
     row['retry_route'] = routes[-1]
+    row['cancel_query'] = {'transport': 'tcp', 'source': inputs['clients'][0],
+                           'id': cancel_id, 'name': cancel_name,
+                           'rd': True, 'cd': False, 'do': False}
     row['overflow_query'] = {'source': inputs['clients'][1], 'id': overflow_id,
                              'name': overflow_name, 'rd': True, 'cd': False, 'do': False}
     validate_trial(row, inputs)
@@ -190,7 +235,15 @@ def validate_report(report, inputs):
 
 def negative_controls(first, second, inputs):
     wrong_route = copy.deepcopy(second)
-    wrong_route[1]['routes'][inputs['queue_size'] + 1] = route(inputs, 0)
+    wrong_route[1]['routes'][inputs['queue_size'] + 2] = route(inputs, 0)
+    missing_cancel_route = copy.deepcopy(second)
+    missing_cancel_route[1]['routes'].pop(inputs['queue_size'] + 1)
+    bad_cancel_frame = copy.deepcopy(second)
+    frame_wire = bytearray.fromhex(bad_cancel_frame[1]['cancel_frame_hex'])
+    frame_wire[1] -= 1
+    bad_cancel_frame[1]['cancel_frame_hex'] = frame_wire.hex()
+    hidden_cancel_task = copy.deepcopy(second)
+    hidden_cancel_task[1]['tasks_after_cancel'] -= 1
     wrong_question = copy.deepcopy(second)
     overflow_wire = bytearray.fromhex(wrong_question[1]['overflow_query_hex'])
     overflow_wire[1] ^= 1
@@ -209,9 +262,11 @@ def negative_controls(first, second, inputs):
     require(wire.count(original) == 1, 'cross-view answer control could not locate the address')
     wrong_answer[1]['retry']['response_hex'] = wire.replace(original, bytes((192, 0, 2, 1))).hex()
     for label, fault, message in zip(CONTROLS,
-            (wrong_route, wrong_question, wrong_peer, missing_queue, false_drop, orphan,
-             wrong_answer, first),
-            ('selected route differs', 'overflow client question differs',
+            (wrong_route, missing_cancel_route, bad_cancel_frame, hidden_cancel_task,
+             wrong_question, wrong_peer, missing_queue, false_drop, orphan, wrong_answer, first),
+            ('selected route differs', 'selected route differs', 'canceled TCP frame differs',
+             'capacity, route, peer, reply or cleanup differs',
+             'overflow client question differs',
              'peer or question differs', 'queued peer membership differs',
              'observation flags differ',
              'capacity, route, peer, reply or cleanup differs',

@@ -19,6 +19,11 @@ class ResolverViewAdmissionTests(unittest.TestCase):
     def test_capacity_route_and_cleanup_mutations(self):
         for field, wrong in (
             ('queue_at_capacity', 49),
+            ('tasks_after_cancel', 50),
+            ('queue_after_cancel', 49),
+            ('cancel_had_no_reply', False),
+            ('cancel_closed_before_deadline', False),
+            ('quiet_peer0_after_cancel', 1),
             ('tasks_before_release', 50),
             ('overflow_had_no_reply', False),
             ('tasks_after_drain', 1),

@@ -376,9 +376,9 @@ if hashlib.sha256(view_admission_inputs).hexdigest() != view_admission_report['i
     raise ValueError('S05 cross-view admission input digest differs')
 validate_view_admission_report(view_admission_report, view_admission_spec)
 verify_group(ROOT, [view_admission_input_path, view_admission_report_path],
-             '626993fc3c0c52444d64a3f045b5092d7606055bec27d0bf0bbd9d18afb3168b',
+             'a07f6eb5490c65e28363e06b1d63bf1f2de726b99d9e18ac59a413f9d72f4c66',
              'S05 cross-view admission reference')
-print('S05 original cross-view overload drops the second view and reaches its peer after drain and retry.')
+print('S05 original same-view TCP disconnect retains capacity; cross-view overload drops and recovers after drain.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():

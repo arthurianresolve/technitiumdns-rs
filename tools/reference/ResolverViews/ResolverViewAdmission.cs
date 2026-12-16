@@ -102,6 +102,32 @@ internal static class ResolverViewAdmission
         int tasksAtCapacity = PendingWorkers();
         int queueAtCapacity = QueueOccupancy();
 
+        byte[] cancelQuery = Wire(Request(heldName, checked((ushort)(firstId + queueSize + 3))));
+        byte[] cancelFrame = new byte[cancelQuery.Length + 2];
+        cancelFrame[0] = checked((byte)(cancelQuery.Length >> 8));
+        cancelFrame[1] = checked((byte)cancelQuery.Length);
+        cancelQuery.CopyTo(cancelFrame, 2);
+        using var cancelClient = new TcpClient(new IPEndPoint(clients[0], 0));
+        long cancelStarted = Stopwatch.GetTimestamp();
+        await cancelClient.ConnectAsync(endpoint.Address, endpoint.Port, timeout.Token);
+        await cancelClient.GetStream().WriteAsync(cancelFrame, timeout.Token);
+        await WaitUntilAsync(() => routes.Traces.Count == queueSize + 2, queueWaitMs);
+        bool cancelHadNoReply = !cancelClient.GetStream().DataAvailable;
+        string cancelSource = ((IPEndPoint)cancelClient.Client.LocalEndPoint!).Address.ToString();
+        cancelClient.Client.Shutdown(SocketShutdown.Both);
+        cancelClient.Close();
+        int cancelClosedAfterMs = (int)Stopwatch.GetElapsedTime(cancelStarted).TotalMilliseconds;
+        int cancelWaitMs = spec.GetProperty("cancel_wait_ms").GetInt32();
+        if (!cancelHadNoReply || cancelClosedAfterMs >= server.ClientTimeout ||
+            cancelWaitMs <= server.ClientTimeout)
+            throw new InvalidDataException("Same-view caller was not disconnected before its deadline");
+        await Task.Delay(cancelWaitMs, timeout.Token);
+        int cancelObservedAfterMs = (int)Stopwatch.GetElapsedTime(cancelStarted).TotalMilliseconds;
+        int tasksAfterCancel = PendingWorkers();
+        int queueAfterCancel = QueueOccupancy();
+        await AssertNoPeerRequestAsync(peer0);
+        await AssertNoPeerRequestAsync(peer1);
+
         byte[] overflowQuery = Wire(Request(heldName, checked((ushort)(firstId + queueSize + 1))));
         await client1.SendAsync(overflowQuery, timeout.Token);
         int dropWindowMs = spec.GetProperty("drop_observation_ms").GetInt32();
@@ -139,17 +165,24 @@ internal static class ResolverViewAdmission
             throw new InvalidOperationException("Excluded advisory dependency loaded");
         Console.WriteLine(JsonSerializer.Serialize(new {
             @case = spec.GetProperty("case").GetString(),
+            cancel_case = spec.GetProperty("cancel_case").GetString(),
             scenario = spec.GetProperty("scenario").GetString(),
             held_peer = PeerRecord(heldPeer, peers[0]), drained_peer = drained,
             retry_peer = PeerRecord(retryPeer, peers[1]), retry = retryReply,
             routes = routes.Traces.ToArray(),
             tasks_at_capacity = tasksAtCapacity, queue_at_capacity = queueAtCapacity,
+            tasks_after_cancel = tasksAfterCancel, queue_after_cancel = queueAfterCancel,
             tasks_before_release = tasksBeforeRelease, queue_before_release = queueBeforeRelease,
             tasks_after_drain = tasksAfterDrain, queue_after_drain = queueAfterDrain,
             queue_fill_ms = queueFillMs, overflow_observed_ms = dropObservedMs,
             overflow_had_no_reply = noReply,
             overflow_source = ((IPEndPoint)client1.Client.LocalEndPoint!).Address.ToString(),
             overflow_query_hex = Hex(overflowQuery),
+            cancel_source = cancelSource, cancel_query_hex = Hex(cancelQuery),
+            cancel_frame_hex = Hex(cancelFrame), cancel_had_no_reply = cancelHadNoReply,
+            cancel_closed_after_ms = cancelClosedAfterMs,
+            cancel_observed_after_ms = cancelObservedAfterMs,
+            quiet_peer0_after_cancel = 0, quiet_peer1_after_cancel = 0,
             quiet_peer0_at_capacity = 0, quiet_peer1_at_capacity = 0,
             quiet_peer0_after_retry = 0, quiet_peer1_after_retry = 0,
         }));

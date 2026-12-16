@@ -28,20 +28,28 @@
   "trials": [
     {
       "case": "S05-ADMISSION-001",
+      "cancel_case": "S05-ADMISSION-002",
       "scenario": "cross-view-at-capacity",
       "tasks_at_capacity": 51,
       "queue_at_capacity": 50,
+      "tasks_after_cancel": 51,
+      "queue_after_cancel": 50,
       "tasks_before_release": 51,
       "queue_before_release": 50,
       "tasks_after_drain": 0,
       "queue_after_drain": 0,
       "overflow_had_no_reply": true,
+      "cancel_had_no_reply": true,
+      "quiet_peer0_after_cancel": 0,
+      "quiet_peer1_after_cancel": 0,
       "quiet_peer0_at_capacity": 0,
       "quiet_peer1_at_capacity": 0,
       "quiet_peer0_after_retry": 0,
       "quiet_peer1_after_retry": 0,
       "queue_filled_before_deadline": true,
       "overflow_window_complete": true,
+      "cancel_closed_before_deadline": true,
+      "cancel_observed_after_deadline": true,
       "held_peer": {
         "peer": "127.0.0.11:53011",
         "source": "127.0.0.1",
@@ -520,9 +528,21 @@
         "ede": []
       },
       "route_counts": [
-        51,
+        52,
         2
       ],
+      "cancel_route": {
+        "client": "127.0.0.31",
+        "shadow": "127.0.0.31/32",
+        "public_ecs": false,
+        "routes": [
+          {
+            "protocol": "Udp",
+            "endpoint": "127.0.0.11:53011",
+            "validation": false
+          }
+        ]
+      },
       "overflow_route": {
         "client": "127.0.0.32",
         "shadow": "127.0.0.32/32",
@@ -547,6 +567,15 @@
           }
         ]
       },
+      "cancel_query": {
+        "transport": "tcp",
+        "source": "127.0.0.31",
+        "id": 25053,
+        "name": "held0.lab.example.com",
+        "rd": true,
+        "cd": false,
+        "do": false
+      },
       "overflow_query": {
         "source": "127.0.0.32",
         "id": 25051,
@@ -557,9 +586,12 @@
       }
     }
   ],
-  "input_sha256": "0c958b675263754c05a65e7df7ad2827c0e028303a90d1daf35c3619b4831a9c",
+  "input_sha256": "01eff19ac09e5ec420c6cd87ca9fbca58cc31a83915783e2baa49f782fbb32f8",
   "controls_rejected": [
     "changed the selected route at capacity",
+    "removed the canceled caller route",
+    "changed the canceled TCP frame length",
+    "hid an occupied task after cancellation",
     "changed the overflow client question",
     "changed the retry peer without changing its answer",
     "removed a queued peer observation",
