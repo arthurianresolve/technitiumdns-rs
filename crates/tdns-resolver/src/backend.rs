@@ -188,7 +188,8 @@ impl Backend {
             opts.validate = validate;
             opts.recursion_desired = true;
             opts.use_hosts_file = ResolveHosts::Never;
-            opts.attempts = 1;
+            // RetryDnsHandle counts retries after the initial send.
+            opts.attempts = 0;
             opts.timeout = budget;
             opts.cache_size = 0;
             opts.preserve_intermediates = true;

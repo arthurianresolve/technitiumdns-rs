@@ -47,7 +47,7 @@ def target(peer, source='127.0.0.1'):
 
 
 @contextlib.contextmanager
-def daemon(peer, views=None, **limits):
+def daemon(peer, views=None, environment=None, **limits):
     if views is None:
         views = [dict(clients='127.0.0.1/32', default=target(peer))]
     with tempfile.TemporaryDirectory() as folder:
@@ -55,7 +55,7 @@ def daemon(peer, views=None, **limits):
         path.write_text(json.dumps(dict(views=views, limits=limits)))
         cmd = [sys.argv[1], '--admin-listen', '127.0.0.1:0', '--dns-listen', '127.0.0.1:0',
                '--resolver-config', str(path)]
-        with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True) as proc:
+        with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, env=environment) as proc:
             try:
                 require(proc.stdout.readline().startswith('admin listening on '), 'no admin readiness')
                 line = proc.stdout.readline()
@@ -257,9 +257,88 @@ def prefetch():
     print('S05-PREFETCH-001 matched eligible trigger, pending answer and replacement.')
 
 
+def encrypted():
+    # Test-only roots in the child process. Do not edit the OS certificate store.
+    import os
+    import ssl
+
+    with tempfile.TemporaryDirectory() as folder, socket.socket() as listener, channel() as base:
+        private = Path(folder) / 'server.key'
+        cert = Path(folder) / 'server.crt'
+        ca = Path(folder) / 'ca.crt'
+        key = Path(folder) / 'ca.key'
+        req = Path(folder) / 'server.csr'
+        ext = Path(folder) / 'extension'
+        ext.write_text('subjectAltName=DNS:resolver.example\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n')
+        def openssl(*args):
+            subprocess.run(['openssl', *args], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        openssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=Test CA',
+                '-keyout', key, '-out', ca)
+        openssl('req', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=resolver.example',
+                '-keyout', private, '-out', req)
+        openssl('x509', '-req', '-in', req, '-CA', ca, '-CAkey', key, '-CAcreateserial', '-days', '1',
+                '-extfile', ext, '-out', cert)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(cert, private)
+        listener.bind(('127.0.0.1', 0))
+        listener.listen()
+        listener.settimeout(4)
+        environment = dict(os.environ, SSL_CERT_FILE=str(ca), SSL_CERT_DIR=folder)
+        for validate in (False, True):
+            for tls_name in ('resolver.example', 'mismatch.example'):
+                secure = dict(target(listener, '127.0.0.29'), mode='tls', tls_name=tls_name, validate=validate)
+                rules = [dict(domains=['*.example.com'], target=target(base)),
+                         dict(domains=['secure.example.com'], target=secure)]
+                route = [dict(clients='127.0.0.1/32', default=target(base), rules=rules)]
+                with daemon(base, views=route, environment=environment) as (client, _):
+                    name = 'secure.example.com'
+                    wire = send(client, name, 117)
+                    conn, remote = listener.accept()
+                    require(remote[0] == '127.0.0.29', 'encrypted route source changed')
+                    with conn:
+                        conn.settimeout(4)
+                        try:
+                            tls = context.wrap_socket(conn, server_side=True)
+                        except ssl.SSLError as error:
+                            require(tls_name == 'mismatch.example' and 'ALERT' in str(error),
+                                    f'unexpected TLS failure {error}')
+                        else:
+                            require(tls_name == 'resolver.example', 'TLS accepted wrong hostname')
+                            with tls:
+                                def read(count):
+                                    data = b''
+                                    while len(data) < count:
+                                        part = tls.recv(count - len(data))
+                                        require(part, 'unexpected TLS EOF')
+                                        data += part
+                                    return data
+                                size, = struct.unpack('!H', read(2))
+                                data = read(size)
+                                actual, pos = read_name(data, 12)
+                                require(actual.lower() == name and data[pos:pos + 4] == b'\0\1\0\1', 'wrong DoT question')
+                                require(bool(data[3] & 16) == validate and bool(sections(data)[2][0][1] & 32768) == validate,
+                                        'validation did not control CD and DO together')
+                                # A SERVFAIL for the validation case must not fall through to UDP.
+                                answer = b'' if validate else b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, 60, 4) + b'\xc0\x00\x02\x04'
+                                result = data[:2] + struct.pack('!5H', 0x8182 if validate else 0x8180, 1, bool(answer), 0, 1)
+                                result += data[12:pos + 4] + answer + OPT
+                                tls.sendall(struct.pack('!H', len(result)) + result)
+                                if not validate:
+                                    expected = dict(name=name, address='192.0.2.4', ttl=60, udp_limit=1232)
+                                    packet(receive(client, wire), expected, 117, 0)
+                                    packet(receive(client, send(client, name, 118)), expected, 118, 0)
+                                    require(not tls.pending(), 'unexpected warm query over TLS')
+                    if validate or tls_name == 'mismatch.example':
+                        failed = bytes.fromhex(receive(client, wire)['response_hex'])
+                        require(failed[3] & 15 == 2 and not sections(failed)[0], 'encrypted failure was accepted')
+                    quiet(base)
+    print('Q033 matched encrypted route, peer source, CD/DO, warm reply, name mismatch and no UDP fallback.')
+
+
 if __name__ == '__main__':
     admission()
     sharing()
     prefetch()
     views()
     stale()
+    encrypted()
