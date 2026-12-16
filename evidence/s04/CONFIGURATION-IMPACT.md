@@ -1,5 +1,11 @@
 # S04 configuration impact
 
+Codex reviewed Q024 revision 2 on 2026-12-16 UTC for the controlled
+dispatcher scope. The tested implementation is
+`9273f2641e5e594e25d13eb4e5745030f7db5eb6` on Linux x86_64 with Rust 1.99.1
+and default features. The Cargo lockfile SHA-256 is
+`99ffa34898b2638b92de61341372cbf0867d9e458be783710e0ea2c87c58570f`.
+
 The Rust dispatcher replay for `S04-IMPACT-001` and `S04-IMPACT-002` runs
 the same seven rows against each synthetic snapshot. Five execute through the
 dispatcher. Two stay unknown because a client or listener is missing. The
@@ -32,8 +38,11 @@ bytes. The comparison detects the suppressed route change.
 
 This is the controlled dispatcher comparison. The
 [original route fixture](ADVANCED-FORWARDING.md) independently covers the
-pinned app's route decisions. The integrated S06 replay will repeat the local
-answer and route checks with native authority and resolver backends.
+pinned app's route decisions. Q024 is resolved for these inputs. The S06
+integration owner must repeat the local answer and route checks with native
+authority and resolver backends. Any optional S09 preview needs separate
+validation before it can draw on this corpus. Reopen this review when the
+input corpus, dispatcher ordering or route observation changes.
 
 ```sh
 cargo +1.99.1 test -p tdns-engine --test forwarding q024 --locked --offline
