@@ -65,6 +65,37 @@ ticket leaves. An integrated Rust TCP disconnect and client-wire trial is
 needed before treating those different boundaries as a compatibility verdict.
 Q026 and the S05 resolver decision remain open.
 
+## Both UDP callers expire before the peer answers
+
+`S05-SHARING-002` now has a second paired original-server schedule. Two UDP
+clients sent the same EDNS A query 400 ms apart with separate 1,000 ms client
+deadlines. The synthetic peer held the first and only forwarded question until
+both clients received SERVFAIL, EDE 0 and the original waiting text. At each
+client's reply, including after both had expired, the server still had one
+resolver task. A 50 ms peer window before release contained no additional
+question. After the peer returned `192.0.2.2` with TTL 60, a third client got
+the cached answer with no further peer request in the post-release 50 ms
+window. [Inputs](resolver-all-expired-inputs.json) ·
+[Paired reference](resolver-all-expired-reference.json)
+
+Independent isolated processes `1433905` and `1433953` had identical normalized
+outcomes and loaded assembly hashes. The comparator rejected five controls:
+altered timeout reply, changed warm answer, missing worker at the first reply,
+missing worker after both replies and reused process. The previous
+`S05-SHARING-001` report was reproduced byte for byte with the extended
+runner. Raw packets and per-client timings remain outside Git under
+`.reference/resolver-all-expired-runs/`.
+
+The Rust daemon replay
+`s05_sharing_002_daemon_all_expired_callers_still_warm_cache`
+uses these pinned inputs and expected responses. Its first run failed at a
+test name comparison because the fixture name lacked a trailing DNS root dot;
+the corrected query construction passed. The replay checks each timeout
+response and ID, late cache answer and zero extra peer traffic. It cannot
+observe the daemon's internal worker registry, so that part of the original
+observation remains unmatched. Q026 stays open for cancellation, stale
+eligibility, encrypted transports and worker cleanup after recovery.
+
 ## Rust candidate: bounded unsigned A sharing
 
 The production [UDP forwarder](../../crates/tdns-resolver/src/lib.rs) now
@@ -177,6 +208,7 @@ schedules; the different-address warm state is missing evidence.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --sharing
+bash tools/reference/capture_resolver_reply.sh --all-expired
 bash tools/reference/capture_resolver_reply.sh --disconnect
 python3 tools/reference/verify_evidence.py
 ```
