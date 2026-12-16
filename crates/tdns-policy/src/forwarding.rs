@@ -1,10 +1,14 @@
 //! Advanced Forwarding selects an internal route without modifying a DNS question.
 
-use std::{fmt, net::IpAddr};
+use std::{fmt, net::IpAddr, sync::Arc};
 
 use ipnet::IpNet;
 
 use crate::{selector::GroupSelector, valid_domain};
+
+mod adguard;
+
+pub use adguard::AdGuardUpstreams;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ForwardTransport {
@@ -34,8 +38,8 @@ impl fmt::Debug for ForwardTarget {
 }
 
 pub struct ForwardRule {
-    domains: Vec<String>,
-    targets: Vec<ForwardTarget>,
+    domains: Vec<Arc<str>>,
+    targets: Arc<[ForwardTarget]>,
 }
 
 impl ForwardRule {
@@ -45,13 +49,16 @@ impl ForwardRule {
         {
             return None;
         }
-        Some(Self { domains, targets })
+        Some(Self {
+            domains: domains.into_iter().map(Arc::from).collect(),
+            targets: targets.into(),
+        })
     }
 
-    fn matched_domain(&self, labels: &[&[u8]]) -> Option<&str> {
+    fn matched_domain(&self, labels: &[&[u8]]) -> Option<&Arc<str>> {
         self.domains
             .iter()
-            .filter_map(|rule| match_domain(rule, labels).map(|rank| (rank, rule.as_str())))
+            .filter_map(|rule| match_domain(rule, labels).map(|rank| (rank, rule)))
             .max_by_key(|(rank, _)| *rank)
             .map(|(_, rule)| rule)
     }
@@ -61,6 +68,7 @@ pub struct ForwardGroup {
     pub name: String,
     pub enabled: bool,
     pub rules: Vec<ForwardRule>,
+    pub upstream_files: Vec<AdGuardUpstreams>,
 }
 
 pub struct ForwardingPolicy {
@@ -68,13 +76,13 @@ pub struct ForwardingPolicy {
     groups: Vec<ForwardGroup>,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ForwardRoute<'a> {
     /// Internal view identity used by the resolver. It never becomes public ECS.
     pub network: IpNet,
     pub group: &'a str,
-    pub rule: &'a str,
-    pub targets: &'a [ForwardTarget],
+    pub rule: Arc<str>,
+    pub targets: Arc<[ForwardTarget]>,
 }
 
 impl ForwardingPolicy {
@@ -100,20 +108,20 @@ impl ForwardingPolicy {
         if !group.enabled {
             return None;
         }
-        let mut best: Option<(&str, &[ForwardTarget])> = None;
-        for rule in &group.rules {
-            let Some(domain) = rule.matched_domain(labels) else {
-                continue;
-            };
-            if best.is_none_or(|(previous, _)| {
-                domain.len() > previous.len()
-                    || (domain.len() == previous.len() && is_wildcard(previous))
-            }) {
-                best = Some((domain, &rule.targets));
-            }
-        }
-        let (rule, targets) = best?;
-        if targets.is_empty() || (rule == "*" && locally_served()) {
+        let (rule, targets) =
+            select_rule(group.rules.iter().map(|rule| (rule, &rule.targets)), labels)
+                .map(|(rule, targets)| (Arc::clone(rule), Arc::clone(targets)))
+                .or_else(|| {
+                    if group.upstream_files.is_empty() {
+                        return None;
+                    }
+                    let host = upstream_host(labels);
+                    group
+                        .upstream_files
+                        .iter()
+                        .find_map(|file| file.select(labels, host.as_deref()))
+                })?;
+        if targets.is_empty() || (rule.as_ref() == "*" && locally_served()) {
             return None;
         }
         Some(ForwardRoute {
@@ -123,6 +131,42 @@ impl ForwardingPolicy {
             targets,
         })
     }
+}
+
+type MatchedRoute = (Arc<str>, Arc<[ForwardTarget]>);
+
+fn select_rule<'a>(
+    rules: impl Iterator<Item = (&'a ForwardRule, &'a Arc<[ForwardTarget]>)>,
+    labels: &[&[u8]],
+) -> Option<(&'a Arc<str>, &'a Arc<[ForwardTarget]>)> {
+    let mut best: Option<(&Arc<str>, &Arc<[ForwardTarget]>)> = None;
+    for (rule, targets) in rules {
+        let Some(domain) = rule.matched_domain(labels) else {
+            continue;
+        };
+        if best.is_none_or(|(previous, _)| {
+            domain.len() > previous.len()
+                || (domain.len() == previous.len() && is_wildcard(previous))
+        }) {
+            best = Some((domain, targets));
+        }
+    }
+    best
+}
+
+fn upstream_host(labels: &[&[u8]]) -> Option<String> {
+    let mut host = String::new();
+    for label in labels {
+        if label.is_empty() || label.contains(&b'.') {
+            return None;
+        }
+        if !host.is_empty() {
+            host.push('.');
+        }
+        host.push_str(str::from_utf8(label).ok()?);
+    }
+    host.make_ascii_lowercase();
+    Some(host)
 }
 
 /// The catch-all and a wildcard yield to an equally long exact name.

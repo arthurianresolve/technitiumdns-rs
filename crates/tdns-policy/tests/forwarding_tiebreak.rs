@@ -23,6 +23,7 @@ fn policy(rules: &[(&str, &str)]) -> ForwardingPolicy {
         name: "primary".into(),
         enabled: true,
         rules,
+        upstream_files: Vec::new(),
     };
     ForwardingPolicy::new(vec![("127.0.0.0/8".parse().unwrap(), 0)], vec![group]).unwrap()
 }
@@ -31,7 +32,7 @@ fn selected_rule(policy: &ForwardingPolicy, name: &str) -> Option<String> {
     let labels: Vec<&[u8]> = name.split('.').map(str::as_bytes).collect();
     policy
         .select(IpAddr::V4(Ipv4Addr::LOCALHOST), &labels, || false)
-        .map(|route| route.rule.to_owned())
+        .map(|route| route.rule.to_string())
 }
 
 #[test]

@@ -38,9 +38,10 @@ missing client context and stays unknown. Replacing the observed changed
 peer with the original peer causes the impact control to fail.
 
 This is S04 policy preparation for S05-FORWARD-001 and partial Q024 evidence.
-Production resolver wiring, native-authority integration, AdGuard Upstream
-configuration, and the full Q033 transport, DNSSEC and warm-cache checks
-remain open.
+Production resolver wiring, native-authority integration, daemon activation
+of imported files, and the full Q033 transport, DNSSEC and warm-cache checks
+remain open. The file import and reload replay has its own record.
+[AdGuard Upstream import and reload](ADGUARD-UPSTREAM.md)
 
 ## One-character exact rule and catch-all order
 

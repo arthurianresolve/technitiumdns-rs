@@ -11,7 +11,7 @@ use ipnet::IpNet;
 use serde::Deserialize;
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
 use tdns_policy::forwarding::{
-    ForwardGroup, ForwardRule, ForwardTarget, ForwardTransport, ForwardingPolicy,
+    AdGuardUpstreams, ForwardGroup, ForwardRule, ForwardTarget, ForwardTransport, ForwardingPolicy,
 };
 use tdns_transport::{ClientRequest, Ingress, Transport};
 use tdns_wire::datagram::{Datagram, ResponseCode};
@@ -26,6 +26,63 @@ struct Inputs {
     narrow_rules: Vec<Rule>,
     snapshots: BTreeMap<String, Vec<Rule>>,
     queries: Vec<Case>,
+    adguard: Option<AdGuardInput>,
+}
+
+#[derive(Deserialize)]
+struct AdGuardInput {
+    bodies: BTreeMap<String, String>,
+    stages: BTreeMap<String, AdGuardStage>,
+}
+
+#[derive(Deserialize)]
+struct AdGuardStage {
+    reuse: bool,
+    files: Vec<AdGuardFile>,
+}
+
+#[derive(Deserialize)]
+struct AdGuardFile {
+    file: String,
+    body: String,
+    validation: bool,
+    encoding: Option<String>,
+}
+
+impl AdGuardFile {
+    fn encode(&self, body: &str) -> Vec<u8> {
+        let mut bytes = match self.encoding.as_deref() {
+            None => return body.as_bytes().to_vec(),
+            Some("utf8-bom") => return [&[0xef, 0xbb, 0xbf], body.as_bytes()].concat(),
+            Some("utf16-le") => vec![0xff, 0xfe],
+            Some("utf16-be") => vec![0xfe, 0xff],
+            Some("utf32-le") => vec![0xff, 0xfe, 0, 0],
+            Some("utf32-be") => vec![0, 0, 0xfe, 0xff],
+            Some(other) => panic!("unknown fixture encoding {other}"),
+        };
+        let kind = self.encoding.as_ref().unwrap();
+        let little_endian = kind.ends_with("-le");
+        if kind.starts_with("utf16") {
+            for unit in body.encode_utf16() {
+                let encoded = if little_endian {
+                    unit.to_le_bytes()
+                } else {
+                    unit.to_be_bytes()
+                };
+                bytes.extend(encoded);
+            }
+        } else {
+            for code in body.chars().map(u32::from) {
+                let encoded = if little_endian {
+                    code.to_le_bytes()
+                } else {
+                    code.to_be_bytes()
+                };
+                bytes.extend(encoded);
+            }
+        }
+        bytes
+    }
 }
 
 #[derive(Deserialize)]
@@ -91,7 +148,11 @@ impl From<ForwardTransport> for Protocol {
 
 impl Inputs {
     fn policy(&self, snapshot: &str) -> ForwardingPolicy {
-        let groups: Vec<_> = [
+        self.policy_with_files(snapshot, Vec::new())
+    }
+
+    fn policy_with_files(&self, snapshot: &str, files: Vec<AdGuardUpstreams>) -> ForwardingPolicy {
+        let mut groups: Vec<_> = [
             ("primary", &self.snapshots[snapshot]),
             ("narrow", &self.narrow_rules),
         ]
@@ -100,8 +161,10 @@ impl Inputs {
             name: name.into(),
             enabled: true,
             rules: rules.iter().map(|rule| self.compile(rule)).collect(),
+            upstream_files: Vec::new(),
         })
         .collect();
+        groups[0].upstream_files = files;
         let networks = self
             .network_group_map
             .iter()
@@ -155,6 +218,14 @@ struct Observation {
     route: Option<ObservedRoute>,
     local_checks: usize,
     public_ecs: bool,
+    #[serde(default)]
+    file_loads: Vec<FileLoad>,
+}
+
+#[derive(Deserialize)]
+struct FileLoad {
+    file: String,
+    loaded: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -177,7 +248,7 @@ impl From<ForwardRoute<'_>> for ObservedRoute {
         Self {
             network: route.network.to_string(),
             group: route.group.into(),
-            rule: route.rule.into(),
+            rule: route.rule.to_string(),
             routes: route
                 .targets
                 .iter()
@@ -251,7 +322,7 @@ async fn q033_dispatch_passes_the_original_app_route_to_the_resolver() {
         input.snapshots.len() * input.queries.len()
     );
     for row in reference.observations {
-        assert_forwarding_case(&input, &row, &row).await;
+        assert_forwarding_case(&input, &row, &row, input.policy(&row.snapshot)).await;
     }
 }
 
@@ -285,11 +356,66 @@ async fn q033_single_label_exact_route_is_independent_of_catch_all_order() {
             row.snapshot,
             row.id
         );
-        assert_forwarding_case(&input, row, exact_first).await;
+        assert_forwarding_case(&input, row, exact_first, input.policy(&row.snapshot)).await;
     }
 }
 
-async fn assert_forwarding_case(input: &Inputs, row: &Observation, expected: &Observation) {
+#[tokio::test]
+async fn q033_adguard_import_and_reload_match_the_original_routes() {
+    let input: Inputs = serde_json::from_str(include_str!(
+        "../../../evidence/s04/forwarding-adguard-inputs.json"
+    ))
+    .unwrap();
+    let reference: Reference = serde_json::from_str(include_str!(
+        "../../../evidence/s04/forwarding-adguard-reference.json"
+    ))
+    .unwrap();
+    let spec = input.adguard.as_ref().unwrap();
+    let mut active = BTreeMap::new();
+    for rows in reference
+        .observations
+        .chunk_by(|a, b| a.snapshot == b.snapshot)
+    {
+        let snapshot = &rows[0].snapshot;
+        let stage = &spec.stages[snapshot];
+        if !stage.reuse {
+            active.clear();
+        }
+        assert_eq!(stage.files.len(), rows[0].file_loads.len());
+        let mut files = Vec::new();
+        for (revision, expected) in stage.files.iter().zip(&rows[0].file_loads) {
+            assert_eq!(revision.file, expected.file);
+            let file = active
+                .entry(&revision.file)
+                .or_insert_with(|| AdGuardUpstreams::new(revision.validation, 4096));
+            let bytes = revision.encode(&spec.bodies[&revision.body]);
+            let result = file.reload(bytes.as_slice());
+            assert_eq!(
+                result.is_ok(),
+                expected.loaded,
+                "{snapshot} / {}: {result:?}",
+                revision.file
+            );
+            files.push(file.clone());
+        }
+        for row in rows {
+            assert_forwarding_case(
+                &input,
+                row,
+                row,
+                input.policy_with_files(snapshot, files.clone()),
+            )
+            .await;
+        }
+    }
+}
+
+async fn assert_forwarding_case(
+    input: &Inputs,
+    row: &Observation,
+    expected: &Observation,
+    policy: ForwardingPolicy,
+) {
     let case = input.queries.iter().find(|case| case.id == row.id).unwrap();
     let authority = Authority {
         locally_served: case.locally_served,
@@ -298,7 +424,7 @@ async fn assert_forwarding_case(input: &Inputs, row: &Observation, expected: &Ob
     let resolver = Resolver::default();
     let dispatcher = Dispatcher::new(&authority, &resolver, |_| true, 1232)
         .unwrap()
-        .with_forwarding_policy(input.policy(&row.snapshot));
+        .with_forwarding_policy(policy);
     let wire = dispatcher
         .dispatch(request(&case.name, case.client, case.rd))
         .await
@@ -343,7 +469,8 @@ impl Resolve for UdpResolver {
         ingress: Ingress,
         route: Option<ForwardRoute<'_>>,
     ) -> Option<Datagram> {
-        let target = route?.targets.first()?;
+        let route = route?;
+        let target = route.targets.first()?;
         assert_eq!(target.transport, ForwardTransport::Udp);
         let socket = UdpSocket::bind("127.0.0.1:0").await.ok()?;
         socket
@@ -431,6 +558,7 @@ async fn q024_route_impact_observes_distinct_peers_when_answers_are_equal() {
         let group = |name: &str, endpoint: SocketAddr| ForwardGroup {
             name: name.into(),
             enabled: true,
+            upstream_files: Vec::new(),
             rules: vec![ForwardRule::new(vec!["lab.example.com".into()], vec![ForwardTarget {
                 transport: ForwardTransport::Udp, endpoint: endpoint.to_string(), validate_dnssec: false,
             }]).unwrap()],
