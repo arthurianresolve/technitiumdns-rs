@@ -5,11 +5,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use hickory_resolver::proto::{
-    op::{Edns, Message, OpCode, Query},
+    op::{Edns, Message, OpCode, Query, ResponseCode},
     rr::{
         Name, RData, Record, RecordType,
         rdata::{
-            A,
+            A, SOA,
             opt::{EdnsCode, EdnsOption},
         },
     },
@@ -18,7 +18,7 @@ use serde::Serialize;
 use tokio::task::JoinHandle;
 use tokio::time::{Instant, sleep, timeout};
 
-use crate::adapter::Adapter;
+use crate::adapter::{Adapter, AnswerData, NegativeAnswer};
 use crate::cache::{Cache, Clock, Entry, Refresh, Reply, Source};
 use crate::peer::{Observation, Peer};
 use crate::worker::{Failure, Limits, Workers};
@@ -33,6 +33,7 @@ const STALE_WINDOW: u64 = 10;
 const FAILURE_RECHECK: u64 = 5;
 const EDE_OPTION: u16 = 15;
 const STALE_ANSWER: u16 = 3;
+const STALE_NXDOMAIN: u16 = 19;
 
 #[derive(Serialize)]
 pub struct Report {
@@ -86,9 +87,12 @@ struct FailureTrial {
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 struct WireAnswer {
-    address: Ipv4Addr,
+    #[serde(flatten)]
+    data: AnswerData,
     ttl: u32,
     ede: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ede_text: Option<String>,
     authenticated_data: bool,
 }
 
@@ -127,17 +131,18 @@ fn question() -> Query {
 }
 
 fn start(workers: &Arc<Workers>, view: usize) -> JoinHandle<Result<Reply, Failure>> {
-    start_with_deadline(workers, view, LOOKUP_BOUND)
+    start_query(workers, view, question(), LOOKUP_BOUND)
 }
 
-fn start_with_deadline(
+fn start_query(
     workers: &Arc<Workers>,
     view: usize,
+    query: Query,
     budget: Duration,
 ) -> JoinHandle<Result<Reply, Failure>> {
     let workers = Arc::clone(workers);
     let deadline = Instant::now() + budget;
-    tokio::spawn(async move { workers.resolve(view, question(), deadline).await })
+    tokio::spawn(async move { workers.resolve(view, query, deadline).await })
 }
 
 async fn completed(lookup: JoinHandle<Result<Reply, Failure>>) -> io::Result<Reply> {
@@ -176,7 +181,9 @@ async fn load(
     peer.release_with_ttl(&held, address, ttl).await?;
     let response = completed(lookup).await?;
     require(
-        response.address == address && response.source == Source::Upstream && response.ttl == ttl,
+        response.data.address() == Some(address)
+            && response.source == Source::Upstream
+            && response.ttl == ttl,
         "cache prime did not return the controlled upstream data",
     )?;
     verify_peer(view, &observed)?;
@@ -193,10 +200,15 @@ fn verify_peer(view: usize, observed: &[Observation]) -> io::Result<()> {
     )
 }
 
-async fn read_quietly(workers: &Workers, view: usize, peer: &Peer) -> io::Result<Reply> {
+async fn read_quietly(
+    workers: &Workers,
+    view: usize,
+    peer: &Peer,
+    query: Query,
+) -> io::Result<Reply> {
     let lookup = async {
         let reply = workers
-            .resolve(view, question(), Instant::now() + LOOKUP_BOUND)
+            .resolve(view, query, Instant::now() + LOOKUP_BOUND)
             .await
             .map_err(io::Error::other)?;
         sleep(QUIET_WINDOW).await;
@@ -247,23 +259,23 @@ async fn warm_at_capacity(backend: Backend) -> io::Result<WarmTrial> {
         other_view_miss_rejected,
         "a different cold key bypassed worker admission",
     )?;
-    let reply = read_quietly(&workers, 1, &warm_peer).await?;
+    let reply = read_quietly(&workers, 1, &warm_peer, question()).await?;
     require(
-        reply.address == THIRD_ANSWER
+        reply.data.address() == Some(THIRD_ANSWER)
             && reply.source == Source::FreshCache
             && reply.ttl == 57
             && reply.generation == Some(1),
         "warm answer lost its view, generation or remaining TTL",
     )?;
     clock.advance(57);
-    let stale_with_refresh_deferred = read_quietly(&workers, 1, &warm_peer).await?;
+    let stale_with_refresh_deferred = read_quietly(&workers, 1, &warm_peer, question()).await?;
     require(
         stale_with_refresh_deferred
             == Reply {
                 ttl: 30,
                 source: Source::StaleCache,
                 refresh: Some(Refresh::Deferred),
-                ..reply
+                ..reply.clone()
             },
         "stale answer bypassed worker admission instead of deferring its refresh",
     )?;
@@ -273,7 +285,7 @@ async fn warm_at_capacity(backend: Backend) -> io::Result<WarmTrial> {
     )?;
     cold_peer.release(&held, FIRST_ANSWER).await?;
     require(
-        completed(cold).await?.address == FIRST_ANSWER,
+        completed(cold).await?.data.address() == Some(FIRST_ANSWER),
         "held cold lookup received the warm view answer",
     )?;
     Ok(WarmTrial {
@@ -307,18 +319,21 @@ async fn late_refresh(backend: Backend) -> io::Result<LateTrial> {
     require(
         stale.source == Source::StaleCache
             && stale.refresh == Some(Refresh::Started)
-            && stale.address == FIRST_ANSWER
+            && stale.data.address() == Some(FIRST_ANSWER)
             && stale.generation == Some(original.generation),
         "first stale read did not start a retained refresh",
     )?;
-    let stale_wire_with_edns = encode_and_observe(stale, true)?;
-    let stale_wire_without_edns = encode_and_observe(stale, false)?;
+    let stale_wire_with_edns = encode_and_observe(&stale, &question(), true)?;
+    let stale_wire_without_edns = encode_and_observe(&stale, &question(), false)?;
     require(
         stale_wire_with_edns
             == (WireAnswer {
-                address: FIRST_ANSWER,
+                data: AnswerData::Address {
+                    address: FIRST_ANSWER,
+                },
                 ttl: 30,
                 ede: Some(STALE_ANSWER),
+                ede_text: Some("lab.example.com A IN".to_owned()),
                 authenticated_data: false,
             })
             && stale_wire_without_edns.ede.is_none(),
@@ -332,12 +347,12 @@ async fn late_refresh(backend: Backend) -> io::Result<LateTrial> {
     )
     .await??;
     verify_peer(0, &refresh_peer_queries)?;
-    let repeated_stale = read_quietly(&workers, 0, &peer).await?;
+    let repeated_stale = read_quietly(&workers, 0, &peer, question()).await?;
     require(
         repeated_stale
             == Reply {
                 refresh: Some(Refresh::Joined),
-                ..stale
+                ..stale.clone()
             },
         "the repeated stale read did not reuse the original refresh",
     )?;
@@ -355,17 +370,17 @@ async fn late_refresh(backend: Backend) -> io::Result<LateTrial> {
     idle(&workers).await?;
     let published = entry(&workers, 0)?;
     require(
-        published.address == SECOND_ANSWER
+        published.data.address() == Some(SECOND_ANSWER)
             && published.generation == 2
             && published.expires_at == 24
             && published.stale_until == 34,
         "refresh did not reset the cache lifetime at completion",
     )?;
     clock.advance(1);
-    let next_read = read_quietly(&workers, 0, &peer).await?;
-    verify_refresh(published, next_read)?;
+    let next_read = read_quietly(&workers, 0, &peer, question()).await?;
+    verify_refresh(&published, &next_read)?;
     require(
-        verify_refresh(published, stale).is_err(),
+        verify_refresh(&published, &stale).is_err(),
         "lost refresh control accepted the old stale response",
     )?;
     Ok(LateTrial {
@@ -385,11 +400,11 @@ async fn late_refresh(backend: Backend) -> io::Result<LateTrial> {
     })
 }
 
-fn verify_refresh(published: Entry, reply: Reply) -> io::Result<()> {
+fn verify_refresh(published: &Entry, reply: &Reply) -> io::Result<()> {
     require(
         reply.source == Source::FreshCache
             && reply.generation == Some(published.generation)
-            && reply.address == published.address
+            && reply.data == published.data
             && reply.ttl == 19
             && reply.refresh.is_none(),
         "next lookup did not expose the successful refresh",
@@ -409,7 +424,7 @@ async fn failed_refresh(backend: Backend) -> io::Result<FailureTrial> {
     require(
         early_stale.source == Source::StaleCache
             && early_stale.refresh == Some(Refresh::Started)
-            && early_stale.address == FIRST_ANSWER,
+            && early_stale.data.address() == Some(FIRST_ANSWER),
         "failure trial did not begin with a stale answer",
     )?;
     let mut failed_refresh_peer_queries = Vec::new();
@@ -442,13 +457,13 @@ async fn failed_refresh(backend: Backend) -> io::Result<FailureTrial> {
         "failed refresh changed the cache generation or expiry",
     )?;
     clock.advance(1);
-    let stale_during_backoff = read_quietly(&workers, 0, &peer).await?;
+    let stale_during_backoff = read_quietly(&workers, 0, &peer, question()).await?;
     require(
         stale_during_backoff
             == Reply {
                 ttl: 4,
                 refresh: Some(Refresh::FailureBackoff),
-                ..early_stale
+                ..early_stale.clone()
             },
         "failure backoff did not retain the old stale response",
     )?;
@@ -471,7 +486,9 @@ async fn failed_refresh(backend: Backend) -> io::Result<FailureTrial> {
     require(
         recovered
             == (Reply {
-                address: THIRD_ANSWER,
+                data: AnswerData::Address {
+                    address: THIRD_ANSWER,
+                },
                 ttl: 20,
                 generation: Some(2),
                 source: Source::Upstream,
@@ -491,42 +508,98 @@ async fn failed_refresh(backend: Backend) -> io::Result<FailureTrial> {
     })
 }
 
-fn encode_and_observe(reply: Reply, request_has_edns: bool) -> io::Result<WireAnswer> {
-    let query = question();
+fn encode_and_observe(
+    reply: &Reply,
+    query: &Query,
+    request_has_edns: bool,
+) -> io::Result<WireAnswer> {
     let mut message = Message::response(19, OpCode::Query);
-    message.add_answer(Record::from_rdata(
-        query.name().clone(),
-        reply.ttl,
-        RData::A(A(reply.address)),
-    ));
-    message.add_query(query);
+    let code = match &reply.data {
+        AnswerData::Address { address } => {
+            message.add_answer(Record::from_rdata(
+                query.name().clone(),
+                reply.ttl,
+                RData::A(A(*address)),
+            ));
+            STALE_ANSWER
+        }
+        AnswerData::Negative { negative } => {
+            message.metadata.response_code = negative.rcode;
+            if let Some(soa) = &negative.soa {
+                let mut soa = soa.clone().into_record_of_rdata();
+                soa.ttl = reply.ttl;
+                message.add_authority(soa);
+            }
+            if negative.rcode == ResponseCode::NXDomain {
+                STALE_NXDOMAIN
+            } else {
+                STALE_ANSWER
+            }
+        }
+    };
+    message.add_query(query.clone());
     if request_has_edns {
         let mut edns = Edns::new();
         if reply.source == Source::StaleCache {
-            edns.options_mut().insert(EdnsOption::Unknown(
-                EDE_OPTION,
-                STALE_ANSWER.to_be_bytes().to_vec(),
-            ));
+            let name = query.name().to_ascii().to_ascii_lowercase();
+            let text = format!(
+                "{} {} {}",
+                name.trim_end_matches('.'),
+                query.query_type(),
+                query.query_class()
+            );
+            let mut payload = code.to_be_bytes().to_vec();
+            payload.extend(text.as_bytes());
+            edns.options_mut()
+                .insert(EdnsOption::Unknown(EDE_OPTION, payload));
         }
         message.edns = Some(edns);
     }
     let decoded = Message::from_vec(&message.to_vec().map_err(io::Error::other)?)
         .map_err(io::Error::other)?;
-    let [answer] = decoded.answers.as_slice() else {
-        return Err(io::Error::other("expected one wire answer"));
+    let (data, ttl) = match (
+        decoded.metadata.response_code,
+        decoded.answers.as_slice(),
+        decoded.authorities.as_slice(),
+    ) {
+        (ResponseCode::NoError, [record], []) if let RData::A(address) = record.data => {
+            (AnswerData::Address { address: address.0 }, record.ttl)
+        }
+        (rcode @ (ResponseCode::NoError | ResponseCode::NXDomain), [], [record])
+            if let Some(soa) = record.try_borrow::<SOA>() =>
+        {
+            (
+                AnswerData::Negative {
+                    negative: Arc::new(NegativeAnswer {
+                        rcode,
+                        soa: Some(soa.to_owned()),
+                    }),
+                },
+                record.ttl,
+            )
+        }
+        (rcode @ (ResponseCode::NoError | ResponseCode::NXDomain), [], []) => (
+            AnswerData::Negative {
+                negative: Arc::new(NegativeAnswer { rcode, soa: None }),
+            },
+            0,
+        ),
+        _ => return Err(io::Error::other("unexpected stale reply sections")),
     };
-    let RData::A(address) = answer.data else {
-        return Err(io::Error::other("expected an IPv4 wire answer"));
-    };
-    let ede = match decoded
+    let (ede, ede_text) = match decoded
         .edns
         .as_ref()
         .and_then(|edns| edns.options().get(EdnsCode::Unknown(EDE_OPTION)))
     {
-        Some(EdnsOption::Unknown(EDE_OPTION, bytes)) if bytes.len() == 2 => {
-            Some(u16::from_be_bytes([bytes[0], bytes[1]]))
-        }
-        None => None,
+        Some(EdnsOption::Unknown(EDE_OPTION, bytes)) if bytes.len() >= 2 => (
+            Some(u16::from_be_bytes([bytes[0], bytes[1]])),
+            Some(
+                std::str::from_utf8(&bytes[2..])
+                    .map_err(io::Error::other)?
+                    .to_owned(),
+            ),
+        ),
+        None => (None, None),
         _ => {
             return Err(io::Error::other(
                 "unexpected extended DNS error wire option",
@@ -534,9 +607,10 @@ fn encode_and_observe(reply: Reply, request_has_edns: bool) -> io::Result<WireAn
         }
     };
     Ok(WireAnswer {
-        address: address.0,
-        ttl: answer.ttl,
+        data,
+        ttl,
         ede,
+        ede_text,
         authenticated_data: decoded.metadata.authentic_data,
     })
 }

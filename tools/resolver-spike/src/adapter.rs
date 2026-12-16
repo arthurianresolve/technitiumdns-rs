@@ -1,17 +1,18 @@
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU16, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use hickory_resolver::config::{ConnectionConfig, NameServerConfig, ResolveHosts, ResolverConfig};
-use hickory_resolver::net::{NetError, runtime::TokioRuntimeProvider};
+use hickory_resolver::net::{DnsError, NetError, runtime::TokioRuntimeProvider};
 use hickory_resolver::proto::{
     op::{Edns, Message, Query, ResponseCode},
-    rr::RData,
+    rr::{RData, Record, rdata::SOA},
 };
 use hickory_resolver::recursor::{Recursor, RecursorOptions};
 use hickory_resolver::{ConnectionProvider, PoolContext, Resolver, ResolverBuilder};
+use serde::{Serialize, Serializer, ser::SerializeStruct};
 use tokio::net::UdpSocket;
 
 use crate::{Backend, Route};
@@ -33,10 +34,54 @@ pub enum Adapter {
     },
 }
 
-#[derive(Clone, Copy)]
-pub struct PositiveAnswer {
-    pub address: Ipv4Addr,
+pub struct LookupAnswer {
+    pub data: AnswerData,
     pub ttl: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(untagged)]
+pub enum AnswerData {
+    Address {
+        address: Ipv4Addr,
+    },
+    Negative {
+        #[serde(serialize_with = "serialize_negative")]
+        negative: Arc<NegativeAnswer>,
+    },
+}
+
+impl AnswerData {
+    pub fn address(&self) -> Option<Ipv4Addr> {
+        match self {
+            Self::Address { address } => Some(*address),
+            Self::Negative { .. } => None,
+        }
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct NegativeAnswer {
+    pub rcode: ResponseCode,
+    pub soa: Option<Record<SOA>>,
+}
+
+fn serialize_negative<S: Serializer>(
+    negative: &NegativeAnswer,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    let mut fields = serializer.serialize_struct("NegativeAnswer", 4)?;
+    fields.serialize_field("rcode", &u16::from(negative.rcode))?;
+    fields.serialize_field(
+        "owner",
+        &negative.soa.as_ref().map(|soa| soa.name.to_ascii()),
+    )?;
+    fields.serialize_field("serial", &negative.soa.as_ref().map(|soa| soa.data.serial))?;
+    fields.serialize_field(
+        "minimum",
+        &negative.soa.as_ref().map(|soa| soa.data.minimum),
+    )?;
+    fields.end()
 }
 
 impl Adapter {
@@ -107,13 +152,56 @@ impl Adapter {
     }
 
     pub async fn lookup(&self, query: Query) -> io::Result<Ipv4Addr> {
-        self.lookup_positive(query)
-            .await
-            .map(|answer| answer.address)
+        self.lookup_answer(query)
+            .await?
+            .data
+            .address()
+            .ok_or_else(|| io::Error::other("resolver response needs an IPv4 answer"))
     }
 
-    pub async fn lookup_positive(&self, query: Query) -> io::Result<PositiveAnswer> {
-        let response = self.lookup_message(query.clone()).await?;
+    pub async fn lookup_answer(&self, query: Query) -> io::Result<LookupAnswer> {
+        let response = match self.lookup_message(query.clone()).await {
+            Ok(response) => response,
+            Err(error) => {
+                if let Some(NetError::Dns(DnsError::NoRecordsFound(negative))) = error
+                    .get_ref()
+                    .and_then(|inner| inner.downcast_ref::<NetError>())
+                    && negative.query.as_ref() == &query
+                {
+                    return negative_answer(
+                        &query,
+                        negative.response_code,
+                        negative.soa.as_deref().cloned(),
+                        negative.negative_ttl,
+                        negative
+                            .ns
+                            .as_ref()
+                            .is_some_and(|records| !records.is_empty()),
+                    );
+                }
+                return Err(error);
+            }
+        };
+        if response.metadata.truncation {
+            return Err(io::Error::other("resolver response is truncated"));
+        }
+        if response.answers.is_empty()
+            && matches!(
+                response.metadata.response_code,
+                ResponseCode::NXDomain | ResponseCode::NoError
+            )
+        {
+            let soa = response
+                .authorities
+                .iter()
+                .find_map(|record| record.try_borrow::<SOA>().map(|soa| soa.to_owned()));
+            let referral = soa.is_none()
+                && response
+                    .authorities
+                    .iter()
+                    .any(|record| matches!(record.data, RData::NS(_)));
+            return negative_answer(&query, response.metadata.response_code, soa, None, referral);
+        }
         if response.metadata.response_code != ResponseCode::NoError {
             return Err(io::Error::other(
                 "resolver response needs a successful result",
@@ -122,12 +210,14 @@ impl Adapter {
         let [answer] = response.answers.as_slice() else {
             return Err(io::Error::other("resolver response needs one answer"));
         };
-        if &answer.name != query.name() {
-            return Err(io::Error::other("resolver response answer owner differs"));
+        if &answer.name != query.name() || answer.dns_class != query.query_class() {
+            return Err(io::Error::other(
+                "resolver response answer owner or class differs",
+            ));
         }
         match answer.data {
-            RData::A(address) => Ok(PositiveAnswer {
-                address: address.0,
+            RData::A(address) => Ok(LookupAnswer {
+                data: AnswerData::Address { address: address.0 },
                 ttl: answer.ttl,
             }),
             _ => Err(io::Error::other("resolver response needs an IPv4 answer")),
@@ -182,6 +272,111 @@ impl Adapter {
             ));
         }
         Ok(response)
+    }
+}
+
+fn negative_answer(
+    query: &Query,
+    rcode: ResponseCode,
+    soa: Option<Record<SOA>>,
+    reported_ttl: Option<u32>,
+    referral: bool,
+) -> io::Result<LookupAnswer> {
+    if !matches!(rcode, ResponseCode::NXDomain | ResponseCode::NoError)
+        || (soa.is_none() && referral)
+        || soa.as_ref().is_some_and(|soa| {
+            soa.dns_class != query.query_class() || !soa.name.zone_of(query.name())
+        })
+    {
+        return Err(io::Error::other(
+            "resolver response has no usable negative answer",
+        ));
+    }
+    let ttl = soa.as_ref().map_or(0, |soa| {
+        soa.ttl
+            .min(soa.data.minimum)
+            .min(reported_ttl.unwrap_or(u32::MAX))
+    });
+    Ok(LookupAnswer {
+        data: AnswerData::Negative {
+            negative: Arc::new(NegativeAnswer { rcode, soa }),
+        },
+        ttl,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hickory_resolver::proto::rr::{Name, RecordType};
+
+    fn query() -> Query {
+        Query::query(Name::from_ascii("child.example.").unwrap(), RecordType::A)
+    }
+
+    fn soa(zone: &str) -> Record<SOA> {
+        Record::from_rdata(
+            Name::from_ascii(zone).unwrap(),
+            15,
+            SOA::new(Name::root(), Name::root(), 1, 60, 60, 600, 20),
+        )
+    }
+
+    #[test]
+    fn negative_ttl_uses_the_soa_and_backend_limit() {
+        let query = query();
+        let authority = soa("example.");
+        let raw = negative_answer(
+            &query,
+            ResponseCode::NXDomain,
+            Some(authority.clone()),
+            None,
+            false,
+        )
+        .unwrap();
+        let limited = negative_answer(
+            &query,
+            ResponseCode::NXDomain,
+            Some(authority.clone()),
+            Some(10),
+            false,
+        )
+        .unwrap();
+        assert_eq!(raw.ttl, 15);
+        assert_eq!(limited.ttl, 10);
+        let AnswerData::Negative { negative } = limited.data else {
+            panic!("negative reply became an address");
+        };
+        assert_eq!(negative.soa.as_ref(), Some(&authority));
+    }
+
+    #[test]
+    fn negative_without_soa_cannot_be_cached_and_referrals_are_rejected() {
+        let query = query();
+        let missing =
+            negative_answer(&query, ResponseCode::NXDomain, None, Some(10), false).unwrap();
+        assert_eq!(missing.ttl, 0);
+        assert!(negative_answer(&query, ResponseCode::NoError, None, None, true).is_err());
+        assert!(
+            negative_answer(
+                &query,
+                ResponseCode::NXDomain,
+                Some(soa("unrelated.example.")),
+                None,
+                false
+            )
+            .is_err()
+        );
+        assert!(
+            negative_answer(
+                &query,
+                ResponseCode::ServFail,
+                Some(soa("example.")),
+                None,
+                false
+            )
+            .is_err()
+        );
     }
 }
 

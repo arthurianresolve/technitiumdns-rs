@@ -182,6 +182,7 @@
           "address": "192.0.2.1",
           "authenticated_data": false,
           "ede": 3,
+          "ede_text": "lab.example.com A IN",
           "ttl": 30
         },
         "stale_wire_without_edns": {
@@ -375,6 +376,7 @@
           "address": "192.0.2.1",
           "authenticated_data": false,
           "ede": 3,
+          "ede_text": "lab.example.com A IN",
           "ttl": 30
         },
         "stale_wire_without_edns": {

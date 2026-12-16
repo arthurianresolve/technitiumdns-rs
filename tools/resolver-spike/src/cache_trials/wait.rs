@@ -4,22 +4,29 @@ use std::num::NonZeroUsize;
 use std::sync::Arc;
 use std::time::Duration;
 
+use hickory_resolver::proto::{
+    op::{Query, ResponseCode},
+    rr::{Name, Record, RecordType, rdata::SOA},
+};
 use serde::{Deserialize, Serialize};
 use tokio::time::{Instant, sleep, timeout};
 
-use crate::adapter::Adapter;
+use crate::adapter::{Adapter, AnswerData};
 use crate::cache::{Cache, Clock, Entry, Reply, Source};
-use crate::peer::{Observation, Peer};
+use crate::peer::{HeldQuery, Observation, Peer};
 use crate::worker::{Limits, Workers};
-use crate::{Backend, FIRST_ANSWER, LOOKUP_BOUND, ROUTES, SECOND_ANSWER, require};
+use crate::{Backend, LOOKUP_BOUND, ROUTES, require};
 
 use super::{
-    WireAnswer, completed, encode_and_observe, entry, idle, read_quietly, start_with_deadline,
-    verify_peer,
+    WireAnswer, completed, encode_and_observe, idle, read_quietly, start_query, verify_peer,
 };
 
 #[derive(Deserialize)]
 struct Inputs {
+    name: String,
+    negative_zone: String,
+    old_address: Ipv4Addr,
+    new_address: Ipv4Addr,
     refresh_wait_ms: u64,
     client_timeout_ms: u64,
     forwarder_timeout_ms: u64,
@@ -67,6 +74,7 @@ struct Reference {
 #[derive(Deserialize)]
 struct ReferenceTrial {
     scenario: String,
+    prime: Option<ReferenceReply>,
     first: ReferenceReply,
     next: ReferenceReply,
     next_peer_queries: usize,
@@ -82,12 +90,14 @@ struct ReferenceReply {
 #[derive(Deserialize)]
 struct ReferenceRecord {
     address: Option<Ipv4Addr>,
+    serial: Option<u32>,
     ttl: u32,
 }
 
 #[derive(Deserialize)]
 struct ReferenceError {
     code: u16,
+    text: String,
 }
 
 #[derive(Serialize)]
@@ -114,11 +124,6 @@ pub async fn run() -> io::Result<Vec<Trial>> {
     let mut trials = Vec::new();
     for backend in [Backend::Hickory, Backend::Mock] {
         for scenario in &inputs.scenarios {
-            if !matches!(scenario.prime, Kind::Positive | Kind::None)
-                || !matches!(scenario.refresh, Kind::Positive | Kind::Servfail)
-            {
-                continue;
-            }
             let expected = reference
                 .trials
                 .iter()
@@ -132,10 +137,7 @@ pub async fn run() -> io::Result<Vec<Trial>> {
             trials.push(trial);
         }
     }
-    require(
-        trials.len() == 10,
-        "positive stale trial membership changed",
-    )?;
+    require(trials.len() == 16, "stale trial membership changed")?;
     Ok(trials)
 }
 
@@ -145,6 +147,21 @@ async fn execute(
     scenario: &Scenario,
     expected: &ReferenceTrial,
 ) -> io::Result<Trial> {
+    let name = Name::from_ascii(format!("{}.", inputs.name)).map_err(io::Error::other)?;
+    let zone = Name::from_ascii(format!("{}.", inputs.negative_zone)).map_err(io::Error::other)?;
+    let query = Query::query(name.clone(), RecordType::A);
+    let prime_fixture = FixtureReply {
+        kind: scenario.prime,
+        address: inputs.old_address,
+        ttl: inputs.prime_ttl,
+        serial: 1,
+    };
+    let refresh_fixture = FixtureReply {
+        kind: scenario.refresh,
+        address: inputs.new_address,
+        ttl: inputs.refresh_ttl,
+        serial: 2,
+    };
     let clock = Arc::new(Clock::default());
     let stale_window = if scenario.short_window {
         inputs.short_stale_window
@@ -174,14 +191,20 @@ async fn execute(
     let peer = Peer::bind(ROUTES[0].peer).await?;
     let mut peer_queries = Vec::new();
     let mut now = 0;
-    if scenario.prime == Kind::Positive {
-        let prime = start_with_deadline(&workers, 0, client_timeout);
-        let request = timeout(LOOKUP_BOUND, peer.hold_forwarded_query(&mut peer_queries)).await??;
-        peer.release_with_ttl(&request, FIRST_ANSWER, inputs.prime_ttl)
-            .await?;
-        require(
-            completed(prime).await?.address == FIRST_ANSWER,
-            "unexpected cache prime",
+    if let Some(expected_prime) = &expected.prime {
+        let prime = start_query(&workers, 0, query.clone(), client_timeout);
+        let request = timeout(
+            LOOKUP_BOUND,
+            peer.hold_forwarded_name(&mut peer_queries, &name),
+        )
+        .await??;
+        prime_fixture.send(&peer, &request, &zone).await?;
+        check_wire(
+            &completed(prime).await?,
+            &query,
+            &zone,
+            inputs,
+            expected_prime,
         )?;
         now = u64::from(inputs.prime_ttl)
             + if scenario.short_window {
@@ -191,9 +214,14 @@ async fn execute(
             };
         clock.advance(now);
     }
+    let original = workers.cache_entry(0, query.clone());
     let started = Instant::now();
-    let mut lookup = start_with_deadline(&workers, 0, client_timeout);
-    let mut request = timeout(LOOKUP_BOUND, peer.hold_forwarded_query(&mut peer_queries)).await??;
+    let mut lookup = start_query(&workers, 0, query.clone(), client_timeout);
+    let mut request = timeout(
+        LOOKUP_BOUND,
+        peer.hold_forwarded_name(&mut peer_queries, &name),
+    )
+    .await??;
     require(
         !lookup.is_finished() && workers.counts().waiters == 1,
         "request did not wait for the observed peer",
@@ -203,7 +231,7 @@ async fn execute(
             let reply = loop {
                 tokio::select! {
                     biased;
-                    retry = peer.hold_forwarded_query(&mut peer_queries) => request = retry?,
+                    retry = peer.hold_forwarded_name(&mut peer_queries, &name) => request = retry?,
                     result = &mut lookup => break result.map_err(io::Error::other)?.map_err(io::Error::other)?,
                 }
             };
@@ -213,16 +241,15 @@ async fn execute(
                 "stale reply did not retain the worker after the wait expired",
             )?;
             require(
-                entry(&workers, 0)?.address == FIRST_ANSWER,
+                original.is_some() && workers.cache_entry(0, query.clone()) == original,
                 "refresh published before release",
             )?;
-            peer.release_with_ttl(&request, SECOND_ANSWER, inputs.refresh_ttl)
-                .await?;
+            refresh_fixture.send(&peer, &request, &zone).await?;
             loop {
                 tokio::select! {
                     biased;
-                    retry = peer.hold_forwarded_query(&mut peer_queries) => {
-                        peer.release_with_ttl(&retry?, SECOND_ANSWER, inputs.refresh_ttl).await?;
+                    retry = peer.hold_forwarded_name(&mut peer_queries, &name) => {
+                        refresh_fixture.send(&peer, &retry?, &zone).await?;
                     }
                     ready = idle(&workers) => { ready?; break; }
                 }
@@ -235,7 +262,7 @@ async fn execute(
             loop {
                 tokio::select! {
                     biased;
-                    retry = peer.hold_forwarded_query(&mut peer_queries) => request = retry?,
+                    retry = peer.hold_forwarded_name(&mut peer_queries, &name) => request = retry?,
                     _ = &mut held_until => break,
                 }
             }
@@ -243,24 +270,17 @@ async fn execute(
                 !lookup.is_finished(),
                 "lookup without an eligible stale answer did not keep waiting",
             )?;
-            peer.release_with_ttl(&request, SECOND_ANSWER, inputs.refresh_ttl)
-                .await?;
+            refresh_fixture.send(&peer, &request, &zone).await?;
             (completed(lookup).await?, false)
         }
         Release::OnRequest => {
-            let reply = if scenario.refresh == Kind::Servfail {
-                peer.fail(&request).await?;
-                loop {
-                    tokio::select! {
-                        biased;
-                        result = &mut lookup => break result.map_err(io::Error::other)?.map_err(io::Error::other)?,
-                        request = peer.hold_forwarded_query(&mut peer_queries) => peer.fail(&request?).await?,
-                    }
+            refresh_fixture.send(&peer, &request, &zone).await?;
+            let reply = loop {
+                tokio::select! {
+                    biased;
+                    result = &mut lookup => break result.map_err(io::Error::other)?.map_err(io::Error::other)?,
+                    request = peer.hold_forwarded_name(&mut peer_queries, &name) => refresh_fixture.send(&peer, &request?, &zone).await?,
                 }
-            } else {
-                peer.release_with_ttl(&request, SECOND_ANSWER, inputs.refresh_ttl)
-                    .await?;
-                completed(lookup).await?
             };
             require(
                 started.elapsed() < wait,
@@ -271,7 +291,9 @@ async fn execute(
     };
     verify_peer(0, &peer_queries)?;
     idle(&workers).await?;
-    let published = entry(&workers, 0)?;
+    let published = workers
+        .cache_entry(0, query.clone())
+        .ok_or_else(|| io::Error::other("probe cache entry is missing"))?;
     if scenario.refresh == Kind::Servfail {
         require(
             published.generation == 1
@@ -287,16 +309,17 @@ async fn execute(
             "successful refresh did not establish the next cache generation",
         )?;
     }
-    let next = read_quietly(&workers, 0, &peer).await?;
+    let next = read_quietly(&workers, 0, &peer, query.clone()).await?;
     require(
         expected.next_peer_queries == 0,
         "original next read performed unexpected peer work",
     )?;
-    let observed_first = check_wire(first, &expected.first)?;
-    let observed_next = check_wire(next, &expected.next)?;
+    let observed_first = check_wire(&first, &query, &zone, inputs, &expected.first)?;
+    let observed_next = check_wire(&next, &query, &zone, inputs, &expected.next)?;
     if retained {
         require(
-            next.source == Source::FreshCache && check_wire(first, &expected.next).is_err(),
+            next.source == Source::FreshCache
+                && check_wire(&first, &query, &zone, inputs, &expected.next).is_err(),
             "lost refresh control accepted the stale answer on the next read",
         )?;
     }
@@ -314,21 +337,100 @@ async fn execute(
     })
 }
 
-fn check_wire(reply: Reply, expected: &ReferenceReply) -> io::Result<WireAnswer> {
-    let wire = encode_and_observe(reply, true)?;
+struct FixtureReply {
+    kind: Kind,
+    address: Ipv4Addr,
+    ttl: u32,
+    serial: u32,
+}
+
+impl FixtureReply {
+    async fn send(&self, peer: &Peer, request: &HeldQuery, zone: &Name) -> io::Result<()> {
+        match self.kind {
+            Kind::Positive => peer.release_with_ttl(request, self.address, self.ttl).await,
+            Kind::Servfail => peer.fail(request).await,
+            Kind::Nxdomain | Kind::Nodata => {
+                let code = if self.kind == Kind::Nxdomain {
+                    ResponseCode::NXDomain
+                } else {
+                    ResponseCode::NoError
+                };
+                let soa = Record::from_rdata(
+                    zone.clone(),
+                    self.ttl,
+                    SOA::new(
+                        Name::from_ascii(format!("ns.{zone}")).map_err(io::Error::other)?,
+                        Name::from_ascii(format!("hostmaster.{zone}")).map_err(io::Error::other)?,
+                        self.serial,
+                        60,
+                        60,
+                        600,
+                        self.ttl,
+                    ),
+                );
+                peer.release_negative(request, code, soa).await
+            }
+            Kind::None => Err(io::Error::other("no peer answer specified")),
+        }
+    }
+}
+
+fn check_wire(
+    reply: &Reply,
+    query: &Query,
+    zone: &Name,
+    inputs: &Inputs,
+    expected: &ReferenceReply,
+) -> io::Result<WireAnswer> {
+    let wire = encode_and_observe(reply, query, true)?;
     let [record] = expected.records.as_slice() else {
-        return Err(io::Error::other("expected one original A record"));
+        return Err(io::Error::other(
+            "expected one original address or SOA record",
+        ));
+    };
+    let shape_matches = match &wire.data {
+        AnswerData::Address { address } => expected.rcode == 0 && Some(*address) == record.address,
+        AnswerData::Negative { negative } => {
+            u16::from(negative.rcode) == u16::from(expected.rcode)
+                && record.address.is_none()
+                && negative.soa.as_ref().is_some_and(|soa| {
+                    soa.name == *zone
+                        && Some(soa.data.serial) == record.serial
+                        && soa.data.minimum
+                            == if soa.data.serial == 1 {
+                                inputs.prime_ttl
+                            } else {
+                                inputs.refresh_ttl
+                            }
+                        && soa.data.mname.to_ascii() == format!("ns.{zone}")
+                        && soa.data.rname.to_ascii() == format!("hostmaster.{zone}")
+                        && (soa.data.refresh, soa.data.retry, soa.data.expire) == (60, 60, 600)
+                })
+        }
     };
     require(
-        expected.rcode == 0
-            && Some(wire.address) == record.address
+        shape_matches
             && wire.ttl == record.ttl
             && !wire.authenticated_data
             && wire
                 .ede
                 .into_iter()
-                .eq(expected.ede.iter().map(|error| error.code)),
-        "candidate A answer, TTL or EDE differs from the original capture",
+                .zip(wire.ede_text.as_deref())
+                .eq(expected
+                    .ede
+                    .iter()
+                    .map(|error| (error.code, error.text.as_str()))),
+        "candidate answer data, TTL or EDE differs from the original capture",
     )?;
+    if wire.ede.is_some() {
+        let without_edns = encode_and_observe(reply, query, false)?;
+        require(
+            without_edns.data == wire.data
+                && without_edns.ttl == wire.ttl
+                && without_edns.ede.is_none()
+                && without_edns.ede_text.is_none(),
+            "omitting EDNS changed the stale answer or retained EDE",
+        )?;
+    }
     Ok(wire)
 }

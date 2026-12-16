@@ -9,7 +9,7 @@ use serde::Serialize;
 use tokio::sync::{oneshot, watch};
 use tokio::time::{Instant, timeout_at};
 
-use crate::adapter::{Adapter, PositiveAnswer};
+use crate::adapter::{Adapter, LookupAnswer};
 use crate::cache::{Cache, Entry, Hit, Refresh, Reply};
 
 #[derive(Clone, Debug)]
@@ -44,7 +44,7 @@ impl std::fmt::Display for Failure {
 impl std::error::Error for Failure {}
 
 type Answer = Result<Reply, Failure>;
-type BackendAnswer = Result<PositiveAnswer, Failure>;
+type BackendAnswer = Result<LookupAnswer, Failure>;
 
 pub struct Limits {
     pub workers: usize,
@@ -304,7 +304,11 @@ pub struct Ticket {
 
 impl Ticket {
     pub async fn wait(self) -> Result<Ipv4Addr, Failure> {
-        self.wait_reply().await.map(|reply| reply.address)
+        self.wait_reply().await?.data.address().ok_or_else(|| {
+            Failure::Upstream(Arc::new(io::Error::other(
+                "resolver response needs an IPv4 answer",
+            )))
+        })
     }
 
     async fn wait_reply(mut self) -> Answer {
@@ -369,7 +373,7 @@ impl Owner {
                 let generation = state
                     .cache
                     .as_mut()
-                    .and_then(|cache| cache.publish(&self.key, answer));
+                    .and_then(|cache| cache.publish(&self.key, &answer));
                 Ok(Reply::upstream(answer, generation))
             }
             Err(error) => {
@@ -411,7 +415,7 @@ async fn run_lookup(
         if Instant::now() >= deadline {
             return Err(Failure::WorkerDeadline);
         }
-        match timeout_at(deadline, adapter.lookup_positive(query)).await {
+        match timeout_at(deadline, adapter.lookup_answer(query)).await {
             Ok(result) if Instant::now() < deadline => {
                 result.map_err(|error| Failure::Upstream(Arc::new(error)))
             }
@@ -424,4 +428,75 @@ async fn run_lookup(
         result = lookup => result,
     };
     owner.finish(answer);
+}
+
+#[cfg(test)]
+mod tests {
+    use std::num::NonZeroUsize;
+
+    use hickory_resolver::proto::{
+        op::ResponseCode,
+        rr::{Name, Record, RecordType, rdata::SOA},
+    };
+
+    use super::*;
+    use crate::adapter::{AnswerData, NegativeAnswer};
+    use crate::cache::Clock;
+
+    #[test]
+    fn negative_replacement_and_zero_ttl_are_scoped_to_the_view() {
+        let query = Query::query(Name::from_ascii("child.example.").unwrap(), RecordType::A);
+        let first = Key {
+            view: 0,
+            query: query.clone(),
+        };
+        let second = Key { view: 1, query };
+        let clock = Arc::new(Clock::default());
+        let mut cache = Cache::new(Arc::clone(&clock), NonZeroUsize::new(2).unwrap(), 20, 10);
+        let address = Ipv4Addr::new(192, 0, 2, 1);
+        let positive = LookupAnswer {
+            data: AnswerData::Address { address },
+            ttl: 60,
+        };
+        cache.publish(&first, &positive);
+        cache.publish(&second, &positive);
+
+        let authority = Record::from_rdata(
+            Name::from_ascii("example.").unwrap(),
+            2,
+            SOA::new(Name::root(), Name::root(), 1, 60, 60, 600, 2),
+        );
+        let negative = LookupAnswer {
+            data: AnswerData::Negative {
+                negative: Arc::new(NegativeAnswer {
+                    rcode: ResponseCode::NXDomain,
+                    soa: Some(authority),
+                }),
+            },
+            ttl: 2,
+        };
+        cache.publish(&first, &negative);
+        assert!(
+            matches!(cache.read(&first), Some(Hit::Fresh(reply)) if reply.data == negative.data)
+        );
+        clock.advance(2);
+        assert!(
+            matches!(cache.read(&first), Some(Hit::Stale { reply, .. }) if reply.data == negative.data)
+        );
+
+        let uncached = LookupAnswer {
+            data: AnswerData::Negative {
+                negative: Arc::new(NegativeAnswer {
+                    rcode: ResponseCode::NXDomain,
+                    soa: None,
+                }),
+            },
+            ttl: 0,
+        };
+        assert_eq!(cache.publish(&first, &uncached), None);
+        assert!(cache.read(&first).is_none());
+        assert!(
+            matches!(cache.read(&second), Some(Hit::Fresh(reply)) if reply.data == positive.data)
+        );
+    }
 }

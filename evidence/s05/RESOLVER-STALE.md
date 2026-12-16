@@ -43,30 +43,40 @@ actual scheduler timings stay under the ignored capture directory.
 
 ## Rust candidate comparison
 
-Both the Hickory forwarder and the mock ran the five positive-A cases using
-`lab.example.com` and the same wait, TTLs and success/failure order. The worker
-cache controlled publication and the adapter response cache was disabled. The
-candidate probes compared the first and next A address, TTL and EDE code against
-the submitted original capture. Early success took the fresh result. When a
-client received stale data, the worker stayed active with zero caller waiters
-and published the replacement on completion. Without an eligible stale
-record, the client kept waiting. After early failure the candidate used a
-separate retry deadline to serve the old answer with TTL 10 and EDE 3. It kept
-the original RRset expiry and stale limit separate from that deadline.
+Both the Hickory forwarder and the mock ran all eight trials against
+`age.lab.example.com` with the original wait, TTLs, SOA values and response
+order. The worker cache controlled publication with the adapter response
+cache disabled. The probes compared the first and next reply's RCODE, A
+address or SOA, TTL, and EDE code and text against the original capture.
+Omitting EDNS preserved the stale records and removed EDE in the Rust wire
+check. Early success used the fresh result. After a stale reply, the worker
+stayed active with zero caller waiters and published the replacement on
+completion. Without an eligible stale record, the client kept waiting. After
+early failure the candidate used a separate retry deadline to serve the old
+answer with TTL 10 and EDE 3. It kept the original RRset expiry and stale
+limit separate from that deadline.
+
+Hickory exposed the unsigned negative replies as typed no-records results
+with the SOA and negative TTL. The mock exposed the original wire reply.
+Both entered the same cache as negative data. A late A result replaced stale
+NXDOMAIN and NODATA. An early NXDOMAIN replaced the stale A with SOA serial 2
+and no stale EDE. Unit checks cover negative TTL clamping, referrals, and
+uncacheable negatives without an SOA. A replacement in one view left the
+other view's entry intact.
 
 The first candidate run found an outstanding Hickory retransmission in the
 observer queue. The corrected probe observed attempts while the reply was
 held and while the worker completed, before opening the warm-read window.
-For `late_positive`, `early_positive`, `early_servfail`, `no_cache_entry` and
-`past_stale_limit`, Hickory used two, one, three, three and three refresh
-attempts respectively. The mock and the original each used one refresh
+Hickory used two refresh attempts when the stale A, NXDOMAIN or NODATA reply
+preceded release. It used three attempts for early SERVFAIL and for held
+success without eligible stale data. Early positive and negative replacement
+used one attempt each. The mock and the original each used one refresh
 attempt per trial. Both candidates observed zero requests on the final read.
-The positive trials establish the client-visible stale behavior with these
-different upstream request counts. [Candidate observations](resolver-spike-stale.json)
+Two isolated Rust runs agreed on all 16 adapter trials. [Candidate observations](resolver-spike-stale.json)
 
-Q027 remains open for signed stale and failed signed refresh controls, EDE
-text parity and candidate negative cache replacement. The reference reports
-the negative transitions separately from the positive-A adapter results.
+Q027 remains open for signed stale and failed signed refresh controls.
+These comparisons cover unsigned A questions and their negative responses
+under the exact question and view key.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --stale

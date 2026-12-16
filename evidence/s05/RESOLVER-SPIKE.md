@@ -100,7 +100,8 @@ The probe encoded and decoded the stale wire response with TTL 30, AD
 clear and EDE 3 when the client had EDNS. A client without EDNS received
 the stale answer without EDE. The fixture uses unsigned positive answers
 and an immediate stale policy. The separate `--stale` profile tests a bounded
-freshness wait against the original server's positive-A results. [Stale wait evidence](RESOLVER-STALE.md#rust-candidate-comparison) · [RFC 8767 §4](https://www.rfc-editor.org/rfc/rfc8767.html#section-4) · [RFC 8914 §4.4](https://www.rfc-editor.org/rfc/rfc8914.html#section-4.4) · [Observations](resolver-spike-observations.json#L2)
+freshness wait and cache replacement against the original server's A,
+NXDOMAIN and NODATA results. [Stale wait evidence](RESOLVER-STALE.md#rust-candidate-comparison) · [RFC 8767 §4](https://www.rfc-editor.org/rfc/rfc8767.html#section-4) · [RFC 8914 §4.4](https://www.rfc-editor.org/rfc/rfc8914.html#section-4.4) · [Observations](resolver-spike-observations.json#L2)
 
 ## Local answers and conditional UDP forwarding
 
@@ -162,7 +163,7 @@ reduces negative and failed replies to typed errors. The response cache removes
 EDNS when storing positive replies. Keep this capability open until a tested
 adapter can implement the required diagnostic policy. The fixture measures
 unsigned upstream EDE propagation and ordinary negative expiry. Live DNSSEC
-proof validation and stale negative replacement remain separate trials.
+proof validation and [stale negative replacement](RESOLVER-STALE.md) have separate trials.
 [Typed observations](resolver-spike-observations.json) · [Pinned error conversion](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/net/src/error.rs#L510-L580) · [Pinned cache insertion](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/resolver/src/cache.rs#L63-L87)
 
 Restoring the mock's prior unconditional cache write in an isolated build
@@ -241,9 +242,9 @@ already locked `time` crate to set signature validity relative to each test
 run. Keys remain in process memory.
 
 Q025–Q027 and the resolver decision remain open. The remaining adapter trials
-include encrypted cancellation, iterative DNSSEC validation and signed and
-negative refresh behavior. The positive stale wait trial now covers a fresh
-reply that arrives during its client wait interval and a late replacement.
+include encrypted cancellation, iterative DNSSEC validation and signed stale
+refresh behavior. The unsigned stale wait trials cover early and late
+replacement for A and negative answers.
 
 ```sh
 cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml

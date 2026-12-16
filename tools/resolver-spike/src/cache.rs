@@ -1,12 +1,11 @@
 use std::collections::HashMap;
-use std::net::Ipv4Addr;
 use std::num::NonZeroUsize;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::Serialize;
 
-use crate::adapter::PositiveAnswer;
+use crate::adapter::{AnswerData, LookupAnswer};
 use crate::worker::Key;
 
 #[derive(Default)]
@@ -22,9 +21,10 @@ impl Clock {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Entry {
-    pub address: Ipv4Addr,
+    #[serde(flatten)]
+    pub data: AnswerData,
     pub generation: u64,
     pub expires_at: u64,
     pub stale_until: u64,
@@ -48,9 +48,10 @@ pub enum Refresh {
     FailureBackoff,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Reply {
-    pub address: Ipv4Addr,
+    #[serde(flatten)]
+    pub data: AnswerData,
     pub ttl: u32,
     pub generation: Option<u64>,
     pub source: Source,
@@ -58,9 +59,9 @@ pub struct Reply {
 }
 
 impl Reply {
-    pub fn upstream(answer: PositiveAnswer, generation: Option<u64>) -> Self {
+    pub fn upstream(answer: LookupAnswer, generation: Option<u64>) -> Self {
         Self {
-            address: answer.address,
+            data: answer.data,
             ttl: answer.ttl,
             generation,
             source: Source::Upstream,
@@ -74,7 +75,7 @@ pub enum Hit {
     Stale { reply: Reply, in_backoff: bool },
 }
 
-/// A bounded positive-A cache for the isolated resolver trial.
+/// A bounded cache of A and negative responses for the isolated resolver trial.
 pub struct Cache {
     clock: Arc<Clock>,
     capacity: NonZeroUsize,
@@ -103,13 +104,13 @@ impl Cache {
 
     pub fn read(&mut self, key: &Key) -> Option<Hit> {
         let now = self.clock.seconds();
-        let entry = *self.entries.get(key)?;
+        let entry = self.entries.get(key)?;
         if now >= entry.stale_until {
             self.entries.remove(key);
             return None;
         }
         let base = Reply {
-            address: entry.address,
+            data: entry.data.clone(),
             ttl: 30,
             generation: Some(entry.generation),
             source: Source::StaleCache,
@@ -140,10 +141,10 @@ impl Cache {
     }
 
     pub fn get(&self, key: &Key) -> Option<Entry> {
-        self.entries.get(key).copied()
+        self.entries.get(key).cloned()
     }
 
-    pub fn publish(&mut self, key: &Key, answer: PositiveAnswer) -> Option<u64> {
+    pub fn publish(&mut self, key: &Key, answer: &LookupAnswer) -> Option<u64> {
         if answer.ttl == 0 {
             self.entries.remove(key);
             return None;
@@ -166,7 +167,7 @@ impl Cache {
         self.entries.insert(
             key.clone(),
             Entry {
-                address: answer.address,
+                data: answer.data.clone(),
                 generation,
                 expires_at,
                 stale_until: expires_at.saturating_add(self.stale_window),

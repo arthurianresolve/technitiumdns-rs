@@ -222,7 +222,7 @@ validate_stale_trials(stale_report['trials'], stale_spec)
 print('S05 original stale refresh order, reply data and effective cache expiry agree with the captured trials.')
 stale_candidate = json.loads((s05 / 'resolver-spike-stale.json').read_text())
 validate_stale_candidate(stale_candidate, stale_report['trials'], stale_spec)
-print('S05 recorded positive stale replies from both adapters agree with the original capture.')
+print('S05 recorded positive and negative stale replies from both adapters agree with the original capture.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)

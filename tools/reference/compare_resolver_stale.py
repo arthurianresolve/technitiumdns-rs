@@ -121,20 +121,30 @@ def validate_trials(rows, inputs):
 
 
 def validate_candidate(trials, reference, inputs):
-    positive = {row['scenario']: row for row, spec in zip(reference, inputs['scenarios'], strict=True)
-                if spec['prime'] in ('none', 'positive') and spec['refresh'] in ('positive', 'servfail')}
+    originals = {row['scenario']: row for row in reference}
     require([(row['backend'], row['scenario']) for row in trials] ==
-            [(backend, scenario) for backend in ('hickory', 'mock') for scenario in positive],
+            [(backend, scenario) for backend in ('hickory', 'mock') for scenario in originals],
             'missing or unexpected candidate stale trial')
     for row in trials:
-        expected = positive[row['scenario']]
+        expected = originals[row['scenario']]
         for phase in ('first', 'next'):
-            [record] = expected[phase]['records']
-            codes = [error['code'] for error in expected[phase]['ede']]
-            require(len(codes) <= 1 and row['observed_' + phase] == {
-                'address': record['address'], 'ttl': record['ttl'], 'ede': codes[0] if codes else None,
-                'authenticated_data': False,
-            }, 'submitted candidate stale reply differs from the original capture')
+            reply = expected[phase]
+            [record] = reply['records']
+            ede = reply['ede']
+            require(len(ede) <= 1, 'unexpected EDE count in the original stale reply')
+            observed = {'ttl': record['ttl'], 'ede': ede[0]['code'] if ede else None, 'authenticated_data': False}
+            if ede:
+                observed['ede_text'] = ede[0]['text']
+            if record['type'] == 1:
+                observed['address'] = record['address']
+            else:
+                require(record['type'] == 6 and record['serial'] in (1, 2), 'unexpected original negative authority')
+                observed['negative'] = {'rcode': reply['rcode'], 'owner': inputs['negative_zone'] + '.',
+                                        'serial': record['serial'],
+                                        'minimum': inputs['prime_ttl'] if record['serial'] == 1 else inputs['refresh_ttl']}
+            wire = row['observed_' + phase]
+            require(wire['authenticated_data'] is False and type(wire['ttl']) is int and wire == observed,
+                    'submitted candidate stale reply differs from the original capture')
         require(type(row['next_peer_queries']) is int and row['next_peer_queries'] == expected['next_peer_queries']
                 and row['worker_retained_after_stale'] is expected['reply_before_release'],
                 'candidate stale background work or warm peer count differs')

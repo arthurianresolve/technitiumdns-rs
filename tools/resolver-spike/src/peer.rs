@@ -51,10 +51,28 @@ impl Peer {
         self.hold_query(seen, LookupMode::Forwarding).await
     }
 
+    pub async fn hold_forwarded_name(
+        &self,
+        seen: &mut Vec<Observation>,
+        name: &Name,
+    ) -> io::Result<HeldQuery> {
+        self.hold_query_for(seen, LookupMode::Forwarding, &name.to_ascii())
+            .await
+    }
+
     pub(crate) async fn hold_query(
         &self,
         seen: &mut Vec<Observation>,
         mode: LookupMode,
+    ) -> io::Result<HeldQuery> {
+        self.hold_query_for(seen, mode, QUESTION).await
+    }
+
+    async fn hold_query_for(
+        &self,
+        seen: &mut Vec<Observation>,
+        mode: LookupMode,
+        expected: &str,
     ) -> io::Result<HeldQuery> {
         let forwarding = mode == LookupMode::Forwarding;
         let mut buf = [0; 4096];
@@ -92,7 +110,7 @@ impl Peer {
             let kind = query.query_type();
             let request = HeldQuery { remote, wire };
             match kind {
-                RecordType::A if name == QUESTION => return Ok(request),
+                RecordType::A if name == expected => return Ok(request),
                 RecordType::NS
                     if !forwarding
                         && matches!(name.as_str(), "com." | "example.com." | QUESTION) =>
@@ -144,6 +162,18 @@ impl Peer {
     pub async fn fail(&self, request: &HeldQuery) -> io::Result<()> {
         let mut reply = response(request);
         reply.metadata.response_code = ResponseCode::ServFail;
+        self.send(request, &reply).await
+    }
+
+    pub async fn release_negative(
+        &self,
+        request: &HeldQuery,
+        code: ResponseCode,
+        soa: Record<SOA>,
+    ) -> io::Result<()> {
+        let mut reply = response(request);
+        reply.metadata.response_code = code;
+        reply.add_authority(soa.into_record_of_rdata());
         self.send(request, &reply).await
     }
 
