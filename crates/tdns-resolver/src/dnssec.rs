@@ -68,17 +68,34 @@ pub enum ValidationError {
     MissingRootTrustAnchor,
     InvalidResponse,
     Bogus,
+    BogusAnswer(Box<DnsResponse>),
     Indeterminate,
     Network(NetError),
 }
 
 impl ValidationError {
-    /// The pinned server gives a bare SERVFAIL for bogus validation when the
-    /// client has no EDNS. EDNS failures need a distinct EDE reason and remain
+    /// With no EDNS, the pinned server returns bare SERVFAIL for bogus proof
+    /// unless the client set CD. A CD client receives the retained A answer
+    /// with AD clear. EDNS failures need a distinct EDE reason and remain
     /// outside this response boundary.
     pub fn no_edns_client_reply(&self, request: &Datagram, server_limit: u16) -> Option<Datagram> {
-        (matches!(self, Self::Bogus) && !request.has_edns())
-            .then(|| request.reply(ResponseCode::ServFail, true, server_limit))
+        if request.has_edns() {
+            return None;
+        }
+        match self {
+            Self::BogusAnswer(response) if request.checking_disabled() => {
+                let wire = response.to_vec().ok()?;
+                let mut reply = Datagram::decode(&wire).ok()?;
+                reply
+                    .shape_checking_disabled_bogus_a_response(request, server_limit)
+                    .ok()?;
+                Some(reply)
+            }
+            Self::Bogus | Self::BogusAnswer(_) if !request.checking_disabled() => {
+                Some(request.reply(ResponseCode::ServFail, true, server_limit))
+            }
+            _ => None,
+        }
     }
 }
 
@@ -305,7 +322,7 @@ fn checked_a_response(
         return Err(ValidationError::InvalidResponse);
     };
     match proof {
-        Proof::Bogus => return Err(ValidationError::Bogus),
+        Proof::Bogus => return Err(ValidationError::BogusAnswer(Box::new(response))),
         Proof::Indeterminate => return Err(ValidationError::Indeterminate),
         Proof::Secure | Proof::Insecure => {}
     }
@@ -368,6 +385,41 @@ mod tests {
                 .no_edns_client_reply(&no_edns, 1232)
                 .is_none()
         );
+    }
+
+    #[test]
+    fn bogus_no_edns_cd_returns_only_the_retained_a_answer() {
+        let name = Name::from_ascii("lab.example.com.").unwrap();
+        let mut query = Message::query();
+        query.metadata.id = 42;
+        query.metadata.recursion_desired = true;
+        query.metadata.checking_disabled = true;
+        query.add_query(Query::query(name.clone(), RecordType::A));
+        let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+
+        let mut answer = Message::response(7, hickory_proto::op::OpCode::Query);
+        answer.add_query(Query::query(name.clone(), RecordType::A));
+        answer.add_answer(Record::from_rdata(
+            name.clone(),
+            60,
+            RData::A(A(Ipv4Addr::new(192, 0, 2, 1))),
+        ));
+        let mut checked = DnsResponse::from_buffer(answer.to_vec().unwrap()).unwrap();
+        checked.answers[0].proof = Proof::Bogus;
+        let error = checked_a_response(checked, &name).unwrap_err();
+        assert!(matches!(error, ValidationError::BogusAnswer(_)));
+        let reply = error.no_edns_client_reply(&request, 1232).unwrap();
+        let wire = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+        assert!(reply.is_answer_to(&request));
+        assert_eq!(wire.metadata.response_code, ResponseCode::NoError);
+        assert!(wire.metadata.checking_disabled);
+        assert!(!wire.metadata.authentic_data);
+        assert!(wire.edns.is_none());
+        assert_eq!(wire.answers.len(), 1);
+
+        query.edns = Some(Edns::new());
+        let with_edns = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+        assert!(error.no_edns_client_reply(&with_edns, 1232).is_none());
     }
 
     #[test]

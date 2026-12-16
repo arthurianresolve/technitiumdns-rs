@@ -104,7 +104,7 @@ within the original deadline. A local loopback test sends an incomplete TC
 reply, verifies the identical framed TCP query, and rejects upstream AD.
 Bogus and indeterminate proof cannot leave this boundary as a positive A
 answer. The route remains disabled in the daemon: this first adapter has no
-EDNS bogus client reply mapping, failure cache, CD bogus-answer mapping or
+EDNS bogus client reply mapping, failure cache, EDNS CD bogus-answer mapping or
 public ECS. The TCP fallback test is candidate-only; a pinned reference
 observation for truncated validation subqueries is still missing.
 The positive-answer boundary now retains all A records at the queried owner
@@ -127,10 +127,10 @@ potential deviation entry was removed.
 The [synthetic candidate report](resolver-spike-production-validation.json)
 reuses the signed peer topology and private root anchor from the independent
 spike. Two fresh network-namespace processes produced identical normalized
-SHA-256 `aa465f36dd178f80811540f22d4ae0ec51f8a49beed5c8fab2bab4fee66b1987`.
+SHA-256 `1ff4ac30ba43cb312b77e516779478dab87dfb20a2f53a83a3f84cf8a939c4f5`.
 The [replay command](../../tools/resolver-spike/run.sh) rebuilds the adapter,
 checks source digests and repeats both processes. The offline evidence checker
-pins the report's 17 trials, typed outcomes, peer counts and flags.
+pins the report's 21 trials, typed outcomes, peer counts and flags.
 
 | Scenario | Production adapter proof | Peer requests | Pinned original cold peer requests |
 | --- | --- | ---: | ---: |
@@ -151,6 +151,10 @@ pins the report's 17 trials, typed outcomes, peer counts and flags.
 | Altered signature with cold client CD set | bogus | 8 | 8 |
 | Wrong delegation key with cold client CD set | bogus | 8 | 8 |
 | Insecure delegation with cold client CD set | insecure | 9 | 7 |
+| Signed without EDNS, with cold client CD set | secure | 8 | 8 |
+| Altered signature without EDNS, with cold client CD set | bogus | 8 | 8 |
+| Wrong delegation key without EDNS, with cold client CD set | bogus | 8 | 8 |
+| Insecure delegation without EDNS, with cold client CD set | insecure | 9 | 7 |
 
 For clients with or without EDNS, the adapter now rebinds the locally verified positive
 reply to the client transaction. The wire crate accepts only project-owned
@@ -177,15 +181,29 @@ CD set and distinct EDE 6 or 9. The insecure reply returned A without RRSIG.
 The paired runs agreed, and four comparator controls were rejected. The
 candidate matches the signed and insecure cold-CD client replies, but has no
 client packet for either bogus cold-CD case.
-The candidate report contains nine positive replies and two bare no-EDNS
+The [no-EDNS CD inputs](resolver-validation-no-edns-cd-inputs.json) ran twice
+in independent original processes. The [normalized report](resolver-validation-no-edns-cd-reference.json)
+shows that the original still completed validation work but returned A with
+CD set and AD clear for both bogus chains, without OPT or EDE. This exposed
+an incorrect Rust boundary: a no-EDNS bogus error was previously mapped to
+SERVFAIL regardless of CD. The adapter now retains the structurally checked
+bogus response and permits its A answer only for a no-EDNS client with CD set.
+It removes RRSIG, leaves AD clear, and strips peer EDE with OPT. EDNS bogus
+responses remain gated pending a verified EDE reason. The paired original
+runs agreed and rejected four comparator controls; the four candidate client
+replies match their original counterparts. No prechange live Rust run covered
+this combined mode; the old error mapper's missing CD condition establishes
+the reproduction gap. The corrected two-process replay includes all four
+combined-mode cases.
+The candidate report contains 13 answer replies and two bare no-EDNS
 SERVFAIL replies for bogus validation. The latter preserve the client question
 and ID, clear AD, and omit OPT, EDE and answers; a focused Rust regression
 rejects the same mapping for EDNS clients and other validation errors.
 The offline checker compares RCODE, AD, CD, DO, answer types, addresses,
 RRSIG metadata and EDE to the corresponding pinned original cold replies;
-all eleven matched. The six EDNS bogus trials still expose only typed `Bogus`,
-with no client packet. Warm replies, EDNS failure diagnostics, CD bogus-answer mapping and
-daemon routing remain open. These eleven matched replies do not create
+all fifteen matched. The six EDNS bogus trials still expose only typed `Bogus`,
+with no client packet. Warm replies, EDNS failure diagnostics, EDNS CD bogus-answer mapping and
+daemon routing remain open. These fifteen matched replies do not create
 an improved-behavior compatibility deviation.
 MC/DC remains unmeasured for the new request-admission, proof/record-admission
 and reply-formatting decisions. These focused tests and replay
@@ -221,6 +239,7 @@ bash tools/reference/capture_resolver_validation.sh --edns-isolation
 bash tools/reference/capture_resolver_validation.sh --no-do
 bash tools/reference/capture_resolver_validation.sh --no-edns
 bash tools/reference/capture_resolver_validation.sh --cold-cd
+bash tools/reference/capture_resolver_validation.sh --no-edns-cd
 bash tools/resolver-spike/run.sh --forwarded-validation
 bash tools/resolver-spike/run.sh --production-validation
 python3 tools/reference/verify_evidence.py

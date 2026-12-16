@@ -307,6 +307,10 @@ impl Datagram {
         self.0.edns.is_some()
     }
 
+    pub fn checking_disabled(&self) -> bool {
+        self.0.metadata.checking_disabled
+    }
+
     pub fn is_answer_to(&self, request: &Self) -> bool {
         !self.is_request()
             && request.is_request()
@@ -473,20 +477,7 @@ impl Datagram {
         server_limit: u16,
         status: ValidatedDnssecStatus,
     ) -> Result<(), WireError> {
-        let Some((name, DNSClass::IN, RecordType::A)) = request.single_question() else {
-            return Err(WireError::InvalidMessage);
-        };
-        if self.0.answers.iter().any(|record| {
-            record.name != *name
-                || record.dns_class != DNSClass::IN
-                || !matches!(record.record_type(), RecordType::A | RecordType::RRSIG)
-        }) || !self.0.authorities.is_empty()
-            || !self.0.additionals.is_empty()
-            || self.response_code() != ResponseCode::NoError
-            || self.ecs_option()?.is_some()
-        {
-            return Err(WireError::InvalidMessage);
-        }
+        self.check_positive_a_answer(request)?;
         let client_do = request
             .0
             .edns
@@ -510,6 +501,51 @@ impl Datagram {
             }
         }
         self.check_public()
+    }
+
+    /// Return a structurally checked bogus A answer only to a no-EDNS client
+    /// that explicitly set CD. Authentication remains clear and RRSIG is
+    /// removed because the client did not request DNSSEC records.
+    pub fn shape_checking_disabled_bogus_a_response(
+        &mut self,
+        request: &Self,
+        server_limit: u16,
+    ) -> Result<(), WireError> {
+        if request.has_edns() || !request.checking_disabled() {
+            return Err(WireError::InvalidMessage);
+        }
+        self.check_positive_a_answer(request)?;
+        self.0.metadata.id = request.id();
+        self.shape_recursive_response(request, server_limit)?;
+        self.0.metadata.authentic_data = false;
+        self.0
+            .answers
+            .retain(|record| record.record_type() == RecordType::A);
+        self.check_public()
+    }
+
+    fn check_positive_a_answer(&self, request: &Self) -> Result<(), WireError> {
+        let Some((name, DNSClass::IN, RecordType::A)) = request.single_question() else {
+            return Err(WireError::InvalidMessage);
+        };
+        if !self
+            .0
+            .answers
+            .iter()
+            .any(|record| record.record_type() == RecordType::A)
+            || self.0.answers.iter().any(|record| {
+                record.name != *name
+                    || record.dns_class != DNSClass::IN
+                    || !matches!(record.record_type(), RecordType::A | RecordType::RRSIG)
+            })
+            || !self.0.authorities.is_empty()
+            || !self.0.additionals.is_empty()
+            || self.response_code() != ResponseCode::NoError
+            || self.ecs_option()?.is_some()
+        {
+            return Err(WireError::InvalidMessage);
+        }
+        Ok(())
     }
 
     /// Conservative positive A cache admission. A response with DNSSEC,

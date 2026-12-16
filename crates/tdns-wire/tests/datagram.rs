@@ -112,6 +112,20 @@ fn s05_forward_002_validated_a_reply_uses_local_proof_and_only_peer_ede() {
     assert!(no_edns_reply.metadata.authentic_data);
     assert!(no_edns_reply.edns.is_none());
     assert_eq!(no_edns_reply.answers.len(), 1);
+
+    let mut empty = Message::response(99, OpCode::Query);
+    empty.queries.clone_from(&client.queries);
+    let mut empty = Datagram::decode(&empty.to_vec().unwrap()).unwrap();
+    assert!(matches!(
+        empty.shape_validated_a_response(&no_edns, 1232, ValidatedDnssecStatus::Secure),
+        Err(WireError::InvalidMessage)
+    ));
+    client.metadata.checking_disabled = true;
+    let no_edns_cd = Datagram::decode(&client.to_vec().unwrap()).unwrap();
+    assert!(matches!(
+        empty.shape_checking_disabled_bogus_a_response(&no_edns_cd, 1232),
+        Err(WireError::InvalidMessage)
+    ));
 }
 
 #[test]
