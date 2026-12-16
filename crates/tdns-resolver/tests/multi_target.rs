@@ -6,11 +6,315 @@ use hickory_proto::op::{Message, MessageType, OpCode, Query, ResponseCode};
 use hickory_proto::rr::rdata::A;
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use tdns_cache::{CacheLimits, Namespace};
-use tdns_resolver::{ForwarderLimits, PeerProtocol, UdpForwarder, resolve_first_success};
+use tdns_resolver::{
+    ForwarderLimits, PeerProtocol, ResolveError, UdpForwarder, resolve_first_success,
+};
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::Datagram;
 use tokio::net::UdpSocket;
 use tokio::time::{Instant, timeout};
+
+#[tokio::test]
+async fn identical_clients_share_a_route_worker_after_the_first_wait_expires() {
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+    ];
+    let first = UdpForwarder::new(
+        peers[0].local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let second = first
+        .for_peer(peers[1].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let selected = vec![(first.clone(), namespace(1)), (second, namespace(2))];
+    let first_query = query(43000);
+    let first_wait = tokio::spawn({
+        let selected = selected.clone();
+        async move {
+            resolve_first_success(
+                selected,
+                &first_query,
+                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                Instant::now() + Duration::from_millis(220),
+            )
+            .await
+        }
+    });
+    let mut buffer = [0; 4096];
+    let mut upstream = Vec::new();
+    for peer in &peers {
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        upstream.push((buffer[..size].to_vec(), source));
+    }
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let second_query = query(43001);
+    let second_wait = tokio::spawn({
+        let selected = selected.clone();
+        async move {
+            resolve_first_success(
+                selected,
+                &second_query,
+                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+            .unwrap()
+        }
+    });
+    assert!(matches!(
+        first_wait.await.unwrap(),
+        Err(ResolveError::ClientWaitTimedOut)
+    ));
+    for peer in &peers {
+        assert!(
+            timeout(Duration::from_millis(30), peer.recv_from(&mut buffer))
+                .await
+                .is_err()
+        );
+    }
+    peers[1]
+        .send_to(
+            &answer(&upstream[1].0, Ipv4Addr::new(192, 0, 2, 12)),
+            upstream[1].1,
+        )
+        .await
+        .unwrap();
+    let second_answer = second_wait.await.unwrap();
+    assert_eq!(second_answer.id(), 43001);
+    let decoded = Message::from_vec(&second_answer.encode_public().unwrap()).unwrap();
+    assert_eq!(
+        decoded.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 12)))
+    );
+    let warm = resolve_first_success(
+        selected,
+        &query(43002),
+        IpAddr::V4(Ipv4Addr::LOCALHOST),
+        Instant::now() + Duration::from_secs(1),
+    )
+    .await
+    .unwrap();
+    assert_eq!(warm.id(), 43002);
+    for peer in &peers {
+        assert!(
+            timeout(Duration::from_millis(30), peer.recv_from(&mut buffer))
+                .await
+                .is_err()
+        );
+    }
+    assert_eq!(first.cache_entries().await, 1);
+}
+
+#[tokio::test]
+async fn routes_with_one_common_peer_keep_separate_flights() {
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+    ];
+    let mut capacity = limits();
+    capacity.active = NonZeroUsize::new(4).unwrap();
+    let common = UdpForwarder::new(
+        peers[0].local_addr().unwrap(),
+        OutboundSources::default(),
+        capacity,
+    )
+    .unwrap();
+    let left = common
+        .for_peer(peers[1].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let right = common
+        .for_peer(peers[2].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let left_wait = tokio::spawn({
+        let selected = vec![(common.clone(), namespace(1)), (left, namespace(2))];
+        async move {
+            resolve_first_success(
+                selected,
+                &query(44000),
+                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+            .unwrap()
+        }
+    });
+    let right_wait = tokio::spawn({
+        let selected = vec![(common, namespace(1)), (right, namespace(3))];
+        async move {
+            resolve_first_success(
+                selected,
+                &query(44001),
+                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+            .unwrap()
+        }
+    });
+    let mut buffer = [0; 4096];
+    for _ in 0..2 {
+        timeout(Duration::from_secs(1), peers[0].recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+    }
+    let mut responses = Vec::new();
+    for (index, peer) in peers.iter().enumerate().skip(1) {
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        responses.push((
+            index,
+            answer(&buffer[..size], Ipv4Addr::new(192, 0, 2, 10 + index as u8)),
+            source,
+        ));
+    }
+    for (index, response, source) in responses {
+        peers[index].send_to(&response, source).await.unwrap();
+    }
+    let left_answer =
+        Message::from_vec(&left_wait.await.unwrap().encode_public().unwrap()).unwrap();
+    let right_answer =
+        Message::from_vec(&right_wait.await.unwrap().encode_public().unwrap()).unwrap();
+    assert_eq!(left_answer.metadata.id, 44000);
+    assert_eq!(right_answer.metadata.id, 44001);
+    assert_eq!(
+        left_answer.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 11)))
+    );
+    assert_eq!(
+        right_answer.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 12)))
+    );
+}
+
+#[tokio::test]
+async fn sole_expired_caller_leaves_multi_target_worker_to_fill_cache() {
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+    ];
+    let first = UdpForwarder::new(
+        peers[0].local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let second = first
+        .for_peer(peers[1].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let selected = vec![(first.clone(), namespace(1)), (second, namespace(2))];
+    let wait = tokio::spawn({
+        let selected = selected.clone();
+        async move {
+            resolve_first_success(
+                selected,
+                &query(45000),
+                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                Instant::now() + Duration::from_millis(150),
+            )
+            .await
+        }
+    });
+    let mut buffer = [0; 4096];
+    let mut second_query = Vec::new();
+    let mut second_source = None;
+    for (index, peer) in peers.iter().enumerate() {
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        if index == 1 {
+            second_query = buffer[..size].to_vec();
+            second_source = Some(source);
+        }
+    }
+    assert!(matches!(
+        wait.await.unwrap(),
+        Err(ResolveError::ClientWaitTimedOut)
+    ));
+    peers[1]
+        .send_to(
+            &answer(&second_query, Ipv4Addr::new(192, 0, 2, 12)),
+            second_source.unwrap(),
+        )
+        .await
+        .unwrap();
+    timeout(Duration::from_secs(1), async {
+        while first.cache_entries().await == 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let warm = resolve_first_success(
+        selected,
+        &query(45001),
+        IpAddr::V4(Ipv4Addr::LOCALHOST),
+        Instant::now() + Duration::from_secs(1),
+    )
+    .await
+    .unwrap();
+    assert_eq!(warm.id(), 45001);
+    let decoded = Message::from_vec(&warm.encode_public().unwrap()).unwrap();
+    assert_eq!(
+        decoded.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 12)))
+    );
+    for peer in &peers {
+        assert!(
+            timeout(Duration::from_millis(30), peer.recv_from(&mut buffer))
+                .await
+                .is_err()
+        );
+    }
+}
+
+#[tokio::test]
+async fn exhausted_multi_target_worker_reports_peer_timeout() {
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+    ];
+    let first = UdpForwarder::new(
+        peers[0].local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let second = first
+        .for_peer(peers[1].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let task = tokio::spawn(async move {
+        resolve_first_success(
+            vec![(first, namespace(1)), (second, namespace(2))],
+            &query(46000),
+            IpAddr::V4(Ipv4Addr::LOCALHOST),
+            Instant::now() + Duration::from_secs(6),
+        )
+        .await
+    });
+    let mut buffer = [0; 4096];
+    for peer in &peers {
+        timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+    }
+    let result = timeout(Duration::from_secs(5), task)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(matches!(result, Err(ResolveError::TimedOut)));
+}
 
 fn namespace(route: u64) -> Namespace {
     Namespace {
@@ -137,10 +441,12 @@ async fn simultaneous_successes_publish_only_the_selected_answer() {
             UdpSocket::bind("127.0.0.1:0").await.unwrap(),
             UdpSocket::bind("127.0.0.1:0").await.unwrap(),
         ];
+        let mut capacity = limits();
+        capacity.waiters = NonZeroUsize::new(1).unwrap();
         let first = UdpForwarder::new(
             peers[0].local_addr().unwrap(),
             OutboundSources::default(),
-            limits(),
+            capacity,
         )
         .unwrap();
         let second = first

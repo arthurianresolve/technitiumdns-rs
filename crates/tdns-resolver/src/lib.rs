@@ -142,6 +142,20 @@ struct FlightKey {
     query: Vec<u8>,
 }
 
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+struct MultiTargetKey {
+    namespace: Namespace,
+    peer: SocketAddr,
+    protocol: PeerProtocol,
+    tls: Option<TlsKey>,
+}
+
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+struct MultiFlightKey {
+    targets: Vec<MultiTargetKey>,
+    query: Vec<u8>,
+}
+
 struct Flight {
     original_request: Datagram,
     result: watch::Sender<Option<Result<Datagram, ResolveError>>>,
@@ -169,6 +183,7 @@ pub struct PeerForwarder {
     waiters: Arc<Semaphore>,
     cache: Arc<Mutex<ScopedCache<QuestionKey, CachedReply>>>,
     flights: Arc<Mutex<HashMap<FlightKey, Arc<Flight>>>>,
+    multi_flights: Arc<Mutex<HashMap<MultiFlightKey, Arc<Flight>>>>,
 }
 
 /// Retained name for the original explicit UDP constructor.
@@ -201,7 +216,6 @@ pub async fn resolve_first_success(
     if candidates.iter().any(|(peer, _)| peer.stale.is_some()) {
         return Err(ResolveError::Unsupported);
     }
-    let udp_payload = candidates[0].0.limits.udp_payload;
     if request.eligible_unsigned_a_cache_query() {
         for (peer, namespace) in &candidates {
             if let Some(hit) = peer
@@ -215,7 +229,104 @@ pub async fn resolve_first_success(
                 return Ok(hit);
             }
         }
+        return resolve_multi_shared(candidates, request, client_ip, deadline).await;
     }
+    let _waiter = Arc::clone(&candidates[0].0.waiters)
+        .try_acquire_owned()
+        .map_err(|_| ResolveError::Busy)?;
+    resolve_multi_direct(candidates, request, client_ip, deadline).await
+}
+
+async fn resolve_multi_shared(
+    candidates: Vec<(PeerForwarder, Namespace)>,
+    request: &Datagram,
+    client_ip: IpAddr,
+    deadline: Instant,
+) -> Result<Datagram, ResolveError> {
+    let first = &candidates[0].0;
+    let _waiter = Arc::clone(&first.waiters)
+        .try_acquire_owned()
+        .map_err(|_| ResolveError::Busy)?;
+    let mut query = request.encode_internal()?;
+    query[..2].fill(0);
+    let key = MultiFlightKey {
+        targets: candidates
+            .iter()
+            .map(|(peer, namespace)| MultiTargetKey {
+                namespace: *namespace,
+                peer: peer.peer,
+                protocol: peer.protocol,
+                tls: peer.tls.as_ref().map(|route| route.key.clone()),
+            })
+            .collect(),
+        query,
+    };
+    let flights = Arc::clone(&first.multi_flights);
+    let flight = {
+        let mut active = timeout_at(deadline, flights.lock())
+            .await
+            .map_err(|_| ResolveError::TimedOut)?;
+        if let Some(existing) = active.get(&key) {
+            Arc::clone(existing)
+        } else {
+            if deadline <= Instant::now() {
+                return Err(ResolveError::TimedOut);
+            }
+            let (result, _) = watch::channel(None);
+            let flight = Arc::new(Flight {
+                original_request: request.clone(),
+                result,
+            });
+            active.insert(key.clone(), Arc::clone(&flight));
+            let this_flight = Arc::clone(&flight);
+            let original = request.clone();
+            let worker_flights = Arc::clone(&flights);
+            tokio::spawn(async move {
+                let answer = resolve_multi_direct(
+                    candidates,
+                    &original,
+                    client_ip,
+                    Instant::now() + Duration::from_secs(4),
+                )
+                .await;
+                this_flight.result.send_replace(Some(answer));
+                let mut active = worker_flights.lock().await;
+                if active
+                    .get(&key)
+                    .is_some_and(|current| Arc::ptr_eq(current, &this_flight))
+                {
+                    active.remove(&key);
+                }
+            });
+            flight
+        }
+    };
+    let mut receiver = flight.result.subscribe();
+    loop {
+        if deadline <= Instant::now() {
+            return Err(ResolveError::ClientWaitTimedOut);
+        }
+        if let Some(answer) = receiver.borrow().clone() {
+            return answer.and_then(|response| {
+                response
+                    .rebind_shared_unsigned_a(&flight.original_request, request)
+                    .ok_or(ResolveError::InvalidResponse)
+            });
+        }
+        timeout_at(deadline, receiver.changed())
+            .await
+            .map_err(|_| ResolveError::ClientWaitTimedOut)?
+            .map_err(|_| ResolveError::InvalidResponse)?;
+    }
+}
+
+async fn resolve_multi_direct(
+    candidates: Vec<(PeerForwarder, Namespace)>,
+    request: &Datagram,
+    client_ip: IpAddr,
+    deadline: Instant,
+) -> Result<Datagram, ResolveError> {
+    let udp_payload = candidates[0].0.limits.udp_payload;
     let mut tasks = JoinSet::new();
     let winner = Arc::new(Mutex::new(false));
     for (peer, namespace) in candidates {
@@ -248,7 +359,7 @@ pub async fn resolve_first_success(
         return all_failed_response(request, &failed_responses, udp_payload);
     }
     if deadline <= Instant::now() {
-        return Err(ResolveError::ClientWaitTimedOut);
+        return Err(ResolveError::TimedOut);
     }
     Err(last_error.unwrap_or(ResolveError::InvalidResponse))
 }
@@ -295,7 +406,6 @@ impl PeerForwarder {
         deadline: Instant,
         selection: &Mutex<bool>,
     ) -> Result<Datagram, ResolveError> {
-        let _waiter = self.waiters.try_acquire().map_err(|_| ResolveError::Busy)?;
         let admission = self.admit_work()?;
         self.resolve_inner(
             request,
@@ -354,6 +464,7 @@ impl PeerForwarder {
             waiters: Arc::new(Semaphore::new(limits.waiters.get())),
             cache: Arc::new(Mutex::new(ScopedCache::new(limits.cache))),
             flights: Arc::new(Mutex::new(HashMap::new())),
+            multi_flights: Arc::new(Mutex::new(HashMap::new())),
             limits,
             stale: None,
             started: Instant::now(),
