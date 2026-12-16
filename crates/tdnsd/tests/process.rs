@@ -1,5 +1,5 @@
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{SocketAddr, TcpStream, UdpSocket};
+use std::net::{SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -383,6 +383,135 @@ fn explicit_udp_upstream_resolves_cold_udp_and_warm_tcp_on_loopback() {
         Ok(_) => panic!("warm ECS answer requested the upstream peer"),
         Err(error) => panic!("peer observer failed: {error}"),
     }
+    stop(&mut daemon);
+}
+
+#[test]
+fn truncated_upstream_udp_reply_uses_tcp_before_answering_client() {
+    let peer_udp = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer_udp
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let peer_addr = peer_udp.local_addr().unwrap();
+    let peer_tcp = TcpListener::bind(peer_addr).unwrap();
+    peer_tcp.set_nonblocking(true).unwrap();
+    let child = Command::new(DAEMON)
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--upstream-udp",
+            &peer_addr.to_string(),
+        ])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut daemon = Daemon(child);
+    let stdout = daemon.0.stdout.take().unwrap();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let line = BufReader::new(stdout).lines().nth(1).unwrap().unwrap();
+        let _ = sender.send(line);
+    });
+    let listener: SocketAddr = receiver
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap()
+        .strip_prefix("DNS listening on ")
+        .unwrap()
+        .parse()
+        .unwrap();
+    let mut query = Message::new(32100, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii("fallback.lab.example.com.").unwrap(),
+        RecordType::A,
+    ));
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let mut buffer = [0; 4096];
+    let (size, source) = peer_udp.recv_from(&mut buffer).unwrap();
+    let upstream_wire = buffer[..size].to_vec();
+    let upstream = Message::from_vec(&upstream_wire).unwrap();
+    let mut truncated = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    truncated.queries.clone_from(&upstream.queries);
+    truncated.metadata.truncation = true;
+    peer_udp
+        .send_to(&truncated.to_vec().unwrap(), source)
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    let mut stream = loop {
+        match peer_tcp.accept() {
+            Ok((stream, _)) => break stream,
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                assert!(
+                    Instant::now() < deadline,
+                    "upstream TCP fallback did not connect"
+                );
+                thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => panic!("TCP peer accept failed: {error}"),
+        }
+    };
+    stream
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut prefix = [0; 2];
+    stream.read_exact(&mut prefix).unwrap();
+    let mut tcp_query = vec![0; usize::from(u16::from_be_bytes(prefix))];
+    stream.read_exact(&mut tcp_query).unwrap();
+    assert_eq!(tcp_query, upstream_wire);
+    let mut answer = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    answer.queries.clone_from(&upstream.queries);
+    answer.add_answer(Record::from_rdata(
+        upstream.queries[0].name.clone(),
+        60,
+        RData::A(A("192.0.2.90".parse().unwrap())),
+    ));
+    let answer_wire = answer.to_vec().unwrap();
+    stream
+        .write_all(&u16::try_from(answer_wire.len()).unwrap().to_be_bytes())
+        .unwrap();
+    stream.write_all(&answer_wire).unwrap();
+    let (size, from) = client.recv_from(&mut buffer).unwrap();
+    assert_eq!(from, listener);
+    let cold = Message::from_vec(&buffer[..size]).unwrap();
+    assert!(!cold.metadata.truncation);
+    assert!(cold.metadata.recursion_available);
+    assert_eq!(cold.answers[0].data, answer.answers[0].data);
+
+    query.metadata.id = 32101;
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let warm = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(warm.metadata.id, 32101);
+    assert_eq!(warm.answers[0].data, answer.answers[0].data);
+    peer_udp
+        .set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    match peer_udp.recv_from(&mut buffer) {
+        Err(error)
+            if matches!(
+                error.kind(),
+                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+            ) => {}
+        Ok(_) => panic!("warm fallback answer made a new UDP query"),
+        Err(error) => panic!("UDP peer observer failed: {error}"),
+    }
+    assert!(
+        matches!(peer_tcp.accept(), Err(error) if error.kind() == std::io::ErrorKind::WouldBlock)
+    );
     stop(&mut daemon);
 }
 

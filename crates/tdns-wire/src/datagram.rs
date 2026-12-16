@@ -146,6 +146,10 @@ impl Datagram {
         self.0.metadata.recursion_desired
     }
 
+    pub fn is_truncated(&self) -> bool {
+        self.0.metadata.truncation
+    }
+
     pub fn single_question(&self) -> Option<(&Name, DNSClass, RecordType)> {
         let [question] = self.0.queries.as_slice() else {
             return None;

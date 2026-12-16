@@ -31,6 +31,11 @@ same controlled peer and receives its answer, while `127.0.0.1` gets
 `REFUSED` and sends zero peer packets during a 100 ms window. This confirms
 that the upstream option does not widen an explicit access list.
 
+A separate [TC fallback run](RESOLVER-TCP-FALLBACK.md) gives the daemon a
+truncated UDP response and a complete TCP response from the same disposable
+peer. The cold client receives the full A answer with TC clear. The new-ID
+warm client receives that answer without another UDP or TCP peer request.
+
 ```sh
 cargo +1.99.1 test --locked --offline -p tdnsd --test process
 cargo +1.99.1 build --locked --offline --workspace
@@ -43,7 +48,7 @@ python3 tools/check_api_plan.py --server .reference/DnsServer
 This process test establishes a candidate packet path only. It does not
 establish original-server parity, client ACL behavior on a non-loopback
 network, matched original-versus-Rust ECS daemon comparison, native Advanced Forwarding routing,
-iterative resolution, upstream TCP fallback, DNSSEC validation, negative and
+iterative resolution, upstream TCP connection reuse, DNSSEC validation, negative and
 failure cache, stale serving, shared work or actual memory use. Q009's S05
 rerun and S05 acceptance remain open.
 

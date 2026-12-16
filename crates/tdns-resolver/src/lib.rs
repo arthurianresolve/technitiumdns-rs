@@ -13,6 +13,7 @@ use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::{Datagram, WireError};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::{Mutex, Semaphore};
 use tokio::time::{Instant, sleep_until, timeout_at};
 
@@ -202,10 +203,21 @@ impl UdpForwarder {
         before_deadline(deadline, socket.send(&query_bytes)).await?;
         let mut buffer = vec![0; u16::MAX as usize];
         let size = before_deadline(deadline, socket.recv(&mut buffer)).await?;
+        drop(socket);
         let mut response = Datagram::decode(&buffer[..size])?;
         if !response.is_answer_to(&upstream_query) {
             return Err(ResolveError::InvalidResponse);
         }
+        let size = if response.is_truncated() {
+            let (complete, complete_size) = self.tcp_fallback(&query_bytes, deadline).await?;
+            response = complete;
+            if !response.is_answer_to(&upstream_query) || response.is_truncated() {
+                return Err(ResolveError::InvalidResponse);
+            }
+            complete_size
+        } else {
+            size
+        };
         let upstream_ecs = match (upstream_ecs_request, response.ecs_option()?) {
             (None, None) | (Some(_), None) => UpstreamEcsScope::Absent,
             (Some(client), Some(upstream))
@@ -231,6 +243,9 @@ impl UdpForwarder {
             };
             client_response.set_response_ecs(request, scope, self.limits.udp_payload)?;
         }
+        if deadline <= Instant::now() {
+            return Err(ResolveError::TimedOut);
+        }
         if let Some(ttl) = ttl {
             let now = self.started.elapsed().as_secs();
             let retained = CachedA {
@@ -243,7 +258,9 @@ impl UdpForwarder {
                 .saturating_add(size)
                 .saturating_add(std::mem::size_of::<CachedA>())
                 .saturating_add(key.question.name.len());
-            let mut cache = self.cache.lock().await;
+            let mut cache = timeout_at(deadline, self.cache.lock())
+                .await
+                .map_err(|_| ResolveError::TimedOut)?;
             cache.purge_expired(now);
             cache.insert(
                 key,
@@ -256,11 +273,38 @@ impl UdpForwarder {
                 retained,
             );
         }
+        if deadline <= Instant::now() {
+            return Err(ResolveError::TimedOut);
+        }
         Ok(client_response)
     }
 
     pub async fn cache_entries(&self) -> usize {
         self.cache.lock().await.len()
+    }
+
+    async fn tcp_fallback(
+        &self,
+        query_bytes: &[u8],
+        deadline: Instant,
+    ) -> Result<(Datagram, usize), ResolveError> {
+        let mut stream = self
+            .sources
+            .connect_tcp(self.peer, deadline)
+            .await
+            .map_err(map_io)?;
+        let length = u16::try_from(query_bytes.len()).map_err(|_| ResolveError::Unsupported)?;
+        before_deadline(deadline, stream.write_all(&length.to_be_bytes())).await?;
+        before_deadline(deadline, stream.write_all(query_bytes)).await?;
+        let mut prefix = [0; 2];
+        before_deadline(deadline, stream.read_exact(&mut prefix)).await?;
+        let size = usize::from(u16::from_be_bytes(prefix));
+        if size < 12 {
+            return Err(ResolveError::InvalidResponse);
+        }
+        let mut frame = vec![0; size];
+        before_deadline(deadline, stream.read_exact(&mut frame)).await?;
+        Ok((Datagram::decode(&frame)?, size))
     }
 }
 

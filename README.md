@@ -72,8 +72,9 @@ configuration is present, its `clients` list remains the recursion access
 list. The default positive A cache is bounded to 4096 entries and 16 MiB of
 declared retained bytes, with 64 active upstream requests and 256 waiters.
 Outgoing ECS source lengths are capped at IPv4 `/24` and IPv6 `/56`. This
-first S05 path uses one UDP peer, including for DNS requests arriving over
-TCP. Iterative resolution, upstream TCP fallback, DNSSEC validation, failure
+first S05 path starts with one UDP peer, including for DNS requests arriving
+over TCP, and retries a truncated upstream UDP answer over TCP to that peer.
+Iterative resolution, upstream connection reuse, DNSSEC validation, failure
 and negative caching, stale serving, and native forwarding routes remain open.
 The [daemon packet run](evidence/s05/DAEMON-FORWARDING.md) uses a disposable
 loopback peer.
