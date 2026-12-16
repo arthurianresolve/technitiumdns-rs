@@ -95,8 +95,29 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         self.byte_count
     }
 
-    /// Discard an obsolete answer when a successful refresh cannot be
-    /// represented by this cache's admitted response forms.
+    /// Discard every cached scope contradicted by a definitive answer for
+    /// `network`. A broad old scope is removed when it overlaps the new
+    /// answer, because keeping it would allow a stale fallback for clients
+    /// inside the new scope. Disjoint scopes remain available.
+    pub fn remove_overlapping(&mut self, key: &CacheKey<Q>, network: IpNet) {
+        let Some(entries) = self.entries.get_mut(key) else {
+            return;
+        };
+        entries.retain(|entry| {
+            let overlaps = entry.network.contains(&network.network())
+                || network.contains(&entry.network.network());
+            if overlaps {
+                self.entry_count -= 1;
+                self.byte_count -= entry.value.bytes;
+            }
+            !overlaps
+        });
+        if entries.is_empty() {
+            self.entries.remove(key);
+        }
+    }
+
+    /// A definitive response without an ECS scope applies to the whole key.
     pub fn remove_key(&mut self, key: &CacheKey<Q>) {
         if let Some(entries) = self.entries.remove(key) {
             self.entry_count -= entries.len();
@@ -482,6 +503,43 @@ mod tests {
         assert_eq!(
             *cache.lookup(&key(2), client, None, 4).unwrap().answer,
             "new"
+        );
+    }
+
+    #[test]
+    fn changed_scoped_answer_invalidates_overlaps_without_erasing_disjoint_ecs() {
+        let mut cache = cache();
+        for (address, scope, answer) in [
+            ("198.51.100.8", 24, "narrow"),
+            ("198.51.101.8", 24, "disjoint"),
+            ("198.51.100.8", 16, "broad"),
+        ] {
+            assert!(cache.insert_with_stale(
+                key(1),
+                address.parse().unwrap(),
+                24,
+                24,
+                UpstreamEcsScope::Reported(scope),
+                2,
+                12,
+                10,
+                answer,
+            ));
+        }
+        cache.remove_overlapping(&key(1), "198.51.100.0/24".parse().unwrap());
+        assert_eq!(cache.len(), 1);
+        assert_eq!(cache.bytes(), 10);
+        assert!(
+            cache
+                .lookup_stale(&key(1), "198.51.100.8".parse().unwrap(), Some(24), 3)
+                .is_none()
+        );
+        assert_eq!(
+            *cache
+                .lookup_stale(&key(1), "198.51.101.8".parse().unwrap(), Some(24), 3)
+                .unwrap()
+                .answer,
+            "disjoint"
         );
     }
 

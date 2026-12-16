@@ -3,7 +3,7 @@ use std::num::NonZeroUsize;
 use std::time::Duration;
 
 use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
-use hickory_proto::rr::rdata::opt::{EdnsCode, EdnsOption};
+use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::rdata::{A, CNAME, NS, SOA};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use tdns_cache::{CacheLimits, Namespace};
@@ -60,6 +60,54 @@ fn query(id: u16, name: &str) -> Datagram {
     message.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
     message.set_edns(Edns::new());
     Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+fn ecs_query(id: u16, name: &str, address: IpAddr) -> Datagram {
+    let mut message = decoded(&query(id, name));
+    message
+        .edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(address, 24, 0)));
+    Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+fn scoped_response(mut response: Message, request: &Message) -> Vec<u8> {
+    let EdnsOption::Subnet(subnet) = request
+        .edns
+        .as_ref()
+        .unwrap()
+        .options()
+        .get(EdnsCode::Subnet)
+        .unwrap()
+    else {
+        panic!("expected ECS query");
+    };
+    let mut edns = Edns::new();
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            subnet.addr(),
+            subnet.source_prefix(),
+            24,
+        )));
+    response.edns = Some(edns);
+    response.to_vec().unwrap()
+}
+
+fn ecs_lookup(resolver: &UdpForwarder, request: Datagram) -> tokio::task::JoinHandle<Datagram> {
+    let resolver = resolver.clone();
+    tokio::spawn(async move {
+        resolver
+            .resolve(
+                &request,
+                "127.0.0.30".parse().unwrap(),
+                namespace(),
+                Instant::now() + Duration::from_secs(3),
+            )
+            .await
+            .unwrap()
+    })
 }
 
 fn reply(
@@ -627,6 +675,96 @@ async fn s05_stale_002_changed_cname_does_not_leave_old_a_eligible_for_stale() {
     assert_eq!(
         decoded(&next.await.unwrap()).answers[0].data,
         RData::A(A(Ipv4Addr::new(192, 0, 2, 2)))
+    );
+}
+
+#[tokio::test]
+async fn s05_stale_002_scoped_cname_keeps_disjoint_stale_ecs_generation() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = resolver(peer.local_addr().unwrap(), policy());
+    let name = "scoped.example.";
+    let first: IpAddr = "198.51.100.8".parse().unwrap();
+    let second: IpAddr = "198.51.101.8".parse().unwrap();
+    for (id, address, answer) in [
+        (7901, first, Ipv4Addr::new(192, 0, 2, 1)),
+        (7902, second, Ipv4Addr::new(192, 0, 2, 2)),
+    ] {
+        let task = ecs_lookup(&resolver, ecs_query(id, name, address));
+        let (wire, source) = peer_query(&peer).await;
+        let request = Message::from_vec(&wire).unwrap();
+        let response =
+            Message::from_vec(&reply(&wire, ResponseCode::NoError, Some(answer), 0, 1)).unwrap();
+        peer.send_to(&scoped_response(response, &request), source)
+            .await
+            .unwrap();
+        assert_eq!(
+            decoded(&task.await.unwrap()).answers[0].data,
+            RData::A(A(answer))
+        );
+    }
+    assert_eq!(resolver.cache_entries().await, 2);
+    sleep(Duration::from_millis(1100)).await;
+
+    let changed = ecs_lookup(&resolver, ecs_query(7903, name, first));
+    let (wire, source) = peer_query(&peer).await;
+    let request = Message::from_vec(&wire).unwrap();
+    let mut cname = Message::new(
+        request.metadata.id,
+        MessageType::Response,
+        request.metadata.op_code,
+    );
+    cname.queries.clone_from(&request.queries);
+    cname.add_answer(Record::from_rdata(
+        request.queries[0].name.clone(),
+        20,
+        RData::CNAME(CNAME(Name::from_ascii("target.example.").unwrap())),
+    ));
+    peer.send_to(&scoped_response(cname, &request), source)
+        .await
+        .unwrap();
+    assert!(matches!(
+        decoded(&changed.await.unwrap()).answers[0].data,
+        RData::CNAME(_)
+    ));
+    assert_eq!(resolver.cache_entries().await, 1);
+
+    let other = ecs_lookup(&resolver, ecs_query(7904, name, second));
+    let (wire, source) = peer_query(&peer).await;
+    let request = Message::from_vec(&wire).unwrap();
+    let mut failure = Message::new(
+        request.metadata.id,
+        MessageType::Response,
+        request.metadata.op_code,
+    );
+    failure.metadata.response_code = ResponseCode::ServFail;
+    failure.queries.clone_from(&request.queries);
+    peer.send_to(&scoped_response(failure, &request), source)
+        .await
+        .unwrap();
+    let retained = decoded(&other.await.unwrap());
+    assert_eq!(
+        retained.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 2)))
+    );
+    assert_eq!(ede(&retained).unwrap().0, 3);
+
+    let replaced = ecs_lookup(&resolver, ecs_query(7905, name, first));
+    let (wire, source) = peer_query(&peer).await;
+    let request = Message::from_vec(&wire).unwrap();
+    let response = Message::from_vec(&reply(
+        &wire,
+        ResponseCode::NoError,
+        Some(Ipv4Addr::new(192, 0, 2, 3)),
+        0,
+        20,
+    ))
+    .unwrap();
+    peer.send_to(&scoped_response(response, &request), source)
+        .await
+        .unwrap();
+    assert_eq!(
+        decoded(&replaced.await.unwrap()).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 3)))
     );
 }
 

@@ -7,6 +7,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+ipnet.workspace = true
 tdns-cache = { path = "../tdns-cache" }
 tdns-transport = { path = "../tdns-transport" }
 tdns-wire = { path = "../tdns-wire" }

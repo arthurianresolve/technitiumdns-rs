@@ -16,7 +16,13 @@ to the client and replaces the old generation. If the short wait elapses, the
 client gets stale data while the worker continues. A failed refresh sets a
 separate retry deadline; reads in that interval return stale immediately
 without another peer request. A successful changed answer that this narrow
-cache cannot store, such as a CNAME, removes the old A/negative generation.
+cache cannot store, such as a CNAME, removes contradicted A/negative scopes.
+An answer with no upstream ECS provenance clears the question's cache key. An
+ECS-scoped answer clears every overlapping scope, including a broader stale
+fallback, while retaining disjoint scopes. The original stale capture did
+not include this response shape; [S05-STALE-SCOPE](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+records the pending comparison and review.
+
 Under declared capacity pressure, a new admissible answer reclaims stale
 entries first; an oversized answer does not displace them. An incomplete
 NOERROR referral is treated as a failed refresh and leaves
@@ -36,8 +42,9 @@ The controlled resolver tests cover the eight unsigned scenarios in the
 SERVFAIL, no old entry, past stale limit, held NXDOMAIN, held NODATA and
 early NXDOMAIN replacement. Additional controls cover a caller deadline
 shorter than the configured stale wait, fresh-broad ECS precedence over a
-stale-narrow entry, failed-refresh backoff, CNAME replacement, and an
-incomplete referral. The daemon process test sends a real UDP client query,
+stale-narrow entry, failed-refresh backoff, CNAME replacement, overlapping
+ECS invalidation with a disjoint stale survivor, and an incomplete referral.
+The daemon process test sends a real UDP client query,
 holds the peer's refresh beyond the 600 ms wait, checks TTL 30 and EDE 3,
 then verifies the late new A and zero extra warm peer packets. Startup tests
 reject missing resolver and out-of-range stale windows before readiness.

@@ -1,8 +1,8 @@
 //! Project-owned resolver orchestration. This first S05 path forwards one
 //! explicit UDP, TCP or authenticated DoT query to a configured peer and caches
-//! unsigned A and SOA-backed negative replies. Iteration, DoH forwarding and
-//! failure and stale caches remain separate
-//! S05 obligations.
+//! unsigned A and SOA-backed negative replies, with opt-in unsigned stale
+//! retention. Iteration, DoH forwarding, signed stale and failure caching
+//! remain separate S05 obligations.
 
 use std::collections::HashMap;
 use std::fmt;
@@ -13,6 +13,7 @@ use std::num::NonZeroUsize;
 use std::sync::Arc;
 use std::time::Duration;
 
+use ipnet::IpNet;
 use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
 use tdns_transport::{OutboundSources, TlsTrust};
@@ -713,12 +714,26 @@ impl PeerForwarder {
         } else if request.eligible_unsigned_a_cache_query()
             && response.definitive_unsigned_refresh(&upstream_query)
         {
-            // A successful changed answer that this narrow cache cannot
-            // represent must invalidate the old A/negative generation.
+            // A definitive changed answer invalidates contradictory ECS
+            // scopes. A response without ECS provenance applies globally.
             let mut cache = timeout_at(deadline, self.cache.lock())
                 .await
                 .map_err(|_| ResolveError::TimedOut)?;
-            cache.remove_key(&key);
+            cache.purge_expired(self.started.elapsed().as_secs());
+            match upstream_ecs {
+                UpstreamEcsScope::Absent | UpstreamEcsScope::Reported(0) => {
+                    cache.remove_key(&key);
+                }
+                UpstreamEcsScope::Reported(scope) => {
+                    // When the reported scope uses more bits than the sent
+                    // source, only the sent source network was queried.
+                    let prefix = scope.min(upstream_source);
+                    let network = IpNet::new(upstream_address, prefix)
+                        .map_err(|_| ResolveError::InvalidResponse)?
+                        .trunc();
+                    cache.remove_overlapping(&key, network);
+                }
+            }
         }
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
