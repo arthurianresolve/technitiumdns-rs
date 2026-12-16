@@ -1,0 +1,45 @@
+name: Resolver trial
+
+on:
+  pull_request:
+    paths:
+      - 'tools/resolver-spike/**'
+      - 'tools/reference/**'
+      - 'evidence/s05/**'
+      - '.github/workflows/resolver-spike.yml'
+  push:
+    branches: [dev]
+    paths:
+      - 'tools/resolver-spike/**'
+      - 'tools/reference/**'
+      - 'evidence/s05/**'
+      - '.github/workflows/resolver-spike.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  resolver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/resolver-spike
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.1 --profile minimal
+      - run: cargo +1.99.1 fetch --locked
+      - name: Build and test default profile
+        run: |
+          cargo +1.99.1 build --locked --offline
+          cargo +1.99.1 test --locked --offline
+      - name: Build and test encrypted profile
+        run: |
+          cargo +1.99.1 build --locked --offline --features encrypted
+          cargo +1.99.1 test --locked --offline --features encrypted
+      - name: Build and test validation profile
+        run: |
+          cargo +1.99.1 build --locked --offline --features validation
+          cargo +1.99.1 test --locked --offline --features validation
