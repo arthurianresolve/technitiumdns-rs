@@ -1,0 +1,21 @@
+[package]
+name = "tdns-resolver"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+hickory-resolver.workspace = true
+ipnet.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tdns-engine = { path = "../tdns-engine" }
+tdns-policy = { path = "../tdns-policy" }
+tdns-transport = { path = "../tdns-transport" }
+tdns-wire = { path = "../tdns-wire" }
+tokio = { workspace = true, features = ["sync"] }
+
+[lints]
+workspace = true

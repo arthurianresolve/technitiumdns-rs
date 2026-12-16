@@ -1,0 +1,44 @@
+name: Check bounded resolver service
+on:
+  push:
+    branches: [s05-bounded-service]
+permissions:
+  contents: read
+jobs:
+  service:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt,clippy
+      - name: Prepare reviewed changes
+        run: |
+          cargo +1.99.1 fetch 2> "$RUNNER_TEMP/fetch" || { tail -30 "$RUNNER_TEMP/fetch"; exit 1; }
+          cargo +1.99.1 fmt --all
+          echo BEGIN_PATCH
+          git diff -- Cargo.lock crates
+          echo END_PATCH
+      - name: Audit the committed Cargo lockfile
+        shell: bash
+        env:
+          AUDIT_VERSION: '0.23.0'
+          AUDIT_ARCHIVE_SHA256: b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59
+        run: |
+          audit_dir=$(mktemp -d)
+          asset="cargo-audit-x86_64-unknown-linux-gnu-v${AUDIT_VERSION}"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v${AUDIT_VERSION}/${asset}.tgz" \
+            --output "$audit_dir/$asset.tgz"
+          printf '%s  %s\n' "$AUDIT_ARCHIVE_SHA256" "$audit_dir/$asset.tgz" | sha256sum --check
+          tar -xzf "$audit_dir/$asset.tgz" -C "$audit_dir"
+          PATH="$audit_dir/$asset:$PATH" tools/check_rust_advisories.sh
+
+      - name: Inspect resolved release and configuration
+        run: |
+          grep -E '^license|^rust-version|^version =' ~/.cargo/registry/src/*/hickory-resolver-0.26.4/Cargo.toml | head -3
+          grep -A55 'pub struct RecursorOptions' ~/.cargo/registry/src/*/hickory-resolver-0.26.4/src/recursor/*.rs | cut -d: -f2- || true
+          cargo +1.99.1 check --offline --locked --workspace -q
