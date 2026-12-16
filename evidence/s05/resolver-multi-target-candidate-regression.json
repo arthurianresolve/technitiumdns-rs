@@ -24,5 +24,11 @@
     "initial_expectation": "Oversized",
     "correction": "trim the diagnostic tail on either encoder outcome and verify the resulting reply encodes"
   },
+  "route_isolation_fixture_failure": {
+    "test": "routes_with_one_common_peer_keep_separate_flights",
+    "observed": "timed out waiting for the second query at the common peer",
+    "cause": "the fixture allowed two active peer jobs while the two routes requested four",
+    "correction": "set the fixture active-work capacity to four; the separate-route trial then passed"
+  },
   "status": "candidate regression corrected; S05 acceptance remains open"
 }

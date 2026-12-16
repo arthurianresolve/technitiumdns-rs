@@ -70,7 +70,8 @@ Those remain open for S05 acceptance.
 
 Implementation commits: `4e6df163770b6a3c153f65e9e4a56cd4e1382691`
 (first-success selection) and `89db533ea0175d32275cbaa5f8e6e57834a6b96f`
-(all-failure diagnostics and privacy bound).
+(all-failure diagnostics and privacy bound). Route-wide sharing is in
+`e949e0d54fa77de66b29e72a9dc0a15b6703bc7c`.
 
 The [resolver selection](../../crates/tdns-resolver/src/lib.rs) starts one
 bounded task per concrete route target. It returns the first NoError,
@@ -123,9 +124,29 @@ records this deliberate disclosure reduction for review.
 
 The reference does not yet cover other all-failure combinations, cross-transport
 targets, concurrent identical-client flight sharing, priority ordering or
-stale refresh after one target fails. The candidate's multi-target path does
-not use the single-peer shared-flight registry. Q025 and Q033 and S05
-acceptance remain open.
+stale refresh after one target fails. The native candidate now has a separate
+route-wide flight registry for exact unsigned A queries. Its key includes the
+complete original query apart from ID and every target's namespace, address,
+transport and TLS trust identity. One caller waiter is consumed per client;
+peer work retains its own four-second budget after a caller leaves. The
+[resolver regressions](../../crates/tdns-resolver/tests/multi_target.rs)
+observe one query per peer while two clients share a held route, a later
+client receiving the answer after the first times out, a sole expired caller
+leaving a worker to fill the cache, separate work for routes with one common
+peer, and a peer timeout distinct from a client wait timeout. The first
+route-isolation test timed out because the fixture permitted only two active
+jobs for four requested peer jobs; its capacity was corrected to four before
+the passing run. These are synthetic candidate observations, not matched
+original-server multi-client captures. Q025 and Q033 and S05 acceptance
+remain open.
+The [daemon process replay](../../crates/tdnsd/tests/forwarding_config.rs)
+adds two routed UDP clients. Both peers see the original query before the
+second client arrives; neither sees another query after the first client
+times out. The first client receives SERVFAIL with the pinned waiting EDE 0,
+the second receives the released A answer under its own ID, and a third warm
+client receives that A without new peer packets. This confirms integration of
+the candidate worker registry through the DNS listener. Original-server
+multi-client multi-target parity is still unmeasured.
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_forward_002_multi_target_first_success_and_held_failure_match_reference

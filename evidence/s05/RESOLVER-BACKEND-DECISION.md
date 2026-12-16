@@ -52,8 +52,14 @@ native candidate now runs up to 64 peers
 concurrently, cancels unfinished peers after the first successful result and
 allows only the winner to publish a cache entry. A fresh-daemon replay checks
 the four pinned schedules, and a simultaneous-response stress test checks
-cache ownership. Multi-target stale mode and cross-client shared flights
-remain unavailable; S05 has no acceptance credit for those paths.
+cache ownership. The candidate now shares one route-wide worker among exact
+unsigned A requests while retaining peer work after the first caller leaves;
+its synthetic tests cover worker survival, target-set isolation and timeout
+classification. A daemon packet replay confirms a later client receives the
+held answer after the first timed out, followed by a warm zero-peer read.
+Matched original-server multi-client observations and
+multi-target stale mode remain open, so S05 has no acceptance credit for
+those paths.
 
 The shared work boundary now reserves 50 queued positions per active slot,
 separate from caller waiter permits; the

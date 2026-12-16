@@ -150,6 +150,21 @@ reuse, but the pinned original server's behavior for this exact injected
 packet has not been captured. This choice improves resilience without
 accepting the stale data; malformed correlated replies still fail decoding.
 
+## Multi-target candidate sharing
+
+The [multi-target resolver trial](../../crates/tdns-resolver/tests/multi_target.rs)
+now joins exact unsigned A requests for the same ordered target set into one
+route-wide worker. The worker keeps its four-second budget when its first or
+only caller times out; a later client receives its own transaction ID, and a
+warm read sends zero new peer packets. Routes with one common peer but
+different remaining targets start separate work. The candidate consumes one
+waiter per client, rather than one waiter per target. A
+[fresh-daemon routed trial](../../crates/tdnsd/tests/forwarding_config.rs)
+also observes the first UDP client's pinned waiting EDE, the later client's
+held A answer under a new ID, and a warm third read with zero peer packets.
+These candidate checks do not establish the original server's two-client
+multi-target behavior, so Q025 and Q026 remain open for a matched capture.
+
 ```sh
 bash tools/reference/capture_resolver_reply.sh --sharing
 bash tools/reference/capture_resolver_reply.sh --disconnect
