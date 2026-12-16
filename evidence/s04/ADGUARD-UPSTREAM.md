@@ -70,6 +70,16 @@ submitted observations. After the checks were added, reference processes
 byte for byte.
 [Comparator tests](../../tools/reference/test_compare_forwarding.py)
 
+At `c50d8ac`, the comparator also accepted a rewrite from `h3://` to `https://`
+in both copies of `h3-uppercase/probe` and `formats/h3`. The same baseline
+accepted integer and floating-point substitutes for both DNSSEC booleans in
+explicit routes. The offline regressions now require the H3 scheme in both
+fixture families and JSON booleans in every selected route. The two captures
+for each of the base forwarding (749836/749849), AdGuard (749973/749993) and
+scheme (750176/750198) fixtures reproduced all 50, 64 and 43 observations.
+The old and corrected comparators emitted byte-identical reports from those
+captures and both matched the committed reference reports.
+
 | Variation | Observed selection |
 | --- | --- |
 | Unicode and case | A Unicode TLS host and its A-label produce the same ASCII target. Uppercase UDP, TLS and H3 URL hosts normalize to lowercase. HTTPS and H3 keep Unicode host spelling in the URI. |

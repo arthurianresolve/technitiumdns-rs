@@ -47,13 +47,14 @@ def validate_forwarding(observations, inputs):
         require(ipaddress.ip_address(query['client']) in ipaddress.ip_network(row['network']), 'selected prefix excludes client')
         require(isinstance(row['rule'], str) and bool(row['routes']), 'incomplete forwarding decision')
         for route in row['routes']:
+            require(type(route['validation']) is bool, 'route DNSSEC validation must be a boolean')
             if adguard is None:
                 require((route['protocol'], route['forwarder'], route['validation']) in targets,
                         'unexpected forwarding target')
             else:
                 require(route['protocol'] in ('Udp', 'Tcp', 'Tls', 'Quic', 'Https')
-                        and isinstance(route['forwarder'], str) and route['forwarder']
-                        and type(route['validation']) is bool, 'invalid AdGuard forwarding target')
+                        and isinstance(route['forwarder'], str) and route['forwarder'],
+                        'invalid AdGuard forwarding target')
                 if route['forwarder'].lower().startswith('h3://'):
                     require(route['protocol'] == 'Https', 'H3 endpoint requires the HTTPS discriminator')
     if inputs.get('variant') == 'rule-edges':
@@ -205,6 +206,10 @@ def validate_adguard(observations, adguard):
             require(row['routes'] is None and row['local_checks'] == 0,
                     'invalid cold file published an AdGuard route')
             rejected.add(snapshot)
+        if (snapshot, row['id']) == ('formats', 'h3'):
+            routes = row['routes'] or []
+            require(len(routes) == 1 and routes[0]['forwarder'].startswith('h3://'),
+                    'H3 endpoint scheme differs')
         if snapshot.startswith('reload-'):
             reloads.setdefault(row['id'], {})[snapshot] = (row['rule'], row['routes'], row['local_checks'])
     require(len(rejected) == 5 and len(reloads) == 2, 'AdGuard failure or reload cases are incomplete')
@@ -234,6 +239,9 @@ def validate_adguard_schemes(observations, inputs):
         if routed:
             require(row['rule'] == '*' and len(row['routes']) == 1 and row['routes'][0]['validation'],
                     'invalid default endpoint route')
+            expected_h3 = adguard['bodies'][files[0]['body']].lower().startswith('h3://')
+            actual_h3 = row['routes'][0]['forwarder'].startswith('h3://')
+            require(expected_h3 == actual_h3, 'H3 endpoint scheme differs')
     for snapshot in ('h3-omitted', 'h3-explicit'):
         source = adguard['stages'][snapshot]['files'][0]
         expected = adguard['bodies'][source['body']].removesuffix('\n')
