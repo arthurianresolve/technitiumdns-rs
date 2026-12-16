@@ -45,6 +45,9 @@ covers the separate parser and membership cases.
 
 ## Q022 review
 
+[Q022 revision 3](REVIEW-02.md#q022-retention) rechecks this decision.
+The [per-feed check time](REVIEW-02.md#q022-check-time) remains unverified.
+
 Codex reviewed Q022 r2 on 2026-12-16 UTC for the controlled S04 core and
 Advanced Blocking scope. The Rust revision was
 `44022b536c8e77e9e7ea7137b366ae89198fd3d2` on Linux x86_64 with Rust 1.99.1

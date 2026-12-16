@@ -83,3 +83,29 @@ bash tools/reference/capture_resolver_reply.sh --stale
 bash tools/resolver-spike/run.sh --stale
 python3 tools/reference/verify_evidence.py
 ```
+
+## Offline review
+
+Codex reviewed Q027 revision 2 on 16 December 2026. At
+[8381b57](https://github.com/arthurianresolve/technitiumdns-rs/commit/8381b573282c656b827461874dee64addc9d7bb2)
+the offline verifier accepted a changed published generation, zero expiry
+and an empty peer trace in separate copies of the late positive trial.
+The next wire reply still matched. A substituted old address on the wire
+already failed.
+
+The [comparator](../../tools/reference/compare_resolver_stale.py) now checks
+the two worker results, cache content, generation, expiry, stale limit,
+retry deadline and ordered peer observations for all 16 unsigned trials.
+It derives the clock from the input schedule and the cache data from the
+original capture. The recorded attempt counts apply only to this probe
+profile. The original and mock used one refresh attempt each. Hickory's
+additional attempts remain visible. The trace records identical requests
+in order and cannot identify individual retransmissions by transaction ID.
+
+Run `python3 tools/reference/verify_evidence.py` for the
+[mutation checks](../../tools/reference/test_compare_resolver_stale.py).
+The [S04 addendum](../s04/REVIEW-02.md#replay) identifies the shared test run.
+No new resolver capture was made in this offline review. Q027 stays open
+for the [signed trial decisions](RESOLVER-SIGNED-STALE.md) and integrated
+resolver replay. The S05 owner must reassess the counts on changes to
+adapter versions, retry policy, timing, routes or observation windows.

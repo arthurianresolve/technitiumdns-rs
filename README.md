@@ -2,7 +2,7 @@
 
 Rust-native reimplementation project for Technitium DNS Server.
 
-The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. Start with the [paired .NET reference build and TTL capture](technitiumdns-rs/Technitium-Rust-Architecture.md#s00-reference-build-and-first-capture) before production Rust work. The project targets Rust 2024 with MSRV 1.99.1.
+The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S04 have scoped acceptance records, including the [S04 follow-up](evidence/s04/REVIEW-02.md). The [S05 resolver trial](evidence/s05/RESOLVER-SPIKE.md) is in progress. The project targets Rust 2024 with MSRV 1.99.1.
 
 The [S00 review](evidence/s00/review-2026-12-15/ACCEPTANCE.md) freezes the
 reference TTL observations. The Rust workspace builds on Linux with

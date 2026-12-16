@@ -1,6 +1,6 @@
 # Operational resilience checks
 
-**Revision 0.7 · Q029–Q033 · Ten planned cases**
+**Revision 0.8 · Q029–Q033** · The [Q031 transport review](../evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
 
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [API matrix](Technitium-Rust-API-Contracts.tsv)
 

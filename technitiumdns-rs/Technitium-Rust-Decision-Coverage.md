@@ -2,7 +2,7 @@
 
 [Architecture and gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [TTL inputs](Technitium-Rust-TTL-Inputs.jsonl)
 
-**MC/DC is unmeasured at revision 0.7.** The project has reference inputs and prospective test designs. There is no Rust decision inventory, measured denominator or accepted pair yet. Start S00 with the original .NET build.
+**Release MC/DC remains unmeasured.** The [S02 formatter and legacy review](../evidence/s02/ACCEPTANCE.md), [S03 dispatcher and UDP observations](../evidence/s03/DECISIONS.md) and [S04 functional review](../evidence/s04/EXIT.md) record individual builds and their limits. The release inventory and denominator are incomplete. During [S05](../evidence/s05/RESOLVER-SPIKE.md) track cache, worker and validation decisions separately from successful fixture replay.
 
 Modified condition/decision coverage (MC/DC) asks whether each condition can independently change the result of its decision. Target **100% of in-scope, project-owned critical condition occurrences** for each declared release configuration. Report behavioural parity, standards conformance, structural coverage and performance separately. A pair alone says nothing about whether the resulting DNS answer was correct.
 
@@ -72,7 +72,7 @@ Use **unique-cause-compatible MC/DC** as the proposed primary rule. Agree the ru
 
 In [ZoneFile.GetTtlString](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ZoneFile.cs#L218-L260), a zero check inside the final `else` is already implied by the preceding positive check on an unsigned remainder. Copying that branch structure would introduce a condition that cannot vary on that path.
 
-Suppose the Rust formatter emits larger units first and then appends seconds when `remaining > 0 || output.is_empty()`. Let A and B be the left and right conditions. These are **predicted paths for that design only**. S00 still obtains exact strings from the original implementation.
+The [S00 reference](../evidence/s00/review-2026-12-15/ACCEPTANCE.md) supplies the frozen strings. The [S02 observations](../evidence/s02/decisions.json) cover two separate Rust guards. The hypothetical compound expression `remaining > 0 || output.is_empty()` below illustrates short-circuit reasoning only. Let A and B be its left and right conditions. These illustrative pairs earn no Rust coverage credit.
 
 | Existing case ID | Seconds | State before this decision | A | B | Append seconds |
 |---|---:|---|:---:|:---:|:---:|
@@ -82,7 +82,7 @@ Suppose the Rust formatter emits larger units first and then appends seconds whe
 
 - **B** has a candidate pair in 018/015. A remains false.
 - **A** has a candidate pair in 018/019. B is skipped in 019. Require independent evidence for the same nonempty prefix and an accepted completion rule. Leave A open if either is missing. A passing string comparison cannot establish that B was evaluated.
-- As a negative control, reject 015/019 as a pair for either condition because both decision outcomes are true. If Rust instead uses separate guards, replace the proposed pairs with tests for those actual guards.
+- As a negative control, reject 015/019 as a pair for either condition because both decision outcomes are true. Use the actual compiled guards for the application verdict.
 
 ## First DNS exercise
 

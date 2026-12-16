@@ -1,5 +1,9 @@
 # S04 functional acceptance
 
+See [revision 2](REVIEW-02.md) for the current H3 fixture digest, the
+strengthened Q022 retention checks and the open per-feed clock observation.
+The digest below identifies the original acceptance build.
+
 Codex performed the implementation-side review on 2026-12-16 UTC. The tested
 commit is `f60080917b448574f5c9caf12f73466edf219f69`, with default workspace
 features on `x86_64-unknown-linux-gnu` and Rust 1.99.1 (`58cf8f9c3`). The lockfile
