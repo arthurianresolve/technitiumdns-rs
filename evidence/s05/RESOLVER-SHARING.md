@@ -1,5 +1,32 @@
 # Original resolver work after caller timeout and disconnect
 
+## UDP timeout with a surviving DoT caller
+
+The paired `S05-SHARING-001` (Q026) encrypted schedule starts one EDNS A
+query over UDP, joins the identical query over an authenticated DoT connection
+400 ms later, and holds one controlled UDP forwarder reply until after the
+first caller's 1,000 ms deadline. The reference runner generates a disposable
+localhost certificate, trusts it only inside the isolated capture, and removes
+the private key and PFX after the run. [Inputs](resolver-sharing-dot-inputs.json) ·
+[Paired reference](resolver-sharing-dot-reference.json)
+
+Independent pinned-server processes `1470711` and `1470754` matched. The UDP
+caller received SERVFAIL and EDE 0 with the captured waiting text while the
+DoT caller and one resolver task remained pending. The peer saw one query and
+no retry in the 50 ms quiet window. The DoT caller then received the A answer
+under its own ID before its deadline; a warm UDP query used the same cached
+answer without another peer query. The comparator checked the DNS packets,
+deadlines, worker observation and peer count and rejected four independent
+negative controls. The loaded reference assemblies matched the S00 SHA-256
+pins. Raw packet observations remain under `.reference/`.
+
+The Rust daemon replay
+`s05_sharing_001_udp_timeout_preserves_joined_dot_caller` uses an in-memory
+certificate and controlled loopback peer. It checks the timeout EDE, surviving
+DoT reply ID and answer, one peer request and warm cache hit. This schedule
+matched the pinned outcomes, so it creates no compatibility deviation. Q026
+still needs encrypted disconnect and other transport schedules before review.
+
 ## Two UDP clients with staggered deadlines
 
 `S05-SHARING-001` (Q026) now has a paired original-server observation for two
@@ -323,6 +350,7 @@ schedules; the different-address warm state is missing evidence.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --sharing
+bash tools/reference/capture_resolver_reply.sh --sharing-dot
 bash tools/reference/capture_resolver_reply.sh --all-expired
 bash tools/reference/capture_resolver_reply.sh --all-expired-recovery
 bash tools/reference/capture_resolver_reply.sh --disconnect
@@ -330,4 +358,5 @@ bash tools/reference/capture_resolver_reply.sh --shared-disconnect
 bash tools/reference/capture_resolver_reply.sh --stale-sharing
 bash tools/reference/capture_resolver_reply.sh --stale-sharing-ineligible
 python3 tools/reference/verify_evidence.py
+cargo +1.99.1 test -p tdnsd --test resolver_encrypted_sharing --locked --offline
 ```

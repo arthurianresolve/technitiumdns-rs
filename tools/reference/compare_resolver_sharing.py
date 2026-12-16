@@ -148,6 +148,7 @@ def compare(first, second, inputs):
     provenance = {key: value for key, value in left.items() if key != 'process'}
     require(provenance == {key: value for key, value in right.items() if key != 'process'}
             and provenance['culture'] == 'en-US'
+            and provenance.get('second_transport', 'udp') == inputs.get('second_transport', 'udp')
             and provenance['observation_ms'] == inputs['observation_ms'],
             'shared-work provenance drift')
     first_row = normalize(first_rows, inputs)
@@ -222,7 +223,8 @@ def main():
         ALL_EXPIRED_CONTROLS if inputs['case'] == 'S05-SHARING-002' else CONTROLS)
     result['controls_rejected'] = list(controls)
     output = ('resolver-all-expired-recovery' if 'fresh_name' in inputs else
-              'resolver-all-expired' if inputs['case'] == 'S05-SHARING-002' else 'resolver-sharing')
+              'resolver-all-expired' if inputs['case'] == 'S05-SHARING-002' else
+              'resolver-sharing-dot' if inputs.get('second_transport') == 'dot' else 'resolver-sharing')
     (args.run / f'{output}-comparison.json').write_text(json.dumps(result, indent=2) + '\n')
     print(f"One shared-work trial matched in processes {first[0]['process']} and {second[0]['process']}")
     print(f"{len(result['controls_rejected'])} negative controls rejected")

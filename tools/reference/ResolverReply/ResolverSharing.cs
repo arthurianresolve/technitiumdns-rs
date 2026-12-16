@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Text.Json;
@@ -10,7 +11,7 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverSharing
 {
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool allExpired, bool recovery)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool allExpired, bool recovery, bool dot)
     {
         string name = spec.GetProperty("name").GetString()!;
         var address = IPAddress.Parse(spec.GetProperty("address").GetString()!);
@@ -35,13 +36,29 @@ internal static class ResolverSharing
         server.ForwarderRetries = 1;
         server.UdpPayloadSize = limit;
         server.Forwarders = [new NameServerAddress((IPEndPoint)upstream.Client.LocalEndPoint!)];
+        if (dot)
+        {
+            server.DnsOverTlsPort = 54059;
+            server.SetDnsTlsCertificate(Path.Combine(config, "server.pfx"), "disposable", true);
+            server.EnableDnsOverTls = true;
+        }
         await server.StartAsync(true);
 
-        Console.WriteLine(JsonSerializer.Serialize(new {
-            process = Environment.ProcessId, runtime = Environment.Version.ToString(),
-            culture = System.Globalization.CultureInfo.CurrentCulture.Name, assemblies,
-            observation_ms = observationMs,
-        }));
+        using var tlsClient = dot ? new TcpClient() : null;
+        if (tlsClient is not null)
+            await tlsClient.ConnectAsync(IPAddress.Loopback, 54059, timeout.Token);
+        await using var tls = tlsClient is null ? null : new SslStream(tlsClient.GetStream());
+        if (tls is not null)
+            await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = "localhost" }, timeout.Token);
+
+        var provenance = new Dictionary<string, object> {
+            ["process"] = Environment.ProcessId, ["runtime"] = Environment.Version.ToString(),
+            ["culture"] = System.Globalization.CultureInfo.CurrentCulture.Name,
+            ["assemblies"] = assemblies, ["observation_ms"] = observationMs,
+        };
+        if (dot)
+            provenance["second_transport"] = "dot";
+        Console.WriteLine(JsonSerializer.Serialize(provenance));
 
         var first = QueryAsync(firstClient, firstId);
         var held = await upstream.ReceiveAsync(timeout.Token);
@@ -55,7 +72,8 @@ internal static class ResolverSharing
         await Task.Delay(spec.GetProperty("join_delay_ms").GetInt32(), timeout.Token);
         if (first.IsCompleted)
             throw new InvalidDataException("First caller completed before the second joined");
-        var second = QueryAsync(secondClient, checked((ushort)(firstId + 1)));
+        var second = dot ? QueryDotAsync(tls!, checked((ushort)(firstId + 1)))
+                         : QueryAsync(secondClient, checked((ushort)(firstId + 1)));
         var expired = await first;
         if (second.IsCompleted)
             throw new InvalidDataException("Second caller completed before the upstream release");
@@ -157,6 +175,32 @@ internal static class ResolverSharing
                 reply.Identifier != identifier || !reply.Question.Single().Equals(selectedQuestion))
                 throw new InvalidDataException("Uncorrelated shared-work client reply");
             return new Exchange(Hex(sent), Hex(received.Buffer),
+                (int)Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        }
+
+        async Task<Exchange> QueryDotAsync(SslStream stream, ushort identifier)
+        {
+            var request = new DnsDatagram(identifier, false, DnsOpcode.StandardQuery,
+                false, false, true, false, false, false, DnsResponseCode.NoError, [question],
+                udpPayloadSize: limit);
+            byte[] sent = Wire(request);
+            byte[] frame = new byte[sent.Length + 2];
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt16BigEndian(frame, checked((ushort)sent.Length));
+            sent.CopyTo(frame, 2);
+            long start = Stopwatch.GetTimestamp();
+            await stream.WriteAsync(frame, timeout.Token);
+            await stream.FlushAsync(timeout.Token);
+            byte[] size = new byte[2];
+            await stream.ReadExactlyAsync(size, timeout.Token);
+            int length = System.Buffers.Binary.BinaryPrimitives.ReadUInt16BigEndian(size);
+            if (length == 0)
+                throw new InvalidDataException("Empty DoT shared-work reply");
+            byte[] received = new byte[length];
+            await stream.ReadExactlyAsync(received, timeout.Token);
+            var reply = Read(received);
+            if (!reply.IsResponse || reply.Identifier != identifier || !reply.Question.Single().Equals(question))
+                throw new InvalidDataException("Uncorrelated DoT shared-work reply");
+            return new Exchange(Hex(sent), Hex(received),
                 (int)Stopwatch.GetElapsedTime(start).TotalMilliseconds);
         }
 

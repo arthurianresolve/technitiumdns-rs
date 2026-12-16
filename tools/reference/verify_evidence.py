@@ -265,6 +265,28 @@ verify_group(ROOT, [sharing_input_path, sharing_report_path],
              'S05 original shared-work reference')
 print('S05 original first-caller timeout, surviving shared worker, second-caller answer and warm cache match the paired capture.')
 
+sharing_dot_input_path = s05 / 'resolver-sharing-dot-inputs.json'
+sharing_dot_report_path = s05 / 'resolver-sharing-dot-reference.json'
+sharing_dot_inputs = sharing_dot_input_path.read_bytes()
+sharing_dot_spec = json.loads(sharing_dot_inputs)
+sharing_dot_report = json.loads(sharing_dot_report_path.read_bytes())
+sharing_dot_provenance = sharing_dot_report['provenance']
+if (hashlib.sha256(sharing_dot_inputs).hexdigest() != sharing_dot_report['input_sha256']
+        or sharing_dot_spec['second_transport'] != 'dot'
+        or sharing_dot_provenance['second_transport'] != 'dot'
+        or sharing_dot_provenance['culture'] != 'en-US'
+        or sharing_dot_provenance['runtime'] != reply_provenance['runtime']
+        or sharing_dot_provenance['assemblies'] != sharing_assemblies
+        or sharing_dot_provenance['observation_ms'] != sharing_dot_spec['observation_ms']
+        or sharing_dot_report['controls_rejected'] != list(RESOLVER_SHARING_CONTROLS)
+        or len(sharing_dot_report['trials']) != 1):
+    raise ValueError('S05 original mixed UDP/DoT shared-work observation differs')
+validate_resolver_sharing(sharing_dot_report['trials'][0], sharing_dot_spec)
+verify_group(ROOT, [sharing_dot_input_path, sharing_dot_report_path],
+             'fab1990deda7212d0c4295ded0c0d72dcb1c355abaf9245ae7ab209de52ef459',
+             'S05 original mixed UDP/DoT shared-work reference')
+print('S05 original UDP timeout and surviving DoT caller shared one peer query; the warm UDP caller used cache.')
+
 all_expired_input_path = s05 / 'resolver-all-expired-inputs.json'
 all_expired_report_path = s05 / 'resolver-all-expired-reference.json'
 all_expired_inputs = all_expired_input_path.read_bytes()

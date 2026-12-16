@@ -11,6 +11,7 @@ case "${1:-}" in
     --stale-sharing) fixture=resolver-stale-sharing; comparator=compare_resolver_stale_sharing; mode=(--stale-sharing) ;;
     --stale-sharing-ineligible) fixture=resolver-stale-sharing-ineligible; comparator=compare_resolver_stale_sharing; mode=(--stale-sharing-ineligible) ;;
     --sharing) fixture=resolver-sharing; comparator=compare_resolver_sharing; mode=(--sharing) ;;
+    --sharing-dot) fixture=resolver-sharing-dot; comparator=compare_resolver_sharing; mode=(--sharing-dot) ;;
     --all-expired) fixture=resolver-all-expired; comparator=compare_resolver_sharing; mode=(--all-expired) ;;
     --all-expired-recovery) fixture=resolver-all-expired-recovery; comparator=compare_resolver_sharing; mode=(--all-expired-recovery) ;;
     --disconnect) fixture=resolver-disconnect; comparator=compare_resolver_disconnect; mode=(--disconnect) ;;
@@ -23,7 +24,7 @@ case "${1:-}" in
     --ecs-views) fixture=resolver-ecs-views; comparator=compare_resolver_ecs_views; mode=(--ecs-views) ;;
     --ecs-special) fixture=resolver-ecs-special; comparator=compare_resolver_ecs_special; mode=(--ecs-special) ;;
     --ecs-special-wire) fixture=resolver-ecs-special-wire; comparator=compare_resolver_ecs_special_wire; mode=(--ecs-special-wire) ;;
-    *) printf 'Usage: %s [--stale|--stale-sharing|--stale-sharing-ineligible|--sharing|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--admission|--ecs|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--stale|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--admission|--ecs|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -48,6 +49,21 @@ manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 core="$root/evidence/s04/core-wire-reference.json"
 inputs="$root/evidence/s05/${input_fixture:-$fixture}-inputs.json"
 outer_ns=$(readlink /proc/self/ns/net)
+if [[ ${1:-} == --sharing-dot ]]; then
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj /CN=localhost \
+        -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -addext basicConstraints=critical,CA:FALSE \
+        -addext extendedKeyUsage=serverAuth -keyout "$record/local.key" -out "$record/local.crt" \
+        >"$record/cert.log" 2>&1
+    export SSL_CERT_FILE="$record/local.crt"
+    mkdir "$record/trust"
+    export SSL_CERT_DIR="$record/trust"
+    for capture in a b; do
+        mkdir -p "$record/config-$capture"
+        openssl pkcs12 -export -in "$record/local.crt" -inkey "$record/local.key" \
+            -out "$record/config-$capture/server.pfx" -passout pass:disposable
+    done
+    trap 'rm -f -- "$record/local.key" "$record/config-a/server.pfx" "$record/config-b/server.pfx"' EXIT
+fi
 runner=("$dotnet")
 if [[ ${1:-} == --admission ]]; then
     cpu=$(awk '/Cpus_allowed_list:/ {split($2, cores, /[,-]/); print cores[1]}' /proc/self/status)
@@ -55,7 +71,7 @@ if [[ ${1:-} == --admission ]]; then
     runner=(taskset -c "$cpu" "$dotnet")
 fi
 for capture in a b; do
-    mkdir "$record/config-$capture"
+    mkdir -p "$record/config-$capture"
     timeout 24 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; exec "$@"' resolver-reply \
         "${runner[@]}" "$record/bin/ResolverReply.dll" "$outer_ns" "$manifest" "$core" "$inputs" "$record/config-$capture" "${mode[@]}" \
         > "$record/reference-$capture.jsonl" 2> "$record/reference-$capture.stderr"
