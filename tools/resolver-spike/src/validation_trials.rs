@@ -27,6 +27,7 @@ use crate::encrypted_peer::{self, HOST, Responder, Trace, Transport};
 use crate::encrypted_trials::Fixture;
 use crate::{FIRST_ANSWER, QUESTION, require};
 
+pub mod iterative;
 pub mod reference_peer;
 
 const PARENT: &str = "example.com.";

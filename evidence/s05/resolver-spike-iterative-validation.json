@@ -1,0 +1,941 @@
+{
+  "case": "S05-VALIDATION",
+  "trials": [
+    {
+      "scenario": "signed",
+      "backend": "mock",
+      "validation": false,
+      "cold": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "warm": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "warm_queries": [],
+      "adapter_answer": "plain_address",
+      "adapter_answer_queries": [],
+      "wrong_source_control_rejected": true,
+      "wrong_do_control_rejected": true
+    },
+    {
+      "scenario": "signed",
+      "backend": "hickory",
+      "validation": false,
+      "cold": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "warm": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "warm_queries": [],
+      "adapter_answer": "plain_address",
+      "adapter_answer_queries": [],
+      "wrong_source_control_rejected": true,
+      "wrong_do_control_rejected": true
+    },
+    {
+      "scenario": "signed",
+      "backend": "hickory",
+      "validation": true,
+      "cold": {
+        "address": "192.0.2.1",
+        "proof": "secure",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 1,
+        "validation_error": null
+      },
+      "warm": {
+        "address": "192.0.2.1",
+        "proof": "secure",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 1,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "warm_queries": [],
+      "adapter_answer": "authenticated_address",
+      "adapter_answer_queries": [],
+      "wrong_source_control_rejected": true,
+      "wrong_do_control_rejected": true
+    },
+    {
+      "scenario": "altered_signature",
+      "backend": "mock",
+      "validation": false,
+      "cold": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "warm": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "warm_queries": [],
+      "adapter_answer": "plain_address",
+      "adapter_answer_queries": [],
+      "wrong_source_control_rejected": true,
+      "wrong_do_control_rejected": true
+    },
+    {
+      "scenario": "altered_signature",
+      "backend": "hickory",
+      "validation": false,
+      "cold": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "warm": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "warm_queries": [],
+      "adapter_answer": "plain_address",
+      "adapter_answer_queries": [],
+      "wrong_source_control_rejected": true,
+      "wrong_do_control_rejected": true
+    },
+    {
+      "scenario": "altered_signature",
+      "backend": "hickory",
+      "validation": true,
+      "cold": {
+        "address": null,
+        "proof": null,
+        "rcode": null,
+        "ad": null,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": "bogus_proof_rejected"
+      },
+      "warm": {
+        "address": null,
+        "proof": null,
+        "rcode": null,
+        "ad": null,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": "bogus_proof_rejected"
+      },
+      "cold_queries": [
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "warm_queries": [],
+      "adapter_answer": "bogus_proof_rejected",
+      "adapter_answer_queries": [],
+      "wrong_source_control_rejected": true,
+      "wrong_do_control_rejected": true
+    },
+    {
+      "scenario": "wrong_delegation_key",
+      "backend": "mock",
+      "validation": false,
+      "cold": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "warm": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "warm_queries": [],
+      "adapter_answer": "plain_address",
+      "adapter_answer_queries": [],
+      "wrong_source_control_rejected": true,
+      "wrong_do_control_rejected": true
+    },
+    {
+      "scenario": "wrong_delegation_key",
+      "backend": "hickory",
+      "validation": false,
+      "cold": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "warm": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "warm_queries": [],
+      "adapter_answer": "plain_address",
+      "adapter_answer_queries": [],
+      "wrong_source_control_rejected": true,
+      "wrong_do_control_rejected": true
+    },
+    {
+      "scenario": "wrong_delegation_key",
+      "backend": "hickory",
+      "validation": true,
+      "cold": {
+        "address": null,
+        "proof": null,
+        "rcode": null,
+        "ad": null,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": "bogus_proof_rejected"
+      },
+      "warm": {
+        "address": null,
+        "proof": null,
+        "rcode": null,
+        "ad": null,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": "bogus_proof_rejected"
+      },
+      "cold_queries": [
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "warm_queries": [],
+      "adapter_answer": "bogus_proof_rejected",
+      "adapter_answer_queries": [],
+      "wrong_source_control_rejected": true,
+      "wrong_do_control_rejected": true
+    },
+    {
+      "scenario": "insecure_delegation",
+      "backend": "mock",
+      "validation": false,
+      "cold": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "warm": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "warm_queries": [],
+      "adapter_answer": "plain_address",
+      "adapter_answer_queries": [],
+      "wrong_source_control_rejected": true,
+      "wrong_do_control_rejected": true
+    },
+    {
+      "scenario": "insecure_delegation",
+      "backend": "hickory",
+      "validation": false,
+      "cold": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "warm": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": false,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "warm_queries": [],
+      "adapter_answer": "plain_address",
+      "adapter_answer_queries": [],
+      "wrong_source_control_rejected": true,
+      "wrong_do_control_rejected": true
+    },
+    {
+      "scenario": "insecure_delegation",
+      "backend": "hickory",
+      "validation": true,
+      "cold": {
+        "address": "192.0.2.1",
+        "proof": "insecure",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "warm": {
+        "address": "192.0.2.1",
+        "proof": "insecure",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "cold_queries": [
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "warm_queries": [],
+      "adapter_answer": "plain_address",
+      "adapter_answer_queries": [],
+      "wrong_source_control_rejected": true,
+      "wrong_do_control_rejected": true
+    }
+  ]
+}

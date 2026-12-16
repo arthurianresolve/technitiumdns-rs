@@ -28,6 +28,12 @@ case "$#:${1:-}" in
         features=(--features validation)
         probe=(--validation)
         ;;
+    1:--iterative-validation)
+        target="$target/validation"
+        baseline="$root/evidence/s05/resolver-spike-iterative-validation.json"
+        features=(--features validation)
+        probe=(--iterative-validation)
+        ;;
     1:--stale)
         baseline="$root/evidence/s05/resolver-spike-stale.json"
         probe=(--stale)
@@ -42,7 +48,7 @@ case "$#:${1:-}" in
         features=(--features validation)
         probe=(--signed-stale)
         ;;
-    *) printf 'Usage: %s [--encrypted|--encrypted-cancel|--validation|--stale|--signed-stale|--forwarding-views]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--encrypted|--encrypted-cancel|--validation|--iterative-validation|--stale|--signed-stale|--forwarding-views]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p "$root/.reference/resolver-spike"
 record=$(mktemp -d "$root/.reference/resolver-spike/run.XXXXXX")

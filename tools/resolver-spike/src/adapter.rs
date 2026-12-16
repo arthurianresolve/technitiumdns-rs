@@ -6,6 +6,8 @@ use std::time::Instant;
 
 use hickory_resolver::config::{ConnectionConfig, NameServerConfig, ResolveHosts, ResolverConfig};
 use hickory_resolver::net::{DnsError, NetError, runtime::TokioRuntimeProvider};
+#[cfg(feature = "validation")]
+use hickory_resolver::proto::dnssec::Proof;
 use hickory_resolver::proto::{
     op::{Edns, Message, Query, ResponseCode},
     rr::{RData, Record, rdata::SOA},
@@ -36,6 +38,24 @@ pub enum Adapter {
         transaction: AtomicU16,
     },
 }
+
+#[cfg(feature = "validation")]
+#[derive(Debug)]
+pub struct InvalidValidationProof(pub Proof);
+
+#[cfg(feature = "validation")]
+impl std::fmt::Display for InvalidValidationProof {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            formatter,
+            "validating recursor returned {:?} DNSSEC proof",
+            self.0
+        )
+    }
+}
+
+#[cfg(feature = "validation")]
+impl std::error::Error for InvalidValidationProof {}
 
 pub struct LookupAnswer {
     pub data: AnswerData,
@@ -240,7 +260,7 @@ impl Adapter {
     }
 
     pub async fn lookup_message(&self, query: Query) -> io::Result<Message> {
-        let response = match self {
+        let mut response = match self {
             Self::Hickory(recursor) => recursor
                 .resolve(query.clone(), Instant::now(), false)
                 .await
@@ -275,6 +295,20 @@ impl Adapter {
                 }
             }
         };
+        if matches!(self, Self::Hickory(recursor) if recursor.is_validating())
+            && response.queries.is_empty()
+        {
+            response.add_query(query.clone());
+        }
+        #[cfg(feature = "validation")]
+        if matches!(self, Self::Hickory(recursor) if recursor.is_validating())
+            && let Some(proof) = unacceptable_validation_proof(&response)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                InvalidValidationProof(proof),
+            ));
+        }
         if response.queries != [query]
             || response.edns.as_ref().is_some_and(|edns| {
                 edns.options()
@@ -288,6 +322,15 @@ impl Adapter {
         }
         Ok(response)
     }
+}
+
+#[cfg(feature = "validation")]
+fn unacceptable_validation_proof(response: &Message) -> Option<Proof> {
+    response
+        .answers
+        .iter()
+        .map(|record| record.proof)
+        .find(|proof| matches!(proof, Proof::Bogus | Proof::Indeterminate))
 }
 
 fn negative_answer(
@@ -393,6 +436,29 @@ mod tests {
             .is_err()
         );
     }
+
+    #[cfg(feature = "validation")]
+    #[test]
+    fn validating_answer_proofs_fail_closed() {
+        use hickory_resolver::proto::rr::rdata::A;
+
+        for (proof, rejected) in [
+            (Proof::Secure, false),
+            (Proof::Insecure, false),
+            (Proof::Bogus, true),
+            (Proof::Indeterminate, true),
+        ] {
+            let mut answer = Record::from_rdata(
+                Name::from_ascii("lab.example.com.").unwrap(),
+                60,
+                RData::A(A(Ipv4Addr::new(192, 0, 2, 1))),
+            );
+            answer.proof = proof;
+            let mut reply = Message::response(0, hickory_resolver::proto::op::OpCode::Query);
+            reply.add_answer(answer);
+            assert_eq!(unacceptable_validation_proof(&reply).is_some(), rejected);
+        }
+    }
 }
 
 pub(crate) fn forwarder(
@@ -448,7 +514,7 @@ pub struct BoundProvider {
 }
 
 impl BoundProvider {
-    fn new(route: Route) -> io::Result<Self> {
+    pub(crate) fn new(route: Route) -> io::Result<Self> {
         Self::with_connection(route, ConnectionConfig::udp())
     }
 

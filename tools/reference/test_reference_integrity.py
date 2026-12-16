@@ -11,7 +11,8 @@ from unittest.mock import patch
 from compare import ROOT
 import s00
 from reviewed_evidence import (
-    check_encrypted, check_encrypted_cancel, check_transport, check_validation, check_worker_trials,
+    check_encrypted, check_encrypted_cancel, check_iterative_validation, check_transport,
+    check_validation, check_worker_trials,
     verify_s00, verify_s04_decisions,
 )
 
@@ -103,6 +104,28 @@ class SupplementalEvidenceTests(unittest.TestCase):
                 report['trials'][i][field] = wrong
                 with self.assertRaisesRegex(ValueError, 'cancellation or recovery'):
                     check_encrypted_cancel(report)
+
+    def test_iterative_validation_rejects_missing_or_unsafe_outcomes(self):
+        path = ROOT / 'evidence/s05/resolver-spike-iterative-validation.json'
+        check_iterative_validation(json.loads(path.read_bytes()))
+        for index, field, wrong in (
+            (2, 'adapter_answer', 'plain_address'),
+            (5, 'wrong_do_control_rejected', False),
+            (8, 'warm_queries', [{'name': 'lab.example.com.', 'type': 1}]),
+        ):
+            with self.subTest(field=field):
+                report = json.loads(path.read_bytes())
+                report['trials'][index][field] = wrong
+                with self.assertRaisesRegex(ValueError, 'iterative validation, peer activity'):
+                    check_iterative_validation(report)
+        report = json.loads(path.read_bytes())
+        report['trials'][0]['cold_queries'][0]['source'] = '127.0.0.21'
+        with self.assertRaisesRegex(ValueError, 'iterative validation, peer activity'):
+            check_iterative_validation(report)
+        report = json.loads(path.read_bytes())
+        del report['trials'][0]['cold_queries'][0]['ecs']
+        with self.assertRaisesRegex(ValueError, 'iterative validation, peer activity'):
+            check_iterative_validation(report)
 
     def test_missing_or_changed_decision_records(self):
         with tempfile.TemporaryDirectory() as directory:

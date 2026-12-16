@@ -194,6 +194,7 @@ print('S04 decision summaries match the case lists, pair counts and digests.')
 
 verify_s05_summaries(ROOT)
 print('S05 input schedules, worker, encrypted and validation baselines match their reviewed matrices and digests.')
+print('S05 iterative validation adapter matrix matches its recorded observations; reference equivalence and backend selection remain open.')
 s05 = ROOT / 'evidence/s05'
 reply_inputs = (s05 / 'resolver-reply-inputs.json').read_bytes()
 reply_report = json.loads((s05 / 'resolver-reply-reference.json').read_text())

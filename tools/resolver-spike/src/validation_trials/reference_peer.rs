@@ -1,20 +1,27 @@
 use std::fmt::Write as _;
 use std::io::{self, Write as _};
-use std::net::{IpAddr, Ipv4Addr};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::Path;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
 use super::{
-    DNSSECRData, DigestType, DnssecSigner, Message, OffsetDateTime, PARENT, RData, Record,
-    RecordType, Scenario, SignedZone, alter_signature, delegation, encrypted_peer, signed,
+    DNSSECRData, DigestType, DnssecSigner, Message, NS, Name, OffsetDateTime, PARENT, RData,
+    Record, RecordType, Scenario, SignedZone, alter_signature, delegation, encrypted_peer, signed,
     signed_with_ttl, zone_signer,
 };
 use crate::QUESTION;
 use hickory_resolver::proto::rr::rdata::A;
+use hickory_resolver::proto::rr::rdata::opt::EdnsCode;
 
 pub(crate) const SHORT_SIGNATURE_LIFETIME: Duration = Duration::from_secs(10);
+
+#[derive(Clone, Copy)]
+pub(crate) enum PeerMode {
+    ReferenceCapture,
+    Iterative,
+}
 
 pub async fn serve(workload: &str, anchor: &Path, coordination: Option<&Path>) -> io::Result<()> {
     serve_with(
@@ -31,9 +38,11 @@ pub async fn serve(workload: &str, anchor: &Path, coordination: Option<&Path>) -
     .await
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub(crate) struct PeerQuery {
     pub cd: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ecs: Option<bool>,
     #[serde(rename = "do")]
     pub dnssec_ok: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -49,8 +58,28 @@ pub(crate) async fn serve_with(
     workload: &str,
     coordination: Option<&Path>,
     ready: impl FnOnce(&DnssecSigner) -> io::Result<()>,
+    observe: impl FnMut(PeerQuery) -> io::Result<()>,
+) -> io::Result<()> {
+    serve_at(
+        workload,
+        SocketAddr::from((Ipv4Addr::new(127, 0, 0, 12), 8854)),
+        PeerMode::ReferenceCapture,
+        coordination,
+        ready,
+        observe,
+    )
+    .await
+}
+
+pub(crate) async fn serve_at(
+    workload: &str,
+    address: SocketAddr,
+    mode: PeerMode,
+    coordination: Option<&Path>,
+    ready: impl FnOnce(&DnssecSigner) -> io::Result<()>,
     mut observe: impl FnMut(PeerQuery) -> io::Result<()>,
 ) -> io::Result<()> {
+    let iterative = matches!(mode, PeerMode::Iterative);
     let stale = matches!(
         workload,
         "stale_valid" | "stale_bogus_early" | "stale_bogus_late" | "stale_signature_expiry"
@@ -98,7 +127,7 @@ pub(crate) async fn serve_with(
     let com_ds = delegation(&root, &com, inception)?;
     let parent_ds = delegation(&com, &parent, inception)?;
 
-    let socket = tokio::net::UdpSocket::bind("127.0.0.12:8854").await?;
+    let socket = tokio::net::UdpSocket::bind(address).await?;
     ready(&root)?;
     let mut buffer = [0; 4096];
     loop {
@@ -117,7 +146,12 @@ pub(crate) async fn serve_with(
             _ => None,
         };
         let mut leaf_phase = None;
-        let reply = if let Some(records) = records {
+        let mut reply = if iterative
+            && kind == RecordType::NS
+            && matches!(name.as_str(), "com." | PARENT | QUESTION)
+        {
+            referral(&message, question, &name, address.ip())?
+        } else if let Some(records) = records {
             let mut reply = encrypted_peer::response(&message, question);
             reply.add_answers(records.iter().cloned());
             reply
@@ -140,11 +174,20 @@ pub(crate) async fn serve_with(
         } else {
             zone.respond(scenario, &message, question)?
         };
+        if iterative && !(kind == RecordType::NS && reply.answers.is_empty()) {
+            reply.metadata.authoritative = true;
+        }
         observe(PeerQuery {
             name,
             kind: u16::from(kind),
             source: from.ip(),
             rd: message.metadata.recursion_desired,
+            ecs: iterative.then(|| {
+                message
+                    .edns
+                    .as_ref()
+                    .is_some_and(|edns| edns.options().get(EdnsCode::Subnet).is_some())
+            }),
             dnssec_ok: message
                 .edns
                 .as_ref()
@@ -161,6 +204,22 @@ pub(crate) async fn serve_with(
             .send_to(&reply.to_vec().map_err(io::Error::other)?, from)
             .await?;
     }
+}
+
+fn referral(
+    message: &Message,
+    question: &hickory_resolver::proto::op::Query,
+    name: &str,
+    address: IpAddr,
+) -> io::Result<Message> {
+    let owner = Name::from_ascii(name).map_err(io::Error::other)?;
+    let server = Name::from_ascii(format!("ns.{name}")).map_err(io::Error::other)?;
+    let mut reply = encrypted_peer::response(message, question);
+    reply.add_authority(Record::from_rdata(owner, 60, RData::NS(NS(server.clone()))));
+    if let IpAddr::V4(address) = address {
+        reply.add_additional(Record::from_rdata(server, 60, RData::A(A(address))));
+    }
+    Ok(reply)
 }
 
 #[derive(Deserialize)]

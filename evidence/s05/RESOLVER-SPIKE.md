@@ -277,17 +277,48 @@ standalone profile adds Hickory's AWS-LC-backed DNSSEC feature and uses the
 already locked `time` crate to set signature validity relative to each test
 run. Keys remain in process memory.
 
-The current iterative adapter calls `Recursor::with_options`. In pinned Hickory
-0.26.4 that constructor passes `DnssecPolicy::default()`, whose default is
-`SecurityUnaware`; enabling the Cargo DNSSEC feature alone does not change it.
-The signed results above are forwarding results. The iterative trial still
-needs `Recursor::new` with `ValidateWithStaticKey`, a synthetic root anchor and
-the full root-to-leaf chain before any iterative validation outcome can be
-claimed. [Adapter](../../tools/resolver-spike/src/adapter.rs) ·
+The optional `iterative-validation` profile now constructs Hickory Recursor with
+`ValidateWithStaticKey` and an in-memory synthetic root trust anchor. Its peer
+serves signed root, `com.`, `example.com.` and `lab.example.com.` data at
+`127.0.0.12:53`; the adapter binds `127.0.0.22`. The mock and DNSSEC-unaware
+Recursor use the same peer and four scenarios. Existing reference captures
+still use port 8854 and do not enter the trial's referral branch.
+[Probe](../../tools/resolver-spike/src/validation_trials/iterative.rs) ·
+[Typed observations](resolver-spike-iterative-validation.json)
+
+| Trial | Cold result | Warm peer requests |
+| --- | --- | ---: |
+| Mock, all scenarios | One A request, `Indeterminate` answer | 0 |
+| Hickory unaware, all scenarios | Four iterative requests, `Indeterminate` answer | 0 |
+| Hickory validating, valid chain | Eleven requests from root referral through DNSKEY and DS; `Secure` A and RRSIG | 0 |
+| Hickory validating, altered leaf signature or wrong delegation key | Eleven requests; adapter rejects Hickory's `Bogus` proof | 0 |
+| Hickory validating, signed denial of child DS | Eleven requests; `Insecure` unsigned A | 0 |
+
+The raw validating Recursor returned an A record tagged `Proof::Bogus` for each
+corrupted case. The first adapter trial exposed that its plain-answer fallback
+would have served this record. The corrected adapter rejects `Bogus` and
+`Indeterminate` answer proofs from a validating Recursor before returning a
+message or typed answer. It also restores the original question to validating
+responses that Hickory returns without a question section; other question
+mismatches still fail. Cold, warm and typed lookups now reject both corrupted
+cases, including their cached replies. A focused Rust test covers the four
+proof states, including the unobserved `Indeterminate` validating branch.
+Source and DO-flag mutation controls fail even when the answer bytes are
+unchanged. Two independent isolated
+processes reproduced all twelve trials byte for byte on Rust 1.99.1. The
+existing `validation` and `signed-stale` profiles still match their frozen
+reports. [Adapter](../../tools/resolver-spike/src/adapter.rs) ·
 [Pinned constructor](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/resolver/src/recursor/mod.rs)
 
+This is adapter evidence. It does not establish parity with the original
+iterative resolver's client reply, EDE or cache policy, and it does not select
+a production backend. The synthetic signer and validating candidate both use
+Hickory primitives; independent reference and standards evidence is still
+needed for DNSSEC conformance.
+
 Q025–Q027 and the resolver decision remain open. The remaining adapter trials
-include same-connection encrypted cancellation and iterative DNSSEC validation.
+include same-connection encrypted cancellation and original-equivalent iterative
+DNSSEC client replies.
 The unsigned stale wait trials cover early and late replacement for A and negative
 answers. The signed stale replay matches the original's client replies for
 one late valid and two bogus refresh timings. Its retry and CD differences
@@ -303,4 +334,5 @@ bash tools/resolver-spike/run.sh --encrypted
 bash tools/resolver-spike/run.sh --encrypted-cancel
 cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation --target-dir tools/resolver-spike/target/validation --all-targets -- -D warnings
 bash tools/resolver-spike/run.sh --validation
+bash tools/resolver-spike/run.sh --iterative-validation
 ```

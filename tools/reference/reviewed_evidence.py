@@ -147,6 +147,40 @@ def check_validation(report):
             'S05 adapter validation matrix differs')
 
 
+def check_iterative_validation(report):
+    cases = ('signed', 'altered_signature', 'wrong_delegation_key', 'insecure_delegation')
+    modes = (('mock', False), ('hickory', False), ('hickory', True))
+    rows = report['trials']
+    require(report['case'] == 'S05-VALIDATION'
+            and [(r['scenario'], r['backend'], r['validation']) for r in rows] ==
+            [(case, backend, validation) for case in cases for backend, validation in modes],
+            'S05 iterative validation matrix differs')
+    for row in rows:
+        validating = row['validation']
+        scenario = row['scenario']
+        bogus = validating and scenario in ('altered_signature', 'wrong_delegation_key')
+        expected_proof = None if bogus else (
+            'secure' if validating and scenario == 'signed' else
+            'insecure' if validating else 'indeterminate')
+        expected_answer = ('bogus_proof_rejected' if bogus else
+                           'authenticated_address' if validating and scenario == 'signed' else 'plain_address')
+        count = 11 if validating else 4 if row['backend'] == 'hickory' else 1
+        require(len(row['cold_queries']) == count
+                and row['warm_queries'] == row['adapter_answer_queries'] == []
+                and row['wrong_source_control_rejected'] is True
+                and row['wrong_do_control_rejected'] is True
+                and row['adapter_answer'] == expected_answer
+                and all(outcome['address'] == (None if bogus else '192.0.2.1')
+                        and outcome['proof'] == expected_proof
+                        and outcome['validation_error'] == ('bogus_proof_rejected' if bogus else None)
+                        for outcome in (row['cold'], row['warm']))
+                and all(q['source'] == '127.0.0.22' and q['rd'] is False and q['cd'] is False
+                        and q.get('ecs') is False
+                        and q['do'] is validating for q in row['cold_queries'])
+                and any(q['name'] == 'lab.example.com.' and q['type'] == 1 for q in row['cold_queries']),
+                'S05 iterative validation, peer activity, or controls differ')
+
+
 def verify_s05_summaries(root):
     folder = root / 'evidence/s05'
     checks = {
@@ -162,6 +196,7 @@ def verify_s05_summaries(root):
         paths.append(path)
     verify_group(root, paths, '2afe226ac3ffd5da5c802ecc6b09e1db40abf95a8490be9376133eebc95b92e7',
                  'S05 worker, encrypted and validation baselines')
+    check_iterative_validation(json.loads((folder / 'resolver-spike-iterative-validation.json').read_bytes()))
     # Bind the reviewed schedules separately from the captured observations.
     inputs = [folder / f'resolver-{kind}-inputs.json' for kind in
               ('reply', 'signed-stale', 'stale', 'validation', 'views')]
