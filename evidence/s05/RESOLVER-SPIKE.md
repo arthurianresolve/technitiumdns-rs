@@ -151,7 +151,7 @@ The two independent runs reproduced the typed [observations](resolver-spike-obse
 Caller deadlines, UDP attempts, worker slots and source-port reuse are separate
 measurements. The next comparison needs actual client disconnects and encrypted
 connections, including connection-level cancellation and reuse.
-[Paired original two-client timeout and surviving-worker observation](RESOLVER-SHARING.md)
+[Paired original caller-timeout and TCP-disconnect observations](RESOLVER-SHARING.md)
 
 ## Forwarded outcome and diagnostic preservation
 

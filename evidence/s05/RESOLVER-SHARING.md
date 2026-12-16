@@ -1,4 +1,6 @@
-# Original resolver shared work after one caller times out
+# Original resolver work after caller timeout and disconnect
+
+## Two UDP clients with staggered deadlines
 
 `S05-SHARING-001` (Q026) now has a paired original-server observation for two
 UDP clients in one view. Each process started the pinned server with a
@@ -35,11 +37,36 @@ do not directly prove when the second request entered `RecursiveResolveAsync`;
 its admission to the shared task is an inference. The standalone Rust worker trial
 also retains work when its first waiter expires, but its caller deadline is a
 typed error and its Hickory backend may retry the held UDP query. A production
-client-wire comparison, TCP and encrypted disconnects, distinct deadlines
-across transports, and capacity admission remain unverified. Q026 and the
-S05 resolver decision remain open.
+client-wire comparison, server-side disconnect detection, encrypted disconnects,
+distinct deadlines across transports, and capacity admission remain unverified.
+
+## Sole TCP client disconnects while upstream is held
+
+`S05-SHARING-002` closes the only client socket after the original server has
+sent its forwarded question but before the synthetic peer answers. After a
+measured delay exceeding the 1,000 ms client timeout, the server still had one
+resolver task. The peer saw one question and no additional request during the
+following 50 ms quiet window. The peer then returned `192.0.2.2` with TTL 60.
+The task left the server's registry. A later UDP client received that address
+from cache with zero additional peer requests.
+[Inputs](resolver-disconnect-inputs.json) · [Paired reference](resolver-disconnect-reference.json)
+
+Independent processes `1026513` and `1026616` produced the same normalized TCP
+request, peer exchange, task state and warm UDP reply. The comparator rejected
+five controls: a changed TCP request, an early worker observation, absent
+surviving task, changed warm A answer and reused process. The raw TCP and UDP
+packets remain under `.reference/`. The captured socket close is a client-side
+action; the exact point at which the server consumed its FIN was not observed.
+
+The original [TCP request dispatch](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2242-L2312)
+starts processing independently of the connection's read loop. The standalone
+Rust worker trial cancels a held backend lookup after its last synthetic
+ticket leaves. An integrated Rust TCP disconnect and client-wire trial is
+needed before treating those different boundaries as a compatibility verdict.
+Q026 and the S05 resolver decision remain open.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --sharing
+bash tools/reference/capture_resolver_reply.sh --disconnect
 python3 tools/reference/verify_evidence.py
 ```
