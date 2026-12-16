@@ -496,7 +496,10 @@ print('S05 unsigned stale replies agree with the reference. Both adapter cache s
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)
-validation_report = json.loads((s05 / 'resolver-validation-reference.json').read_text())
+validation_reference_bytes = (s05 / 'resolver-validation-reference.json').read_bytes()
+if hashlib.sha256(validation_reference_bytes).hexdigest() != '6856996970caf149f3f6e1305d9924d9d046c79256b0f7abca715a59039afed9':
+    raise ValueError('S05 resolver validation reference digest changed')
+validation_report = json.loads(validation_reference_bytes)
 validation_provenance = validation_report['provenance']
 validation_assemblies = validation_provenance['assemblies']
 expected_validation_assemblies = {**expected, 'BouncyCastle.Cryptography': validation_spec['bouncy_castle_sha256']}
@@ -648,7 +651,7 @@ print('S05 original no-DO CD validation returned A with EDE after full validatio
 
 production_validation_path = s05 / 'resolver-spike-production-validation.json'
 production_validation_bytes = production_validation_path.read_bytes()
-if hashlib.sha256(production_validation_bytes).hexdigest() != '21164c3492b453b9a21036f71c66dc67bbbd01fb86dcb63415f4c005fe533179':
+if hashlib.sha256(production_validation_bytes).hexdigest() != '8d89279531796373fe62af2d284fe08b60705b319440ed7b4c032f7de35066fe':
     raise ValueError('S05 production validation adapter report changed')
 production_validation = json.loads(production_validation_bytes)
 if production_validation.get('case') != 'S05-FORWARD-002':
@@ -711,8 +714,12 @@ for index, original in ((0, validation_report['trials'][0]['replies'][0]),
     expected_reply['dnssec_ok'] = True
     if not same_record(trials[index].get('client_reply'), expected_reply):
         raise ValueError(f'S05 validated A client reply differs from pinned original: {index}')
-if any('client_reply' in trials[index] for index in (1, 2)):
-    raise ValueError('S05 bogus proof escaped into a positive client reply')
+for index, original, reason in ((1, validation_report['trials'][1]['replies'][0], 'signature'),
+                                (2, validation_report['trials'][2]['replies'][0], 'missing_dnskey')):
+    expected_reply = {field: original[field] for field in client_fields}
+    expected_reply.update(edns_present=True, dnssec_ok=True)
+    if trials[index].get('bogus_reason') != reason or not same_record(trials[index].get('client_reply'), expected_reply):
+        raise ValueError(f'S05 EDNS bogus client reply differs from pinned original: {index}')
 for index, original in ((5, no_do_reference['trials'][0]['reply']),
                         (8, no_do_reference['trials'][3]['reply'])):
     expected_reply = {field: original[field] for field in client_fields}
@@ -720,35 +727,51 @@ for index, original in ((5, no_do_reference['trials'][0]['reply']),
     expected_reply['dnssec_ok'] = False
     if not same_record(trials[index].get('client_reply'), expected_reply):
         raise ValueError(f'S05 no-DO validated A client reply differs from pinned original: {index}')
-if any('client_reply' in trials[index] for index in (6, 7)):
-    raise ValueError('S05 no-DO bogus proof escaped into a positive client reply')
+for index, original, reason in ((6, no_do_reference['trials'][1]['reply'], 'signature'),
+                                (7, no_do_reference['trials'][2]['reply'], 'missing_dnskey')):
+    expected_reply = {field: original[field] for field in client_fields}
+    expected_reply.update(edns_present=True, dnssec_ok=False)
+    if trials[index].get('bogus_reason') != reason or not same_record(trials[index].get('client_reply'), expected_reply):
+        raise ValueError(f'S05 no-DO bogus client reply differs from pinned original: {index}')
 for index, original in enumerate(no_edns_reference['trials'], start=9):
     original = original['reply']
     expected_reply = {field: original[field] for field in client_fields}
     expected_reply.update(edns_present=False, dnssec_ok=False, ede=[])
     if not same_record(trials[index].get('client_reply'), expected_reply):
         raise ValueError(f'S05 no-EDNS validation client reply differs from pinned original: {index}')
+    if original['rcode'] == 2 and trials[index].get('bogus_reason') != 'undetermined':
+        raise ValueError(f'S05 no-EDNS failure gained an unsupported reason: {index}')
 for index, original in ((13, cold_cd_reference['trials'][0]['reply']),
                         (16, cold_cd_reference['trials'][3]['reply'])):
     expected_reply = {field: original[field] for field in client_fields}
     expected_reply.update(edns_present=True, dnssec_ok=True)
     if not same_record(trials[index].get('client_reply'), expected_reply):
         raise ValueError(f'S05 cold-CD positive client reply differs from pinned original: {index}')
-if any('client_reply' in trials[index] for index in (14, 15)):
-    raise ValueError('S05 cold-CD bogus proof escaped without a checked response mapping')
+for index, original, reason in ((14, cold_cd_reference['trials'][1]['reply'], 'signature'),
+                                (15, cold_cd_reference['trials'][2]['reply'], 'missing_dnskey')):
+    expected_reply = {field: original[field] for field in client_fields}
+    expected_reply.update(edns_present=True, dnssec_ok=True)
+    if trials[index].get('bogus_reason') != reason or not same_record(trials[index].get('client_reply'), expected_reply):
+        raise ValueError(f'S05 cold-CD bogus client reply differs from pinned original: {index}')
 for index, original in enumerate(no_edns_cd_reference['trials'], start=17):
     expected_reply = {field: original['reply'][field] for field in client_fields}
     expected_reply.update(edns_present=False, dnssec_ok=False, ede=[])
     if not same_record(trials[index].get('client_reply'), expected_reply):
         raise ValueError(f'S05 no-EDNS CD client reply differs from pinned original: {index}')
+    if original['scenario'] in ('altered_signature', 'wrong_delegation_key') and trials[index].get('bogus_reason') != 'undetermined':
+        raise ValueError(f'S05 no-EDNS CD answer gained an unsupported reason: {index}')
 for index, original in ((21, no_do_cd_reference['trials'][0]['reply']),
                         (24, no_do_cd_reference['trials'][3]['reply'])):
     expected_reply = {field: original[field] for field in client_fields}
     expected_reply.update(edns_present=True, dnssec_ok=False)
     if not same_record(trials[index].get('client_reply'), expected_reply):
         raise ValueError(f'S05 no-DO CD positive client reply differs from pinned original: {index}')
-if any('client_reply' in trials[index] for index in (22, 23)):
-    raise ValueError('S05 no-DO CD bogus proof escaped without a checked response mapping')
+for index, original, reason in ((22, no_do_cd_reference['trials'][1]['reply'], 'signature'),
+                                (23, no_do_cd_reference['trials'][2]['reply'], 'missing_dnskey')):
+    expected_reply = {field: original[field] for field in client_fields}
+    expected_reply.update(edns_present=True, dnssec_ok=False)
+    if trials[index].get('bogus_reason') != reason or not same_record(trials[index].get('client_reply'), expected_reply):
+        raise ValueError(f'S05 no-DO CD bogus client reply differs from pinned original: {index}')
 expected_dual = {field: dual_signature_reference['reply'][field] for field in client_fields}
 expected_dual.update(edns_present=True, dnssec_ok=True)
 if not same_record(trials[25].get('client_reply'), expected_dual):
@@ -762,7 +785,7 @@ for index, original in enumerate(no_do_cd_reference['trials'], start=21):
     additional = [] if index != 24 else [('lab.example.com.', 2)]
     if sorted(candidate_questions) != sorted(reference_questions + additional):
         raise ValueError(f'S05 no-DO CD validation question multiset differs: {index}')
-print('S05 native UDP validation adapter matched eighteen pinned cold client replies across EDNS and CD modes; EDNS bogus replies and cache parity remain open.')
+print('S05 native UDP validation adapter matched all 26 pinned cold client replies across EDNS and CD modes; cache parity remains open.')
 
 signed_stale_inputs = (s05 / 'resolver-signed-stale-inputs.json').read_bytes()
 signed_stale_spec = json.loads(signed_stale_inputs)

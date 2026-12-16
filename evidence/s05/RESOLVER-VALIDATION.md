@@ -104,8 +104,7 @@ within the original deadline. A local loopback test sends an incomplete TC
 reply, verifies the identical framed TCP query, and rejects upstream AD.
 Bogus and indeterminate proof cannot leave this boundary as a positive A
 answer. The route remains disabled in the daemon: this first adapter has no
-EDNS bogus client reply mapping, failure cache, EDNS CD bogus-answer mapping or
-public ECS. The TCP fallback test is candidate-only; a pinned reference
+failure cache or public ECS. The TCP fallback test is candidate-only; a pinned reference
 observation for truncated validation subqueries is still missing.
 The positive-answer boundary now retains all A records at the queried owner
 when they have one uniform secure or insecure proof. It rejects mixed proof
@@ -128,9 +127,8 @@ passes, including rejection of a CD reply for the contradictory proof, and
 the complete resolver crate suite passes. The original-server comparison and
 candidate replay are recorded below. A contradictory Hickory-internal proof
 has no equivalent original-server observation; the [deviation entry](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
-remains pending independent review. EDNS bogus failure reasons remain
-unavailable at this boundary, so this control does not close Q033 or enable
-the daemon validation route.
+remains pending independent review. The later paired EDNS diagnostics below
+do not close Q033 or enable the daemon validation route.
 
 The [dual-signature input](resolver-validation-dual-signature-inputs.json)
 adds a second, distinct RRSIG over the same A RRset. The controlled peer
@@ -174,7 +172,7 @@ potential deviation entry was removed.
 The [synthetic candidate report](resolver-spike-production-validation.json)
 reuses the signed peer topology and private root anchor from the independent
 spike. Two fresh network-namespace processes produced identical normalized
-SHA-256 `21164c3492b453b9a21036f71c66dc67bbbd01fb86dcb63415f4c005fe533179`.
+SHA-256 `8d89279531796373fe62af2d284fe08b60705b319440ed7b4c032f7de35066fe`.
 The [replay command](../../tools/resolver-spike/run.sh) rebuilds the adapter,
 checks source digests and repeats both processes. The offline evidence checker
 pins the report's 26 trials, typed outcomes, peer counts and flags.
@@ -231,8 +229,8 @@ insecure delegation. Cold CD therefore did not skip validation work. The
 signed reply kept AD; both bogus replies returned A and RRSIG with AD clear,
 CD set and distinct EDE 6 or 9. The insecure reply returned A without RRSIG.
 The paired runs agreed, and four comparator controls were rejected. The
-candidate matches the signed and insecure cold-CD client replies, but has no
-client packet for either bogus cold-CD case.
+candidate matches all four cold-CD client replies, including the two bogus
+answers with locally established EDE 6 and 9 reasons.
 The [no-EDNS CD inputs](resolver-validation-no-edns-cd-inputs.json) ran twice
 in independent original processes. The [normalized report](resolver-validation-no-edns-cd-reference.json)
 shows that the original still completed validation work but returned A with
@@ -240,8 +238,7 @@ CD set and AD clear for both bogus chains, without OPT or EDE. This exposed
 an incorrect Rust boundary: a no-EDNS bogus error was previously mapped to
 SERVFAIL regardless of CD. The adapter now retains the structurally checked
 bogus response and permits its A answer only for a no-EDNS client with CD set.
-It removes RRSIG, leaves AD clear, and strips peer EDE with OPT. EDNS bogus
-responses remain gated pending a verified EDE reason. The paired original
+It removes RRSIG, leaves AD clear, and strips peer EDE with OPT. The paired original
 runs agreed and rejected four comparator controls; the four candidate client
 replies match their original counterparts. No prechange live Rust run covered
 this combined mode; the old error mapper's missing CD condition establishes
@@ -252,20 +249,35 @@ fresh original processes. The [normalized report](resolver-validation-no-do-cd-r
 shows A and EDE 0 for all four chains. The two bogus replies add EDE 6 or 9,
 keep CD set and AD clear, and omit RRSIG because DO is clear. Four comparator
 controls were rejected. The candidate matches the signed and insecure
-positive replies but emits no client packet for either bogus chain. For the
+positive replies and both bogus answers. For the
 three signed-chain cases, candidate and original peer question multisets
 match, but query order differs. The insecure candidate asks for one extra
 leaf NS, accounting for its remaining extra request after coalescing.
-The candidate report contains 16 answer replies and two bare no-EDNS
-SERVFAIL replies for bogus validation. The latter preserve the client question
-and ID, clear AD, and omit OPT, EDE and answers; a focused Rust regression
-rejects the same mapping for EDNS clients and other validation errors.
+The candidate report now contains 20 answer replies and six SERVFAIL replies.
+The two no-EDNS SERVFAIL replies preserve the client question and ID, clear
+AD, and omit OPT, EDE and answers. The four EDNS SERVFAIL replies preserve
+the client's DO flag and carry peer EDE 0 followed by locally classified
+EDE 6 or 9. The four EDNS CD bogus answers retain A, include RRSIG only
+when DO is set, and keep AD clear. A focused Rust regression rejects an
+EDNS bogus reply when no validated reason is available.
 The offline checker compares RCODE, AD, CD, DO, answer types, addresses,
 RRSIG metadata and EDE to the corresponding pinned original cold replies;
-all eighteen matched. The eight EDNS bogus trials still expose only typed `Bogus`,
-with no client packet. Warm replies, EDNS failure diagnostics, EDNS CD bogus-answer mapping and
-daemon routing remain open. These eighteen matched replies do not create
+all 26 matched. Warm replies, failure caching and daemon routing remain open.
+These matched replies do not create
 an improved-behavior compatibility deviation.
+The original base capture was repeated in ten fresh .NET processes
+(`1799494`, `1799545`, `1799599`, `1799651`, `1799702`, `1799757`,
+`1799810`, `1799861`, `1799912`, `1799965`). Its comparator already checked
+the response OPT DO bit against the raw wire; the refreshed
+[normalized report](resolver-validation-reference.json) records that checked
+bit as `dnssec_ok`. Removing this new field leaves every previous normalized
+field unchanged. Four original comparator controls were rejected. The
+[candidate replay](../../tools/resolver-spike/run.sh) then reproduced its
+new report twice in isolated processes under `.reference/resolver-spike/run.AdNRle`.
+Both files matched byte for byte. The candidate report SHA-256 is pinned by
+the offline verifier. The diagnostic probes and failed pre-correction
+comparison remain ignored under `.reference/resolver-spike/`; the comparison
+caught a SERVFAIL DO-bit mismatch, corrected by the DNSSEC failure reply.
 MC/DC remains unmeasured for the new request-admission, proof/record-admission
 and reply-formatting decisions. These focused tests and replay
 observations provide functional evidence, not compiler-observed condition
@@ -284,8 +296,11 @@ the pinned original source was also loopback, while the older Hickory spike
 bound `127.0.0.22`. The remaining extra insecure-delegation request is a
 candidate difference, not an accepted compatibility deviation. This test
 does not produce client DNS packets or warm/cache observations, so it cannot
-close Q033 or S05. Error reasons remain indistinguishable as bogus proof;
-the original emitted EDE 6 for the signature and EDE 9 for the DS mismatch.
+close Q033 or S05. The bounded diagnostic path now distinguishes these two
+captured bogus cases without another peer query: a secure DNSKEY RRset
+supports EDE 6, while a secure DS RRset covering none of the observed DNSKEYs
+supports EDE 9. An inconclusive proof remains unclassified and cannot emit
+an EDNS bogus reply from this adapter.
 
 The new production dependency is `hickory-net = 0.26.4` with the
 `dnssec-aws-lc-rs` and Tokio features. Its published metadata reports

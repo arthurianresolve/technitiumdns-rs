@@ -12,9 +12,9 @@ use super::{
     encrypted_peer, signed, signed_with_ttl, zone_signer,
 };
 use crate::QUESTION;
+use hickory_resolver::proto::dnssec::Verifier;
 use hickory_resolver::proto::rr::rdata::A;
 use hickory_resolver::proto::rr::rdata::opt::EdnsCode;
-use hickory_resolver::proto::dnssec::Verifier;
 
 pub(crate) const SHORT_SIGNATURE_LIFETIME: Duration = Duration::from_secs(10);
 
@@ -150,14 +150,21 @@ pub(crate) async fn serve_at(
             RData::A(A(crate::FIRST_ANSWER)),
             inception + Duration::from_secs(1),
         )?;
-        let second = records.pop().ok_or_else(|| io::Error::other("second signature missing"))?;
+        let second = records
+            .pop()
+            .ok_or_else(|| io::Error::other("second signature missing"))?;
         let key = child.to_dnskey();
         for record in [&zone.leaf[1], &second] {
-            let signature = record.try_borrow::<RRSIG>()
+            let signature = record
+                .try_borrow::<RRSIG>()
                 .ok_or_else(|| io::Error::other("generated signature has wrong record type"))?;
-            key.verify_rrsig(child.signer_name(), DNSClass::IN,
-                             signature.data(), zone.leaf[..1].iter())
-                .map_err(io::Error::other)?;
+            key.verify_rrsig(
+                child.signer_name(),
+                DNSClass::IN,
+                signature.data(),
+                zone.leaf[..1].iter(),
+            )
+            .map_err(io::Error::other)?;
         }
         Some(second)
     } else {
@@ -266,7 +273,8 @@ pub(crate) async fn serve_at(
         } else {
             zone.respond(scenario, &message, question)?
         };
-        if name == QUESTION && kind == RecordType::A
+        if name == QUESTION
+            && kind == RecordType::A
             && let Some(signature) = &second_signature
         {
             reply.add_answer(signature.clone());

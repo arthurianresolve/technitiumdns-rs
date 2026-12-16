@@ -116,6 +116,27 @@
     {
       "scenario": "altered_signature",
       "outcome": "bogus",
+      "bogus_reason": "signature",
+      "client_reply": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "edns_present": true,
+        "dnssec_ok": true,
+        "answers": [],
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 6,
+            "text": "Attack detected! lab.example.com A IN"
+          }
+        ]
+      },
       "peer_queries": [
         {
           "listener": "127.0.0.12:8854",
@@ -202,6 +223,27 @@
     {
       "scenario": "wrong_delegation_key",
       "outcome": "bogus",
+      "bogus_reason": "missing_dnskey",
+      "client_reply": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "edns_present": true,
+        "dnssec_ok": true,
+        "answers": [],
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 9,
+            "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+          }
+        ]
+      },
       "peer_queries": [
         {
           "listener": "127.0.0.12:8854",
@@ -623,6 +665,27 @@
       "scenario": "altered_signature",
       "input": "client_no_do",
       "outcome": "bogus",
+      "bogus_reason": "signature",
+      "client_reply": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "edns_present": true,
+        "dnssec_ok": false,
+        "answers": [],
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 6,
+            "text": "Attack detected! lab.example.com A IN"
+          }
+        ]
+      },
       "peer_queries": [
         {
           "listener": "127.0.0.12:8854",
@@ -710,6 +773,27 @@
       "scenario": "wrong_delegation_key",
       "input": "client_no_do",
       "outcome": "bogus",
+      "bogus_reason": "missing_dnskey",
+      "client_reply": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "edns_present": true,
+        "dnssec_ok": false,
+        "answers": [],
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 9,
+            "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+          }
+        ]
+      },
       "peer_queries": [
         {
           "listener": "127.0.0.12:8854",
@@ -1006,6 +1090,7 @@
       "scenario": "altered_signature",
       "input": "client_no_edns",
       "outcome": "bogus",
+      "bogus_reason": "undetermined",
       "client_reply": {
         "rcode": 2,
         "ad": false,
@@ -1104,6 +1189,7 @@
       "scenario": "wrong_delegation_key",
       "input": "client_no_edns",
       "outcome": "bogus",
+      "bogus_reason": "undetermined",
       "client_reply": {
         "rcode": 2,
         "ad": false,
@@ -1417,6 +1503,37 @@
       "scenario": "altered_signature",
       "input": "client_cd",
       "outcome": "bogus",
+      "bogus_reason": "signature",
+      "client_reply": {
+        "rcode": 0,
+        "ad": false,
+        "cd": true,
+        "edns_present": true,
+        "dnssec_ok": true,
+        "answers": [
+          1,
+          46
+        ],
+        "addresses": [
+          "192.0.2.1"
+        ],
+        "signatures": [
+          {
+            "type_covered": 1,
+            "algorithm": 15
+          }
+        ],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 6,
+            "text": "Attack detected! lab.example.com A IN"
+          }
+        ]
+      },
       "peer_queries": [
         {
           "listener": "127.0.0.12:8854",
@@ -1504,6 +1621,37 @@
       "scenario": "wrong_delegation_key",
       "input": "client_cd",
       "outcome": "bogus",
+      "bogus_reason": "missing_dnskey",
+      "client_reply": {
+        "rcode": 0,
+        "ad": false,
+        "cd": true,
+        "edns_present": true,
+        "dnssec_ok": true,
+        "answers": [
+          1,
+          46
+        ],
+        "addresses": [
+          "192.0.2.1"
+        ],
+        "signatures": [
+          {
+            "type_covered": 1,
+            "algorithm": 15
+          }
+        ],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 9,
+            "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+          }
+        ]
+      },
       "peer_queries": [
         {
           "listener": "127.0.0.12:8854",
@@ -1800,6 +1948,7 @@
       "scenario": "altered_signature",
       "input": "client_no_edns_cd",
       "outcome": "bogus",
+      "bogus_reason": "undetermined",
       "client_reply": {
         "rcode": 0,
         "ad": false,
@@ -1902,6 +2051,7 @@
       "scenario": "wrong_delegation_key",
       "input": "client_no_edns_cd",
       "outcome": "bogus",
+      "bogus_reason": "undetermined",
       "client_reply": {
         "rcode": 0,
         "ad": false,
@@ -2213,6 +2363,31 @@
       "scenario": "altered_signature",
       "input": "client_no_do_cd",
       "outcome": "bogus",
+      "bogus_reason": "signature",
+      "client_reply": {
+        "rcode": 0,
+        "ad": false,
+        "cd": true,
+        "edns_present": true,
+        "dnssec_ok": false,
+        "answers": [
+          1
+        ],
+        "addresses": [
+          "192.0.2.1"
+        ],
+        "signatures": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 6,
+            "text": "Attack detected! lab.example.com A IN"
+          }
+        ]
+      },
       "peer_queries": [
         {
           "listener": "127.0.0.12:8854",
@@ -2300,6 +2475,31 @@
       "scenario": "wrong_delegation_key",
       "input": "client_no_do_cd",
       "outcome": "bogus",
+      "bogus_reason": "missing_dnskey",
+      "client_reply": {
+        "rcode": 0,
+        "ad": false,
+        "cd": true,
+        "edns_present": true,
+        "dnssec_ok": false,
+        "answers": [
+          1
+        ],
+        "addresses": [
+          "192.0.2.1"
+        ],
+        "signatures": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          },
+          {
+            "code": 9,
+            "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+          }
+        ]
+      },
       "peer_queries": [
         {
           "listener": "127.0.0.12:8854",

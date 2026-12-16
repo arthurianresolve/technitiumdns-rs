@@ -1,8 +1,8 @@
 //! Bounded UDP forwarding boundary for the S05 DNSSEC validator.
 //!
 //! This uses Hickory's signature and delegation verifier without its
-//! resolver cache. Positive A reply formatting is available;
-//! failure replies and cache admission remain outside this module.
+//! resolver cache. Cold A and classified bogus reply formatting are available;
+//! cache admission remains outside this module.
 
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, SocketAddr};
@@ -14,11 +14,14 @@ use hickory_net::NetError;
 use hickory_net::dnssec::DnssecDnsHandle;
 use hickory_net::runtime::TokioRuntimeProvider;
 use hickory_net::xfer::{DnsHandle, DnsResponseStream, FirstAnswer};
-use hickory_proto::dnssec::{Proof, TrustAnchors, rdata::RRSIG};
+use hickory_proto::dnssec::{
+    Proof, TrustAnchors,
+    rdata::{DNSKEY, DS, RRSIG},
+};
 use hickory_proto::op::{
     DnsRequest, DnsRequestOptions, DnsResponse, Edns, Message, Query, ResponseCode,
 };
-use hickory_proto::rr::{DNSClass, RData, RecordType};
+use hickory_proto::rr::{DNSClass, Name, RData, RecordType};
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::{Datagram, ValidatedDnssecStatus};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -71,22 +74,32 @@ pub enum ValidationError {
     MissingRootTrustAnchor,
     InvalidResponse,
     Bogus,
-    BogusAnswer(Box<DnsResponse>),
+    BogusAnswer {
+        response: Box<DnsResponse>,
+        reason: Option<BogusReason>,
+    },
     Indeterminate,
     Network(NetError),
+}
+
+/// A locally established reason for a bogus signed answer. Absence of a
+/// reason must not be turned into a guessed client diagnostic.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum BogusReason {
+    Signature,
+    MissingDnskey,
 }
 
 impl ValidationError {
     /// With no EDNS, the pinned server returns bare SERVFAIL for bogus proof
     /// unless the client set CD. A CD client receives the retained A answer
-    /// with AD clear. EDNS failures need a distinct EDE reason and remain
-    /// outside this response boundary.
+    /// with AD clear. EDNS failures use the separate classified boundary.
     pub fn no_edns_client_reply(&self, request: &Datagram, server_limit: u16) -> Option<Datagram> {
         if request.has_edns() {
             return None;
         }
         match self {
-            Self::BogusAnswer(response) if request.checking_disabled() => {
+            Self::BogusAnswer { response, .. } if request.checking_disabled() => {
                 let wire = response.to_vec().ok()?;
                 let mut reply = Datagram::decode(&wire).ok()?;
                 reply
@@ -94,11 +107,67 @@ impl ValidationError {
                     .ok()?;
                 Some(reply)
             }
-            Self::Bogus | Self::BogusAnswer(_) if !request.checking_disabled() => {
+            Self::Bogus | Self::BogusAnswer { .. } if !request.checking_disabled() => {
                 Some(request.reply(ResponseCode::ServFail, true, server_limit))
             }
             _ => None,
         }
+    }
+
+    /// Emit an EDNS bogus reply only when the signed failure has a locally
+    /// established reason. The original peer's EDE is retained in order.
+    pub fn edns_client_reply(&self, request: &Datagram, server_limit: u16) -> Option<Datagram> {
+        if !request.has_edns() {
+            return None;
+        }
+        let Self::BogusAnswer {
+            response,
+            reason: Some(reason),
+        } = self
+        else {
+            return None;
+        };
+        let wire = response.to_vec().ok()?;
+        let upstream = Datagram::decode(&wire).ok()?;
+        let (code, text): (u16, String) = match reason {
+            BogusReason::Signature => {
+                let (name, _, _) = request.single_question()?;
+                (
+                    6,
+                    format!(
+                        "Attack detected! {} A IN",
+                        name.to_ascii().trim_end_matches('.')
+                    ),
+                )
+            }
+            BogusReason::MissingDnskey => {
+                let (name, _, _) = request.single_question()?;
+                (
+                    9,
+                    format!(
+                        "Attack detected! No SEP matching the DS found for {}",
+                        name.to_ascii().trim_end_matches('.')
+                    ),
+                )
+            }
+        };
+        let mut reply = if request.checking_disabled() {
+            let mut answer = upstream.clone();
+            answer
+                .shape_checking_disabled_bogus_edns_a_response(request, server_limit)
+                .ok()?;
+            answer
+        } else {
+            let mut failure = request.dnssec_failure_reply(server_limit);
+            for data in upstream.response_ede() {
+                failure.append_response_ede(data).ok()?;
+            }
+            failure
+        };
+        let mut data = code.to_be_bytes().to_vec();
+        data.extend_from_slice(text.as_bytes());
+        reply.append_response_ede(&data).ok()?;
+        Some(reply)
     }
 }
 
@@ -257,7 +326,7 @@ impl BoundUdpHandle {
 /// Validate one forwarding A answer against an explicit trust-anchor set.
 /// The same absolute deadline bounds the answer and every DNSKEY/DS request.
 /// This first adapter uses UDP with TCP retry on truncation and no public ECS; route admission remains
-/// disabled until the full client reply matrix and failure caching are integrated.
+/// disabled until failure caching and daemon routing are integrated.
 pub async fn validate_forwarded_a(
     request: &Datagram,
     peer: SocketAddr,
@@ -315,7 +384,90 @@ pub async fn validate_forwarded_a(
     .await
     .map_err(|_| ValidationError::Network(NetError::Timeout))?
     .map_err(ValidationError::Network)?;
-    checked_a_response(response, question_name)
+    match checked_a_response(response, question_name) {
+        Err(ValidationError::BogusAnswer { response, .. }) => {
+            let reason = if request.has_edns() {
+                diagnose_bogus(&handle, &response, question_name, deadline).await
+            } else {
+                None
+            };
+            Err(ValidationError::BogusAnswer { response, reason })
+        }
+        result => result,
+    }
+}
+
+async fn validated_rrset(
+    handle: &DnssecDnsHandle<BoundUdpHandle>,
+    name: Name,
+    record_type: RecordType,
+    deadline: Instant,
+) -> Option<DnsResponse> {
+    let mut message = Message::query();
+    message.metadata.recursion_desired = true;
+    message.add_query(Query::query(name, record_type));
+    let mut options = DnsRequestOptions::default();
+    options.edns_payload_len = 1232;
+    timeout_at(
+        deadline,
+        handle
+            .send(DnsRequest::new(message, options))
+            .first_answer(),
+    )
+    .await
+    .ok()?
+    .ok()
+}
+
+async fn diagnose_bogus(
+    handle: &DnssecDnsHandle<BoundUdpHandle>,
+    answer: &DnsResponse,
+    question_name: &Name,
+    deadline: Instant,
+) -> Option<BogusReason> {
+    let mut signers = answer
+        .answers
+        .iter()
+        .filter_map(|record| record.try_borrow::<RRSIG>())
+        .filter(|record| record.data().input().type_covered == RecordType::A)
+        .map(|record| record.data().input().signer_name.clone());
+    let signer = signers.next()?;
+    if !signer.zone_of(question_name) || signers.any(|name| name != signer) {
+        return None;
+    }
+    let keys = validated_rrset(handle, signer.clone(), RecordType::DNSKEY, deadline).await?;
+    let dnskeys: Vec<_> = keys
+        .answers
+        .iter()
+        .filter(|record| record.name == signer)
+        .filter_map(|record| record.try_borrow::<DNSKEY>())
+        .collect();
+    if dnskeys.is_empty() {
+        return None;
+    }
+    if dnskeys.iter().any(|record| record.proof().is_secure()) {
+        return Some(BogusReason::Signature);
+    }
+    let ds = validated_rrset(handle, signer.clone(), RecordType::DS, deadline).await?;
+    let secure_ds: Vec<_> = ds
+        .answers
+        .iter()
+        .filter(|record| record.name == signer)
+        .filter_map(|record| record.try_borrow::<DS>())
+        .filter(|record| record.proof().is_secure())
+        .collect();
+    if secure_ds.is_empty() {
+        return None;
+    }
+    let covered = secure_ds.iter().try_fold(false, |covered, ds| {
+        dnskeys.iter().try_fold(covered, |covered, key| {
+            ds.data()
+                .covers(&signer, key.data())
+                .ok()
+                .map(|match_| covered || match_)
+        })
+    })?;
+    (!covered).then_some(BogusReason::MissingDnskey)
 }
 
 fn checked_a_response(
@@ -364,7 +516,12 @@ fn checked_a_response(
         return Err(ValidationError::InvalidResponse);
     }
     match proof {
-        Proof::Bogus => return Err(ValidationError::BogusAnswer(Box::new(response))),
+        Proof::Bogus => {
+            return Err(ValidationError::BogusAnswer {
+                response: Box::new(response),
+                reason: None,
+            });
+        }
         Proof::Indeterminate => return Err(ValidationError::Indeterminate),
         Proof::Secure | Proof::Insecure => {}
     }
@@ -444,7 +601,7 @@ mod tests {
         let mut checked = DnsResponse::from_buffer(answer.to_vec().unwrap()).unwrap();
         checked.answers[0].proof = Proof::Bogus;
         let error = checked_a_response(checked, &name).unwrap_err();
-        assert!(matches!(error, ValidationError::BogusAnswer(_)));
+        assert!(matches!(error, ValidationError::BogusAnswer { .. }));
         let reply = error.no_edns_client_reply(&request, 1232).unwrap();
         let wire = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
         assert!(reply.is_answer_to(&request));
@@ -457,6 +614,66 @@ mod tests {
         query.edns = Some(Edns::new());
         let with_edns = Datagram::decode(&query.to_vec().unwrap()).unwrap();
         assert!(error.no_edns_client_reply(&with_edns, 1232).is_none());
+    }
+
+    #[test]
+    fn bogus_edns_reply_requires_a_reason_and_preserves_client_flags() {
+        let name = Name::from_ascii("lab.example.com.").unwrap();
+        let mut query = Message::query();
+        query.metadata.id = 42;
+        query.metadata.recursion_desired = true;
+        query.add_query(Query::query(name.clone(), RecordType::A));
+        query.edns = Some(Edns::new());
+        query.edns.as_mut().unwrap().set_dnssec_ok(true);
+        let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+
+        let mut answer = Message::response(7, hickory_proto::op::OpCode::Query);
+        answer.add_query(Query::query(name.clone(), RecordType::A));
+        answer.add_answer(Record::from_rdata(
+            name,
+            60,
+            RData::A(A(Ipv4Addr::new(192, 0, 2, 1))),
+        ));
+        let mut edns = Edns::new();
+        edns.options_mut()
+            .insert(EdnsOption::Unknown(15, vec![0, 0]));
+        answer.edns = Some(edns);
+        let response = DnsResponse::from_buffer(answer.to_vec().unwrap()).unwrap();
+        let unknown = ValidationError::BogusAnswer {
+            response: Box::new(response.clone()),
+            reason: None,
+        };
+        assert!(unknown.edns_client_reply(&request, 1232).is_none());
+        assert!(
+            ValidationError::Bogus
+                .edns_client_reply(&request, 1232)
+                .is_none()
+        );
+
+        let diagnosed = ValidationError::BogusAnswer {
+            response: Box::new(response),
+            reason: Some(BogusReason::Signature),
+        };
+        let reply = diagnosed.edns_client_reply(&request, 1232).unwrap();
+        let wire = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+        assert!(reply.is_answer_to(&request));
+        assert_eq!(wire.metadata.response_code, ResponseCode::ServFail);
+        assert!(!wire.metadata.authentic_data);
+        assert!(wire.answers.is_empty());
+        assert!(wire.edns.as_ref().unwrap().flags().dnssec_ok);
+        assert_eq!(reply.response_ede().count(), 2);
+
+        query.metadata.checking_disabled = true;
+        query.edns.as_mut().unwrap().set_dnssec_ok(false);
+        let cd_request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+        let cd_reply = diagnosed.edns_client_reply(&cd_request, 1232).unwrap();
+        let cd_wire = Message::from_vec(&cd_reply.encode_public().unwrap()).unwrap();
+        assert_eq!(cd_wire.metadata.response_code, ResponseCode::NoError);
+        assert!(cd_wire.metadata.checking_disabled);
+        assert!(!cd_wire.metadata.authentic_data);
+        assert_eq!(cd_wire.answers.len(), 1);
+        assert!(!cd_wire.edns.as_ref().unwrap().flags().dnssec_ok);
+        assert_eq!(cd_reply.response_ede().count(), 2);
     }
 
     #[test]

@@ -10,7 +10,7 @@ use hickory_resolver::proto::{
     rr::{LowerName, RData},
 };
 use serde::Serialize;
-use tdns_resolver::dnssec::{ValidationError, validate_forwarded_a};
+use tdns_resolver::dnssec::{BogusReason, ValidationError, validate_forwarded_a};
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::Datagram;
 use tokio::sync::oneshot;
@@ -36,6 +36,8 @@ struct ProductionTrial {
     #[serde(skip_serializing_if = "Option::is_none")]
     input: Option<&'static str>,
     outcome: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bogus_reason: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     client_reply: Option<ClientReply>,
     peer_queries: Vec<PeerQuery>,
@@ -327,6 +329,19 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                 Instant::now() + LOOKUP_BOUND,
             )
             .await;
+            let bogus_reason = match &answer {
+                Err(ValidationError::BogusAnswer {
+                    reason: Some(BogusReason::Signature),
+                    ..
+                }) => Some("signature"),
+                Err(ValidationError::BogusAnswer {
+                    reason: Some(BogusReason::MissingDnskey),
+                    ..
+                }) => Some("missing_dnskey"),
+                Err(ValidationError::BogusAnswer { reason: None, .. }) => Some("undetermined"),
+                Err(ValidationError::Bogus) => Some("untyped"),
+                _ => None,
+            };
             let client_reply = match &answer {
                 Ok(validated) => {
                     let shaped = validated
@@ -335,7 +350,8 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                     Some(client_reply(shaped, &request)?)
                 }
                 Err(error) => error
-                    .no_edns_client_reply(&request, 1232)
+                    .edns_client_reply(&request, 1232)
+                    .or_else(|| error.no_edns_client_reply(&request, 1232))
                     .map(|reply| client_reply(reply, &request))
                     .transpose()?,
             };
@@ -346,7 +362,7 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                     hickory_resolver::proto::dnssec::Proof::Insecure => "insecure",
                     other => return Err(io::Error::other(format!("unexpected proof: {other:?}"))),
                 },
-                Err(ValidationError::Bogus | ValidationError::BogusAnswer(_)) => "bogus",
+                Err(ValidationError::Bogus | ValidationError::BogusAnswer { .. }) => "bogus",
                 other => {
                     return Err(io::Error::other(format!(
                         "unexpected validation outcome for {workload}: {other:?}"
@@ -380,6 +396,7 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                 scenario,
                 input,
                 outcome,
+                bogus_reason,
                 client_reply,
                 peer_queries,
             })

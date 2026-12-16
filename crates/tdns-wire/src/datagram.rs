@@ -326,6 +326,16 @@ impl Datagram {
         reply
     }
 
+    /// Preserve the client's DO flag on a DNSSEC validation failure. General
+    /// error replies use `reply` and do not claim DNSSEC processing.
+    pub fn dnssec_failure_reply(&self, udp_limit: u16) -> Self {
+        let mut reply = self.reply(ResponseCode::ServFail, true, udp_limit);
+        if let (Some(request_edns), Some(response_edns)) = (&self.0.edns, reply.0.edns.as_mut()) {
+            response_edns.set_dnssec_ok(request_edns.flags().dnssec_ok);
+        }
+        reply
+    }
+
     /// Add a supplemental EDE diagnostic only when the client negotiated
     /// EDNS. The response builder never echoes client-supplied OPT options.
     pub fn reply_with_ede(
@@ -521,6 +531,41 @@ impl Datagram {
         self.0
             .answers
             .retain(|record| record.record_type() == RecordType::A);
+        self.check_public()
+    }
+
+    /// Keep a structurally checked bogus A answer for an EDNS client that
+    /// explicitly disabled checking. Local validation status remains clear;
+    /// the caller adds only independently established EDE diagnostics.
+    pub fn shape_checking_disabled_bogus_edns_a_response(
+        &mut self,
+        request: &Self,
+        server_limit: u16,
+    ) -> Result<(), WireError> {
+        if !request.has_edns() || !request.checking_disabled() {
+            return Err(WireError::InvalidMessage);
+        }
+        self.check_positive_a_answer(request)?;
+        let client_do = request
+            .0
+            .edns
+            .as_ref()
+            .is_some_and(|edns| edns.flags().dnssec_ok);
+        let diagnostics: Vec<_> = self.response_ede().map(<[u8]>::to_vec).collect();
+        self.0.metadata.id = request.id();
+        self.shape_recursive_response(request, server_limit)?;
+        self.0.metadata.authentic_data = false;
+        if !client_do {
+            self.0
+                .answers
+                .retain(|record| record.record_type() == RecordType::A);
+        }
+        let mut edns = response_edns(server_limit);
+        edns.set_dnssec_ok(client_do);
+        self.0.edns = Some(edns);
+        for data in diagnostics {
+            self.append_response_ede(&data)?;
+        }
         self.check_public()
     }
 
