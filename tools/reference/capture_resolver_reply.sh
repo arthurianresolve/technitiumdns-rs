@@ -27,6 +27,7 @@ case "${1:-}" in
     --ecs-special) fixture=resolver-ecs-special; comparator=compare_resolver_ecs_special; mode=(--ecs-special) ;;
     --ecs-special-wire) fixture=resolver-ecs-special-wire; comparator=compare_resolver_ecs_special_wire; mode=(--ecs-special-wire) ;;
     --ecs-cap-wire) fixture=resolver-ecs-cap-wire; comparator=compare_resolver_ecs_cap_wire; mode=(--ecs-cap-wire) ;;
+    --ecs-max-source-wire) fixture=resolver-ecs-max-source-wire; comparator=compare_resolver_ecs_cap_wire; mode=(--ecs-cap-wire) ;;
     --ecs-zero-wire) fixture=resolver-ecs-zero-wire; comparator=compare_resolver_ecs_zero_wire; mode=(--ecs-cap-wire) ;;
     --ecs-v6-cap-wire) fixture=resolver-ecs-v6-cap-wire; comparator=compare_resolver_ecs_v6_cap_wire; mode=(--ecs-cap-wire) ;;
     --ecs-overlap-live) fixture=resolver-ecs-overlap-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-overlap-live) ;;
@@ -34,7 +35,7 @@ case "${1:-}" in
     --ecs-overlap-narrow-expiry) fixture=resolver-ecs-overlap-narrow-expiry; comparator=compare_resolver_ecs_overlap_narrow_expiry; mode=(--ecs-overlap-narrow-expiry) ;;
     --ecs-v6-overlap-live) fixture=resolver-ecs-v6-overlap-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-v6-overlap-live) ;;
     --ecs-special-covering-live) fixture=resolver-ecs-special-covering-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-special-covering-live) ;;
-    *) printf 'Usage: %s [--stale|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--stale|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")

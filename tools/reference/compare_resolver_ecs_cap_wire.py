@@ -59,14 +59,17 @@ def packet(query, reply, inputs, ident, query_source, response_source, response_
 
 def validate_trial(row, inputs, *, normalized=False):
     require(row['case'] == inputs['case'] == 'S05-ECS-001', 'ECS cap case differs')
-    require(inputs['client_source'] == 25 and inputs['max_source'] == 24 and
-            inputs['peer_scope'] == 32 and row['peer_requests'] == len(row['peers']) == 1,
+    client_source = inputs['client_source']
+    maximum = inputs['max_source']
+    peer_scope = inputs['peer_scope']
+    require((client_source, maximum, peer_scope) in ((25, 24, 32), (32, 32, 32)) and
+            row['peer_requests'] == len(row['peers']) == 1,
             'ECS cap peer count or source profile differs')
     first = inputs['first_id']
     cold = packet(row['cold']['query_hex'], row['cold']['response_hex'], inputs,
-                  first, 25, 24, 32)
+                  first, client_source, maximum, peer_scope)
     warm = packet(row['warm']['query_hex'], row['warm']['response_hex'], inputs,
-                  first + 1, 25, 25, 24)
+                  first + 1, client_source, client_source, maximum)
     peer_row, = row['peers']
     peer_query = bytes.fromhex(peer_row['query_hex'])
     peer_reply = bytes.fromhex(peer_row['response_hex'])
@@ -76,7 +79,7 @@ def validate_trial(row, inputs, *, normalized=False):
     if normalized:
         require(peer_id == 0, 'ECS cap peer ID normalization differs')
     packet(peer_row['query_hex'], peer_row['response_hex'], inputs,
-           peer_id, 24, 24, 32, peer=True)
+           peer_id, maximum, maximum, peer_scope, peer=True)
     if normalized:
         require(peer_row['requester'] == '127.0.0.1:*', 'ECS cap normalized peer source differs')
     else:
@@ -84,10 +87,10 @@ def validate_trial(row, inputs, *, normalized=False):
         require(address == '127.0.0.1' and port.isdecimal() and 1 <= int(port) <= 65535,
                 'ECS cap peer source differs')
     require(row['cache'] == {'address': inputs['answer'], 'ttl': inputs['ttl'],
-                             'source': 25, 'scope': 24},
+                             'source': client_source, 'scope': maximum},
             'ECS cap original cache state differs')
     return {'cold': cold, 'warm': warm,
-            'outbound_source': 24, 'peer_requests': 1,
+            'outbound_source': maximum, 'peer_requests': 1,
             'cache': row['cache']}
 
 
@@ -133,18 +136,21 @@ def compare(first, second, inputs):
 def negative_controls(first, second, inputs):
     bad_answer = copy.deepcopy(second)
     wire = bad_answer[1][0]['cold']['response_hex']
-    require(wire.count('c0000218') == 1, 'ECS cap A control missing answer')
-    bad_answer[1][0]['cold']['response_hex'] = wire.replace('c0000218', 'c0000262')
+    answer = ipaddress.ip_address(inputs['answer']).packed.hex()
+    require(wire.count(answer) == 1, 'ECS cap A control missing answer')
+    bad_answer[1][0]['cold']['response_hex'] = wire.replace(answer, 'c0000262')
     bad_scope = copy.deepcopy(second)
     wire = bad_scope[1][0]['warm']['response_hex']
-    option = ecs_option(ipaddress.ip_address(inputs['client_address']), 25, 24).hex()
-    changed = ecs_option(ipaddress.ip_address(inputs['client_address']), 25, 32).hex()
+    client = ipaddress.ip_address(inputs['client_address'])
+    option = ecs_option(client, inputs['client_source'], inputs['max_source']).hex()
+    changed = ecs_option(client, inputs['client_source'],
+                         31 if inputs['max_source'] == 32 else 32).hex()
     require(wire.count(option) == 1, 'ECS cap warm scope control missing option')
     bad_scope[1][0]['warm']['response_hex'] = wire.replace(option, changed)
     bad_peer = copy.deepcopy(second)
     wire = bad_peer[1][0]['peers'][0]['query_hex']
-    option = ecs_option(ipaddress.ip_address(inputs['client_address']), 24, 0).hex()
-    changed = ecs_option(ipaddress.ip_address(inputs['client_address']), 25, 0).hex()
+    option = ecs_option(client, inputs['max_source'], 0).hex()
+    changed = ecs_option(client, inputs['client_source'] if inputs['max_source'] == 24 else 31, 0).hex()
     require(wire.count(option) == 1, 'ECS cap peer source control missing option')
     bad_peer[1][0]['peers'][0]['query_hex'] = wire.replace(option, changed)
     no_observer = copy.deepcopy(second)
@@ -193,7 +199,8 @@ def main():
     negative_controls(first, second, inputs)
     result['input_sha256'] = hashlib.sha256(input_bytes).hexdigest()
     result['controls_rejected'] = list(CONTROLS)
-    (args.run / 'resolver-ecs-cap-wire-comparison.json').write_text(json.dumps(result, indent=2) + '\n')
+    name = args.inputs.stem.removesuffix('-inputs') + '-comparison.json'
+    (args.run / name).write_text(json.dumps(result, indent=2) + '\n')
     print(f"One ECS source-cap trial matched in processes {first[0]['process']} and {second[0]['process']}")
     print(f"{len(CONTROLS)} negative controls rejected")
 

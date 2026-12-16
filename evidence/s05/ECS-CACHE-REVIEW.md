@@ -321,27 +321,41 @@ observations were fixture construction errors, not evidence of a daemon
 cache miss or hit. The matched replay above supersedes the synthetic query
 construction and sends only the independently captured reference packets.
 
-A fourth daemon trial sends the frozen `max-source-covering` `/32` client
-query to a fresh cache. Its controlled peer receives ECS
-`198.51.100.8/32` and returns `192.0.2.32`, TTL 120, with source and scope
-`/32`. Cold and warm Rust replies retain that A answer and public scope,
-and the warm request sends zero peer queries in the 50 ms window. The
-pinned original's direct cache path also selected `192.0.2.32`, TTL 120,
-scope `/32` with zero lookup peer requests. The Rust priming step is a
-normal peer response; the original fixture primed the direct cache API.
+A fourth [matched maximum-source input](resolver-ecs-max-source-wire-inputs.json)
+sends `198.51.100.8/32` with maximum `/32` through the pinned server's
+normal UDP resolver. Its peer returns `192.0.2.32`, TTL 120, source and
+scope `/32`. The [paired reference](resolver-ecs-max-source-wire-reference.json)
+records one peer request, a retained `/32` cache entry, and identical cold
+and warm A answers and ECS `/32` source and scope. Independent process pairs
+`1508065`/`1508112` and `1508220`/`1508267` produced byte-identical
+normalized reports. The comparator checked exact client and peer packets,
+cache state, loaded assembly SHA-256, source endpoints and observer control;
+it rejected seven mutations. The initial paired run exited at the old
+comparator's fixed `/25` profile; its preserved raw observations passed
+the extended comparator. Replaying a prior `/25` capture after that change
+reproduced its frozen report byte for byte.
+
+The Rust daemon sends the frozen `/32` client query bytes to a fresh cache.
+Its controlled peer receives ECS `198.51.100.8/32` and returns the same
+answer and ECS fields. Cold and warm Rust replies retain the A answer and
+public `/32` source and scope, and the warm request sends zero peer queries
+in the measured 50 ms window. The daemon socket test does not inspect
+internal cache occupancy; its hit inference rests on the warm reply and
+peer observation.
 
 This verifies the intended `S05-ECS-EXACT` deviation through the daemon
 listener and route with a matching source maximum and original query inputs.
-The covering trial now replays original normal resolver priming events. The
-other daemon controls prime entries through controlled peers rather than
-the original direct cache API; they do not compare complete wire bytes,
-cache occupancy or additional views. Independent review and the full Q034/S05
-matched run remain pending. The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+The covering and maximum-source trials now replay original normal resolver
+priming events. The remaining direct-cache controls use controlled peers in
+the daemon and do not compare complete wire bytes, cache occupancy or
+additional views. Independent review and the full Q034/S05 matched run
+remain pending. The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 still lists this as unapproved.
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_
 bash tools/reference/capture_resolver_reply.sh --ecs-special-covering-live
+bash tools/reference/capture_resolver_reply.sh --ecs-max-source-wire
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_covering_scope_precedes_exact_source_entry
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_max_source_entry_is_covering
 cargo +1.99.1 test --locked --offline -p tdnsd --test process rejects_invalid_ecs_source_maxima_before_readiness

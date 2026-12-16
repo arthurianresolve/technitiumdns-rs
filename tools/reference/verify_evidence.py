@@ -646,6 +646,17 @@ verify_group(ROOT, [ecs_cap_input_path, ecs_cap_report_path],
              '1370dd1a1c5277ab21ace373bc9e8d5e9d9260944b33a13e9b91dca408391dc2',
              'S05 original ECS source-cap client-wire reference')
 print('S05 original /25 ECS query reached its peer at /24; cold scope /32 became warm scope /24 with one peer request.')
+ecs_max_input_path = s05 / 'resolver-ecs-max-source-wire-inputs.json'
+ecs_max_report_path = s05 / 'resolver-ecs-max-source-wire-reference.json'
+ecs_max_input_bytes = ecs_max_input_path.read_bytes()
+ecs_max_inputs = json.loads(ecs_max_input_bytes)
+ecs_max_report = json.loads(ecs_max_report_path.read_bytes())
+validate_resolver_ecs_cap_wire_reference(ecs_max_report, ecs_max_inputs,
+                                         ecs_max_input_bytes)
+verify_group(ROOT, [ecs_max_input_path, ecs_max_report_path],
+             '17a64fa189f405adb1828a42d1e535148daffe6d5190edfa8654141ebcd5a824',
+             'S05 original maximum-source client-wire reference')
+print('S05 original /32 ECS query at maximum /32 kept source and scope /32 cold and warm with one peer request.')
 ecs_v6_cap_input_path = s05 / 'resolver-ecs-v6-cap-wire-inputs.json'
 ecs_v6_cap_report_path = s05 / 'resolver-ecs-v6-cap-wire-reference.json'
 ecs_v6_cap_input_bytes = ecs_v6_cap_input_path.read_bytes()

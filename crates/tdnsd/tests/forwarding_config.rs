@@ -554,120 +554,12 @@ fn s05_ecs_001_daemon_covering_scope_precedes_exact_source_entry() {
 
 #[test]
 fn s05_ecs_001_daemon_max_source_entry_is_covering() {
-    let reference: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
-    ))
-    .unwrap();
-    let original = &reference["rows"][4];
-    assert_eq!(original["id"], "max-source-covering");
-    assert_eq!(original["wire_address"], "192.0.2.32");
-    assert_eq!(original["wire_scope"], 32);
-    assert_eq!(original["wire_ttl"], 120);
-    assert_eq!(original["peer_requests"], 0);
-
-    let scratch = Scratch::new();
-    let config = scratch.0.join("ecs-max-source-covering.json");
-    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
-    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
-    let document = serde_json::json!({
-        "networkGroupMap": {"127.0.0.1/32":"one"},
-        "forwarders": [{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":[peer.local_addr().unwrap().to_string()],"dnssecValidation":false}],
-        "groups": [{"name":"one","forwardings":[{"domains":["ecs-special.lab.example.com"],"forwarders":["peer"]}]}]
-    });
-    std::fs::write(&config, document.to_string()).unwrap();
-    let (mut daemon, listener) = start_with_options(&config, None, None, &["--ecs-max-v4", "32"]);
-    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
-    client
-        .set_read_timeout(Some(Duration::from_secs(2)))
-        .unwrap();
-    let query_hex = original["query_hex"].as_str().unwrap();
-    let query = (0..query_hex.len())
-        .step_by(2)
-        .map(|offset| u8::from_str_radix(&query_hex[offset..offset + 2], 16).unwrap())
-        .collect::<Vec<_>>();
-    let mut buffer = [0; 4096];
-    client.send_to(&query, listener).unwrap();
-    let (size, origin) = peer.recv_from(&mut buffer).unwrap();
-    let upstream = Message::from_vec(&buffer[..size]).unwrap();
-    let Some(EdnsOption::Subnet(subnet)) = upstream
-        .edns
-        .as_ref()
-        .unwrap()
-        .options()
-        .get(EdnsCode::Subnet)
-    else {
-        panic!("maximum-source query omitted ECS")
-    };
-    assert_eq!(subnet.addr(), "198.51.100.8".parse::<IpAddr>().unwrap());
-    assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (32, 0));
-    let mut answer = Message::new(
-        upstream.metadata.id,
-        MessageType::Response,
-        upstream.metadata.op_code,
+    capped_source_daemon_trial(
+        include_str!("../../../evidence/s05/resolver-ecs-max-source-wire-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-ecs-max-source-wire-reference.json"),
+        "--ecs-max-v4",
+        (32, 32, 32),
     );
-    answer.queries.clone_from(&upstream.queries);
-    answer.metadata.recursion_desired = upstream.metadata.recursion_desired;
-    answer.metadata.recursion_available = true;
-    answer.add_answer(Record::from_rdata(
-        upstream.queries[0].name.clone(),
-        120,
-        RData::A(A("192.0.2.32".parse().unwrap())),
-    ));
-    let mut edns = Edns::new();
-    edns.set_max_payload(1232);
-    edns.options_mut()
-        .insert(EdnsOption::Subnet(ClientSubnet::new(subnet.addr(), 32, 32)));
-    answer.set_edns(edns);
-    peer.send_to(&answer.to_vec().unwrap(), origin).unwrap();
-    let (size, _) = client.recv_from(&mut buffer).unwrap();
-    let cold = Message::from_vec(&buffer[..size]).unwrap();
-    assert_eq!(
-        cold.metadata.id,
-        original["query_id"].as_u64().unwrap() as u16
-    );
-    assert_eq!(cold.metadata.response_code, ResponseCode::NoError);
-    assert_eq!(cold.answers.len(), 1);
-    assert_eq!(cold.answers[0].data, answer.answers[0].data);
-    assert_eq!(cold.answers[0].ttl, 120);
-    let Some(EdnsOption::Subnet(cold_ecs)) =
-        cold.edns.as_ref().unwrap().options().get(EdnsCode::Subnet)
-    else {
-        panic!("maximum-source cold reply omitted ECS")
-    };
-    assert_eq!(cold_ecs.addr(), subnet.addr());
-    assert_eq!(
-        (cold_ecs.source_prefix(), cold_ecs.scope_prefix()),
-        (32, 32)
-    );
-
-    let mut repeat = Message::from_vec(&query).unwrap();
-    repeat.metadata.id = 28408;
-    client.send_to(&repeat.to_vec().unwrap(), listener).unwrap();
-    let (size, _) = client.recv_from(&mut buffer).unwrap();
-    let warm = Message::from_vec(&buffer[..size]).unwrap();
-    assert_eq!(warm.metadata.id, repeat.metadata.id);
-    assert_eq!(warm.metadata.response_code, ResponseCode::NoError);
-    assert_eq!(warm.answers.len(), 1);
-    assert_eq!(warm.answers[0].data, answer.answers[0].data);
-    assert!((1..=120).contains(&warm.answers[0].ttl));
-    let Some(EdnsOption::Subnet(warm_ecs)) =
-        warm.edns.as_ref().unwrap().options().get(EdnsCode::Subnet)
-    else {
-        panic!("maximum-source warm reply omitted ECS")
-    };
-    assert_eq!(warm_ecs.addr(), subnet.addr());
-    assert_eq!(
-        (warm_ecs.source_prefix(), warm_ecs.scope_prefix()),
-        (32, 32)
-    );
-    peer.set_read_timeout(Some(Duration::from_millis(50)))
-        .unwrap();
-    assert!(matches!(
-        peer.recv_from(&mut buffer),
-        Err(error)
-            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
-    ));
-    stop(&mut daemon);
 }
 
 #[test]

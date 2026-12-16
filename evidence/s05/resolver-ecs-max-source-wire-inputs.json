@@ -1,0 +1,13 @@
+{
+  "case": "S05-ECS-001",
+  "name": "ecs-max-source.lab.example.com",
+  "client_address": "198.51.100.8",
+  "client_source": 32,
+  "max_source": 32,
+  "peer_scope": 32,
+  "answer": "192.0.2.32",
+  "ttl": 120,
+  "udp_limit": 1232,
+  "first_id": 28580,
+  "observation_ms": 50
+}
