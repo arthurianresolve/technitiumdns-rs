@@ -10,7 +10,7 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverSharing
 {
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool allExpired)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool allExpired, bool recovery)
     {
         string name = spec.GetProperty("name").GetString()!;
         var address = IPAddress.Parse(spec.GetProperty("address").GetString()!);
@@ -79,8 +79,36 @@ internal static class ResolverSharing
         byte[] responseBytes = Wire(upstreamReply);
         await upstream.SendAsync(responseBytes, held.RemoteEndPoint, timeout.Token);
         var completed = await second;
+        if (recovery)
+            await WaitUntilAsync(() => PendingWorkers() == 0);
         var warm = await QueryAsync(firstClient, checked((ushort)(firstId + 2)));
         int peerRequestsAfterRelease = await CountQuietPeerRequestsAsync();
+        Exchange? fresh = null;
+        object? freshPeer = null;
+        if (recovery)
+        {
+            string freshName = spec.GetProperty("fresh_name").GetString()!;
+            var freshAddress = IPAddress.Parse(spec.GetProperty("fresh_address").GetString()!);
+            var freshQuestion = new DnsQuestionRecord(freshName, DnsResourceRecordType.A, DnsClass.IN);
+            var freshTask = QueryAsync(secondClient, checked((ushort)(firstId + 3)), freshQuestion);
+            var freshHeld = await upstream.ReceiveAsync(timeout.Token);
+            var freshUpstreamQuery = Read(freshHeld.Buffer);
+            if (!freshHeld.RemoteEndPoint.Address.Equals(IPAddress.Loopback) ||
+                freshUpstreamQuery.IsResponse || !freshUpstreamQuery.Question.Single().Equals(freshQuestion))
+                throw new InvalidDataException("Fresh recovery query did not reach the peer");
+            var freshAnswer = new DnsResourceRecord(freshName, DnsResourceRecordType.A, DnsClass.IN,
+                spec.GetProperty("ttl").GetUInt32(), new DnsARecordData(freshAddress));
+            var freshReply = new DnsDatagram(freshUpstreamQuery.Identifier, true, DnsOpcode.StandardQuery,
+                false, false, freshUpstreamQuery.RecursionDesired, true, false, false,
+                DnsResponseCode.NoError, freshUpstreamQuery.Question, [freshAnswer], udpPayloadSize: limit);
+            byte[] freshResponseBytes = Wire(freshReply);
+            await upstream.SendAsync(freshResponseBytes, freshHeld.RemoteEndPoint, timeout.Token);
+            fresh = await freshTask;
+            freshPeer = new { source = freshHeld.RemoteEndPoint.Address.ToString(),
+                query_hex = Hex(freshHeld.Buffer), response_hex = Hex(freshResponseBytes) };
+            await WaitUntilAsync(() => PendingWorkers() == 0);
+            await CountQuietPeerRequestsAsync();
+        }
         await server.StopAsync();
 
         if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
@@ -97,6 +125,14 @@ internal static class ResolverSharing
         };
         if (allExpired)
             result["worker_pending_after_both_replies"] = pendingAfterBoth;
+        if (recovery)
+        {
+            result["worker_released_after_reply"] = true;
+            result["fresh"] = fresh;
+            result["fresh_peer"] = freshPeer;
+            result["fresh_peer_requests"] = 1;
+            result["peer_requests_after_fresh"] = 0;
+        }
         Console.WriteLine(JsonSerializer.Serialize(result));
 
         int PendingWorkers()
@@ -106,10 +142,11 @@ internal static class ResolverSharing
             return (int)tasks.GetType().GetProperty("Count")!.GetValue(tasks)!;
         }
 
-        async Task<Exchange> QueryAsync(UdpClient client, ushort identifier)
+        async Task<Exchange> QueryAsync(UdpClient client, ushort identifier, DnsQuestionRecord? selected = null)
         {
+            var selectedQuestion = selected ?? question;
             var request = new DnsDatagram(identifier, false, DnsOpcode.StandardQuery,
-                false, false, true, false, false, false, DnsResponseCode.NoError, [question],
+                false, false, true, false, false, false, DnsResponseCode.NoError, [selectedQuestion],
                 udpPayloadSize: limit);
             byte[] sent = Wire(request);
             long start = Stopwatch.GetTimestamp();
@@ -117,7 +154,7 @@ internal static class ResolverSharing
             var received = await client.ReceiveAsync(timeout.Token);
             var reply = Read(received.Buffer);
             if (!received.RemoteEndPoint.Equals(endpoint) || !reply.IsResponse ||
-                reply.Identifier != identifier || !reply.Question.Single().Equals(question))
+                reply.Identifier != identifier || !reply.Question.Single().Equals(selectedQuestion))
                 throw new InvalidDataException("Uncorrelated shared-work client reply");
             return new Exchange(Hex(sent), Hex(received.Buffer),
                 (int)Stopwatch.GetElapsedTime(start).TotalMilliseconds);
@@ -136,6 +173,12 @@ internal static class ResolverSharing
             {
                 return 0;
             }
+        }
+
+        async Task WaitUntilAsync(Func<bool> ready)
+        {
+            while (!ready())
+                await Task.Delay(10, timeout.Token);
         }
     }
 

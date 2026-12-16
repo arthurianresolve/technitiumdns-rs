@@ -1,0 +1,97 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "observation_ms": 50
+  },
+  "trials": [
+    {
+      "case": "S05-SHARING-002",
+      "second_pending_at_first_reply": true,
+      "worker_pending_at_first_reply": true,
+      "peer_requests_before_release": 1,
+      "peer_requests_after_release": 0,
+      "worker_pending_after_both_replies": true,
+      "worker_released_after_reply": true,
+      "fresh": {
+        "id": 24103,
+        "rcode": 0,
+        "answer": "192.0.2.3",
+        "ttl": 60,
+        "ede": []
+      },
+      "fresh_peer": {
+        "source": "127.0.0.1",
+        "rcode": 0,
+        "answer": "192.0.2.3",
+        "ttl": 60,
+        "ede": []
+      },
+      "fresh_peer_requests": 1,
+      "peer_requests_after_fresh": 0,
+      "first": {
+        "id": 24100,
+        "rcode": 2,
+        "answer": null,
+        "ttl": null,
+        "ede": [
+          {
+            "code": 0,
+            "text": "Waiting for resolver. Please try again."
+          }
+        ]
+      },
+      "second": {
+        "id": 24101,
+        "rcode": 2,
+        "answer": null,
+        "ttl": null,
+        "ede": [
+          {
+            "code": 0,
+            "text": "Waiting for resolver. Please try again."
+          }
+        ]
+      },
+      "warm": {
+        "id": 24102,
+        "rcode": 0,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "ede": []
+      },
+      "peer": {
+        "source": "127.0.0.1",
+        "rcode": 0,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "ede": []
+      }
+    }
+  ],
+  "input_sha256": "ba583ce57854c8ab33ab3ab460e9301ebaec4dc559bd1509fbc7aae11df159d8",
+  "controls_rejected": [
+    "changed the timed-out caller reply",
+    "changed the warm caller answer",
+    "removed the pending worker observation",
+    "removed the post-expiration worker observation",
+    "removed the worker cleanup observation",
+    "changed the fresh caller answer",
+    "removed the fresh peer request",
+    "reused process"
+  ]
+}

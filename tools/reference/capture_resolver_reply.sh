@@ -10,6 +10,7 @@ case "${1:-}" in
     --stale) fixture=resolver-stale; comparator=compare_resolver_stale; mode=(--stale) ;;
     --sharing) fixture=resolver-sharing; comparator=compare_resolver_sharing; mode=(--sharing) ;;
     --all-expired) fixture=resolver-all-expired; comparator=compare_resolver_sharing; mode=(--all-expired) ;;
+    --all-expired-recovery) fixture=resolver-all-expired-recovery; comparator=compare_resolver_sharing; mode=(--all-expired-recovery) ;;
     --disconnect) fixture=resolver-disconnect; comparator=compare_resolver_disconnect; mode=(--disconnect) ;;
     --admission) fixture=resolver-admission; comparator=compare_resolver_admission; mode=(--admission) ;;
     --ecs) fixture=resolver-ecs; comparator=compare_resolver_ecs; mode=(--ecs) ;;
@@ -19,7 +20,7 @@ case "${1:-}" in
     --ecs-views) fixture=resolver-ecs-views; comparator=compare_resolver_ecs_views; mode=(--ecs-views) ;;
     --ecs-special) fixture=resolver-ecs-special; comparator=compare_resolver_ecs_special; mode=(--ecs-special) ;;
     --ecs-special-wire) fixture=resolver-ecs-special-wire; comparator=compare_resolver_ecs_special_wire; mode=(--ecs-special-wire) ;;
-    *) printf 'Usage: %s [--stale|--sharing|--all-expired|--disconnect|--admission|--ecs|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--stale|--sharing|--all-expired|--all-expired-recovery|--disconnect|--admission|--ecs|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")

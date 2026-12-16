@@ -23,7 +23,8 @@ from compare_resolver_ecs_views import validate_reference as validate_resolver_e
 from compare_resolver_ecs_joint import validate_reference as validate_resolver_ecs_joint_reference
 from compare_resolver_ecs_wire import validate_reference as validate_resolver_ecs_wire_reference
 from compare_resolver_sharing import (CONTROLS as RESOLVER_SHARING_CONTROLS,
-                                      ALL_EXPIRED_CONTROLS, validate_trial as validate_resolver_sharing)
+                                      ALL_EXPIRED_CONTROLS, RECOVERY_CONTROLS,
+                                      validate_trial as validate_resolver_sharing)
 from compare_policy_check_time import validate_report as validate_check_time_report
 from compare_policy_refresh import validate_reviewed_refresh
 from compare_policy_report import validate_reports
@@ -275,6 +276,27 @@ verify_group(ROOT, [all_expired_input_path, all_expired_report_path],
              '03b34738efa293dead55f435e1c70af2d3a9026e96739fbb782998463aa1e011',
              'S05 original all-expired shared-work reference')
 print('S05 both timed-out callers, surviving shared worker and late warm cache match the paired capture.')
+
+recovery_input_path = s05 / 'resolver-all-expired-recovery-inputs.json'
+recovery_report_path = s05 / 'resolver-all-expired-recovery-reference.json'
+recovery_inputs = recovery_input_path.read_bytes()
+recovery_spec = json.loads(recovery_inputs)
+recovery_report = json.loads(recovery_report_path.read_bytes())
+if (hashlib.sha256(recovery_inputs).hexdigest() != recovery_report['input_sha256']
+        or recovery_report['provenance'] != sharing_provenance
+        or recovery_report['controls_rejected'] != list(RECOVERY_CONTROLS)
+        or len(recovery_report['trials']) != 1):
+    raise ValueError('S05 original all-expired recovery record differs')
+validate_resolver_sharing(recovery_report['trials'][0], recovery_spec)
+recovery_extra = {'worker_released_after_reply', 'fresh', 'fresh_peer',
+                  'fresh_peer_requests', 'peer_requests_after_fresh'}
+if {key: value for key, value in recovery_report['trials'][0].items()
+        if key not in recovery_extra} != all_expired_report['trials'][0]:
+    raise ValueError('S05 all-expired recovery changed the frozen common schedule')
+verify_group(ROOT, [recovery_input_path, recovery_report_path],
+             'e2d24aa75385eb795ef696a0f4e7c406e61c91313e62b0d0a99f787de38ede80',
+             'S05 original all-expired recovery reference')
+print('S05 all-expired worker cleanup and one fresh forwarded query match the paired capture.')
 
 disconnect_input_path = s05 / 'resolver-disconnect-inputs.json'
 disconnect_report_path = s05 / 'resolver-disconnect-reference.json'

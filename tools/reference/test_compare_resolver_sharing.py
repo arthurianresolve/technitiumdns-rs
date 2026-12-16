@@ -56,3 +56,29 @@ class ResolverAllExpiredTests(unittest.TestCase):
                 target[field] = wrong
                 with self.assertRaisesRegex(ValueError, 'shared-work result, peer count or worker state'):
                     validate_trial(changed, self.inputs)
+
+
+class ResolverAllExpiredRecoveryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        evidence = ROOT / 'evidence/s05'
+        cls.inputs = json.loads((evidence / 'resolver-all-expired-recovery-inputs.json').read_bytes())
+        cls.report = json.loads((evidence / 'resolver-all-expired-recovery-reference.json').read_bytes())
+
+    def test_paired_reference(self):
+        self.assertEqual(len(self.report['trials']), 1)
+        validate_trial(self.report['trials'][0], self.inputs)
+
+    def test_cleanup_and_fresh_peer_are_required(self):
+        for section, field, wrong in (
+            (None, 'worker_released_after_reply', False),
+            (None, 'fresh_peer_requests', 0),
+            ('fresh', 'answer', '192.0.2.4'),
+            ('fresh_peer', 'answer', '192.0.2.4'),
+        ):
+            with self.subTest(section=section, field=field):
+                changed = copy.deepcopy(self.report['trials'][0])
+                target = changed if section is None else changed[section]
+                target[field] = wrong
+                with self.assertRaisesRegex(ValueError, 'shared-work result, peer count or worker state'):
+                    validate_trial(changed, self.inputs)
