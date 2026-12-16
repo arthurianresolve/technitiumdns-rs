@@ -1,11 +1,42 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream, UdpSocket};
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query};
+use hickory_proto::rr::rdata::A;
+use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
+use hickory_proto::rr::{Name, RData, Record, RecordType};
+
 const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
+static SCRATCH_ID: AtomicU64 = AtomicU64::new(0);
+
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new() -> Self {
+        loop {
+            let id = SCRATCH_ID.fetch_add(1, Ordering::Relaxed);
+            let path =
+                std::env::temp_dir().join(format!("tdnsd-upstream-{}-{id}", std::process::id()));
+            match std::fs::create_dir(&path) {
+                Ok(()) => return Self(path),
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(error) => panic!("upstream scratch: {error}"),
+            }
+        }
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
 
 struct Daemon(Child);
 
@@ -146,6 +177,323 @@ fn explicit_dns_listener_answers_on_both_udp_and_tcp() {
     assert_eq!(&tcp_response[..2], &prefix);
     assert_eq!(&tcp_response[2..], &response[..len]);
 
+    stop(&mut daemon);
+}
+
+#[test]
+fn explicit_udp_upstream_resolves_cold_udp_and_warm_tcp_on_loopback() {
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let child = Command::new(DAEMON)
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--upstream-udp",
+            &peer.local_addr().unwrap().to_string(),
+        ])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut daemon = Daemon(child);
+    let stdout = daemon.0.stdout.take().unwrap();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let line = BufReader::new(stdout).lines().nth(1).unwrap().unwrap();
+        let _ = sender.send(line);
+    });
+    let listener: SocketAddr = receiver
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap()
+        .strip_prefix("DNS listening on ")
+        .unwrap()
+        .parse()
+        .unwrap();
+
+    let mut query = Message::new(32000, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii("daemon-forward.lab.example.com.").unwrap(),
+        RecordType::A,
+    ));
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+
+    let mut buffer = [0; 4096];
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(upstream.queries, query.queries);
+    assert_eq!(upstream.metadata.id, 32000);
+    assert!(upstream.metadata.recursion_desired);
+    assert!(upstream.edns.is_none());
+    let mut answer = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    answer.queries.clone_from(&upstream.queries);
+    answer.add_answer(Record::from_rdata(
+        upstream.queries[0].name.clone(),
+        60,
+        RData::A(A("192.0.2.77".parse().unwrap())),
+    ));
+    peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
+    let (size, response_source) = client.recv_from(&mut buffer).unwrap();
+    assert_eq!(response_source, listener);
+    let cold = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(cold.metadata.id, 32000);
+    assert!(cold.metadata.recursion_available);
+    assert_eq!(cold.answers[0].data, answer.answers[0].data);
+
+    query.metadata.id = 32001;
+    let mut tcp = connect(listener);
+    let wire = query.to_vec().unwrap();
+    tcp.write_all(&u16::try_from(wire.len()).unwrap().to_be_bytes())
+        .unwrap();
+    tcp.write_all(&wire).unwrap();
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    let extra_peer_seen = match peer.recv_from(&mut buffer) {
+        Ok((size, source)) => {
+            let unexpected = Message::from_vec(&buffer[..size]).unwrap();
+            answer.metadata.id = unexpected.metadata.id;
+            peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
+            true
+        }
+        Err(error)
+            if matches!(
+                error.kind(),
+                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+            ) =>
+        {
+            false
+        }
+        Err(error) => panic!("peer observer failed: {error}"),
+    };
+    let mut frame = [0; 2];
+    tcp.read_exact(&mut frame).unwrap();
+    let mut response = vec![0; usize::from(u16::from_be_bytes(frame))];
+    tcp.read_exact(&mut response).unwrap();
+    let warm = Message::from_vec(&response).unwrap();
+    assert_eq!(warm.metadata.id, 32001);
+    assert!(warm.metadata.recursion_available);
+    assert_eq!(warm.answers[0].data, answer.answers[0].data);
+    assert!(!extra_peer_seen, "warm answer requested the upstream peer");
+
+    let mut ecs_query = Message::new(32002, MessageType::Query, OpCode::Query);
+    ecs_query.metadata.recursion_desired = true;
+    ecs_query.add_query(Query::query(
+        Name::from_ascii("daemon-ecs.lab.example.com.").unwrap(),
+        RecordType::A,
+    ));
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            "198.51.100.0".parse().unwrap(),
+            25,
+            0,
+        )));
+    ecs_query.edns = Some(edns);
+    client
+        .send_to(&ecs_query.to_vec().unwrap(), listener)
+        .unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream_ecs = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(upstream_ecs.metadata.id, 32002);
+    let Some(EdnsOption::Subnet(subnet)) = upstream_ecs
+        .edns
+        .as_ref()
+        .unwrap()
+        .options()
+        .get(EdnsCode::Subnet)
+    else {
+        panic!("missing capped upstream ECS")
+    };
+    assert_eq!(subnet.addr().to_string(), "198.51.100.0");
+    assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
+    let mut ecs_answer = Message::new(32002, MessageType::Response, OpCode::Query);
+    ecs_answer.queries.clone_from(&upstream_ecs.queries);
+    ecs_answer.add_answer(Record::from_rdata(
+        upstream_ecs.queries[0].name.clone(),
+        60,
+        RData::A(A("192.0.2.88".parse().unwrap())),
+    ));
+    let mut reply_edns = upstream_ecs.edns.as_ref().unwrap().clone();
+    reply_edns.options_mut().remove(EdnsCode::Subnet);
+    reply_edns
+        .options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            subnet.addr(),
+            subnet.source_prefix(),
+            32,
+        )));
+    ecs_answer.edns = Some(reply_edns);
+    peer.send_to(&ecs_answer.to_vec().unwrap(), source).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let cold_ecs = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(cold_ecs.answers[0].data, ecs_answer.answers[0].data);
+    let Some(EdnsOption::Subnet(cold_subnet)) = cold_ecs
+        .edns
+        .as_ref()
+        .unwrap()
+        .options()
+        .get(EdnsCode::Subnet)
+    else {
+        panic!("missing client ECS on cold reply")
+    };
+    assert_eq!(
+        (cold_subnet.source_prefix(), cold_subnet.scope_prefix()),
+        (25, 32)
+    );
+    ecs_query.metadata.id = 32003;
+    client
+        .send_to(&ecs_query.to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let warm_ecs = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(warm_ecs.metadata.id, 32003);
+    assert_eq!(warm_ecs.answers[0].data, ecs_answer.answers[0].data);
+    let Some(EdnsOption::Subnet(warm_subnet)) = warm_ecs
+        .edns
+        .as_ref()
+        .unwrap()
+        .options()
+        .get(EdnsCode::Subnet)
+    else {
+        panic!("missing client ECS on warm reply")
+    };
+    assert_eq!(
+        (warm_subnet.source_prefix(), warm_subnet.scope_prefix()),
+        (25, 32)
+    );
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    match peer.recv_from(&mut buffer) {
+        Err(error)
+            if matches!(
+                error.kind(),
+                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+            ) => {}
+        Ok(_) => panic!("warm ECS answer requested the upstream peer"),
+        Err(error) => panic!("peer observer failed: {error}"),
+    }
+    stop(&mut daemon);
+}
+
+#[test]
+fn udp_upstream_rejects_invalid_peer_before_readiness() {
+    for peer in ["0.0.0.0:53", "127.0.0.1:0", "224.0.0.1:53"] {
+        let output = Command::new(DAEMON)
+            .args(["--dns-listen", "127.0.0.1:0", "--upstream-udp", peer])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        assert!(output.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("concrete unicast"));
+    }
+    let no_dns = Command::new(DAEMON)
+        .args(["--upstream-udp", "127.0.0.1:53011"])
+        .output()
+        .unwrap();
+    assert_eq!(no_dns.status.code(), Some(2));
+    assert!(no_dns.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&no_dns.stderr).contains("requires a DNS listener"));
+}
+
+#[test]
+fn configured_client_acl_does_not_gain_loopback_access_from_udp_upstream() {
+    let scratch = Scratch::new();
+    let config = scratch.0.join("policy.json");
+    std::fs::write(
+        &config,
+        r#"{"cache_directory":"feed-cache","clients":["127.0.0.2/32"],"feeds":[{"id":"control","url":"http://127.0.0.1:1/hosts","mode":"block"}]}"#,
+    )
+    .unwrap();
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    let child = Command::new(DAEMON)
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--upstream-udp",
+            &peer.local_addr().unwrap().to_string(),
+            "--blocking-config",
+        ])
+        .arg(&config)
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut daemon = Daemon(child);
+    let stdout = daemon.0.stdout.take().unwrap();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let line = BufReader::new(stdout).lines().nth(1).unwrap().unwrap();
+        let _ = sender.send(line);
+    });
+    let listener: SocketAddr = receiver
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap()
+        .strip_prefix("DNS listening on ")
+        .unwrap()
+        .parse()
+        .unwrap();
+    let query = b"\x8b\x2a\x01\0\0\x01\0\0\0\0\0\0\x01x\x07example\0\0\x01\0\x01";
+    let allowed = UdpSocket::bind("127.0.0.2:0").unwrap();
+    allowed
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    allowed.send_to(query, listener).unwrap();
+    let mut buffer = [0; 512];
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(upstream.metadata.id, 0x8b2a);
+    let mut answer = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    answer.queries.clone_from(&upstream.queries);
+    answer.add_answer(Record::from_rdata(
+        upstream.queries[0].name.clone(),
+        60,
+        RData::A(A("192.0.2.77".parse().unwrap())),
+    ));
+    peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
+    let (size, _) = allowed.recv_from(&mut buffer).unwrap();
+    let allowed_response = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(allowed_response.answers[0].data, answer.answers[0].data);
+
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    client.send_to(query, listener).unwrap();
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    match peer.recv_from(&mut buffer) {
+        Err(error)
+            if matches!(
+                error.kind(),
+                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+            ) => {}
+        Ok(_) => panic!("denied client reached the upstream peer"),
+        Err(error) => panic!("peer observer failed: {error}"),
+    }
+    let (size, from) = client.recv_from(&mut buffer).unwrap();
+    assert_eq!(from, listener);
+    assert_eq!(&buffer[..2], &query[..2]);
+    assert_eq!(&buffer[2..4], &[0x81, 5]);
+    assert_eq!(size, query.len());
     stop(&mut daemon);
 }
 

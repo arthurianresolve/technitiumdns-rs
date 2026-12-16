@@ -18,7 +18,7 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--dot-listen IP:PORT] [--doh2-listen IP:PORT] [--doh3-listen IP:PORT] [--doq-listen IP:PORT]\n\
     [--tls-cert PEM_PATH --tls-key PEM_PATH]\n\
     [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust RULE]...\n\
-    [--blocking-config JSON_PATH]";
+    [--blocking-config JSON_PATH] [--upstream-udp IP:PORT]";
 
 struct Args {
     admin: Config,
@@ -70,6 +70,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             }
             "--blocking-config" if blocking.is_none() => {
                 blocking = Some(args.next().ok_or(USAGE)?.into());
+            }
+            "--upstream-udp" if dns.upstream_udp.is_none() => {
+                dns.upstream_udp = Some(address_arg(&mut args)?);
             }
             _ => return Err(USAGE.to_owned()),
         }
@@ -125,6 +128,7 @@ async fn run(config: Args) -> io::Result<()> {
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut terminate = signal(SignalKind::terminate())?;
     let admin = TcpListener::bind(config.admin.admin_addr()).await?;
+    let upstream_udp = config.dns.upstream_udp;
     let listeners = config.dns.bind().await?;
     let blocking = config
         .blocking
@@ -138,18 +142,17 @@ async fn run(config: Args) -> io::Result<()> {
             blocking::Service::load(&path)
         })
         .transpose()?;
-    {
-        let mut out = io::stdout().lock();
-        writeln!(out, "admin listening on {}", admin.local_addr()?)?;
-        for listener in &listeners {
-            listener.announce(&mut out)?;
-        }
+    let mut readiness = Vec::new();
+    writeln!(readiness, "admin listening on {}", admin.local_addr()?)?;
+    for listener in &listeners {
+        listener.announce(&mut readiness)?;
     }
     let (stop, watch) = watch::channel(false);
     let mut services = JoinSet::new();
     services.spawn(serve(admin, wait_for_shutdown(watch.clone())));
     let policy = blocking.map(|service| service.start(&mut services, watch.clone()));
-    dns::start(listeners, &mut services, watch, policy)?;
+    dns::start(listeners, &mut services, watch, policy, upstream_udp)?;
+    io::stdout().lock().write_all(&readiness)?;
     let first = tokio::select! {
         _ = interrupt.recv() => Ok(()),
         _ = terminate.recv() => Ok(()),

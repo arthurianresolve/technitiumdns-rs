@@ -1,14 +1,17 @@
 use std::future::Future;
 use std::io::{self, Read, Write};
 use std::net::SocketAddr;
+use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use tdns_cache::{CacheLimits, Namespace};
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
+use tdns_resolver::{ForwarderLimits, UdpForwarder};
 use tdns_transport::{
-    ClientRequest, Ingress, IngressLimits, ProxyRule, ProxyTrust, QuicListener, QuicProtocol,
-    TlsIdentity, bind_dns, serve_doh2, serve_dot, serve_proxy_tcp, serve_proxy_udp, serve_tcp,
-    serve_udp,
+    ClientRequest, Ingress, IngressLimits, OutboundSources, ProxyRule, ProxyTrust, QuicListener,
+    QuicProtocol, TlsIdentity, bind_dns, serve_doh2, serve_dot, serve_proxy_tcp, serve_proxy_udp,
+    serve_tcp, serve_udp,
 };
 use tdns_wire::datagram::Datagram;
 use tokio::net::{TcpListener, UdpSocket};
@@ -31,10 +34,30 @@ pub(crate) struct Config {
     pub(crate) proxy_rules: Vec<ProxyRule>,
     pub(crate) certificate: Option<PathBuf>,
     pub(crate) private_key: Option<PathBuf>,
+    pub(crate) upstream_udp: Option<SocketAddr>,
 }
 
 impl Config {
     pub(crate) fn validate(&self) -> Result<(), &'static str> {
+        if let Some(peer) = self.upstream_udp {
+            if peer.port() == 0 || peer.ip().is_unspecified() || peer.ip().is_multicast() {
+                return Err("UDP upstream requires a concrete unicast address and nonzero port");
+            }
+            if [
+                self.dns,
+                self.dot,
+                self.doh2,
+                self.doh3,
+                self.doq,
+                self.proxy_udp,
+                self.proxy_tcp,
+            ]
+            .iter()
+            .all(Option::is_none)
+            {
+                return Err("UDP upstream requires a DNS listener");
+            }
+        }
         let encrypted = [self.dot, self.doh2, self.doh3, self.doq]
             .iter()
             .any(Option::is_some);
@@ -190,7 +213,7 @@ impl Listener {
     }
 }
 
-/// No configured zones or upstream resolver are available yet.
+/// No configured zones are available yet.
 struct Unconfigured;
 
 impl Lookup for Unconfigured {
@@ -199,14 +222,35 @@ impl Lookup for Unconfigured {
     }
 }
 
-impl Resolve for Unconfigured {
+struct ConfiguredResolver(Option<UdpForwarder>);
+
+impl Resolve for ConfiguredResolver {
     async fn resolve(
         &self,
-        _: &Datagram,
-        _: Ingress,
-        _: Option<ForwardRoute<'_>>,
+        request: &Datagram,
+        ingress: Ingress,
+        route: Option<ForwardRoute<'_>>,
     ) -> Option<Datagram> {
-        None
+        if route.is_some() {
+            return None;
+        }
+        self.0
+            .as_ref()?
+            .resolve(
+                request,
+                ingress.peer.ip(),
+                Namespace {
+                    policy_view: 0,
+                    route: 0,
+                    route_generation: 1,
+                    validation_policy: 0,
+                    validation_generation: 1,
+                    policy_generation: 1,
+                },
+                ingress.deadline,
+            )
+            .await
+            .ok()
     }
 }
 
@@ -215,22 +259,51 @@ pub(crate) fn start(
     services: &mut JoinSet<io::Result<()>>,
     stop: watch::Receiver<bool>,
     policy: Option<ActivePolicy>,
+    upstream_udp: Option<SocketAddr>,
 ) -> io::Result<()> {
+    let resolver = upstream_udp
+        .map(|peer| {
+            UdpForwarder::new(
+                peer,
+                OutboundSources::default(),
+                ForwarderLimits {
+                    cache: CacheLimits {
+                        entries: NonZeroUsize::new(4096).expect("nonzero cache entry limit"),
+                        bytes: NonZeroUsize::new(16 * 1024 * 1024)
+                            .expect("nonzero cache byte limit"),
+                    },
+                    active: NonZeroUsize::new(64).expect("nonzero active limit"),
+                    waiters: NonZeroUsize::new(256).expect("nonzero waiter limit"),
+                    udp_payload: 1232,
+                    max_ecs_v4: 24,
+                    max_ecs_v6: 56,
+                },
+            )
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))
+        })
+        .transpose()?;
+    let has_resolver = resolver.is_some();
+    let default_loopback = has_resolver && policy.is_none();
     let (clients, core, advanced) = match policy {
         Some(policy) => (policy.clients, policy.core, policy.advanced),
         None => (Vec::new(), None, None),
     };
     let dispatcher = Dispatcher::new(
         Unconfigured,
-        Unconfigured,
+        ConfiguredResolver(resolver),
         move |ingress: Ingress| {
             clients
                 .iter()
                 .any(|network| network.contains(&ingress.peer.ip().to_canonical()))
+                || (default_loopback && ingress.peer.ip().is_loopback())
         },
         1232,
-    )?
-    .without_resolver();
+    )?;
+    let dispatcher = if has_resolver {
+        dispatcher
+    } else {
+        dispatcher.without_resolver()
+    };
     let dispatcher = match core {
         Some(blocking) => dispatcher.with_core_feed_policy(blocking),
         None => dispatcher,
