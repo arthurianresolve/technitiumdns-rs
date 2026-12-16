@@ -569,9 +569,28 @@ if (no_edns_reference.get('input_sha256') != hashlib.sha256(validation_no_edns_i
     raise ValueError('S05 no-EDNS validation reference observation changed')
 print('S05 original no-EDNS DNSSEC validation replies and peer observations match four independently captured scenarios.')
 
+validation_cold_cd_input = (s05 / 'resolver-validation-cold-cd-inputs.json').read_bytes()
+validation_cold_cd_reference = (s05 / 'resolver-validation-cold-cd-reference.json').read_bytes()
+if hashlib.sha256(validation_cold_cd_input).hexdigest() != 'e1e75752109a6957990fb9568e4af8d1f9c4a095c22b6b2111ce735c15e9ab2c':
+    raise ValueError('S05 cold-CD validation reference input changed')
+if hashlib.sha256(validation_cold_cd_reference).hexdigest() != 'fb86401966bfa21ef949948e51380abfd85449a468dbce6bdd0fe3ed73c1461f':
+    raise ValueError('S05 cold-CD validation reference report changed')
+cold_cd_reference = json.loads(validation_cold_cd_reference)
+if (cold_cd_reference.get('input_sha256') != hashlib.sha256(validation_cold_cd_input).hexdigest()
+        or cold_cd_reference.get('provenance') != validation_provenance
+        or cold_cd_reference.get('controls_rejected') != [
+            'wire AD changed', 'delegation peer observation removed',
+            'client CD changed', 'reused process']
+        or [trial.get('scenario') for trial in cold_cd_reference.get('trials', [])]
+        != ['signed', 'altered_signature', 'wrong_delegation_key', 'insecure_delegation']
+        or [trial.get('reply', {}).get('cd') for trial in cold_cd_reference['trials']]
+        != [True] * 4):
+    raise ValueError('S05 cold-CD validation reference observation changed')
+print('S05 original cold-CD validation returned signed answers after full validation work, including both bogus cases.')
+
 production_validation_path = s05 / 'resolver-spike-production-validation.json'
 production_validation_bytes = production_validation_path.read_bytes()
-if hashlib.sha256(production_validation_bytes).hexdigest() != '6d67cb7615e47225ba4e040883c022d0eedfe8913a084397e2edbcf994ae6e8a':
+if hashlib.sha256(production_validation_bytes).hexdigest() != 'aa465f36dd178f80811540f22d4ae0ec51f8a49beed5c8fab2bab4fee66b1987':
     raise ValueError('S05 production validation adapter report changed')
 production_validation = json.loads(production_validation_bytes)
 if production_validation.get('case') != 'S05-FORWARD-002':
@@ -590,6 +609,10 @@ expected_validation_outcomes = (
     ('altered_signature', 'bogus', 8, 'client_no_edns'),
     ('wrong_delegation_key', 'bogus', 8, 'client_no_edns'),
     ('insecure_delegation', 'insecure', 9, 'client_no_edns'),
+    ('signed', 'secure', 8, 'client_cd'),
+    ('altered_signature', 'bogus', 8, 'client_cd'),
+    ('wrong_delegation_key', 'bogus', 8, 'client_cd'),
+    ('insecure_delegation', 'insecure', 9, 'client_cd'),
 )
 trials = production_validation.get('trials')
 if not isinstance(trials, list) or len(trials) != len(expected_validation_outcomes):
@@ -638,7 +661,15 @@ for index, original in enumerate(no_edns_reference['trials'], start=9):
     expected_reply.update(edns_present=False, dnssec_ok=False, ede=[])
     if not same_record(trials[index].get('client_reply'), expected_reply):
         raise ValueError(f'S05 no-EDNS validation client reply differs from pinned original: {index}')
-print('S05 native UDP validation adapter matched nine pinned cold client replies across EDNS modes; EDNS bogus replies and cache parity remain open.')
+for index, original in ((13, cold_cd_reference['trials'][0]['reply']),
+                        (16, cold_cd_reference['trials'][3]['reply'])):
+    expected_reply = {field: original[field] for field in client_fields}
+    expected_reply.update(edns_present=True, dnssec_ok=True)
+    if not same_record(trials[index].get('client_reply'), expected_reply):
+        raise ValueError(f'S05 cold-CD positive client reply differs from pinned original: {index}')
+if any('client_reply' in trials[index] for index in (14, 15)):
+    raise ValueError('S05 cold-CD bogus proof escaped without a checked response mapping')
+print('S05 native UDP validation adapter matched eleven pinned cold client replies across EDNS and CD modes; EDNS bogus replies and cache parity remain open.')
 
 signed_stale_inputs = (s05 / 'resolver-signed-stale-inputs.json').read_bytes()
 signed_stale_spec = json.loads(signed_stale_inputs)

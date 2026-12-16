@@ -50,8 +50,8 @@ diagnostic difference from the pinned EDE 0 and 13 recorded as
 The [pinned DoT capture](RESOLVER-DOT.md) and daemon replay observe the same
 certificate difference; broader transport behavior remains open. Per-forwarder
 validation has a [bounded lower-level UDP adapter](RESOLVER-VALIDATION.md#first-production-validation-boundary)
-with four signed-chain proof outcomes and nine matched client replies
-across EDNS modes, but its daemon route, EDNS bogus client shaping and failure
+with four signed-chain proof outcomes and eleven matched client replies
+across EDNS and CD modes, but its daemon route, EDNS bogus client shaping and failure
 cache remain unimplemented. Multi-target stale mode and AdGuard
 upstream files remain unimplemented. The cache now admits narrow
 SOA-backed unsigned negative answers and opt-in unsigned stale responses;

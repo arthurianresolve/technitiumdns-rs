@@ -191,6 +191,25 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
             "insecure",
             Some("client_no_edns"),
         ),
+        (Scenario::Signed, "signed", "secure", Some("client_cd")),
+        (
+            Scenario::AlteredSignature,
+            "altered_signature",
+            "bogus",
+            Some("client_cd"),
+        ),
+        (
+            Scenario::WrongDelegationKey,
+            "wrong_delegation_key",
+            "bogus",
+            Some("client_cd"),
+        ),
+        (
+            Scenario::InsecureDelegation,
+            "insecure_delegation",
+            "insecure",
+            Some("client_cd"),
+        ),
     ] {
         let route = ROUTES[1];
         let (ready_tx, ready_rx) = oneshot::channel();
@@ -225,6 +244,7 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                 .map_err(io::Error::other)?;
             let mut query_message = hickory_resolver::proto::op::Message::query();
             query_message.metadata.recursion_desired = true;
+            query_message.metadata.checking_disabled = input == Some("client_cd");
             query_message.add_query(query());
             if input == Some("client_unknown_edns") {
                 query_message
