@@ -1,6 +1,8 @@
 # Operational resilience checks
 
-**Revision 0.8 · Q029–Q033** · The [Q031 transport review](../evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
+**Revision 0.9 · Q029–Q033** · The [Q031 transport review](../evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
+
+The [S05 review](../evidence/s05/EXIT.md) records IPv4 and IPv6 source removal and recovery, encrypted connection reuse, rule precedence and original DoT and DoH comparisons. Repeat Q033 with native forwarder zones in S06 and Q031 through settings activation in S09.
 
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [API matrix](Technitium-Rust-API-Contracts.tsv)
 

@@ -1,7 +1,9 @@
 # DNS policy and resolver verification
 
-**Revision 0.8 · Q021–Q028** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.9 · Q021–Q028** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
+
+The [S05 review](../evidence/s05/EXIT.md) reconciles Q025–Q027. Repeat the local answer at capacity with native authority in S06. Preserve the observed queue, retry and signature lifetime differences in regression checks.
 
 Use these 16 cases to compare the Rust port with the pinned Technitium server and library. Other projects supply test ideas only. The cases add no service, crate, CI dependency or management endpoint.
 

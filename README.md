@@ -2,7 +2,7 @@
 
 Rust-native reimplementation project for Technitium DNS Server.
 
-The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S04 have scoped acceptance records, including the [S04 follow-up](evidence/s04/REVIEW-02.md). The [S05 resolver trial](evidence/s05/RESOLVER-SPIKE.md) is in progress. The project targets Rust 2024 with MSRV 1.99.1.
+The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S05 have scoped acceptance records. The [S05 review](evidence/s05/EXIT.md) records the resolver comparisons and limitations. S06 starts with native authority dispatch (Q011). The project targets Rust 2024 with MSRV 1.99.1.
 
 The [S00 review](evidence/s00/review-2026-12-15/ACCEPTANCE.md) freezes the
 reference TTL observations. The Rust workspace builds on Linux with
@@ -14,7 +14,7 @@ loopback DNS listener on UDP and TCP. Recursion starts disabled. Blocking
 policies can still answer locally. Other ordinary queries return REFUSED
 until a resolver is configured.
 
-For S05 development, add `--resolver-config resolver.json` with at least one DNS
+For opt-in resolution, add `--resolver-config resolver.json` with at least one DNS
 listener. This example requires a synthetic upstream listening on loopback.
 It opts out of DNSSEC validation for this unsigned test peer.
 
@@ -45,11 +45,11 @@ targets also require `tls_name` for platform certificate verification. HTTPS
 uses HTTP/2 at `/dns-query`. An iterative default requires `"mode":"iterative"`
 and a nonempty `roots` list of literal IPs in place of `address`. Supply
 `validate` explicitly on every target. An optional `source` selects the local
-IP. Reload by restarting the daemon. The cache is in memory only.
+IP. The tested DoT connector verifies the certificate name without sending SNI. Use an endpoint that does not depend on SNI. Reload by restarting the daemon. The cache is in memory only.
 
 The cache byte limit counts encoded reply bytes. Process memory also includes
 keys, allocator overhead, transport buffers and backend state. Stale serving
-and prefetch are off by default. See the [S05 service review](evidence/s05/RESOLVER-SERVICE.md)
+and prefetch are off by default. See the [S05 exit review](evidence/s05/EXIT.md)
 for test coverage and remaining limits before using the development build.
 
 The offline TTL reader is available through
@@ -163,7 +163,7 @@ See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour
 
 Use the [decision coverage plan](technitiumdns-rs/Technitium-Rust-Decision-Coverage.md) and [source-linked test areas](technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv) to design tests. The [S03 exit review](evidence/s03/EXIT.md) tracks the measured paths and remaining coverage gaps.
 
-Revision 0.7 adds [ten operational resilience cases](technitiumdns-rs/Technitium-Rust-Operational-Resilience.md) for Q029–Q033. Use them to test listener rollback, cluster recovery, outbound address changes, DHCP reservations and conditional forwarding.
+The plan includes [ten operational resilience cases](technitiumdns-rs/Technitium-Rust-Operational-Resilience.md) for Q029–Q033. Use them to test listener rollback, cluster recovery, outbound address changes, DHCP reservations and conditional forwarding.
 
 The [16 DNS policy and resolver cases](technitiumdns-rs/Technitium-Rust-DNS-Checks.md) for Q021–Q028 cover packet sizing, list updates, policy explanations, configuration changes, overload, shared requests, stale cache recovery and blocked-answer attribution. The operator preview is optional.
 

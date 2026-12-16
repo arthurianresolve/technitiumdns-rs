@@ -1,5 +1,7 @@
 # S05 client validation and backend decision
 
+> Historical observations. The [S05 exit review](EXIT.md) records the subsequent daemon results and remaining limits.
+
 ## Decision for implementation
 
 Use the unmodified Hickory 0.26.4 Recursor for iterative lookups and its Resolver for forwarding behind a project-owned adapter. Keep final reply selection, view and route identity, failure caching, admission and deadlines in the project. Reject the unwrapped APIs as a client contract. They lose information needed to implement CD and distinguish validation failures. Keep the mock as a control. No custom iteration, fork, replacement cryptography or runtime dependency on Technitium is needed for these cases.

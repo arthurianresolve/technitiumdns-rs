@@ -1,5 +1,7 @@
 # Original resolver work after caller timeout and disconnect
 
+> Historical observations. The [S05 exit review](EXIT.md) records the subsequent daemon results and remaining limits.
+
 ## Two UDP clients with staggered deadlines
 
 `S05-SHARING-001` (Q026) now has a paired original-server observation for two

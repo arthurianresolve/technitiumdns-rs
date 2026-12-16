@@ -2,6 +2,8 @@
 
 [Architecture and gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [TTL inputs](Technitium-Rust-TTL-Inputs.jsonl)
 
+Use the [S05 functional review](../evidence/s05/EXIT.md) to identify regression inputs. Map the [worker pool](../crates/tdns-resolver/src/pool.rs) to admission, sharing and stale decisions. Trace view selection and validation through the [backend](../crates/tdns-resolver/src/backend.rs) and [reply construction](../crates/tdns-resolver/src/reply.rs). Include the direction of CD cache reuse, rejected refresh retention and final signature lifetime checks. A passing packet replay supplies no independence pair by itself.
+
 **Release MC/DC remains unmeasured.** The [S02 formatter and legacy review](../evidence/s02/ACCEPTANCE.md), [S03 dispatcher and UDP observations](../evidence/s03/DECISIONS.md) and [S04 functional review](../evidence/s04/EXIT.md) record individual builds and their limits. The release inventory and denominator are incomplete. During [S05](../evidence/s05/RESOLVER-SPIKE.md) track cache, worker and validation decisions separately from successful fixture replay.
 
 Modified condition/decision coverage (MC/DC) asks whether each condition can independently change the result of its decision. Target **100% of in-scope, project-owned critical condition occurrences** for each declared release configuration. Report behavioural parity, standards conformance, structural coverage and performance separately. A pair alone says nothing about whether the resulting DNS answer was correct.

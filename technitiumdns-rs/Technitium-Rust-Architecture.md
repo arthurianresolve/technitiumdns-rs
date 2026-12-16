@@ -1,8 +1,8 @@
 # Rust-native Technitium DNS architecture and implementation plan
 
-**Revision 0.8** · 16 December 2026 · Architecture and implementation status
+**Revision 0.9** · 16 December 2026 · Implementation status at [dev `db98a32`](https://github.com/arthurianresolve/technitiumdns-rs/blob/db98a32679d0b208f41ef07e49511c954e284c37/README.md)
 
-S00 through S04 have acceptance records for the scopes in [section 5](#5-implementation-slices-and-release-gates). S05 is open. Start with the [resolver trial](../evidence/s05/RESOLVER-SPIKE.md) and the [behaviour questions](Technitium-Rust-Behaviour-Questions.tsv). Follow [section 6](#6-behavioural-verification) for replay and the [decision coverage plan](Technitium-Rust-Decision-Coverage.md) for structural evidence.
+S00 through S05 have acceptance records for the scopes in [section 5](#5-implementation-slices-and-release-gates). S06 is open. Start with the [S05 handoff](../evidence/s05/EXIT.md) and the [behaviour questions](Technitium-Rust-Behaviour-Questions.tsv). Follow [section 6](#6-behavioural-verification) for replay and the [decision coverage plan](Technitium-Rust-Decision-Coverage.md) for structural evidence.
 
 The [source audit](Technitium-Rust-Source-Audit.md), [file ledger](Technitium-Rust-File-Audit.tsv), [API inventory](Technitium-Rust-API-Route-Inventory.tsv) and [RFC inventory](Technitium-Rust-RFC-Inventory.tsv) describe the audited snapshots. Keep those historical records separate from implementation results.
 
@@ -16,7 +16,7 @@ Target Linux x86_64 first and ARM64 second. Defer the Windows tray and installer
 
 | Decision | Preferred approach | Alternative and selection gate |
 |---|---|---|
-| DNS foundation | Hickory proto/net adapters; evaluate stable v0.26.4 resolver | Custom iterative resolver if demonstrable local delegation, view/ECS, DNSSEC/cache and forwarding requirements cannot be met without maintaining large forks |
+| DNS foundation | Hickory 0.26.4 Recursor and Resolver behind project adapters | Custom iterative resolver if demonstrable local delegation, view/ECS, DNSSEC/cache and forwarding requirements cannot be met without maintaining large forks |
 | Runtime | Tokio; bounded tasks, bounded channels, async I/O | Multi-runtime or io_uring only after measured benefit and operational review |
 | State | In-process immutable read snapshots, serialized mutations; durable versioned state | A dedicated external database only if workload and transactional requirements warrant it |
 | Policy | First-party typed rule modules, independent cache identity | Extension-based policy only for third-party capabilities |
@@ -70,7 +70,7 @@ Arrows represent proposed component dependencies/data flow, not a reconstruction
 | `tdns-authority` | Suffix index, zone/node/record metadata, local zone answers, delegation, wildcard, updates/transfers, secondary lifecycle. |
 | `tdns-policy` | Global allow/block, advanced groups, regex and domain list parsing, conditional forwarding plans, shadow ECS replacement, split-horizon rule evaluation. |
 | `tdns-cache` | RRset/provenance/negative/failure cache, prefetch/stale, cache browsing/export and single-flight. Never cache arbitrary client-transformed response without a complete view key. |
-| `tdns-resolver` | Resolver orchestration, forward/iterate selection and deadlines; Hickory adapter or custom iterative backend. Depends on authority/cache/transport via narrow interfaces. |
+| `tdns-resolver` | Bounded shared work, caller deadlines, cache and per-view routes over Hickory. Keep authority, cache and transport interfaces narrow. |
 | `tdns-dnssec` | Validation trust roots/policy and signing lifecycle in separate modules; vetted crypto providers. |
 | `tdns-app-api` | Versioned typed hook interfaces and scoped host capability contracts. |
 | `tdns-apps` | First-party app modules. Plugin manager binds sequence; optional external sandbox/IPC excluded initially. |
@@ -199,17 +199,30 @@ The libraries below are candidates for evaluation. Each selected version and fea
 
 Use [pfSense and OPNsense scenarios](Technitium-Rust-Operational-Resilience.md) to test operational behaviour. Keep the existing transport, DHCP and primary-secondary architecture. This introduces no firewall management, CARP, pfsync or Kea dependency.
 
-### Resolver decision spike (hard stop before building S05)
+### Resolver component decision
 
-Pin release v0.26.4 (after dependency/advisory verification) and create two interchangeable adapters: (1) stable Hickory Recursor with `ConnectionProvider` where sufficient, (2) a mocked resolver to validate our contract before any custom engine. Verify that custom local authority and conditional forwarding semantics can be injected, correct cache/provenance can be observed, view partitions are reliable, recursive and forwarding mode cancellation is accountable, and validation status/EDE is available. If essential parity would need a long-lived deep fork, select custom iterative orchestration using Hickory wire/net and vetted validation primitives, document the gap and get approval. Do not declare a custom resolver inherently safer.
+The [client comparison](../evidence/s05/RESOLVER-CLIENTS.md) selected unmodified Hickory 0.26.4 for the tested paths. Use Recursor for explicit roots and Resolver for configured upstreams. The project owns routing, admission, deadlines, cache partitioning and client replies. The trial exposed lost validation detail and changed checking-disabled behaviour in the raw APIs. Keep the mock as a control and rerun the paired workload when changing the adapter. If essential behaviour requires a deep fork, document the gap and obtain approval before switching to custom iteration.
 
-During the trial, use the same controlled peer and workload for each adapter. For Q025–Q027 show where the adapter can observe or control shared work, per-caller deadlines, actual cancellation, stale returns and late cache writes. Record any hidden retries or second cache and their effect on the limits. Require evidence for each capability from the real adapter or a tested project-owned wrapper before selection. Record unresolved gaps in the decision. Repeat the full cases in S05.
+The daemon enables resolution through `--resolver-config`. Without it, recursion stays disabled. The [default limits](https://github.com/arthurianresolve/technitiumdns-rs/blob/db98a32679d0b208f41ef07e49511c954e284c37/crates/tdns-resolver/src/config.rs#L92-L108) allow 64 workers, no queue, 512 waiters and 4,096 cache entries with a 16 MiB cache budget. Caller and worker deadlines default to 2.5 and 4 seconds respectively. Stale service and prefetch require explicit configuration.
+
+### S05 verification and S06 handoff
+
+The [S05 exit review](../evidence/s05/EXIT.md) records the tested build, comparison rules and reviewed differences. Acceptance covers opt-in service in the isolated Linux tests. A pilot still requires native authority, administration, telemetry and release qualification.
+
+| Resolved question | Evidence | Required follow-up |
+| --- | --- | --- |
+| Q025 | [Admission, queuing and memory](../evidence/s05/EXIT.md#q025-admission) | Repeat with native local answers in S06. Size production workloads in S15. |
+| Q026 | [Caller deadlines and retained work](../evidence/s05/EXIT.md#q026-shared-work) | Retest when worker ownership, timeouts or cancellation change. |
+| Q027 | [Unsigned and signed stale recovery](../evidence/s05/EXIT.md#q027-stale-service) | Keep signature expiry and late writes distinct. Recheck proof lifetimes before broadening signed stale eligibility. |
+| Q033 | [Conditional forwarding and DNSSEC](../evidence/s05/EXIT.md#q033-forwarding-and-validation) | Overlay native forwarder zones and local authority in S06. Keep SNI-dependent DoT outside the tested scope. |
+
+Q009, Q010 and Q031 have [resolver reruns](../evidence/s05/EXIT.md#integration-reruns-and-discrepancies). Repeat the authority and view boundaries in S06 and settings activation in S09. Start Q011 with a cold RD-enabled query, then add a complete native answer. Require the authoritative RRset and AA flag, zero remote work and a working peer control.
 
 ## 5. Implementation slices and release gates
 
 The file ledger maps source paths to proposed slices. S00 establishes the reference and the first testable contract before production coding. Each later slice adds cases for its own scope before implementing the corresponding behaviour. Close a slice only when its exit criteria and the [shared acceptance rules](#acceptance-and-upstream-changes) hold.
 
-**Current work is S05.** The [S04 addendum](../evidence/s04/REVIEW-02.md) reconciles the H3 fixtures and the Q022 retention checks. Per-feed check times remain unobserved. The [resolver decision](../evidence/s05/RESOLVER-CLIENTS.md) selects unmodified Hickory behind a project-owned adapter for the tested paths. The [opt-in daemon integration](../evidence/s05/RESOLVER-SERVICE.md) carries the [trial limits](../evidence/s05/RESOLVER-SPIKE.md) into the workspace. The service and slice acceptance gates remain open.
+**Current work is S06.** The [S04 addendum](../evidence/s04/REVIEW-02.md) retains the per-feed timing limit. The [S05 review](../evidence/s05/EXIT.md) accepts the bounded resolver for its stated scope. Q011 requires the real authority to replace the controlled lookup used at saturation.
 
 Use `open` for the current unaccepted work, `planned` for later work, `blocked` for a named unmet prerequisite and `accepted` only with a linked review record. Update this table and its supporting record together. Keep the evidence for any reopened slice, explain what changed and reassess dependent slices. A prototype or successful command alone cannot change a status.
 
@@ -220,8 +233,8 @@ Use `open` for the current unaccepted work, `planned` for later work, `blocked` 
 | S02 | [accepted](../evidence/s02/ACCEPTANCE.md) | TTL parser and formatter, DNS wire and private record codecs, suffix index and legacy reader skeleton | Replay the TTL pilot and independent boundary cases. Prepare the Q021 compressed SOA and response size fixtures. Verify private and unknown record bytes and binary version branches. Fuzz malformed inputs and reject panics. Compare the [TTL exercise](Technitium-Rust-Decision-Coverage.md#first-exercise-with-the-ttl-formatter) with actual Rust guards. Inventory legacy format decisions separately. |
 | S03 | [accepted](../evidence/s03/EXIT.md) | UDP/TCP/DoT/DoH/DoQ, request context and ordered hooks | Exercise framing, truncation, retries, proxy trust, limits, cancellation and hook order over real sockets. Resolve Q021 on real UDP and TCP sockets. Resolve Q031 for outbound source changes and connection reuse. Check TLS, HTTP and QUIC behaviour. Trace the [recursion gate](Technitium-Rust-Decision-Coverage.md#first-dns-exercise) through dispatch with a working call observer (Q009). |
 | S04 | [accepted](../evidence/s04/REVIEW-02.md) | Core policy, advanced blocking and forwarding, independent client groups, domain and regex lists | Import a synthetic configuration. Replay overlapping IPv4/IPv6 groups, listener precedence, allow/block and CNAME decisions. Vary listener port and address separately. Prepare the Q033 domain precedence fixtures. Resolve Q022, Q023 and Q024. Check per-feed recovery, rule attribution and before/after policy decisions. Review any difference from the proposed retention of the last valid rules. |
-| S05 | open | Resolver, forwarding, DNSSEC validation, delegation, negative cache, stale serving and prefetch | Resolve the Hickory decision first. Compare signed and unsigned chains, concurrent views, expiry, cancellation, validation failures and EDE. Vary view and validation state independently. Prove which peer handled each view even with identical answers (Q010). Resolve Q025, Q026 and Q027. Repeat Q009 and Q031 through the resolver. Resolve Q033 for forwarding, transport and DNSSEC. Verify memory and work limits, distinct deadlines and recovery after a stale answer. |
-| S06 | planned | Authoritative zone types, special zones, lookup, metadata and catalog basics | Compare wildcards, delegations and negative answers. Round-trip zone files and rerun recursion and view tests with real local authority (Q011). Repeat Q024, Q025 and Q033 with real local data and native forwarding zones. |
+| S05 | [accepted](../evidence/s05/EXIT.md) | Resolver, forwarding, DNSSEC validation, delegation, negative cache, stale serving and prefetch | Verify the [selected adapter in the daemon](#s05-verification-and-s06-handoff). Compare signed and unsigned chains, concurrent views, expiry, cancellation, validation failures and EDE. Vary view and validation state independently. Prove which peer handled each view even with identical answers (Q010). Resolve Q025, Q026 and Q027. Repeat Q009 and Q031 through the resolver. Resolve Q033 for forwarding, transport and DNSSEC. Verify memory and work limits, distinct deadlines and recovery after a stale answer. |
+| S06 | open | Authoritative zone types, special zones, lookup, metadata and catalog basics | Compare wildcards, delegations and negative answers. Round-trip zone files and rerun recursion and view tests with real local authority (Q011). Repeat Q024, Q025 and Q033 with real local data and native forwarding zones. |
 | S07 | planned | NOTIFY/UPDATE/AXFR/IXFR, secondary refresh, TSIG complex cases | Test prerequisites, serials, peer authorisation and transfer interoperability. Confirm refused updates leave RRsets and serials unchanged. Recover interrupted transfers. Repeat Q021 with TSIG and IXFR. |
 | S08 | planned | Metrics, query logs, stats, dashboard data, structured error diagnostics | Resolve Q028 and repeat Q023 for redaction. Verify provenance and counters, bound queue overload and exercise retention and privacy settings. |
 | S09 | planned | v15 management API, distinct UI, RBAC, tokens, TOTP, LDAP, OIDC and import/export | Reconcile the [method/path matrix](Technitium-Rust-API-Contracts.tsv) and fallback. Run the [eight API scenarios](Technitium-Rust-API-Checks.md#mandatory-scenarios) and resolve Q013–Q020. Test authentication and operation permissions independently. Compare responses and post-state, including denied writes. Test [record expiry across restart](#record-expiry-across-restart) (Q012), restore and API client interoperability. Resolve Q029 for listener rollback and repeat Q031 through settings changes. If enabled, verify the optional Q024 preview against the independent S04 comparison. |
@@ -402,5 +415,5 @@ Follow the [performance and release replay](Technitium-Rust-DNS-Checks.md#perfor
 
 The [original audit](Technitium-Rust-Source-Audit.md) verified all 576 Technitium paths and 537 of 539 Hickory paths at the audited commits. Two Hickory binary fixtures remain excluded. The Hickory ledger covers the development snapshot. The [resolver trial](../evidence/s05/RESOLVER-SPIKE.md) identifies the release and features tested separately.
 
-The [S00 review](../evidence/s00/review-2026-12-15/ACCEPTANCE.md) freezes the paired source build and 24 TTL outcomes. [S02](../evidence/s02/ACCEPTANCE.md) records Rust replay. Reuse those fixtures under the [drift rules](#acceptance-and-upstream-changes). For S05, reconcile the [unsigned](../evidence/s05/RESOLVER-STALE.md) and [signed](../evidence/s05/RESOLVER-SIGNED-STALE.md) trials with Q027, including retry counts and signature expiry. Keep functional acceptance separate from release coverage, conformance, performance and deployment approval.
+The [S00 review](../evidence/s00/review-2026-12-15/ACCEPTANCE.md) freezes the paired source build and 24 TTL outcomes. [S02](../evidence/s02/ACCEPTANCE.md) records Rust replay. Reuse those fixtures under the [drift rules](#acceptance-and-upstream-changes). The [S05 review](../evidence/s05/EXIT.md) accounts for refresh requests, signed expiry and upstream differences. Keep functional acceptance separate from release coverage, conformance, performance and deployment approval.
 

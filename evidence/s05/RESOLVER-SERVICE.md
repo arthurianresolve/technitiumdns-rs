@@ -1,5 +1,7 @@
 # S05 daemon integration review
 
+> Historical observations. The [S05 exit review](EXIT.md) records the subsequent daemon results and remaining limits.
+
 The daemon now has an opt-in [resolver service](../../crates/tdns-resolver/src/lib.rs). The
 [component decision](RESOLVER-CLIENTS.md) selected Hickory 0.26.4. The workspace uses
 its Recursor for explicit roots and Resolver for a configured upstream. The
