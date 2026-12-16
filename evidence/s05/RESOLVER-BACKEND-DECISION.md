@@ -46,11 +46,12 @@ SOA-backed unsigned negative answers and opt-in unsigned stale responses;
 failure caching and signed stale outcomes remain open.
 
 The [pinned same-priority multi-target reference](RESOLVER-MULTI-TARGET.md)
-measures concurrent dispatch, first-success selection and a failed peer
-followed by a successful peer. The native candidate now runs up to 64 peers
+measures concurrent dispatch, first-success selection, a failed peer
+followed by a successful peer and an ordered all-failure EDE response. The
+native candidate now runs up to 64 peers
 concurrently, cancels unfinished peers after the first successful result and
 allows only the winner to publish a cache entry. A fresh-daemon replay checks
-the three pinned schedules, and a simultaneous-response stress test checks
+the four pinned schedules, and a simultaneous-response stress test checks
 cache ownership. Multi-target stale mode and cross-client shared flights
 remain unavailable; S05 has no acceptance credit for those paths.
 

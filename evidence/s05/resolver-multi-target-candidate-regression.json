@@ -1,0 +1,28 @@
+{
+  "case_id": "S05-FORWARD-002",
+  "scenario": "both-peers-fail-ede",
+  "failing_test": "cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_forward_002_multi_target_first_success_and_held_failure_match_reference -- --nocapture",
+  "failure": {
+    "assertion": "cold.metadata.response_code",
+    "expected": "ServFail",
+    "observed": "Refused",
+    "exit_code": 101
+  },
+  "correction": {
+    "behavior": "all failed peer responses produce SERVFAIL and ordered EDE diagnostics; generated EDE omits configured peer addresses",
+    "focused_test": "passed"
+  },
+  "test_infrastructure_failure": {
+    "test": "multi_target_stale_mode_fails_before_readiness",
+    "observed": "tdnsd: Address already in use (os error 98)",
+    "cause": "the invalid-startup control used the daemon's fixed default administration port while tests ran concurrently",
+    "correction": "bind the test administration listener on loopback port zero"
+  },
+  "oversized_diagnostic_failure": {
+    "test": "many_failure_diagnostics_keep_the_newest_reply_encodable",
+    "observed": "encode_internal returned CannotEncode for two 40 KiB EDE payloads",
+    "initial_expectation": "Oversized",
+    "correction": "trim the diagnostic tail on either encoder outcome and verify the resulting reply encodes"
+  },
+  "status": "candidate regression corrected; S05 acceptance remains open"
+}

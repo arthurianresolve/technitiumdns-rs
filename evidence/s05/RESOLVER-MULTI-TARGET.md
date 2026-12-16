@@ -5,17 +5,17 @@ starts same-priority FWD records together and accepts the first NoError,
 NXDomain or YXDomain response. The isolated [capture runner](../../tools/reference/ResolverViews/ResolverMultiTarget.cs)
 uses the original Advanced Forwarding app to emit two UDP FWD records for
 one client view and one name. Both controlled peers must receive the query
-before either peer is answered. The first-success, second-success and
-first-failure-then-success schedules are pinned in the
+before either peer is answered. First-success, second-success,
+first-failure-then-success and two-peer failure schedules are pinned in the
 [inputs](resolver-multi-target-inputs.json).
 
 The [normalized reference](resolver-multi-target-reference.json) records
 two captures of each schedule. Both runs agreed byte for byte after
 normalizing original upstream DNS IDs and ephemeral ports. Run directories
-`run.qDn6Px` and `run.Ula4Mm` each contain six distinct .NET process IDs.
+`run.oaNXmH` and `run.danpL1` each contain eight distinct .NET process IDs.
 Their normalized report SHA-256 is
-`3312ff38992707316ee63d7e670730989325aadf769f7366df03df8f45987702`.
-All six processes loaded DnsServerCore 15.6.2.0,
+`2ca40783a616c063ca057cca8266aab3262e795e1a4c64d19a52a10025f00a13`.
+All eight processes loaded DnsServerCore 15.6.2.0,
 TechnitiumLibrary.Net 15.2.1.0, DnsServerCore.ApplicationCommon 10.2.0.0
 and AdvancedForwardingApp 5.2.0.0 at the SHA-256 digests in the report.
 The comparator independently parsed both peer queries, synthetic replies,
@@ -27,6 +27,15 @@ peer count, answer, assembly identity and process independence.
 | First peer succeeds | Yes | peer 0 NoError | `192.0.2.11`, TTL 60 |
 | Second peer succeeds | Yes | peer 1 NoError | `192.0.2.12`, TTL 60 |
 | First peer fails | Yes | peer 0 SERVFAIL, then peer 1 NoError | `192.0.2.12`, TTL 60 |
+| Both peers fail | Yes | peer 0 SERVFAIL with EDE 22, then peer 1 REFUSED with EDE 23 | SERVFAIL, five ordered EDE diagnostics |
+
+In the all-failure case, the original client reply contains the second peer's
+EDE 23, a generated EDE 22 naming that peer, EDE 13 naming the question, then
+the first peer's EDE 22 and a generated EDE 22 naming that peer. The
+[comparator](../../tools/reference/compare_resolver_multi_target.py) checks
+the exact client and peer wire bytes, including these option payloads and
+their order. The report's group digest is
+`706c435f703f930080f06283570288ff9b60ad324fffc8451e2a973f81424b89`.
 
 An initial disposable probe failed with `Wrong question at peer 0` because
 the observer assumed the original upstream transaction ID would equal the
@@ -34,6 +43,11 @@ client ID. The original resolver chooses separate upstream IDs. The runner
 now records and validates each peer's ID independently; the failed probe
 stays under ignored `.reference/multi-target-probe/` and received no
 acceptance credit.
+The EDE extension first failed to compile because the runner lacked the
+`EDnsOptions` namespace import. Its first complete capture then failed the
+old comparator's peer-wire expectation. Both failed observations remain in
+ignored `.reference/resolver-multi-target-runs/`; the comparator was extended
+and re-run before the second independent capture.
 
 ```sh
 bash tools/reference/capture_resolver_views.sh --multi-target
@@ -46,15 +60,17 @@ original app and runner with .NET 10.0.405, checks the app and loaded
 assembly digests, and runs each trial in a fresh network namespace.
 Raw captures and server configuration remain ignored under `.reference/`.
 
-This establishes concurrent dispatch and first-success selection for two
-same-priority UDP targets. It does not prove loser socket cancellation,
-cross-transport behavior, priority ordering, DNSSEC validation, warm cache
-behavior or arbitrary failure aggregation. Those remain open for the Rust
-candidate and S05 acceptance.
+This establishes concurrent dispatch, first-success selection and one
+all-failure EDE order for two same-priority UDP targets. It does not prove
+loser socket cancellation, cross-transport behavior, priority ordering,
+DNSSEC validation, warm cache behavior or arbitrary failure aggregation.
+Those remain open for S05 acceptance.
 
 ## Rust candidate
 
-Implementation commit: `4e6df163770b6a3c153f65e9e4a56cd4e1382691`.
+Implementation commits: `4e6df163770b6a3c153f65e9e4a56cd4e1382691`
+(first-success selection) and `89db533ea0175d32275cbaa5f8e6e57834a6b96f`
+(all-failure diagnostics and privacy bound).
 
 The [resolver selection](../../crates/tdns-resolver/src/lib.rs) starts one
 bounded task per concrete route target. It returns the first NoError,
@@ -74,6 +90,24 @@ repeats eight trials; each has one retained cache entry and the same winning
 answer on a warm read with zero new peer packets over 20 ms per peer. It also
 checks that NXDOMAIN and YXDOMAIN win after a held SERVFAIL. Those two status
 cases are code and synthetic regression checks, not matched reference captures.
+The matched all-failure replay checks SERVFAIL and all five EDE fields after
+replacing only the reference's pinned peer endpoints with the Rust candidate's
+deliberate `upstream` label. The first candidate run returned REFUSED; its
+failed assertion is preserved in the [candidate regression record](resolver-multi-target-candidate-regression.json).
+A subsequent run matched
+the status and fields. A harness-only failure then exposed the expected
+disposable peer-port difference; the test now applies the documented privacy
+transformation and checks that no configured peer address appears in its
+generated diagnostics.
+The wire boundary also removes the diagnostic tail if the aggregate would
+exceed the DNS encoding limit, keeping the latest peer's fields and the
+SERVFAIL reply encodable. A regression with two 40 KiB EDE payloads verifies
+this bound. The original oversized case has not been captured; its potential
+deviation is recorded separately.
+During the full Rust workspace run, the invalid-startup control collided with
+a concurrent daemon at the fixed default administration port. The test now
+uses a disposable loopback administration port; the observed failure and fix
+are recorded in the [candidate regression record](resolver-multi-target-candidate-regression.json).
 
 Two current limits are deliberate admission rules and are recorded in the
 [compatibility deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv):
@@ -81,8 +115,13 @@ more than 64 concurrent targets fail before readiness, and multi-target
 routes with serve-stale enabled fail before readiness. Their pinned-server
 admission behavior has not been captured, so neither is approved as a
 compatibility exception.
+The original-generated EDE text exposes concrete peer addresses. The Rust
+candidate omits those addresses from generated diagnostics while retaining
+the upstream-provided EDE data, codes and ordering. The
+[deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+records this deliberate disclosure reduction for review.
 
-The reference does not yet cover all-failure EDE aggregation, cross-transport
+The reference does not yet cover other all-failure combinations, cross-transport
 targets, concurrent identical-client flight sharing, priority ordering or
 stale refresh after one target fails. The candidate's multi-target path does
 not use the single-peer shared-flight registry. Q025 and Q033 and S05

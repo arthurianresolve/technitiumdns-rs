@@ -50,10 +50,12 @@ test selects a TCP route over a configured default UDP peer, checks its
 framed upstream exchange and warm answer, then sends an unmatched name to
 the default UDP peer. Startup controls verify rejection of unavailable
 route capabilities without a readiness announcement. The
-[multi-target replay](RESOLVER-MULTI-TARGET.md#rust-candidate) compares three
-pinned first-success schedules through a fresh daemon for each case. Both UDP
+[multi-target replay](RESOLVER-MULTI-TARGET.md#rust-candidate) compares four
+pinned schedules through a fresh daemon for each case. Both UDP
 peers receive the question before either is answered; the warm client receives
-the winning A record with no new peer query.
+the winning A record with no new peer query after a success. The two-peer
+failure case returns SERVFAIL and ordered EDE diagnostics without publishing
+configured peer addresses in generated text.
 The [routed ECS replay](ECS-CACHE-REVIEW.md) sends one public `/25` question
 through each private view. Both peers see the capped `/24` source; cold and
 warm client replies keep source `/25`, report scope 0 after no upstream ECS,
@@ -116,7 +118,7 @@ cache, signed stale serving, broader sharing cases or actual memory use. Q009's 
 rerun and S05 acceptance remain open.
 
 Verification on Rust 1.99.1: the locked offline workspace tests, strict
-Clippy, 69 offline evidence tests and API plan checker passed with the native
+Clippy, 70 offline evidence tests and API plan checker passed with the native
 route integration. The multi-target process cases and simultaneous-answer
 cache ownership stress test also passed.
 The API checker reported 287 method/path pairs and one fallback; optional
