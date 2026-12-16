@@ -1,0 +1,72 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "identity": "AdvancedForwardingApp, Version=5.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      }
+    ]
+  },
+  "observations": [
+    {
+      "snapshot": "unknown-forwarder",
+      "init_error": "System.FormatException"
+    },
+    {
+      "snapshot": "missing-forwarders-property",
+      "init_error": "System.Collections.Generic.KeyNotFoundException"
+    },
+    {
+      "snapshot": "empty-forwarders",
+      "id": "empty-target",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false
+    },
+    {
+      "snapshot": "empty-forwarders",
+      "id": "unmatched",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": false
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false
+    }
+  ],
+  "impact": {
+    "rejected_configs": {
+      "unknown-forwarder": "System.FormatException",
+      "missing-forwarders-property": "System.Collections.Generic.KeyNotFoundException"
+    },
+    "empty_target_local_checks": 0
+  },
+  "input_sha256": "a8b02bdd645b2ae2eaf432802b42b54aba0f2359b4238cc1af6920c38dcbf2c8",
+  "controls_rejected": [
+    "replaced the unknown forwarder error category",
+    "duplicated process"
+  ]
+}

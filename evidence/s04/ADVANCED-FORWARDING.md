@@ -71,10 +71,13 @@ selected routes.
 
 ## Additional rule edges
 
-The pinned app produced 23 identical decisions across processes 494451 and
+The first capture produced 23 identical decisions across processes 494451 and
 494465. Processes 494875 and 494889 reproduced the comparison byte for
-byte. The comparator rejected a replaced target on the first of two bare
-catch-alls and rejected reused process provenance.
+byte. The extended capture in 518157 and 518171 agreed on 28 decisions and
+preserved the first 23 observations. The rerun in 520972 and 520987
+reproduced the extended comparison. The comparator rejected a replaced
+target on the first of two bare catch-alls and rejected reused process
+provenance.
 [Inputs](forwarding-rule-edges-inputs.json) · [Paired reference](forwarding-rule-edges-reference.json)
 
 | Variation | Observed selection |
@@ -85,17 +88,43 @@ catch-alls and rejected reused process provenance.
 | Configured case | Uppercase rule spelling misses the ASCII-folded question. The lowercase control routes. |
 | Root | The empty-string rule selects the root with zero local-zone probes. A bare catch-all takes precedence when both rules match it. |
 | Empty target list on the catch-all | The app falls through with zero local-zone probes. The file default is suppressed. |
+| Trailing dot in a configured rule | The dotted rule misses the parsed DNS question. The same rule spelled without the dot selects the exact route. |
+| Label length and punctuation | A 64-octet label can coexist in the original configuration with a matching 63-octet label. The query contains the 63-octet label. Underscore and slash rule labels also select their configured route. |
 
 The first native rule-edge replay rejected the mixed legacy rule before
 dispatch. The legacy import now preserves supported names and reports
 skipped positions for migration diagnostics. Native rule construction
-still validates the entire domain list. The Rust dispatcher reproduces
-all 23 decisions. Daemon configuration still needs to call the importer.
+still validates the entire domain list. The importer reports the dotted and
+64-octet entries as skipped in the new cases. The original source accepts
+their spelling at configuration time. The first replay of the slash case
+failed in Hickory's ASCII presentation parser before dispatch. The fixture
+now constructs DNS labels directly and the dispatcher reproduces all 28
+decisions. Daemon configuration still needs to call the importer.
+
+## Configuration startup
+
+The pinned app agreed on four observations across processes 517718 and
+517731. Processes 520854 and 520867 reproduced the same comparison. The
+runner starts a fresh app for each configuration and confines typed error
+capture to the two named negative snapshots.
+[Inputs](forwarding-config-startup-inputs.json) · [Paired reference](forwarding-config-startup-reference.json)
+
+| Forwarder configuration | Observed outcome |
+| --- | --- |
+| Unknown forwarder name | Initialization raises `System.FormatException`. |
+| Omitted `forwarders` property | Initialization raises `System.Collections.Generic.KeyNotFoundException`. |
+| Explicit empty `forwarders` list | Initialization succeeds. The exact rule falls through with zero local-zone probes. An unrelated name selects the configured catch-all and probes once. |
+
+The comparator rejected a substituted exception category and repeated
+process provenance. The two failed initializations have no query
+observations. The Rust daemon loader still needs configuration-level
+diagnostics for these cases.
 
 ```sh
 tools/reference/capture_forwarding.sh
 tools/reference/capture_forwarding.sh --single-label-order
 tools/reference/capture_forwarding.sh --rule-edges
+tools/reference/capture_forwarding.sh --config-startup
 python3 tools/reference/verify_evidence.py
 cargo +1.99.1 test -p tdns-engine --test forwarding --locked --offline
 cargo +1.99.1 test -p tdns-policy --test forwarding_tiebreak --locked --offline

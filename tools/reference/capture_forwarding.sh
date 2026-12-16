@@ -9,7 +9,8 @@ case "${1:-}" in
     --single-label-order) inputs="$root/evidence/s04/forwarding-single-label-inputs.json" ;;
     --adguard) inputs="$root/evidence/s04/forwarding-adguard-inputs.json" ;;
     --rule-edges) inputs="$root/evidence/s04/forwarding-rule-edges-inputs.json" ;;
-    *) echo 'usage: tools/reference/capture_forwarding.sh [--single-label-order | --adguard | --rule-edges]' >&2; exit 2 ;;
+    --config-startup) inputs="$root/evidence/s04/forwarding-config-startup-inputs.json" ;;
+    *) echo 'usage: tools/reference/capture_forwarding.sh [--single-label-order | --adguard | --rule-edges | --config-startup]' >&2; exit 2 ;;
 esac
 test "$#" -le 1
 mkdir -p .reference/forwarding-runs

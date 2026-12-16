@@ -35,6 +35,7 @@ var networks = config.GetProperty("networkGroupMap").EnumerateObject()
 var server = DispatchProxy.Create<IDnsServer, LocalObserver>();
 var observer = (LocalObserver)(object)server;
 var adguard = config.TryGetProperty("adguard", out var settings) ? settings : default;
+var captureStartup = config.TryGetProperty("startupErrors", out var startupErrors);
 if ((adguard.ValueKind == JsonValueKind.Object) != (args.Length == 6))
     throw new ArgumentException("Supply a scratch folder for the AdGuard fixture");
 if (args.Length == 6)
@@ -82,7 +83,7 @@ foreach (var snapshot in config.GetProperty("snapshots").EnumerateObject())
         if (stage.TryGetProperty("queries", out var ids))
             selectedQueries = ids.EnumerateArray().Select(id => id.GetString()!).ToHashSet();
     }
-    await app.InitializeAsync(server, JsonSerializer.Serialize(new {
+    string appConfig = JsonSerializer.Serialize(new {
         networkGroupMap = networks,
         forwarders = config.GetProperty("forwarders"),
         proxyServers = Array.Empty<object>(),
@@ -90,7 +91,16 @@ foreach (var snapshot in config.GetProperty("snapshots").EnumerateObject())
             new { name = "primary", forwardings = snapshot.Value, adguardUpstreams = files },
             new { name = "narrow", forwardings = config.GetProperty("narrowRules"), adguardUpstreams = noFiles },
         },
-    }));
+    });
+    try
+    {
+        await app.InitializeAsync(server, appConfig);
+    }
+    catch (Exception error) when (captureStartup && startupErrors.TryGetProperty(snapshot.Name, out _))
+    {
+        Console.WriteLine(JsonSerializer.Serialize(new { snapshot = snapshot.Name, init_error = error.GetType().FullName }));
+        continue;
+    }
     using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(4));
     while (staged.Any(name => !observer.Loads.ContainsKey(name)))
         await Task.Delay(10, deadline.Token);
@@ -101,12 +111,12 @@ foreach (var snapshot in config.GetProperty("snapshots").EnumerateObject())
         string id = input.GetProperty("id").GetString()!;
         if (selectedQueries is not null && !selectedQueries.Contains(id))
             continue;
-        string name = input.GetProperty("name").GetString()!;
-        observer.Served = input.GetProperty("locallyServed").GetBoolean() ? name : null;
+        var question = new DnsQuestionRecord(input.GetProperty("name").GetString()!, DnsResourceRecordType.A, DnsClass.IN);
+        observer.Served = input.GetProperty("locallyServed").GetBoolean() ? question.Name : null;
         observer.Checks = 0;
         bool rd = input.GetProperty("rd").GetBoolean();
         var request = new DnsDatagram(100, false, DnsOpcode.StandardQuery, false, false, rd,
-            false, false, false, DnsResponseCode.NoError, [new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN)]);
+            false, false, false, DnsResponseCode.NoError, [question]);
         var client = new IPEndPoint(IPAddress.Parse(input.GetProperty("client").GetString()!), 53000);
         var response = await app.ProcessRequestAsync(request, client, DnsTransportProtocol.Udp, true);
         var shadow = request.GetEDnsClientSubnetOption();
@@ -116,7 +126,7 @@ foreach (var snapshot in config.GetProperty("snapshots").EnumerateObject())
         if (groupName is not null)
         {
             object group = groups[groupName]!;
-            object?[] values = [name, null, null];
+            object?[] values = [question.Name, null, null];
             if (!(bool)group.GetType().GetMethod("TryGetForwarderRecords")!.Invoke(group, values)!)
                 throw new InvalidDataException("selected forwarder group cannot explain the route");
             rule = (string)values[2]!;

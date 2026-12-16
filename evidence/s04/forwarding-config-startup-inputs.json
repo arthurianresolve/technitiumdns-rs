@@ -1,0 +1,48 @@
+{
+  "case": "S05-FORWARD-001",
+  "variant": "config-startup",
+  "networkGroupMap": {"127.0.0.0/8": "primary"},
+  "forwarders": [
+    {
+      "name": "global",
+      "forwarderProtocol": "Udp",
+      "forwarderAddresses": ["127.0.0.1:55301"],
+      "dnssecValidation": false
+    }
+  ],
+  "narrowRules": [],
+  "startupErrors": {
+    "unknown-forwarder": "System.FormatException",
+    "missing-forwarders-property": "System.Collections.Generic.KeyNotFoundException"
+  },
+  "snapshots": {
+    "unknown-forwarder": [
+      {"domains": ["*"], "forwarders": ["global"]},
+      {"domains": ["y.lab.example.com"], "forwarders": ["missing"]}
+    ],
+    "missing-forwarders-property": [
+      {"domains": ["*"], "forwarders": ["global"]},
+      {"domains": ["y.lab.example.com"]}
+    ],
+    "empty-forwarders": [
+      {"domains": ["*"], "forwarders": ["global"]},
+      {"domains": ["y.lab.example.com"], "forwarders": []}
+    ]
+  },
+  "queries": [
+    {
+      "id": "empty-target",
+      "name": "y.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "unmatched",
+      "name": "z.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    }
+  ]
+}

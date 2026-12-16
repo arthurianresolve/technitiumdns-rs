@@ -436,6 +436,91 @@
           "loaded": true
         }
       ]
+    },
+    {
+      "snapshot": "trailing-dot-configured",
+      "id": "absolute-name",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": false
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "unrooted-configured",
+      "id": "absolute-name",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "z.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "tls://tls.fixture.example:55303 (127.0.0.1:55303)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "label-boundary",
+      "id": "label-at-limit",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "tls://tls.fixture.example:55303 (127.0.0.1:55303)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "label-boundary",
+      "id": "underscore-label",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "_dmarc.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "tls://tls.fixture.example:55303 (127.0.0.1:55303)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": []
+    },
+    {
+      "snapshot": "label-boundary",
+      "id": "slash-label",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "a/b.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "tls://tls.fixture.example:55303 (127.0.0.1:55303)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": []
     }
   ],
   "impact": {
@@ -447,7 +532,7 @@
     "file_exact_first_local_checks": 0,
     "mixed_rule": "valid.lab.example.com"
   },
-  "input_sha256": "3679a8f54d103dba99312217403546561ff66be87e9d12a38eaf054a2809d62c",
+  "input_sha256": "3769b62a78518e7af5828c2d9ec73505625635c826f1f3862d931730b6f1a12a",
   "controls_rejected": [
     "replaced the first duplicate catch-all target",
     "duplicated process"

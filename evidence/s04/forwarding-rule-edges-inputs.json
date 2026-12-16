@@ -171,7 +171,70 @@
       }
     ],
     "file-catch-all-first": [],
-    "file-exact-first": []
+    "file-exact-first": [],
+    "trailing-dot-configured": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "global"
+        ]
+      },
+      {
+        "domains": [
+          "z.lab.example.com."
+        ],
+        "forwarders": [
+          "exact"
+        ],
+        "ignoredDomains": [
+          0
+        ]
+      }
+    ],
+    "unrooted-configured": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "global"
+        ]
+      },
+      {
+        "domains": [
+          "z.lab.example.com"
+        ],
+        "forwarders": [
+          "exact"
+        ]
+      }
+    ],
+    "label-boundary": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "global"
+        ]
+      },
+      {
+        "domains": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.lab.example.com",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.lab.example.com",
+          "_dmarc.lab.example.com",
+          "a/b.lab.example.com"
+        ],
+        "forwarders": [
+          "exact"
+        ],
+        "ignoredDomains": [
+          0
+        ]
+      }
+    ]
   },
   "queries": [
     {
@@ -226,6 +289,34 @@
     {
       "id": "unmatched",
       "name": "b",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "absolute-name",
+      "name": "z.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "label-at-limit",
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "underscore-label",
+      "name": "_dmarc.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "slash-label",
+      "name": "a/b.lab.example.com",
       "client": "127.0.0.1",
       "rd": true,
       "locallyServed": false
@@ -350,6 +441,29 @@
           "exact-descendant",
           "locally-served",
           "unmatched"
+        ]
+      },
+      "trailing-dot-configured": {
+        "reuse": false,
+        "files": [],
+        "queries": [
+          "absolute-name"
+        ]
+      },
+      "unrooted-configured": {
+        "reuse": false,
+        "files": [],
+        "queries": [
+          "absolute-name"
+        ]
+      },
+      "label-boundary": {
+        "reuse": false,
+        "files": [],
+        "queries": [
+          "label-at-limit",
+          "underscore-label",
+          "slash-label"
         ]
       }
     }

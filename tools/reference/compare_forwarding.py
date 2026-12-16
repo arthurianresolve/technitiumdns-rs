@@ -14,17 +14,24 @@ from compare_policy_lists import read_capture, require
 def validate_forwarding(observations, inputs):
     queries = {query['id']: query for query in inputs['queries']}
     adguard = inputs.get('adguard')
+    startup_errors = inputs.get('startupErrors', {})
     expected_order = [
-        (snapshot, query) for snapshot in inputs['snapshots'] for query in queries
+        (snapshot, query) for snapshot in inputs['snapshots']
+        for query in ([None] if snapshot in startup_errors else queries)
         if adguard is None or query in adguard['stages'][snapshot]['queries']
     ]
-    require([(row['snapshot'], row['id']) for row in observations] == expected_order, 'forwarding case IDs differ')
+    require([(row['snapshot'], row.get('id')) for row in observations] == expected_order, 'forwarding case IDs differ')
     networks = inputs['networkGroupMap']
     targets = {
         (forward['forwarderProtocol'], address, forward['dnssecValidation'])
         for forward in inputs['forwarders'] for address in forward['forwarderAddresses']
     }
     for row in observations:
+        snapshot = row['snapshot']
+        if snapshot in startup_errors:
+            require(row == {'snapshot': snapshot, 'init_error': startup_errors[snapshot]},
+                    'forwarding startup error category differs')
+            continue
         require(row['public_ecs'] is False, 'shadow ECS changed public ECS')
         require(row['local_checks'] in (0, 1), 'unexpected local-zone observer count')
         if row['routes'] is None:
@@ -44,7 +51,9 @@ def validate_forwarding(observations, inputs):
                         and isinstance(route['forwarder'], str) and route['forwarder']
                         and type(route['validation']) is bool, 'invalid AdGuard forwarding target')
     if inputs.get('variant') == 'rule-edges':
-        return validate_rule_edges(observations, adguard)
+        return validate_rule_edges(observations, adguard, queries)
+    if inputs.get('variant') == 'config-startup':
+        return validate_startup(observations, startup_errors)
     if adguard is not None:
         return validate_adguard(observations, adguard)
     if inputs.get('variant') == 'single-label-order':
@@ -52,7 +61,18 @@ def validate_forwarding(observations, inputs):
     return impact(observations)
 
 
-def validate_rule_edges(observations, adguard):
+def validate_startup(observations, errors):
+    results = {row['id']: row for row in observations if 'id' in row}
+    empty = results['empty-target']
+    ordinary = results['unmatched']
+    require(empty['routes'] is None and empty['local_checks'] == 0,
+            'empty target list did not initialize as a fallthrough')
+    require(ordinary['rule'] == '*' and ordinary['routes'] and ordinary['local_checks'] == 1,
+            'startup positive control did not select the catch-all')
+    return {'rejected_configs': errors, 'empty_target_local_checks': empty['local_checks']}
+
+
+def validate_rule_edges(observations, adguard, queries):
     results = {(row['snapshot'], row['id']): row for row in observations}
     for row in observations:
         files = adguard['stages'][row['snapshot']]['files']
@@ -73,6 +93,15 @@ def validate_rule_edges(observations, adguard):
     require(root['rule'] == '' and root['routes'], 'empty rule missed the root')
     mixed = results['invalid-and-valid', 'valid-neighbor']
     require(mixed['rule'] == 'valid.lab.example.com', 'invalid configured names suppressed the valid neighbor')
+    dotted = results['trailing-dot-configured', 'absolute-name']
+    plain = results['unrooted-configured', 'absolute-name']
+    require(dotted['rule'] == '*' and dotted['local_checks'] == 1
+            and plain['rule'] == 'z.lab.example.com' and plain['local_checks'] == 0,
+            'trailing-dot spelling or its control selected the wrong route')
+    for query in ('label-at-limit', 'underscore-label', 'slash-label'):
+        row = results['label-boundary', query]
+        require(row['rule'] == queries[query]['name']
+                and row['local_checks'] == 0, 'supported legacy label failed to route')
     for query in ('exact-apex', 'locally-served'):
         row = results['empty-catch-all-with-file', query]
         require(row['routes'] is None and row['local_checks'] == 0, 'empty catch-all probed or fell back to the file')
@@ -156,7 +185,12 @@ def main():
     inputs = json.loads(input_bytes)
     result = compare(first, second, inputs)
     changed = copy.deepcopy(first)
-    if inputs.get('variant') == 'rule-edges':
+    if inputs.get('variant') == 'config-startup':
+        error = next(row for row in changed[1] if row['snapshot'] == 'unknown-forwarder')
+        error['init_error'] = inputs['startupErrors']['missing-forwarders-property']
+        reason = 'forwarding startup error category differs'
+        description = 'replaced the unknown forwarder error category'
+    elif inputs.get('variant') == 'rule-edges':
         duplicate = next(row for row in changed[1] if row['snapshot'] == 'udp-catch-all-first' and row['id'] == 'exact-apex')
         reversed_order = next(row for row in first[1] if row['snapshot'] == 'tls-catch-all-first' and row['id'] == 'exact-apex')
         duplicate['routes'] = reversed_order['routes']

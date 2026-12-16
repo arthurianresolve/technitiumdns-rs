@@ -312,9 +312,16 @@ impl Resolve for &Resolver {
 }
 
 fn request(name: &str, client: IpAddr, rd: bool) -> ClientRequest {
+    let name = name.strip_suffix('.').unwrap_or(name);
+    // Fixture labels include slash, which Hickory's ASCII text parser rejects.
+    let owner = if name.is_empty() {
+        Name::root()
+    } else {
+        Name::from_labels(name.split('.').map(str::as_bytes)).unwrap()
+    };
     let mut query = Message::new(100, MessageType::Query, OpCode::Query);
     query.metadata.recursion_desired = rd;
-    query.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
+    query.add_query(Query::query(owner, RecordType::A));
     ClientRequest::new(
         Ingress {
             peer: SocketAddr::new(client, 53000),
