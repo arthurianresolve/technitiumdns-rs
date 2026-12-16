@@ -104,6 +104,16 @@ answer. The route remains disabled in the daemon: this first adapter has no
 DNSSEC client reply shaping, failure cache, CD bypass or public ECS. The
 TCP fallback test is candidate-only; a pinned reference observation for
 truncated validation subqueries is still missing.
+The positive-answer boundary now retains all A records at the queried owner
+when they have one uniform secure or insecure proof. It rejects mixed proof
+and non-`NOERROR` responses; these are local structural tests, with no
+multi-address original observation yet.
+The adapter also constructs validation peer queries from the checked question
+instead of forwarding client EDNS options. A loopback test puts an unknown
+option in the client request and observes its absence upstream. The original
+capture checked public ECS but did not include this unknown-option input, so
+the privacy choice is recorded as a [potential deviation](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+pending a matched reference trial and independent review.
 
 The [synthetic candidate report](resolver-spike-production-validation.json)
 reuses the signed peer topology and private root anchor from the independent

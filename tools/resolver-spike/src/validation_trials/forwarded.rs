@@ -96,7 +96,7 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
             .await;
             sleep(QUIET_WINDOW).await;
             let outcome = match answer {
-                Ok(answer) if answer.address == crate::FIRST_ANSWER => match answer.proof {
+                Ok(answer) if answer.addresses == [crate::FIRST_ANSWER] => match answer.proof {
                     hickory_resolver::proto::dnssec::Proof::Secure => "secure",
                     hickory_resolver::proto::dnssec::Proof::Insecure => "insecure",
                     other => return Err(io::Error::other(format!("unexpected proof: {other:?}"))),

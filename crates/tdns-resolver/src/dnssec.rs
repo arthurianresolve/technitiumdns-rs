@@ -14,7 +14,9 @@ use hickory_net::dnssec::DnssecDnsHandle;
 use hickory_net::runtime::TokioRuntimeProvider;
 use hickory_net::xfer::{DnsHandle, DnsResponseStream, FirstAnswer};
 use hickory_proto::dnssec::{Proof, TrustAnchors, rdata::RRSIG};
-use hickory_proto::op::{DnsRequest, DnsRequestOptions, DnsResponse, Edns, Message};
+use hickory_proto::op::{
+    DnsRequest, DnsRequestOptions, DnsResponse, Edns, Message, Query, ResponseCode,
+};
 use hickory_proto::rr::{DNSClass, RData, RecordType};
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::Datagram;
@@ -25,11 +27,11 @@ use crate::validate_peer;
 
 const MAX_VALIDATION_QUERIES: usize = 64;
 
-/// A checked positive A result. A bogus or indeterminate proof is never
+/// A checked positive A RRset. A bogus or indeterminate proof is never
 /// exposed as an answer by this boundary.
 #[derive(Debug)]
 pub struct ValidatedA {
-    pub address: Ipv4Addr,
+    pub addresses: Vec<Ipv4Addr>,
     pub proof: Proof,
     pub response: DnsResponse,
 }
@@ -191,11 +193,14 @@ pub async fn validate_forwarded_a(
         return Err(ValidationError::InvalidQuery);
     }
     validate_peer(peer).map_err(|_| ValidationError::InvalidPeer)?;
-    let wire = request
-        .encode_internal()
-        .map_err(|_| ValidationError::InvalidQuery)?;
-    let mut message = Message::from_vec(&wire).map_err(|_| ValidationError::InvalidQuery)?;
-    message.metadata.id = Message::query().metadata.id;
+    let (question_name, _, _) = request
+        .single_question()
+        .ok_or(ValidationError::InvalidQuery)?;
+    // Validation subqueries carry only the checked question. Client EDNS
+    // options are not authority for the private DNSSEC peer exchange.
+    let mut message = Message::query();
+    message.metadata.recursion_desired = true;
+    message.add_query(Query::query(question_name.clone(), RecordType::A));
     let mut options = DnsRequestOptions::default();
     options.edns_payload_len = 1232;
     let handle = DnssecDnsHandle::with_trust_anchor(
@@ -216,10 +221,19 @@ pub async fn validate_forwarded_a(
     .await
     .map_err(|_| ValidationError::Network(NetError::Timeout))?
     .map_err(ValidationError::Network)?;
-    let (question_name, _, _) = request
-        .single_question()
-        .ok_or(ValidationError::InvalidQuery)?;
-    let mut addresses = response
+    checked_a_response(response, question_name)
+}
+
+fn checked_a_response(
+    response: DnsResponse,
+    question_name: &hickory_proto::rr::Name,
+) -> Result<ValidatedA, ValidationError> {
+    if response.metadata.response_code != ResponseCode::NoError {
+        return Err(ValidationError::InvalidResponse);
+    }
+    let mut addresses = Vec::new();
+    let mut proof = None;
+    for (address, record_proof) in response
         .answers
         .iter()
         .filter_map(|record| match record.data {
@@ -229,13 +243,17 @@ pub async fn validate_forwarded_a(
                 Some((address.0, record.proof))
             }
             _ => None,
-        });
-    let Some((address, proof)) = addresses.next() else {
+        })
+    {
+        if proof.is_some_and(|seen| seen != record_proof) {
+            return Err(ValidationError::InvalidResponse);
+        }
+        proof = Some(record_proof);
+        addresses.push(address);
+    }
+    let Some(proof) = proof else {
         return Err(ValidationError::InvalidResponse);
     };
-    if addresses.next().is_some() {
-        return Err(ValidationError::InvalidResponse);
-    }
     match proof {
         Proof::Secure => {
             if !response.answers.iter().any(|record| {
@@ -254,7 +272,7 @@ pub async fn validate_forwarded_a(
         Proof::Indeterminate => return Err(ValidationError::Indeterminate),
     }
     Ok(ValidatedA {
-        address,
+        addresses,
         proof,
         response,
     })
@@ -265,9 +283,97 @@ mod tests {
     use super::*;
     use std::time::Duration;
 
-    use hickory_proto::op::{MessageType, Query};
+    use hickory_proto::op::MessageType;
+    use hickory_proto::rr::rdata::opt::{EdnsCode, EdnsOption};
     use hickory_proto::rr::{Name, Record, rdata::A};
     use tokio::net::{TcpListener, UdpSocket};
+
+    #[test]
+    fn positive_a_rrset_requires_uniform_proof_and_noerror() {
+        let name = Name::from_ascii("lab.example.com.").unwrap();
+        let mut reply = Message::response(7, hickory_proto::op::OpCode::Query);
+        reply.add_query(Query::query(name.clone(), RecordType::A));
+        let expected = [Ipv4Addr::new(192, 0, 2, 42), Ipv4Addr::new(192, 0, 2, 43)];
+        for address in expected {
+            reply.add_answer(Record::from_rdata(name.clone(), 60, RData::A(A(address))));
+        }
+        let mut checked = DnsResponse::from_buffer(reply.to_vec().unwrap()).unwrap();
+        for record in &mut checked.answers {
+            record.proof = Proof::Insecure;
+        }
+        let result = checked_a_response(checked, &name).unwrap();
+        assert_eq!(result.addresses, expected);
+        assert_eq!(result.proof, Proof::Insecure);
+
+        let mut mixed = DnsResponse::from_buffer(reply.to_vec().unwrap()).unwrap();
+        mixed.answers[0].proof = Proof::Insecure;
+        mixed.answers[1].proof = Proof::Bogus;
+        assert!(matches!(
+            checked_a_response(mixed, &name),
+            Err(ValidationError::InvalidResponse)
+        ));
+
+        reply.metadata.response_code = ResponseCode::ServFail;
+        let mut failed = DnsResponse::from_buffer(reply.to_vec().unwrap()).unwrap();
+        for record in &mut failed.answers {
+            record.proof = Proof::Insecure;
+        }
+        assert!(matches!(
+            checked_a_response(failed, &name),
+            Err(ValidationError::InvalidResponse)
+        ));
+    }
+
+    #[tokio::test]
+    async fn validation_query_does_not_forward_client_edns_options() {
+        let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let peer_address = peer.local_addr().unwrap();
+        let mut client = Message::query();
+        client.metadata.recursion_desired = true;
+        client.add_query(Query::query(
+            Name::from_ascii("lab.example.com.").unwrap(),
+            RecordType::A,
+        ));
+        client
+            .edns
+            .get_or_insert_with(Edns::new)
+            .options_mut()
+            .insert(EdnsOption::Unknown(65_001, vec![1, 2, 3]));
+        let request = Datagram::decode(&client.to_vec().unwrap()).unwrap();
+        let task = tokio::spawn(async move {
+            validate_forwarded_a(
+                &request,
+                peer_address,
+                OutboundSources::default(),
+                Arc::new(TrustAnchors::empty()),
+                Instant::now() + Duration::from_secs(1),
+            )
+            .await
+        });
+        let mut buffer = [0; 4096];
+        let (size, _) = timeout_at(
+            Instant::now() + Duration::from_secs(1),
+            peer.recv_from(&mut buffer),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        let upstream = Message::from_vec(&buffer[..size]).unwrap();
+        assert!(upstream.metadata.recursion_desired);
+        assert!(upstream.metadata.checking_disabled);
+        assert!(upstream.edns.as_ref().unwrap().flags().dnssec_ok);
+        assert!(
+            upstream
+                .edns
+                .as_ref()
+                .unwrap()
+                .options()
+                .get(EdnsCode::Unknown(65_001))
+                .is_none()
+        );
+        task.abort();
+        assert!(task.await.unwrap_err().is_cancelled());
+    }
 
     #[tokio::test]
     async fn validation_peer_flags_and_untrusted_ad_are_bounded_by_the_adapter() {
