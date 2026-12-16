@@ -35,6 +35,27 @@ pub trait Resolve: Send + Sync {
         ingress: Ingress,
         route: Option<ForwardRoute<'_>>,
     ) -> impl Future<Output = Option<Datagram>> + Send;
+
+    /// Keep a deliberate capacity drop distinct from a resolver failure.
+    /// Existing adapters that return `None` continue to produce SERVFAIL.
+    fn resolve_outcome(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        route: Option<ForwardRoute<'_>>,
+    ) -> impl Future<Output = ResolveOutcome> + Send {
+        async move {
+            self.resolve(request, ingress, route)
+                .await
+                .map_or(ResolveOutcome::Failure, ResolveOutcome::Answer)
+        }
+    }
+}
+
+pub enum ResolveOutcome {
+    Answer(Datagram),
+    Failure,
+    Drop,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -166,7 +187,7 @@ where
                 allowed,
                 recursion_available,
             )
-            .await;
+            .await?;
         for postprocess in &self.postprocessors {
             answer = postprocess(&query, ingress, answer)?;
         }
@@ -180,57 +201,57 @@ where
         listener_name: Option<&ListenerName>,
         allowed: bool,
         recursion_available: bool,
-    ) -> Datagram {
+    ) -> Option<Datagram> {
         let error = |code| query.reply(code, recursion_available, self.udp_limit);
         if !query.is_standard_query() {
-            return error(ResponseCode::NotImp);
+            return Some(error(ResponseCode::NotImp));
         }
         let Some((name, class, kind)) = query.single_question() else {
-            return error(ResponseCode::FormErr);
+            return Some(error(ResponseCode::FormErr));
         };
         if class != DNSClass::IN {
-            return error(ResponseCode::Refused);
+            return Some(error(ResponseCode::Refused));
         }
         // Transfers and private policy types have no ordinary-query route.
         match kind {
             RecordType::AXFR if ingress.transport == Transport::Udp => {
-                return query.reply(ResponseCode::FormErr, false, self.udp_limit);
+                return Some(query.reply(ResponseCode::FormErr, false, self.udp_limit));
             }
-            RecordType::AXFR | RecordType::IXFR => return error(ResponseCode::NotImp),
+            RecordType::AXFR | RecordType::IXFR => return Some(error(ResponseCode::NotImp)),
             RecordType::RRSIG | RecordType::Unknown(65_281..=65_284) => {
-                return error(ResponseCode::Refused);
+                return Some(error(ResponseCode::Refused));
             }
             RecordType::OPT | RecordType::TSIG | RecordType::Unknown(128) => {
-                return error(ResponseCode::FormErr);
+                return Some(error(ResponseCode::FormErr));
             }
             _ => {}
         }
         let any_udp = ingress.transport == Transport::Udp && kind == RecordType::ANY;
         if let Some(local) = self.authority.lookup(query, ingress).await {
             if any_udp {
-                return query.truncated_reply(
+                return Some(query.truncated_reply(
                     local.response_code(),
                     true,
                     recursion_available,
                     self.udp_limit,
-                );
+                ));
             }
-            return local;
+            return Some(local);
         }
         if !query.recursion_desired() || !allowed {
-            return error(ResponseCode::Refused);
+            return Some(error(ResponseCode::Refused));
         }
         if any_udp {
-            return query.truncated_reply(
+            return Some(query.truncated_reply(
                 ResponseCode::NoError,
                 false,
                 recursion_available,
                 self.udp_limit,
-            );
+            ));
         }
         let check_cnames = if self.blocking.is_some() || self.advanced.is_some() {
             match self.blocking_decision(query, kind, ingress, listener_name, recursion_available) {
-                Decision::Block(reply) => return reply,
+                Decision::Block(reply) => return Some(reply),
                 Decision::Allow => false,
                 Decision::Pass => true,
             }
@@ -238,7 +259,7 @@ where
             false
         };
         if !self.has_resolver {
-            return error(ResponseCode::Refused);
+            return Some(error(ResponseCode::Refused));
         }
         let route = self.forwarding.as_ref().and_then(|policy| {
             let labels: Vec<_> = name.iter().collect();
@@ -246,8 +267,10 @@ where
                 self.authority.serves_zone(query, ingress)
             })
         });
-        let Some(resolved) = self.resolver.resolve(query, ingress, route).await else {
-            return error(ResponseCode::ServFail);
+        let resolved = match self.resolver.resolve_outcome(query, ingress, route).await {
+            ResolveOutcome::Answer(reply) => reply,
+            ResolveOutcome::Failure => return Some(error(ResponseCode::ServFail)),
+            ResolveOutcome::Drop => return None,
         };
         if check_cnames && resolved.is_answer_to(query) && !resolved.is_signed() {
             for (index, target) in resolved.cname_targets().enumerate() {
@@ -258,17 +281,17 @@ where
                     Decision::Pass => {}
                     Decision::Allow => break,
                     Decision::Block(blocked) => {
-                        return query.cname_block_reply(
+                        return Some(query.cname_block_reply(
                             &resolved,
                             index + 1,
                             blocked,
                             self.udp_limit,
-                        );
+                        ));
                     }
                 }
             }
         }
-        resolved
+        Some(resolved)
     }
 
     fn blocking_decision(

@@ -15,7 +15,8 @@ These are configured code limits, not measurements of actual resident memory.
 The entry byte charge includes fixed cache-key and scoped-entry metadata as well
 as retained query and answer sizes; allocator and hash-table overhead remain
 outside that declared charge.
-The daemon returns `SERVFAIL` on this path's resolver errors. Unconfigured
+The daemon drops a request when work or caller-waiter admission returns
+`Busy`; other resolver failures return `SERVFAIL`. Unconfigured
 recursion retains its previous `REFUSED` behavior. Listener readiness is
 printed after the resolver and request handlers are installed.
 

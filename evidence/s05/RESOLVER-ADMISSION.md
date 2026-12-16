@@ -94,13 +94,24 @@ the overflow key succeeds on retry. The separate
 test leaves both callers timed out, waits for the active worker's four-second
 deadline, then observes the queued worker's peer query and a later warm hit.
 
-These are synthetic Rust library observations. The daemon currently uses 64
-active slots, 3,200 queue positions and 256 simultaneous caller waiter
+The dispatcher now distinguishes a capacity drop from a resolver failure.
+`ConfiguredResolver` maps typed `Busy` to `Drop`; the dispatcher emits no
+packet for that outcome, while a generic failure still produces `SERVFAIL`.
+Controlled tests check the mapping under a held peer, no dispatcher output
+while busy, peer release and retry. The full-queue library test above and
+the daemon adapter test use different saturation profiles; together they do
+not establish a matched daemon packet run at 50 queued keys.
+
+These are synthetic Rust candidate observations. The daemon currently uses
+64 active slots, 3,200 queue positions and 256 simultaneous caller waiter
 permits; this configuration was not paired with the original's one-worker
-profile. The Rust daemon maps a typed `Busy` to `SERVFAIL`, while the pinned
-original silently dropped a distinct overflow request. That client-wire
-difference and measured peak memory remain open. Q025 and S05 are not
-accepted from the library queue test.
+profile. The original same-key timeout carried EDE 0; the Rust daemon's
+client timeout diagnostics and measured peak memory remain open. A separate
+256-caller waiter cap can also drop a cold request before the 3,200-position
+work queue fills; the pinned trial did not measure that independent cap.
+[S05-WAITER-CAP](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+records the bounded-memory choice for review. Q025 and S05 are not accepted
+from these tests.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --admission

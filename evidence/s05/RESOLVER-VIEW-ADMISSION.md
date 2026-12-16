@@ -81,7 +81,9 @@ overload drop, or same-view TCP disconnect schedule above. Q025 stays open.
 The newer [work-admission candidate](RESOLVER-ADMISSION.md#rust-candidate-work-admission)
 reserves 50 queue positions per active slot across views. Its full-queue
 test rejects a key in a second namespace and confirms retry after drain.
-It does not replay the pinned daemon's two-peer route trace or client drop.
+The [daemon adapter test](RESOLVER-ADMISSION.md#rust-candidate-work-admission)
+maps `Busy` to a packet drop through the dispatcher. It does not replay the
+pinned daemon's two-peer route trace at full queue.
 
 ```sh
 bash tools/reference/capture_resolver_views.sh --admission

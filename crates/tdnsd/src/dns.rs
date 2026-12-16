@@ -9,8 +9,8 @@ use std::time::Duration;
 
 use ipnet::IpNet;
 use tdns_cache::{CacheLimits, Namespace};
-use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
-use tdns_resolver::{ForwarderLimits, PeerForwarder, PeerProtocol, StalePolicy};
+use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve, ResolveOutcome};
+use tdns_resolver::{ForwarderLimits, PeerForwarder, PeerProtocol, ResolveError, StalePolicy};
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, OutboundSources, ProxyRule, ProxyTrust, QuicListener,
     QuicProtocol, TlsIdentity, TlsTrust, bind_dns, serve_doh2, serve_dot, serve_proxy_tcp,
@@ -279,15 +279,13 @@ impl RouteIds {
     }
 }
 
-impl Resolve for ConfiguredResolver {
-    async fn resolve(
+impl ConfiguredResolver {
+    async fn selected_peer(
         &self,
-        request: &Datagram,
-        ingress: Ingress,
         route: Option<ForwardRoute<'_>>,
-    ) -> Option<Datagram> {
+    ) -> Option<(PeerForwarder, Namespace)> {
         let base = self.base.as_ref()?;
-        let (forwarder, namespace) = match route {
+        Some(match route {
             Some(route) => {
                 let routes = self.routes.as_ref()?;
                 let [target] = route.targets.as_ref() else {
@@ -321,11 +319,41 @@ impl Resolve for ConfiguredResolver {
                 },
             ),
             None => return None,
-        };
+        })
+    }
+}
+
+impl Resolve for ConfiguredResolver {
+    async fn resolve(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        route: Option<ForwardRoute<'_>>,
+    ) -> Option<Datagram> {
+        let (forwarder, namespace) = self.selected_peer(route).await?;
         forwarder
             .resolve(request, ingress.peer.ip(), namespace, ingress.deadline)
             .await
             .ok()
+    }
+
+    async fn resolve_outcome(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        route: Option<ForwardRoute<'_>>,
+    ) -> ResolveOutcome {
+        let Some((forwarder, namespace)) = self.selected_peer(route).await else {
+            return ResolveOutcome::Failure;
+        };
+        match forwarder
+            .resolve(request, ingress.peer.ip(), namespace, ingress.deadline)
+            .await
+        {
+            Ok(answer) => ResolveOutcome::Answer(answer),
+            Err(ResolveError::Busy) => ResolveOutcome::Drop,
+            Err(_) => ResolveOutcome::Failure,
+        }
     }
 }
 
@@ -448,4 +476,151 @@ pub(crate) fn start(
         listener.spawn(services, handler.clone(), stop.clone());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use hickory_proto::op::{Message, MessageType, OpCode, Query};
+    use hickory_proto::rr::rdata::A;
+    use hickory_proto::rr::{Name, RData, Record, RecordType};
+    use tdns_transport::Transport;
+    use tokio::time::{Instant, timeout};
+
+    fn query(id: u16, name: &str) -> Datagram {
+        let mut message = Message::new(id, MessageType::Query, OpCode::Query);
+        message.metadata.recursion_desired = true;
+        message.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
+        Datagram::decode(&message.to_vec().unwrap()).unwrap()
+    }
+
+    fn ingress(deadline: Duration) -> Ingress {
+        Ingress {
+            proxy_peer: None,
+            listener: "127.0.0.1:53".parse().unwrap(),
+            peer: "127.0.0.1:53001".parse().unwrap(),
+            transport: Transport::Udp,
+            deadline: Instant::now() + deadline,
+        }
+    }
+
+    #[tokio::test]
+    async fn busy_forwarder_maps_to_drop_and_releases_capacity_after_completion() {
+        let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let forwarder = PeerForwarder::new(
+            peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            ForwarderLimits {
+                cache: CacheLimits {
+                    entries: NonZeroUsize::new(8).unwrap(),
+                    bytes: NonZeroUsize::new(4096).unwrap(),
+                },
+                active: NonZeroUsize::new(1).unwrap(),
+                waiters: NonZeroUsize::new(1).unwrap(),
+                udp_payload: 1232,
+                max_ecs_v4: 24,
+                max_ecs_v6: 56,
+            },
+        )
+        .unwrap();
+        let resolver = Arc::new(ConfiguredResolver {
+            base: Some(forwarder),
+            default_enabled: true,
+            routes: None,
+        });
+        let first = Arc::clone(&resolver);
+        let held = tokio::spawn(async move {
+            first
+                .resolve_outcome(
+                    &query(8401, "held.example."),
+                    ingress(Duration::from_secs(2)),
+                    None,
+                )
+                .await
+        });
+        let mut buffer = [0; 4096];
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        let request = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(request.metadata.id, 8401);
+        assert!(matches!(
+            resolver
+                .resolve_outcome(
+                    &query(8402, "overflow.example."),
+                    ingress(Duration::from_millis(100)),
+                    None,
+                )
+                .await,
+            ResolveOutcome::Drop
+        ));
+        let dispatcher = Dispatcher::new(
+            Unconfigured,
+            ConfiguredResolver {
+                base: resolver.base.clone(),
+                default_enabled: true,
+                routes: None,
+            },
+            |_| true,
+            1232,
+        )
+        .unwrap();
+        let overflow = ClientRequest::new(
+            ingress(Duration::from_millis(100)),
+            query(8404, "overflow-wire.example.")
+                .encode_public()
+                .unwrap(),
+        );
+        assert!(dispatcher.dispatch(overflow).await.is_none());
+        assert!(
+            timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+                .await
+                .is_err()
+        );
+
+        let mut response = Message::new(
+            request.metadata.id,
+            MessageType::Response,
+            request.metadata.op_code,
+        );
+        response.queries.clone_from(&request.queries);
+        response.add_answer(Record::from_rdata(
+            request.queries[0].name.clone(),
+            60,
+            RData::A(A("192.0.2.1".parse().unwrap())),
+        ));
+        peer.send_to(&response.to_vec().unwrap(), source)
+            .await
+            .unwrap();
+        assert!(matches!(held.await.unwrap(), ResolveOutcome::Answer(_)));
+        let retry = Arc::clone(&resolver);
+        let retry_task = tokio::spawn(async move {
+            retry
+                .resolve_outcome(
+                    &query(8403, "overflow.example."),
+                    ingress(Duration::from_secs(2)),
+                    None,
+                )
+                .await
+        });
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        let request = Message::from_vec(&buffer[..size]).unwrap();
+        response.metadata.id = request.metadata.id;
+        response.queries.clone_from(&request.queries);
+        response.answers[0]
+            .name
+            .clone_from(&request.queries[0].name);
+        peer.send_to(&response.to_vec().unwrap(), source)
+            .await
+            .unwrap();
+        assert!(matches!(
+            retry_task.await.unwrap(),
+            ResolveOutcome::Answer(_)
+        ));
+    }
 }

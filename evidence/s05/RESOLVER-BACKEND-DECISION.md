@@ -47,7 +47,9 @@ failure caching and signed stale outcomes remain open.
 The shared work boundary now reserves 50 queued positions per active slot,
 separate from caller waiter permits; the
 [Q025 trial](RESOLVER-ADMISSION.md#rust-candidate-work-admission) checks the
-one-worker queue shape but leaves daemon wire and memory parity open.
+one-worker queue shape. The dispatcher has a distinct drop outcome for
+capacity refusal; the full-queue daemon wire schedule and memory parity
+remain open.
 The current entry
 charge includes query and response wire sizes, the retained answer structure,
 fixed cache-key and scoped-entry structures, and the name bytes. Hash-table capacity, heap
