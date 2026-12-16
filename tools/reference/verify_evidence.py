@@ -13,6 +13,7 @@ from compare_policy_report import validate_reports
 from compare_policy_selector import validate_selectors
 from compare_policy_wire import validate_packets
 from compare_resolver_reply import CONTROLS as RESOLVER_REPLY_CONTROLS, packets_match as validate_resolver_replies
+from compare_resolver_validation import CONTROLS as RESOLVER_VALIDATION_CONTROLS, validate_trials as validate_resolver_trials
 
 folder = ROOT / 'evidence/s00'
 index = json.loads((folder / 'sha256.json').read_text())
@@ -199,6 +200,24 @@ if (reply_provenance['peer_observer_control'] is not True or type(reply_provenan
     raise ValueError('S05 recursive reply observation record differs')
 validate_resolver_replies(reply_report['packets'], json.loads(reply_inputs))
 print('S05 original recursive reply flags, EDNS errors and sections agree with the captured wire.')
+
+validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
+validation_spec = json.loads(validation_inputs)
+validation_report = json.loads((s05 / 'resolver-validation-reference.json').read_text())
+validation_provenance = validation_report['provenance']
+validation_assemblies = validation_provenance['assemblies']
+expected_validation_assemblies = {**expected, 'BouncyCastle.Cryptography': validation_spec['bouncy_castle_sha256']}
+if (hashlib.sha256(validation_inputs).hexdigest() != validation_report['input_sha256']
+        or validation_provenance['culture'] != 'en-US'
+        or validation_provenance['observation_ms'] != validation_spec['observation_ms']
+        or validation_report['controls_rejected'] != list(RESOLVER_VALIDATION_CONTROLS)):
+    raise ValueError('S05 resolver validation observation record differs')
+if len(validation_assemblies) != len(expected_validation_assemblies) or {
+    row['identity'].split(', ', 1)[0]: row['sha256'] for row in validation_assemblies
+} != expected_validation_assemblies:
+    raise ValueError('S05 resolver validation assembly identity mismatch')
+validate_resolver_trials(validation_report['trials'], validation_spec)
+print('S05 original DNSSEC validator observations match the locked case membership and peer traffic.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():

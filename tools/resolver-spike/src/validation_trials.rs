@@ -27,6 +27,8 @@ use crate::encrypted_peer::{self, HOST, Responder, Trace, Transport};
 use crate::encrypted_trials::Fixture;
 use crate::{FIRST_ANSWER, QUESTION, require};
 
+pub mod reference_peer;
+
 const PARENT: &str = "example.com.";
 const TTL: u32 = 60;
 const EDE: u16 = 15;
@@ -55,6 +57,10 @@ struct SignedZone {
 impl SignedZone {
     fn new() -> io::Result<Self> {
         let parent = zone_signer(PARENT)?;
+        Self::with_parent(&parent)
+    }
+
+    fn with_parent(parent: &DnssecSigner) -> io::Result<Self> {
         let child = zone_signer(QUESTION)?;
         let unrelated = zone_signer(QUESTION)?;
         let now = OffsetDateTime::now_utc();
@@ -65,7 +71,7 @@ impl SignedZone {
             LowerName::from(parent.signer_name()),
         );
         let parent_key = signed(
-            &parent,
+            parent,
             parent.signer_name(),
             RData::DNSSEC(DNSSECRData::DNSKEY(parent.to_dnskey())),
             inception,
@@ -76,8 +82,8 @@ impl SignedZone {
             RData::DNSSEC(DNSSECRData::DNSKEY(child.to_dnskey())),
             inception,
         )?;
-        let ds = delegation(&parent, &child, inception)?;
-        let wrong_ds = delegation(&parent, &unrelated, inception)?;
+        let ds = delegation(parent, &child, inception)?;
+        let wrong_ds = delegation(parent, &unrelated, inception)?;
         let leaf = signed(
             &child,
             child.signer_name(),
@@ -95,13 +101,13 @@ impl SignedZone {
         let mail = Name::from_ascii("hostmaster.example.com.").unwrap();
         let server = Name::from_ascii("ns.example.com.").unwrap();
         let mut insecure = signed(
-            &parent,
+            parent,
             parent.signer_name(),
             RData::SOA(SOA::new(server.clone(), mail, 1, 60, 60, 600, TTL)),
             inception,
         )?;
         insecure.extend(signed(
-            &parent,
+            parent,
             child.signer_name(),
             RData::DNSSEC(DNSSECRData::NSEC(NSEC::new(
                 Name::from_ascii("later.example.com.").unwrap(),
