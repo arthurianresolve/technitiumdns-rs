@@ -91,6 +91,14 @@ pub struct EcsOption {
     pub scope_prefix: u8,
 }
 
+/// A locally verified DNSSEC result supplied by the resolver to the wire
+/// formatter. Bogus and indeterminate results have no representation here.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ValidatedDnssecStatus {
+    Secure,
+    Insecure,
+}
+
 impl std::error::Error for WireError {}
 
 #[derive(Clone)]
@@ -450,6 +458,42 @@ impl Datagram {
             edns.set_max_payload(server_limit);
         }
         Ok(())
+    }
+
+    /// Format a locally validated A reply for a client that requested DNSSEC
+    /// records. The caller must supply proof from a trusted validator, never
+    /// from the upstream AD bit. Other client DNSSEC modes remain outside
+    /// this first S05 boundary.
+    pub fn shape_validated_a_response(
+        &mut self,
+        request: &Self,
+        server_limit: u16,
+        status: ValidatedDnssecStatus,
+    ) -> Result<(), WireError> {
+        if !matches!(
+            request.single_question(),
+            Some((_, DNSClass::IN, RecordType::A))
+        ) || !request
+            .0
+            .edns
+            .as_ref()
+            .is_some_and(|edns| edns.flags().dnssec_ok)
+            || self.response_code() != ResponseCode::NoError
+            || self.ecs_option()?.is_some()
+        {
+            return Err(WireError::InvalidMessage);
+        }
+        let diagnostics: Vec<_> = self.response_ede().map(<[u8]>::to_vec).collect();
+        self.0.metadata.id = request.id();
+        self.shape_recursive_response(request, server_limit)?;
+        self.0.metadata.authentic_data = status == ValidatedDnssecStatus::Secure;
+        let mut edns = response_edns(server_limit);
+        edns.set_dnssec_ok(true);
+        self.0.edns = Some(edns);
+        for data in diagnostics {
+            self.append_response_ede(&data)?;
+        }
+        self.check_public()
     }
 
     /// Conservative positive A cache admission. A response with DNSSEC,

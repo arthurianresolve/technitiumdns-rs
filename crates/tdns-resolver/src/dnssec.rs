@@ -1,8 +1,8 @@
 //! Bounded UDP forwarding boundary for the S05 DNSSEC validator.
 //!
 //! This uses Hickory's signature and delegation verifier without its
-//! resolver cache. Client reply shaping and cache admission remain outside
-//! this module until the pinned validation matrix is integrated.
+//! resolver cache. DO-enabled positive A reply formatting is available;
+//! failure replies and cache admission remain outside this module.
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::pin::Pin;
@@ -19,7 +19,7 @@ use hickory_proto::op::{
 };
 use hickory_proto::rr::{DNSClass, RData, RecordType};
 use tdns_transport::OutboundSources;
-use tdns_wire::datagram::Datagram;
+use tdns_wire::datagram::{Datagram, ValidatedDnssecStatus};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::{Instant, timeout_at};
 
@@ -34,6 +34,31 @@ pub struct ValidatedA {
     pub addresses: Vec<Ipv4Addr>,
     pub proof: Proof,
     pub response: DnsResponse,
+}
+
+impl ValidatedA {
+    /// Rebind the locally checked result to a DO-enabled client query.
+    pub fn client_reply(
+        &self,
+        request: &Datagram,
+        server_limit: u16,
+    ) -> Result<Datagram, ValidationError> {
+        let status = match self.proof {
+            Proof::Secure => ValidatedDnssecStatus::Secure,
+            Proof::Insecure => ValidatedDnssecStatus::Insecure,
+            Proof::Bogus => return Err(ValidationError::Bogus),
+            Proof::Indeterminate => return Err(ValidationError::Indeterminate),
+        };
+        let wire = self
+            .response
+            .to_vec()
+            .map_err(|_| ValidationError::InvalidResponse)?;
+        let mut reply = Datagram::decode(&wire).map_err(|_| ValidationError::InvalidResponse)?;
+        reply
+            .shape_validated_a_response(request, server_limit, status)
+            .map_err(|_| ValidationError::InvalidResponse)?;
+        Ok(reply)
+    }
 }
 
 #[derive(Debug)]
@@ -170,7 +195,7 @@ impl BoundUdpHandle {
 /// Validate one forwarding A answer against an explicit trust-anchor set.
 /// The same absolute deadline bounds the answer and every DNSKEY/DS request.
 /// This first adapter uses UDP with TCP retry on truncation and no public ECS; route admission remains
-/// disabled until CD/DO reply shaping and failure caching are integrated.
+/// disabled until the full client reply matrix and failure caching are integrated.
 pub async fn validate_forwarded_a(
     request: &Datagram,
     peer: SocketAddr,
@@ -234,48 +259,54 @@ fn checked_a_response(
     response: DnsResponse,
     question_name: &hickory_proto::rr::Name,
 ) -> Result<ValidatedA, ValidationError> {
-    if response.metadata.response_code != ResponseCode::NoError {
+    if response.metadata.response_code != ResponseCode::NoError
+        || !response.authorities.is_empty()
+        || !response.additionals.is_empty()
+    {
         return Err(ValidationError::InvalidResponse);
     }
     let mut addresses = Vec::new();
     let mut proof = None;
-    for (address, record_proof) in response
-        .answers
-        .iter()
-        .filter_map(|record| match record.data {
-            RData::A(address)
-                if record.name == *question_name && record.dns_class == DNSClass::IN =>
-            {
-                Some((address.0, record.proof))
-            }
-            _ => None,
-        })
-    {
-        if proof.is_some_and(|seen| seen != record_proof) {
+    let mut signature_proofs = Vec::new();
+    for record in &response.answers {
+        if record.name != *question_name || record.dns_class != DNSClass::IN {
             return Err(ValidationError::InvalidResponse);
         }
-        proof = Some(record_proof);
-        addresses.push(address);
+        match record.data {
+            RData::A(address) => {
+                if proof.is_some_and(|seen| seen != record.proof) {
+                    return Err(ValidationError::InvalidResponse);
+                }
+                proof = Some(record.proof);
+                addresses.push(address.0);
+            }
+            _ => {
+                if !record
+                    .try_borrow::<RRSIG>()
+                    .is_some_and(|signature| signature.data().input().type_covered == RecordType::A)
+                {
+                    return Err(ValidationError::InvalidResponse);
+                }
+                signature_proofs.push(record.proof);
+            }
+        }
     }
     let Some(proof) = proof else {
         return Err(ValidationError::InvalidResponse);
     };
     match proof {
-        Proof::Secure => {
-            if !response.answers.iter().any(|record| {
-                record.name == *question_name
-                    && record.dns_class == DNSClass::IN
-                    && record.proof == Proof::Secure
-                    && record.try_borrow::<RRSIG>().is_some_and(|signature| {
-                        signature.data().input().type_covered == RecordType::A
-                    })
-            }) {
-                return Err(ValidationError::InvalidResponse);
-            }
-        }
-        Proof::Insecure => {}
         Proof::Bogus => return Err(ValidationError::Bogus),
         Proof::Indeterminate => return Err(ValidationError::Indeterminate),
+        Proof::Secure | Proof::Insecure => {}
+    }
+    if signature_proofs
+        .iter()
+        .any(|&signature_proof| signature_proof != proof)
+    {
+        return Err(ValidationError::InvalidResponse);
+    }
+    if proof == Proof::Secure && signature_proofs.is_empty() {
+        return Err(ValidationError::InvalidResponse);
     }
     Ok(ValidatedA {
         addresses,
@@ -326,6 +357,21 @@ mod tests {
         }
         assert!(matches!(
             checked_a_response(failed, &name),
+            Err(ValidationError::InvalidResponse)
+        ));
+
+        let mut extra = DnsResponse::from_buffer(reply.to_vec().unwrap()).unwrap();
+        extra.metadata.response_code = ResponseCode::NoError;
+        for record in &mut extra.answers {
+            record.proof = Proof::Insecure;
+        }
+        extra.additionals.push(Record::from_rdata(
+            Name::from_ascii("unrelated.example.com.").unwrap(),
+            60,
+            RData::A(A(Ipv4Addr::new(192, 0, 2, 99))),
+        ));
+        assert!(matches!(
+            checked_a_response(extra, &name),
             Err(ValidationError::InvalidResponse)
         ));
     }

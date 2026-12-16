@@ -7,9 +7,98 @@ use hickory_proto::rr::{Name, RecordType};
 use hickory_proto::rr::{RData, Record};
 use ipnet::IpNet;
 use serde_json::{Value, json};
-use tdns_wire::datagram::{Datagram, PrivateType, WireError};
+use tdns_wire::datagram::{Datagram, PrivateType, ValidatedDnssecStatus, WireError};
 
 use tdns_testkit::dns_fixtures::{SoaFixture, fixture_soa, put_rr, put_u16};
+
+#[test]
+fn s05_forward_002_validated_a_reply_uses_local_proof_and_only_peer_ede() {
+    let name = Name::from_ascii("lab.example.com.").unwrap();
+    let mut client = Message::query();
+    client.metadata.id = 7;
+    client.metadata.recursion_desired = true;
+    client.add_query(Query::query(name.clone(), RecordType::A));
+    let mut client_edns = Edns::new();
+    client_edns.set_dnssec_ok(true);
+    client_edns
+        .options_mut()
+        .insert(EdnsOption::Unknown(65_001, vec![1, 2, 3]));
+    client.set_edns(client_edns);
+    let request = Datagram::decode(&client.to_vec().unwrap()).unwrap();
+
+    let mut upstream = Message::response(99, OpCode::Query);
+    upstream.queries.clone_from(&client.queries);
+    upstream.metadata.authentic_data = true;
+    upstream.add_answer(Record::from_rdata(
+        name,
+        60,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 42))),
+    ));
+    let mut peer_edns = Edns::new();
+    peer_edns.set_dnssec_ok(true);
+    peer_edns
+        .options_mut()
+        .insert(EdnsOption::Unknown(15, vec![0, 0]));
+    peer_edns
+        .options_mut()
+        .insert(EdnsOption::Unknown(65_002, vec![9]));
+    upstream.set_edns(peer_edns);
+    let wire = upstream.to_vec().unwrap();
+
+    let mut insecure = Datagram::decode(&wire).unwrap();
+    insecure
+        .shape_validated_a_response(&request, 1232, ValidatedDnssecStatus::Insecure)
+        .unwrap();
+    let insecure = Message::from_vec(&insecure.encode_public().unwrap()).unwrap();
+    assert_eq!(insecure.metadata.id, 7);
+    assert!(!insecure.metadata.authentic_data);
+    assert!(insecure.metadata.recursion_available);
+    assert!(insecure.edns.as_ref().unwrap().flags().dnssec_ok);
+    assert!(
+        insecure
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .get(EdnsCode::Unknown(15))
+            .is_some()
+    );
+    assert!(
+        insecure
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .get(EdnsCode::Unknown(65_001))
+            .is_none()
+    );
+    assert!(
+        insecure
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .get(EdnsCode::Unknown(65_002))
+            .is_none()
+    );
+
+    let mut secure = Datagram::decode(&wire).unwrap();
+    secure
+        .shape_validated_a_response(&request, 1232, ValidatedDnssecStatus::Secure)
+        .unwrap();
+    let secure = Message::from_vec(&secure.encode_public().unwrap()).unwrap();
+    assert!(secure.metadata.authentic_data);
+    assert_eq!(secure.metadata.id, 7);
+
+    let mut no_do = client;
+    no_do.edns.as_mut().unwrap().set_dnssec_ok(false);
+    let no_do = Datagram::decode(&no_do.to_vec().unwrap()).unwrap();
+    let mut rejected = Datagram::decode(&wire).unwrap();
+    assert!(matches!(
+        rejected.shape_validated_a_response(&no_do, 1232, ValidatedDnssecStatus::Secure),
+        Err(WireError::InvalidMessage)
+    ));
+}
 
 #[test]
 fn doh_age_saturates_ttls_in_each_dns_record_section() {
