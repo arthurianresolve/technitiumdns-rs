@@ -45,11 +45,11 @@ jobs:
           cargo +1.99.1 test --locked --offline --features validation
       - name: Lint the validation profile
         run: cargo +1.99.1 clippy --locked --offline --features validation --all-targets -- -D warnings
-      - name: Replay DNSSEC trials twice on isolated loopback
+      - name: Replay encrypted and DNSSEC trials twice on isolated loopback
         run: |
           set -euo pipefail
           outer=$(readlink /proc/self/ns/net)
-          for mode in iterative-validation validation signed-stale; do
+          for mode in encrypted-reuse iterative-validation validation signed-stale; do
             for run in a b; do
               record=$(mktemp -d)
               # Only namespace setup needs privilege. Drop it before running the probe.
@@ -61,5 +61,5 @@ jobs:
             done
             diff -u "$RUNNER_TEMP/$mode-a.json" "$RUNNER_TEMP/$mode-b.json"
             diff -u "../../evidence/s05/resolver-spike-$mode.json" "$RUNNER_TEMP/$mode-a.json"
-            echo "Both $mode runs matched the reviewed report."
+            echo "Both $mode runs matched the recorded report."
           done
