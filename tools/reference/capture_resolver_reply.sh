@@ -10,7 +10,8 @@ case "${1:-}" in
     --stale) fixture=resolver-stale; comparator=compare_resolver_stale; mode=(--stale) ;;
     --sharing) fixture=resolver-sharing; comparator=compare_resolver_sharing; mode=(--sharing) ;;
     --disconnect) fixture=resolver-disconnect; comparator=compare_resolver_disconnect; mode=(--disconnect) ;;
-    *) printf 'Usage: %s [--stale|--sharing|--disconnect]\n' "$0" >&2; exit 2 ;;
+    --admission) fixture=resolver-admission; comparator=compare_resolver_admission; mode=(--admission) ;;
+    *) printf 'Usage: %s [--stale|--sharing|--disconnect|--admission]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -35,10 +36,16 @@ manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 core="$root/evidence/s04/core-wire-reference.json"
 inputs="$root/evidence/s05/$fixture-inputs.json"
 outer_ns=$(readlink /proc/self/ns/net)
+runner=("$dotnet")
+if [[ ${1:-} == --admission ]]; then
+    cpu=$(awk '/Cpus_allowed_list:/ {split($2, cores, /[,-]/); print cores[1]}' /proc/self/status)
+    test -n "$cpu"
+    runner=(taskset -c "$cpu" "$dotnet")
+fi
 for capture in a b; do
     mkdir "$record/config-$capture"
     timeout 24 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; exec "$@"' resolver-reply \
-        "$dotnet" "$record/bin/ResolverReply.dll" "$outer_ns" "$manifest" "$core" "$inputs" "$record/config-$capture" "${mode[@]}" \
+        "${runner[@]}" "$record/bin/ResolverReply.dll" "$outer_ns" "$manifest" "$core" "$inputs" "$record/config-$capture" "${mode[@]}" \
         > "$record/reference-$capture.jsonl" 2> "$record/reference-$capture.stderr"
 done
 python3 "tools/reference/$comparator.py" "$record" "$inputs"

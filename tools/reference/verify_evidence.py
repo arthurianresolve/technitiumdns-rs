@@ -11,6 +11,7 @@ from compare_advanced_wire import validate_handoff, validate_report_modes, valid
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
 from compare_forwarded_validation import load_report as compare_forwarded_validation
+from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
 from compare_resolver_disconnect import CONTROLS as RESOLVER_DISCONNECT_CONTROLS, validate_trial as validate_resolver_disconnect
 from compare_resolver_sharing import CONTROLS as RESOLVER_SHARING_CONTROLS, validate_trial as validate_resolver_sharing
 from compare_policy_check_time import validate_report as validate_check_time_report
@@ -270,6 +271,34 @@ verify_group(ROOT, [disconnect_input_path, disconnect_report_path],
              'c57bb4d6b83e2f2be457310f78bd3c650ed5d174782a1679ae848f31aec384ba',
              'S05 original disconnected-work reference')
 print('S05 original resolver work survives the sole TCP caller closing and publishes a warm cache answer.')
+
+admission_input_path = s05 / 'resolver-admission-inputs.json'
+admission_report_path = s05 / 'resolver-admission-reference.json'
+admission_inputs = admission_input_path.read_bytes()
+admission_spec = json.loads(admission_inputs)
+admission_report = json.loads(admission_report_path.read_bytes())
+admission_provenance = admission_report['provenance']
+if (hashlib.sha256(admission_inputs).hexdigest() != admission_report['input_sha256']
+        or admission_provenance['culture'] != 'en-US'
+        or admission_provenance['runtime'] != reply_provenance['runtime']
+        or admission_provenance['processors'] != 1
+        or admission_provenance['concurrency'] != 1
+        or admission_provenance['queue_size'] != admission_spec['queue_size']
+        or admission_provenance['observation_ms'] != admission_spec['observation_ms']
+        or admission_report['controls_rejected'] != list(RESOLVER_ADMISSION_CONTROLS)):
+    raise ValueError('S05 original admission observation record differs')
+admission_assemblies = admission_provenance['assemblies']
+if len(admission_assemblies) != len(expected) or {
+    row['identity'].split(', ', 1)[0]: row['sha256'] for row in admission_assemblies
+} != expected:
+    raise ValueError('S05 original admission assembly identity mismatch')
+if len(admission_report['trials']) != 1:
+    raise ValueError('S05 original admission trial membership differs')
+validate_resolver_admission(admission_report['trials'][0], admission_spec)
+verify_group(ROOT, [admission_input_path, admission_report_path],
+             '32c9032a698b28b73c586ad347ef7e26516b3f3aa038121609f05530328f49dd',
+             'S05 original admission reference')
+print('S05 original resolver queue capacity, warm hit, same-key timeout, distinct overflow drop and recovery match the paired capture.')
 
 stale_inputs = (s05 / 'resolver-stale-inputs.json').read_bytes()
 stale_spec = json.loads(stale_inputs)

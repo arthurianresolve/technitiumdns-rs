@@ -1,0 +1,451 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "processors": 1,
+    "concurrency": 1,
+    "queue_size": 50,
+    "observation_ms": 50
+  },
+  "trials": [
+    {
+      "case": "S05-ADMISSION-001",
+      "tasks_at_capacity": 51,
+      "tasks_before_release": 51,
+      "tasks_after_drain": 0,
+      "overflow_had_no_reply": true,
+      "quiet_peer_requests_at_capacity": 0,
+      "quiet_peer_requests_after_retry": 0,
+      "queue_filled_before_deadline": true,
+      "overflow_window_complete": true,
+      "prime": {
+        "id": 24200,
+        "rcode": 0,
+        "answer": "192.0.2.3",
+        "ttl": 60,
+        "ede": []
+      },
+      "warm_at_capacity": {
+        "id": 24252,
+        "rcode": 0,
+        "answer": "192.0.2.3",
+        "ttl": 60,
+        "ede": []
+      },
+      "duplicate": {
+        "id": 24253,
+        "rcode": 2,
+        "answer": null,
+        "ttl": null,
+        "ede": [
+          {
+            "code": 0,
+            "text": "Waiting for resolver. Please try again."
+          }
+        ]
+      },
+      "retry": {
+        "id": 24255,
+        "rcode": 0,
+        "answer": "192.0.2.1",
+        "ttl": 60,
+        "ede": []
+      },
+      "prime_peer": {
+        "name": "warm.lab.example.com",
+        "source": "127.0.0.1",
+        "rd": true,
+        "cd": false,
+        "do": false
+      },
+      "held_peer": {
+        "name": "held0.lab.example.com",
+        "source": "127.0.0.1",
+        "rd": true,
+        "cd": false,
+        "do": false
+      },
+      "retry_peer": {
+        "name": "held51.lab.example.com",
+        "source": "127.0.0.1",
+        "rd": true,
+        "cd": false,
+        "do": false
+      },
+      "drained_peer": [
+        {
+          "name": "held1.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held2.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held3.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held4.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held5.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held6.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held7.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held8.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held9.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held10.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held11.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held12.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held13.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held14.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held15.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held16.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held17.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held18.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held19.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held20.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held21.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held22.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held23.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held24.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held25.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held26.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held27.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held28.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held29.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held30.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held31.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held32.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held33.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held34.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held35.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held36.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held37.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held38.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held39.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held40.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held41.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held42.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held43.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held44.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held45.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held46.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held47.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held48.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held49.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        },
+        {
+          "name": "held50.lab.example.com",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false
+        }
+      ]
+    }
+  ],
+  "input_sha256": "9ac1b12b0aff51c68505a71c1eac82a0faf1c751950376b2492fc3df51702481",
+  "controls_rejected": [
+    "removed a queued peer observation",
+    "changed the overflow drop observation",
+    "changed the warm cache answer at capacity",
+    "hid an occupied resolver task",
+    "reused process"
+  ]
+}

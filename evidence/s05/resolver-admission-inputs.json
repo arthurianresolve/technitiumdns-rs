@@ -1,0 +1,17 @@
+{
+  "case": "S05-ADMISSION-001",
+  "suffix": "lab.example.com",
+  "warm_name": "warm.lab.example.com",
+  "worker_prefix": "held",
+  "answer": "192.0.2.1",
+  "warm_answer": "192.0.2.3",
+  "ttl": 60,
+  "udp_limit": 1232,
+  "first_id": 24200,
+  "client_timeout_ms": 1000,
+  "forwarder_timeout_ms": 4000,
+  "queue_wait_ms": 700,
+  "drop_observation_ms": 1300,
+  "observation_ms": 50,
+  "queue_size": 50
+}
