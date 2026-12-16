@@ -2,6 +2,7 @@
 
 mod doh;
 mod doh3;
+mod doh_client;
 mod doq;
 mod egress;
 pub mod feed;
@@ -11,6 +12,7 @@ mod quic;
 mod tls;
 
 pub use doh::serve_doh2;
+pub use doh_client::exchange_doh2;
 pub use egress::{OutboundSources, TlsTrust};
 pub use ingress::{
     ClientRequest, Ingress, IngressLimits, ListenerName, Transport, bind_dns, serve_tcp, serve_udp,

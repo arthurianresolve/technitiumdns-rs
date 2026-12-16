@@ -6,6 +6,7 @@ use std::io::{self, Read};
 use std::net::{IpAddr, SocketAddr};
 use std::path::Path;
 
+use http::Uri;
 use tdns_config::forwarding::{ForwardingConfig, Protocol};
 use tdns_policy::forwarding::{ForwardTarget, ForwardTransport, ForwardingPolicy};
 use tdns_resolver::PeerProtocol;
@@ -31,6 +32,7 @@ pub(crate) struct Peer {
     pub(crate) address: SocketAddr,
     pub(crate) protocol: PeerProtocol,
     pub(crate) tls_name: Option<String>,
+    pub(crate) doh_uri: Option<String>,
 }
 
 pub(crate) struct Prepared {
@@ -38,6 +40,7 @@ pub(crate) struct Prepared {
     pub(crate) peers: HashMap<TargetKey, Peer>,
     pub(crate) first: Option<Peer>,
     pub(crate) trust: Option<TlsTrust>,
+    pub(crate) doh_trust: Option<TlsTrust>,
     pub(crate) has_multiple_targets: bool,
 }
 
@@ -48,6 +51,7 @@ impl Prepared {
         let mut peers = HashMap::new();
         let mut first = None;
         let mut trust = None;
+        let mut doh_trust = None;
         let mut has_multiple_targets = false;
         if config.enabled {
             for group in &config.groups {
@@ -81,30 +85,32 @@ impl Prepared {
                             Protocol::Udp => (ForwardTransport::Udp, PeerProtocol::Udp),
                             Protocol::Tcp => (ForwardTransport::Tcp, PeerProtocol::Tcp),
                             Protocol::Tls => (ForwardTransport::Tls, PeerProtocol::Tls),
+                            Protocol::Https => (ForwardTransport::Https, PeerProtocol::Doh2),
                             _ => return Err(invalid("route transport is not available")),
                         };
                         for endpoint in &forwarder.addresses {
-                            let (address, tls_name) = if protocol == PeerProtocol::Tls {
-                                let ca = ca
-                                    .ok_or_else(|| invalid("TLS route requires --forwarding-ca"))?;
-                                if trust.is_none() {
-                                    let file = File::open(ca)?;
-                                    let mut pem = Vec::new();
-                                    file.take(1024 * 1024 + 1).read_to_end(&mut pem)?;
-                                    if pem.len() > 1024 * 1024 {
-                                        return Err(invalid("upstream CA PEM exceeds 1 MiB"));
+                            let (address, tls_name, doh_uri) = match protocol {
+                                PeerProtocol::Tls => {
+                                    if trust.is_none() {
+                                        trust = Some(TlsTrust::from_pem(&read_ca(ca)?)?);
                                     }
-                                    trust = Some(TlsTrust::from_pem(&pem)?);
+                                    let (address, name) = parse_tls_peer(endpoint)?;
+                                    (address, Some(name), None)
                                 }
-                                let (address, name) = parse_tls_peer(endpoint)?;
-                                (address, Some(name))
-                            } else {
-                                (parse_peer(endpoint, 53)?, None)
+                                PeerProtocol::Doh2 => {
+                                    if doh_trust.is_none() {
+                                        doh_trust = Some(TlsTrust::from_doh_pem(&read_ca(ca)?)?);
+                                    }
+                                    let (address, name, uri) = parse_doh2_peer(endpoint)?;
+                                    (address, Some(name), Some(uri))
+                                }
+                                _ => (parse_peer(endpoint, 53)?, None, None),
                             };
                             let peer = Peer {
                                 address,
                                 protocol,
                                 tls_name,
+                                doh_uri,
                             };
                             first.get_or_insert_with(|| peer.clone());
                             peers.insert(
@@ -129,9 +135,66 @@ impl Prepared {
             peers,
             first,
             trust,
+            doh_trust,
             has_multiple_targets,
         })
     }
+}
+
+fn read_ca(ca: Option<&Path>) -> io::Result<Vec<u8>> {
+    let ca = ca.ok_or_else(|| invalid("TLS route requires --forwarding-ca"))?;
+    let file = File::open(ca)?;
+    let mut pem = Vec::new();
+    file.take(1024 * 1024 + 1).read_to_end(&mut pem)?;
+    if pem.len() > 1024 * 1024 {
+        return Err(invalid("upstream CA PEM exceeds 1 MiB"));
+    }
+    Ok(pem)
+}
+
+fn parse_doh2_peer(endpoint: &str) -> io::Result<(SocketAddr, String, String)> {
+    let (url, bootstrap) = match endpoint.split_once(" (") {
+        Some((url, bootstrap)) => (
+            url,
+            Some(
+                bootstrap
+                    .strip_suffix(')')
+                    .ok_or_else(|| invalid("invalid DoH bootstrap"))?,
+            ),
+        ),
+        None => (endpoint, None),
+    };
+    let uri: Uri = url.parse().map_err(|_| invalid("invalid DoH URI"))?;
+    let authority = uri
+        .authority()
+        .ok_or_else(|| invalid("DoH URI has no authority"))?;
+    let name = authority.host().trim_matches(['[', ']']);
+    let port = uri.port_u16().unwrap_or(443);
+    if uri.scheme_str() != Some("https")
+        || name.is_empty()
+        || authority.as_str().contains('@')
+        || port == 0
+        || uri.path().is_empty()
+        || TlsTrust::validate_name(name).is_err()
+    {
+        return Err(invalid("invalid DoH URI or certificate name"));
+    }
+    let address = match bootstrap {
+        Some(bootstrap) => parse_peer(bootstrap, port)?,
+        None => parse_peer(name, port)?,
+    };
+    if address.port() != port {
+        return Err(invalid("DoH bootstrap port differs from endpoint port"));
+    }
+    let uri = if uri.path() == "/" && !url["https://".len()..].contains('/') {
+        if uri.query().is_some() {
+            return Err(invalid("DoH URI needs a path before a query"));
+        }
+        format!("{url}/dns-query")
+    } else {
+        url.to_owned()
+    };
+    Ok((address, name.to_ascii_lowercase(), uri))
 }
 
 fn parse_tls_peer(endpoint: &str) -> io::Result<(SocketAddr, String)> {
@@ -194,4 +257,34 @@ fn parse_peer(endpoint: &str, default_port: u16) -> io::Result<SocketAddr> {
 
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_doh2_peer;
+
+    #[test]
+    fn doh2_requires_https_concrete_bootstrap_and_matching_port() {
+        let (peer, name, uri) =
+            parse_doh2_peer("https://doh.example:55304/dns-query (127.0.0.1)").unwrap();
+        assert_eq!(peer.to_string(), "127.0.0.1:55304");
+        assert_eq!(name, "doh.example");
+        assert_eq!(uri, "https://doh.example:55304/dns-query");
+        let (_, _, uri) = parse_doh2_peer("https://127.0.0.1").unwrap();
+        assert_eq!(uri, "https://127.0.0.1/dns-query");
+        let (peer, name, uri) = parse_doh2_peer("https://[::1]:55304/dns-query").unwrap();
+        assert_eq!(peer.to_string(), "[::1]:55304");
+        assert_eq!(name, "::1");
+        assert_eq!(uri, "https://[::1]:55304/dns-query");
+        for endpoint in [
+            "http://127.0.0.1/dns-query",
+            "https://doh.example/dns-query",
+            "https://user@127.0.0.1/dns-query",
+            "https://doh.example:443/dns-query (127.0.0.1:444)",
+            "https://127.0.0.1?token=hidden",
+            "https://127.0.0.1:0/dns-query",
+        ] {
+            assert!(parse_doh2_peer(endpoint).is_err(), "accepted {endpoint}");
+        }
+    }
 }

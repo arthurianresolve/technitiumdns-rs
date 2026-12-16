@@ -1,7 +1,7 @@
 //! Project-owned resolver orchestration. This first S05 path forwards one
-//! explicit UDP, TCP or authenticated DoT query to a configured peer and caches
+//! explicit UDP, TCP, authenticated DoT or DoH2 query to a configured peer and caches
 //! unsigned A and SOA-backed negative replies, with opt-in unsigned stale
-//! retention. Iteration, DoH forwarding, signed stale and failure caching
+//! retention. Iteration, signed stale and failure caching
 //! remain separate S05 obligations.
 
 use std::collections::HashMap;
@@ -13,10 +13,11 @@ use std::num::NonZeroUsize;
 use std::sync::Arc;
 use std::time::Duration;
 
+use http::Uri;
 use ipnet::IpNet;
 use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
-use tdns_transport::{OutboundSources, TlsTrust};
+use tdns_transport::{OutboundSources, TlsTrust, exchange_doh2};
 use tdns_wire::datagram::{Datagram, ResponseCode, WireError};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, watch};
@@ -37,12 +38,14 @@ struct QuestionKey {
 struct TlsKey {
     name: String,
     trust_digest: [u8; 32],
+    uri: Option<String>,
 }
 
 #[derive(Clone)]
 struct TlsRoute {
     key: TlsKey,
     trust: TlsTrust,
+    uri: Option<Uri>,
 }
 
 #[derive(Clone)]
@@ -166,6 +169,7 @@ pub enum PeerProtocol {
     Udp,
     Tcp,
     Tls,
+    Doh2,
 }
 
 #[derive(Clone)]
@@ -435,7 +439,7 @@ impl PeerForwarder {
         sources: OutboundSources,
         limits: ForwarderLimits,
     ) -> Result<Self, ResolveError> {
-        if protocol == PeerProtocol::Tls {
+        if matches!(protocol, PeerProtocol::Tls | PeerProtocol::Doh2) {
             return Err(ResolveError::Unsupported);
         }
         validate_peer(peer)?;
@@ -529,7 +533,7 @@ impl PeerForwarder {
     /// protocol, TLS name and trust digest are part of both cache and flight keys, so a response cannot
     /// cross this boundary even if the caller reuses a namespace.
     pub fn for_peer(&self, peer: SocketAddr, protocol: PeerProtocol) -> Result<Self, ResolveError> {
-        if protocol == PeerProtocol::Tls {
+        if matches!(protocol, PeerProtocol::Tls | PeerProtocol::Doh2) {
             return Err(ResolveError::Unsupported);
         }
         validate_peer(peer)?;
@@ -560,8 +564,53 @@ impl PeerForwarder {
             key: TlsKey {
                 name,
                 trust_digest: trust.digest(),
+                uri: None,
             },
             trust,
+            uri: None,
+        });
+        Ok(selected)
+    }
+
+    /// Select one authenticated DNS-over-HTTPS peer and its exact URI.
+    /// URI, certificate name and trust set all partition cached work.
+    pub fn for_doh2_peer(
+        &self,
+        peer: SocketAddr,
+        name: &str,
+        uri: &str,
+        trust: TlsTrust,
+    ) -> Result<Self, ResolveError> {
+        validate_peer(peer)?;
+        let name = name.trim_end_matches('.').to_ascii_lowercase();
+        if name.is_empty() || TlsTrust::validate_name(&name).is_err() {
+            return Err(ResolveError::InvalidPeer);
+        }
+        let parsed: Uri = uri.parse().map_err(|_| ResolveError::InvalidPeer)?;
+        if parsed.scheme_str() != Some("https")
+            || !parsed.authority().is_some_and(|authority| {
+                !authority.as_str().contains('@')
+                    && authority
+                        .host()
+                        .trim_matches(['[', ']'])
+                        .eq_ignore_ascii_case(&name)
+            })
+            || parsed.port_u16().unwrap_or(443) != peer.port()
+            || parsed.path().is_empty()
+        {
+            return Err(ResolveError::InvalidPeer);
+        }
+        let mut selected = self.clone();
+        selected.peer = peer;
+        selected.protocol = PeerProtocol::Doh2;
+        selected.tls = Some(TlsRoute {
+            key: TlsKey {
+                name,
+                trust_digest: trust.digest(),
+                uri: Some(uri.to_owned()),
+            },
+            trust,
+            uri: Some(parsed),
         });
         Ok(selected)
     }
@@ -986,6 +1035,7 @@ impl PeerForwarder {
             }
             PeerProtocol::Tcp => self.tcp_exchange(&query_bytes, deadline).await?,
             PeerProtocol::Tls => self.tls_exchange(&query_bytes, deadline).await?,
+            PeerProtocol::Doh2 => self.doh2_exchange(&query_bytes, deadline).await?,
         };
         if !response.is_answer_to(&upstream_query) || response.is_truncated() {
             return Err(ResolveError::InvalidResponse);
@@ -1051,6 +1101,13 @@ impl PeerForwarder {
                 .saturating_add(std::mem::size_of::<CacheKey<QuestionKey>>())
                 .saturating_add(key.question.name.len())
                 .saturating_add(key.question.tls.as_ref().map_or(0, |tls| tls.name.len()));
+            let bytes = bytes.saturating_add(
+                key.question
+                    .tls
+                    .as_ref()
+                    .and_then(|tls| tls.uri.as_ref())
+                    .map_or(0, String::len),
+            );
             let mut cache = timeout_at(deadline, self.cache.lock())
                 .await
                 .map_err(|_| ResolveError::TimedOut)?;
@@ -1132,6 +1189,27 @@ impl PeerForwarder {
             .await
             .map_err(map_io)?;
         framed_exchange(stream, query_bytes, deadline).await
+    }
+
+    async fn doh2_exchange(
+        &self,
+        query_bytes: &[u8],
+        deadline: Instant,
+    ) -> Result<(Datagram, usize), ResolveError> {
+        let route = self.tls.as_ref().ok_or(ResolveError::Unsupported)?;
+        let uri = route.uri.as_ref().ok_or(ResolveError::Unsupported)?;
+        let wire = exchange_doh2(
+            &route.trust,
+            self.sources,
+            self.peer,
+            &route.key.name,
+            uri,
+            query_bytes,
+            deadline,
+        )
+        .await
+        .map_err(map_io)?;
+        Ok((Datagram::decode(&wire)?, wire.len()))
     }
 }
 

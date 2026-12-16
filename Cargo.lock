@@ -1518,6 +1518,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "hickory-proto",
+ "http",
  "ipnet",
  "rcgen",
  "rustls",
@@ -1578,6 +1579,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "hickory-proto",
+ "http",
  "ipnet",
  "rcgen",
  "reqwest",

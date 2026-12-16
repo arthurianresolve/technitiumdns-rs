@@ -2,15 +2,18 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
 
-use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use base64::{
+    Engine as _,
+    engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
+};
 use bytes::{Buf, Bytes};
 use http::{Request, StatusCode, header};
 use quinn::crypto::rustls::QuicClientConfig;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName};
 use rustls::{ClientConfig, RootCertStore};
 use tdns_transport::{
-    ClientRequest, Ingress, IngressLimits, ListenerName, QuicListener, QuicProtocol, TlsIdentity,
-    Transport, serve_doh2, serve_dot,
+    ClientRequest, Ingress, IngressLimits, ListenerName, OutboundSources, QuicListener,
+    QuicProtocol, TlsIdentity, TlsTrust, Transport, exchange_doh2, serve_doh2, serve_dot,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -343,6 +346,99 @@ async fn doh2_serves_wire_get_and_post_and_rejects_bad_requests_before_dispatch(
         listener.await.unwrap();
         driver.abort();
         assert!(log.try_recv().is_err());
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn doh2_outbound_authenticates_and_bounds_one_wire_exchange() {
+    timeout(WINDOW, async {
+        let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+        let identity = TlsIdentity::from_der(
+            vec![pair.cert.der().clone()],
+            PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
+        )
+        .unwrap();
+        let server = TcpListener::bind(loopback()).await.unwrap();
+        let local = server.local_addr().unwrap();
+        let (stop, wait) = oneshot::channel();
+        let (seen, mut log) = mpsc::unbounded_channel();
+        let listener = tokio::spawn(async move {
+            serve_doh2(
+                server,
+                &identity,
+                IngressLimits::default(),
+                echo(seen),
+                async {
+                    let _ = wait.await;
+                },
+            )
+            .await
+            .unwrap();
+        });
+        let pem = format!(
+            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+            STANDARD.encode(pair.cert.der().as_ref())
+        );
+        let trusted = TlsTrust::from_doh_pem(pem.as_bytes()).unwrap();
+        let uri = format!("https://localhost:{}/dns-query", local.port())
+            .parse()
+            .unwrap();
+        let message = query(61000);
+        let result = exchange_doh2(
+            &trusted,
+            OutboundSources::default(),
+            local,
+            "localhost",
+            &uri,
+            &message,
+            tokio::time::Instant::now() + WINDOW,
+        )
+        .await
+        .unwrap();
+        assert_eq!(result, answer(message));
+        let (ingress, name) = log.recv().await.unwrap();
+        assert_eq!(ingress.transport, Transport::Doh2);
+        assert_eq!(
+            name,
+            Some(ListenerName::Https {
+                host: "localhost".into(),
+                port: local.port()
+            })
+        );
+        assert!(log.try_recv().is_err());
+
+        let wrong_uri = format!("https://other.invalid:{}/dns-query", local.port())
+            .parse()
+            .unwrap();
+        let error = exchange_doh2(
+            &trusted,
+            OutboundSources::default(),
+            local,
+            "other.invalid",
+            &wrong_uri,
+            &query(61001),
+            tokio::time::Instant::now() + WINDOW,
+        )
+        .await
+        .unwrap_err();
+        assert_ne!(error.kind(), std::io::ErrorKind::TimedOut);
+        let error = exchange_doh2(
+            &trusted,
+            OutboundSources::default(),
+            local,
+            "localhost",
+            &uri,
+            &vec![0; 65536],
+            tokio::time::Instant::now() + WINDOW,
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+        assert!(log.try_recv().is_err());
+        stop.send(()).unwrap();
+        listener.await.unwrap();
     })
     .await
     .unwrap();

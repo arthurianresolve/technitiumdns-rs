@@ -245,6 +245,7 @@ struct SelectedPeers {
 struct RoutePeers {
     peers: HashMap<TargetKey, Peer>,
     trust: Option<TlsTrust>,
+    doh_trust: Option<TlsTrust>,
     ids: Mutex<RouteIds>,
 }
 
@@ -304,6 +305,12 @@ impl ConfiguredResolver {
                             peer.address,
                             peer.tls_name.as_deref()?,
                             routes.trust.clone()?,
+                        ),
+                        PeerProtocol::Doh2 => base.for_doh2_peer(
+                            peer.address,
+                            peer.tls_name.as_deref()?,
+                            peer.doh_uri.as_deref()?,
+                            routes.doh_trust.clone()?,
                         ),
                         _ => base.for_peer(peer.address, peer.protocol),
                     };
@@ -425,13 +432,14 @@ pub(crate) fn start(
             address,
             protocol: PeerProtocol::Udp,
             tls_name: None,
+            doh_uri: None,
         })
         .or(first_route);
     let resolver = base_peer
         .map(|peer| {
             let forwarder = PeerForwarder::with_protocol(
                 peer.address,
-                if peer.protocol == PeerProtocol::Tls {
+                if matches!(peer.protocol, PeerProtocol::Tls | PeerProtocol::Doh2) {
                     PeerProtocol::Udp
                 } else {
                     peer.protocol
@@ -493,6 +501,7 @@ pub(crate) fn start(
             Some(RoutePeers {
                 peers: prepared.peers,
                 trust: prepared.trust,
+                doh_trust: prepared.doh_trust,
                 ids: Mutex::new(RouteIds::default()),
             }),
         ),

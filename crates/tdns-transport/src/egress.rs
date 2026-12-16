@@ -18,6 +18,7 @@ use tokio_rustls::{TlsConnector, client::TlsStream};
 pub struct TlsTrust {
     connector: TlsConnector,
     digest: [u8; 32],
+    alpn: &'static [u8],
 }
 
 impl TlsTrust {
@@ -28,6 +29,14 @@ impl TlsTrust {
     }
 
     pub fn from_pem(pem: &[u8]) -> io::Result<Self> {
+        Self::from_pem_with_alpn(pem, b"dot")
+    }
+
+    pub fn from_doh_pem(pem: &[u8]) -> io::Result<Self> {
+        Self::from_pem_with_alpn(pem, b"h2")
+    }
+
+    fn from_pem_with_alpn(pem: &[u8], alpn: &'static [u8]) -> io::Result<Self> {
         let certificates = CertificateDer::pem_slice_iter(pem)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid upstream CA PEM"))?;
@@ -53,10 +62,11 @@ impl TlsTrust {
         .map_err(io::Error::other)?
         .with_root_certificates(roots)
         .with_no_client_auth();
-        config.alpn_protocols = vec![b"dot".to_vec()];
+        config.alpn_protocols = vec![alpn.to_vec()];
         Ok(Self {
             connector: TlsConnector::from(Arc::new(config)),
             digest: Sha256::digest(pem).into(),
+            alpn,
         })
     }
 
@@ -71,11 +81,38 @@ impl TlsTrust {
         name: &str,
         deadline: Instant,
     ) -> io::Result<TlsStream<TcpStream>> {
+        if self.alpn != b"dot" {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "trust is not for DoT",
+            ));
+        }
         let name = ServerName::try_from(name.to_owned()).map_err(|_| {
             io::Error::new(io::ErrorKind::InvalidInput, "invalid upstream TLS name")
         })?;
         sources
             .connect_dot(upstream, name, &self.connector, deadline)
+            .await
+    }
+
+    pub async fn connect_doh2(
+        &self,
+        sources: OutboundSources,
+        upstream: SocketAddr,
+        name: &str,
+        deadline: Instant,
+    ) -> io::Result<TlsStream<TcpStream>> {
+        if self.alpn != b"h2" {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "trust is not for DoH2",
+            ));
+        }
+        let name = ServerName::try_from(name.to_owned()).map_err(|_| {
+            io::Error::new(io::ErrorKind::InvalidInput, "invalid upstream TLS name")
+        })?;
+        sources
+            .connect_tls(upstream, name, &self.connector, b"h2", deadline)
             .await
     }
 }
@@ -174,17 +211,25 @@ impl OutboundSources {
         tls: &TlsConnector,
         deadline: Instant,
     ) -> io::Result<TlsStream<TcpStream>> {
+        self.connect_tls(upstream, name, tls, b"dot", deadline)
+            .await
+    }
+
+    async fn connect_tls(
+        self,
+        upstream: SocketAddr,
+        name: ServerName<'static>,
+        tls: &TlsConnector,
+        alpn: &[u8],
+        deadline: Instant,
+    ) -> io::Result<TlsStream<TcpStream>> {
         let stream = self.connect_tcp(upstream, deadline).await?;
         let stream = connect_before(deadline, tls.connect(name, stream)).await?;
-        if stream
-            .get_ref()
-            .1
-            .alpn_protocol()
-            .is_some_and(|alpn| alpn != b"dot")
-        {
+        let negotiated = stream.get_ref().1.alpn_protocol();
+        if negotiated != Some(alpn) && !(alpn == b"dot" && negotiated.is_none()) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                "unexpected upstream DNS-over-TLS ALPN",
+                "unexpected upstream DNS TLS ALPN",
             ));
         }
         Ok(stream)

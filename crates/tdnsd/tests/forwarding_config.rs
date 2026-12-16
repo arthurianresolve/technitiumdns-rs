@@ -15,7 +15,7 @@ use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use ipnet::IpNet;
 use rustls::pki_types::PrivateKeyDer;
-use tdns_transport::{IngressLimits, TlsIdentity, serve_dot};
+use tdns_transport::{IngressLimits, TlsIdentity, serve_doh2, serve_dot};
 
 const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
 static SCRATCH_ID: AtomicU64 = AtomicU64::new(0);
@@ -1806,6 +1806,11 @@ fn forwarding_config_rejects_unavailable_route_capabilities_before_readiness() {
             "TLS route requires --forwarding-ca",
         ),
         (
+            "doh2",
+            serde_json::json!([{"name":"peer","forwarderProtocol":"Https","forwarderAddresses":["https://doh.example/dns-query (127.0.0.1)"],"dnssecValidation":false}]),
+            "TLS route requires --forwarding-ca",
+        ),
+        (
             "too-many-targets",
             serde_json::json!([{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":(1..=65).map(|port| format!("127.0.0.1:{}", 55300 + port)).collect::<Vec<_>>(),"dnssecValidation":false}]),
             "exceeds 64 concurrent forward targets",
@@ -2423,6 +2428,130 @@ fn s05_forward_002_named_tls_route_authenticates_and_keeps_warm_answer_private()
     let (size, _) = client.recv_from(&mut buffer).unwrap();
     let answer = Message::from_vec(&buffer[..size]).unwrap();
     assert_eq!(answer.metadata.response_code, ResponseCode::ServFail);
+    assert!(matches!(
+        observed_rx.recv_timeout(Duration::from_millis(100)),
+        Err(mpsc::RecvTimeoutError::Timeout)
+    ));
+    stop(&mut daemon);
+    stop_tx.send(()).unwrap();
+    server.join().unwrap();
+}
+
+#[test]
+fn s05_forward_002_named_doh2_route_authenticates_and_keeps_warm_answer_private() {
+    let scratch = Scratch::new();
+    let ca = scratch.0.join("upstream-ca.pem");
+    let config = scratch.0.join("forwarding.json");
+    let pair = rcgen::generate_simple_self_signed(vec!["peer.lab.example.com".to_owned()]).unwrap();
+    std::fs::write(
+        &ca,
+        format!(
+            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+            base64::engine::general_purpose::STANDARD.encode(pair.cert.der().as_ref()),
+        ),
+    )
+    .unwrap();
+    let identity = TlsIdentity::from_der(
+        vec![pair.cert.der().clone()],
+        PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
+    )
+    .unwrap();
+    let (ready_tx, ready_rx) = mpsc::channel();
+    let (observed_tx, observed_rx) = mpsc::channel();
+    let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
+    let server = thread::spawn(move || {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async move {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            ready_tx.send(listener.local_addr().unwrap()).unwrap();
+            serve_doh2(
+                listener,
+                &identity,
+                IngressLimits::default(),
+                move |request| {
+                    observed_tx.send(request.payload.clone()).unwrap();
+                    let query = Message::from_vec(&request.payload).unwrap();
+                    let mut answer = Message::new(
+                        query.metadata.id,
+                        MessageType::Response,
+                        query.metadata.op_code,
+                    );
+                    answer.queries.clone_from(&query.queries);
+                    answer.metadata.recursion_desired = query.metadata.recursion_desired;
+                    answer.metadata.recursion_available = true;
+                    answer.add_answer(Record::from_rdata(
+                        query.queries[0].name.clone(),
+                        60,
+                        RData::A(A("192.0.2.45".parse().unwrap())),
+                    ));
+                    std::future::ready(Some(answer.to_vec().unwrap()))
+                },
+                async {
+                    let _ = stop_rx.await;
+                },
+            )
+            .await
+            .unwrap();
+        });
+    });
+    let peer: SocketAddr = ready_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+    let write_config = |name: &str| {
+        let endpoint = format!("https://{name}:{}/dns-query ({peer})", peer.port());
+        let document = serde_json::json!({
+            "networkGroupMap": {"127.0.0.1/32":"one"},
+            "forwarders": [{"name":"peer","forwarderProtocol":"Https","forwarderAddresses":[endpoint],"dnssecValidation":false}],
+            "groups": [{"name":"one","forwardings":[{"domains":["doh-route.example"],"forwarders":["peer"]}]}]
+        });
+        std::fs::write(&config, document.to_string()).unwrap();
+    };
+    write_config("peer.lab.example.com");
+    let (mut daemon, listener) = start_with_ca(&config, None, Some(&ca));
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut buffer = [0; 4096];
+    let mut query = Message::new(54011, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii("doh-route.example.").unwrap(),
+        RecordType::A,
+    ));
+    for id in [54011, 54012] {
+        query.metadata.id = id;
+        client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+        let (size, _) = client.recv_from(&mut buffer).unwrap();
+        let reply = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(reply.metadata.id, id);
+        assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+        assert_eq!(
+            reply.answers[0].data,
+            RData::A(A("192.0.2.45".parse().unwrap()))
+        );
+    }
+    let upstream = observed_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    assert_eq!(
+        Message::from_vec(&upstream).unwrap().queries[0]
+            .name
+            .to_string(),
+        "doh-route.example."
+    );
+    assert!(matches!(
+        observed_rx.recv_timeout(Duration::from_millis(100)),
+        Err(mpsc::RecvTimeoutError::Timeout)
+    ));
+    stop(&mut daemon);
+
+    write_config("wrong.lab.example.com");
+    let (mut daemon, listener) = start_with_ca(&config, None, Some(&ca));
+    query.metadata.id = 54013;
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let reply = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(reply.metadata.response_code, ResponseCode::ServFail);
     assert!(matches!(
         observed_rx.recv_timeout(Duration::from_millis(100)),
         Err(mpsc::RecvTimeoutError::Timeout)
