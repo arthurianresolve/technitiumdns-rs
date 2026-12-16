@@ -78,6 +78,11 @@ distinct peer keys. This verifies the active-slot boundary for two Rust
 route peers. It does not reproduce the original 50-entry queue, cross-view
 overload drop, or same-view TCP disconnect schedule above. Q025 stays open.
 
+The newer [work-admission candidate](RESOLVER-ADMISSION.md#rust-candidate-work-admission)
+reserves 50 queue positions per active slot across views. Its full-queue
+test rejects a key in a second namespace and confirms retry after drain.
+It does not replay the pinned daemon's two-peer route trace or client drop.
+
 ```sh
 bash tools/reference/capture_resolver_views.sh --admission
 bash tools/reference/capture_resolver_views.sh --admission-reverse

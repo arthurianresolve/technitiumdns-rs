@@ -71,9 +71,11 @@ The production [UDP forwarder](../../crates/tdns-resolver/src/lib.rs) now
 shares in-flight, unsigned A queries within one namespace when their complete
 query wire differs only in the DNS transaction ID. The worker has a separate
 four-second deadline, matching the reference trial's configured forwarder
-timeout. Each caller retains its own deadline and waiter permit. The bounded
-registry admits at most `active + waiters` flights; a warm A cache hit bypasses
-the waiter limit. The [wire rebinder](../../crates/tdns-wire/src/datagram.rs)
+timeout. Each caller retains its own deadline and waiter permit. Distinct
+work uses one active slot or one of 50 queue positions per active slot; a
+warm A cache hit bypasses both limits. The [work admission trial](RESOLVER-ADMISSION.md#rust-candidate-work-admission)
+checks a full queue and a worker that starts after both callers time out.
+The [wire rebinder](../../crates/tdns-wire/src/datagram.rs)
 checks both complete requests and the correlated unsigned response before
 assigning the surviving caller's ID.
 

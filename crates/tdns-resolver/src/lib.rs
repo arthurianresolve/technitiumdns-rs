@@ -19,7 +19,7 @@ use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
 use tdns_transport::{OutboundSources, TlsTrust};
 use tdns_wire::datagram::{Datagram, WireError};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
-use tokio::sync::{Mutex, Semaphore, watch};
+use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, watch};
 use tokio::time::{Instant, sleep_until, timeout_at};
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -59,6 +59,20 @@ pub struct ForwarderLimits {
     pub udp_payload: u16,
     pub max_ecs_v4: u8,
     pub max_ecs_v6: u8,
+}
+
+// The pinned resolver pool reserves 50 queued keys for each active worker.
+const QUEUED_PER_ACTIVE: usize = 50;
+
+enum WorkAdmission {
+    Active(OwnedSemaphorePermit),
+    Queued(OwnedSemaphorePermit),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct WorkCounts {
+    pub active: usize,
+    pub queued: usize,
 }
 
 /// Opt-in unsigned serve-stale timers. Signed data requires a separate
@@ -139,6 +153,8 @@ pub struct PeerForwarder {
     stale: Option<StalePolicy>,
     started: Instant,
     active: Arc<Semaphore>,
+    queued: Arc<Semaphore>,
+    queued_capacity: usize,
     waiters: Arc<Semaphore>,
     cache: Arc<Mutex<ScopedCache<QuestionKey, CachedReply>>>,
     flights: Arc<Mutex<HashMap<FlightKey, Arc<Flight>>>>,
@@ -166,7 +182,18 @@ impl PeerForwarder {
             return Err(ResolveError::Unsupported);
         }
         validate_peer(peer)?;
-        if limits.udp_payload < 512 || limits.max_ecs_v4 > 32 || limits.max_ecs_v6 > 128 {
+        let queued_capacity = limits
+            .active
+            .get()
+            .checked_mul(QUEUED_PER_ACTIVE)
+            .ok_or(ResolveError::InvalidLimits)?;
+        if limits.udp_payload < 512
+            || limits.max_ecs_v4 > 32
+            || limits.max_ecs_v6 > 128
+            || limits.active.get() > Semaphore::MAX_PERMITS
+            || limits.waiters.get() > Semaphore::MAX_PERMITS
+            || queued_capacity > Semaphore::MAX_PERMITS
+        {
             return Err(ResolveError::InvalidLimits);
         }
         Ok(Self {
@@ -175,6 +202,8 @@ impl PeerForwarder {
             tls: None,
             sources,
             active: Arc::new(Semaphore::new(limits.active.get())),
+            queued: Arc::new(Semaphore::new(queued_capacity)),
+            queued_capacity,
             waiters: Arc::new(Semaphore::new(limits.waiters.get())),
             cache: Arc::new(Mutex::new(ScopedCache::new(limits.cache))),
             flights: Arc::new(Mutex::new(HashMap::new())),
@@ -197,6 +226,24 @@ impl PeerForwarder {
         }
         self.stale = Some(stale);
         Ok(self)
+    }
+
+    fn admit_work(&self) -> Result<WorkAdmission, ResolveError> {
+        if let Ok(permit) = Arc::clone(&self.active).try_acquire_owned() {
+            return Ok(WorkAdmission::Active(permit));
+        }
+        Arc::clone(&self.queued)
+            .try_acquire_owned()
+            .map(WorkAdmission::Queued)
+            .map_err(|_| ResolveError::Busy)
+    }
+
+    /// Snapshot of work slots held across all peers sharing this resolver.
+    pub fn work_counts(&self) -> WorkCounts {
+        WorkCounts {
+            active: self.limits.active.get() - self.active.available_permits(),
+            queued: self.queued_capacity - self.queued.available_permits(),
+        }
     }
 
     fn cache_key(
@@ -304,7 +351,8 @@ impl PeerForwarder {
                 .await;
         }
         let _waiter = self.waiters.try_acquire().map_err(|_| ResolveError::Busy)?;
-        self.resolve_inner(request, client_ip, namespace, deadline)
+        let admission = self.admit_work()?;
+        self.resolve_inner(request, client_ip, namespace, deadline, admission, false)
             .await
     }
 
@@ -446,15 +494,7 @@ impl PeerForwarder {
                 if deadline <= Instant::now() {
                     return Err(ResolveError::TimedOut);
                 }
-                if flights.len()
-                    >= self
-                        .limits
-                        .active
-                        .get()
-                        .saturating_add(self.limits.waiters.get())
-                {
-                    return Err(ResolveError::Busy);
-                }
+                let admission = self.admit_work()?;
                 let (result, _) = watch::channel(None);
                 let flight = Arc::new(Flight {
                     original_request: request.clone(),
@@ -467,7 +507,14 @@ impl PeerForwarder {
                 tokio::spawn(async move {
                     let worker_deadline = Instant::now() + Duration::from_secs(4);
                     let answer = worker
-                        .resolve_inner(&original, client_ip, namespace, worker_deadline)
+                        .resolve_inner(
+                            &original,
+                            client_ip,
+                            namespace,
+                            worker_deadline,
+                            admission,
+                            true,
+                        )
                         .await;
                     if refresh_failed(&answer, &original) {
                         worker
@@ -573,7 +620,9 @@ impl PeerForwarder {
         request: &Datagram,
         client_ip: IpAddr,
         namespace: Namespace,
-        deadline: Instant,
+        mut deadline: Instant,
+        admission: WorkAdmission,
+        shared_worker: bool,
     ) -> Result<Datagram, ResolveError> {
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
@@ -603,11 +652,30 @@ impl PeerForwarder {
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
         }
-        let _permit = tokio::select! {
-            biased;
-            _ = sleep_until(deadline) => return Err(ResolveError::TimedOut),
-            permit = self.active.acquire() => permit.map_err(|_| ResolveError::Busy)?,
+        let _permit = match admission {
+            WorkAdmission::Active(permit) => permit,
+            WorkAdmission::Queued(queued) => {
+                let permit = if shared_worker {
+                    Arc::clone(&self.active)
+                        .acquire_owned()
+                        .await
+                        .map_err(|_| ResolveError::Busy)?
+                } else {
+                    tokio::select! {
+                        biased;
+                        _ = sleep_until(deadline) => return Err(ResolveError::TimedOut),
+                        permit = Arc::clone(&self.active).acquire_owned() => {
+                            permit.map_err(|_| ResolveError::Busy)?
+                        },
+                    }
+                };
+                drop(queued);
+                permit
+            }
         };
+        if shared_worker {
+            deadline = Instant::now() + Duration::from_secs(4);
+        }
         let upstream_query = request.with_ecs_source_cap(max_source)?;
         let upstream_ecs_request = upstream_query.request_ecs()?;
         let upstream_address = upstream_ecs_request.map_or(address, |ecs| ecs.address);

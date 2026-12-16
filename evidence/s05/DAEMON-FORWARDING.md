@@ -8,7 +8,8 @@ networks control access and the upstream option does not broaden them.
 
 The default path uses one configured UDP peer and the same bounded cache across
 client ingress transports. Current fixed limits are 4096 declared entries,
-16 MiB declared retained bytes, 64 active upstream requests, 256 waiters,
+16 MiB declared retained bytes, 64 active upstream requests, 3,200 queued
+work positions and 256 simultaneous caller waiters,
 1232-byte UDP payload, and ECS source caps of IPv4 `/24` and IPv6 `/56`.
 These are configured code limits, not measurements of actual resident memory.
 The entry byte charge includes fixed cache-key and scoped-entry metadata as well

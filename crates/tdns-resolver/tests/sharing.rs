@@ -8,7 +8,7 @@ use hickory_proto::rr::rdata::A;
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use tdns_cache::{CacheLimits, Namespace};
-use tdns_resolver::{ForwarderLimits, PeerProtocol, ResolveError, UdpForwarder};
+use tdns_resolver::{ForwarderLimits, PeerProtocol, ResolveError, UdpForwarder, WorkCounts};
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::Datagram;
 use tokio::net::UdpSocket;
@@ -40,12 +40,13 @@ fn limits() -> ForwarderLimits {
 }
 
 fn query(id: u16) -> Datagram {
+    query_named(id, "shared.example.")
+}
+
+fn query_named(id: u16, name: &str) -> Datagram {
     let mut message = Message::new(id, MessageType::Query, OpCode::Query);
     message.metadata.recursion_desired = true;
-    message.add_query(Query::query(
-        Name::from_ascii("shared.example.").unwrap(),
-        RecordType::A,
-    ));
+    message.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
     Datagram::decode(&message.to_vec().unwrap()).unwrap()
 }
 
@@ -235,6 +236,253 @@ async fn s05_admission_002_distinct_peers_share_the_active_worker_limit() {
     assert_eq!(second_lookup.await.unwrap().unwrap().id(), 812);
     assert_eq!(first.cache_entries().await, 2);
     assert_eq!(second.cache_entries().await, 2);
+}
+
+#[tokio::test]
+async fn s05_admission_001_fifty_queued_keys_bound_work_and_drain_after_release() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let mut bounds = limits();
+    bounds.waiters = NonZeroUsize::new(53).unwrap();
+    let resolver = Arc::new(
+        UdpForwarder::new(
+            peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            bounds,
+        )
+        .unwrap(),
+    );
+    let client: IpAddr = "127.0.0.31".parse().unwrap();
+    let spawn_lookup = |resolver: &Arc<UdpForwarder>, id, name: String| {
+        let resolver = Arc::clone(resolver);
+        tokio::spawn(async move {
+            resolver
+                .resolve(
+                    &query_named(id, &name),
+                    client,
+                    namespace(1),
+                    Instant::now() + Duration::from_secs(10),
+                )
+                .await
+        })
+    };
+    let seed = spawn_lookup(&resolver, 900, "warm.example.".to_owned());
+    let mut buffer = [0; 4096];
+    let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    peer.send_to(&reply(&buffer[..size]), source).await.unwrap();
+    assert_eq!(seed.await.unwrap().unwrap().id(), 900);
+
+    let held = spawn_lookup(&resolver, 901, "held.example.".to_owned());
+    let (size, held_source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let held_wire = buffer[..size].to_vec();
+    let mut queued = Vec::new();
+    for index in 0..50u16 {
+        queued.push((
+            1000 + index,
+            spawn_lookup(&resolver, 1000 + index, format!("queued{index}.example.")),
+        ));
+    }
+    timeout(Duration::from_secs(2), async {
+        while resolver.work_counts()
+            != (WorkCounts {
+                active: 1,
+                queued: 50,
+            })
+        {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    assert!(
+        timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+
+    let warm = resolver
+        .resolve(
+            &query_named(902, "warm.example."),
+            client,
+            namespace(1),
+            Instant::now() + Duration::from_millis(100),
+        )
+        .await
+        .unwrap();
+    assert_eq!(warm.id(), 902);
+    assert_eq!(
+        resolver.work_counts(),
+        WorkCounts {
+            active: 1,
+            queued: 50
+        }
+    );
+    assert!(matches!(
+        resolver
+            .resolve(
+                &query_named(905, "held.example."),
+                client,
+                namespace(1),
+                Instant::now() + Duration::from_millis(100),
+            )
+            .await,
+        Err(ResolveError::TimedOut)
+    ));
+    assert_eq!(
+        resolver.work_counts(),
+        WorkCounts {
+            active: 1,
+            queued: 50
+        }
+    );
+    assert!(matches!(
+        resolver
+            .resolve(
+                &query_named(903, "overflow.example."),
+                client,
+                namespace(2),
+                Instant::now() + Duration::from_millis(100),
+            )
+            .await,
+        Err(ResolveError::Busy)
+    ));
+    assert!(
+        timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+
+    peer.send_to(&reply(&held_wire), held_source).await.unwrap();
+    assert_eq!(held.await.unwrap().unwrap().id(), 901);
+    for _ in 0..50 {
+        let (size, source) = timeout(Duration::from_secs(2), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        peer.send_to(&reply(&buffer[..size]), source).await.unwrap();
+    }
+    for (id, task) in queued {
+        assert_eq!(task.await.unwrap().unwrap().id(), id);
+    }
+    assert_eq!(
+        resolver.work_counts(),
+        WorkCounts {
+            active: 0,
+            queued: 0
+        }
+    );
+    let retry = spawn_lookup(&resolver, 904, "overflow.example.".to_owned());
+    let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    peer.send_to(&reply(&buffer[..size]), source).await.unwrap();
+    assert_eq!(retry.await.unwrap().unwrap().id(), 904);
+}
+
+#[tokio::test]
+async fn s05_admission_001_queued_worker_starts_peer_budget_after_active_timeout() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = Arc::new(
+        UdpForwarder::new(
+            peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            limits(),
+        )
+        .unwrap(),
+    );
+    let client: IpAddr = "127.0.0.31".parse().unwrap();
+    let first = Arc::clone(&resolver);
+    let held = tokio::spawn(async move {
+        first
+            .resolve(
+                &query_named(910, "held-timeout.example."),
+                client,
+                namespace(1),
+                Instant::now() + Duration::from_millis(150),
+            )
+            .await
+    });
+    let mut buffer = [0; 4096];
+    let _ = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let second = Arc::clone(&resolver);
+    let queued = tokio::spawn(async move {
+        second
+            .resolve(
+                &query_named(911, "queued-after-timeout.example."),
+                client,
+                namespace(1),
+                Instant::now() + Duration::from_millis(200),
+            )
+            .await
+    });
+    timeout(Duration::from_secs(1), async {
+        while resolver.work_counts()
+            != (WorkCounts {
+                active: 1,
+                queued: 1,
+            })
+        {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    assert!(matches!(held.await.unwrap(), Err(ResolveError::TimedOut)));
+    assert!(matches!(queued.await.unwrap(), Err(ResolveError::TimedOut)));
+    assert_eq!(
+        resolver.work_counts(),
+        WorkCounts {
+            active: 1,
+            queued: 1
+        }
+    );
+
+    let (size, source) = timeout(Duration::from_secs(5), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let request = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(
+        request.queries[0].name,
+        Name::from_ascii("queued-after-timeout.example.").unwrap()
+    );
+    peer.send_to(&reply(&buffer[..size]), source).await.unwrap();
+    timeout(Duration::from_secs(1), async {
+        while resolver.work_counts()
+            != (WorkCounts {
+                active: 0,
+                queued: 0,
+            })
+        {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    let warm = resolver
+        .resolve(
+            &query_named(912, "queued-after-timeout.example."),
+            client,
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert_eq!(warm.id(), 912);
+    assert!(
+        timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
 }
 
 #[tokio::test]

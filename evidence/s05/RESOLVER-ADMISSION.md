@@ -73,6 +73,35 @@ This verifies rejection without response loss under a declared byte cap.
 It does not measure allocator overhead, hash-table capacity or resident
 memory, and it does not resolve the original queue/drop differences above.
 
+## Rust candidate work admission
+
+The production resolver now reserves one active permit or one of 50 queued
+permits per active slot for each distinct admitted key. These permits are
+shared across peers and policy views. A caller has a separate waiter permit
+and deadline; losing that caller does not release an in-flight worker's queue
+position. When queued work gets an active permit, its four-second upstream
+budget starts then. Warm cache hits bypass both work and waiter permits.
+
+The controlled
+`s05_admission_001_fifty_queued_keys_bound_work_and_drain_after_release`
+test holds one peer request, observes `active=1, queued=50`, and checks that
+the peer sees no queued question during the hold. A warm hit succeeds. A
+second caller for the held key joins without adding work and expires under
+its own deadline. A distinct overflow key gets typed `Busy` and sends no
+peer request. After release, all 50 queued keys reach the peer and complete;
+the overflow key succeeds on retry. The separate
+`s05_admission_001_queued_worker_starts_peer_budget_after_active_timeout`
+test leaves both callers timed out, waits for the active worker's four-second
+deadline, then observes the queued worker's peer query and a later warm hit.
+
+These are synthetic Rust library observations. The daemon currently uses 64
+active slots, 3,200 queue positions and 256 simultaneous caller waiter
+permits; this configuration was not paired with the original's one-worker
+profile. The Rust daemon maps a typed `Busy` to `SERVFAIL`, while the pinned
+original silently dropped a distinct overflow request. That client-wire
+difference and measured peak memory remain open. Q025 and S05 are not
+accepted from the library queue test.
+
 ```sh
 bash tools/reference/capture_resolver_reply.sh --admission
 python3 tools/reference/verify_evidence.py
