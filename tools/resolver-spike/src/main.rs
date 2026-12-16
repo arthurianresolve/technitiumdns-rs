@@ -8,6 +8,8 @@ mod encrypted_trials;
 mod outcome_trials;
 mod peer;
 mod route_trials;
+#[cfg(feature = "validation")]
+mod validation_trials;
 mod worker;
 mod worker_trials;
 
@@ -119,6 +121,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err(io::Error::other("probe requires a fresh network namespace").into());
     }
     match std::env::args().nth(2).as_deref() {
+        #[cfg(feature = "validation")]
+        Some("--validation") => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&validation_trials::run().await?)?
+            );
+            return Ok(());
+        }
         #[cfg(feature = "encrypted")]
         Some("--encrypted") => {
             println!(

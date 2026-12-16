@@ -16,7 +16,13 @@ case "$#:${1:-}" in
         features=(--features encrypted)
         probe=(--encrypted)
         ;;
-    *) printf 'Usage: %s [--encrypted]\n' "$0" >&2; exit 2 ;;
+    1:--validation)
+        target="$target/validation"
+        baseline="$root/evidence/s05/resolver-spike-validation.json"
+        features=(--features validation)
+        probe=(--validation)
+        ;;
+    *) printf 'Usage: %s [--encrypted|--validation]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p "$root/.reference/resolver-spike"
 record=$(mktemp -d "$root/.reference/resolver-spike/run.XXXXXX")

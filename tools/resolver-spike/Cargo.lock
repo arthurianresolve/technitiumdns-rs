@@ -401,6 +401,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea9b43710d47761c90da994eeec7e1bee50095f2b4bcdfd42acd67ca5f814e47"
 dependencies = [
  "async-trait",
+ "aws-lc-rs",
+ "bitflags",
  "bytes",
  "cfg-if",
  "data-encoding",
@@ -414,9 +416,13 @@ dependencies = [
  "idna",
  "ipnet",
  "jni",
+ "lru-cache",
+ "parking_lot",
  "rand",
  "rustls",
+ "rustls-pki-types",
  "thiserror",
+ "time",
  "tinyvec",
  "tokio",
  "tokio-rustls",
@@ -430,6 +436,8 @@ version = "0.26.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "927c672dc4fd1e4b7cfcb7b751fe1d5766638080b8d243b78165ef660c2061e7"
 dependencies = [
+ "aws-lc-rs",
+ "bitflags",
  "data-encoding",
  "idna",
  "ipnet",
@@ -438,7 +446,9 @@ dependencies = [
  "prefix-trie",
  "rand",
  "ring",
+ "rustls-pki-types",
  "thiserror",
+ "time",
  "tinyvec",
  "tracing",
  "url",
@@ -1212,6 +1222,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "time",
  "tokio",
  "tokio-rustls",
 ]

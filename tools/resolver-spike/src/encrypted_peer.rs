@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
 use hickory_resolver::proto::{
-    op::{Message, MessageType},
+    op::{Message, MessageType, Query},
     rr::{
         RData, Record, RecordType,
         rdata::{A, opt::EdnsCode},
@@ -59,7 +59,18 @@ pub struct Observation {
     pub question: String,
     #[serde(skip)]
     pub connection: SocketAddr,
+    #[cfg(feature = "validation")]
+    #[serde(skip)]
+    pub query_type: RecordType,
+    #[cfg(feature = "validation")]
+    #[serde(skip)]
+    pub dnssec_ok: bool,
+    #[cfg(feature = "validation")]
+    #[serde(skip)]
+    pub edns: bool,
 }
+
+pub type Responder = Arc<dyn Fn(&Message, &Query) -> io::Result<Message> + Send + Sync>;
 
 struct Session {
     transport: Transport,
@@ -68,6 +79,7 @@ struct Session {
     alpn: Option<String>,
     sni: Option<String>,
     trace: Arc<Mutex<Trace>>,
+    respond: Responder,
 }
 
 pub async fn serve(
@@ -75,6 +87,7 @@ pub async fn serve(
     config: ServerConfig,
     transport: Transport,
     trace: &Arc<Mutex<Trace>>,
+    respond: Responder,
 ) -> io::Result<()> {
     let acceptor = TlsAcceptor::from(Arc::new(config));
     let mut connections = JoinSet::new();
@@ -84,7 +97,7 @@ pub async fn serve(
                 let (stream, source) = connection?;
                 let trace = Arc::clone(trace);
                 trace.lock().unwrap().accepted.push(source);
-                connections.spawn(serve_tls(stream, source, acceptor.clone(), transport, trace));
+                connections.spawn(serve_tls(stream, source, acceptor.clone(), transport, trace, Arc::clone(&respond)));
             }
             finished = connections.join_next(), if !connections.is_empty() => {
                 finished.expect("nonempty TLS tasks").map_err(io::Error::other)??;
@@ -99,6 +112,7 @@ async fn serve_tls(
     acceptor: TlsAcceptor,
     transport: Transport,
     trace: Arc<Mutex<Trace>>,
+    respond: Responder,
 ) -> io::Result<()> {
     let listener = stream.local_addr()?;
     let mut tls = match acceptor.accept(stream).await {
@@ -138,6 +152,7 @@ async fn serve_tls(
         alpn,
         sni: state.server_name().map(str::to_owned),
         trace,
+        respond,
     });
     match transport {
         Transport::Dot => {
@@ -188,25 +203,14 @@ impl Session {
         let [question] = query.queries.as_slice() else {
             return Err(io::Error::other("encrypted peer needs one question"));
         };
-        let owner = question.name().to_ascii();
-        let address = match owner.as_str() {
-            QUESTION => FIRST_ANSWER,
-            SECOND_QUESTION => SECOND_ANSWER,
-            _ => {
-                return Err(io::Error::other(
-                    "encrypted peer received an unexpected question",
-                ));
-            }
-        };
         require(
             query.metadata.message_type == MessageType::Query
                 && query.metadata.recursion_desired
-                && question.query_type() == RecordType::A
                 && !query
                     .edns
                     .as_ref()
                     .is_some_and(|edns| edns.options().get(EdnsCode::Subnet).is_some()),
-            "encrypted peer received wrong flags, type or public ECS",
+            "encrypted peer received wrong flags or public ECS",
         )?;
         self.trace.lock().unwrap().queries.push(Observation {
             source: self.source.ip(),
@@ -214,20 +218,49 @@ impl Session {
             transport: self.transport,
             alpn: self.alpn.clone(),
             sni: self.sni.clone(),
-            question: owner,
+            question: question.name().to_ascii(),
             connection: self.source,
+            #[cfg(feature = "validation")]
+            query_type: question.query_type(),
+            #[cfg(feature = "validation")]
+            dnssec_ok: query
+                .edns
+                .as_ref()
+                .is_some_and(|edns| edns.flags().dnssec_ok),
+            #[cfg(feature = "validation")]
+            edns: query.edns.is_some(),
         });
-        let mut reply = Message::response(query.metadata.id, query.metadata.op_code);
-        reply.metadata.recursion_desired = true;
-        reply.metadata.recursion_available = true;
-        reply.add_query(question.clone());
-        reply.add_answer(Record::from_rdata(
-            question.name().clone(),
-            60,
-            RData::A(A(address)),
-        ));
-        reply.to_vec().map_err(io::Error::other)
+        (self.respond)(&query, question)?
+            .to_vec()
+            .map_err(io::Error::other)
     }
+}
+
+pub fn response(query: &Message, question: &Query) -> Message {
+    let mut reply = Message::response(query.metadata.id, query.metadata.op_code);
+    reply.metadata.recursion_desired = true;
+    reply.metadata.recursion_available = true;
+    reply.add_query(question.clone());
+    reply
+}
+
+pub fn address_reply(query: &Message, question: &Query) -> io::Result<Message> {
+    let address = match (question.name().to_ascii().as_str(), question.query_type()) {
+        (QUESTION, RecordType::A) => FIRST_ANSWER,
+        (SECOND_QUESTION, RecordType::A) => SECOND_ANSWER,
+        _ => {
+            return Err(io::Error::other(
+                "encrypted peer received an unexpected question",
+            ));
+        }
+    };
+    let mut reply = response(query, question);
+    reply.add_answer(Record::from_rdata(
+        question.name().clone(),
+        60,
+        RData::A(A(address)),
+    ));
+    Ok(reply)
 }
 
 pub async fn read_frame(stream: &mut (impl AsyncRead + Unpin)) -> io::Result<Option<Vec<u8>>> {

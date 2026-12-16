@@ -192,15 +192,53 @@ The standalone profile enables Hickory's AWS-LC-backed HTTPS feature and
 uses the existing Rustls, Tokio Rustls, HTTP/2 and rcgen versions for the
 fixture and mock transport. The locked Rust 1.99.1 build, strict Clippy and
 advisory audit passed. Both isolated runs reproduced the [encrypted report](resolver-spike-encrypted.json).
-SNI-dependent DoT endpoints need an explicit adapter disposition. Q033 still
-needs signed answers, per-forwarder validation, AD and EDE behavior, and
-tests against the pinned Technitium server. Q031 still needs resolver-integrated
-source selection on an isolated network with separate peer interfaces.
+SNI-dependent DoT endpoints need an explicit adapter disposition. Q031 still
+needs resolver-integrated source selection on an isolated network with separate
+peer interfaces.
+
+## Signed forwarding and validation status
+
+The `validation` profile repeats the `S05-FORWARD-002` transport fixture over
+DoT and DoH/2. It creates ephemeral Ed25519 keys for `example.com.` and
+`lab.example.com.`, trusts only the parent key, and establishes the child
+delegation with a signed SHA-256 DS record. Each scenario keeps the leaf A
+answer and route fixed. Only the signature, delegation, or validation setting
+changes. The raw mock independently reads the peer's answer before any
+resolver validation. [Probe](../../tools/resolver-spike/src/validation_trials.rs)
+
+| Response from the peer | Validation enabled | Repeat with the same resolver |
+| --- | --- | --- |
+| Valid signature and matching DS | `Secure` proof after the leaf A, child DNSKEY, child DS and parent DNSKEY queries | `Secure` proof and zero peer requests |
+| One bit changed in the leaf RRSIG | Typed `DnssecBogus` error | One new A query and the same error |
+| Valid leaf signature and parent-signed DS for an unrelated key | Typed `DnssecBogus` error | One new A query and the same error |
+| Unsigned child with a signed NSEC denial of DS | `Insecure` proof after observing the delegation | `Insecure` proof and zero peer requests |
+
+Each validation-disabled resolver sent one A query with DO clear and returned
+`Indeterminate` proof regardless of the scenario. It stayed alive while the
+validating resolver fetched and verified its own records. A final bypass
+lookup returned its original proof and answer with zero peer requests, even
+after a validation failure for the same name and route. The two resolver
+instances model separate caches for the two validation settings.
+
+The peer set AD clear. Hickory exposed `Secure` proof and still returned a
+clear AD flag at the adapter. The raw mock observed EDE code 0 and the offered
+RRSIG on the EDNS query for the signed cases. Its query without EDNS returned
+the A record with neither EDE nor RRSIG. Hickory retained the peer's EDE on
+cold successful lookups and omitted it on warm ones. The typed validation
+errors exposed no message, RCODE, AD or EDE. These are adapter observations.
+The daemon still needs client response mapping and a comparison with the
+pinned Technitium server's AD, SERVFAIL, EDE and checking-disabled behavior.
+[Typed observations](resolver-spike-validation.json)
+
+Both isolated runs reproduced the validation report on Rust 1.99.1. The
+standalone profile adds Hickory's AWS-LC-backed DNSSEC feature and uses the
+already locked `time` crate to set signature validity relative to each test
+run. Keys remain in process memory.
 
 Q025–Q027 and the resolver decision remain open. The remaining adapter trials
-include encrypted cancellation, live DNSSEC validation and negative refresh
-behavior. The final stale policy also needs a fresh reply that arrives during
-its client wait interval.
+include encrypted cancellation, iterative DNSSEC validation and negative
+refresh behavior. The final stale policy also needs a fresh reply that arrives
+during its client wait interval.
 
 ```sh
 cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml
@@ -209,4 +247,6 @@ cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Car
 bash tools/resolver-spike/run.sh
 cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features encrypted --target-dir tools/resolver-spike/target/encrypted --all-targets -- -D warnings
 bash tools/resolver-spike/run.sh --encrypted
+cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation --target-dir tools/resolver-spike/target/validation --all-targets -- -D warnings
+bash tools/resolver-spike/run.sh --validation
 ```

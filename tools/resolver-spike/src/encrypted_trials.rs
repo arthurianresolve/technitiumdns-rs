@@ -4,12 +4,12 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
-use hickory_resolver::config::ConnectionConfig;
 use hickory_resolver::net::NetError;
 use hickory_resolver::proto::{
     op::{Edns, Message, Query, ResponseCode},
     rr::{Name, RData, RecordType},
 };
+use hickory_resolver::{ResolverBuilder, config::ConnectionConfig};
 use http::{Method, Request, StatusCode, header};
 use rustls::{
     CertificateError, ClientConfig, Error as TlsError, RootCertStore, ServerConfig,
@@ -21,9 +21,9 @@ use tokio::task::JoinSet;
 use tokio::time::{sleep, timeout};
 use tokio_rustls::{TlsConnector, client::TlsStream};
 
-use crate::adapter::forwarder;
+use crate::adapter::{BoundProvider, forwarder};
 use crate::encrypted_peer::{
-    self, DNS_MIME, HOST, Observation, PATH, SECOND_QUESTION, Trace, Transport,
+    self, DNS_MIME, HOST, Observation, PATH, Responder, SECOND_QUESTION, Trace, Transport,
 };
 use crate::{
     Adapter, Backend, FIRST_ANSWER, LOOKUP_BOUND, QUESTION, QUIET_WINDOW, ROUTES, Route,
@@ -64,17 +64,17 @@ struct Rejection {
     udp_requests: usize,
 }
 
-struct Fixture {
+pub(crate) struct Fixture {
     tcp: TcpListener,
     udp: UdpSocket,
     certificate: CertificateDer<'static>,
     server_tls: ServerConfig,
-    route: Route,
-    address: SocketAddr,
+    pub(crate) route: Route,
+    pub(crate) address: SocketAddr,
 }
 
 impl Fixture {
-    async fn new() -> io::Result<Self> {
+    pub(crate) async fn new() -> io::Result<Self> {
         let route = ROUTES[1];
         let address = SocketAddr::new(route.peer.into(), PORT);
         let cert =
@@ -105,6 +105,53 @@ impl Fixture {
         name: &'static str,
         trusted: bool,
     ) -> io::Result<Client> {
+        match backend {
+            Backend::Hickory => {
+                let resolver = self
+                    .forwarder(transport, name, trusted)?
+                    .build()
+                    .map_err(io::Error::other)?;
+                Ok(Client::Hickory(Adapter::HickoryForward(Box::new(resolver))))
+            }
+            Backend::Mock => Ok(Client::Mock(self.mock(transport, name, trusted)?)),
+        }
+    }
+
+    pub(crate) fn mock(
+        &self,
+        transport: Transport,
+        name: &'static str,
+        trusted: bool,
+    ) -> io::Result<Mock> {
+        Ok(Mock {
+            transport,
+            source: self.route.source,
+            address: self.address,
+            name,
+            tls: TlsConnector::from(Arc::new(self.tls_config(transport, trusted)?)),
+            connection: None,
+            drivers: JoinSet::new(),
+            cached: None,
+        })
+    }
+
+    pub(crate) fn forwarder(
+        &self,
+        transport: Transport,
+        name: &'static str,
+        trusted: bool,
+    ) -> io::Result<ResolverBuilder<BoundProvider>> {
+        let mut connection = match transport {
+            Transport::Dot => ConnectionConfig::tls(name.into()),
+            Transport::Doh2 => ConnectionConfig::https(name.into(), Some(PATH.into())),
+        };
+        connection.port = self.address.port();
+        let mut builder = forwarder(self.route, connection)?;
+        builder.options_mut().attempts = HICKORY_RETRIES;
+        Ok(builder.with_tls_config(self.tls_config(transport, trusted)?))
+    }
+
+    fn tls_config(&self, transport: Transport, trusted: bool) -> io::Result<ClientConfig> {
         let mut roots = RootCertStore::empty();
         if trusted {
             roots
@@ -117,37 +164,22 @@ impl Fixture {
             .with_root_certificates(roots)
             .with_no_client_auth();
         tls.alpn_protocols = vec![transport.alpn()];
-        match backend {
-            Backend::Hickory => {
-                let mut connection = match transport {
-                    Transport::Dot => ConnectionConfig::tls(name.into()),
-                    Transport::Doh2 => ConnectionConfig::https(name.into(), Some(PATH.into())),
-                };
-                connection.port = self.address.port();
-                let mut builder = forwarder(self.route, connection)?;
-                builder.options_mut().attempts = HICKORY_RETRIES;
-                let resolver = builder
-                    .with_tls_config(tls)
-                    .build()
-                    .map_err(io::Error::other)?;
-                Ok(Client::Hickory(Adapter::HickoryForward(Box::new(resolver))))
-            }
-            Backend::Mock => Ok(Client::Mock(Mock {
-                transport,
-                source: self.route.source,
-                address: self.address,
-                name,
-                tls: TlsConnector::from(Arc::new(tls)),
-                connection: None,
-                drivers: JoinSet::new(),
-                cached: None,
-            })),
-        }
+        Ok(tls)
     }
 
     async fn observe<T>(
         &self,
         transport: Transport,
+        probe: impl Future<Output = io::Result<T>>,
+    ) -> io::Result<(T, Trace)> {
+        self.observe_with(transport, Arc::new(encrypted_peer::address_reply), probe)
+            .await
+    }
+
+    pub(crate) async fn observe_with<T>(
+        &self,
+        transport: Transport,
+        respond: Responder,
         probe: impl Future<Output = io::Result<T>>,
     ) -> io::Result<(T, Trace)> {
         let trace = Arc::new(Mutex::new(Trace::default()));
@@ -160,7 +192,7 @@ impl Fixture {
                 packet?;
                 return Err(io::Error::other("encrypted forwarder sent plain DNS"));
             }
-            result = encrypted_peer::serve(&self.tcp, tls, transport, &trace) => {
+            result = encrypted_peer::serve(&self.tcp, tls, transport, &trace, respond) => {
                 result?;
                 return Err(io::Error::other("encrypted peer ended before the probe"));
             }
@@ -405,7 +437,7 @@ enum Connection {
     Doh2(h2::client::SendRequest<Bytes>),
 }
 
-struct Mock {
+pub(crate) struct Mock {
     transport: Transport,
     source: Ipv4Addr,
     address: SocketAddr,
@@ -443,13 +475,38 @@ impl Mock {
         {
             return Ok(*answer);
         }
+        let reply = self.exchange(question.clone(), Some(false)).await?;
+        let [record] = reply.answers.as_slice() else {
+            return Err(io::Error::other("mock expected one DNS answer"));
+        };
+        require(
+            reply.metadata.response_code == ResponseCode::NoError
+                && record.name == *question.name(),
+            "mock DNS response did not match its query",
+        )?;
+        let RData::A(address) = record.data else {
+            return Err(io::Error::other("mock answer was not IPv4"));
+        };
+        self.cached = Some((question, address.0));
+        Ok(address.0)
+    }
+
+    pub(crate) async fn exchange(
+        &mut self,
+        question: Query,
+        dnssec_ok: Option<bool>,
+    ) -> io::Result<Message> {
         if self.connection.is_none() {
             self.open().await?;
         }
         let mut request = Message::query();
         request.metadata.recursion_desired = true;
-        request.add_query(question.clone());
-        request.set_edns(Edns::new());
+        request.add_query(question);
+        if let Some(dnssec_ok) = dnssec_ok {
+            let mut edns = Edns::new();
+            edns.set_dnssec_ok(dnssec_ok);
+            request.set_edns(edns);
+        }
         let wire = request.to_vec().map_err(io::Error::other)?;
         let wire = match self
             .connection
@@ -489,20 +546,10 @@ impl Mock {
             }
         };
         let reply = Message::from_vec(&wire).map_err(io::Error::other)?;
-        let [record] = reply.answers.as_slice() else {
-            return Err(io::Error::other("mock expected one DNS answer"));
-        };
         require(
-            reply.metadata.id == request.metadata.id
-                && reply.metadata.response_code == ResponseCode::NoError
-                && reply.queries == request.queries
-                && record.name == *question.name(),
+            reply.metadata.id == request.metadata.id && reply.queries == request.queries,
             "mock DNS response did not match its query",
         )?;
-        let RData::A(address) = record.data else {
-            return Err(io::Error::other("mock answer was not IPv4"));
-        };
-        self.cached = Some((question, address.0));
-        Ok(address.0)
+        Ok(reply)
     }
 }

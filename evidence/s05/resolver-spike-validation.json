@@ -1,0 +1,941 @@
+{
+  "case": "S05-FORWARD-002",
+  "trials": [
+    {
+      "transport": "dot",
+      "scenario": "signed",
+      "raw_control": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 1,
+        "validation_error": null
+      },
+      "raw_without_edns": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "modes": [
+        {
+          "validation": false,
+          "cold": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": 0,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "warm": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": false,
+              "edns": true
+            }
+          ],
+          "warm_requests": []
+        },
+        {
+          "validation": true,
+          "cold": {
+            "address": "192.0.2.1",
+            "proof": "secure",
+            "rcode": 0,
+            "ad": false,
+            "ede": 0,
+            "signatures": 1,
+            "validation_error": null
+          },
+          "warm": {
+            "address": "192.0.2.1",
+            "proof": "secure",
+            "rcode": 0,
+            "ad": false,
+            "ede": null,
+            "signatures": 1,
+            "validation_error": null
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DS",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            }
+          ],
+          "warm_requests": []
+        }
+      ],
+      "bypass_after_validation": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "bypass_after_validation_requests": 0
+    },
+    {
+      "transport": "dot",
+      "scenario": "altered_signature",
+      "raw_control": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 1,
+        "validation_error": null
+      },
+      "raw_without_edns": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "modes": [
+        {
+          "validation": false,
+          "cold": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": 0,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "warm": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": false,
+              "edns": true
+            }
+          ],
+          "warm_requests": []
+        },
+        {
+          "validation": true,
+          "cold": {
+            "address": null,
+            "proof": null,
+            "rcode": null,
+            "ad": null,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": "dnssec_bogus"
+          },
+          "warm": {
+            "address": null,
+            "proof": null,
+            "rcode": null,
+            "ad": null,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": "dnssec_bogus"
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DS",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            }
+          ],
+          "warm_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": true,
+              "edns": true
+            }
+          ]
+        }
+      ],
+      "bypass_after_validation": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "bypass_after_validation_requests": 0
+    },
+    {
+      "transport": "dot",
+      "scenario": "wrong_delegation_key",
+      "raw_control": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 1,
+        "validation_error": null
+      },
+      "raw_without_edns": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "modes": [
+        {
+          "validation": false,
+          "cold": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": 0,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "warm": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": false,
+              "edns": true
+            }
+          ],
+          "warm_requests": []
+        },
+        {
+          "validation": true,
+          "cold": {
+            "address": null,
+            "proof": null,
+            "rcode": null,
+            "ad": null,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": "dnssec_bogus"
+          },
+          "warm": {
+            "address": null,
+            "proof": null,
+            "rcode": null,
+            "ad": null,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": "dnssec_bogus"
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DS",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            }
+          ],
+          "warm_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": true,
+              "edns": true
+            }
+          ]
+        }
+      ],
+      "bypass_after_validation": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "bypass_after_validation_requests": 0
+    },
+    {
+      "transport": "dot",
+      "scenario": "insecure_delegation",
+      "raw_control": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "raw_without_edns": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "modes": [
+        {
+          "validation": false,
+          "cold": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": 0,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "warm": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": false,
+              "edns": true
+            }
+          ],
+          "warm_requests": []
+        },
+        {
+          "validation": true,
+          "cold": {
+            "address": "192.0.2.1",
+            "proof": "insecure",
+            "rcode": 0,
+            "ad": false,
+            "ede": 0,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "warm": {
+            "address": "192.0.2.1",
+            "proof": "insecure",
+            "rcode": 0,
+            "ad": false,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "NS",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DS",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            }
+          ],
+          "warm_requests": []
+        }
+      ],
+      "bypass_after_validation": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "bypass_after_validation_requests": 0
+    },
+    {
+      "transport": "doh2",
+      "scenario": "signed",
+      "raw_control": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 1,
+        "validation_error": null
+      },
+      "raw_without_edns": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "modes": [
+        {
+          "validation": false,
+          "cold": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": 0,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "warm": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": false,
+              "edns": true
+            }
+          ],
+          "warm_requests": []
+        },
+        {
+          "validation": true,
+          "cold": {
+            "address": "192.0.2.1",
+            "proof": "secure",
+            "rcode": 0,
+            "ad": false,
+            "ede": 0,
+            "signatures": 1,
+            "validation_error": null
+          },
+          "warm": {
+            "address": "192.0.2.1",
+            "proof": "secure",
+            "rcode": 0,
+            "ad": false,
+            "ede": null,
+            "signatures": 1,
+            "validation_error": null
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DS",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            }
+          ],
+          "warm_requests": []
+        }
+      ],
+      "bypass_after_validation": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "bypass_after_validation_requests": 0
+    },
+    {
+      "transport": "doh2",
+      "scenario": "altered_signature",
+      "raw_control": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 1,
+        "validation_error": null
+      },
+      "raw_without_edns": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "modes": [
+        {
+          "validation": false,
+          "cold": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": 0,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "warm": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": false,
+              "edns": true
+            }
+          ],
+          "warm_requests": []
+        },
+        {
+          "validation": true,
+          "cold": {
+            "address": null,
+            "proof": null,
+            "rcode": null,
+            "ad": null,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": "dnssec_bogus"
+          },
+          "warm": {
+            "address": null,
+            "proof": null,
+            "rcode": null,
+            "ad": null,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": "dnssec_bogus"
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DS",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            }
+          ],
+          "warm_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": true,
+              "edns": true
+            }
+          ]
+        }
+      ],
+      "bypass_after_validation": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "bypass_after_validation_requests": 0
+    },
+    {
+      "transport": "doh2",
+      "scenario": "wrong_delegation_key",
+      "raw_control": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 1,
+        "validation_error": null
+      },
+      "raw_without_edns": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "modes": [
+        {
+          "validation": false,
+          "cold": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": 0,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "warm": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": false,
+              "edns": true
+            }
+          ],
+          "warm_requests": []
+        },
+        {
+          "validation": true,
+          "cold": {
+            "address": null,
+            "proof": null,
+            "rcode": null,
+            "ad": null,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": "dnssec_bogus"
+          },
+          "warm": {
+            "address": null,
+            "proof": null,
+            "rcode": null,
+            "ad": null,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": "dnssec_bogus"
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DS",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            }
+          ],
+          "warm_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": true,
+              "edns": true
+            }
+          ]
+        }
+      ],
+      "bypass_after_validation": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "bypass_after_validation_requests": 0
+    },
+    {
+      "transport": "doh2",
+      "scenario": "insecure_delegation",
+      "raw_control": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": 0,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "raw_without_edns": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "modes": [
+        {
+          "validation": false,
+          "cold": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": 0,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "warm": {
+            "address": "192.0.2.1",
+            "proof": "indeterminate",
+            "rcode": 0,
+            "ad": false,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": false,
+              "edns": true
+            }
+          ],
+          "warm_requests": []
+        },
+        {
+          "validation": true,
+          "cold": {
+            "address": "192.0.2.1",
+            "proof": "insecure",
+            "rcode": 0,
+            "ad": false,
+            "ede": 0,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "warm": {
+            "address": "192.0.2.1",
+            "proof": "insecure",
+            "rcode": 0,
+            "ad": false,
+            "ede": null,
+            "signatures": 0,
+            "validation_error": null
+          },
+          "cold_requests": [
+            {
+              "name": "lab.example.com.",
+              "record_type": "A",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "NS",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "lab.example.com.",
+              "record_type": "DS",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            },
+            {
+              "name": "example.com.",
+              "record_type": "DNSKEY",
+              "dnssec_ok": true,
+              "edns": true
+            }
+          ],
+          "warm_requests": []
+        }
+      ],
+      "bypass_after_validation": {
+        "address": "192.0.2.1",
+        "proof": "indeterminate",
+        "rcode": 0,
+        "ad": false,
+        "ede": null,
+        "signatures": 0,
+        "validation_error": null
+      },
+      "bypass_after_validation_requests": 0
+    }
+  ]
+}
