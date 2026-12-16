@@ -869,12 +869,21 @@ fn s05_sharing_002_daemon_tcp_disconnect_keeps_worker_for_later_udp_cache_hit() 
 
 #[test]
 fn truncated_upstream_udp_reply_uses_tcp_before_answering_client() {
-    let peer_udp = UdpSocket::bind("127.0.0.1:0").unwrap();
+    // UDP's ephemeral port can already be occupied by an unrelated TCP socket.
+    let (peer_udp, peer_tcp, peer_addr) = (0..32)
+        .find_map(|_| {
+            let udp = UdpSocket::bind("127.0.0.1:0").unwrap();
+            let addr = udp.local_addr().unwrap();
+            match TcpListener::bind(addr) {
+                Ok(tcp) => Some((udp, tcp, addr)),
+                Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => None,
+                Err(error) => panic!("TCP peer bind failed: {error}"),
+            }
+        })
+        .expect("no shared UDP/TCP loopback port available after 32 attempts");
     peer_udp
         .set_read_timeout(Some(Duration::from_secs(2)))
         .unwrap();
-    let peer_addr = peer_udp.local_addr().unwrap();
-    let peer_tcp = TcpListener::bind(peer_addr).unwrap();
     peer_tcp.set_nonblocking(true).unwrap();
     let child = Command::new(DAEMON)
         .args([
