@@ -4,7 +4,7 @@ use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 
 use ipnet::IpNet;
 use serde::Deserialize;
-use tdns_engine::blocking::{AdvancedFeed, AdvancedGroup, AdvancedPolicy};
+use tdns_engine::blocking::{AdvancedFeed, AdvancedFeedKind, AdvancedGroup, AdvancedPolicy};
 use tdns_policy::selector::{GroupSelector, ListenerRule};
 use tdns_policy::{DomainZones, FeedFormat};
 use tdns_wire::datagram::{BlockingMode, BlockingSoa};
@@ -33,6 +33,10 @@ struct GroupConfig {
     allow: Vec<String>,
     #[serde(default)]
     block: Vec<String>,
+    #[serde(default)]
+    allow_regex: Vec<String>,
+    #[serde(default)]
+    block_regex: Vec<String>,
     #[serde(default)]
     feeds: Vec<FeedConfig>,
     response: Option<ResponseConfig>,
@@ -125,7 +129,7 @@ pub(super) struct Validated {
 
 struct ScopedFeed {
     id: String,
-    adblock: bool,
+    kind: AdvancedFeedKind,
     mode: Option<BlockingMode>,
 }
 
@@ -146,7 +150,9 @@ impl AdvancedConfig {
                 ));
             }
             let domains = DomainZones::configured(entry.allow, entry.block)
-                .ok_or_else(|| invalid("invalid Advanced Blocking domain rule"))?;
+                .ok_or_else(|| invalid("invalid Advanced Blocking domain rule"))?
+                .with_patterns(&entry.allow_regex, &entry.block_regex)
+                .map_err(invalid)?;
             let mode = entry
                 .response
                 .map(Into::into)
@@ -157,12 +163,15 @@ impl AdvancedConfig {
             let mut members = HashSet::new();
             let mut feeds = Vec::with_capacity(entry.feeds.len());
             for feed in entry.feeds {
-                let Some(format @ (FeedFormat::AdvancedHosts(_) | FeedFormat::AdvancedAdblock)) =
-                    formats.get(&feed.id)
-                else {
-                    return Err(invalid(
-                        "Advanced Blocking group references an unknown or core feed",
-                    ));
+                let kind = match formats.get(&feed.id) {
+                    Some(FeedFormat::AdvancedHosts(_)) => AdvancedFeedKind::Hosts,
+                    Some(FeedFormat::AdvancedRegex(_)) => AdvancedFeedKind::Regex,
+                    Some(FeedFormat::AdvancedAdblock) => AdvancedFeedKind::Adblock,
+                    _ => {
+                        return Err(invalid(
+                            "Advanced Blocking group references an unknown or core feed",
+                        ));
+                    }
                 };
                 if !members.insert(feed.id.clone()) {
                     return Err(invalid(
@@ -172,7 +181,7 @@ impl AdvancedConfig {
                 used_feeds.insert(feed.id.clone());
                 feeds.push(ScopedFeed {
                     id: feed.id,
-                    adblock: matches!(format, FeedFormat::AdvancedAdblock),
+                    kind,
                     mode: feed.response.map(|response| response.for_feed(&mode)),
                 });
             }
@@ -262,7 +271,7 @@ impl Validated {
                 group.feeds.push(AdvancedFeed {
                     rules: rules.clone(),
                     source: source.clone(),
-                    adblock: feed.adblock,
+                    kind: feed.kind,
                     mode: feed.mode,
                 });
             }

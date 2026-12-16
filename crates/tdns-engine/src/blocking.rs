@@ -8,7 +8,7 @@ use tdns_wire::datagram::{BlockingSoa, Datagram, RecordType};
 use crate::feeds::FeedRules;
 
 pub(crate) use advanced::PolicyQuery;
-pub use advanced::{AdvancedFeed, AdvancedGroup, AdvancedPolicy};
+pub use advanced::{AdvancedFeed, AdvancedFeedKind, AdvancedGroup, AdvancedPolicy};
 
 pub(crate) enum Decision {
     Pass,

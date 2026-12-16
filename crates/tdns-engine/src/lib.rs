@@ -202,23 +202,20 @@ where
                 self.udp_limit,
             );
         }
-        if (self.blocking.is_some() || self.advanced.is_some())
-            && let Some(mut name) = query.feed_name()
-            && let Some(reply) = {
+        if self.blocking.is_some() || self.advanced.is_some() {
+            let name = query.feed_name().map(|mut name| {
                 name.make_ascii_lowercase();
-                self.blocking_reply(
-                    query,
-                    PolicyQuery {
-                        name: &name,
-                        kind,
-                        ingress,
-                        listener_name,
-                    },
-                    recursion_available,
-                )
+                name
+            });
+            let input = PolicyQuery {
+                name: name.as_deref(),
+                kind,
+                ingress,
+                listener_name,
+            };
+            if let Some(reply) = self.blocking_reply(query, input, recursion_available) {
+                return reply;
             }
-        {
-            return reply;
         }
         if !self.has_resolver {
             return error(ResponseCode::Refused);
@@ -235,15 +232,12 @@ where
         input: PolicyQuery<'_>,
         recursion_available: bool,
     ) -> Option<Datagram> {
-        let core = self.blocking.as_ref().map_or(Decision::Pass, |policy| {
-            policy.decide(
-                query,
-                input.name,
-                input.kind,
-                recursion_available,
-                self.udp_limit,
-            )
-        });
+        let core = match (&self.blocking, input.name) {
+            (Some(policy), Some(name)) => {
+                policy.decide(query, name, input.kind, recursion_available, self.udp_limit)
+            }
+            _ => Decision::Pass,
+        };
         if matches!(core, Decision::Allow) {
             return None;
         }

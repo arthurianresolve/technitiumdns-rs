@@ -78,6 +78,7 @@ enum Format {
     #[default]
     Core,
     AdvancedHosts,
+    AdvancedRegex,
     AdvancedAdblock,
 }
 
@@ -90,6 +91,7 @@ impl Source {
         match self.format {
             Format::Core => Ok(FeedFormat::Core(action)),
             Format::AdvancedHosts => Ok(FeedFormat::AdvancedHosts(action)),
+            Format::AdvancedRegex => Ok(FeedFormat::AdvancedRegex(action)),
             Format::AdvancedAdblock if action == Action::Block => Ok(FeedFormat::AdvancedAdblock),
             Format::AdvancedAdblock => Err(invalid(
                 "Advanced Adblock feeds include their own allow rules",

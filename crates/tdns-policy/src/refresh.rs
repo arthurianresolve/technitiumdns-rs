@@ -189,7 +189,7 @@ impl FeedCache {
                 Arc::clone(&active.rules)
             }
             _ => match DomainFeed::parse(bytes, self.format, self.byte_limit) {
-                Ok(feed) if has_rules(&feed) => Arc::new(feed.into_zones()),
+                Ok(feed) if !feed.is_empty() => Arc::new(feed.into_zones()),
                 Ok(_) => return Ok(RefreshOutcome::NoUsableRules),
                 Err(error) => return Ok(RefreshOutcome::Rejected(error)),
             },
@@ -212,10 +212,6 @@ impl FeedCache {
         });
         Ok(RefreshOutcome::Published)
     }
-}
-
-fn has_rules(feed: &DomainFeed) -> bool {
-    !feed.allowed().is_empty() || !feed.blocked().is_empty()
 }
 
 fn utc_time(seconds: u64) -> io::Result<SystemTime> {
@@ -241,6 +237,8 @@ fn format_byte(format: FeedFormat) -> u8 {
         FeedFormat::AdvancedHosts(Action::Allow) => 2,
         FeedFormat::AdvancedHosts(Action::Block) => 3,
         FeedFormat::AdvancedAdblock => 4,
+        FeedFormat::AdvancedRegex(Action::Allow) => 5,
+        FeedFormat::AdvancedRegex(Action::Block) => 6,
     }
 }
 
@@ -271,7 +269,7 @@ fn restore(mut file: File, format: FeedFormat, byte_limit: usize) -> io::Result<
     }
     let feed = DomainFeed::parse(&bytes, format, byte_limit)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
-    if !has_rules(&feed) {
+    if feed.is_empty() {
         return Err(invalid("feed cache contains no usable rules"));
     }
     Ok(PublishedFeed {

@@ -1,5 +1,6 @@
 //! Domain list parsing and membership for the filtering policy.
 
+mod patterns;
 pub mod refresh;
 pub mod selector;
 
@@ -29,12 +30,15 @@ pub enum FeedFormat {
     Core(Action),
     AdvancedHosts(Action),
     AdvancedAdblock,
+    AdvancedRegex(Action),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FeedError {
     TooLarge,
     InvalidUtf8,
+    InvalidPattern,
+    PatternLimit,
 }
 
 impl fmt::Display for FeedError {
@@ -42,6 +46,8 @@ impl fmt::Display for FeedError {
         f.write_str(match self {
             Self::TooLarge => "feed exceeds the byte limit",
             Self::InvalidUtf8 => "feed must be UTF-8",
+            Self::InvalidPattern => "invalid or unsupported blocking regular expression",
+            Self::PatternLimit => "blocking regular expressions exceed resource limits",
         })
     }
 }
@@ -53,10 +59,12 @@ pub struct DomainFeed {
     allowed: Vec<Box<str>>,
     blocked: Vec<Box<str>>,
     fold_query_case: bool,
+    patterns: Option<(Action, regex::RegexSet)>,
 }
 
 impl DomainFeed {
-    /// Parse a UTF-8 feed, optionally with a BOM. Unrecognized lines are ignored.
+    /// Parse a UTF-8 feed, optionally with a BOM.
+    /// Domain feeds ignore unrecognized lines. An invalid regex rejects the revision.
     pub fn parse(bytes: &[u8], format: FeedFormat, max_bytes: usize) -> Result<Self, FeedError> {
         if bytes.len() > max_bytes {
             return Err(FeedError::TooLarge);
@@ -67,7 +75,16 @@ impl DomainFeed {
             allowed: Vec::new(),
             blocked: Vec::new(),
             fold_query_case: matches!(format, FeedFormat::Core(_)),
+            patterns: None,
         };
+        if let FeedFormat::AdvancedRegex(action) = format {
+            let patterns = text
+                .split_terminator(['\n', '\r'])
+                .map(|line| line.trim_start_matches([' ', '\t']))
+                .filter(|line| !line.is_empty() && !line.starts_with('#'));
+            feed.patterns = patterns::compile(patterns)?.map(|set| (action, set));
+            return Ok(feed);
+        }
         for line in text.split_terminator(['\n', '\r']) {
             if let Some((name, action)) = parse_line(line, format) {
                 match action {
@@ -87,12 +104,24 @@ impl DomainFeed {
         &self.blocked
     }
 
+    pub(crate) fn is_empty(&self) -> bool {
+        self.allowed.is_empty() && self.blocked.is_empty() && self.patterns.is_none()
+    }
+
     /// Publish this feed as immutable membership sets for the two actions.
     pub fn into_zones(self) -> DomainZones {
+        let (mut allow_patterns, mut block_patterns) = (None, None);
+        match self.patterns {
+            Some((Action::Allow, set)) => allow_patterns = Some(set),
+            Some((Action::Block, set)) => block_patterns = Some(set),
+            None => {}
+        }
         DomainZones {
             allowed: self.allowed.into_iter().collect(),
             blocked: self.blocked.into_iter().collect(),
             fold_query_case: self.fold_query_case,
+            allow_patterns,
+            block_patterns,
         }
     }
 }
@@ -101,6 +130,8 @@ pub struct DomainZones {
     allowed: HashSet<Box<str>>,
     blocked: HashSet<Box<str>>,
     fold_query_case: bool,
+    allow_patterns: Option<regex::RegexSet>,
+    block_patterns: Option<regex::RegexSet>,
 }
 
 impl DomainZones {
@@ -117,7 +148,28 @@ impl DomainZones {
             allowed: allowed.into_iter().map(String::into_boxed_str).collect(),
             blocked: blocked.into_iter().map(String::into_boxed_str).collect(),
             fold_query_case: false,
+            allow_patterns: None,
+            block_patterns: None,
         })
+    }
+
+    pub fn with_patterns(mut self, allow: &[String], block: &[String]) -> Result<Self, FeedError> {
+        self.allow_patterns = patterns::compile(allow.iter().map(String::as_str))?;
+        self.block_patterns = patterns::compile(block.iter().map(String::as_str))?;
+        Ok(self)
+    }
+
+    pub fn has_patterns(&self) -> bool {
+        self.allow_patterns.is_some() || self.block_patterns.is_some()
+    }
+
+    pub fn find_pattern(&self, name: &str, action: Action) -> Option<&str> {
+        let patterns = match action {
+            Action::Allow => self.allow_patterns.as_ref()?,
+            Action::Block => self.block_patterns.as_ref()?,
+        };
+        let index = patterns.matches(name).into_iter().next()?;
+        Some(&patterns.patterns()[index])
     }
 
     /// Find the most specific matching rule for an unescaped presentation name.
@@ -163,6 +215,7 @@ fn parse_line(line: &str, format: FeedFormat) -> Option<(Cow<'_, str>, Action)> 
             parse_adblock(line.trim_start_matches([' ', '\t']), Action::Block)
                 .map(|(domain, action)| (Cow::Borrowed(domain), action))
         }
+        FeedFormat::AdvancedRegex(_) => None,
     }
 }
 

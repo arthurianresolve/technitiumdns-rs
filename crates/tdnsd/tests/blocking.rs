@@ -431,22 +431,7 @@ fn advanced_q023_matches_original_app_replies_and_feed_precedence() {
         "../../../evidence/s04/advanced-wire-inputs.json"
     ))
     .unwrap();
-    let mut config = input["config"].clone();
-    let bodies = input["feed_bodies"].clone();
-    let peer = Peer::start(move |request| {
-        let (path, _) = request.path.split_once('?').unwrap();
-        FeedReply::body(bodies[path.trim_start_matches('/')].as_str().unwrap(), OLD)
-    });
-    for feed in config["feeds"].as_array_mut().unwrap() {
-        feed["report_url"] = feed["url"].clone();
-        feed["url"] = json!(format!(
-            "http://{}/{}?access=synthetic-secret",
-            peer.address,
-            feed["id"].as_str().unwrap()
-        ));
-    }
-    std::fs::write(&path, serde_json::to_vec(&config).unwrap()).unwrap();
-    let (daemon, address) = Daemon::start(&path);
+    let (daemon, address, _peer) = start_advanced_fixture(&input, &path);
     for name in [
         "feed-marker.lab.example.com.",
         "only-adblock.lab.example.com.",
@@ -468,6 +453,76 @@ fn advanced_q023_matches_original_app_replies_and_feed_precedence() {
         "../../../evidence/s04/advanced-wire-reference.json"
     ))
     .unwrap();
+    compare_advanced_fixture(address, &input, baseline);
+    daemon.stop();
+}
+
+#[test]
+fn advanced_q023_matches_original_regex_order_and_attribution() {
+    let scratch = Scratch::new();
+    let path = scratch.0.join("policy.json");
+    let input: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s04/advanced-regex-inputs.json"
+    ))
+    .unwrap();
+    let baseline: AdvancedWire = serde_json::from_str(include_str!(
+        "../../../evidence/s04/advanced-regex-reference.json"
+    ))
+    .unwrap();
+    let (daemon, address, _peer) = start_advanced_fixture(&input, &path);
+    for id in [510, 513, 514, 518] {
+        let case = baseline.packets.iter().find(|case| case.id == id).unwrap();
+        let expected = Message::from_vec(&hex(case.response_hex.as_deref().unwrap())).unwrap();
+        wait_for_advanced_ede(address, &hex(&case.query_hex), &expected);
+    }
+    observe(
+        address,
+        "allowfeed.feed123.lab.example.com.",
+        ResponseCode::Refused,
+    );
+    compare_advanced_fixture(address, &input, baseline);
+    daemon.stop();
+}
+
+fn wait_for_advanced_ede(address: SocketAddr, packet: &[u8], expected: &Message) {
+    let reports = ede_report(expected);
+    assert!(!reports.is_empty());
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let response = udp("127.0.0.1:0", address, packet);
+        if ede_report(&response) == reports {
+            return;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "feed marker {} not ready",
+            expected.metadata.id
+        );
+        thread::sleep(Duration::from_millis(10));
+    }
+}
+
+fn start_advanced_fixture(input: &Value, path: &Path) -> (Daemon, SocketAddr, Peer) {
+    let mut config = input["config"].clone();
+    let bodies = input["feed_bodies"].clone();
+    let peer = Peer::start(move |request| {
+        let (path, _) = request.path.split_once('?').unwrap();
+        FeedReply::body(bodies[path.trim_start_matches('/')].as_str().unwrap(), OLD)
+    });
+    for feed in config["feeds"].as_array_mut().unwrap() {
+        feed["report_url"] = feed["url"].clone();
+        feed["url"] = json!(format!(
+            "http://{}/{}?access=synthetic-secret",
+            peer.address,
+            feed["id"].as_str().unwrap()
+        ));
+    }
+    std::fs::write(path, serde_json::to_vec(&config).unwrap()).unwrap();
+    let (daemon, address) = Daemon::start(path);
+    (daemon, address, peer)
+}
+
+fn compare_advanced_fixture(address: SocketAddr, input: &Value, baseline: AdvancedWire) {
     let queries = input["queries"].as_array().unwrap();
     assert_eq!(baseline.packets.len(), queries.len());
     for (case, input) in baseline.packets.iter().zip(queries) {
@@ -501,7 +556,6 @@ fn advanced_q023_matches_original_app_replies_and_feed_precedence() {
         );
         assert_eq!(received, expected, "case {} ({})", case.id, case.group);
     }
-    daemon.stop();
 }
 
 fn hex(value: &str) -> Vec<u8> {

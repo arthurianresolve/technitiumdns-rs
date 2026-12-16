@@ -99,6 +99,52 @@ fn response(status: u16, bytes: &[u8], modified: u64) -> Fetch<'_> {
 }
 
 #[test]
+fn q022_rejected_regex_updates_keep_the_ordered_rules_after_restart() {
+    let scratch = Scratch::new("regex");
+    let path = scratch.0.join("rules");
+    let format = FeedFormat::AdvancedRegex(Action::Block);
+    let mut feed = FeedCache::open(path.clone(), format, BYTE_LIMIT).unwrap();
+    let original = b"# comment\n\t ^ADS[0-9]+\\.\n^ads";
+    assert_eq!(
+        feed.refresh(downloaded(original, OLD), at(OLD)).unwrap(),
+        RefreshOutcome::Published
+    );
+    let saved = fs::read(&path).unwrap();
+    let check = |feed: &FeedCache| {
+        let rules = feed.published().unwrap().rules();
+        assert_eq!(
+            rules.find_pattern("AdS42.example", Action::Block),
+            Some(r"^ADS[0-9]+\.")
+        );
+        assert_eq!(
+            rules.find_pattern("ads.example", Action::Block),
+            Some("^ads")
+        );
+        assert!(rules.find_pattern("ads.example", Action::Allow).is_none());
+    };
+    check(&feed);
+    for (bytes, outcome) in [
+        (
+            b"# comment only\n".as_slice(),
+            RefreshOutcome::NoUsableRules,
+        ),
+        (
+            b"^new\n(?=example)".as_slice(),
+            RefreshOutcome::Rejected(FeedError::InvalidPattern),
+        ),
+    ] {
+        assert_eq!(
+            feed.refresh(downloaded(bytes, NEW), at(NEW)).unwrap(),
+            outcome
+        );
+        assert_eq!(fs::read(&path).unwrap(), saved);
+        check(&feed);
+    }
+    let reopened = FeedCache::open(path, format, BYTE_LIMIT).unwrap();
+    check(&reopened);
+}
+
+#[test]
 fn q022_retains_only_the_affected_feed_and_replays_both_reference_formats() {
     let scratch = Scratch::new("matrix");
     let inputs: Schedule = serde_json::from_str(include_str!(

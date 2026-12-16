@@ -168,6 +168,25 @@ fn add_reports(reply: &mut Datagram, reports: Option<&[String]>) {
 }
 
 impl Datagram {
+    /// Full Latin-1 presentation used by the reference for regex matching.
+    pub fn policy_pattern_subject(&self) -> Option<String> {
+        let (name, _, _) = self.single_question()?;
+        let mut subject = String::with_capacity(name.len());
+        for label in name.iter() {
+            if !subject.is_empty() {
+                subject.push('.');
+            }
+            subject.extend(
+                label
+                    .iter()
+                    .copied()
+                    .map(char::from)
+                    .flat_map(char::to_lowercase),
+            );
+        }
+        Some(subject)
+    }
+
     /// A suffix representable in the feed grammar, derived from actual wire label boundaries.
     pub fn feed_name(&self) -> Option<String> {
         let (name, _, _) = self.single_question()?;

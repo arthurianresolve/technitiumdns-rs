@@ -113,6 +113,12 @@ inherits its group's addresses for each family left empty. A group defaults
 to empty address arrays and enables TXT and EDE reporting only when
 `reporting` is set. [Advanced Blocking replay](evidence/s04/ADVANCED-DAEMON.md)
 
+Use `allow_regex` and `block_regex` arrays for group expressions, or
+`advanced_regex` feeds for one expression per line. Matching uses bounded
+Rust regular expressions. Unsupported syntax such as lookaround rejects an
+update so the daemon can keep serving the previous valid feed.
+[Regex replay and limits](evidence/s04/ADVANCED-REGEX-REFERENCE.md)
+
 See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv). It checks the reference binaries. Q002–Q007 group all 24 TTL inputs by the behaviour they test. The [verification rules](technitiumdns-rs/Technitium-Rust-Architecture.md#evidence-for-each-assertion) explain how to handle incomplete observations.
 
 Use the [decision coverage plan](technitiumdns-rs/Technitium-Rust-Decision-Coverage.md) and [source-linked test areas](technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv) to design tests. The [S03 exit review](evidence/s03/EXIT.md) tracks the measured paths and remaining coverage gaps.

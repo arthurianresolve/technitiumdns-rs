@@ -49,8 +49,9 @@ refresh, an unavailable or invalid response, restart, a corrupt cache, and a
 cold unavailable peer. Its second group independently receives feed A without
 receiving feed B after restart. The Rust last-valid retention difference is
 described in the [original refresh comparison](LIST-REFRESH.md).
-Regex, the full configuration-impact comparison and the S08 redaction rerun
-remain open. The S04 acceptance gate remains open.
+The [regex replay](ADVANCED-REGEX-REFERENCE.md) covers a separate set of
+expressions and precedence cases. The full configuration-impact comparison
+and S08 redaction rerun remain open. The S04 acceptance gate remains open.
 
 ```sh
 tools/reference/capture_policy_lists.sh --advanced-wire
