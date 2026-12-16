@@ -39,6 +39,8 @@ from compare_resolver_signed_stale import (
 from compare_resolver_stale import (
     CONTROLS as RESOLVER_STALE_CONTROLS, validate_candidate as validate_stale_candidate, validate_trials as validate_stale_trials,
 )
+from compare_resolver_stale_sharing import (CONTROLS as RESOLVER_STALE_SHARING_CONTROLS,
+                                           validate_trial as validate_resolver_stale_sharing)
 from compare_resolver_validation import (CONTROLS as RESOLVER_VALIDATION_CONTROLS,
                                          same_record, validate_trials as validate_resolver_trials)
 from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
@@ -298,6 +300,22 @@ verify_group(ROOT, [recovery_input_path, recovery_report_path],
              'e2d24aa75385eb795ef696a0f4e7c406e61c91313e62b0d0a99f787de38ede80',
              'S05 original all-expired recovery reference')
 print('S05 all-expired worker cleanup and one fresh forwarded query match the paired capture.')
+
+stale_sharing_input_path = s05 / 'resolver-stale-sharing-inputs.json'
+stale_sharing_report_path = s05 / 'resolver-stale-sharing-reference.json'
+stale_sharing_inputs = stale_sharing_input_path.read_bytes()
+stale_sharing_spec = json.loads(stale_sharing_inputs)
+stale_sharing_report = json.loads(stale_sharing_report_path.read_bytes())
+if (hashlib.sha256(stale_sharing_inputs).hexdigest() != stale_sharing_report['input_sha256']
+        or stale_sharing_report['provenance'] != sharing_provenance
+        or stale_sharing_report['controls_rejected'] != list(RESOLVER_STALE_SHARING_CONTROLS)
+        or len(stale_sharing_report['trials']) != 1):
+    raise ValueError('S05 original stale-sharing observation record differs')
+validate_resolver_stale_sharing(stale_sharing_report['trials'][0], stale_sharing_spec)
+verify_group(ROOT, [stale_sharing_input_path, stale_sharing_report_path],
+             '8d66cbeba7dcbe2bf566dcfdf11c7e5c624e172ca0f93c68abd6b0a9043d63f0',
+             'S05 original stale-sharing reference')
+print('S05 two staggered clients received their own stale replies while one refresh remained pending.')
 
 disconnect_input_path = s05 / 'resolver-disconnect-inputs.json'
 disconnect_report_path = s05 / 'resolver-disconnect-reference.json'

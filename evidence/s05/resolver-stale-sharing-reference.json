@@ -1,0 +1,130 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "observation_ms": 50
+  },
+  "trials": [
+    {
+      "case": "S05-SHARING-001",
+      "stale_eligible_before_refresh": true,
+      "second_pending_at_first_stale": true,
+      "worker_pending_at_first_stale": true,
+      "worker_pending_after_both_stale": true,
+      "worker_released_after_reply": true,
+      "peer_requests_before_release": 1,
+      "peer_requests_after_release": 0,
+      "prime": {
+        "id": 25100,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 1,
+            "address": "192.0.2.1",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "first": {
+        "id": 25101,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 30,
+            "address": "192.0.2.1",
+            "serial": null
+          }
+        ],
+        "ede": [
+          {
+            "code": 3,
+            "text": "stale-share.lab.example.com A IN"
+          }
+        ]
+      },
+      "second": {
+        "id": 25102,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 30,
+            "address": "192.0.2.1",
+            "serial": null
+          }
+        ],
+        "ede": [
+          {
+            "code": 3,
+            "text": "stale-share.lab.example.com A IN"
+          }
+        ]
+      },
+      "warm": {
+        "id": 25103,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "address": "192.0.2.2",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "peer_prime": {
+        "source": "127.0.0.1",
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 1,
+            "address": "192.0.2.1",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "peer_refresh": {
+        "source": "127.0.0.1",
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 20,
+            "address": "192.0.2.2",
+            "serial": null
+          }
+        ],
+        "ede": []
+      }
+    }
+  ],
+  "input_sha256": "3b975e43251a9cdf63c4f54f3a8838f39b76126b980223d1aea1d04d46ec09cf",
+  "controls_rejected": [
+    "changed the first stale answer",
+    "changed the second stale answer",
+    "removed the pending shared worker",
+    "changed the refreshed peer answer",
+    "changed the warm answer",
+    "reused process"
+  ]
+}
