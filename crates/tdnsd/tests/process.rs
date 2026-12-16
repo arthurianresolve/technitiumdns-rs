@@ -387,6 +387,143 @@ fn explicit_udp_upstream_resolves_cold_udp_and_warm_tcp_on_loopback() {
 }
 
 #[test]
+fn s05_stale_001_daemon_opt_in_serves_stale_then_publishes_late_refresh() {
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let child = Command::new(DAEMON)
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--upstream-udp",
+            &peer.local_addr().unwrap().to_string(),
+            "--serve-stale-seconds",
+            "20",
+        ])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut daemon = Daemon(child);
+    let stdout = daemon.0.stdout.take().unwrap();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let line = BufReader::new(stdout).lines().nth(1).unwrap().unwrap();
+        let _ = sender.send(line);
+    });
+    let listener: SocketAddr = receiver
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap()
+        .strip_prefix("DNS listening on ")
+        .unwrap()
+        .parse()
+        .unwrap();
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut query = Message::new(58001, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii("stale-daemon.example.").unwrap(),
+        RecordType::A,
+    ));
+    query.set_edns(Edns::new());
+    let mut buffer = [0; 4096];
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream = Message::from_vec(&buffer[..size]).unwrap();
+    let mut prime = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    prime.queries.clone_from(&upstream.queries);
+    prime.add_answer(Record::from_rdata(
+        upstream.queries[0].name.clone(),
+        1,
+        RData::A(A("192.0.2.1".parse().unwrap())),
+    ));
+    peer.send_to(&prime.to_vec().unwrap(), source).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    assert_eq!(
+        Message::from_vec(&buffer[..size]).unwrap().answers[0].data,
+        prime.answers[0].data
+    );
+    thread::sleep(Duration::from_millis(1100));
+
+    query.metadata.id = 58002;
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let refresh = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(refresh.metadata.id, 58002);
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let stale = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(stale.metadata.id, 58002);
+    assert_eq!(stale.answers[0].data, prime.answers[0].data);
+    assert_eq!(stale.answers[0].ttl, 30);
+    let Some(EdnsOption::Unknown(15, ede)) = stale
+        .edns
+        .as_ref()
+        .and_then(|edns| edns.options().get(EdnsCode::Unknown(15)))
+    else {
+        panic!("stale daemon reply lost EDE");
+    };
+    assert_eq!(u16::from_be_bytes([ede[0], ede[1]]), 3);
+    assert_eq!(&ede[2..], b"stale-daemon.example A IN");
+    let mut replacement = Message::new(
+        refresh.metadata.id,
+        MessageType::Response,
+        refresh.metadata.op_code,
+    );
+    replacement.queries.clone_from(&refresh.queries);
+    replacement.add_answer(Record::from_rdata(
+        refresh.queries[0].name.clone(),
+        20,
+        RData::A(A("192.0.2.2".parse().unwrap())),
+    ));
+    peer.send_to(&replacement.to_vec().unwrap(), source)
+        .unwrap();
+    thread::sleep(Duration::from_millis(50));
+    query.metadata.id = 58003;
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let next = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(next.answers[0].data, replacement.answers[0].data);
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    assert!(
+        matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+    stop(&mut daemon);
+}
+
+#[test]
+fn serve_stale_requires_a_resolver_and_bounded_window_before_readiness() {
+    let without_peer = Command::new(DAEMON)
+        .args(["--dns-listen", "127.0.0.1:0", "--serve-stale-seconds", "20"])
+        .output()
+        .unwrap();
+    assert_eq!(without_peer.status.code(), Some(2));
+    assert!(without_peer.stdout.is_empty());
+    for window in ["0", "9", "604801", "not-a-number"] {
+        let output = Command::new(DAEMON)
+            .args([
+                "--dns-listen",
+                "127.0.0.1:0",
+                "--upstream-udp",
+                "127.0.0.1:53",
+                "--serve-stale-seconds",
+                window,
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{window}");
+        assert!(output.stdout.is_empty(), "{window} announced readiness");
+    }
+}
+
+#[test]
 fn s05_sharing_001_daemon_udp_timeout_then_tcp_client_gets_shared_answer() {
     let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
     peer.set_read_timeout(Some(Duration::from_secs(5))).unwrap();

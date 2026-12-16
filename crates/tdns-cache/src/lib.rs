@@ -10,7 +10,7 @@ use std::num::NonZeroUsize;
 
 use ecs_cache::{
     ScopeUse, ScopedEntry, UpstreamEcsScope, classify_stored_scope, public_response_scope,
-    select_scope,
+    select_scope, select_scope_by,
 };
 use ipnet::IpNet;
 
@@ -42,6 +42,8 @@ struct CacheValue<V> {
     answer: V,
     upstream_ecs: UpstreamEcsScope,
     bytes: usize,
+    stale_until: u64,
+    retry_at: u64,
 }
 
 pub struct CacheHit<'a, V> {
@@ -50,8 +52,20 @@ pub struct CacheHit<'a, V> {
     pub remaining_ttl: u32,
 }
 
+pub struct StaleHit<'a, V> {
+    pub answer: &'a V,
+    pub public_scope: Option<u8>,
+    pub retry_remaining: u64,
+}
+
+/// Fixed per-entry metadata charged by callers in addition to retained
+/// answer bytes, the answer structure and the question key.
+pub const fn entry_overhead<V>() -> usize {
+    std::mem::size_of::<ScopedEntry<CacheValue<V>>>() - std::mem::size_of::<V>()
+}
+
 /// Bounded resolver-answer storage. The caller owns positive or negative
-/// admission rules; failure and stale outcomes require separate handling.
+/// admission rules; failure outcomes require separate handling.
 pub struct ScopedCache<Q, V> {
     limits: CacheLimits,
     entries: HashMap<CacheKey<Q>, Vec<ScopedEntry<CacheValue<V>>>>,
@@ -81,6 +95,39 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         self.byte_count
     }
 
+    /// Discard an obsolete answer when a successful refresh cannot be
+    /// represented by this cache's admitted response forms.
+    pub fn remove_key(&mut self, key: &CacheKey<Q>) {
+        if let Some(entries) = self.entries.remove(key) {
+            self.entry_count -= entries.len();
+            self.byte_count -= entries.iter().map(|entry| entry.value.bytes).sum::<usize>();
+        }
+    }
+
+    /// Prefer freeing stale entries when a new cacheable answer approaches
+    /// the declared entry or byte limit. A response too large to admit does
+    /// not displace useful stale data.
+    pub fn reclaim_stale_for_admission(&mut self, now: u64, incoming_bytes: usize) {
+        if incoming_bytes > self.limits.bytes.get()
+            || (self.entry_count < self.limits.entries.get()
+                && self.byte_count.saturating_add(incoming_bytes) <= self.limits.bytes.get())
+        {
+            return;
+        }
+        self.entries.retain(|_, entries| {
+            entries.retain(|entry| {
+                if now < entry.expires_at {
+                    true
+                } else {
+                    self.entry_count -= 1;
+                    self.byte_count -= entry.value.bytes;
+                    false
+                }
+            });
+            !entries.is_empty()
+        });
+    }
+
     /// Admit a validated upstream cacheable answer. `source` is the source
     /// prefix sent upstream; `address` is that ECS address, or the effective
     /// client address when upstream ECS was absent. The caller must validate
@@ -98,8 +145,37 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         bytes: usize,
         answer: V,
     ) -> bool {
+        self.insert_with_stale(
+            key,
+            address,
+            source,
+            max_source,
+            upstream_ecs,
+            expires_at,
+            expires_at,
+            bytes,
+            answer,
+        )
+    }
+
+    /// Retain a cacheable answer past its fresh expiry for a bounded stale
+    /// window. The caller must enforce proof validity before serving it.
+    #[allow(clippy::too_many_arguments)]
+    pub fn insert_with_stale(
+        &mut self,
+        key: CacheKey<Q>,
+        address: IpAddr,
+        source: u8,
+        max_source: u8,
+        upstream_ecs: UpstreamEcsScope,
+        expires_at: u64,
+        stale_until: u64,
+        bytes: usize,
+        answer: V,
+    ) -> bool {
         let family_bits = if address.is_ipv4() { 32 } else { 128 };
-        if source > max_source || max_source > family_bits || bytes == 0 {
+        if source > max_source || max_source > family_bits || bytes == 0 || stale_until < expires_at
+        {
             return false;
         }
         let scope = match upstream_ecs {
@@ -147,6 +223,8 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
                 answer,
                 upstream_ecs,
                 bytes,
+                stale_until,
+                retry_at: 0,
             },
         };
         let entries = self.entries.entry(key).or_default();
@@ -179,12 +257,65 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         })
     }
 
-    /// Release expired entries before new admission. Callers use a monotonic
+    pub fn lookup_stale(
+        &self,
+        key: &CacheKey<Q>,
+        client: IpAddr,
+        client_source: Option<u8>,
+        now: u64,
+    ) -> Option<StaleHit<'_, V>> {
+        if self.lookup(key, client, client_source, now).is_some() {
+            return None;
+        }
+        let family_bits = if client.is_ipv4() { 32 } else { 128 };
+        if client_source.is_some_and(|source| source > family_bits) {
+            return None;
+        }
+        let entry = select_scope_by(self.entries.get(key)?, client, client_source, |entry| {
+            now >= entry.expires_at && now < entry.value.stale_until
+        })?;
+        Some(StaleHit {
+            answer: &entry.value.answer,
+            public_scope: public_response_scope(client_source, entry.value.upstream_ecs),
+            retry_remaining: entry.value.retry_at.saturating_sub(now),
+        })
+    }
+
+    /// Delay another refresh only for the stale scope selected by this client.
+    pub fn mark_refresh_failed(
+        &mut self,
+        key: &CacheKey<Q>,
+        client: IpAddr,
+        client_source: Option<u8>,
+        now: u64,
+        retry_at: u64,
+    ) -> bool {
+        let Some(entries) = self.entries.get_mut(key) else {
+            return false;
+        };
+        let Some(selected) = select_scope_by(entries, client, client_source, |entry| {
+            now >= entry.expires_at && now < entry.value.stale_until
+        }) else {
+            return false;
+        };
+        let network = selected.network;
+        let use_as = selected.use_as;
+        let Some(entry) = entries
+            .iter_mut()
+            .find(|entry| entry.network == network && entry.use_as == use_as)
+        else {
+            return false;
+        };
+        entry.value.retry_at = retry_at;
+        true
+    }
+
+    /// Release entries past their stale limit before new admission. Callers use a monotonic
     /// clock and never persist these process-local deadlines unchanged.
     pub fn purge_expired(&mut self, now: u64) {
         self.entries.retain(|_, entries| {
             entries.retain(|entry| {
-                if now < entry.expires_at {
+                if now < entry.value.stale_until {
                     true
                 } else {
                     self.entry_count -= 1;
@@ -220,6 +351,138 @@ mod tests {
             entries: NonZeroUsize::new(4).unwrap(),
             bytes: NonZeroUsize::new(40).unwrap(),
         })
+    }
+
+    #[test]
+    fn stale_scope_keeps_fresh_expiry_and_retry_deadlines_separate() {
+        let mut cache = cache();
+        let client = "198.51.100.8".parse().unwrap();
+        assert!(cache.insert_with_stale(
+            key(1),
+            client,
+            24,
+            32,
+            UpstreamEcsScope::Reported(24),
+            2,
+            12,
+            10,
+            "old",
+        ));
+        assert!(cache.lookup(&key(1), client, Some(24), 2).is_none());
+        assert_eq!(
+            cache
+                .lookup_stale(&key(1), client, Some(24), 2)
+                .unwrap()
+                .retry_remaining,
+            0
+        );
+        assert!(cache.mark_refresh_failed(&key(1), client, Some(24), 3, 8));
+        assert_eq!(
+            cache
+                .lookup_stale(&key(1), client, Some(24), 4)
+                .unwrap()
+                .retry_remaining,
+            4
+        );
+        cache.purge_expired(4);
+        assert_eq!(cache.len(), 1);
+        assert!(cache.insert_with_stale(
+            key(1),
+            client,
+            24,
+            32,
+            UpstreamEcsScope::Reported(24),
+            24,
+            34,
+            10,
+            "new",
+        ));
+        assert_eq!(
+            *cache.lookup(&key(1), client, Some(24), 5).unwrap().answer,
+            "new"
+        );
+        assert!(cache.lookup_stale(&key(1), client, Some(24), 5).is_none());
+        cache.purge_expired(34);
+        assert!(cache.is_empty());
+    }
+
+    #[test]
+    fn fresh_broad_scope_precedes_stale_narrow_scope() {
+        let mut cache = cache();
+        let client = "198.51.100.8".parse().unwrap();
+        assert!(cache.insert_with_stale(
+            key(1),
+            client,
+            24,
+            32,
+            UpstreamEcsScope::Reported(24),
+            2,
+            12,
+            10,
+            "stale narrow",
+        ));
+        assert!(cache.insert_with_stale(
+            key(1),
+            client,
+            24,
+            32,
+            UpstreamEcsScope::Reported(16),
+            20,
+            30,
+            10,
+            "fresh broad",
+        ));
+        assert_eq!(
+            *cache.lookup(&key(1), client, Some(24), 3).unwrap().answer,
+            "fresh broad"
+        );
+        assert!(cache.lookup_stale(&key(1), client, Some(24), 3).is_none());
+        assert_eq!(
+            *cache
+                .lookup_stale(&key(1), client, Some(24), 20)
+                .unwrap()
+                .answer,
+            "fresh broad"
+        );
+    }
+
+    #[test]
+    fn new_answer_reclaims_stale_capacity_but_oversized_answer_does_not() {
+        let client = "198.51.100.8".parse().unwrap();
+        let mut cache: ScopedCache<&'static str, &'static str> = ScopedCache::new(CacheLimits {
+            entries: NonZeroUsize::new(1).unwrap(),
+            bytes: NonZeroUsize::new(20).unwrap(),
+        });
+        assert!(cache.insert_with_stale(
+            key(1),
+            client,
+            0,
+            32,
+            UpstreamEcsScope::Absent,
+            2,
+            12,
+            10,
+            "old",
+        ));
+        cache.reclaim_stale_for_admission(3, 21);
+        assert_eq!(cache.len(), 1, "oversized answer displaced stale data");
+        cache.reclaim_stale_for_admission(3, 10);
+        assert!(cache.is_empty());
+        assert!(cache.insert_with_stale(
+            key(2),
+            client,
+            0,
+            32,
+            UpstreamEcsScope::Absent,
+            23,
+            33,
+            10,
+            "new",
+        ));
+        assert_eq!(
+            *cache.lookup(&key(2), client, None, 4).unwrap().answer,
+            "new"
+        );
     }
 
     #[test]

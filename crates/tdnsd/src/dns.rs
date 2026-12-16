@@ -5,11 +5,12 @@ use std::net::{IpAddr, SocketAddr};
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use ipnet::IpNet;
 use tdns_cache::{CacheLimits, Namespace};
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
-use tdns_resolver::{ForwarderLimits, PeerForwarder, PeerProtocol};
+use tdns_resolver::{ForwarderLimits, PeerForwarder, PeerProtocol, StalePolicy};
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, OutboundSources, ProxyRule, ProxyTrust, QuicListener,
     QuicProtocol, TlsIdentity, TlsTrust, bind_dns, serve_doh2, serve_dot, serve_proxy_tcp,
@@ -335,6 +336,7 @@ pub(crate) fn start(
     policy: Option<ActivePolicy>,
     forwarding: Option<Prepared>,
     upstream_udp: Option<SocketAddr>,
+    stale_window: Option<u64>,
 ) -> io::Result<()> {
     let first_route = forwarding
         .as_ref()
@@ -348,7 +350,7 @@ pub(crate) fn start(
         .or(first_route);
     let resolver = base_peer
         .map(|peer| {
-            PeerForwarder::with_protocol(
+            let forwarder = PeerForwarder::with_protocol(
                 peer.address,
                 if peer.protocol == PeerProtocol::Tls {
                     PeerProtocol::Udp
@@ -369,9 +371,26 @@ pub(crate) fn start(
                     max_ecs_v6: 56,
                 },
             )
-            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
+            match stale_window {
+                Some(window) => forwarder
+                    .with_stale_policy(StalePolicy {
+                        window: Duration::from_secs(window),
+                        wait: Duration::from_millis(600),
+                        reply_ttl: 30,
+                        retry_delay: Duration::from_secs(10),
+                    })
+                    .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error)),
+                None => Ok(forwarder),
+            }
         })
         .transpose()?;
+    if stale_window.is_some() && resolver.is_none() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "serve-stale requires an active resolver peer",
+        ));
+    }
     let has_resolver = resolver.is_some();
     let (forwarding_policy, route_peers) = match forwarding {
         Some(prepared) => (

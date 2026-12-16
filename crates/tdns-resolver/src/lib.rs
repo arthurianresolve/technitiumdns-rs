@@ -60,6 +60,16 @@ pub struct ForwarderLimits {
     pub max_ecs_v6: u8,
 }
 
+/// Opt-in unsigned serve-stale timers. Signed data requires a separate
+/// validator and signature-expiry check before this policy can apply.
+#[derive(Clone, Copy, Debug)]
+pub struct StalePolicy {
+    pub window: Duration,
+    pub wait: Duration,
+    pub reply_ttl: u32,
+    pub retry_delay: Duration,
+}
+
 #[derive(Clone, Debug)]
 pub enum ResolveError {
     InvalidQuery,
@@ -125,6 +135,7 @@ pub struct PeerForwarder {
     tls: Option<TlsRoute>,
     sources: OutboundSources,
     limits: ForwarderLimits,
+    stale: Option<StalePolicy>,
     started: Instant,
     active: Arc<Semaphore>,
     waiters: Arc<Semaphore>,
@@ -167,7 +178,44 @@ impl PeerForwarder {
             cache: Arc::new(Mutex::new(ScopedCache::new(limits.cache))),
             flights: Arc::new(Mutex::new(HashMap::new())),
             limits,
+            stale: None,
             started: Instant::now(),
+        })
+    }
+
+    pub fn with_stale_policy(mut self, stale: StalePolicy) -> Result<Self, ResolveError> {
+        if stale.window.as_secs() == 0
+            || stale.window > Duration::from_secs(7 * 24 * 60 * 60)
+            || stale.wait.is_zero()
+            || stale.wait > Duration::from_secs(4)
+            || stale.reply_ttl == 0
+            || stale.retry_delay.as_secs() == 0
+            || stale.retry_delay > stale.window
+        {
+            return Err(ResolveError::InvalidLimits);
+        }
+        self.stale = Some(stale);
+        Ok(self)
+    }
+
+    fn cache_key(
+        &self,
+        request: &Datagram,
+        namespace: Namespace,
+    ) -> Result<CacheKey<QuestionKey>, ResolveError> {
+        let (name, class, kind) = request
+            .single_question()
+            .ok_or(ResolveError::InvalidQuery)?;
+        Ok(CacheKey {
+            question: QuestionKey {
+                name: name.to_lowercase().to_ascii(),
+                class: u16::from(class),
+                kind: u16::from(kind),
+                peer: self.peer,
+                protocol: self.protocol,
+                tls: self.tls.as_ref().map(|route| route.key.clone()),
+            },
+            namespace,
         })
     }
 
@@ -223,7 +271,8 @@ impl PeerForwarder {
         namespace: Namespace,
         deadline: Instant,
     ) -> Result<Datagram, ResolveError> {
-        if deadline <= Instant::now() {
+        let requested_at = Instant::now();
+        if deadline <= requested_at {
             return Err(ResolveError::TimedOut);
         }
         if !request.is_request()
@@ -243,8 +292,14 @@ impl PeerForwarder {
             {
                 return Ok(hit);
             }
+            if let Some((stale, true)) = self
+                .stale_answer(request, client_ip, namespace, deadline)
+                .await?
+            {
+                return Ok(stale);
+            }
             return self
-                .resolve_shared(request, client_ip, namespace, deadline)
+                .resolve_shared(request, client_ip, namespace, deadline, requested_at)
                 .await;
         }
         let _waiter = self.waiters.try_acquire().map_err(|_| ResolveError::Busy)?;
@@ -262,23 +317,10 @@ impl PeerForwarder {
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
         }
-        let (name, class, kind) = request
-            .single_question()
-            .ok_or(ResolveError::InvalidQuery)?;
         let client_ecs = request.request_ecs()?;
         let address = client_ecs.map_or(client_ip, |ecs| ecs.address);
         let source = client_ecs.map(|ecs| ecs.source_prefix);
-        let key = CacheKey {
-            question: QuestionKey {
-                name: name.to_lowercase().to_ascii(),
-                class: u16::from(class),
-                kind: u16::from(kind),
-                peer: self.peer,
-                protocol: self.protocol,
-                tls: self.tls.as_ref().map(|route| route.key.clone()),
-            },
-            namespace,
-        };
+        let key = self.cache_key(request, namespace)?;
         let now = self.started.elapsed().as_secs();
         let hit = {
             let cache = timeout_at(deadline, self.cache.lock())
@@ -317,12 +359,66 @@ impl PeerForwarder {
         Ok(None)
     }
 
+    async fn stale_answer(
+        &self,
+        request: &Datagram,
+        client_ip: IpAddr,
+        namespace: Namespace,
+        deadline: Instant,
+    ) -> Result<Option<(Datagram, bool)>, ResolveError> {
+        let Some(policy) = self.stale else {
+            return Ok(None);
+        };
+        if deadline <= Instant::now() {
+            return Err(ResolveError::TimedOut);
+        }
+        let client_ecs = request.request_ecs()?;
+        let address = client_ecs.map_or(client_ip, |ecs| ecs.address);
+        let source = client_ecs.map(|ecs| ecs.source_prefix);
+        let key = self.cache_key(request, namespace)?;
+        let now = self.started.elapsed().as_secs();
+        let hit = {
+            let cache = timeout_at(deadline, self.cache.lock())
+                .await
+                .map_err(|_| ResolveError::TimedOut)?;
+            cache
+                .lookup_stale(&key, address, source, now)
+                .map(|hit| (hit.answer.clone(), hit.public_scope, hit.retry_remaining))
+        };
+        let Some((cached, public_scope, retry_remaining)) = hit else {
+            return Ok(None);
+        };
+        let ttl = if retry_remaining > 0 {
+            policy
+                .reply_ttl
+                .min(u32::try_from(retry_remaining).unwrap_or(u32::MAX))
+        } else {
+            policy.reply_ttl
+        };
+        let Some(mut response) = cached.response.rebind_stale_unsigned(
+            &cached.upstream_query,
+            request,
+            ttl,
+            self.limits.udp_payload,
+        ) else {
+            return Ok(None);
+        };
+        if let Some(scope) = public_scope {
+            response.set_response_ecs(request, scope, self.limits.udp_payload)?;
+        }
+        if deadline <= Instant::now() {
+            return Err(ResolveError::TimedOut);
+        }
+        Ok(Some((response, retry_remaining > 0)))
+    }
+
     async fn resolve_shared(
         &self,
         request: &Datagram,
         client_ip: IpAddr,
         namespace: Namespace,
         deadline: Instant,
+        requested_at: Instant,
     ) -> Result<Datagram, ResolveError> {
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
@@ -372,6 +468,11 @@ impl PeerForwarder {
                     let answer = worker
                         .resolve_inner(&original, client_ip, namespace, worker_deadline)
                         .await;
+                    if refresh_failed(&answer, &original) {
+                        worker
+                            .record_refresh_failure(&original, client_ip, namespace)
+                            .await;
+                    }
                     this_flight.result.send_replace(Some(answer));
                     let mut flights = worker.flights.lock().await;
                     if flights
@@ -385,23 +486,85 @@ impl PeerForwarder {
             }
         };
         let mut receiver = flight.result.subscribe();
+        let stale_due = self.stale.map(|policy| {
+            let remaining = deadline.saturating_duration_since(requested_at);
+            let wait = policy.wait.min(remaining / 2);
+            requested_at + wait
+        });
+        let mut stale_checked = false;
         loop {
             if deadline <= Instant::now() {
                 return Err(ResolveError::TimedOut);
             }
             let answer = { receiver.borrow().clone() };
             if let Some(answer) = answer {
+                if refresh_failed(&answer, request)
+                    && let Some((stale, _)) = self
+                        .stale_answer(request, client_ip, namespace, deadline)
+                        .await?
+                {
+                    return Ok(stale);
+                }
                 return answer.and_then(|response| {
                     response
                         .rebind_shared_unsigned_a(&flight.original_request, request)
                         .ok_or(ResolveError::InvalidResponse)
                 });
             }
-            timeout_at(deadline, receiver.changed())
-                .await
-                .map_err(|_| ResolveError::TimedOut)?
-                .map_err(|_| ResolveError::InvalidResponse)?;
+            if let Some(due) = stale_due
+                && !stale_checked
+            {
+                tokio::select! {
+                    biased;
+                    _ = sleep_until(deadline) => return Err(ResolveError::TimedOut),
+                    changed = receiver.changed() => {
+                        changed.map_err(|_| ResolveError::InvalidResponse)?;
+                    }
+                    _ = sleep_until(due) => {
+                        stale_checked = true;
+                        if let Some((stale, _)) = self
+                            .stale_answer(request, client_ip, namespace, deadline)
+                            .await?
+                        {
+                            return Ok(stale);
+                        }
+                    }
+                }
+            } else {
+                timeout_at(deadline, receiver.changed())
+                    .await
+                    .map_err(|_| ResolveError::TimedOut)?
+                    .map_err(|_| ResolveError::InvalidResponse)?;
+            }
         }
+    }
+
+    async fn record_refresh_failure(
+        &self,
+        request: &Datagram,
+        client_ip: IpAddr,
+        namespace: Namespace,
+    ) {
+        let Some(policy) = self.stale else {
+            return;
+        };
+        let Ok(client_ecs) = request.request_ecs() else {
+            return;
+        };
+        let Ok(key) = self.cache_key(request, namespace) else {
+            return;
+        };
+        let address = client_ecs.map_or(client_ip, |ecs| ecs.address);
+        let source = client_ecs.map(|ecs| ecs.source_prefix);
+        let now = self.started.elapsed().as_secs();
+        let mut cache = self.cache.lock().await;
+        cache.mark_refresh_failed(
+            &key,
+            address,
+            source,
+            now,
+            now.saturating_add(policy.retry_delay.as_secs()),
+        );
     }
 
     async fn resolve_inner(
@@ -421,9 +584,6 @@ impl PeerForwarder {
         {
             return Err(ResolveError::InvalidQuery);
         }
-        let (name, class, kind) = request
-            .single_question()
-            .ok_or(ResolveError::InvalidQuery)?;
         let client_ecs = request.request_ecs()?;
         let address = client_ecs.map_or(client_ip, |ecs| ecs.address);
         let max_source = if address.is_ipv4() {
@@ -431,17 +591,7 @@ impl PeerForwarder {
         } else {
             self.limits.max_ecs_v6
         };
-        let key = CacheKey {
-            question: QuestionKey {
-                name: name.to_lowercase().to_ascii(),
-                class: u16::from(class),
-                kind: u16::from(kind),
-                peer: self.peer,
-                protocol: self.protocol,
-                tls: self.tls.as_ref().map(|route| route.key.clone()),
-            },
-            namespace,
-        };
+        let key = self.cache_key(request, namespace)?;
         if request.eligible_unsigned_a_cache_query()
             && let Some(response) = self
                 .cached_answer(request, client_ip, namespace, deadline)
@@ -537,6 +687,7 @@ impl PeerForwarder {
                 .len()
                 .saturating_add(size)
                 .saturating_add(std::mem::size_of::<CachedReply>())
+                .saturating_add(tdns_cache::entry_overhead::<CachedReply>())
                 .saturating_add(std::mem::size_of::<CacheKey<QuestionKey>>())
                 .saturating_add(key.question.name.len())
                 .saturating_add(key.question.tls.as_ref().map_or(0, |tls| tls.name.len()));
@@ -544,16 +695,30 @@ impl PeerForwarder {
                 .await
                 .map_err(|_| ResolveError::TimedOut)?;
             cache.purge_expired(now);
-            cache.insert(
+            cache.reclaim_stale_for_admission(now, bytes);
+            let expires_at = now.saturating_add(u64::from(ttl));
+            let stale_until =
+                expires_at.saturating_add(self.stale.map_or(0, |policy| policy.window.as_secs()));
+            cache.insert_with_stale(
                 key,
                 upstream_address,
                 upstream_source,
                 max_source,
                 upstream_ecs,
-                now.saturating_add(u64::from(ttl)),
+                expires_at,
+                stale_until,
                 bytes,
                 retained,
             );
+        } else if request.eligible_unsigned_a_cache_query()
+            && response.definitive_unsigned_refresh(&upstream_query)
+        {
+            // A successful changed answer that this narrow cache cannot
+            // represent must invalidate the old A/negative generation.
+            let mut cache = timeout_at(deadline, self.cache.lock())
+                .await
+                .map_err(|_| ResolveError::TimedOut)?;
+            cache.remove_key(&key);
         }
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
@@ -621,6 +786,13 @@ fn validate_peer(peer: SocketAddr) -> Result<(), ResolveError> {
         Err(ResolveError::InvalidPeer)
     } else {
         Ok(())
+    }
+}
+
+fn refresh_failed(answer: &Result<Datagram, ResolveError>, request: &Datagram) -> bool {
+    match answer {
+        Err(_) => true,
+        Ok(response) => !response.definitive_unsigned_refresh(request),
     }
 }
 

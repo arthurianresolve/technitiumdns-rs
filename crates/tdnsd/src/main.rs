@@ -19,7 +19,8 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--dot-listen IP:PORT] [--doh2-listen IP:PORT] [--doh3-listen IP:PORT] [--doq-listen IP:PORT]\n\
     [--tls-cert PEM_PATH --tls-key PEM_PATH]\n\
     [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust RULE]...\n\
-    [--blocking-config JSON_PATH] [--forwarding-config JSON_PATH] [--forwarding-ca PEM_PATH] [--upstream-udp IP:PORT]";
+    [--blocking-config JSON_PATH] [--forwarding-config JSON_PATH] [--forwarding-ca PEM_PATH] [--upstream-udp IP:PORT]\n\
+    [--serve-stale-seconds 10..604800]";
 
 struct Args {
     admin: Config,
@@ -27,6 +28,7 @@ struct Args {
     blocking: Option<PathBuf>,
     forwarding: Option<PathBuf>,
     forwarding_ca: Option<PathBuf>,
+    stale_window: Option<u64>,
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
@@ -34,6 +36,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut blocking = None;
     let mut forwarding = None;
     let mut forwarding_ca = None;
+    let mut stale_window = None;
     let mut dns = dns::Config::default();
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -85,6 +88,14 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--upstream-udp" if dns.upstream_udp.is_none() => {
                 dns.upstream_udp = Some(address_arg(&mut args)?);
             }
+            "--serve-stale-seconds" if stale_window.is_none() => {
+                let value = args.next().ok_or(USAGE)?;
+                let seconds = value.parse::<u64>().map_err(|_| "invalid stale window")?;
+                if !(10..=604800).contains(&seconds) {
+                    return Err("serve-stale window must be 10..604800 seconds".into());
+                }
+                stale_window = Some(seconds);
+            }
             _ => return Err(USAGE.to_owned()),
         }
     }
@@ -92,12 +103,16 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     if forwarding_ca.is_some() && forwarding.is_none() {
         return Err("--forwarding-ca requires --forwarding-config".into());
     }
+    if stale_window.is_some() && dns.upstream_udp.is_none() && forwarding.is_none() {
+        return Err("--serve-stale-seconds requires a resolver peer".into());
+    }
     Ok(Some(Args {
         admin: admin.unwrap_or_default(),
         dns,
         blocking,
         forwarding,
         forwarding_ca,
+        stale_window,
     }))
 }
 
@@ -186,6 +201,7 @@ async fn run(config: Args) -> io::Result<()> {
         policy,
         forwarding,
         upstream_udp,
+        config.stale_window,
     )?;
     io::stdout().lock().write_all(&readiness)?;
     let first = tokio::select! {

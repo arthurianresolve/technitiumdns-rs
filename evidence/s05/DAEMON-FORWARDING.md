@@ -11,7 +11,7 @@ client ingress transports. Current fixed limits are 4096 declared entries,
 16 MiB declared retained bytes, 64 active upstream requests, 256 waiters,
 1232-byte UDP payload, and ECS source caps of IPv4 `/24` and IPv6 `/56`.
 These are configured code limits, not measurements of actual resident memory.
-The positive-entry byte charge includes the fixed cache-key structure as well
+The entry byte charge includes fixed cache-key and scoped-entry metadata as well
 as retained query and answer sizes; allocator and hash-table overhead remain
 outside that declared charge.
 The daemon returns `SERVFAIL` on this path's resolver errors. Unconfigured
@@ -48,6 +48,10 @@ form, verifies a trusted cold exchange and warm hit, and rejects both a wrong
 certificate name and an untrusted certificate before DNS payload delivery.
 The [negative cache test](RESOLVER-NEGATIVE.md) checks cold and warm routed
 NXDOMAIN with a covering SOA and EDE 0, including zero warm peer requests.
+The [opt-in stale test](RESOLVER-PRODUCTION-STALE.md) uses
+`--serve-stale-seconds 20`, holds a peer refresh past the client wait,
+checks old A with TTL 30 and EDE 3, then sees the late replacement on the
+next read without another peer packet.
 
 The [process regression](../../crates/tdnsd/tests/process.rs) starts a fresh
 daemon and a disposable loopback UDP peer. A cold UDP client question reaches
@@ -89,8 +93,8 @@ python3 tools/check_api_plan.py --server .reference/DnsServer
 This process test establishes a candidate packet path only. It does not
 establish original-server parity, client ACL behavior on a non-loopback
 network, matched original-versus-Rust ECS daemon comparison, full Advanced Forwarding routing,
-iterative resolution, upstream TCP connection reuse, DNSSEC validation, negative and
-failure cache, stale serving, broader sharing cases or actual memory use. Q009's S05
+iterative resolution, upstream TCP connection reuse, DNSSEC validation, failure
+cache, signed stale serving, broader sharing cases or actual memory use. Q009's S05
 rerun and S05 acceptance remain open.
 
 Verification on Rust 1.99.1: the locked offline workspace tests, strict

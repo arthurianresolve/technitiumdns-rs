@@ -95,8 +95,20 @@ pub fn select_scope<T>(
     source_prefix: Option<u8>,
     now: u64,
 ) -> Option<&ScopedEntry<T>> {
-    let matching =
-        |entry: &&ScopedEntry<T>| now < entry.expires_at && entry.network.contains(&client);
+    select_scope_by(entries, client, source_prefix, |entry| {
+        now < entry.expires_at
+    })
+}
+
+/// Apply the same ECS precedence to a caller-defined eligibility window.
+/// Stale selection uses this only after checking for an eligible fresh hit.
+pub fn select_scope_by<T>(
+    entries: &[ScopedEntry<T>],
+    client: IpAddr,
+    source_prefix: Option<u8>,
+    eligible: impl Fn(&ScopedEntry<T>) -> bool,
+) -> Option<&ScopedEntry<T>> {
+    let matching = |entry: &&ScopedEntry<T>| eligible(entry) && entry.network.contains(&client);
     entries
         .iter()
         .filter(|entry| entry.use_as == ScopeUse::Covering && matching(entry))

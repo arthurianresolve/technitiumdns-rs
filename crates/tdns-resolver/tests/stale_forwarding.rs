@@ -1,0 +1,679 @@
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::num::NonZeroUsize;
+use std::time::Duration;
+
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
+use hickory_proto::rr::rdata::opt::{EdnsCode, EdnsOption};
+use hickory_proto::rr::rdata::{A, CNAME, NS, SOA};
+use hickory_proto::rr::{Name, RData, Record, RecordType};
+use tdns_cache::{CacheLimits, Namespace};
+use tdns_resolver::{ForwarderLimits, StalePolicy, UdpForwarder};
+use tdns_transport::OutboundSources;
+use tdns_wire::datagram::Datagram;
+use tokio::net::UdpSocket;
+use tokio::time::{Instant, sleep, timeout};
+
+fn policy() -> StalePolicy {
+    StalePolicy {
+        window: Duration::from_secs(20),
+        wait: Duration::from_millis(300),
+        reply_ttl: 30,
+        retry_delay: Duration::from_secs(10),
+    }
+}
+
+fn namespace() -> Namespace {
+    Namespace {
+        policy_view: 1,
+        route: 1,
+        route_generation: 1,
+        validation_policy: 0,
+        validation_generation: 1,
+        policy_generation: 1,
+    }
+}
+
+fn resolver(peer: SocketAddr, stale: StalePolicy) -> UdpForwarder {
+    UdpForwarder::new(
+        peer,
+        OutboundSources::default(),
+        ForwarderLimits {
+            cache: CacheLimits {
+                entries: NonZeroUsize::new(8).unwrap(),
+                bytes: NonZeroUsize::new(8192).unwrap(),
+            },
+            active: NonZeroUsize::new(2).unwrap(),
+            waiters: NonZeroUsize::new(4).unwrap(),
+            udp_payload: 1232,
+            max_ecs_v4: 24,
+            max_ecs_v6: 56,
+        },
+    )
+    .unwrap()
+    .with_stale_policy(stale)
+    .unwrap()
+}
+
+fn query(id: u16, name: &str) -> Datagram {
+    let mut message = Message::new(id, MessageType::Query, OpCode::Query);
+    message.metadata.recursion_desired = true;
+    message.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
+    message.set_edns(Edns::new());
+    Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+fn reply(
+    wire: &[u8],
+    code: ResponseCode,
+    address: Option<Ipv4Addr>,
+    serial: u32,
+    ttl: u32,
+) -> Vec<u8> {
+    let request = Message::from_vec(wire).unwrap();
+    let mut response = Message::new(
+        request.metadata.id,
+        MessageType::Response,
+        request.metadata.op_code,
+    );
+    response.metadata.response_code = code;
+    response.queries.clone_from(&request.queries);
+    if let Some(address) = address {
+        response.add_answer(Record::from_rdata(
+            request.queries[0].name.clone(),
+            ttl,
+            RData::A(A(address)),
+        ));
+    } else if matches!(code, ResponseCode::NXDomain | ResponseCode::NoError) {
+        response.add_authority(Record::from_rdata(
+            Name::from_ascii("example.").unwrap(),
+            ttl,
+            RData::SOA(SOA::new(
+                Name::from_ascii("ns.example.").unwrap(),
+                Name::from_ascii("hostmaster.example.").unwrap(),
+                serial,
+                60,
+                60,
+                600,
+                ttl,
+            )),
+        ));
+    }
+    response.to_vec().unwrap()
+}
+
+fn lookup(resolver: &UdpForwarder, id: u16, name: &str) -> tokio::task::JoinHandle<Datagram> {
+    let resolver = resolver.clone();
+    let request = query(id, name);
+    tokio::spawn(async move {
+        let client: IpAddr = "127.0.0.30".parse().unwrap();
+        resolver
+            .resolve(
+                &request,
+                client,
+                namespace(),
+                Instant::now() + Duration::from_secs(3),
+            )
+            .await
+            .unwrap()
+    })
+}
+
+async fn peer_query(peer: &UdpSocket) -> (Vec<u8>, SocketAddr) {
+    let mut buffer = [0; 4096];
+    let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    (buffer[..size].to_vec(), source)
+}
+
+fn decoded(response: &Datagram) -> Message {
+    Message::from_vec(&response.encode_public().unwrap()).unwrap()
+}
+
+async fn prime(
+    resolver: &UdpForwarder,
+    peer: &UdpSocket,
+    id: u16,
+    name: &str,
+    code: ResponseCode,
+    address: Option<Ipv4Addr>,
+) {
+    let task = lookup(resolver, id, name);
+    let (wire, source) = peer_query(peer).await;
+    peer.send_to(&reply(&wire, code, address, 1, 1), source)
+        .await
+        .unwrap();
+    task.await.unwrap();
+}
+
+fn ede(message: &Message) -> Option<(u16, String)> {
+    let EdnsOption::Unknown(15, bytes) = message
+        .edns
+        .as_ref()?
+        .options()
+        .get(EdnsCode::Unknown(15))?
+    else {
+        panic!("unexpected EDE representation");
+    };
+    Some((
+        u16::from_be_bytes([bytes[0], bytes[1]]),
+        String::from_utf8(bytes[2..].to_vec()).unwrap(),
+    ))
+}
+
+#[test]
+fn stale_policy_rejects_zero_or_unbounded_timers() {
+    let peer = "127.0.0.1:55353".parse().unwrap();
+    for bad in [
+        StalePolicy {
+            window: Duration::ZERO,
+            ..policy()
+        },
+        StalePolicy {
+            wait: Duration::ZERO,
+            ..policy()
+        },
+        StalePolicy {
+            reply_ttl: 0,
+            ..policy()
+        },
+        StalePolicy {
+            retry_delay: Duration::ZERO,
+            ..policy()
+        },
+        StalePolicy {
+            window: Duration::from_secs(8 * 24 * 60 * 60),
+            ..policy()
+        },
+    ] {
+        let base = UdpForwarder::new(
+            peer,
+            OutboundSources::default(),
+            ForwarderLimits {
+                cache: CacheLimits {
+                    entries: NonZeroUsize::new(8).unwrap(),
+                    bytes: NonZeroUsize::new(8192).unwrap(),
+                },
+                active: NonZeroUsize::new(2).unwrap(),
+                waiters: NonZeroUsize::new(4).unwrap(),
+                udp_payload: 1232,
+                max_ecs_v4: 24,
+                max_ecs_v6: 56,
+            },
+        )
+        .unwrap();
+        assert!(base.with_stale_policy(bad).is_err());
+    }
+}
+
+#[tokio::test]
+async fn s05_stale_001_late_positive_refresh_replaces_stale_generation_after_client_leaves() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = resolver(peer.local_addr().unwrap(), policy());
+    let prime = lookup(&resolver, 7101, "age.example.");
+    let (wire, source) = peer_query(&peer).await;
+    peer.send_to(
+        &reply(
+            &wire,
+            ResponseCode::NoError,
+            Some(Ipv4Addr::new(192, 0, 2, 1)),
+            0,
+            1,
+        ),
+        source,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        decoded(&prime.await.unwrap()).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 1)))
+    );
+    sleep(Duration::from_millis(1100)).await;
+
+    let refresh = lookup(&resolver, 7102, "age.example.");
+    let (wire, source) = peer_query(&peer).await;
+    let stale = decoded(&refresh.await.unwrap());
+    assert_eq!(
+        stale.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 1)))
+    );
+    assert_eq!(stale.answers[0].ttl, 30);
+    assert_eq!(ede(&stale), Some((3, "age.example A IN".to_owned())));
+    peer.send_to(
+        &reply(
+            &wire,
+            ResponseCode::NoError,
+            Some(Ipv4Addr::new(192, 0, 2, 2)),
+            0,
+            20,
+        ),
+        source,
+    )
+    .await
+    .unwrap();
+    sleep(Duration::from_millis(50)).await;
+    let next = decoded(&lookup(&resolver, 7103, "age.example.").await.unwrap());
+    assert_eq!(
+        next.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 2)))
+    );
+    assert_eq!(ede(&next), None);
+    let mut buffer = [0; 4096];
+    assert!(
+        timeout(Duration::from_millis(100), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_sharing_001_short_caller_deadline_gets_stale_while_refresh_continues() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = resolver(peer.local_addr().unwrap(), policy());
+    prime(
+        &resolver,
+        &peer,
+        7151,
+        "short.example.",
+        ResponseCode::NoError,
+        Some(Ipv4Addr::new(192, 0, 2, 1)),
+    )
+    .await;
+    sleep(Duration::from_millis(1100)).await;
+    let worker = resolver.clone();
+    let short = tokio::spawn(async move {
+        worker
+            .resolve(
+                &query(7152, "short.example."),
+                "127.0.0.30".parse().unwrap(),
+                namespace(),
+                Instant::now() + Duration::from_millis(200),
+            )
+            .await
+            .unwrap()
+    });
+    let (wire, source) = peer_query(&peer).await;
+    let stale = decoded(&short.await.unwrap());
+    assert_eq!(
+        stale.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 1)))
+    );
+    assert_eq!(ede(&stale), Some((3, "short.example A IN".to_owned())));
+    peer.send_to(
+        &reply(
+            &wire,
+            ResponseCode::NoError,
+            Some(Ipv4Addr::new(192, 0, 2, 2)),
+            0,
+            20,
+        ),
+        source,
+    )
+    .await
+    .unwrap();
+    sleep(Duration::from_millis(100)).await;
+    let next = decoded(&lookup(&resolver, 7153, "short.example.").await.unwrap());
+    assert_eq!(
+        next.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 2)))
+    );
+}
+
+#[tokio::test]
+async fn s05_stale_002_early_servfail_keeps_old_answer_with_retry_backoff() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = resolver(peer.local_addr().unwrap(), policy());
+    let prime = lookup(&resolver, 7201, "failure.example.");
+    let (wire, source) = peer_query(&peer).await;
+    peer.send_to(
+        &reply(
+            &wire,
+            ResponseCode::NoError,
+            Some(Ipv4Addr::new(192, 0, 2, 1)),
+            0,
+            1,
+        ),
+        source,
+    )
+    .await
+    .unwrap();
+    prime.await.unwrap();
+    sleep(Duration::from_millis(1100)).await;
+
+    let refresh = lookup(&resolver, 7202, "failure.example.");
+    let (wire, source) = peer_query(&peer).await;
+    peer.send_to(&reply(&wire, ResponseCode::ServFail, None, 0, 0), source)
+        .await
+        .unwrap();
+    let stale = decoded(&refresh.await.unwrap());
+    assert_eq!(
+        stale.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 1)))
+    );
+    assert_eq!(stale.answers[0].ttl, 10);
+    assert_eq!(ede(&stale), Some((3, "failure.example A IN".to_owned())));
+    let next = decoded(&lookup(&resolver, 7203, "failure.example.").await.unwrap());
+    assert_eq!(next.answers[0].ttl, 10);
+    let mut buffer = [0; 4096];
+    assert!(
+        timeout(Duration::from_millis(100), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_stale_002_late_nxdomain_uses_ede_19_then_publishes_new_a() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = resolver(peer.local_addr().unwrap(), policy());
+    let prime = lookup(&resolver, 7301, "missing.example.");
+    let (wire, source) = peer_query(&peer).await;
+    peer.send_to(&reply(&wire, ResponseCode::NXDomain, None, 1, 1), source)
+        .await
+        .unwrap();
+    prime.await.unwrap();
+    sleep(Duration::from_millis(1100)).await;
+
+    let refresh = lookup(&resolver, 7302, "missing.example.");
+    let (wire, source) = peer_query(&peer).await;
+    let stale = decoded(&refresh.await.unwrap());
+    assert_eq!(stale.metadata.response_code, ResponseCode::NXDomain);
+    assert_eq!(stale.authorities[0].ttl, 30);
+    assert_eq!(ede(&stale), Some((19, "missing.example A IN".to_owned())));
+    peer.send_to(
+        &reply(
+            &wire,
+            ResponseCode::NoError,
+            Some(Ipv4Addr::new(192, 0, 2, 3)),
+            0,
+            20,
+        ),
+        source,
+    )
+    .await
+    .unwrap();
+    sleep(Duration::from_millis(50)).await;
+    let next = decoded(&lookup(&resolver, 7303, "missing.example.").await.unwrap());
+    assert_eq!(
+        next.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 3)))
+    );
+    let mut buffer = [0; 4096];
+    assert!(
+        timeout(Duration::from_millis(100), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_stale_002_early_success_and_negative_replacement_preempt_stale_a() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = resolver(peer.local_addr().unwrap(), policy());
+    prime(
+        &resolver,
+        &peer,
+        7401,
+        "early.example.",
+        ResponseCode::NoError,
+        Some(Ipv4Addr::new(192, 0, 2, 1)),
+    )
+    .await;
+    sleep(Duration::from_millis(1100)).await;
+    let fresh = lookup(&resolver, 7402, "early.example.");
+    let (wire, source) = peer_query(&peer).await;
+    peer.send_to(
+        &reply(
+            &wire,
+            ResponseCode::NoError,
+            Some(Ipv4Addr::new(192, 0, 2, 2)),
+            0,
+            20,
+        ),
+        source,
+    )
+    .await
+    .unwrap();
+    let fresh = decoded(&fresh.await.unwrap());
+    assert_eq!(
+        fresh.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 2)))
+    );
+    assert_eq!(ede(&fresh), None);
+
+    prime(
+        &resolver,
+        &peer,
+        7403,
+        "changed.example.",
+        ResponseCode::NoError,
+        Some(Ipv4Addr::new(192, 0, 2, 3)),
+    )
+    .await;
+    sleep(Duration::from_millis(1100)).await;
+    let changed = lookup(&resolver, 7404, "changed.example.");
+    let (wire, source) = peer_query(&peer).await;
+    peer.send_to(&reply(&wire, ResponseCode::NXDomain, None, 2, 20), source)
+        .await
+        .unwrap();
+    let changed = decoded(&changed.await.unwrap());
+    assert_eq!(changed.metadata.response_code, ResponseCode::NXDomain);
+    assert_eq!(changed.authorities[0].ttl, 20);
+    assert_eq!(ede(&changed), None);
+    let warm = decoded(&lookup(&resolver, 7405, "changed.example.").await.unwrap());
+    assert_eq!(warm.metadata.response_code, ResponseCode::NXDomain);
+    let mut buffer = [0; 4096];
+    assert!(
+        timeout(Duration::from_millis(100), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_stale_002_missing_and_past_limit_entries_wait_for_fresh_peer() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let mut stale = policy();
+    stale.window = Duration::from_secs(1);
+    stale.retry_delay = Duration::from_secs(1);
+    let resolver = resolver(peer.local_addr().unwrap(), stale);
+
+    let missing = lookup(&resolver, 7501, "uncached.example.");
+    let (wire, source) = peer_query(&peer).await;
+    sleep(Duration::from_millis(350)).await;
+    assert!(
+        !missing.is_finished(),
+        "missing entry returned at the stale wait"
+    );
+    peer.send_to(
+        &reply(
+            &wire,
+            ResponseCode::NoError,
+            Some(Ipv4Addr::new(192, 0, 2, 1)),
+            0,
+            20,
+        ),
+        source,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        decoded(&missing.await.unwrap()).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 1)))
+    );
+
+    prime(
+        &resolver,
+        &peer,
+        7502,
+        "expired.example.",
+        ResponseCode::NoError,
+        Some(Ipv4Addr::new(192, 0, 2, 2)),
+    )
+    .await;
+    sleep(Duration::from_millis(2100)).await;
+    let past = lookup(&resolver, 7503, "expired.example.");
+    let (wire, source) = peer_query(&peer).await;
+    sleep(Duration::from_millis(350)).await;
+    assert!(!past.is_finished(), "past-limit entry was served stale");
+    peer.send_to(
+        &reply(
+            &wire,
+            ResponseCode::NoError,
+            Some(Ipv4Addr::new(192, 0, 2, 3)),
+            0,
+            20,
+        ),
+        source,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        decoded(&past.await.unwrap()).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 3)))
+    );
+}
+
+#[tokio::test]
+async fn s05_stale_002_late_nodata_uses_ede_3() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = resolver(peer.local_addr().unwrap(), policy());
+    prime(
+        &resolver,
+        &peer,
+        7601,
+        "nodata.example.",
+        ResponseCode::NoError,
+        None,
+    )
+    .await;
+    sleep(Duration::from_millis(1100)).await;
+    let refresh = lookup(&resolver, 7602, "nodata.example.");
+    let (wire, source) = peer_query(&peer).await;
+    let stale = decoded(&refresh.await.unwrap());
+    assert_eq!(stale.metadata.response_code, ResponseCode::NoError);
+    assert!(stale.answers.is_empty());
+    assert_eq!(stale.authorities[0].ttl, 30);
+    assert_eq!(ede(&stale), Some((3, "nodata.example A IN".to_owned())));
+    peer.send_to(
+        &reply(
+            &wire,
+            ResponseCode::NoError,
+            Some(Ipv4Addr::new(192, 0, 2, 4)),
+            0,
+            20,
+        ),
+        source,
+    )
+    .await
+    .unwrap();
+    sleep(Duration::from_millis(50)).await;
+    let next = decoded(&lookup(&resolver, 7603, "nodata.example.").await.unwrap());
+    assert_eq!(
+        next.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 4)))
+    );
+}
+
+#[tokio::test]
+async fn s05_stale_002_changed_cname_does_not_leave_old_a_eligible_for_stale() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = resolver(peer.local_addr().unwrap(), policy());
+    prime(
+        &resolver,
+        &peer,
+        7701,
+        "alias.example.",
+        ResponseCode::NoError,
+        Some(Ipv4Addr::new(192, 0, 2, 1)),
+    )
+    .await;
+    sleep(Duration::from_millis(1100)).await;
+    let changed = lookup(&resolver, 7702, "alias.example.");
+    let (wire, source) = peer_query(&peer).await;
+    let request = Message::from_vec(&wire).unwrap();
+    let mut cname = Message::new(
+        request.metadata.id,
+        MessageType::Response,
+        request.metadata.op_code,
+    );
+    cname.queries.clone_from(&request.queries);
+    cname.add_answer(Record::from_rdata(
+        request.queries[0].name.clone(),
+        20,
+        RData::CNAME(CNAME(Name::from_ascii("target.example.").unwrap())),
+    ));
+    peer.send_to(&cname.to_vec().unwrap(), source)
+        .await
+        .unwrap();
+    let changed = decoded(&changed.await.unwrap());
+    assert!(matches!(changed.answers[0].data, RData::CNAME(_)));
+    assert_eq!(resolver.cache_entries().await, 0);
+    let next = lookup(&resolver, 7703, "alias.example.");
+    let (wire, source) = peer_query(&peer).await;
+    peer.send_to(
+        &reply(
+            &wire,
+            ResponseCode::NoError,
+            Some(Ipv4Addr::new(192, 0, 2, 2)),
+            0,
+            20,
+        ),
+        source,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        decoded(&next.await.unwrap()).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 2)))
+    );
+}
+
+#[tokio::test]
+async fn s05_stale_002_referral_does_not_erase_old_stale_generation() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = resolver(peer.local_addr().unwrap(), policy());
+    prime(
+        &resolver,
+        &peer,
+        7801,
+        "referral.example.",
+        ResponseCode::NoError,
+        Some(Ipv4Addr::new(192, 0, 2, 1)),
+    )
+    .await;
+    sleep(Duration::from_millis(1100)).await;
+    let refresh = lookup(&resolver, 7802, "referral.example.");
+    let (wire, source) = peer_query(&peer).await;
+    let request = Message::from_vec(&wire).unwrap();
+    let mut referral = Message::new(
+        request.metadata.id,
+        MessageType::Response,
+        request.metadata.op_code,
+    );
+    referral.queries.clone_from(&request.queries);
+    referral.add_authority(Record::from_rdata(
+        Name::from_ascii("example.").unwrap(),
+        20,
+        RData::NS(NS(Name::from_ascii("ns.example.").unwrap())),
+    ));
+    peer.send_to(&referral.to_vec().unwrap(), source)
+        .await
+        .unwrap();
+    let stale = decoded(&refresh.await.unwrap());
+    assert_eq!(
+        stale.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 1)))
+    );
+    assert_eq!(stale.answers[0].ttl, 10);
+    assert_eq!(resolver.cache_entries().await, 1);
+    let warm = decoded(&lookup(&resolver, 7803, "referral.example.").await.unwrap());
+    assert_eq!(warm.answers[0].data, stale.answers[0].data);
+    let mut buffer = [0; 4096];
+    assert!(
+        timeout(Duration::from_millis(100), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+}

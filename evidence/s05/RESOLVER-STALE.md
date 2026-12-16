@@ -109,3 +109,11 @@ No new resolver capture was made in this offline review. Q027 stays open
 for the [signed trial decisions](RESOLVER-SIGNED-STALE.md) and integrated
 resolver replay. The S05 owner must reassess the counts on changes to
 adapter versions, retry policy, timing, routes or observation windows.
+
+## Production candidate increment
+
+The [opt-in native resolver path](RESOLVER-PRODUCTION-STALE.md) now exercises
+the eight unsigned scenario shapes with controlled loopback peers and a real
+daemon process. Its shorter library wait and production feature boundary do
+not establish matched reference parity. The signed and review gates above
+remain open.

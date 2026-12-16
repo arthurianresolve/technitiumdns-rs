@@ -42,10 +42,11 @@ its [process tests](DAEMON-FORWARDING.md) cover cold/warm packets, TC fallback,
 cross-transport sharing, a sole TCP disconnect and two private forwarding
 views. DoH routes, per-forwarder validation, multiple targets and
 AdGuard upstream files remain unimplemented. The cache now admits narrow
-SOA-backed unsigned negative answers; failure and stale outcomes remain open.
+SOA-backed unsigned negative answers and opt-in unsigned stale responses;
+failure caching and signed stale outcomes remain open.
 The current entry
 charge includes query and response wire sizes, the retained answer structure,
-the fixed cache-key structure and the name bytes. Hash-table capacity, heap
+fixed cache-key and scoped-entry structures, and the name bytes. Hash-table capacity, heap
 allocation overhead and actual resident memory remain unmeasured.
 
 Open gates remain Q010, Q025–Q027, Q031, Q033 and Q034 through the integrated

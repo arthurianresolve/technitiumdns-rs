@@ -310,6 +310,32 @@ impl Datagram {
         self.0.metadata.response_code
     }
 
+    /// Does this correlated unsigned reply assert a new result for the
+    /// requested name? A bare referral or empty response is not a refresh.
+    pub fn definitive_unsigned_refresh(&self, request: &Self) -> bool {
+        if !self.is_answer_to(request) || self.is_signed() || self.is_truncated() {
+            return false;
+        }
+        let Some((name, class, _)) = request.single_question() else {
+            return false;
+        };
+        let has_answer = self
+            .0
+            .answers
+            .iter()
+            .any(|record| record.name == *name && record.dns_class == class);
+        let has_soa = self.0.authorities.iter().any(|record| {
+            record.dns_class == class
+                && record.name.zone_of(name)
+                && matches!(record.data, RData::SOA(_))
+        });
+        match self.response_code() {
+            ResponseCode::NoError => has_answer || has_soa,
+            ResponseCode::NXDomain => has_soa,
+            _ => false,
+        }
+    }
+
     /// Convert a correlated unsigned upstream response into a recursive
     /// client response. Authentication remains clear until the local
     /// validator provides a separately verified result.
@@ -523,6 +549,61 @@ impl Datagram {
         reply
             .shape_recursive_response(new_request, server_limit)
             .ok()?;
+        Some(reply)
+    }
+
+    /// Format an expired unsigned cache entry after the resolver has waited
+    /// for a refresh. This is never used for signed or unvalidated DNSSEC data.
+    pub fn rebind_stale_unsigned(
+        &self,
+        original_request: &Self,
+        new_request: &Self,
+        stale_ttl: u32,
+        server_limit: u16,
+    ) -> Option<Self> {
+        if stale_ttl == 0
+            || server_limit < 512
+            || !new_request.eligible_unsigned_a_cache_query()
+            || self.0.queries != new_request.0.queries
+        {
+            return None;
+        }
+        let positive = self.cacheable_unsigned_a_ttl(original_request).is_some();
+        let negative = self
+            .cacheable_unsigned_negative_ttl(original_request)
+            .is_some();
+        if !positive && !negative {
+            return None;
+        }
+        let mut reply = self.clone();
+        reply.0.metadata.id = new_request.id();
+        reply.0.queries.clone_from(&new_request.0.queries);
+        if positive {
+            reply.0.answers[0].ttl = stale_ttl;
+        } else {
+            reply.0.authorities[0].ttl = stale_ttl;
+        }
+        reply.0.edns = new_request
+            .0
+            .edns
+            .as_ref()
+            .map(|_| response_edns(server_limit));
+        reply
+            .shape_recursive_response(new_request, server_limit)
+            .ok()?;
+        if let Some(edns) = reply.0.edns.as_mut() {
+            let ede = if reply.0.metadata.response_code == ResponseCode::NXDomain {
+                19u16
+            } else {
+                3u16
+            };
+            let name = new_request.0.queries[0].name.to_ascii();
+            let text = format!("{} A IN", name.trim_end_matches('.'));
+            let mut data = Vec::with_capacity(2 + text.len());
+            data.extend_from_slice(&ede.to_be_bytes());
+            data.extend_from_slice(text.as_bytes());
+            edns.options_mut().insert(EdnsOption::Unknown(15, data));
+        }
         Some(reply)
     }
 
