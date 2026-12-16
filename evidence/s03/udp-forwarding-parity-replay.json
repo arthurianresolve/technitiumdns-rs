@@ -1,0 +1,221 @@
+{
+  "build": {
+    "compiler": [
+      "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+      "binary: rustc",
+      "commit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+      "commit-date: 2026-11-08",
+      "host: x86_64-unknown-linux-gnu",
+      "release: 1.102.0-nightly",
+      "LLVM version: 23.1.5"
+    ],
+    "target": "x86_64-unknown-linux-gnu",
+    "llvm_cov": [
+      "LLVM (http://llvm.org/):",
+      "  LLVM version 23.1.5-rust-1.102.0-nightly",
+      "  Optimized build."
+    ],
+    "flags": "-C instrument-coverage -Z coverage-options=condition"
+  },
+  "commit": "e3602c6a93c3d8f0cf3c5167e5156332eb71432c",
+  "inputs": {
+    "crates/tdns-wire/src/datagram.rs": "09ac868bab9e6b401014cf22340060047feee7651c108e1828db987e0ca6ecb3",
+    "crates/tdns-transport/tests/udp_budget.rs": "3b0b5b93b75a552ff7ead5315d461d137ce26bd71c7d887e81c2935a37bfe0bc",
+    "Cargo.lock": "99ffa34898b2638b92de61341372cbf0867d9e458be783710e0ea2c87c58570f",
+    "tools/decision-coverage/s03_udp.py": "bf7423b43f7a24722063bc8ea0c2c1769ec85a4c0186f7877f7c277f38f60ddc"
+  },
+  "profile": "test, default features",
+  "binary_sha256": "1daeac8f0591f31eab2234d1e88c0e12eefd705f6515a9b34fe2729815b8ec1d",
+  "decision": "S03-UDP-002.glue-retry",
+  "compiled_occurrence": "_RNvMs2_NtCs4C62L7smTvp_9tdns_wire8datagramNtB5_8Datagram17encode_public_udp",
+  "observations": [
+    {
+      "case": "S03-UDP-002-GLUE-001",
+      "test": "s03_udp_glue_mx_with_glue_and_oversized_answers",
+      "evaluation": "6f1767a3358ba8ec74afee46ae28f9c5ca07269077f46f182da3dc82fa1c5db7",
+      "inputs": {
+        "reply_id": 401,
+        "kind": "MX",
+        "additionals": 40,
+        "full_bytes": 1615,
+        "udp_bytes": 44,
+        "truncated": true,
+        "answers": 0
+      },
+      "application": "pass",
+      "condition_locations": [
+        [
+          306,
+          12
+        ],
+        [
+          307,
+          16
+        ]
+      ],
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "path": [
+        "T",
+        "T"
+      ],
+      "retry": true,
+      "coverage_export_sha256": "d1a4df04bffbd78a9fbeeefc3ec72a0d361dbbc43509c6f5a6e02a7afe51b455"
+    },
+    {
+      "case": "S03-UDP-002-GLUE-002",
+      "test": "s03_udp_glue_mx_without_glue_and_oversized_answers",
+      "evaluation": "58bcbb868a8dfd9269c6ba68f680777a1242f02e376ab5f408efca7e5fd48e86",
+      "inputs": {
+        "reply_id": 402,
+        "kind": "MX",
+        "additionals": 0,
+        "full_bytes": 954,
+        "udp_bytes": 44,
+        "truncated": true,
+        "answers": 0
+      },
+      "application": "pass",
+      "condition_locations": [
+        [
+          306,
+          12
+        ],
+        [
+          307,
+          16
+        ]
+      ],
+      "branch_counts_true_false": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "path": [
+        "F",
+        "-"
+      ],
+      "retry": false,
+      "coverage_export_sha256": "5768d55f80dc752bd3266ac9bacc5e377be9f64cea4171725611ee3168045d9c"
+    },
+    {
+      "case": "S03-UDP-002-GLUE-003",
+      "test": "s03_udp_glue_txt_with_glue_truncates",
+      "evaluation": "e0f784b718a6a38dce555f7d34d366bc657d95034fbfc6ddc92ee7f85c4ff554",
+      "inputs": {
+        "reply_id": 403,
+        "kind": "TXT",
+        "additionals": 40,
+        "full_bytes": 710,
+        "udp_bytes": 44,
+        "truncated": true,
+        "answers": 0
+      },
+      "application": "pass",
+      "condition_locations": [
+        [
+          306,
+          12
+        ],
+        [
+          307,
+          16
+        ]
+      ],
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "path": [
+        "T",
+        "F"
+      ],
+      "retry": false,
+      "coverage_export_sha256": "68883dab524f8dac1e1233d42020ce5530c78e502d2d94db42548faf24c90bef"
+    },
+    {
+      "case": "S03-UDP-002-GLUE-004",
+      "test": "s03_udp_glue_mx_with_glue_and_fitting_answer",
+      "evaluation": "e72b2729ba2f7aeecc6abaa3d51ab2681086f413f16d6732bacfb9a8c678f030",
+      "inputs": {
+        "reply_id": 404,
+        "kind": "MX",
+        "additionals": 40,
+        "full_bytes": 706,
+        "udp_bytes": 66,
+        "truncated": false,
+        "answers": 1
+      },
+      "application": "pass",
+      "condition_locations": [
+        [
+          306,
+          12
+        ],
+        [
+          307,
+          16
+        ]
+      ],
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "path": [
+        "T",
+        "T"
+      ],
+      "retry": true,
+      "coverage_export_sha256": "fb30c4ee86073965da403a3dbf2f73390b953d4302bae57b9086bb37c1932ef5"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "S03-UDP-002.glue-retry.C1",
+      "condition": "!self.0.additionals.is_empty()",
+      "evaluations": [
+        "6f1767a3358ba8ec74afee46ae28f9c5ca07269077f46f182da3dc82fa1c5db7",
+        "58bcbb868a8dfd9269c6ba68f680777a1242f02e376ab5f408efca7e5fd48e86"
+      ],
+      "non_target_proof": "same single immutable MX question; compiled right operand remains skipped",
+      "verdict": "eligible",
+      "rule": "unique-cause-compatible/udp-glue-v1"
+    },
+    {
+      "id": "S03-UDP-002.glue-retry.C2",
+      "condition": "first question has eligible service type",
+      "evaluations": [
+        "6f1767a3358ba8ec74afee46ae28f9c5ca07269077f46f182da3dc82fa1c5db7",
+        "e0f784b718a6a38dce555f7d34d366bc657d95034fbfc6ddc92ee7f85c4ff554"
+      ],
+      "non_target_proof": "both evaluated the presence of the same additional records as true",
+      "verdict": "eligible",
+      "rule": "unique-cause-compatible/udp-glue-v1"
+    }
+  ]
+}

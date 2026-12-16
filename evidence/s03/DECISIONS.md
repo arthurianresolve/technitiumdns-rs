@@ -114,3 +114,11 @@ four observations and two eligible pairs at each existing site. The recursion
 collector rejected all eight controls. Structural attribution of the new
 EDNS decision remains open.
 [Recursion rerun](recursion-edns-finalization-replay.json) · [UDP rerun](udp-edns-finalization-replay.json)
+
+The collectors reran on `e3602c6a93c3d8f0cf3c5167e5156332eb71432c` after
+the forwarding selector restored the pinned declaration order. Each
+recorded four observations and two eligible pairs at its existing site.
+The recursion collector rejected eight controls and reproduced its
+observations from the retained profiles. The new forwarding and legacy
+import decisions still need structural attribution.
+[Recursion rerun](recursion-forwarding-parity-replay.json) · [UDP rerun](udp-forwarding-parity-replay.json)
