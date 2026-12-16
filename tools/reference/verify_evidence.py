@@ -134,6 +134,16 @@ if validate_forwarding(forwarding_report['observations'], json.loads(forwarding_
     raise ValueError('S04 forwarding impact differs')
 print('S04 original forwarding selection and route-only impact match the locked inputs.')
 
+single_input = (s04 / 'forwarding-single-label-inputs.json').read_bytes()
+single_report = json.loads((s04 / 'forwarding-single-label-reference.json').read_text())
+if hashlib.sha256(single_input).hexdigest() != single_report['input_sha256']:
+    raise ValueError('S04 single-label forwarding input digest mismatch')
+if single_report['provenance'] != forwarding_report['provenance']:
+    raise ValueError('S04 single-label forwarding provenance differs')
+if validate_forwarding(single_report['observations'], json.loads(single_input)) != single_report['impact']:
+    raise ValueError('S04 single-label forwarding impact differs')
+print('S04 original one-character forwarding order variation matches the locked inputs.')
+
 cname_input = (s04 / 'cname-inputs.json').read_bytes()
 cname_report = json.loads((s04 / 'cname-reference.json').read_text())
 if hashlib.sha256(cname_input).hexdigest() != cname_report['input_sha256']:

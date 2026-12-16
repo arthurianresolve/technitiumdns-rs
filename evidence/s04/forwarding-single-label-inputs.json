@@ -1,0 +1,26 @@
+{
+  "case": "S05-FORWARD-001",
+  "variant": "single-label-order",
+  "networkGroupMap": {"127.0.0.0/8": "primary"},
+  "forwarders": [
+    {"name":"global","forwarderProtocol":"Udp","forwarderAddresses":["127.0.0.1:55301"],"dnssecValidation":false},
+    {"name":"exact","forwarderProtocol":"Tls","forwarderAddresses":["tls://tls.fixture.example:55303 (127.0.0.1:55303)"],"dnssecValidation":true}
+  ],
+  "narrowRules": [],
+  "snapshots": {
+    "catch-all-first": [
+      {"domains":["*"],"forwarders":["global"]},
+      {"domains":["a"],"forwarders":["exact"]}
+    ],
+    "exact-first": [
+      {"domains":["a"],"forwarders":["exact"]},
+      {"domains":["*"],"forwarders":["global"]}
+    ]
+  },
+  "queries": [
+    {"id":"exact-apex","name":"a","client":"127.0.0.1","rd":true,"locallyServed":false},
+    {"id":"exact-descendant","name":"child.a","client":"127.0.0.1","rd":true,"locallyServed":false},
+    {"id":"unmatched","name":"b","client":"127.0.0.1","rd":true,"locallyServed":false},
+    {"id":"locally-served","name":"a","client":"127.0.0.1","rd":true,"locallyServed":true}
+  ]
+}

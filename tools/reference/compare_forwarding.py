@@ -33,7 +33,21 @@ def validate_forwarding(observations, inputs):
         require(bool(row['rule']) and bool(row['routes']), 'incomplete forwarding decision')
         for route in row['routes']:
             require((route['protocol'], route['forwarder'], route['validation']) in targets, 'unexpected forwarding target')
+    if inputs.get('variant') == 'single-label-order':
+        return single_label_impact(observations)
     return impact(observations)
+
+
+def single_label_impact(observations):
+    catch_first = {row['id']: row for row in observations if row['snapshot'] == 'catch-all-first'}
+    exact_first = {row['id']: row for row in observations if row['snapshot'] == 'exact-first'}
+    fields = ('rule', 'routes', 'local_checks')
+    changed = [
+        key for key in catch_first
+        if any(catch_first[key][field] != exact_first[key][field] for field in fields)
+    ]
+    require(changed == ['exact-apex', 'exact-descendant', 'locally-served'], 'single-label order changes differ')
+    return {'reordered_changes': changed, 'unchanged': len(catch_first) - len(changed)}
 
 
 def impact(observations):
@@ -71,10 +85,19 @@ def main():
     inputs = json.loads(input_bytes)
     result = compare(first, second, inputs)
     changed = copy.deepcopy(first)
-    exact = next(row for row in first[1] if row['snapshot'] == 'declared' and row['id'] == 'exact')
-    suppressed = next(row for row in changed[1] if row['snapshot'] == 'same-rule-new-route' and row['id'] == 'exact')
-    suppressed['routes'] = exact['routes']
-    for pair, expected in (((changed, (second[0], changed[1])), 'route-only changes differ'),
+    if inputs.get('variant') == 'single-label-order':
+        exact = next(row for row in first[1] if row['snapshot'] == 'exact-first' and row['id'] == 'exact-apex')
+        suppressed = next(row for row in changed[1] if row['snapshot'] == 'catch-all-first' and row['id'] == 'exact-apex')
+        suppressed.update({key: value for key, value in exact.items() if key != 'snapshot'})
+        reason = 'single-label order changes differ'
+        description = 'suppressed the catch-all order effect'
+    else:
+        exact = next(row for row in first[1] if row['snapshot'] == 'declared' and row['id'] == 'exact')
+        suppressed = next(row for row in changed[1] if row['snapshot'] == 'same-rule-new-route' and row['id'] == 'exact')
+        suppressed['routes'] = exact['routes']
+        reason = 'route-only changes differ'
+        description = 'suppressed route change while keeping its rule'
+    for pair, expected in (((changed, (second[0], changed[1])), reason),
                            ((first, first), 'independent processes')):
         try:
             compare(*pair, inputs)
@@ -83,7 +106,7 @@ def main():
         else:
             raise ValueError(f'negative control accepted: {expected}')
     result['input_sha256'] = hashlib.sha256(input_bytes).hexdigest()
-    result['controls_rejected'] = ['suppressed route change while keeping its rule', 'duplicated process']
+    result['controls_rejected'] = [description, 'duplicated process']
     (args.run / 'forwarding-comparison.json').write_text(json.dumps(result, indent=2) + '\n')
     print(f"{len(result['observations'])} route-selection observations agreed in processes {first[0]['process']} and {second[0]['process']}")
 

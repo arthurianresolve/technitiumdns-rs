@@ -251,35 +251,79 @@ async fn q033_dispatch_passes_the_original_app_route_to_the_resolver() {
         input.snapshots.len() * input.queries.len()
     );
     for row in reference.observations {
-        let case = input.queries.iter().find(|case| case.id == row.id).unwrap();
-        let authority = Authority {
-            locally_served: case.locally_served,
-            local_checks: AtomicUsize::new(0),
-        };
-        let resolver = Resolver::default();
-        let dispatcher = Dispatcher::new(&authority, &resolver, |_| true, 1232)
-            .unwrap()
-            .with_forwarding_policy(input.policy(&row.snapshot));
-        let wire = dispatcher
-            .dispatch(request(&case.name, case.client, case.rd))
-            .await
-            .unwrap();
-        let reply = Message::from_vec(&wire).unwrap();
-        let actual = resolver.0.into_inner().unwrap();
-        if case.rd {
-            assert_eq!(actual, [row.route], "{} / {}", row.snapshot, row.id);
-            assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
-        } else {
-            assert!(actual.is_empty());
-            assert_eq!(reply.metadata.response_code, ResponseCode::Refused);
-        }
-        assert_eq!(
-            authority.local_checks.load(Ordering::Relaxed),
-            row.local_checks
-        );
-        assert!(!row.public_ecs);
-        assert!(reply.edns.is_none());
+        assert_forwarding_case(&input, &row, &row).await;
     }
+}
+
+#[tokio::test]
+async fn q033_single_label_exact_route_is_independent_of_catch_all_order() {
+    let input: Inputs = serde_json::from_str(include_str!(
+        "../../../evidence/s04/forwarding-single-label-inputs.json"
+    ))
+    .unwrap();
+    let reference: Reference = serde_json::from_str(include_str!(
+        "../../../evidence/s04/forwarding-single-label-reference.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        reference.observations.len(),
+        input.snapshots.len() * input.queries.len()
+    );
+
+    for row in &reference.observations {
+        let exact_first = reference
+            .observations
+            .iter()
+            .find(|other| other.snapshot == "exact-first" && other.id == row.id)
+            .unwrap();
+        let differs =
+            row.route != exact_first.route || row.local_checks != exact_first.local_checks;
+        assert_eq!(
+            differs,
+            row.snapshot == "catch-all-first" && row.id != "unmatched",
+            "original order effect for {} / {}",
+            row.snapshot,
+            row.id
+        );
+        assert_forwarding_case(&input, row, exact_first).await;
+    }
+}
+
+async fn assert_forwarding_case(input: &Inputs, row: &Observation, expected: &Observation) {
+    let case = input.queries.iter().find(|case| case.id == row.id).unwrap();
+    let authority = Authority {
+        locally_served: case.locally_served,
+        local_checks: AtomicUsize::new(0),
+    };
+    let resolver = Resolver::default();
+    let dispatcher = Dispatcher::new(&authority, &resolver, |_| true, 1232)
+        .unwrap()
+        .with_forwarding_policy(input.policy(&row.snapshot));
+    let wire = dispatcher
+        .dispatch(request(&case.name, case.client, case.rd))
+        .await
+        .unwrap();
+    let reply = Message::from_vec(&wire).unwrap();
+    let actual = resolver.0.into_inner().unwrap();
+    if case.rd {
+        assert_eq!(
+            actual.as_slice(),
+            std::slice::from_ref(&expected.route),
+            "{} / {}",
+            row.snapshot,
+            row.id
+        );
+        assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+    } else {
+        assert!(actual.is_empty());
+        assert_eq!(reply.metadata.response_code, ResponseCode::Refused);
+    }
+    assert_eq!(
+        authority.local_checks.load(Ordering::Relaxed),
+        expected.local_checks
+    );
+    assert!(!expected.public_ecs);
+    assert!(reply.edns.is_none());
 }
 
 struct LocalAnswer(u8);

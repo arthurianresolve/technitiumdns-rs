@@ -42,8 +42,35 @@ Production resolver wiring, native-authority integration, AdGuard Upstream
 configuration, and the full Q033 transport, DNSSEC and warm-cache checks
 remain open.
 
+## One-character exact rule and catch-all order
+
+The original app compared the length of the matched pattern, including the
+one-character catch-all. The eight `S05-FORWARD-001` observations here cover
+both declaration orders in processes 448282 and 448309. They match the
+exploratory observations from 447245 and 447270. The comparator rejected a
+suppressed order effect and reuse of a process.
+[Inputs](forwarding-single-label-inputs.json) · [Paired reference](forwarding-single-label-reference.json)
+
+| Query and order | Original | Rust selector on `dev` |
+| --- | --- | --- |
+| `a` or `child.a`, catch-all first | Catch-all UDP target and one local-zone probe | Exact TLS target with zero probes |
+| `a` or `child.a`, exact first | Exact TLS target with zero probes | Same |
+| Locally served `a`, catch-all first | One probe suppresses the catch-all and the app falls through | Exact TLS target with zero probes |
+| Locally served `a`, exact first | Exact TLS target with zero probes | Same |
+| Unmatched `b`, either order | Catch-all UDP target and one local-zone probe | Same |
+
+Commit `333510c` gives the more specific rule priority in either order. The
+Rust dispatcher regression observes that route and its TLS intent for the
+apex and descendant, including the zero local-zone probes. The three
+order-sensitive original rows stay explicit in the replay. This
+compatibility difference awaits review. Recheck
+both orders with a complete and incomplete native authority response at S06,
+when the intended deployment has a resolver to exercise the selected routes.
+
 ```sh
 tools/reference/capture_forwarding.sh
+tools/reference/capture_forwarding.sh --single-label-order
 python3 tools/reference/verify_evidence.py
 cargo +1.99.1 test -p tdns-engine --test forwarding --locked --offline
+cargo +1.99.1 test -p tdns-policy --test forwarding_tiebreak --locked --offline
 ```

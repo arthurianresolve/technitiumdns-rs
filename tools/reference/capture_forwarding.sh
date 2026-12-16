@@ -4,6 +4,12 @@ set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
+case "${1:-}" in
+    '') inputs="$root/evidence/s04/forwarding-inputs.json" ;;
+    --single-label-order) inputs="$root/evidence/s04/forwarding-single-label-inputs.json" ;;
+    *) echo 'usage: tools/reference/capture_forwarding.sh [--single-label-order]' >&2; exit 2 ;;
+esac
+test "$#" -le 1
 mkdir -p .reference/forwarding-runs
 record=$(mktemp -d "$root/.reference/forwarding-runs/run.XXXXXX")
 printf 'Advanced Forwarding capture directory %s\n' "$record"
@@ -29,7 +35,6 @@ cp "$reference/DnsServerCore.ApplicationCommon.dll" "$record/app/"
 app_sha=$(sha256sum "$record/app/AdvancedForwardingApp.dll" | cut -d ' ' -f1)
 common_sha=$(sha256sum "$reference/DnsServerCore.ApplicationCommon.dll" | cut -d ' ' -f1)
 manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
-inputs="$root/evidence/s04/forwarding-inputs.json"
 outer_ns=$(readlink /proc/self/ns/net)
 for capture in a b; do
     timeout 20 unshare --user --map-root-user --net -- \
