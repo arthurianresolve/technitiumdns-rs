@@ -161,12 +161,19 @@ impl Datagram {
     pub fn reply(&self, status: ResponseCode, recursion_available: bool, udp_limit: u16) -> Self {
         let mut reply = Self::error_from_header(&self.0.metadata, status, recursion_available);
         reply.0.queries.clone_from(&self.0.queries);
-        reply.0.edns = self.0.edns.as_ref().map(|_| {
-            let mut edns = Edns::new();
-            edns.set_max_payload(udp_limit);
-            edns
-        });
+        reply.0.edns = self.0.edns.as_ref().map(|_| response_edns(udp_limit));
         reply
+    }
+
+    /// Match OPT presence to the client's EDNS negotiation before sending a reply.
+    pub fn reconcile_edns(&mut self, request: &Self, server_limit: u16) {
+        if request.0.edns.is_some() {
+            self.0
+                .edns
+                .get_or_insert_with(|| response_edns(server_limit));
+        } else {
+            self.0.edns = None;
+        }
     }
 
     pub fn response_code(&self) -> ResponseCode {
@@ -312,11 +319,7 @@ impl Datagram {
             }
         }
         let mut truncated = self.0.truncate();
-        truncated.edns = request.0.edns.as_ref().map(|_| {
-            let mut edns = Edns::new();
-            edns.set_max_payload(server_limit);
-            edns
-        });
+        truncated.edns = request.0.edns.as_ref().map(|_| response_edns(server_limit));
         Self(truncated).encode_exact(limit)
     }
 
@@ -336,6 +339,12 @@ impl Datagram {
             .chain(&self.0.authorities)
             .chain(&self.0.additionals)
     }
+}
+
+fn response_edns(server_limit: u16) -> Edns {
+    let mut edns = Edns::new();
+    edns.set_max_payload(server_limit);
+    edns
 }
 
 // Hickory 0.26.4 rejects every empty non-OPT record outside UPDATE. RFC 3597

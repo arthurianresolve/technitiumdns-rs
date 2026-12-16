@@ -548,6 +548,15 @@ fn compare_advanced_fixture(address: SocketAddr, input: &Value, baseline: Advanc
             case.group == "silent"
         );
         expected.metadata.recursion_available = false;
+        // The standalone app's TXT report acquires an empty OPT at the client boundary.
+        if expected.queries[0].query_type == RecordType::TXT
+            && expected.edns.is_none()
+            && Message::from_vec(&request).unwrap().edns.is_some()
+        {
+            let mut edns = Edns::new();
+            edns.set_max_payload(1232);
+            expected.edns = Some(edns);
+        }
         assert_eq!(
             ede_report(&received),
             ede_report(&expected),

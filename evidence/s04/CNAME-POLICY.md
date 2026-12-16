@@ -39,11 +39,43 @@ including the original question, flags, record order, TTLs and EDNS data.
 The candidate test observes one call to its injected complete-chain resolver
 on the recursive paths and zero calls on the direct-block path. The original
 forwarder socket counts measure work within the resolver. Candidate network
-counts, cache origins, response tags, statistics, and independent
-Advanced Blocking app integration remain open.
+counts, cache origins, response tags, and statistics remain open.
+
+## Advanced Blocking and mixed policy
+
+The original server loaded the pinned Advanced Blocking DLL for each case.
+The runner checked its digest and the active handler's module ID, then
+confirmed that both configured groups initialized. An earlier exploratory
+run omitted required empty arrays from the app configuration. It was
+discarded after the server logged an initialization error.
+[Locked inputs](cname-advanced-inputs.json) · [Paired reference](cname-advanced-reference.json)
+
+The paired captures in processes 472770 and 473161 agreed on all 20 cases.
+The first 16 also match the earlier captures. The corpus covers IPv4 and
+IPv6 clients, an overlapping client group, and separate listener address
+and port controls. It includes Core and app rules that can allow or block
+the same name. The four negative controls reject a lost peer call, a changed
+CNAME target, a swapped group with the same reply, and reused provenance.
+
+| Variation | Observed reply |
+| --- | --- |
+| App blocks a final A or AAAA target | Both CNAMEs precede the configured address. A client with EDNS sees the triggering domain and group in EDE 15. |
+| App blocks a middle target | The first CNAME precedes the replacement. |
+| Client or listener allows the middle name | The whole chain retains the upstream address. A matching listener overrides the narrower client group. Changing either the listener address or its port restores that group's exception. |
+| Both policy layers block | Core supplies the NXDOMAIN and EDE. |
+| Either layer allows a name | That allow suppresses a competing block at the original or intermediate name. |
+| App reports a TXT block | The answer identifies the group and triggering name. An EDNS client receives an empty OPT, including for a direct TXT block. |
+
+The first native replay of the direct TXT case lost OPT. The isolated app's
+report generator omits OPT and the original server adds it during final
+response processing. The Rust dispatcher now finalizes OPT after its
+postprocessors and before applying the UDP size limit or encoding a stream
+reply. The standalone app-reply representation stays compatible. The native
+CNAME replay matches all 20 Advanced Blocking and eight Core packets.
 
 ```sh
 tools/reference/capture_cname_policy.sh
+tools/reference/capture_cname_policy.sh --advanced
 python3 tools/reference/verify_evidence.py
-cargo +1.99.1 test -p tdns-engine --test feed_refresh cname_policy_matches_original_chain_and_client_reply --locked --offline
+cargo +1.99.1 test -p tdns-engine --test cname_policy --locked --offline
 ```

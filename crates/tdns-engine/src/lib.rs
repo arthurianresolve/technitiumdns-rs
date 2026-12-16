@@ -308,10 +308,16 @@ where
         }
     }
 
-    fn encode(&self, query: &Datagram, answer: Datagram, transport: Transport) -> Option<Vec<u8>> {
+    fn encode(
+        &self,
+        query: &Datagram,
+        mut answer: Datagram,
+        transport: Transport,
+    ) -> Option<Vec<u8>> {
         if !answer.is_answer_to(query) {
             return None;
         }
+        answer.reconcile_edns(query, self.udp_limit);
         match transport {
             Transport::Udp => answer.encode_public_udp(query, self.udp_limit),
             Transport::Tcp

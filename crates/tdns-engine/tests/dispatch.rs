@@ -385,3 +385,36 @@ async fn malformed_and_unsupported_requests_cannot_enter_lookup() {
     assert!(result.queries.is_empty());
     assert!(log.lock().unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn client_edns_is_applied_after_postprocessing() {
+    let log = Log::default();
+    let mut dispatcher =
+        Dispatcher::new(Authority(log.clone()), Resolver(log), |_| true, 1232).unwrap();
+    dispatcher.add_postprocessor(|request, _, response| {
+        let mut message = Message::from_vec(&response.encode_public().unwrap()).unwrap();
+        message.edns = match request.id() {
+            1 => Some(Edns::new()),
+            2 => None,
+            _ => message.edns,
+        };
+        Datagram::decode(&message.to_vec().unwrap()).ok()
+    });
+
+    for transport in [Transport::Udp, Transport::Tcp] {
+        for (id, advertises_edns) in [(1, false), (2, true), (3, true)] {
+            let mut query = query(id, true, RecordType::A);
+            query.edns = advertises_edns.then(Edns::new);
+            let mut packet = request(&query);
+            packet.ingress.transport = transport;
+            let response = dispatcher.dispatch(packet).await.unwrap();
+            let response = Message::from_vec(&response).unwrap();
+            assert_eq!(
+                response.edns.as_ref().map(Edns::max_payload),
+                advertises_edns.then_some(1232)
+            );
+            assert_eq!(response.queries, query.queries);
+            assert_eq!(response.answers.len(), 1);
+        }
+    }
+}

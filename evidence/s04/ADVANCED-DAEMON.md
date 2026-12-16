@@ -17,7 +17,7 @@ used separate network namespaces and scratch directories.
 | Reporting disabled with the same blocked address | A replies retain the configured address and omit EDE. TXT receives a normal negative-data reply. |
 | Per-feed response override | The selected feed can produce NXDOMAIN for a group with address responses as its default. An IPv4 override inherits the group's IPv6 addresses. |
 | Unrelated or unscoped feed | The app returns no blocking response. |
-| QTYPE and EDNS variation | A, AAAA, TXT, NS, SOA and MX preserve their response sections. EDE code 15 carries the winning source when reporting is enabled. TXT reporting omits OPT. |
+| QTYPE and EDNS variation | A, AAAA, TXT, NS, SOA and MX preserve their response sections. EDE code 15 carries the winning source when reporting is enabled. The standalone TXT report omits OPT. |
 
 All 22 replies or fallthrough observations matched across the original
 processes. The comparator rejected a changed list label with the same address
@@ -42,6 +42,10 @@ normalization is explicit in the test. The original handler falls through on
 five cases. The daemon returns REFUSED for those cases because there is no
 recursive backend. Listener and client group TXT attribution also matches
 five cases from the independent [selector capture](ADVANCED-SELECT.md).
+The full original server adds an empty OPT to a TXT report when the
+client used EDNS. The daemon replay applies this finalization to the
+standalone app fixture and still checks the complete TXT record and EDE.
+[Full CNAME and direct TXT capture](CNAME-POLICY.md)
 
 This evidence covers explicit domains, hosts and Adblock feeds, typed response
 modes, and live attribution. A separate Advanced daemon test covers conditional

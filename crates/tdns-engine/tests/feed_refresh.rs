@@ -1,9 +1,12 @@
+mod support;
+
 use std::io;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
+use support::Scratch;
 
 use tdns_engine::feeds::{FeedRules, ManagedFeed};
 use tdns_policy::refresh::RefreshOutcome;
@@ -19,30 +22,6 @@ const PEER_ADDR: &str = "TDNS_S04_REFRESH_PROBE_ADDR";
 const OLD: &str = "Mon, 14 Dec 2026 10:00:00 GMT";
 const NEW: &str = "Mon, 14 Dec 2026 11:00:00 GMT";
 const FORMAT: FeedFormat = FeedFormat::Core(Action::Block);
-static SCRATCH_SEQUENCE: AtomicU64 = AtomicU64::new(0);
-
-struct Scratch(PathBuf);
-
-impl Scratch {
-    fn new() -> Self {
-        loop {
-            let nonce = SCRATCH_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-            let path =
-                std::env::temp_dir().join(format!("tdns-refresh-{}-{nonce}", std::process::id()));
-            match std::fs::create_dir(&path) {
-                Ok(()) => return Self(path),
-                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
-                Err(error) => panic!("cannot create the feed test directory: {error}"),
-            }
-        }
-    }
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
 
 async fn request(listener: &TcpListener, path: &str, validator: Option<&str>) -> TcpStream {
     let (stream, _) = timeout(Duration::from_secs(3), listener.accept())
@@ -375,188 +354,5 @@ async fn core_feed_policy_runs_after_authority_and_before_recursive_work() {
         let answer = Message::from_vec(&dispatcher.dispatch(request).await.unwrap()).unwrap();
         assert_eq!(answer.metadata.response_code, response_code, "{name}");
         assert_eq!(calls.load(Ordering::Relaxed) - before, entries, "{name}");
-    }
-}
-
-#[tokio::test]
-async fn cname_policy_matches_original_chain_and_client_reply() {
-    use std::{net::Ipv4Addr, sync::atomic::AtomicUsize, time::UNIX_EPOCH};
-
-    use hickory_proto::op::Message;
-    use hickory_proto::rr::{
-        Name, RData, Record,
-        rdata::{A, CNAME},
-    };
-    use serde::Deserialize;
-    use tdns_engine::blocking::{CoreFeedPolicy, ReportSource};
-    use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
-    use tdns_policy::refresh::{FeedCache, Fetch};
-    use tdns_transport::feed::FeedUrl;
-    use tdns_transport::{ClientRequest, Ingress, Transport};
-    use tdns_wire::datagram::{BlockingSoa, Datagram, ResponseCode};
-    use tokio::time::Instant;
-
-    #[derive(Deserialize)]
-    struct Inputs {
-        server_domain: String,
-        feed_url: String,
-        chain: [String; 3],
-        address: Ipv4Addr,
-        ttl: u32,
-        block_ttl: u32,
-        udp_limit: u16,
-        cases: Vec<Case>,
-    }
-
-    #[derive(Deserialize)]
-    struct Case {
-        name: String,
-        id: u16,
-        blocked: Option<String>,
-        allowed: Option<String>,
-    }
-
-    #[derive(Deserialize)]
-    struct Reference {
-        packets: Vec<Packet>,
-    }
-
-    #[derive(Deserialize)]
-    struct Packet {
-        id: u16,
-        test: String,
-        query_hex: String,
-        response_hex: String,
-        peer_queries: Vec<String>,
-    }
-
-    fn from_hex(hex: &str) -> Vec<u8> {
-        hex.as_bytes()
-            .chunks(2)
-            .map(|pair| u8::from_str_radix(str::from_utf8(pair).unwrap(), 16).unwrap())
-            .collect()
-    }
-
-    struct Authority;
-    impl Lookup for Authority {
-        async fn lookup(&self, _: &Datagram, _: Ingress) -> Option<Datagram> {
-            None
-        }
-    }
-
-    struct CompleteChain<'a> {
-        answers: &'a [Record],
-        entries: &'a AtomicUsize,
-        udp_limit: u16,
-    }
-
-    impl Resolve for CompleteChain<'_> {
-        async fn resolve(
-            &self,
-            query: &Datagram,
-            _: Ingress,
-            route: Option<ForwardRoute<'_>>,
-        ) -> Option<Datagram> {
-            assert!(route.is_none());
-            self.entries.fetch_add(1, Ordering::Relaxed);
-            let wire = query
-                .reply(ResponseCode::NoError, true, self.udp_limit)
-                .encode_public()
-                .unwrap();
-            let mut answer = Message::from_vec(&wire).unwrap();
-            answer.answers.extend_from_slice(self.answers);
-            Some(Datagram::decode(&answer.to_vec().unwrap()).unwrap())
-        }
-    }
-
-    let inputs: Inputs =
-        serde_json::from_str(include_str!("../../../evidence/s04/cname-inputs.json")).unwrap();
-    let reference: Reference =
-        serde_json::from_str(include_str!("../../../evidence/s04/cname-reference.json")).unwrap();
-    assert_eq!(inputs.cases.len(), reference.packets.len());
-    let [alias, middle, end] = inputs.chain.map(|name| Name::from_ascii(name).unwrap());
-    let chain = [
-        Record::from_rdata(alias, inputs.ttl, RData::CNAME(CNAME(middle.clone()))),
-        Record::from_rdata(middle, inputs.ttl, RData::CNAME(CNAME(end.clone()))),
-        Record::from_rdata(end, inputs.ttl, RData::A(A(inputs.address))),
-    ];
-    let scratch = Scratch::new();
-    for (case, expected) in inputs.cases.iter().zip(reference.packets) {
-        assert_eq!((case.id, &case.name), (expected.id, &expected.test));
-        let path = scratch.0.join(case.id.to_string());
-        let source: FeedUrl = inputs.feed_url.parse().unwrap();
-        let mut synthetic = String::new();
-        if let Some(blocked) = &case.blocked {
-            synthetic.push_str(&format!("{blocked}\n"));
-        }
-        if let Some(allowed) = &case.allowed {
-            synthetic.push_str(&format!("@@||{allowed}^\n"));
-        }
-        if !synthetic.is_empty() {
-            let (mut cache, rejected) =
-                FeedCache::open_for_source(path.clone(), FORMAT, 1024, source.digest()).unwrap();
-            assert!(rejected.is_none());
-            assert_eq!(
-                cache
-                    .refresh(
-                        Fetch::Downloaded {
-                            bytes: synthetic.as_bytes(),
-                            last_modified: None,
-                        },
-                        UNIX_EPOCH,
-                    )
-                    .unwrap(),
-                RefreshOutcome::Published
-            );
-        }
-        let feed = ManagedFeed::open(source, path, FORMAT, 1024).unwrap();
-        assert!(feed.rejected_cache().is_none());
-        let entries = AtomicUsize::new(0);
-        let dispatcher = Dispatcher::new(
-            Authority,
-            CompleteChain {
-                answers: &chain,
-                entries: &entries,
-                udp_limit: inputs.udp_limit,
-            },
-            |_| true,
-            inputs.udp_limit,
-        )
-        .unwrap()
-        .with_core_feed_policy(
-            CoreFeedPolicy::new(
-                vec![(
-                    feed.subscribe(),
-                    ReportSource::PublicUrl(inputs.feed_url.clone()),
-                )],
-                BlockingSoa::new(&inputs.server_domain, inputs.block_ttl).unwrap(),
-            )
-            .with_reporting(true),
-        );
-        let answer = dispatcher
-            .dispatch(ClientRequest::new(
-                Ingress {
-                    proxy_peer: None,
-                    listener: "127.0.0.1:53".parse().unwrap(),
-                    peer: "127.0.0.1:53001".parse().unwrap(),
-                    transport: Transport::Udp,
-                    deadline: Instant::now() + Duration::from_secs(2),
-                },
-                from_hex(&expected.query_hex),
-            ))
-            .await
-            .unwrap();
-        assert_eq!(
-            entries.load(Ordering::Relaxed),
-            usize::from(!expected.peer_queries.is_empty()),
-            "resolver entry for {}",
-            case.name
-        );
-        assert_eq!(
-            Message::from_vec(&answer).unwrap(),
-            Message::from_vec(&from_hex(&expected.response_hex)).unwrap(),
-            "client response for {}",
-            case.name
-        );
     }
 }
