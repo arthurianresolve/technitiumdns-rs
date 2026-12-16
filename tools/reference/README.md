@@ -11,8 +11,10 @@ python3 -B tools/check_api_plan.py
 [Verify](../../.github/workflows/verify.yml) runs both checks on pushes to
 `dev` and pull requests. The [resolver trial](../../.github/workflows/resolver-spike.yml)
 separately builds and unit tests the locked Rust 1.99.1 default, encrypted
-and validation profiles when its inputs or tooling change. Live network
-captures and instrumented coverage runs remain separate.
+and validation profiles when its inputs or tooling change. It also runs
+iterative validation, encrypted validation and signed stale replay twice
+in isolated loopback namespaces. Original server captures and instrumented
+coverage runs remain separate.
 
 | Scope | Offline checks |
 | --- | --- |
@@ -20,10 +22,12 @@ captures and instrumented coverage runs remain separate.
 | S02 | Reviewed private-record and early-zone fixture digests and case counts. |
 | S03 | Transport, egress, UDP boundaries and recorded recursion and glue decision summaries. Check membership, counts and file digests. |
 | S04 | Policy, forwarding, CNAME, report and selector replay, recorded decision summaries and [HTTP activity windows](../../evidence/s04/CHECK-TIME.md). Per-feed internal clocks remain unverified. |
-| S05 | Original reply records, DNSSEC verdicts per phase, worker, encrypted transport, [cancellation and recovery](../../evidence/s05/resolver-spike-encrypted-cancel.json) and validation summaries, signed and unsigned stale trials and concurrent forwarding views. |
+| S05 | Original reply records, DNSSEC verdicts per phase, worker, encrypted transport, [cancellation and recovery](../../evidence/s05/resolver-spike-encrypted-cancel.json) and [iterative validation](../../evidence/s05/RESOLVER-SPIKE.md#iterative-dnssec-validation), signed and unsigned stale trials and concurrent forwarding views. |
 
 The [integrity checks](reviewed_evidence.py) bind the S00 index and grouped
-summaries to the files reviewed at [388bdde](https://github.com/arthurianresolve/technitiumdns-rs/commit/388bdde49b9ec67f9b5f7372e5472381879dbcf4).
+summaries (apart from the later iterative trial) to the files reviewed at [388bdde](https://github.com/arthurianresolve/technitiumdns-rs/commit/388bdde49b9ec67f9b5f7372e5472381879dbcf4).
+The [iterative report](../../evidence/s05/resolver-spike-iterative-validation.json)
+is pinned separately at [5dcb0fe](https://github.com/arthurianresolve/technitiumdns-rs/commit/5dcb0fe491798480590eb4ca8d2c461f5c59c16d).
 For grouped digests, hash the listed files in the verifier's order, using
 the repository-relative filenames and the two-space separator from
 `sha256sum`. Hash the resulting lines, including line endings, with SHA-256.

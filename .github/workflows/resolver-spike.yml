@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup toolchain install 1.99.1 --profile minimal
+      - run: rustup toolchain install 1.99.1 --profile minimal --component clippy
       - run: cargo +1.99.1 fetch --locked
       - name: Build and test default profile
         run: |
@@ -43,3 +43,23 @@ jobs:
         run: |
           cargo +1.99.1 build --locked --offline --features validation
           cargo +1.99.1 test --locked --offline --features validation
+      - name: Lint the validation profile
+        run: cargo +1.99.1 clippy --locked --offline --features validation --all-targets -- -D warnings
+      - name: Replay DNSSEC trials twice on isolated loopback
+        run: |
+          set -euo pipefail
+          outer=$(readlink /proc/self/ns/net)
+          for mode in iterative-validation validation signed-stale; do
+            for run in a b; do
+              record=$(mktemp -d)
+              # Only namespace setup needs privilege. Drop it before running the probe.
+              timeout 25 sudo unshare --net -- sh -ec '
+                ip link set lo up
+                sysctl -qw net.ipv4.ip_unprivileged_port_start=0
+                exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs "$3" "$4" "$5" "$6"
+              ' sh "$(id -u)" "$(id -g)" "$PWD/target/debug/tdns-resolver-spike" "$outer" "--$mode" "$record" > "$RUNNER_TEMP/$mode-$run.json"
+            done
+            diff -u "$RUNNER_TEMP/$mode-a.json" "$RUNNER_TEMP/$mode-b.json"
+            diff -u "../../evidence/s05/resolver-spike-$mode.json" "$RUNNER_TEMP/$mode-a.json"
+            echo "Both $mode runs matched the reviewed report."
+          done

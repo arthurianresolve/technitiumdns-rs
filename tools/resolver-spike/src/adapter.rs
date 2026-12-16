@@ -509,7 +509,8 @@ async fn mock_lookup(
 #[derive(Clone)]
 pub struct BoundProvider {
     runtime: TokioRuntimeProvider,
-    route: Route,
+    source: Ipv4Addr,
+    peers: Vec<Ipv4Addr>,
     expected: ConnectionConfig,
 }
 
@@ -518,13 +519,24 @@ impl BoundProvider {
         Self::with_connection(route, ConnectionConfig::udp())
     }
 
+    #[cfg(feature = "validation")]
+    pub(crate) fn for_delegations(route: Route, children: &[Ipv4Addr]) -> io::Result<Self> {
+        let mut provider = Self::new(route)?;
+        if !children.iter().all(Ipv4Addr::is_loopback) {
+            return Err(io::Error::other("delegations must use loopback peers"));
+        }
+        provider.peers.extend_from_slice(children);
+        Ok(provider)
+    }
+
     fn with_connection(route: Route, expected: ConnectionConfig) -> io::Result<Self> {
         if !route.peer.is_loopback() || !route.source.is_loopback() {
             return Err(io::Error::other("probe routes require loopback endpoints"));
         }
         Ok(Self {
             runtime: TokioRuntimeProvider::default(),
-            route,
+            source: route.source,
+            peers: vec![route.peer],
             expected,
         })
     }
@@ -541,7 +553,7 @@ impl ConnectionProvider for BoundProvider {
         config: &ConnectionConfig,
         context: &PoolContext,
     ) -> Result<Self::FutureConn, NetError> {
-        if ip != IpAddr::V4(self.route.peer)
+        if !matches!(ip, IpAddr::V4(addr) if self.peers.contains(&addr))
             || config.port != self.expected.port
             || config.protocol != self.expected.protocol
         {
@@ -550,7 +562,7 @@ impl ConnectionProvider for BoundProvider {
             ));
         }
         let mut config = config.clone();
-        config.bind_addr = Some(SocketAddr::new(self.route.source.into(), 0));
+        config.bind_addr = Some(SocketAddr::new(self.source.into(), 0));
         self.runtime.new_connection(ip, &config, context)
     }
 

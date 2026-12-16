@@ -277,7 +277,9 @@ standalone profile adds Hickory's AWS-LC-backed DNSSEC feature and uses the
 already locked `time` crate to set signature validity relative to each test
 run. Keys remain in process memory.
 
-The optional `iterative-validation` profile now constructs Hickory Recursor with
+## Iterative DNSSEC validation
+
+The `--iterative-validation` trial constructs Hickory Recursor with
 `ValidateWithStaticKey` and an in-memory synthetic root trust anchor. Its peer
 serves signed root, `com.`, `example.com.` and `lab.example.com.` data at
 `127.0.0.12:53`; the adapter binds `127.0.0.22`. The mock and DNSSEC-unaware
@@ -309,6 +311,38 @@ processes reproduced all twelve trials byte for byte on Rust 1.99.1. The
 existing `validation` and `signed-stale` profiles still match their frozen
 reports. [Adapter](../../tools/resolver-spike/src/adapter.rs) ·
 [Pinned constructor](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/resolver/src/recursor/mod.rs)
+
+### Four-authority replay
+
+On 16 December 2026 the [paired replay](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49760192033)
+exercised `S05-VALIDATION` with the same four scenarios and both Hickory
+policies. Each of the eight additional trials used fresh keys and a fresh
+recursor. Each authority bound its own loopback UDP socket on port 53.
+The mock still measures a direct lookup against the single peer.
+
+| Authority | Listener | Questions in a validated cold lookup |
+| --- | --- | --- |
+| Root | `127.0.0.12` | NS and DS for `com.`, root DNSKEY |
+| `com.` | `127.0.0.13` | NS and DS for `example.com.`, own DNSKEY |
+| `example.com.` | `127.0.0.14` | NS and DS for `lab.example.com.`, own DNSKEY |
+| `lab.example.com.` | `127.0.0.15` | A, then own DNSKEY or own NS for the unsigned child |
+
+The [first probe](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49758831581)
+expected a resolver error for the altered signature. The raw recursor
+returned the address with a `Bogus` proof. The adapter rejects that result.
+The [next probe](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49759453960)
+stopped at the unsigned child's NS query because the fixture only handled
+parent referrals. The child now answers its own apex NS query authoritatively.
+
+The probe checks each destination against the receiving socket before
+comparing the two topologies. A substituted listener must fail even when
+the query and response are unchanged. Both runs matched the original
+single-peer report, including zero additional requests over the 50 ms
+observation window after each warm and typed read. The separate forwarding
+and signed-stale trials also reproduced their reports twice. The
+[offline verifier](../../tools/reference/reviewed_evidence.py) checks the
+saved query order, flags, typed results and digest. The destination check
+requires the running probe. No captured answer or baseline was replaced.
 
 This is adapter evidence. It does not establish parity with the original
 iterative resolver's client reply, EDE or cache policy, and it does not select

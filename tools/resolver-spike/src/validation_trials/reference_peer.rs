@@ -21,6 +21,37 @@ pub(crate) const SHORT_SIGNATURE_LIFETIME: Duration = Duration::from_secs(10);
 pub(crate) enum PeerMode {
     ReferenceCapture,
     Iterative,
+    Delegated,
+}
+
+pub(super) const CHILDREN: [Ipv4Addr; 3] = [
+    Ipv4Addr::new(127, 0, 0, 13),
+    Ipv4Addr::new(127, 0, 0, 14),
+    Ipv4Addr::new(127, 0, 0, 15),
+];
+
+async fn receive<'a>(
+    root: &'a tokio::net::UdpSocket,
+    children: Option<&'a [tokio::net::UdpSocket; 3]>,
+    buffer: &mut [u8],
+) -> io::Result<(&'a tokio::net::UdpSocket, usize, SocketAddr)> {
+    let Some([com, parent, leaf]) = children else {
+        let (size, from) = root.recv_from(buffer).await?;
+        return Ok((root, size, from));
+    };
+    loop {
+        let socket = tokio::select! {
+            ready = root.readable() => { ready?; root }
+            ready = com.readable() => { ready?; com }
+            ready = parent.readable() => { ready?; parent }
+            ready = leaf.readable() => { ready?; leaf }
+        };
+        match socket.try_recv_from(buffer) {
+            Ok((size, from)) => return Ok((socket, size, from)),
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => continue,
+            Err(error) => return Err(error),
+        }
+    }
 }
 
 pub async fn serve(workload: &str, anchor: &Path, coordination: Option<&Path>) -> io::Result<()> {
@@ -40,6 +71,9 @@ pub async fn serve(workload: &str, anchor: &Path, coordination: Option<&Path>) -
 
 #[derive(Clone, Serialize)]
 pub(crate) struct PeerQuery {
+    // Verified before comparing the two topologies with the original single-peer report.
+    #[serde(skip)]
+    pub receiver: IpAddr,
     pub cd: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ecs: Option<bool>,
@@ -79,7 +113,7 @@ pub(crate) async fn serve_at(
     ready: impl FnOnce(&DnssecSigner) -> io::Result<()>,
     mut observe: impl FnMut(PeerQuery) -> io::Result<()>,
 ) -> io::Result<()> {
-    let iterative = matches!(mode, PeerMode::Iterative);
+    let iterative = !matches!(mode, PeerMode::ReferenceCapture);
     let stale = matches!(
         workload,
         "stale_valid" | "stale_bogus_early" | "stale_bogus_late" | "stale_signature_expiry"
@@ -127,11 +161,21 @@ pub(crate) async fn serve_at(
     let com_ds = delegation(&root, &com, inception)?;
     let parent_ds = delegation(&com, &parent, inception)?;
 
-    let socket = tokio::net::UdpSocket::bind(address).await?;
+    let root_socket = tokio::net::UdpSocket::bind(address).await?;
+    let children = if matches!(mode, PeerMode::Delegated) {
+        Some([
+            tokio::net::UdpSocket::bind((CHILDREN[0], 53)).await?,
+            tokio::net::UdpSocket::bind((CHILDREN[1], 53)).await?,
+            tokio::net::UdpSocket::bind((CHILDREN[2], 53)).await?,
+        ])
+    } else {
+        None
+    };
     ready(&root)?;
     let mut buffer = [0; 4096];
     loop {
-        let (size, from) = socket.recv_from(&mut buffer).await?;
+        let (socket, size, from) = receive(&root_socket, children.as_ref(), &mut buffer).await?;
+        let receiver = socket.local_addr()?.ip();
         let message = Message::from_vec(&buffer[..size]).map_err(io::Error::other)?;
         let [question] = message.queries.as_slice() else {
             return Err(io::Error::other("expected one reference peer question"));
@@ -150,7 +194,26 @@ pub(crate) async fn serve_at(
             && kind == RecordType::NS
             && matches!(name.as_str(), "com." | PARENT | QUESTION)
         {
-            referral(&message, question, &name, address.ip())?
+            if children.is_none() {
+                referral(&message, question, &name, address.ip())?
+            } else if receiver == CHILDREN[2] && name == QUESTION {
+                // For an unsigned child Hickory asks the child itself for its apex NS.
+                let mut reply = encrypted_peer::response(&message, question);
+                let server = Name::from_ascii(format!("ns.{name}")).map_err(io::Error::other)?;
+                reply.add_answer(Record::from_rdata(
+                    question.name().clone(),
+                    60,
+                    RData::NS(NS(server)),
+                ));
+                reply
+            } else {
+                let next = match name.as_str() {
+                    "com." => CHILDREN[0],
+                    PARENT => CHILDREN[1],
+                    _ => CHILDREN[2],
+                };
+                referral(&message, question, &name, next.into())?
+            }
         } else if let Some(records) = records {
             let mut reply = encrypted_peer::response(&message, question);
             reply.add_answers(records.iter().cloned());
@@ -177,7 +240,12 @@ pub(crate) async fn serve_at(
         if iterative && !(kind == RecordType::NS && reply.answers.is_empty()) {
             reply.metadata.authoritative = true;
         }
+        if children.is_some() {
+            reply.metadata.recursion_available = false;
+            reply.metadata.recursion_desired = false;
+        }
         observe(PeerQuery {
+            receiver,
             name,
             kind: u16::from(kind),
             source: from.ip(),

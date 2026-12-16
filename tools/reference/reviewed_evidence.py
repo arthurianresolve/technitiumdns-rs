@@ -3,6 +3,7 @@ import hashlib
 import json
 
 from compare_policy_lists import require
+from compare_resolver_validation import same_record
 from compare_transport import EXPECTED as TRANSPORT_EXCHANGES
 
 
@@ -147,38 +148,43 @@ def check_validation(report):
             'S05 adapter validation matrix differs')
 
 
+def iterative_queries(backend, scenario, validating):
+    leaf = 'lab.example.com.'
+    parent = 'example.com.'
+    chain = []
+    if backend == 'hickory':
+        chain.extend((name, 2) for name in ('com.', parent, leaf))
+    chain.append((leaf, 1))
+    if validating:
+        # The unsigned child receives a second NS lookup instead of a DNSKEY lookup.
+        chain.append((leaf, 2 if scenario == 'insecure_delegation' else 48))
+        for child, zone in ((leaf, parent), (parent, 'com.'), ('com.', '.')):
+            chain.extend(((child, 43), (zone, 48)))
+    return [{'name': name, 'type': kind, 'source': '127.0.0.22', 'cd': False, 'rd': False,
+             'ecs': False, 'do': validating} for name, kind in chain]
+
+
 def check_iterative_validation(report):
     cases = ('signed', 'altered_signature', 'wrong_delegation_key', 'insecure_delegation')
     modes = (('mock', False), ('hickory', False), ('hickory', True))
-    rows = report['trials']
-    require(report['case'] == 'S05-VALIDATION'
-            and [(r['scenario'], r['backend'], r['validation']) for r in rows] ==
-            [(case, backend, validation) for case in cases for backend, validation in modes],
+    matrix = [(case, backend, validating) for case in cases for backend, validating in modes]
+    require(report.get('case') == 'S05-VALIDATION' and len(report['trials']) == len(matrix),
             'S05 iterative validation matrix differs')
-    for row in rows:
-        validating = row['validation']
-        scenario = row['scenario']
+    for row, (scenario, backend, validating) in zip(report['trials'], matrix, strict=True):
         bogus = validating and scenario in ('altered_signature', 'wrong_delegation_key')
-        expected_proof = None if bogus else (
-            'secure' if validating and scenario == 'signed' else
-            'insecure' if validating else 'indeterminate')
-        expected_answer = ('bogus_proof_rejected' if bogus else
-                           'authenticated_address' if validating and scenario == 'signed' else 'plain_address')
-        count = 11 if validating else 4 if row['backend'] == 'hickory' else 1
-        require(len(row['cold_queries']) == count
-                and row['warm_queries'] == row['adapter_answer_queries'] == []
-                and row['wrong_source_control_rejected'] is True
-                and row['wrong_do_control_rejected'] is True
-                and row['adapter_answer'] == expected_answer
-                and all(outcome['address'] == (None if bogus else '192.0.2.1')
-                        and outcome['proof'] == expected_proof
-                        and outcome['validation_error'] == ('bogus_proof_rejected' if bogus else None)
-                        for outcome in (row['cold'], row['warm']))
-                and all(q['source'] == '127.0.0.22' and q['rd'] is False and q['cd'] is False
-                        and q.get('ecs') is False
-                        and q['do'] is validating for q in row['cold_queries'])
-                and any(q['name'] == 'lab.example.com.' and q['type'] == 1 for q in row['cold_queries']),
-                'S05 iterative validation, peer activity, or controls differ')
+        secure = validating and scenario == 'signed'
+        proof = None if bogus else 'secure' if secure else 'insecure' if validating else 'indeterminate'
+        answer = 'bogus_proof_rejected' if bogus else 'authenticated_address' if secure else 'plain_address'
+        warm = dict(address=None if bogus else '192.0.2.1', proof=proof, rcode=None if bogus else 0,
+                    ad=None if bogus else False, ede=None, signatures=int(secure),
+                    validation_error='bogus_proof_rejected' if bogus else None)
+        cold = dict(warm, ede=0 if backend == 'hickory' and not validating else None)
+        expected = dict(scenario=scenario, backend=backend, validation=validating, cold=cold, warm=warm,
+                        cold_queries=iterative_queries(backend, scenario, validating), warm_queries=[],
+                        adapter_answer=answer, adapter_answer_queries=[], wrong_source_control_rejected=True,
+                        wrong_do_control_rejected=True)
+        require(same_record(row, expected),
+                f'S05 iterative validation, peer activity, or controls differ for {scenario}/{backend}/{validating}')
 
 
 def verify_s05_summaries(root):
@@ -196,7 +202,10 @@ def verify_s05_summaries(root):
         paths.append(path)
     verify_group(root, paths, '2afe226ac3ffd5da5c802ecc6b09e1db40abf95a8490be9376133eebc95b92e7',
                  'S05 worker, encrypted and validation baselines')
-    check_iterative_validation(json.loads((folder / 'resolver-spike-iterative-validation.json').read_bytes()))
+    iterative = folder / 'resolver-spike-iterative-validation.json'
+    check_iterative_validation(json.loads(iterative.read_bytes()))
+    verify_group(root, [iterative], 'edc4d87f8152a3b0db38d6b523f10976d63d947561c6ce7c244e429b8e15049a',
+                 'S05 iterative resolver baseline')
     # Bind the reviewed schedules separately from the captured observations.
     inputs = [folder / f'resolver-{kind}-inputs.json' for kind in
               ('reply', 'signed-stale', 'stale', 'validation', 'views')]

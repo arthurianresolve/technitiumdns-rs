@@ -15,7 +15,7 @@ use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
 use tokio::time::{sleep, timeout};
 
-use super::reference_peer::{self, PeerMode, PeerQuery};
+use super::reference_peer::{self, CHILDREN, PeerMode, PeerQuery};
 use super::{Outcome, Scenario, query, read_reply};
 use crate::adapter::{Adapter, AnswerData, BoundProvider, InvalidValidationProof};
 use crate::{Backend, FIRST_ANSWER, LOOKUP_BOUND, QUIET_WINDOW, ROUTES, Route, require};
@@ -54,9 +54,18 @@ pub async fn run() -> io::Result<Report> {
             (Backend::Hickory, false),
             (Backend::Hickory, true),
         ] {
-            trials.push(trial(ROUTES[1], scenario, backend, validation).await?);
+            let single = trial(ROUTES[1], scenario, backend, validation, false).await?;
+            if matches!(backend, Backend::Hickory) {
+                let delegated = trial(ROUTES[1], scenario, backend, validation, true).await?;
+                require(
+                    serde_json::to_value(&single)? == serde_json::to_value(&delegated)?,
+                    "iterative observations differ across authority topologies",
+                )?;
+            }
+            trials.push(single);
         }
     }
+    eprintln!("Eight four-authority trials matched the single-peer results.");
     Ok(Report {
         case: "S05-VALIDATION",
         trials,
@@ -68,6 +77,7 @@ async fn trial(
     scenario: Scenario,
     backend: Backend,
     validation: bool,
+    delegated: bool,
 ) -> io::Result<Trial> {
     let (ready_tx, ready_rx) = oneshot::channel();
     let observed = Arc::new(Mutex::new(Vec::new()));
@@ -83,7 +93,11 @@ async fn trial(
         reference_peer::serve_at(
             workload,
             address,
-            PeerMode::Iterative,
+            if delegated {
+                PeerMode::Delegated
+            } else {
+                PeerMode::Iterative
+            },
             None,
             move |root| {
                 let mut anchor = TrustAnchors::empty();
@@ -108,10 +122,14 @@ async fn trial(
     let adapter = match backend {
         Backend::Mock => Adapter::new(Backend::Mock, route)?,
         Backend::Hickory => {
+            let children = if delegated { CHILDREN.as_slice() } else { &[] };
             let options = RecursorOptions {
                 ns_cache_size: 8,
                 response_cache_size: 32,
-                allow_server: vec![IpAddr::V4(route.peer).into()],
+                allow_server: std::iter::once(route.peer)
+                    .chain(children.iter().copied())
+                    .map(|ip| IpAddr::V4(ip).into())
+                    .collect(),
                 ..RecursorOptions::default()
             };
             let policy = if validation {
@@ -126,7 +144,7 @@ async fn trial(
                 policy,
                 None,
                 options,
-                BoundProvider::new(route)?,
+                BoundProvider::for_delegations(route, children)?,
             )
             .map_err(io::Error::other)?;
             require(
@@ -161,7 +179,14 @@ async fn trial(
     };
     sleep(QUIET_WINDOW).await;
     peer.abort();
-    let _ = peer.await;
+    match peer.await {
+        Err(error) if error.is_cancelled() => {}
+        other => {
+            return Err(io::Error::other(format!(
+                "iterative peer exited: {other:?}"
+            )));
+        }
+    }
     let queries = std::mem::take(&mut *observed.lock().unwrap());
     require(
         !queries.is_empty() && queries.iter().all(|row| row.source == route.source),
@@ -170,14 +195,20 @@ async fn trial(
     let cold_queries = &queries[..cold_count];
     let warm_queries = &queries[cold_count..warm_count];
     let adapter_answer_queries = &queries[warm_count..];
-    verify_queries(cold_queries, route, backend, validation)?;
+    let verify =
+        |rows: &[PeerQuery]| verify_queries(rows, route, backend, validation, scenario, delegated);
+    verify(cold_queries)?;
+    if delegated {
+        let mut swapped = cold_queries.to_vec();
+        swapped[1].receiver = route.peer.into();
+        require(verify(&swapped).is_err(), "wrong authority was accepted")?;
+    }
     let mut wrong_source = cold_queries.to_vec();
     wrong_source[0].source = ROUTES[0].source.into();
-    let wrong_source_control_rejected =
-        verify_queries(&wrong_source, route, backend, validation).is_err();
+    let wrong_source_control_rejected = verify(&wrong_source).is_err();
     let mut wrong_do = cold_queries.to_vec();
     wrong_do[0].dnssec_ok = !wrong_do[0].dnssec_ok;
-    let wrong_do_control_rejected = verify_queries(&wrong_do, route, backend, validation).is_err();
+    let wrong_do_control_rejected = verify(&wrong_do).is_err();
     let expected_proof = match (validation, scenario) {
         (false, _) => Some("indeterminate"),
         (true, Scenario::Signed) => Some("secure"),
@@ -227,27 +258,50 @@ fn verify_queries(
     route: Route,
     backend: Backend,
     validation: bool,
+    scenario: Scenario,
+    delegated: bool,
 ) -> io::Result<()> {
-    let count = if matches!(backend, Backend::Mock) {
-        1
-    } else if validation {
-        11
+    use super::PARENT;
+    use crate::QUESTION;
+
+    let [com, parent, leaf] = if delegated { CHILDREN } else { [route.peer; 3] };
+    let apex_type = if scenario == Scenario::InsecureDelegation {
+        2
     } else {
-        4
+        48
+    };
+    // NS referrals, the leaf A, then DNSKEY (or child NS) and DS back to the root.
+    let chain = [
+        (route.peer, "com.", 2),
+        (com, PARENT, 2),
+        (parent, QUESTION, 2),
+        (leaf, QUESTION, 1),
+        (leaf, QUESTION, apex_type),
+        (parent, QUESTION, 43),
+        (parent, PARENT, 48),
+        (com, PARENT, 43),
+        (com, "com.", 48),
+        (route.peer, "com.", 43),
+        (route.peer, ".", 48),
+    ];
+    let expected = match backend {
+        Backend::Mock => &chain[3..4],
+        Backend::Hickory if validation => &chain[..],
+        Backend::Hickory => &chain[..4],
     };
     require(
-        rows.len() == count
-            && rows.iter().all(|row| {
-                row.source == route.source
+        rows.len() == expected.len()
+            && rows.iter().zip(expected).all(|(row, &(peer, name, kind))| {
+                row.receiver == peer
+                    && row.name == name
+                    && row.kind == kind
+                    && row.source == route.source
                     && !row.rd
                     && !row.cd
                     && row.ecs == Some(false)
                     && row.dnssec_ok == validation
-            })
-            && rows
-                .iter()
-                .any(|row| row.name == crate::QUESTION && row.kind == 1),
-        "iterative request count, source, flags, or leaf question differed",
+            }),
+        "iterative authority, query sequence, source or flags differed",
     )
 }
 

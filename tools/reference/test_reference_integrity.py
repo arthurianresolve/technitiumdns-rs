@@ -127,6 +127,45 @@ class SupplementalEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'iterative validation, peer activity'):
             check_iterative_validation(report)
 
+    def test_iterative_chain_requires_each_delegation_in_order(self):
+        path = ROOT / 'evidence/s05/resolver-spike-iterative-validation.json'
+        for index, position, change in (
+            (2, -1, dict(name='lab.example.com.', type=1)),
+            (5, 5, dict(type=48)),
+            (8, 1, dict(name='com.')),
+            (11, 4, dict(type=48)),
+        ):
+            with self.subTest(trial=index, query=position):
+                report = json.loads(path.read_bytes())
+                report['trials'][index]['cold_queries'][position].update(change)
+                with self.assertRaisesRegex(ValueError, 'iterative validation, peer activity'):
+                    check_iterative_validation(report)
+        report = json.loads(path.read_bytes())
+        queries = report['trials'][2]['cold_queries']
+        queries[4], queries[5] = queries[5], queries[4]
+        with self.assertRaisesRegex(ValueError, 'iterative validation, peer activity'):
+            check_iterative_validation(report)
+
+    def test_iterative_outcomes_require_typed_fields(self):
+        path = ROOT / 'evidence/s05/resolver-spike-iterative-validation.json'
+        for index, phase, field, value in (
+            (2, 'warm', 'signatures', 0),
+            (2, 'cold', 'signatures', True),
+            (11, 'cold', 'ad', True),
+            (8, 'warm', 'ede', 9),
+            (1, 'cold', 'ede', None),
+            (2, 'cold', 'rcode', 2),
+        ):
+            with self.subTest(trial=index, phase=phase, field=field):
+                report = json.loads(path.read_bytes())
+                outcome = report['trials'][index][phase]
+                del outcome[field]
+                with self.assertRaisesRegex(ValueError, 'iterative validation, peer activity'):
+                    check_iterative_validation(report)
+                outcome[field] = value
+                with self.assertRaisesRegex(ValueError, 'iterative validation, peer activity'):
+                    check_iterative_validation(report)
+
     def test_missing_or_changed_decision_records(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
