@@ -296,7 +296,7 @@ if len(admission_report['trials']) != 1:
     raise ValueError('S05 original admission trial membership differs')
 validate_resolver_admission(admission_report['trials'][0], admission_spec)
 verify_group(ROOT, [admission_input_path, admission_report_path],
-             '32c9032a698b28b73c586ad347ef7e26516b3f3aa038121609f05530328f49dd',
+             'a6e072ed7ff70d88e6df7d2cd920b704c2c564427dbf35b99866a1260bee43c1',
              'S05 original admission reference')
 print('S05 original resolver queue capacity, warm hit, same-key timeout, distinct overflow drop and recovery match the paired capture.')
 

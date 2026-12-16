@@ -68,11 +68,13 @@ internal static class ResolverAdmission
         for (int index = 1; index <= queueSize; index++)
             await SendAsync(queueClient, WorkName(index), checked((ushort)(firstId + index + 1)));
         int queueWaitMs = spec.GetProperty("queue_wait_ms").GetInt32();
-        await WaitUntilAsync(() => PendingWorkers() == queueSize + 1, queueWaitMs);
+        await WaitUntilAsync(() => PendingWorkers() == queueSize + 1 && QueueOccupancy() == queueSize,
+            queueWaitMs);
         int queueFillMs = (int)Stopwatch.GetElapsedTime(queueStarted).TotalMilliseconds;
         if (queueFillMs >= queueWaitMs)
             throw new InvalidDataException("Admission queue filled after its observation deadline");
         int tasksAtCapacity = PendingWorkers();
+        int queueAtCapacity = QueueOccupancy();
 
         var warmAtCapacity = await QueryAsync(warmClient, warmName, checked((ushort)(firstId + queueSize + 2)));
         var duplicate = QueryAsync(duplicateClient, heldName, checked((ushort)(firstId + queueSize + 3)));
@@ -85,6 +87,7 @@ internal static class ResolverAdmission
             throw new InvalidDataException("Overflow response window ended early");
         var duplicateReply = await duplicate;
         int tasksBeforeRelease = PendingWorkers();
+        int queueBeforeRelease = QueueOccupancy();
         await AssertNoPeerRequestAsync();
 
         await RespondAsync(heldPeer, heldName, answer);
@@ -98,6 +101,7 @@ internal static class ResolverAdmission
             await RespondAsync(request, name, answer);
         }
         await WaitUntilAsync(() => PendingWorkers() == 0, 3000);
+        int queueAfterDrain = QueueOccupancy();
         var retry = QueryAsync(overflowClient, WorkName(queueSize + 1),
             checked((ushort)(firstId + queueSize + 5)));
         var retryPeer = await upstream.ReceiveAsync(timeout.Token);
@@ -112,7 +116,9 @@ internal static class ResolverAdmission
             @case = spec.GetProperty("case").GetString(), prime = primeReply, warm_at_capacity = warmAtCapacity,
             duplicate = duplicateReply, retry = retryReply,
             tasks_at_capacity = tasksAtCapacity, tasks_before_release = tasksBeforeRelease,
-            tasks_after_drain = 0, queue_fill_ms = queueFillMs,
+            tasks_after_drain = 0, queue_at_capacity = queueAtCapacity,
+            queue_before_release = queueBeforeRelease, queue_after_drain = queueAfterDrain,
+            queue_fill_ms = queueFillMs,
             overflow_observed_ms = dropObservedMs, overflow_had_no_reply = overflowHadNoReply,
             prime_peer = PeerRecord(primePeer), held_peer = PeerRecord(heldPeer),
             retry_peer = PeerRecord(retryPeer), drained_peer = drainedPeer,
@@ -141,6 +147,15 @@ internal static class ResolverAdmission
             const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
             var tasks = typeof(DnsServer).GetField("_resolverTasks", privateInstance)!.GetValue(server)!;
             return (int)tasks.GetType().GetProperty("Count")!.GetValue(tasks)!;
+        }
+
+        int QueueOccupancy()
+        {
+            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            var pool = typeof(DnsServer).GetField("_resolverTaskPool", privateInstance)!.GetValue(server)!;
+            var channel = pool.GetType().GetField("_channel", privateInstance)!.GetValue(pool)!;
+            var reader = channel.GetType().GetProperty("Reader")!.GetValue(channel)!;
+            return (int)reader.GetType().GetProperty("Count")!.GetValue(reader)!;
         }
 
         DnsDatagram Request(string name, ushort id) => new(id, false, DnsOpcode.StandardQuery,

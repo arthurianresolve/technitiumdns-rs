@@ -20,6 +20,9 @@ class ResolverAdmissionTests(unittest.TestCase):
     def test_admission_bound_and_recovery_observations(self):
         for section, field, wrong in (
             (None, 'tasks_at_capacity', 50),
+            (None, 'queue_at_capacity', 49),
+            (None, 'queue_before_release', 49),
+            (None, 'queue_after_drain', 1),
             (None, 'overflow_had_no_reply', False),
             (None, 'queue_filled_before_deadline', False),
             (None, 'quiet_peer_requests_at_capacity', 1),

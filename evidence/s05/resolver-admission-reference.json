@@ -27,6 +27,9 @@
       "tasks_at_capacity": 51,
       "tasks_before_release": 51,
       "tasks_after_drain": 0,
+      "queue_at_capacity": 50,
+      "queue_before_release": 50,
+      "queue_after_drain": 0,
       "overflow_had_no_reply": true,
       "quiet_peer_requests_at_capacity": 0,
       "quiet_peer_requests_after_retry": 0,
@@ -446,6 +449,7 @@
     "changed the overflow drop observation",
     "changed the warm cache answer at capacity",
     "hid an occupied resolver task",
+    "hid a queued item",
     "reused process"
   ]
 }

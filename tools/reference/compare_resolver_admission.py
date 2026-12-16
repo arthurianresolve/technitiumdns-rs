@@ -17,6 +17,7 @@ CONTROLS = (
     'changed the overflow drop observation',
     'changed the warm cache answer at capacity',
     'hid an occupied resolver task',
+    'hid a queued item',
     'reused process',
 )
 
@@ -59,6 +60,9 @@ def validate_trial(row, inputs):
         'tasks_at_capacity': queue_size + 1,
         'tasks_before_release': queue_size + 1,
         'tasks_after_drain': 0,
+        'queue_at_capacity': queue_size,
+        'queue_before_release': queue_size,
+        'queue_after_drain': 0,
         'queue_filled_before_deadline': True,
         'overflow_window_complete': True,
         'overflow_had_no_reply': True,
@@ -147,9 +151,13 @@ def negative_controls(first, second, inputs):
     bad_warm[1][0]['warm_at_capacity']['response_hex'] = reply_wire.replace(old, bytes((192, 0, 2, 2))).hex()
     hidden_task = copy.deepcopy(second)
     hidden_task[1][0]['tasks_at_capacity'] -= 1
-    for label, fault, message in zip(CONTROLS, (missing_peer, no_drop, bad_warm, hidden_task, first),
+    hidden_queue = copy.deepcopy(second)
+    hidden_queue[1][0]['queue_at_capacity'] -= 1
+    for label, fault, message in zip(CONTROLS,
+            (missing_peer, no_drop, bad_warm, hidden_task, hidden_queue, first),
             ('queued peer membership differs', 'client replies, peer work or recovery differs',
              'surviving caller answer differs', 'client replies, peer work or recovery differs',
+             'client replies, peer work or recovery differs',
              'independent processes'), strict=True):
         try:
             compare(first, fault, inputs)
