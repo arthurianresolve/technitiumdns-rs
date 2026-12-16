@@ -14,7 +14,8 @@ using DnsServerCore.Dns.Applications;
 using TechnitiumLibrary.Net.Dns;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
-if (args.Length != 7 || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+bool admission = args.Length == 8 && args[7] == "--admission";
+if ((args.Length != 7 && !admission) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run through the isolated resolver view capture script");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -24,7 +25,6 @@ using var manifest = JsonDocument.Parse(File.ReadAllText(args[1]));
 using var commonReference = JsonDocument.Parse(File.ReadAllText(args[2]));
 using var inputs = JsonDocument.Parse(File.ReadAllText(args[3]));
 var spec = inputs.RootElement;
-var trial = spec.GetProperty("trials")[int.Parse(args[4], CultureInfo.InvariantCulture)];
 var pins = manifest.RootElement.GetProperty("build_sha256");
 var common = commonReference.RootElement.GetProperty("provenance").GetProperty("assemblies").EnumerateArray()
     .Single(row => row.GetProperty("identity").GetString()!.StartsWith("DnsServerCore.ApplicationCommon, ", StringComparison.Ordinal));
@@ -42,6 +42,14 @@ var assemblies = new[] { typeof(DnsServer).Assembly, typeof(DnsDatagram).Assembl
         throw new InvalidDataException($"Resolver view assembly digest mismatch: {name}");
     return new { identity = assembly.FullName, sha256 };
 }).ToArray();
+
+if (admission)
+{
+    await ResolverViewAdmission.CaptureAsync(spec, args[6], assemblies);
+    return;
+}
+
+var trial = spec.GetProperty("trials")[int.Parse(args[4], CultureInfo.InvariantCulture)];
 
 string name = spec.GetProperty("name").GetString()!;
 uint ttl = spec.GetProperty("ttl").GetUInt32();

@@ -4,9 +4,14 @@ set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
-test "$#" -eq 0
-mkdir -p .reference/resolver-views-runs
-record=$(mktemp -d "$root/.reference/resolver-views-runs/run.XXXXXX")
+test "$#" -le 1
+case "${1:-}" in
+    '') fixture=resolver-views; comparator=compare_resolver_views; mode=() ;;
+    --admission) fixture=resolver-view-admission; comparator=compare_resolver_view_admission; mode=(--admission) ;;
+    *) printf 'Usage: %s [--admission]\n' "$0" >&2; exit 2 ;;
+esac
+mkdir -p ".reference/$fixture-runs"
+record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
 printf 'Resolver view capture directory %s\n' "$record"
 
 export DOTNET_ROOT="$root/.reference/dotnet" DOTNET_CLI_HOME="$root/.reference/cli"
@@ -33,16 +38,24 @@ test "$app_sha" = "$expected_app"
 
 manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 common="$root/evidence/s04/core-wire-reference.json"
-inputs="$root/evidence/s05/resolver-views-inputs.json"
+inputs="$root/evidence/s05/$fixture-inputs.json"
 outer_ns=$(readlink /proc/self/ns/net)
-count=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["trials"]))' "$inputs")
+runner=("$dotnet")
+if [[ ${1:-} == --admission ]]; then
+    cpu=$(awk '/Cpus_allowed_list:/ {split($2, cores, /[,-]/); print cores[1]}' /proc/self/status)
+    test -n "$cpu"
+    runner=(taskset -c "$cpu" "$dotnet")
+    count=1
+else
+    count=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["trials"]))' "$inputs")
+fi
 for capture in a b; do
     for ((index=0; index<count; index++)); do
         trial="$record/$capture-$index"
         mkdir -p "$trial/config"
         timeout 20 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; exec "$@"' resolver-views \
-            "$dotnet" "$record/bin/ResolverViews.dll" "$outer_ns" "$manifest" "$common" "$inputs" \
-            "$index" "$app_sha" "$trial/config" >"$trial/reference.jsonl" 2>"$trial/reference.stderr"
+            "${runner[@]}" "$record/bin/ResolverViews.dll" "$outer_ns" "$manifest" "$common" "$inputs" \
+            "$index" "$app_sha" "$trial/config" "${mode[@]}" >"$trial/reference.jsonl" 2>"$trial/reference.stderr"
     done
 done
-python3 tools/reference/compare_resolver_views.py "$record" "$inputs"
+python3 "tools/reference/$comparator.py" "$record" "$inputs"

@@ -30,6 +30,7 @@ from compare_resolver_stale import (
 from compare_resolver_validation import (CONTROLS as RESOLVER_VALIDATION_CONTROLS,
                                          same_record, validate_trials as validate_resolver_trials)
 from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
+from compare_resolver_view_admission import validate_report as validate_view_admission_report
 
 folder = ROOT / 'evidence/s00'
 verify_s00(folder)
@@ -365,6 +366,19 @@ validate_view_report(view_report, view_spec)
 view_candidate = json.loads((s05 / 'resolver-spike-forwarding-views.json').read_text())
 validate_view_candidate(view_candidate, view_report['trials'], view_spec)
 print('S05 original view routing and bounded cache variation agree with the pinned forwarding candidate observations.')
+
+view_admission_input_path = s05 / 'resolver-view-admission-inputs.json'
+view_admission_report_path = s05 / 'resolver-view-admission-reference.json'
+view_admission_inputs = view_admission_input_path.read_bytes()
+view_admission_spec = json.loads(view_admission_inputs)
+view_admission_report = json.loads(view_admission_report_path.read_bytes())
+if hashlib.sha256(view_admission_inputs).hexdigest() != view_admission_report['input_sha256']:
+    raise ValueError('S05 cross-view admission input digest differs')
+validate_view_admission_report(view_admission_report, view_admission_spec)
+verify_group(ROOT, [view_admission_input_path, view_admission_report_path],
+             '626993fc3c0c52444d64a3f045b5092d7606055bec27d0bf0bbd9d18afb3168b',
+             'S05 cross-view admission reference')
+print('S05 original cross-view overload drops the second view and reaches its peer after drain and retry.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():
