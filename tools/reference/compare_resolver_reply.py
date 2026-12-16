@@ -4,12 +4,13 @@
 import argparse
 import copy
 import hashlib
+import ipaddress
 import json
 from pathlib import Path
 import struct
 
 from compare_policy_lists import read_capture, require
-from policy_report_wire import report_text, sections
+from policy_report_wire import read_name, record_sections, report_text
 
 
 CONTROLS = (
@@ -20,21 +21,71 @@ CONTROLS = (
 )
 
 
+def record_value(wire, record):
+    """Compare DNS names semantically even when a sender changes compression."""
+    if record.kind in (2, 5, 6):
+        target, offset = read_name(wire, record.offset)
+        end = record.offset + len(record.data)
+        if record.kind == 6:
+            mailbox, offset = read_name(wire, offset)
+            require(offset + 20 == end, 'unexpected SOA data length')
+            return (target, mailbox, *struct.unpack_from('!5I', wire, offset))
+        require(offset == end, 'unexpected name data length')
+        return target
+    return record.data
+
+
+def fixture_sections(scenario, query, inputs):
+    """Observable records from the synthetic ResolverReply fixture, including its legacy AD policy."""
+    result = scenario.get('unchecked', scenario['checked']) if query['cd'] else scenario['checked']
+    name, ttl = inputs['name'], inputs['ttl']
+    zone = 'example.com'
+    shape = result['shape']
+    signatures = query['do'] and scenario['global_dnssec']
+
+    def signature(owner, covered):
+        header = struct.pack('!HBBIIIH', covered, 15, owner.count('.') + 1, ttl, 2000000000, 1700000000, 12345)
+        return owner, 46, header + b'\x07example\x03com\x00' + bytes(64)
+
+    answers, authority = [], []
+    if shape in ('address', 'signed-address', 'mixed-chain', 'mixed-authority'):
+        owner = name
+        if shape == 'mixed-chain':
+            owner = 'target.' + name
+            answers.append((name, 5, owner))
+        answers.append((owner, 1, ipaddress.IPv4Address(inputs['address']).packed))
+        if signatures and shape in ('signed-address', 'mixed-authority'):
+            answers.append(signature(name, 1))
+        if shape == 'mixed-authority':
+            authority.append((zone, 2, 'ns.' + zone))
+    elif shape == 'signed-denial':
+        authority.append((zone, 6, ('ns.' + zone, 'hostmaster.' + zone, 1, 60, 60, 600, ttl)))
+        if signatures:
+            authority.append(signature(zone, 6))
+    else:
+        require(shape == 'empty', 'unknown resolver reply fixture')
+    rcode = {'NoError': 0, 'NxDomain': 3, 'ServerFailure': 2, 'Refused': 2}[result['rcode']]
+    ad = result['proof'] == 'Secure' and shape != 'mixed-chain'
+    ede = result.get('ede', []) if query['edns'] else []
+    return answers, authority, (rcode, ad, signatures, ede)
+
+
 def packets_match(rows, inputs):
-    cases = [(scenario['name'], query) for scenario in inputs['scenarios'] for query in inputs['queries']]
-    expected = [(inputs['first_id'] + offset, name, query['name']) for offset, (name, query) in enumerate(cases)]
+    cases = [(scenario, query) for scenario in inputs['scenarios'] for query in inputs['queries']]
+    expected = [(inputs['first_id'] + offset, scenario['name'], query['name']) for offset, (scenario, query) in enumerate(cases)]
     require([(r['id'], r['scenario'], r['query']) for r in rows] == expected,
             'missing, repeated or unexpected resolver reply case')
     question = b''.join(bytes([len(label)]) + label.encode('ascii') for label in inputs['name'].split('.'))
     question += b'\x00' + struct.pack('!HH', 1, 1)
-    for row, (_, query) in zip(rows, cases, strict=True):
+    for row, (scenario, query) in zip(rows, cases, strict=True):
         opt_flags = 0x8000 if query['do'] else 0
         flags = 0x100 | (0x20 if query['ad'] else 0) | (0x10 if query['cd'] else 0)
         opt = struct.pack('!BHHIH', 0, 41, inputs['udp_limit'], opt_flags, 0) if query['edns'] else b''
         request = struct.pack('!6H', row['id'], flags, 1, 0, 0, int(query['edns'])) + question + opt
         require(bytes.fromhex(row['query_hex']) == request, 'resolver reply fixture query differs')
         wire = bytes.fromhex(row['response_hex'])
-        answers, authority, additional = sections(wire)
+        answers, authority, extras = record_sections(wire)
+        additional = [(r.kind, r.ttl, r.data) for r in extras]
         ident, flags, questions = struct.unpack_from('!HHH', wire)
         require(ident == row['id'] and questions == 1 and wire[12:12 + len(question)] == question,
                 'resolver reply lost its client identifier or question')
@@ -43,8 +94,13 @@ def packets_match(rows, inputs):
         require(type(row['rcode']) is int and flags & 0xF == row['rcode']
                 and bool(flags & 0x20) is row['ad'] and bool(flags & 0x10) is row['cd'] is query['cd'],
                 'resolver reply header observations differ from the wire')
-        require([kind for kind, _, _ in answers] == row['answers'] and [kind for kind, _, _ in authority] == row['authority'],
+        require([r.kind for r in answers] == row['answers'] and [r.kind for r in authority] == row['authority'],
                 'resolver reply section observations differ from the wire')
+        wanted, wanted_authority, verdict = fixture_sections(scenario, query, inputs)
+        for actual, expected_records in ((answers, wanted), (authority, wanted_authority)):
+            require(all(r.dns_class == 1 and r.ttl == inputs['ttl'] for r in actual)
+                    and [(r.owner, r.kind, record_value(wire, r)) for r in actual] == expected_records,
+                    f"resolver reply owner, class, TTL or data differs for {row['scenario']}/{row['query']}")
         require(len(additional) == int(query['edns']), 'unexpected resolver reply additional section')
         if additional:
             kind, ttl, body = additional[0]
@@ -56,9 +112,12 @@ def packets_match(rows, inputs):
                     and bool(ttl & 0x8000) is row['dnssec_ok'], 'resolver reply OPT observation differs from the wire')
             _, extended_errors = report_text((), additional)
             require(extended_errors == row['ede'], 'resolver reply EDE observation differs from the wire')
+            require(ttl == (0x8000 if verdict[2] else 0), 'unexpected resolver reply OPT flags')
         else:
             require(row['udp_payload'] is None and row['dnssec_ok'] is False and row['ede'] == [],
                     'resolver reply reports EDNS fields without OPT')
+        require((row['rcode'], row['ad'], row['dnssec_ok'], row['ede']) == verdict,
+                'resolver reply outcome differs from the original scenario')
 
 
 def compare(first, second, inputs):

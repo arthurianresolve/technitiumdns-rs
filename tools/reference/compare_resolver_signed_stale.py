@@ -10,7 +10,7 @@ from pathlib import Path
 import struct
 
 from compare_policy_lists import require
-from compare_resolver_validation import packet, peer_matches, read_trials
+from compare_resolver_validation import packet, peer_matches, read_trials, same_record
 from policy_report_wire import after_name, sections
 
 
@@ -101,32 +101,54 @@ def validate_candidate(candidate, reference, inputs):
     validate_candidate_trial(expiry, valid, inputs, expired=True)
 
 
+# Matches SHORT_SIGNATURE_LIFETIME in validation_trials/reference_peer.rs.
+# cache_age_at_refresh records the offset applied by cache_trials/signed.rs.
+SIGNATURE_EXPIRY_SECONDS = 10
+
+
+def candidate_peer_trace(inputs, scenario):
+    """The pinned Hickory profile walks the delegation in a different order from the original."""
+    name = inputs['name'] + '.'
+
+    def query(owner, kind, **extra):
+        return dict(source='127.0.0.1', name=owner, type=kind, rd=True, do=True, cd=False, **extra)
+
+    prime = [query(name, 1, leaf='prime')]
+    for owner in (name, 'example.com.', 'com.'):
+        prime.extend((query(owner, 48), query(owner, 43)))
+    prime.append(query('.', 48))
+    attempts = {'stale_bogus_early': 1, 'stale_bogus_late': 3,
+                'stale_valid': 3, 'stale_signature_expiry': 3}[scenario]
+    refresh = [query(name, 1, leaf='refresh')] * attempts + [query(name, 48)]
+    return prime, refresh
+
+
 def validate_candidate_trial(row, expected, inputs, *, expired=False):
     replies = [{key: value for key, value in reply.items() if key != 'peer_queries'} for reply in expected['replies']]
     if expired:
         # This control deliberately evicts the stale entry. The first client waits for the replacement.
         replies[1] = replies[2] | {'id': replies[1]['id'], 'phase': replies[1]['phase']}
-    require(row['replies'] == replies and all(reply['ad'] is True and type(reply['ttl']) is int for reply in row['replies']),
+    require(same_record(row['replies'], replies),
             'candidate signed replies differ from the approved wire observations')
     require(row['retained_after_first'] is (expected['reply_before_release'] and not expired)
             and row['expired_signature_evicted'] is expired, 'candidate signed worker retention or eviction differs')
     age = row['cache_age_at_refresh']
-    require(type(age) is int and (inputs['prime_ttl'] < age < inputs['prime_ttl'] + inputs['stale_window'] if expired
-                                 else age == inputs['prime_ttl']), 'candidate signed cache age differs')
+    require(type(age) is int and age == (SIGNATURE_EXPIRY_SECONDS if expired else inputs['prime_ttl'])
+            and inputs['prime_ttl'] <= age < inputs['prime_ttl'] + inputs['stale_window'], 'candidate signed cache age differs')
     refreshed = expected['published']['address'] == inputs['replacement_address']
     expiry = age + inputs['replacement_ttl'] if refreshed else inputs['prime_ttl']
-    require(row['published'] == {'address': expected['published']['address'],
-                                 'authentication': {key: value for key, value in replies[2]['signature'].items() if key != 'generation'},
-                                 'generation': 2 if refreshed else 1, 'expires_at': expiry,
-                                 'stale_until': expiry + inputs['stale_window'],
-                                 'retry_at': 0 if refreshed else age + inputs['expiry_reset_ttl']},
-            'candidate signed cache publication or expiry differs')
-    prime, refresh, warm = (row[key] for key in ('prime_peer_queries', 'refresh_peer_queries', 'warm_peer_queries'))
-    peer = row['peer']
-    require(all(type(count) is int for count in (prime, refresh, warm)) and prime > 0 and refresh > 0 and warm == 0
-            and len(peer) == prime + refresh and peer[0].get('leaf') == 'prime'
-            and peer[prime].get('leaf') == 'refresh' and all(query['source'] == '127.0.0.1'
-                    and query['rd'] is True and query['do'] is True for query in peer),
+    publication = {
+        'address': expected['published']['address'],
+        'authentication': {key: value for key, value in replies[2]['signature'].items() if key != 'generation'},
+        'generation': 2 if refreshed else 1, 'expires_at': expiry,
+        'stale_until': expiry + inputs['stale_window'],
+        'retry_at': 0 if refreshed else age + inputs['expiry_reset_ttl'],
+    }
+    require(same_record(row['published'], publication), 'candidate signed cache publication or expiry differs')
+    prime, refresh = candidate_peer_trace(inputs, row['scenario'])
+    counts = [row.get(key + '_peer_queries') for key in ('prime', 'refresh', 'warm')]
+    require(same_record(counts, [len(prime), len(refresh), 0])
+            and same_record(row.get('peer'), prime + refresh),
             'candidate signed reply lacks its observed peer activity')
 
 

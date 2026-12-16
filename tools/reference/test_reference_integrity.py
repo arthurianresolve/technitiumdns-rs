@@ -1,0 +1,125 @@
+"""Source and archive checks must also hold under python -O."""
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from compare import ROOT
+import s00
+from reviewed_evidence import (
+    check_encrypted, check_encrypted_cancel, check_transport, check_validation, check_worker_trials,
+    verify_s00, verify_s04_decisions,
+)
+
+
+class ReferenceIntegrityTests(unittest.TestCase):
+    def test_bad_first_blob(self):
+        calls = []
+
+        def fake_git(command, cwd=None):
+            calls.append(command[1])
+            if command[1:] == ['rev-parse', 'HEAD']:
+                value = s00.PINS[cwd.name]
+            elif command[1] == 'hash-object':
+                value = 'wrong'
+            else:
+                value = ''
+            return subprocess.CompletedProcess(command, 0, stdout=value.encode())
+
+        with patch.object(s00, 'run', fake_git):
+            with self.assertRaisesRegex(ValueError, 'source blob mismatch'):
+                s00.verify_sources()
+        self.assertEqual(calls.count('hash-object'), 1)
+
+    def test_optimized_python(self):
+        result = subprocess.run([sys.executable, '-B', '-O', '-m', 'unittest',
+                                 'test_reference_integrity.ReferenceIntegrityTests.test_bad_first_blob'],
+                                cwd=Path(__file__).parent, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_corrupted_frozen_result(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory) / 's00'
+            shutil.copytree(ROOT / 'evidence/s00', folder)
+            verify_s00(folder)
+            (folder / 'review-2026-12-15/ttl-expected.jsonl').write_bytes(b'')
+            with self.assertRaisesRegex(ValueError, 'S00 evidence digest mismatch: .*ttl-expected'):
+                verify_s00(folder)
+
+    def test_incomplete_or_expanded_index(self):
+        index = json.loads((ROOT / 'evidence/s00/sha256.json').read_text())
+        short = index.copy()
+        del short['rebuild.json']
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            for changed in ({}, short, {**index, 'unexpected.json': '0' * 64}):
+                (folder / 'sha256.json').write_text(json.dumps(changed))
+                with self.assertRaisesRegex(ValueError, 'S00 digest index'):
+                    verify_s00(folder)
+
+
+class SupplementalEvidenceTests(unittest.TestCase):
+    def test_transport_counts_and_coverage_pairs_are_required(self):
+        for name, patch_fields in (
+            ('egress-comparison', dict(observed_queries=0)),
+            ('transport-interop-replay', dict(exchanges=[])),
+            ('udp-budget-comparison', dict(exact_udp_responses=0)),
+            ('recursion-pairs', dict(pairs=[])),
+        ):
+            with self.subTest(name=name):
+                report = json.loads((ROOT / f'evidence/s03/{name}.json').read_text())
+                report.update(patch_fields)
+                with self.assertRaises(ValueError):
+                    check_transport(name, report)
+        paired = json.loads((ROOT / 'evidence/s03/egress-paired.json').read_text())
+        paired['runs'][1]['matching_queries'] = 0
+        with self.assertRaisesRegex(ValueError, 'paired egress counts'):
+            check_transport('egress-paired', paired)
+
+    def test_missing_adapter_results(self):
+        for group, check, changes in (
+            ('encrypted', check_encrypted, {'udp_observer_control': False}),
+            ('validation', check_validation, {'trials': []}),
+            ('observations', check_worker_trials, {'cache_first': []}),
+        ):
+            with self.subTest(group=group):
+                report = json.loads((ROOT / f'evidence/s05/resolver-spike-{group}.json').read_text())
+                report.update(changes)
+                with self.assertRaises(ValueError):
+                    check(report)
+
+    def test_encrypted_cancellation_and_fresh_recovery(self):
+        path = ROOT / 'evidence/s05/resolver-spike-encrypted-cancel.json'
+        check_encrypted_cancel(json.loads(path.read_bytes()))
+        for i, (field, wrong) in enumerate((
+            ('cancelled_replies', 0), ('requests_after_expiry', 1), ('fresh_requests', 0), ('fresh_answer', '192.0.2.1'),
+        )):
+            with self.subTest(field=field):
+                report = json.loads(path.read_bytes())
+                report['trials'][i][field] = wrong
+                with self.assertRaisesRegex(ValueError, 'cancellation or recovery'):
+                    check_encrypted_cancel(report)
+
+    def test_missing_or_changed_decision_records(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            folder = root / 'evidence/s04'
+            folder.mkdir(parents=True)
+            for path in (ROOT / 'evidence/s04').glob('*-decisions.json'):
+                (folder / path.name).write_bytes(path.read_bytes())
+            verify_s04_decisions(root)
+            path = folder / 'report-mode-decisions.json'
+            original = json.loads(path.read_bytes())
+            path.write_text(json.dumps({**original, 'pairs': [], 'observations': []}))
+            with self.assertRaisesRegex(ValueError, 'cases or pairs'):
+                verify_s04_decisions(root)
+            path.write_text(json.dumps({**original, 'binary_sha256': '0' * 64}))
+            with self.assertRaisesRegex(ValueError, 'summaries changed'):
+                verify_s04_decisions(root)
+            path.unlink()
+            with self.assertRaisesRegex(ValueError, 'summary set'):
+                verify_s04_decisions(root)

@@ -34,3 +34,26 @@ class SignedStaleCandidateTests(unittest.TestCase):
         changed['trials'][0]['warm_peer_queries'] = 1
         with self.assertRaisesRegex(ValueError, 'candidate signed reply lacks its observed peer activity'):
             validate_candidate(changed, self.reference, self.inputs)
+
+    def test_rejects_altered_question_and_incomplete_delegation(self):
+        for index, patch in ((0, {'cd': True}), (1, {'name': 'other.example.com.'}), (-1, {'type': 1})):
+            with self.subTest(index=index):
+                changed = copy.deepcopy(self.candidate)
+                changed['trials'][0]['peer'][index].update(patch)
+                with self.assertRaisesRegex(ValueError, 'peer activity'):
+                    validate_candidate(changed, self.reference, self.inputs)
+        changed = copy.deepcopy(self.candidate)
+        trial = changed['trials'][0]
+        trial['peer'] = [trial['peer'][0], trial['peer'][trial['prime_peer_queries']]]
+        trial.update(prime_peer_queries=1, refresh_peer_queries=1)
+        with self.assertRaisesRegex(ValueError, 'peer activity'):
+            validate_candidate(changed, self.reference, self.inputs)
+
+    def test_rejects_premature_expiry_even_with_consistent_deadlines(self):
+        changed = copy.deepcopy(self.candidate)
+        row = changed['expiry_control']
+        row['cache_age_at_refresh'] = 2
+        expiry = 2 + self.inputs['replacement_ttl']
+        row['published'].update(expires_at=expiry, stale_until=expiry + self.inputs['stale_window'])
+        with self.assertRaisesRegex(ValueError, 'cache age'):
+            validate_candidate(changed, self.reference, self.inputs)

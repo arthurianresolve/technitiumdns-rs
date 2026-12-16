@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from compare import compare, ROOT
+from reviewed_evidence import verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
@@ -26,11 +27,7 @@ from compare_resolver_validation import CONTROLS as RESOLVER_VALIDATION_CONTROLS
 from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
 
 folder = ROOT / 'evidence/s00'
-index = json.loads((folder / 'sha256.json').read_text())
-for name, expected in index.items():
-    actual = hashlib.sha256((folder / name).read_bytes()).hexdigest()
-    if actual != expected:
-        raise ValueError('evidence digest mismatch: ' + name)
+verify_s00(folder)
 observations = json.loads((folder / 'observations.json').read_text())
 seeds = ROOT / 'technitiumdns-rs/Technitium-Rust-TTL-Inputs.jsonl'
 if [r['input'] for r in observations['cases']] != [json.loads(line) for line in seeds.read_text().splitlines()]:
@@ -65,6 +62,9 @@ for directory, fixture in [('private-records', 'records.tsv'), ('legacy-zone', '
     if len(content.splitlines()) != manifest['case_count']:
         raise ValueError(f'S02 fixture case count mismatch: {fixture}')
 print('S02 private record and early-zone fixture digests and case counts agree.')
+
+verify_s03(ROOT)
+print('S03 transport and decision summaries match the recorded cases, counts and digests.')
 
 s04 = ROOT / 'evidence/s04'
 reproduction = json.loads((folder / 'review-2026-12-15/reproduction.json').read_text())
@@ -186,14 +186,14 @@ for case, expected in (
 print('S04 original Core and Advanced Blocking CNAME chains, client questions and upstream observations match the locked inputs.')
 
 # Same order and filenames as the S04 acceptance digest. Keep prior reviews reproducible.
-fixture_list = hashlib.sha256()
-for pattern in ('*-inputs.json', '*-reference.json'):
-    for path in sorted(s04.glob(pattern)):
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        fixture_list.update(f'{digest}  {path.relative_to(ROOT).as_posix()}\n'.encode())
-if fixture_list.hexdigest() != '6e37faa67f8f2174fae2be01981f7d2c852f86a83652a58e362c716317fcca1c':
-    raise ValueError('S04 reviewed fixture set changed. Reconcile the acceptance addendum.')
+fixture_paths = [p for pattern in ('*-inputs.json', '*-reference.json') for p in sorted(s04.glob(pattern))]
+verify_group(ROOT, fixture_paths, '6e37faa67f8f2174fae2be01981f7d2c852f86a83652a58e362c716317fcca1c',
+             'S04 reviewed fixture set')
+verify_s04_decisions(ROOT)
+print('S04 decision summaries match the case lists, pair counts and digests.')
 
+verify_s05_summaries(ROOT)
+print('S05 input schedules, worker, encrypted and validation baselines match their reviewed matrices and digests.')
 s05 = ROOT / 'evidence/s05'
 reply_inputs = (s05 / 'resolver-reply-inputs.json').read_bytes()
 reply_report = json.loads((s05 / 'resolver-reply-reference.json').read_text())

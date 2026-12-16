@@ -67,3 +67,20 @@ bash tools/reference/capture_resolver_views.sh
 bash tools/resolver-spike/run.sh --forwarding-views
 PYTHONDONTWRITEBYTECODE=1 python3 tools/reference/verify_evidence.py
 ```
+
+## Offline review
+
+Codex reviewed Q010 revision 2 on 16 December 2026. The original and
+adapter observations above support the two forwarding cases within their
+recorded scope. The question stays open for the production dispatcher,
+route changes and validation state. No new peer capture was performed.
+
+At [bd6fd4b](https://github.com/arthurianresolve/technitiumdns-rs/commit/bd6fd4bad234a8054f4028de615b9fef5b671dcf)
+a disposable first capture with both entries present and zero warm peer
+requests passed the comparator but failed its negative test. That test
+always cleared the missing-view field, which left a complete cache
+unchanged. The [regression test](../../tools/reference/test_compare_resolver_views.py)
+now exercises each missing view and the complete cache. For each outcome
+it verifies the consistent count, then changes only that count and requires
+rejection. The [wire tests](../../tools/reference/test_compare_resolver_reply.py)
+also check the owner and class of each view's A answer.

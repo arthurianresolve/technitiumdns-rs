@@ -1,13 +1,79 @@
-S00 reference tooling runs separately from future Rust builds. It uses Python 3,
-a private .NET 10 SDK and the original upstream projects. No DNS service is started.
-The ordinary offline verifier needs Python's standard library only.
+# Reference capture and offline verification
 
-From the repository root:
+Run the offline checks from the repository root with Python 3.
+They use only the standard library and read the submitted records.
+
+```sh
+python3 -B tools/reference/verify_evidence.py
+python3 -B tools/check_api_plan.py
+```
+
+[Verify](../../.github/workflows/verify.yml) runs both checks on pushes to
+`dev` and pull requests. The [resolver trial](../../.github/workflows/resolver-spike.yml)
+separately builds and unit tests the locked Rust 1.99.1 default, encrypted
+and validation profiles when its inputs or tooling change. Live network
+captures and instrumented coverage runs remain separate.
+
+| Scope | Offline checks |
+| --- | --- |
+| S00 | Pinned 27-entry index including the [acceptance record](../../evidence/s00/review-2026-12-15/ACCEPTANCE.md), reproduction and frozen TTL answers. Check every digest and replay both captures. |
+| S02 | Reviewed private-record and early-zone fixture digests and case counts. |
+| S03 | Transport, egress, UDP boundaries and recorded recursion and glue decision summaries. Check membership, counts and file digests. |
+| S04 | Policy, forwarding, CNAME, report and selector replay, recorded decision summaries and [HTTP activity windows](../../evidence/s04/CHECK-TIME.md). Per-feed internal clocks remain unverified. |
+| S05 | Original reply records, DNSSEC verdicts per phase, worker, encrypted transport, [cancellation and recovery](../../evidence/s05/resolver-spike-encrypted-cancel.json) and validation summaries, signed and unsigned stale trials and concurrent forwarding views. |
+
+The [integrity checks](reviewed_evidence.py) bind the S00 index and grouped
+summaries to the files reviewed at [388bdde](https://github.com/arthurianresolve/technitiumdns-rs/commit/388bdde49b9ec67f9b5f7372e5472381879dbcf4).
+For grouped digests, hash the listed files in the verifier's order, using
+the repository-relative filenames and the two-space separator from
+`sha256sum`. Hash the resulting lines, including line endings, with SHA-256.
+For example, reproduce the S03 digest from the repository root.
+
+```sh
+(export LC_ALL=C; sha256sum evidence/s03/*.json | sha256sum)
+```
+
+Review changed cases, inputs, provenance and outcomes before updating a
+pin. Keep prior records identifiable by commit. Rechecking a saved summary
+does not measure a new binary or confer release MC/DC credit.
+
+## Offline regression checks
+
+At the reviewed commit the offline verifier accepted missing DNSSEC
+outcomes, changed A records and an incomplete signed refresh trace. The
+first view test also assumed a particular cold-cache result. Run the
+following checks on a clean copy without updating any captured records.
+
+```sh
+python3 -B -m unittest discover -s tools/reference -p 'test_*.py' -v
+python3 -B -O tools/reference/verify_evidence.py
+```
+
+- [Q033](test_compare_resolver_validation.py) checks 15 original DNSSEC results
+  and [the reply tests](test_compare_resolver_reply.py) cover owner, class,
+  address, TTL, alias and negative authority changes. The legacy AD behaviour
+  is scoped to the [observed scenarios](../../evidence/s05/RESOLVER-REPLY.md).
+- [Q027](test_compare_resolver_signed_stale.py) checks the pinned Hickory
+  question order, flags and counts. The recorded cache age at refresh must
+  reach the 10-second signature boundary in the expiry control. The original
+  and candidate use distinct [peer sequences](../../evidence/s05/RESOLVER-SIGNED-STALE.md).
+- [Q010](test_compare_resolver_views.py) checks every permitted cache outcome
+  against its warm request count. [Archive and source controls](test_reference_integrity.py)
+  include a deliberately wrong first blob under ordinary and optimized Python.
+
+## S00 reference capture
+
+The [S00 review](../../evidence/s00/review-2026-12-15/ACCEPTANCE.md) accepted
+the paired TTL capture on 15 December 2026. Its [frozen answers](../../evidence/s00/review-2026-12-15/ttl-expected.jsonl)
+are the reference for Rust replay. The pending status in the original
+comparison reports the state at capture time. A new capture requires
+its own review.
+
+S00 uses a private .NET 10 SDK and the original upstream projects. No DNS
+service is started for this capture.
 
 ```sh
 bash tools/reference/bootstrap.sh
-python3 -m unittest discover -s tools/reference -p 'test_*.py' -v
-python3 tools/reference/verify_evidence.py
 python3 tools/check_api_plan.py --server .reference/DnsServer
 ```
 
@@ -52,15 +118,6 @@ harness failure. The upstream library's evaluated arithmetic setting is recorded
 separately from the runner's checked setting. The assembly control corrupts only
 the expected Net digest and requires rejection, empty stdout and no provenance
 file. Comparator controls report the actual rejection reason separately.
-
-`evidence/s00/observations.json` is a structurally inspected extraction of the 24
-synthetic inputs and paired typed outcomes, not a raw capture or an accepted
-baseline. Review must explicitly approve the exception category, answers and
-expected-byte digest before freezing. Current category mapping preserves the full
-.NET name `System.FormatException`; the eventual Rust error name and overflow
-policy remain review decisions. The offline verifier reconstructs both JSONL
-streams in temporary files and repeats exact comparison and controls. It cannot
-establish execution independence or confer acceptance by itself.
 
 Raw observations, diagnostic streams, SDK/source trees, credentials and private
 configuration must never be committed. Only inspected synthetic observations and

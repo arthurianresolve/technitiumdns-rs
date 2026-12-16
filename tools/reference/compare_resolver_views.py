@@ -43,7 +43,7 @@ def peer_wire(value, inputs):
 
 def client_wire(row, inputs):
     wire = bytes.fromhex(row['response_hex'])
-    answer, authority, additional = sections(wire)
+    answer, authority, additional = sections(wire, answer_owner=inputs['name'])
     ident, flags, questions = struct.unpack_from('!HHH', wire)
     require(questions == 1 and wire[12:12 + len(question(inputs))] == question(inputs)
             and ident == row['id'] and flags == 0x8180 and not authority and not additional,

@@ -29,7 +29,8 @@ def peer_matches(peer, trial, inputs):
                       ('example.com.', 48), (name, 43)])
         if trial['scenario'] != 'insecure_delegation':
             chain.append((name, 48))
-    require([(row['name'], row['type']) for row in peer] == chain, 'unexpected DNSSEC peer question sequence')
+    require(all(type(row['type']) is int for row in peer)
+            and [(row['name'], row['type']) for row in peer] == chain, 'unexpected DNSSEC peer question sequence')
     require(all(row['source'] == '127.0.0.1' and row['rd'] is True
                 and row['do'] is row['cd'] is trial['validation'] for row in peer), 'unexpected DNSSEC peer request metadata')
 
@@ -44,7 +45,7 @@ def packet(row, query, offset, inputs, *, allowed_addresses=None):
     require(bytes.fromhex(row['query_hex']) == request, 'resolver validation query differs')
 
     wire = bytes.fromhex(row['response_hex'])
-    answers, authority, additional = sections(wire)
+    answers, authority, additional = sections(wire, answer_owner=inputs['name'])
     wire_id, flags, questions = struct.unpack_from('!HHH', wire)
     require(wire_id == ident and questions == 1 and wire[12:12 + len(question)] == question,
             'resolver validation reply lost its client identifier or question')
@@ -77,18 +78,62 @@ def packet(row, query, offset, inputs, *, allowed_addresses=None):
     }
 
 
+def same_record(actual, expected):
+    # Plain Python equality conflates JSON true with 1 and false with 0.
+    return json.dumps(actual, sort_keys=True) == json.dumps(expected, sort_keys=True)
+
+
+def expected_reply(trial, query, offset, inputs, peer_count):
+    """Pinned original behaviour in RESOLVER-VALIDATION.md, independent of the Rust probe."""
+    name = inputs['name']
+    scenario = trial['scenario']
+    enabled = trial['validation']
+    cd = query['cd']
+    errors = {
+        'altered_signature': (6, f'Attack detected! {name} A IN'),
+        'wrong_delegation_key': (9, f'Attack detected! No SEP matching the DS found for {name}'),
+    }
+    bogus = enabled and scenario in errors
+    failure = bogus and not cd
+    secure = enabled and scenario == 'signed'
+    signed = secure or (bogus and cd)
+    # A cached validation failure retains both errors, including the peer's EDE 0.
+    ede = [{'code': 0, 'text': ''}] if query['phase'] == 'cold' or bogus else []
+    if bogus:
+        code, text = errors[scenario]
+        ede.append({'code': code, 'text': text})
+    elif not enabled:
+        ede.append({'code': 33, 'text': ''})
+    answers = [] if failure else [1]
+    if signed:
+        answers.append(46)
+    return {
+        'id': inputs['first_id'] + offset, 'phase': query['phase'], 'cd': cd, 'ad': secure,
+        'rcode': 2 if failure else 0, 'answers': answers,
+        'addresses': [] if failure else [inputs['address']],
+        'signatures': [{'type_covered': 1, 'algorithm': 15}] if signed else [],
+        'ede': ede, 'peer_queries': peer_count,
+    }
+
+
 def validate_trials(trials, inputs):
+    require([(r['scenario'], r['validation']) for r in inputs['trials']] == [
+        ('signed', True), ('altered_signature', True), ('wrong_delegation_key', True),
+        ('insecure_delegation', True), ('altered_signature', False),
+    ] and [(q['phase'], q['cd']) for q in inputs['queries']] == [
+        ('cold', False), ('warm', False), ('checking_disabled', True),
+    ], 'unexpected resolver validation matrix')
     require(len(trials) == len(inputs['trials']), 'missing or unexpected resolver validation trial')
     for trial, expected in zip(trials, inputs['trials'], strict=True):
         require(trial['scenario'] == expected['scenario'] and trial['validation'] is expected['validation'],
                 'unexpected resolver validation trial identity')
         peer_matches(trial['peer'], expected, inputs)
         rows = trial['replies']
-        require([(row['id'], row['phase'], row['cd']) for row in rows] ==
-                [(inputs['first_id'] + offset, query['phase'], query['cd']) for offset, query in enumerate(inputs['queries'])],
-                'missing or unexpected resolver validation phase')
-        require(all(type(row['peer_queries']) is int and row['peer_queries'] == len(trial['peer']) for row in rows),
-                'peer requests continued after the cold resolver validation query')
+        require(len(rows) == len(inputs['queries']), 'missing or unexpected resolver validation phase')
+        for offset, (row, query) in enumerate(zip(rows, inputs['queries'], strict=True)):
+            verdict = expected_reply(expected, query, offset, inputs, len(trial['peer']))
+            require(same_record(row, verdict),
+                    f"validation verdict differs: {expected['scenario']} validation={expected['validation']} {query['phase']}")
 
 
 def compare(first, second, inputs):

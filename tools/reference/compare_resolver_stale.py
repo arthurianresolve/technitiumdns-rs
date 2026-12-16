@@ -33,7 +33,7 @@ def packets(exchange, ident, inputs):
             'stale trial query differs')
 
     wire = bytes.fromhex(exchange['response_hex'])
-    answers, authority, additional = sections(wire)
+    answers, authority, additional = sections(wire, answer_owner=inputs['name'], authority_owner=inputs['negative_zone'])
     wire_id, flags, questions = struct.unpack_from('!HHH', wire)
     require(wire_id == query_id and questions == 1 and wire[12:12 + len(question)] == question,
             'uncorrelated stale trial DNS reply')

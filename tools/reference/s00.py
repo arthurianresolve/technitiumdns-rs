@@ -42,32 +42,46 @@ def run(args, cwd=ROOT, ok=True):
     return result
 
 
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def verify_sources():
+    source = {}
+    for name, pin in PINS.items():
+        path = WORK / name
+        require(run(['git', 'rev-parse', 'HEAD'], path).stdout.decode().strip() == pin, f'wrong revision: {name}')
+        require(not run(['git', 'diff', 'HEAD', '--'], path).stdout, f'tracked changes: {name}')
+        source[name] = {'commit': pin, 'tree': run(['git', 'rev-parse', 'HEAD^{tree}'], path).stdout.decode().strip()}
+    with (ROOT / 'technitiumdns-rs/Technitium-Rust-File-Audit.tsv').open(encoding='utf-8', newline='') as stream:
+        ledger = list(csv.DictReader(stream, delimiter='\t'))
+    verified = set()
+    for row in ledger:
+        name = row['repository'].split('/')[-1]
+        if name not in PINS:
+            continue
+        require(row['commit'] == PINS[name], f'ledger pin differs: {name}')
+        path = WORK / name / row['path']
+        require(run(['git', 'hash-object', path]).stdout.decode().strip() == row['git_blob_sha'],
+                f'source blob mismatch: {path}')
+        require(path not in verified, f'duplicate source entry: {path}')
+        verified.add(path)
+    require(len(verified) == 576, 'incomplete pinned source ledger')
+    source['ledger_blobs_verified'] = len(verified)
+    return source
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     # Never overwrite earlier observations, including failed builds.
     if (OUT / 'commands.jsonl').exists():
         raise RuntimeError('archive .reference/evidence before another execution')
-    source = {}
-    for name, pin in PINS.items():
-        path = WORK / name
-        assert run(['git', 'rev-parse', 'HEAD'], path).stdout.decode().strip() == pin
-        assert not run(['git', 'diff', 'HEAD', '--'], path).stdout
-        source[name] = {'commit': pin, 'tree': run(['git', 'rev-parse', 'HEAD^{tree}'], path).stdout.decode().strip()}
-    ledger = list(csv.DictReader((ROOT / 'technitiumdns-rs/Technitium-Rust-File-Audit.tsv').open(), delimiter='\t'))
-    verified = 0
-    for row in ledger:
-        name = row['repository'].split('/')[-1]
-        if name not in PINS:
-            continue
-        assert row['commit'] == PINS[name]
-        path = WORK / name / row['path']
-        assert run(['git', 'hash-object', path]).stdout.decode().strip() == row['git_blob_sha'], str(path)
-        verified += 1
-    source['ledger_blobs_verified'] = verified
+    source = verify_sources()
     write(OUT / 'sources.json', source)
     (OUT / 'dotnet-info.txt').write_bytes(run([DOTNET, '--info']).stdout)
     version = run([DOTNET, '--version']).stdout.decode().strip()
-    assert version == '10.0.405', version
+    require(version == '10.0.405', f'unexpected SDK: {version}')
     write(WORK / 'global.json', {'sdk': {'version': version, 'rollForward': 'disable'}})
     frozen_locks = ROOT / 'evidence/s00/locks'
     if frozen_locks.exists():
@@ -90,13 +104,13 @@ def main():
     after = {p: digest(Path(p)) for p in before}
     write(OUT / 'rebuild.json', {'scope': 'same SDK, dependencies and absolute build directory; full Rebuild, no restore',
                                 'matched': sum(before[p] == after[p] for p in before), 'before': before, 'after': after})
-    assert before == after, 'clean rebuild changed assembly digests'
+    require(before == after, 'clean rebuild changed assembly digests')
     assembly = []
     server_bin = WORK / 'DnsServer/DnsServerCore/bin/Release'
     for name in NAMES:
         path = WORK / 'TechnitiumLibrary/bin' / (name + '.dll')
         copied = server_bin / path.name
-        assert digest(path) == digest(copied), name
+        require(digest(path) == digest(copied), f'server assembly copy differs: {name}')
         assembly.append({'name': name, 'path': str(path.relative_to(WORK)), 'sha256': digest(path),
                          'server_copy': str(copied.relative_to(WORK)), 'server_sha256': digest(copied)})
     resolved = run([DOTNET, 'msbuild', projects[-1], '-t:ResolveReferences', '-p:Configuration=Release',
@@ -105,12 +119,13 @@ def main():
     refs = json.loads(resolved.stdout)['Items']['ReferencePath']
     for entry in assembly:
         matches = [r for r in refs if Path(r['Identity']).name == entry['name'] + '.dll']
-        assert len(matches) == 1, entry['name']
-        assert digest(Path(matches[0]['Identity'])) == entry['sha256']
+        require(len(matches) == 1, f"expected one resolved reference for {entry['name']}")
+        require(digest(Path(matches[0]['Identity'])) == entry['sha256'],
+                f"resolved reference differs: {entry['name']}")
         entry['resolved_path'] = matches[0]['Identity']
     overflow = run([DOTNET, 'msbuild', projects[2], '-p:Configuration=Release', '-p:Platform=AnyCPU',
                     '-getProperty:CheckForOverflowUnderflow'], WORK).stdout.decode().strip()
-    assert overflow == 'false', overflow
+    require(overflow == 'false', f'unexpected overflow setting: {overflow}')
     manifest = {'schema': 1, 'source': source, 'sdk': version, 'flags': flags,
                 'library_checked_arithmetic': False, 'assemblies': assembly,
                 'server': {'path': str((server_bin / 'DnsServerCore.dll').relative_to(WORK)),
@@ -127,13 +142,16 @@ def main():
         captured = run([DOTNET, dll, WORK / 'build.json', seeds, OUT / f'process-{label}.json'])
         (OUT / f'capture-{label}.jsonl').write_bytes(captured.stdout)
     a, b = [json.loads((OUT / f'process-{label}.json').read_text()) for label in ('a', 'b')]
-    assert a['process_id'] != b['process_id']
+    require(all(type(p['process_id']) is int and p['process_id'] > 0 for p in (a, b))
+            and a['process_id'] != b['process_id'], 'expected two distinct capture processes')
     bad = json.loads((WORK / 'build.json').read_text())
     next(e for e in bad['assemblies'] if e['name'] == 'TechnitiumLibrary.Net')['sha256'] = '0' * 64
     write(WORK / 'bad-build.json', bad)
     rejection = run([DOTNET, dll, WORK / 'bad-build.json', seeds, OUT / 'rejected-process.json'], ok=False)
-    assert rejection.returncode and not rejection.stdout and b'assembly SHA-256 mismatch: TechnitiumLibrary.Net.dll' in rejection.stderr
-    assert not (OUT / 'rejected-process.json').exists()
+    require(rejection.returncode and not rejection.stdout
+            and b'assembly SHA-256 mismatch: TechnitiumLibrary.Net.dll' in rejection.stderr,
+            'assembly mismatch control did not fail as expected')
+    require(not (OUT / 'rejected-process.json').exists(), 'assembly mismatch control emitted provenance')
     write(OUT / 'assembly-control.json', {'rejected': True, 'exit': rejection.returncode,
                                           'stdout_bytes': len(rejection.stdout), 'before_capture': True})
     result = run([sys.executable, ROOT / 'tools/reference/compare.py', seeds,

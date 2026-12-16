@@ -30,8 +30,15 @@ class ResolverViewEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'warm peer activity differs'):
             validate_candidate(changed, self.reference['trials'], self.inputs)
 
-    def test_rejects_missing_original_observation_as_zero(self):
-        changed = copy.deepcopy(self.reference)
-        changed['trials'][0]['cold_cache_missing_view_by_capture'][0] = None
-        with self.assertRaisesRegex(ValueError, 'cache variation differs'):
-            validate_report(changed, self.inputs)
+    def test_warm_count_tracks_each_allowed_cache_outcome(self):
+        for missing in (None, 0, 1):
+            with self.subTest(missing=missing):
+                changed = copy.deepcopy(self.reference)
+                trial = changed['trials'][0]
+                trial['cold_cache_missing_view_by_capture'][0] = missing
+                warm = trial['warm_peer_requests_by_capture']
+                warm[0] = int(missing is not None)
+                validate_report(changed, self.inputs)
+                warm[0] = 1 - warm[0]
+                with self.assertRaisesRegex(ValueError, 'cache variation differs'):
+                    validate_report(changed, self.inputs)

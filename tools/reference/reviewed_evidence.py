@@ -1,0 +1,169 @@
+"""Integrity checks for the reviewed, offline evidence sets."""
+import hashlib
+import json
+
+from compare_policy_lists import require
+from compare_transport import EXPECTED as TRANSPORT_EXCHANGES
+
+
+def verify_s00(folder):
+    # The accepted set has 27 entries. Check its identity before following any filenames.
+    data = (folder / 'sha256.json').read_bytes()
+    require(hashlib.sha256(data).hexdigest() == '52a6455266b19b84e60631fde4d2010ac9154d839f13fc9c786fb0301df9e979',
+            'S00 digest index changed. Review the complete archive before replacing the pin.')
+    for name, expected in json.loads(data).items():
+        require(hashlib.sha256((folder / name).read_bytes()).hexdigest() == expected,
+                f'S00 evidence digest mismatch: {name}')
+
+
+def verify_group(root, paths, expected, label):
+    """Hash the ordered sha256sum lines, including repository-relative filenames."""
+    digest = hashlib.sha256()
+    for path in paths:
+        checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+        digest.update(f'{checksum}  {path.relative_to(root).as_posix()}\n'.encode())
+    require(digest.hexdigest() == expected, f'{label} changed. Review the evidence before updating its digest.')
+
+
+def case_ids(prefix, count):
+    return [f'{prefix}-{i:03}' for i in range(1, count + 1)]
+
+
+def check_decision(record, cases, pair_count, label):
+    observations = record['observations']
+    require([row.get('case', row.get('id')) for row in observations] == cases
+            and len({row['evaluation'] for row in observations}) == len(cases)
+            and len(record['pairs']) == pair_count, f'{label}: decision cases or pairs differ')
+
+
+def check_transport(name, record):
+    if name.startswith('egress-'):
+        runs = record['runs'] if name == 'egress-paired' else [record]
+        require(len(runs) == (2 if name == 'egress-paired' else 1), f'{name}: missing egress run')
+        for run in runs:
+            require(run['cases'] == case_ids('S03-EGRESS', 2), f'{name}: wrong egress cases')
+            if name == 'egress-comparison':
+                require(run['observed_queries'] == 34 and run['accepted_connections'] == 20,
+                        'S03 egress counts differ')
+            else:
+                require(run['matching_queries'] == 34 and run['matching_fresh_bind_failures'] == 6
+                        and run['connections_per_backend'] == {'rust': 20, 'reference': 20},
+                        f'{name}: paired egress counts differ')
+    elif name.startswith('transport-interop'):
+        exchanges = [(r['transport'], r['operation'], r['dns_id']) for r in record['exchanges']]
+        require(exchanges == list(TRANSPORT_EXCHANGES) and record['matching_exchanges'] == len(exchanges)
+                and [r['case'] for r in record['proxy_exchanges']] == list(range(501, 509)),
+                f'{name}: encrypted DNS or PROXY exchanges differ')
+    elif name == 'udp-budget-comparison':
+        require(record['cases'] == case_ids('S03-UDP', 2)
+                and record['matched_trials'] == record['exact_udp_responses'] == record['exact_tcp_responses'] == 18
+                and [r['id'] for r in record['trials']] == list(range(1, 19))
+                and len(record['service_cases']) == 8 and len(record['soa_cases']) == 3,
+                'S03 UDP boundary cases or counts differ')
+    elif name == 'recursion-decisions':
+        require(record['raw_profile_count'] == 4 and [r['case'] for r in record['cases']] == case_ids('S03-RECURSE', 4),
+                'S03 recursion profile cases differ')
+    elif name.startswith(('recursion-', 'udp-')):
+        prefix = 'S03-RECURSE' if name.startswith('recursion-') else 'S03-UDP-002-GLUE'
+        check_decision(record, case_ids(prefix, 4), 2, name)
+    else:
+        raise ValueError(f'unreviewed S03 report: {name}')
+
+
+def verify_s03(root):
+    paths = sorted((root / 'evidence/s03').glob('*.json'))
+    for path in paths:
+        check_transport(path.stem, json.loads(path.read_bytes()))
+    verify_group(root, paths, '573055fb7c4a3913ae7a6c61bd12474215711f5d045b455a849b76fce44b48ac',
+                 'S03 transport and decision summaries')
+
+
+def verify_s04_decisions(root):
+    expected = {
+        'advanced-select-ipv6-decisions': (case_ids('S04-LISTENER', 4), 2),
+        'cname-guard-decisions': (case_ids('S04-ALLOW', 4), 3),
+        'forwarding-decisions': (case_ids('S04-ROUTE', 8), 4),
+        'report-mode-decisions': ([*range(721, 729), *range(621, 629)], 4),
+    }
+    paths = sorted((root / 'evidence/s04').glob('*-decisions.json'))
+    require({p.stem for p in paths} == set(expected), 'S04 decision summary set differs')
+    for path in paths:
+        check_decision(json.loads(path.read_bytes()), *expected[path.stem], path.stem)
+    verify_group(root, paths, 'd2d3a4790f822617c12fe77f0edc01288643d5dc890ff77c2eead25a3204a618',
+                 'S04 decision summaries')
+
+
+def check_worker_trials(report):
+    backends = ['hickory', 'mock']
+    for group in ('cache_first', 'forwarding_outcomes', 'forwarding_worker_owned_lookups',
+                  'local_and_forwarding', 'same_view_deadlines', 'solitary_cancellation', 'worker_owned_lookups'):
+        require([r['backend'] for r in report.get(group, [])] == backends, f'S05 missing worker trials: {group}')
+    cancellation = report['forwarding_cancellation']
+    require(cancellation['case'] == 'S05-SHARING-002'
+            and [r['backend'] for r in cancellation['trials']] == backends, 'S05 cancellation trials differ')
+    require([(r['backend'], r['case']) for r in report['views']] ==
+            [(b, case) for b in backends for case in ('S05-VIEW-001', 'S05-VIEW-002', 'S05-VIEW-002')],
+            'S05 worker view cases differ')
+
+
+ENCRYPTED_TRIALS = [(b, t) for b in ('hickory', 'mock') for t in ('dot', 'doh2')]
+
+
+def check_encrypted(report):
+    rows = report['results']
+    require(report['case'] == 'S05-FORWARD-002' and report['udp_observer_control'] is True
+            and [(r['backend'], r['transport']) for r in rows] == ENCRYPTED_TRIALS,
+            'S05 encrypted observer control or trial matrix differs')
+    for row in rows:
+        require(row['warm_peer_requests'] == 0 and row['accepted_connections'] == 1
+                and row['two_cold_queries_reused_connection'] is True
+                and row['wrong_source_control_rejected'] is True and row['wrong_transport_control_rejected'] is True
+                and all(row[k]['dns_requests'] == row[k]['udp_requests'] == 0 for k in ('untrusted', 'wrong_name')),
+                'S05 encrypted trial activity differs')
+
+
+def check_encrypted_cancel(report):
+    rows = report['trials']
+    require(report['case'] == 'S05-SHARING-002'
+            and [(r['backend'], r['transport']) for r in rows] == ENCRYPTED_TRIALS,
+            'S05 encrypted cancellation matrix differs')
+    for row in rows:
+        require(row['caller_expired'] is True and row['held_requests_at_expiry'] == 1
+                and row['requests_after_expiry'] == 0 and row['cancelled_replies'] == 1
+                and row['fresh_answer'] == '192.0.2.2' and row['fresh_requests'] == 1
+                and row['accepted_connections'] == 2 and len(row['queries']) == 2
+                and all(q['transport'] == row['transport'] and q['source'] == '127.0.0.22'
+                        and q['listener'] == '127.0.0.12:8853' and q['question'] == 'lab.example.com.'
+                        for q in row['queries']), 'S05 encrypted cancellation or recovery differs')
+
+
+def check_validation(report):
+    cases = ('signed', 'altered_signature', 'wrong_delegation_key', 'insecure_delegation')
+    rows = report['trials']
+    require(report['case'] == 'S05-FORWARD-002'
+            and [(r['transport'], r['scenario']) for r in rows] ==
+            [(transport, case) for transport in ('dot', 'doh2') for case in cases]
+            and all([m['validation'] for m in r['modes']] == [False, True] for r in rows),
+            'S05 adapter validation matrix differs')
+
+
+def verify_s05_summaries(root):
+    folder = root / 'evidence/s05'
+    checks = {
+        'encrypted': check_encrypted,
+        'encrypted-cancel': check_encrypted_cancel,
+        'observations': check_worker_trials,
+        'validation': check_validation,
+    }
+    paths = []
+    for group, check in checks.items():
+        path = folder / f'resolver-spike-{group}.json'
+        check(json.loads(path.read_bytes()))
+        paths.append(path)
+    verify_group(root, paths, '2afe226ac3ffd5da5c802ecc6b09e1db40abf95a8490be9376133eebc95b92e7',
+                 'S05 worker, encrypted and validation baselines')
+    # Bind the reviewed schedules separately from the captured observations.
+    inputs = [folder / f'resolver-{kind}-inputs.json' for kind in
+              ('reply', 'signed-stale', 'stale', 'validation', 'views')]
+    verify_group(root, inputs, '21803e731768d78d3f2c29befa58768381f5f3a993283ec5de2cb842e26d9c61',
+                 'S05 input schedules')
