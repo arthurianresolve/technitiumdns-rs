@@ -180,9 +180,9 @@ These are deliberate standards-oriented compatibility deviations from the pinned
 |---|---|
 | Exact cases and fields | `special-longer-source`: direct and client-wire cache hit, A address, TTL, public scope and peer count for client source `/25` against stored response source `/24`, scope `/32`. `special-exact-source`: direct and client-wire public scope for source `/24`. |
 | Pinned original | Direct and UDP client-wire `/25` receive cached `192.0.2.24`, TTL 120, scope `/24`, with zero measured peer requests on wire. Exact `/24` also receives that answer and scope with zero peer requests. `/23` misses and sends one peer query; its forwarded reply has A `192.0.2.99`, TTL 90, scope 0. |
-| Intended Rust result | `/25` misses this exact-source-only entry and resolves through a controlled peer; exact `/24` uses it and retains upstream reported scope `/32` separately from the `/24` storage key. The `/23` shorter-source control also misses and resolves through the peer. These three cases passed daemon socket regressions; covering-before-special and maximum-source controls remain at the direct cache boundary. |
+| Intended Rust result | `/25` misses this exact-source-only entry and resolves through a controlled peer; exact `/24` uses it and retains upstream reported scope `/32` separately from the `/24` storage key. The `/23` shorter-source control also misses and resolves through the peer. The covering `/16` wins before the exact-source entry, and the maximum-source `/32` entry serves cold and warm `/32` queries. All five pinned client query forms passed daemon socket regressions with separate controlled priming schedules. |
 | Reason | RFC 7871 §7.3.1 restricts source-shorter-than-maximum, scope-longer-than-source entries to equal client source lengths. Preserving the upstream scope avoids presenting the cache key as the upstream scope. |
-| Review decision | Pending. Original client wire and peer count, Rust daemon replies and peer count are measured for exact `/24`, longer `/25` and shorter `/23`; covering-before-special, maximum-source, independent review and S05 approval remain open. |
+| Review decision | Pending. Original client wire and peer count, Rust daemon replies and peer count are measured for all five query forms. The original primed some entries through direct cache APIs while the Rust daemon used controlled peers; a fully matched normal resolver priming sequence, independent review and S05 approval remain open. |
 | Regression | `ecs_reference.rs` asserts one selection difference and one scope difference against the independently captured direct reference, then checks the prefix-canonical `/25` wire input against the Rust admission rule and original client-wire result. `ecs_cache.rs` tests exact, longer and shorter source lengths, the covering fallback and invalid bounds. |
 | Re-evaluation | Rerun the pinned reference and review if the original revision, configured maximum, ECS response interpretation or Rust cache backend changes. Repeat through the integrated Rust resolver with client and controlled-peer packets. |
 
@@ -287,17 +287,46 @@ The fresh cache keeps this matching control independent of the `/25` trial's
 scope-zero peer answer. Each trial measures zero additional peer requests
 through a 50 ms window after its miss response.
 
+A third daemon trial primes the exact-source `/24` entry through its peer,
+then primes a covering `/16` entry by asking from `198.51.101.0/24`, outside
+the exact-source range. It sends the frozen `covering-before-special` client
+query and receives cached `192.0.2.16`, TTL 120, public scope `/16`, with
+zero lookup peer requests in the measured 50 ms window. This matches the
+pinned original's selected answer and public scope while using a different
+priming path. The original's direct cache record shows both retained entries;
+the daemon test proves the selected reply but does not inspect internal
+cache occupancy.
+
+The first local version of this trial failed before observing the second
+peer request. `EdnsOptions::insert` appended an ECS option to the cloned
+query, so its first ECS option still named `198.51.100.0/24`. The diagnostic
+run decoded that unchanged first option; removing the old option before
+inserting `198.51.101.0/24` corrected the synthetic query. The failed test
+observations were fixture construction errors, not evidence of a daemon
+cache miss or hit. The corrected test asserts the constructed option before
+sending and passes the peer and client packet checks.
+
+A fourth daemon trial sends the frozen `max-source-covering` `/32` client
+query to a fresh cache. Its controlled peer receives ECS
+`198.51.100.8/32` and returns `192.0.2.32`, TTL 120, with source and scope
+`/32`. Cold and warm Rust replies retain that A answer and public scope,
+and the warm request sends zero peer queries in the 50 ms window. The
+pinned original's direct cache path also selected `192.0.2.32`, TTL 120,
+scope `/32` with zero lookup peer requests. The Rust priming step is a
+normal peer response; the original fixture primed the direct cache API.
+
 This verifies the intended `S05-ECS-EXACT` deviation through the daemon
 listener and route with a matching source maximum and original query inputs.
-The candidate tests prime the entry through their controlled peer; they do not
+The candidate tests prime entries through controlled peers; they do not
 replay every original priming event or compare complete wire bytes, cache
-occupancy or additional views. The covering-before-special and maximum-source
-cases remain at the direct cache boundary. Independent review and the full Q034/S05
+occupancy or additional views. Independent review and the full Q034/S05
 matched run remain pending. The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 still lists this as unapproved.
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_covering_scope_precedes_exact_source_entry
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_max_source_entry_is_covering
 cargo +1.99.1 test --locked --offline -p tdnsd --test process rejects_invalid_ecs_source_maxima_before_readiness
 python3 -B tools/reference/verify_evidence.py
 ```
