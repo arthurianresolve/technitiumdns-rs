@@ -60,6 +60,24 @@ Map the [operational cases](Technitium-Rust-Operational-Resilience.md) to actual
 
 For Q032, hold a named reservation and lease constant and vary only the forced-removal input at the decision boundary. A release followed by deletion may also change reservation state. Use fresh snapshots and record the actual inputs. For Q030, two different interruption times demonstrate recovery paths. They cannot by themselves show the independent effect of a Boolean condition.
 
+### Authority and transport decisions
+
+For [Q034–Q042](Technitium-Rust-Authority-Checks.md), the [source links](Technitium-Rust-Decision-Scope.tsv) identify the nearest Technitium operation. Rust policies such as retained-key recovery and backend selection need their own requirements. The C# entry points do not establish those policies. Use the actual compiled Rust guards to decide which conditions can form pairs.
+
+| Area | Hold fixed and vary independently |
+|---|---|
+| Q034 · `S06-PUBLISH` | Hold generation and owner fixed while changing validation or durable acknowledgement. Separately change owner on catalogue removal. |
+| Q035 · `S06-DELEG` | Hold the zone fixed. Separate record preservation, feature state, client signal and presence of an actual delegation. |
+| Q036 · `S02-DECODE` | At the adapter boundary vary available input, remaining work and fallback eligibility. Keep third-party decoder decisions outside the project count. |
+| Q037 · `S03-EARLY` | Separate handshake completion, stream admission, deadline and cancellation. A configuration constant alone supplies no pair. |
+| Q038 · `S07-UPDATE` and `S07-XFR` | Distinguish authenticated identity, zone permission, prerequisite, transfer continuity and permission to retry. |
+| Q039 · `S07-REFRESH` and `S10-ROLLOVER` | Review validity deadlines and bounds separately from the statistical distribution of due times. |
+| Q040 · `S05-VALIDATION` | Vary the proof verdict at the adapter with checking intent fixed. Check cache selection, AD and failure classification independently. |
+| Q041 · `S10-RECOVERY` | Separate permission to restore from permission to activate. Test expiry, compromise and remaining references to the key. |
+| Q042 · `S15-IO` | Review admission, backend selection, readiness and fallback in each supported build. Preserve existing critical policy and identity decisions on every path. |
+
+A timing change, packet count or successful restore cannot establish which condition controlled a branch. Keep performance evidence separate. Where features are compiled separately, never combine observations from different builds into a pair.
+
 ## Evidence for one pair
 
 Use **unique-cause-compatible MC/DC** as the proposed primary rule. Agree the rule and any treatment of short-circuiting before collecting results. For a target condition, require two distinct case IDs from the same build, compiled decision and rule version. Each case must supply a distinct runtime evaluation.

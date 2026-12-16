@@ -96,18 +96,19 @@ impl fmt::Debug for Datagram {
 impl Datagram {
     /// Decode exactly one DNS payload, without TCP framing.
     pub fn decode(bytes: &[u8]) -> Result<Self, WireError> {
+        Self::decode_with_budget(bytes, MAX_POINTER_WORK)
+    }
+
+    fn decode_with_budget(bytes: &[u8], limit: usize) -> Result<Self, WireError> {
         if bytes.len() > MAX_DNS_PAYLOAD {
             return Err(WireError::Oversized);
         }
         let mut decoder = BinDecoder::new(bytes);
-        let message = match Message::read(&mut decoder) {
-            Err(DecodeError::InvalidEmptyRecord) => {
-                decoder = BinDecoder::new(bytes);
-                read_with_empty_opaque_records(&mut decoder)
-            }
-            result => result,
+        let header = Header::read(&mut decoder).map_err(|_| WireError::InvalidMessage)?;
+        if !within_decode_budget(bytes, &header, limit) {
+            return Err(WireError::InvalidMessage);
         }
-        .map_err(|_| WireError::InvalidMessage)?;
+        let message = read_sections(&mut decoder, header).map_err(|_| WireError::InvalidMessage)?;
         if !decoder.is_empty() {
             return Err(WireError::TrailingBytes);
         }
@@ -163,6 +164,29 @@ impl Datagram {
         reply.0.queries.clone_from(&self.0.queries);
         reply.0.edns = self.0.edns.as_ref().map(|_| response_edns(udp_limit));
         reply
+    }
+
+    /// Populate a reply without changing the question or negotiated EDNS metadata.
+    pub fn with_zone_records(
+        mut self,
+        authoritative: bool,
+        answers: Vec<Record>,
+        authorities: Vec<Record>,
+        additionals: Vec<Record>,
+    ) -> Self {
+        self.0.metadata.authoritative = authoritative;
+        self.0.answers = answers;
+        self.0.authorities = authorities;
+        self.0.additionals = additionals;
+        self
+    }
+
+    pub fn is_authoritative(&self) -> bool {
+        self.0.metadata.authoritative
+    }
+
+    pub fn set_recursion_available(&mut self, value: bool) {
+        self.0.metadata.recursion_available = value;
     }
 
     /// Match OPT presence to the client's EDNS negotiation before sending a reply.
@@ -347,14 +371,60 @@ fn response_edns(server_limit: u16) -> Edns {
     edns
 }
 
-// Hickory 0.26.4 rejects every empty non-OPT record outside UPDATE. RFC 3597
-// allows opaque RDATA of length zero. Reuse its section reader and allow
-// those placeholders only for unknown types, retaining the actual opcode.
-fn read_with_empty_opaque_records(decoder: &mut BinDecoder<'_>) -> Result<Message, DecodeError> {
+// S02-DECODE-002. Limit total compression work before allocating any sections.
+// A question needs at least a root and four bytes, a record a root and ten.
+// Hickory 0.26.4 reads at most three names per RR (owner and two SOA names)
+// and limits each expanded name to 255 wire bytes. Recheck on codec changes.
+const MAX_POINTER_WORK: usize = 4 * 1024 * 1024;
+
+fn within_decode_budget(bytes: &[u8], header: &Header, limit: usize) -> bool {
+    let counts = &header.counts;
+    let questions = usize::from(counts.queries);
+    let records = usize::from(counts.answers)
+        + usize::from(counts.authorities)
+        + usize::from(counts.additionals);
+    if 12 + questions * 5 + records * 11 > bytes.len() {
+        return false;
+    }
+
+    // Each pointer target is a strictly earlier 14-bit offset. The cheap bound
+    // covers small messages without a second scan.
+    let names = questions + 3 * records;
+    if names * bytes.len().min(1 << 14) <= limit {
+        return true;
+    }
+
+    // A chain's target..pointer spans are disjoint: Hickory requires the
+    // referenced name to precede the referring name without overlap. Greedily
+    // selecting the earliest finishing spans bounds the length of any chain.
+    // Count possible spans, never follow them. This is conservative because
+    // unrelated fields can resemble offsets. Opaque RDATA remains untouched.
+    let mut end = 0;
+    let mut hops = 0;
+    for (offset, pair) in bytes.windows(2).enumerate() {
+        if pair[0] & 0xc0 != 0xc0 {
+            continue;
+        }
+        let target = usize::from(u16::from_be_bytes([pair[0], pair[1]]) & 0x3fff);
+        if target >= end && target < offset {
+            end = offset;
+            hops += 1;
+            if hops * names > limit {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+// Read each section once, including RFC 3597 empty opaque records. Hickory's
+// UPDATE mode permits zero-length placeholders, so check them against the
+// original opcode below. This avoids restarting the decoder on an empty RR.
+fn read_sections(decoder: &mut BinDecoder<'_>, header: Header) -> Result<Message, DecodeError> {
     let Header {
         mut metadata,
         counts,
-    } = Header::read(decoder)?;
+    } = header;
     let mut queries = Vec::with_capacity(usize::from(counts.queries.min(8)));
     for _ in 0..counts.queries {
         queries.push(Query::read(decoder)?);
@@ -378,7 +448,9 @@ fn read_with_empty_opaque_records(decoder: &mut BinDecoder<'_>) -> Result<Messag
         .chain(&mut authorities)
         .chain(&mut additionals)
     {
-        if let RData::Update0(code) = record.data {
+        if metadata.op_code != OpCode::Update
+            && let RData::Update0(code) = record.data
+        {
             if !matches!(code, RecordType::Unknown(_)) {
                 return Err(DecodeError::InvalidEmptyRecord);
             }
@@ -407,5 +479,55 @@ pub(crate) fn opaque_rdata(data: &RData) -> Option<(u16, &[u8])> {
         RData::Unknown { code, rdata } => Some((u16::from(*code), rdata.anything.as_slice())),
         RData::Update0(RecordType::Unknown(code)) => Some((*code, &[])),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn q036_decode_budget_counts_whole_frame_including_empty_records() {
+        // One question and two records reserve seven name slots. Both
+        // pointers refer to the same suffix and cannot be successive hops.
+        let mut bytes = vec![0, 1, 0x84, 0, 0, 1, 0, 2, 0, 0, 0, 0];
+        bytes.extend_from_slice(b"\x01a\0\0\x01\0\x01");
+        let suffix = u8::try_from(bytes.len()).unwrap();
+        bytes.extend_from_slice(b"\xc0\x0c\xfd\xe8\0\x01\0\0\0\x01\0\0");
+        let owner = bytes.len();
+        bytes.extend_from_slice(b"\xc0\x0c\0\x01\0\x01\0\0\0\x01\0\x04\x7f\0\0\x01");
+        assert_eq!(
+            Datagram::decode_with_budget(&bytes, 6).unwrap_err(),
+            WireError::InvalidMessage
+        );
+        let original = Datagram::decode_with_budget(&bytes, 7)
+            .unwrap()
+            .encode_public()
+            .unwrap();
+        // Now the second owner uses a two-hop suffix. The same decoded
+        // records require a different conservative bound on traversal.
+        bytes[owner + 1] = suffix;
+        assert_eq!(
+            Datagram::decode_with_budget(&bytes, 13).unwrap_err(),
+            WireError::InvalidMessage
+        );
+        assert_eq!(
+            Datagram::decode_with_budget(&bytes, 14)
+                .unwrap()
+                .encode_public()
+                .unwrap(),
+            original
+        );
+        // With both owners spelled out the same records need no jumps.
+        for offset in [owner, usize::from(suffix)] {
+            bytes.splice(offset..offset + 2, *b"\x01a\0");
+        }
+        assert_eq!(
+            Datagram::decode_with_budget(&bytes, 0)
+                .unwrap()
+                .encode_public()
+                .unwrap(),
+            original
+        );
     }
 }

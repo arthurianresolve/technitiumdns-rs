@@ -1,11 +1,13 @@
 # DNS policy and resolver verification
 
-**Revision 0.9 · Q021–Q028** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.10 · Q021–Q028** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
 The [S05 review](../evidence/s05/EXIT.md) reconciles Q025–Q027. Repeat the local answer at capacity with native authority in S06. Preserve the observed queue, retry and signature lifetime differences in regression checks.
 
 Use these 16 cases to compare the Rust port with the pinned Technitium server and library. Other projects supply test ideas only. The cases add no service, crate, CI dependency or management endpoint.
+
+For S06 repeat Q021 alongside [bounded name decoding](Technitium-Rust-Authority-Checks.md#q036-bounded-wire-decoding). Retain separate evidence for serialization size and decoding work. Repeat Q024 and Q025 during [zone publication](Technitium-Rust-Authority-Checks.md#q034-zone-publication). Include the native answer while a distinct miss consumes the last worker.
 
 ## How to run the cases
 
@@ -89,6 +91,8 @@ Use these 16 cases to compare the Rust port with the pinned Technitium server an
 **Control.** Exchange cold and warm origin labels or remove a recursive increment while retaining the total blocked count. Reject both.
 
 ## Performance and release replay
+
+Use [Q042](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration) to compare transport candidates. Preserve the S05 workload as a regression check. Separate cost per client answer from cost per upstream transaction, including the [reviewed DNSSEC request-count differences](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s05/EXIT.md#L106-L117).
 
 At S05 record operating limits and repeat Q025–Q027 at S15 using the [benchmark protocol](Technitium-Rust-Architecture.md#7-independent-quality-and-release-checks). Separate baseline, saturation and recovery windows. Compare a fixed number of identical questions with the same number of distinct names, then mix in cached and local queries. Record active, queued and waiting peaks, peer attempts, errors, loss, tail latency, memory high-water mark and time to return to the agreed baseline. Include zero-load cleanup and a successful post-load lookup.
 

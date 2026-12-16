@@ -1,0 +1,110 @@
+# Authoritative DNS and transport checks
+
+**Revision 0.10 · Q034–Q042** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
+
+Start with Q011. Query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
+
+The 18 cases below are planned. [Knot DNS 3.6.3](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L1-L37) supplies design and test ideas. Keep the Rust 1.99.1 minimum. Neither Knot nor its tools are required for builds, CI or operation.
+
+| First gate | Required evidence | Later integration |
+|---|---|---|
+| S06 | Q034–Q037. Publish native zones safely, preserve records, bound decoding and confirm transport limits. | S07 repeats transfer and update paths. S10 checks signing. S13 repeats catalogue ownership. |
+| S07 | Q038–Q039. Authorise changes, recover transfers and exercise refresh scheduling. | S10 repeats scheduling against signature validity. |
+| S10 | Q040–Q041. Distinguish trust from signature validity and rehearse key recovery. | S14 repeats backup and restore checks. |
+| S15 | Q042. Qualify the ordinary socket path and record the acceleration decision. | Qualify each optional backend only if proposed for release. |
+
+Use the [evidence protocol](Technitium-Rust-Architecture.md#6-behavioural-verification) with isolated synthetic zones and a controlled clock. For compatibility claims capture the pinned Technitium behaviour twice, then replay on Rust. Record a project requirement separately where there is no equivalent upstream feature. Preserve inputs, builds, variant IDs, generations, wire results, observed work and post-restart state. For each control alter a disposable observation and require the comparison to reject that specific difference. Missing measurements stay open.
+
+## Q034 Zone publication
+
+Adapt [Knot's validation tests](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/tests-extra/tests/zone/external_vldt/test.py#L70-L99) and [catalogue precedence](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/src/knot/catalog/catalog_update.c#L279-L307). Compare the pinned [zone loader](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/AuthZoneManager.cs#L436) and [membership operations](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/AuthZoneManager.cs#L1848-L1951).
+
+- `S06-PUBLISH-001`. Serve generation A while staging B with a distinct SOA serial, address and alias target. Exercise success, rejection, timeout and shutdown during validation. Publish only after durable commit. At each interruption and after restart require a complete committed generation. A rejected candidate must leave A serving. Compare records within one response or one pinned snapshot, since separate requests can straddle publication. In S07 include outgoing transfers.
+- `S06-PUBLISH-002`. Add a catalogue member whose name matches an independently configured zone. Refresh, remove membership, reload and restart. Preserve independent ownership, serial and content. Use a catalogue-only neighbour to prove the refresh ran. Repeat on the secondary in S13.
+
+**Control.** Pair B's address with A's serial in a single captured snapshot, then change only an ownership tag in a second copy.
+
+## Q035 Delegation compatibility
+
+The [IANA registry](https://www.iana.org/assignments/dns-parameters/dns-parameters.xhtml) lists temporary assignments for DELEG (61440) and DELEGPARAM (54) with expiry on 16 October 2027. Pin [draft-ietf-deleg-13](https://datatracker.ietf.org/doc/html/draft-ietf-deleg-13), the registry date and the [Knot record definitions](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/src/libknot/descriptor.h#L89-L127) with fixtures. Recheck before enabling support. [Knot changed the latter code](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L15) in 3.6.3. Revisit affected fixtures when the draft or allocation changes.
+
+- `S06-DELEG-001`. Extend the [opaque record test](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/crates/tdns-wire/tests/private_rdata.rs#L19-L33) with both types and an unrelated unknown type. Round-trip type, owner, class, TTL and exact RDATA through wire, zone export, import and restart. Preserve unknown parameters. Repeat over AXFR and IXFR in S07.
+- `S06-DELEG-002`. With extensions disabled, compare NS-only and NS plus DELEG delegations for legacy clients. Require unchanged NS referrals, glue and DS handling. DELEGPARAM alone must not create a cut. Record DELEG-only behaviour separately. If an experimental feature is enabled, repeat the [client and authority matrix](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/tests-extra/tests/basic/deleg/test.py#L10-L44) with both signalling states, bounded indirection and explicit resolver behaviour. In S10 verify signed delegation, denial and legacy coexistence before enabling it in a signed zone.
+
+**Control.** Change one opaque byte and separately replace a legacy referral with a DELEG response. Default acceptance requires preservation and legacy behaviour. Experimental interpretation remains off by default.
+
+## Q036 Bounded wire decoding
+
+Use the [reference name decoder](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsDatagram.cs#L494), the [Rust decode paths](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/crates/tdns-wire/src/datagram.rs#L96-L115) and [Knot's parsing changes](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L47-L53). Declare limits for message size, expanded name length, traversal work and allocations before running these cases.
+
+- `S02-DECODE-001`. Compare equivalent valid compressed and uncompressed names across multiple records. Check exact consumption, the next record boundary and results at the supported limits. Include the empty opaque record fallback. Repeat [Q021](Technitium-Rust-DNS-Checks.md#q021--udp-size-and-record-encoding) over UDP and framed TCP.
+- `S02-DECODE-002`. Run a fixed corpus of invalid, truncated and over-budget names through both applicable paths. Account for total work across retries. Require bounded rejection, no partial zone update, zero handler dispatch for rejected messages and a successful subsequent valid request. Track work independently of elapsed time.
+
+**Control.** Retain the expected rejection while omitting fallback work from the total. Require complete accounting.
+
+## Q037 Encrypted transport limits
+
+Review the [TLS configuration](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/crates/tdns-transport/src/tls.rs#L56-L68), [QUIC limits](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/crates/tdns-transport/src/quic.rs#L22-L59) and [Knot's transport changes](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L48-L83). Preserve the [DoQ framing and message ID checks](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/crates/tdns-transport/tests/encrypted.rs#L426-L472).
+
+- `S03-EARLY-001`. Keep 0-RTT application data disabled on DoT, DoH/2, DoH/3 and DoQ listeners. Compare fresh and resumed sessions. Record ticket policy, whether the client actually offered early data, whether it was accepted and when dispatch occurred. Check the observer with an isolated control. A client that sent no early data cannot demonstrate server rejection. Require no application work before handshake completion. Verify a successful request after completion. Repeat in S07 with UPDATE and observe zero early mutations.
+- `S03-EARLY-002`. Hold a response reader, cancel streams and close connections under a fixed resource budget. Observe write deadlines, task and stream counts, CPU, peak and settled resident memory, shutdown time and successful reconnection. Check that permits return and progress resumes within declared bounds. Repeat under sustained load in S15.
+
+**Control.** Retain the replies while reporting one unreleased permit. An absent observer cannot establish zero dispatch.
+
+## Q038 Updates and transfer recovery
+
+Follow [RFC 8945](https://www.rfc-editor.org/rfc/rfc8945.html), [request verification](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsDatagram.cs#L1473) and [Technitium update handling](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3043). Distinguish the [Knot TSIG regression](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L160-L169) from the [later configuration changes](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L6-L11).
+
+- `S07-UPDATE-001`. Reject empty signing secrets at configuration time. Verify TSIG and bind the authenticated key to the zone and operation before evaluating an authorised change. Vary verification outcome, permission and prerequisite independently. Include a permitted TTL-only change. Compare response status and signing disposition, serial, RRsets, journal and notifications after restart. A denied operation must commit nothing.
+- `S07-XFR-001`. Use an isolated primary, secondary and downstream consumer. Exercise a complete delta, interrupted transfer, inconsistent serials and unavailable history. Keep serving the last committed zone. Allow a bounded authenticated AXFR retry only where transfer policy permits. Check the resulting serial, zone digest and next downstream IXFR or documented full transfer. Repeat Q021 with TSIG.
+
+[Knot's explicit retransfer with `+fixfr`](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/doc/man_knotc.rst#L140-L146) uses a full transfer and computes the downstream difference. Evaluate that recovery policy separately using [equal and lower serials](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/tests-extra/tests/zone/retransfer/test.py#L34-L75). Never silently rewrite serials or relax peer authorisation during fallback.
+
+**Control.** Change only the durable journal after a refused update. Separately claim transfer completion with the prior zone digest.
+
+## Q039 Maintenance scheduling
+
+Use [SOA refresh](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/doc/reference.rst#L3549-L3561) and [DNSSEC jitter](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/doc/reference.rst#L2306-L2319) as examples. Capture the original [secondary timer](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/SecondaryZone.cs#L226) separately from the Rust scheduling policy.
+
+- `S07-REFRESH-001`. Start many zones with identical intervals under a controlled clock. Compare zero jitter with bounded, deterministic per-zone jitter. Record due times, peak simultaneous work and actual executions. Reproduce the schedule after restart with identical inputs. Keep urgent NOTIFY handling independent.
+- `S07-REFRESH-002`. Test minimum intervals, retries near expiry, reload and cancellation. Reject invalid schedules and keep the last valid policy. In S10 repeat both cases for signing, key rollover and retirement. Preserve the lead time needed to finish before signature expiry.
+
+**Control.** Shift an event beyond its allowed window while preserving the number of completed jobs.
+
+## Q040 Independent DNSSEC checks
+
+Extend the [S05 daemon matrix](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/tools/reference/replay_daemon_dnssec.py#L81-L140). Preserve the [accepted peer-count differences and negative-answer limits](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s05/EXIT.md#L98-L124). Use an independent validator with an explicit synthetic trust anchor and a controlled validation time.
+
+- `S05-VALIDATION-001`. Hold the signed leaf and its DNSKEY constant. Change only the parent's signed DS between a match and a mismatch. Include an authenticated absence of DS. Reset daemon and validator caches between DS variants, keeping each read sequence together. Compare the independent chain verdict, RCODE, AD, CD, EDE, RRsets and observed peer work. Check cold, warm, checking-disabled and checked-again reads separately.
+- `S05-VALIDATION-002`. Exercise signed NODATA and NXDOMAIN with valid, absent and expired denial proofs. Check the SOA, denial records, signatures, validity window and AD disposition against the selected trust policy. Verify that unchecked reads cannot populate the checked cache. Repeat during S10 rollover.
+
+Optional [`kdig +validate`](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/doc/man_kdig.rst#L186-L192) checks signatures with an extra DNSKEY lookup. Run it separately to preserve measured peer counts and cache state. A per-zone result cannot establish an anchored chain verdict. Record tool versions and skipped diagnostics.
+
+**Control.** Substitute a successful per-zone check for a missing chain verdict. Require the anchored assertion to remain unverified.
+
+## Q041 Signing key recovery
+
+Compare [Technitium deletion](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/PrimaryZone.cs#L1088) with [Knot's retained-key policy](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/doc/operation.rst#L1433-L1466) and [key recovery checks](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/tests-extra/tests/dnssec/trash_bin/test.py#L107-L130). Treat reversible deletion as an explicit Rust policy. Record compatibility differences before changing the default.
+
+- `S10-RECOVERY-001`. Retire a synthetic key and check rollover eligibility before deletion. For recoverable deletion retain the key in its original keystore, exclude it from signing and record the zone, public fingerprint, actor, reason and deadline. Test a restart, denied cross-zone restore and authorised re-import to an inactive state. Require separate permission and fresh timing checks for activation. Confirm identity using the public fingerprint and verify the resulting signatures.
+- `S10-RECOVERY-002`. Test zero retention, expiry, explicit destruction, compromised keys and interrupted cleanup. Block reactivation of compromised or purged keys. Check that shared keys still required by another zone survive. Distinguish pending removal from confirmed keystore destruction. Where supported, keep HSM handles non-exportable. Repeat in S14 with current and older backups. Exclude retained keys from routine exports and reconcile prior revocations before restored keys can sign.
+
+**Control.** Preserve the key ID but mark the recovered key active before approval. Separately omit the audit entry. Evidence must contain no private key material.
+
+## Q042 Socket performance and optional acceleration
+
+The [current UDP path](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/crates/tdns-transport/src/ingress.rs#L164-L209) reuses the receive buffer, copies each accepted payload and schedules a task for it. The [S05 pressure exercise](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/tools/reference/replay_resolver_service.py#L498-L550) checks sequential cold lookups, overload and recovery on loopback. Its p99 includes the synthetic peer. It cannot establish physical network throughput or the benefit of a different backend.
+
+- `S15-IO-001`. Establish a release-build socket baseline. Use the [default admission limits](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/crates/tdns-transport/src/ingress.rs#L92-L101) in an isolated run. Offer 15, 16 and 17 concurrent requests from one IP while holding work open. Then vary aggregate concurrency around 128 across enough addresses to stay below each peer limit. Record actual admissions before interpreting throughput.
+
+  Test local authority, policy answers, warm hits and cold misses separately, then mixed. Hold views, limits, CPU allocation, hardware and inputs constant. Compare reusable payload buffers and bounded workers separately, then evaluate [`recvmmsg` and `sendmmsg` batching](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/src/knot/server/udp-handler.c#L324-L387) using a safe Rust interface compatible with the MSRV and the workspace ban on unsafe code. Include short batches, partial sends, low-rate tail latency and cancellation. Keep the portable implementation available on every supported platform.
+
+- `S15-IO-002`. Decide whether profiling shows a remaining socket bottleneck. If ordinary sockets meet the budgets or the bottleneck lies elsewhere, record deferral. If socket overhead limits throughput after batching, consider an opt-in Linux AF_XDP trial on an isolated supported NIC. Limit the trial to a dedicated query-only UDP listener. Keep TCP, transfers, UPDATE and encrypted transports on ordinary sockets. Reuse the same dispatcher, policy, identity checks, limits, response budgets and telemetry. Test start failure, rollback and return to ordinary sockets without duplicate replies or lost policy checks.
+
+Before testing, specify target load, maximum loss and p99, CPU and memory budgets, recovery window and minimum worthwhile gain. Follow the [benchmark protocol](Technitium-Rust-Architecture.md#7-independent-quality-and-release-checks). Compare correctly matched replies per second under those limits. Report repeats, confidence intervals, CPU per completed query, allocations, per-stage drops and recovery. Reject a faster result that changes reply semantics or hides rejected work. In S08 add distinct counters for ingress limits, resolver admission, expiry and send failures. Correlate with independent NIC and generator counts.
+
+For AF_XDP record kernel, driver, queue pairs, CPU affinity, copy mode and privileges. Require equivalent network filtering and independent traffic accounting before adoption. Verify readiness and cleanup on the target device. Review [Knot's device constraints](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/doc/operation.rst#L1754-L1833) and [TCP and QUIC limitations](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/doc/reference.rst#L801-L827) before expanding scope. A generator such as [`kxdpgun`](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/doc/man_kxdpgun.rst#L14-L22) counts responses without correlating them. Pair counts with an independent correctness observer.
+
+**Control.** Exchange two answer identities while preserving aggregate totals. Separately report a dropped request as a successful response.
+
+Keep TCP Fast Open outside the baseline. For S14 record supported distributions, architectures, kernels and library versions from clean package, upgrade and rollback tests on Linux x86-64 and ARM64. [Knot's packaging changes](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L134-L142) do not determine this project's support matrix. Ordinary packages must work without XDP privileges, Knot utilities or a .NET runtime.

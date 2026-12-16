@@ -1,3 +1,9 @@
+mod store;
+mod zone;
+
+pub use store::Store;
+pub use zone::{MAX_BYTES, Snapshot};
+
 use std::collections::BTreeMap;
 use std::fmt;
 

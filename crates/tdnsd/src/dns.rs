@@ -4,13 +4,12 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use tdns_engine::{Dispatcher, Lookup};
+use tdns_engine::Dispatcher;
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, ProxyRule, ProxyTrust, QuicListener, QuicProtocol,
     TlsIdentity, bind_dns, serve_doh2, serve_dot, serve_proxy_tcp, serve_proxy_udp, serve_tcp,
     serve_udp,
 };
-use tdns_wire::datagram::Datagram;
 use tokio::net::{TcpListener, UdpSocket};
 use tokio::sync::watch;
 use tokio::task::JoinSet;
@@ -190,21 +189,13 @@ impl Listener {
     }
 }
 
-/// Authority remains unconfigured until native zone integration.
-struct Unconfigured;
-
-impl Lookup for Unconfigured {
-    async fn lookup(&self, _: &Datagram, _: Ingress) -> Option<Datagram> {
-        None
-    }
-}
-
 pub(crate) fn start(
     listeners: Vec<Listener>,
     services: &mut JoinSet<io::Result<()>>,
     stop: watch::Receiver<bool>,
     policy: Option<ActivePolicy>,
     resolver: Option<tdns_resolver::Setup>,
+    authority: crate::authority::Authority,
 ) -> io::Result<()> {
     let (blocking_clients, core, advanced) = match policy {
         Some(policy) => (Some(policy.clients), policy.core, policy.advanced),
@@ -215,7 +206,7 @@ pub(crate) fn start(
         None => (None, None, None),
     };
     let dispatcher = Dispatcher::new(
-        Unconfigured,
+        authority,
         service,
         move |ingress: Ingress| {
             let ip = ingress.peer.ip().to_canonical();

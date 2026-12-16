@@ -1,3 +1,4 @@
+mod authority;
 mod blocking;
 mod dns;
 mod lifecycle;
@@ -18,19 +19,24 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--dot-listen IP:PORT] [--doh2-listen IP:PORT] [--doh3-listen IP:PORT] [--doq-listen IP:PORT]\n\
     [--tls-cert PEM_PATH --tls-key PEM_PATH]\n\
     [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust RULE]...\n\
-    [--blocking-config JSON_PATH] [--resolver-config JSON_PATH]";
+    [--blocking-config JSON_PATH] [--resolver-config JSON_PATH]\n\
+    [--authority-config JSON_PATH] [--authority-state DIR]";
 
 struct Args {
     admin: Config,
     dns: dns::Config,
     blocking: Option<PathBuf>,
     resolver: Option<PathBuf>,
+    authority: Option<PathBuf>,
+    state: Option<PathBuf>,
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
     let mut admin = None;
     let mut blocking = None;
     let mut resolver = None;
+    let mut authority = None;
+    let mut state = None;
     let mut dns = dns::Config::default();
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -70,6 +76,12 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--tls-key" if dns.private_key.is_none() => {
                 dns.private_key = Some(args.next().ok_or(USAGE)?.into());
             }
+            "--authority-config" if authority.is_none() => {
+                authority = Some(args.next().ok_or(USAGE)?.into());
+            }
+            "--authority-state" if state.is_none() => {
+                state = Some(args.next().ok_or(USAGE)?.into());
+            }
             "--resolver-config" if resolver.is_none() => {
                 resolver = Some(args.next().ok_or(USAGE)?.into());
             }
@@ -85,6 +97,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         dns,
         blocking,
         resolver,
+        authority,
+        state,
     }))
 }
 
@@ -155,6 +169,15 @@ async fn run(config: Args) -> io::Result<()> {
             blocking::Service::load(&path)
         })
         .transpose()?;
+    let (stop, watch) = watch::channel(false);
+    let mut services = JoinSet::new();
+    let authority = authority::load(
+        config.authority,
+        config.state,
+        !listeners.is_empty(),
+        &mut services,
+        watch.clone(),
+    )?;
     {
         let mut out = io::stdout().lock();
         writeln!(out, "admin listening on {}", admin.local_addr()?)?;
@@ -162,11 +185,9 @@ async fn run(config: Args) -> io::Result<()> {
             listener.announce(&mut out)?;
         }
     }
-    let (stop, watch) = watch::channel(false);
-    let mut services = JoinSet::new();
     services.spawn(serve(admin, wait_for_shutdown(watch.clone())));
     let policy = blocking.map(|service| service.start(&mut services, watch.clone()));
-    dns::start(listeners, &mut services, watch, policy, resolver)?;
+    dns::start(listeners, &mut services, watch, policy, resolver, authority)?;
     let first = tokio::select! {
         _ = interrupt.recv() => Ok(()),
         _ = terminate.recv() => Ok(()),

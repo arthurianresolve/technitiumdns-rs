@@ -241,11 +241,13 @@ where
             _ => {}
         }
         let any_udp = ingress.transport == Transport::Udp && kind == RecordType::ANY;
-        if let Some(local) = self.authority.lookup(query, ingress).await {
+        if let Some(mut local) = self.authority.lookup(query, ingress).await {
+            local.set_recursion_available(recursion_available);
+            local.reconcile_edns(query, self.udp_limit);
             if any_udp {
                 return Some(query.truncated_reply(
                     local.response_code(),
-                    true,
+                    local.is_authoritative(),
                     recursion_available,
                     self.udp_limit,
                 ));

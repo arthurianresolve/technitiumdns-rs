@@ -2,7 +2,7 @@
 
 Rust-native reimplementation project for Technitium DNS Server.
 
-The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S05 have scoped acceptance records. The [S05 review](evidence/s05/EXIT.md) records the resolver comparisons and limitations. S06 starts with native authority dispatch (Q011). The project targets Rust 2024 with MSRV 1.99.1.
+The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S05 have scoped acceptance records. The [S05 review](evidence/s05/EXIT.md) records the resolver comparisons and limitations. S06 is in progress. See [native authority tests and open work](evidence/s06/AUTHORITY.md) and the [revision 0.10 checks](technitiumdns-rs/Technitium-Rust-Authority-Checks.md) for Q034–Q042. The project targets Rust 2024 with MSRV 1.99.1.
 
 The [S00 review](evidence/s00/review-2026-12-15/ACCEPTANCE.md) freezes the
 reference TTL observations. The Rust workspace builds on Linux with
@@ -10,9 +10,36 @@ reference TTL observations. The Rust workspace builds on Linux with
 `cargo +1.99.1 test --workspace --locked`. The current daemon exposes a local
 readiness endpoint. Run `cargo +1.99.1 run -p tdnsd -- --admin-listen 127.0.0.1:0`
 to start it on a disposable port. Add `--dns-listen 127.0.0.1:0` to enable a
-loopback DNS listener on UDP and TCP. Recursion starts disabled. Blocking
+loopback DNS listener on UDP and TCP. Recursion starts disabled. Local zones and blocking
 policies can still answer locally. Other ordinary queries return REFUSED
 until a resolver is configured.
+
+To serve a small unsigned primary zone, save this as `zones.json` and add
+`--authority-config zones.json` to a DNS listener. Native authority runs before
+recursive policy and cache lookup. A local NXDOMAIN also ends the lookup.
+
+```json
+{
+  "generation": 1,
+  "zones": [{
+    "origin": "lab.example.com.",
+    "primary": "ns.lab.example.com.",
+    "serial": 1,
+    "records": [
+      {"name": "ns.lab.example.com.", "type": "A", "value": "192.0.2.1", "ttl": 60},
+      {"name": "www.lab.example.com.", "type": "A", "value": "192.0.2.2", "ttl": 60}
+    ]
+  }]
+}
+```
+
+With only the input file the zone stays fixed until restart. Add
+`--authority-state ./zone-state` to persist accepted generations in a dedicated
+local directory. Replace the input file atomically and send SIGHUP to reload.
+Increase the generation for each change and advance the SOA serial of every
+changed zone. **Omitted zones are removed.** For recovery, start with the state
+directory alone. Read the [format, limits and recovery rules](evidence/s06/AUTHORITY.md#operator-contract)
+before enabling persistence.
 
 For opt-in resolution, add `--resolver-config resolver.json` with at least one DNS
 listener. This example requires a synthetic upstream listening on loopback.
