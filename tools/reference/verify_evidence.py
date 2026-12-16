@@ -17,6 +17,7 @@ from compare_resolver_ecs import validate_reference as validate_resolver_ecs_ref
 from compare_resolver_ecs_expiry import validate_reference as validate_resolver_ecs_expiry_reference
 from compare_resolver_ecs_expiry_wire import validate_reference as validate_resolver_ecs_expiry_wire_reference
 from compare_resolver_ecs_views import validate_reference as validate_resolver_ecs_views_reference
+from compare_resolver_ecs_joint import validate_reference as validate_resolver_ecs_joint_reference
 from compare_resolver_ecs_wire import validate_reference as validate_resolver_ecs_wire_reference
 from compare_resolver_sharing import CONTROLS as RESOLVER_SHARING_CONTROLS, validate_trial as validate_resolver_sharing
 from compare_policy_check_time import validate_report as validate_check_time_report
@@ -423,6 +424,15 @@ verify_group(ROOT, [ecs_views_input_path, ecs_views_report_path],
              '108c935b2a4344d48f2f07802b7944067064ecdcccd9d17d3997559802b769fd',
              'S05 original ECS shadow-view cache reference')
 print('S05 original shadow-ECS cache keeps two primed views distinct and misses unprimed or unmarked views.')
+ecs_joint_input_path = s05 / 'resolver-ecs-joint-inputs.json'
+ecs_joint_report_path = s05 / 'resolver-ecs-joint-reference.json'
+ecs_joint_inputs = json.loads(ecs_joint_input_path.read_bytes())
+ecs_joint_report = json.loads(ecs_joint_report_path.read_bytes())
+validate_resolver_ecs_joint_reference(ecs_joint_report, ecs_joint_inputs)
+verify_group(ROOT, [ecs_joint_input_path, ecs_joint_report_path],
+             '0c554bcdcba59c66ff594873fa30be331411d38f7a19921cc54886b400f909ce',
+             'S05 original public ECS plus private view reference')
+print('S05 original public ECS stayed on client replies, but warm scope reflected the private /32 view marker.')
 ecs_wire_report_path = s05 / 'resolver-ecs-wire-reference.json'
 ecs_wire_report = json.loads(ecs_wire_report_path.read_bytes())
 validate_resolver_ecs_wire_reference(ecs_wire_report, ecs_inputs)

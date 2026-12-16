@@ -1,0 +1,18 @@
+{
+  "case": "S05-ECS-001",
+  "name": "ecs-joint.lab.example.com",
+  "server": "127.0.0.1:54058",
+  "clients": ["127.0.0.31", "127.0.0.32"],
+  "peers": ["127.0.0.11:53011", "127.0.0.12:53012"],
+  "answers": ["192.0.2.41", "192.0.2.42"],
+  "ecs_address": "198.51.100.8",
+  "ecs_source": 24,
+  "ttl": 60,
+  "udp_limit": 1232,
+  "first_id": 28300,
+  "quiet_ms": 50,
+  "trials": [
+    {"id": "view-a-then-b", "order": [0, 1]},
+    {"id": "view-b-then-a", "order": [1, 0]}
+  ]
+}

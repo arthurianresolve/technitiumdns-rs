@@ -2,7 +2,9 @@ use std::net::IpAddr;
 
 use ipnet::IpNet;
 use serde_json::Value;
-use tdns_engine::ecs_cache::{ScopeUse, ScopedEntry, select_scope};
+use tdns_engine::ecs_cache::{
+    ScopeUse, ScopedEntry, UpstreamEcsScope, public_response_scope, select_scope,
+};
 
 #[test]
 fn s05_ecs_001_keeps_rfc_selection_distinct_from_the_pinned_server() {
@@ -120,4 +122,40 @@ fn s05_ecs_001_skips_expired_scopes_before_selection() {
             .count(),
         1
     );
+}
+
+#[test]
+fn s05_ecs_001_keeps_private_views_out_of_public_response_scope() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-joint-reference.json"
+    ))
+    .unwrap();
+    let inputs: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-joint-inputs.json"
+    ))
+    .unwrap();
+    let trials = reference["trials"].as_array().unwrap();
+    assert_eq!(trials.len(), inputs["trials"].as_array().unwrap().len());
+    let source = u8::try_from(inputs["ecs_source"].as_u64().unwrap()).unwrap();
+    let mut original_warm_differences = 0;
+    for (trial, spec) in trials.iter().zip(inputs["trials"].as_array().unwrap()) {
+        assert_eq!(trial["order"], spec["order"]);
+        for (cold, warm) in trial["cold"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .zip(trial["warm"].as_array().unwrap())
+        {
+            assert_eq!(cold["view"], warm["view"]);
+            assert_eq!(cold["upstream_public_ecs"], false);
+            assert_eq!(warm["peer_requests"], 0);
+            let intended = public_response_scope(Some(source), UpstreamEcsScope::Absent);
+            assert_eq!(intended, Some(0));
+            assert_eq!(cold["ecs_scope"].as_u64(), intended.map(u64::from));
+            if warm["ecs_scope"].as_u64() != intended.map(u64::from) {
+                original_warm_differences += 1;
+            }
+        }
+    }
+    assert_eq!(original_warm_differences, 4);
 }

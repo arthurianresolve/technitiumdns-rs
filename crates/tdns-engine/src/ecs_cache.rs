@@ -15,6 +15,29 @@ pub enum ScopeUse {
     ExactSource(u8),
 }
 
+/// Public ECS scope provenance from an upstream reply or a cached copy of it.
+/// Private forwarding view markers do not belong in this type.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum UpstreamEcsScope {
+    /// The upstream response had no ECS option, equivalent to scope zero.
+    Absent,
+    /// The scope explicitly reported by an upstream ECS option.
+    Reported(u8),
+}
+
+/// Shape the ECS scope sent to a client from public upstream provenance.
+/// The caller validates the client's ECS fields and any upstream scope against
+/// their address family before invoking this backend-neutral rule.
+pub fn public_response_scope(
+    client_source_prefix: Option<u8>,
+    upstream: UpstreamEcsScope,
+) -> Option<u8> {
+    client_source_prefix.map(|_| match upstream {
+        UpstreamEcsScope::Absent => 0,
+        UpstreamEcsScope::Reported(scope) => scope,
+    })
+}
+
 #[derive(Clone, Debug)]
 pub struct ScopedEntry<T> {
     pub network: IpNet,
@@ -144,5 +167,26 @@ mod tests {
             "narrow"
         );
         assert!(select_scope(&entries, "198.51.100.8".parse().unwrap(), Some(24), 0).is_none());
+    }
+
+    #[test]
+    fn public_scope_uses_only_upstream_ecs_provenance() {
+        assert_eq!(
+            public_response_scope(Some(24), UpstreamEcsScope::Absent),
+            Some(0)
+        );
+        assert_eq!(
+            public_response_scope(Some(0), UpstreamEcsScope::Absent),
+            Some(0)
+        );
+        assert_eq!(public_response_scope(None, UpstreamEcsScope::Absent), None);
+        assert_eq!(
+            public_response_scope(Some(24), UpstreamEcsScope::Reported(16)),
+            Some(16)
+        );
+        assert_eq!(
+            public_response_scope(Some(24), UpstreamEcsScope::Reported(32)),
+            Some(32)
+        );
     }
 }

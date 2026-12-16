@@ -1,6 +1,6 @@
 # S05 ECS cache selection source review
 
-`S05-ECS-001` (Q034) is open. No Rust production ECS cache exists yet. The pinned original cache, expiry control, UDP client-wire paths and direct shadow-view lookup have been captured; simultaneous genuine ECS and a private view, and integrated Rust resolution remain unobserved. This review records a source-level conflict, a Rust scope selector and a test gate; it is not S05 acceptance evidence.
+`S05-ECS-001` (Q034) is open. No Rust production ECS cache exists yet. The pinned original cache, expiry control, UDP client-wire paths, direct shadow-view lookup and joint public-ECS/private-view replies have been captured. Integrated Rust resolution and upstream ECS scopes across private views remain unobserved. This review records source-level conflicts, backend-neutral Rust rules and test gates; it is not S05 acceptance evidence.
 
 The pinned `DnsServer` checkout is `9c16176002f17d88a255180d2668169411dc39e7`. In `DnsServerCore/Dns/Zones/CacheZone.cs`, `QueryRecords` first excludes cache subnets longer than the query subnet. Among remaining matching subnets, its comparison at [line 422](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/CacheZone.cs#L415-L426) replaces the selected entry when the candidate prefix length is *smaller*. Given matching /16 and /24 entries and a /24 query subnet, this source path chooses /16. It selects a subnet before it validates the RRset, so expiry or type availability can affect the final result and must be measured.
 
@@ -66,16 +66,30 @@ The [shadow-view inputs](resolver-ecs-views-inputs.json) synthetically prime two
 
 Two paired captures used four independent processes (`1082557`, `1082593`, `1082704`, `1082748`). Their normalized reports match byte for byte with SHA-256 `e38a5d37887a7de6718771f02acbb2d1f2a3a00b27faba96b59ce966e6dd649d`. Six controls were rejected: cross-view answer substitution, false hit in the unprimed view, public-marker leak, missing stored view, changed loaded assembly digest and reused process. The initial paired run exited after capture because the comparator file did not yet exist; its raw observations were preserved and later passed the completed comparator.
 
-[S05-VIEW-001/002](RESOLVER-VIEWS.md) separately capture the Advanced Forwarding app, client packets, controlled peers and warm-cache variation for two views. The direct shadow-view control here does not measure peer traffic or prove that genuine ECS and a private view coexist correctly through the app and resolver. The Rust production cache must represent the view independently of public ECS and retain both entries under concurrent first writes; the existing view captures observed possible original-server entry loss during that race.
+[S05-VIEW-001/002](RESOLVER-VIEWS.md) separately capture the Advanced Forwarding app, client packets, controlled peers and warm-cache variation for two views. The direct shadow-view control here does not measure peer traffic; the joint client-wire capture below adds public ECS and peer observations. The Rust production cache must represent the view independently of public ECS and retain both entries under concurrent first writes; the existing view captures observed possible original-server entry loss during that race.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --ecs-views
 python3 -B tools/reference/verify_evidence.py
 ```
 
+## Original public ECS plus private forwarding views
+
+The [joint inputs](resolver-ecs-joint-inputs.json) send the same public IPv4 ECS `198.51.100.8/24` from clients `127.0.0.31` and `127.0.0.32`. The pinned Advanced Forwarding app assigns separate private `/32` shadow markers and UDP peers. Both controlled peers return their view's distinct A answer with TTL 60 and **no upstream ECS option**. The [normalized reference](resolver-ecs-joint-reference.json) covers both client send orders. Each cold request reached its own peer, retained the correct view entry and returned public ECS scope 0. Both warm requests used their view's cache entry with zero observed peer requests after positive peer controls and a 50 ms quiet window. The warm replies preserved the A answers and TTL but changed public ECS scope to 32. The response's public ECS address remained `198.51.100.0`; its `/32` scope length matched the private view marker length. Inferring that the marker caused the scope change is supported by the [pinned cache response construction](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs#L1070-L1091) and these paired observations, but the capture does not trace the internal assignment instruction.
+
+Two paired captures used eight independent .NET processes (`1088937`, `1089007`, `1089109`, `1089178`, `1089353`, `1089404`, `1089453`, `1089502`). Both normalized reports match byte for byte with SHA-256 `2cef10e5c63847959405a9e1c1177dae2ccc71aa2623511d8c558363e27d2429`. The comparator independently parses exact client queries, client replies and controlled peer packets; checks loaded assembly digests, routes, source endpoints, both retained cache entries and the peer observer; and rejects six changes to scope, peer label, public ECS observation, view cache, assembly digest and process identity. Random peer DNS IDs and UDP source ports are validated against their paired packets and endpoints before the normalized report omits them. An early disposable run exited because its comparator file was absent; the raw captures remain ignored and are not part of the frozen report.
+
+```sh
+bash tools/reference/capture_resolver_views.sh --ecs-joint
+python3 -B tools/reference/verify_evidence.py
+cargo +1.99.1 test --locked --offline -p tdns-engine --test ecs_reference
+```
+
+[RFC 7871 §7.3](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3) says a response without ECS from upstream is treated as scope 0. A response scope longer than the query source is permitted by §7.2, so the pinned `/32` warm value is a semantic provenance difference, not a malformed ECS option. The backend-neutral [Rust rule](../../crates/tdns-engine/src/ecs_cache.rs) derives the public response scope only from actual upstream ECS provenance: absent upstream ECS yields scope 0 for both cold and warm replies, while no client ECS yields no public option. Its differential regression checks four warm-scope differences in the frozen joint report. The rule is not yet integrated with a production cache or resolver, so this intended behavior remains unverified on DNS wire.
+
 For `technitiumdns-rs`, keep genuine ECS separate from private `PolicyViewId`. The backend-neutral [Rust selector](../../crates/tdns-engine/src/ecs_cache.rs) now chooses the longest live covering scope among entries already isolated by query tuple and view; it consults exact-source entries only when no covering scope matches. Four unit tests cover both /16 and /24 insertion orders, expiry, an exact-source fallback and IPv6. The selector is not wired to a production resolver or cache. It does not parse ECS, admit cache entries or prove that a response scope is eligible. Those responsibilities remain in S05.
 
-This is a deliberate standards-oriented compatibility deviation from the pinned C# selection rule, not a claim that the original server has been fixed. The original cache and wire results and RFC expectation are recorded separately. Do not change the Q025 resolver trial to treat public ECS as a view marker. S05 backend selection, Q034 and this case remain open until the joint public-ECS/private-view capture, integrated Rust candidate run and reviewer decision exist.
+These are deliberate standards-oriented compatibility deviations from the pinned C# cache behavior, not claims that the original server has been fixed. The original cache and wire results and RFC expectations are recorded separately. Do not change the Q025 resolver trial to treat public ECS as a view marker. S05 backend selection, Q034 and this case remain open until integrated Rust candidate runs, upstream ECS scopes across private views and reviewer decisions exist.
 
 | Deviation field | Recorded decision for `S05-ECS-001` |
 |---|---|
@@ -85,6 +99,16 @@ This is a deliberate standards-oriented compatibility deviation from the pinned 
 | Reason | RFC 7871 §7.3.2 selects the most specific eligible covering scope. A broader answer can be wrong for the narrower subnet even while its own cache entry remains live. |
 | Review decision | Pending. The selector and its differential regression are implemented, but no integrated Rust resolver result or S05 approval exists. |
 | Regression | `crates/tdns-engine/tests/ecs_reference.rs` asserts the three live-overlap differences, one expiry difference and three matching controls against frozen independent references; `ecs_cache.rs` covers expiry, exact-source fallback and IPv6. |
-| Re-evaluation | Repeat reference capture if the pinned upstream, eligibility rules or RFC interpretation changes; review again after joint public-ECS/private-view observations, cache integration, or a proposed return to the original behavior. |
+| Re-evaluation | Repeat reference capture if the pinned upstream, eligibility rules or RFC interpretation changes; review again after cache integration, upstream ECS scopes across private views, or a proposed return to the original behavior. |
 
-Verification on Rust 1.99.1: `cargo +1.99.1 test --locked --offline -p tdns-engine ecs_cache` passed four tests; `cargo +1.99.1 test --locked --offline --workspace` passed; `cargo +1.99.1 clippy --locked --offline --workspace --all-targets -- -D warnings` passed. The selector's MC/DC condition occurrences and integrated DNS replies remain unmeasured.
+| Public response-scope deviation field | Recorded decision for joint `S05-ECS-001` trials |
+|---|---|
+| Exact cases and fields | `view-a-then-b` and `view-b-then-a`, both views: public response ECS scope on warm cache hits. Client source remains /24, A data and TTL remain view-specific, and warm peer count remains zero. |
+| Pinned original | Cold replies advertise scope 0; warm replies advertise scope 32 after peers returned no ECS. Both views keep their correct A data and TTL 60. |
+| Intended Rust result | Scope 0 on both cold and warm replies when the upstream response had no ECS; the private `PolicyViewId` remains a separate cache namespace and does not supply a public scope. |
+| Reason | RFC 7871 §7.3 treats absent upstream ECS as scope 0. Advertising the private marker length as a public scope misstates the response's public ECS provenance and may prompt unnecessarily specific future queries. |
+| Review decision | Pending. The backend-neutral scope rule and differential regression exist; production cache metadata, wire replay and S05 approval do not. |
+| Regression | `crates/tdns-engine/tests/ecs_reference.rs` checks the four warm differences against the independently captured reference. `ecs_cache.rs` checks absent, explicit and no-client ECS cases. |
+| Re-evaluation | Review again if upstream ECS scope is present, the pinned server or RFC interpretation changes, or the Rust resolver integrates this rule. |
+
+Verification on Rust 1.99.1: `cargo +1.99.1 test --locked --offline -p tdns-engine ecs_cache` passed five tests; `cargo +1.99.1 test --locked --offline --workspace` passed; `cargo +1.99.1 clippy --locked --offline --workspace --all-targets -- -D warnings` passed. The selector and public-scope rule's actual compiled decision occurrences and integrated DNS replies remain unmeasured.
