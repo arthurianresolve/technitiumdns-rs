@@ -79,3 +79,10 @@ collector repeated its eight rejection controls. These observations cover
 the existing recursion guard and glue retry. Advanced Blocking decisions
 still need their own structural coverage.
 [Recursion rerun](recursion-advanced-blocking-replay.json) · [UDP rerun](udp-advanced-blocking-replay.json)
+
+The bounded regex implementation changed the dispatcher and lockfile again.
+On `6da7ef5`, the collectors each repeated four socket observations and
+confirmed both pairs for their respective sites. The recursion collector
+rejected all eight controls. Regex policy decisions remain outside these two
+probes.
+[Recursion rerun with regex](recursion-advanced-regex-replay.json) · [UDP rerun with regex](udp-advanced-regex-replay.json)
