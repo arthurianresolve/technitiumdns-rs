@@ -7,7 +7,7 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query};
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
 use hickory_proto::rr::rdata::A;
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
@@ -383,6 +383,112 @@ fn explicit_udp_upstream_resolves_cold_udp_and_warm_tcp_on_loopback() {
         Ok(_) => panic!("warm ECS answer requested the upstream peer"),
         Err(error) => panic!("peer observer failed: {error}"),
     }
+    stop(&mut daemon);
+}
+
+#[test]
+fn s05_sharing_001_daemon_udp_timeout_then_tcp_client_gets_shared_answer() {
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    let child = Command::new(DAEMON)
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--upstream-udp",
+            &peer.local_addr().unwrap().to_string(),
+        ])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut daemon = Daemon(child);
+    let stdout = daemon.0.stdout.take().unwrap();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let line = BufReader::new(stdout).lines().nth(1).unwrap().unwrap();
+        let _ = sender.send(line);
+    });
+    let listener: SocketAddr = receiver
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap()
+        .strip_prefix("DNS listening on ")
+        .unwrap()
+        .parse()
+        .unwrap();
+
+    let mut query = Message::new(42000, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii("held-sharing.lab.example.com.").unwrap(),
+        RecordType::A,
+    ));
+    let first = UdpSocket::bind("127.0.0.1:0").unwrap();
+    first
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    first.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let mut buffer = [0; 4096];
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(upstream.metadata.id, 42000);
+
+    thread::sleep(Duration::from_secs(1));
+    query.metadata.id = 42001;
+    let mut second = connect(listener);
+    second
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let wire = query.to_vec().unwrap();
+    second
+        .write_all(&u16::try_from(wire.len()).unwrap().to_be_bytes())
+        .unwrap();
+    second.write_all(&wire).unwrap();
+
+    let (size, _) = first.recv_from(&mut buffer).unwrap();
+    let timed_out = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(timed_out.metadata.id, 42000);
+    assert_eq!(timed_out.metadata.response_code, ResponseCode::ServFail);
+    assert!(timed_out.answers.is_empty());
+    peer.set_read_timeout(Some(Duration::from_millis(50)))
+        .unwrap();
+    assert!(matches!(
+        peer.recv_from(&mut buffer),
+        Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+    ));
+
+    let mut answer = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    answer.queries.clone_from(&upstream.queries);
+    answer.add_answer(Record::from_rdata(
+        upstream.queries[0].name.clone(),
+        60,
+        RData::A(A("192.0.2.82".parse().unwrap())),
+    ));
+    peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
+    let mut prefix = [0; 2];
+    second.read_exact(&mut prefix).unwrap();
+    let mut frame = vec![0; usize::from(u16::from_be_bytes(prefix))];
+    second.read_exact(&mut frame).unwrap();
+    let survived = Message::from_vec(&frame).unwrap();
+    assert_eq!(survived.metadata.id, 42001);
+    assert_eq!(survived.answers[0].data, answer.answers[0].data);
+
+    query.metadata.id = 42002;
+    first.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, _) = first.recv_from(&mut buffer).unwrap();
+    let warm = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(warm.metadata.id, 42002);
+    assert_eq!(warm.answers[0].data, answer.answers[0].data);
+    assert!(matches!(
+        peer.recv_from(&mut buffer),
+        Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+    ));
     stop(&mut daemon);
 }
 

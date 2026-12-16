@@ -91,8 +91,15 @@ and `/25` public ECS source. Keying the already-capped upstream query would
 have incorrectly joined them.
 The TCP fallback regression now confirms that the first caller can time out
 while the worker retains the upstream socket, and that the socket closes at
-the separate four-second worker deadline. These are local controlled Rust
-tests, not an integrated daemon comparison or a new C# reference capture.
+the separate four-second worker deadline. The daemon process test
+`s05_sharing_001_daemon_udp_timeout_then_tcp_client_gets_shared_answer`
+starts the actual `tdnsd` binary with a controlled loopback peer. Its first
+UDP client received SERVFAIL at its three-second deadline while one upstream
+query remained held. A TCP client that arrived one second later received the
+released A answer under its own ID, and a subsequent UDP client hit the warm
+cache without another peer query. The test observed zero peer retries during
+the 50 ms interval after the first timeout. This is a Rust client-wire trial;
+the pinned C# cross-transport case has not been captured.
 
 **Conservative compatibility choice:** the Rust worker requires exact query
 wire identity apart from ID and exact namespace identity. This prevents a
@@ -102,9 +109,10 @@ view; they do not establish the original server's behavior when EDNS fields or
 views differ. If later observations show broader original sharing, this
 restriction is an intentional safety improvement and must remain visible as
 a compatibility deviation. The Rust library reports a typed `TimedOut` to
-the caller; the pinned server sent SERVFAIL with EDE 0. Client-wire parity,
-cross-transport sharing, recovery after all waiters leave, and full Q025/Q026
-closure remain open.
+the caller, and the daemon's tested no-EDNS query received SERVFAIL without
+EDE. The pinned server's EDNS query received SERVFAIL with EDE 0. A matched
+EDNS client-wire comparison, recovery after all waiters leave, and full
+Q025/Q026 closure remain open.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --sharing
