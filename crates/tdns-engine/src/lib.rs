@@ -1,6 +1,7 @@
 //! Standard-query dispatch. Authority and recursion are separate injected paths.
 
 pub mod blocking;
+pub mod ecs_cache;
 pub mod feeds;
 
 use std::{future::Future, io};

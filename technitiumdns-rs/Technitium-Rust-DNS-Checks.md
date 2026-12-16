@@ -1,9 +1,9 @@
 # DNS policy and resolver verification
 
-**Revision 0.8 · Q021–Q028** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.9 · Q021–Q034** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
-Use these 16 cases to compare the Rust port with the pinned Technitium server and library. Other projects supply test ideas only. The cases add no service, crate, CI dependency or management endpoint.
+Use these 17 cases to compare the Rust port with the pinned Technitium server and library. Other projects supply test ideas only. The cases add no service, crate, CI dependency or management endpoint.
 
 ## How to run the cases
 
@@ -76,6 +76,14 @@ Use these 16 cases to compare the Rust port with the pinned Technitium server an
 - `S05-STALE-002`. Restore and vary early success, early failure, absence of stale data and expiry beyond the stale limit. Compare effective expiry before and after each run. Reuse the validation controls from `S05-VALIDATION`. Keep the wait threshold, stale lifetime and TTL returned to clients distinct.
 
 **Controls.** Keep the first reply and discard the next read's refreshed answer. Separately preserve both wire replies and change the recorded generation, expiry, retry deadline, source or peer trace. Reject each mismatch. Check the [unsigned worker trials](../evidence/s05/RESOLVER-STALE.md) and [signed replay](../evidence/s05/RESOLVER-SIGNED-STALE.md) separately. Report each backend's attempts, including retries, alongside the reference counts.
+
+## Q034 · ECS cache scope selection
+
+**S05.** The pinned [CacheZone.QueryRecords](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/CacheZone.cs#L390-L430) chooses the shortest eligible ECS prefix. [RFC 7871 §7.3.2](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3.2) requires the longest matching prefix for an eligible cached RRset. Keep the compatibility observation and the standards expectation separate; see the [source review](../evidence/s05/ECS-CACHE-REVIEW.md).
+
+- `S05-ECS-001`. In isolated forwarding mode, use one query tuple and two controlled answers with distinct A data and TTLs. Populate overlapping /16 and /24 scopes in both orders, then query a client address covered by both. Record the exact client and upstream ECS source/scope fields, cache entries, answer, TTL and peer count. Repeat for a client covered only by /16, after /24 expiry, with a second policy view, and with IPv6 prefixes. Reject a /24 entry that is ineligible under RFC 7871 §7.3.1 even if its address matches. Compare pinned-server behavior and the Rust candidate separately with the RFC oracle.
+
+**Control.** Swap the selected answer while retaining the same scope and peer trace; require a mismatch. A cache entry list or source inspection alone cannot stand in for the measured DNS reply. Do not copy the candidate output into the reference expectation.
 
 ## Q028 · Origin of blocked answers
 

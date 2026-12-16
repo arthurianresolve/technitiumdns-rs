@@ -12,7 +12,7 @@ Use this index to find the relevant project files, then use the selected plan's 
 | Q001–Q007 | `TTL-Inputs.jsonl` and the build and capture procedure in `Architecture.md` |
 | Q008–Q012 | Observer controls, recursion, view isolation, local authority and record expiry in `Architecture.md` |
 | Q013–Q020 | `API-Route-Inventory.tsv`, `API-Contracts.tsv` and `API-Checks.md` |
-| Q021–Q028 | `DNS-Checks.md` for wire, policy, resolver and provenance tests |
+| Q021–Q028, Q034 | `DNS-Checks.md` for wire, policy, resolver, ECS cache and provenance tests |
 | Q029–Q033 | `Operational-Resilience.md` for state transitions, integration reruns and controls |
 | Structural evidence | `Decision-Scope.tsv` and `Decision-Coverage.md`. The area list guides review of actual Rust code |
 
@@ -27,7 +27,7 @@ The question's gate is its first required decision. Keep later integration resul
 | S02 | Replay real Rust TTL code. Check held-out boundaries and unsigned values. Round-trip private ANAME 65280, FWD 65281, APP 65282 and opaque unknown records. Check legacy versions and prepare Q021 compressed SOA inputs. |
 | S03 | Use real sockets for framing, transport, limits and Q009 recursion. Check Q021 packet budgets. Q031 needs an isolated non-loopback peer for IPv4/IPv6 source selection and connection reuse. |
 | S04 | Vary group, listener and prefix independently. Run Q022–Q024 for partial list updates, rule attribution and before/after decisions. Capture core and app behaviour separately. Prepare Q033 routing fixtures. |
-| S05 | Before choosing a resolver, compare the pinned Hickory candidate and a mock through an adapter. Document missing capabilities and follow the plan's approval step before custom iteration. Run Q010, Q025–Q027, Q031 and Q033. Check positive, negative, failed and DNSSEC outcomes independently. |
+| S05 | Before choosing a resolver, compare the pinned Hickory candidate and a mock through an adapter. Document missing capabilities and follow the plan's approval step before custom iteration. Run Q010, Q025–Q027, Q031, Q033 and Q034. Check positive, negative, failed and DNSSEC outcomes independently. |
 | S06 | Repeat the authority and recursion checks with the real backend. Cover Q011, Q024, Q025 and Q033. Compare complete answers, referrals, special zones, wildcards, metadata and reload. |
 | S07 | Exercise NOTIFY, UPDATE prerequisites, authorisation, transfer recovery and serials. Repeat Q021 with TSIG and IXFR. Compare a single SOA against both serials and the explicit TCP follow-up. |
 | S08 | Check Q028 blocked origin, peer counts, cache and counter deltas. Repeat Q023 for redaction. Measure queue loss and retention independently. |
