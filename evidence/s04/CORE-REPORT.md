@@ -71,6 +71,14 @@ responses and the EDE options independently. The policy-only daemon uses
 its established RA normalization. It adds empty OPT to the original
 standalone Advanced Blocking TXT report for EDNS clients.
 
+At `6f5fbaa`, the optional collector used nightly `2026-11-09` and LLVM
+23.1.5 to reproduce all 16 paths and reject four negative controls. Each
+TXT guard had two eligible pairs, one for QTYPE and one for the availability
+of a report. Both components of the EDNS/report tuple share one compiler
+branch. The collector observed that branch true and false, and recorded
+zero invocations on the TXT report path. Replay reproduced the decision
+record byte for byte. [Decision record](report-mode-decisions.json)
+
 ```sh
 bash tools/reference/capture_policy_lists.sh --core-report-mode
 bash tools/reference/capture_policy_lists.sh --advanced-report-mode
