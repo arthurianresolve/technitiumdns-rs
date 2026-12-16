@@ -13,7 +13,13 @@ This branch holds the [plan and acceptance gates](technitiumdns-rs/Technitium-Ru
 | S06 | Open | Start Q011 with native authority. Repeat admission and conditional forwarding with local zones. |
 | S07–S15 | Planned | Keep release qualification separate from functional acceptance. |
 
-At the tested implementation [db98a32](https://github.com/arthurianresolve/technitiumdns-rs/commit/db98a32679d0b208f41ef07e49511c954e284c37), [Verify](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49906113073) and [Resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49906113106) passed. The [Rust dependency advisory check](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49905046752) passed on [e3d0b6b](https://github.com/arthurianresolve/technitiumdns-rs/commit/e3d0b6b29117485f780c3a07bbf32fd8768ee474), the parent with identical lockfiles. The [behaviour register](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv) records 19 resolved and 14 open questions. Each resolution applies to its stated gate.
+At the tested implementation [db98a32](https://github.com/arthurianresolve/technitiumdns-rs/commit/db98a32679d0b208f41ef07e49511c954e284c37), [Verify](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49906113073) and [Resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49906113106) passed. The [Rust dependency advisory check](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49905046752) passed on [e3d0b6b](https://github.com/arthurianresolve/technitiumdns-rs/commit/e3d0b6b29117485f780c3a07bbf32fd8768ee474), the parent with identical lockfiles. The [behaviour register](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv) records 19 resolved and 23 open questions. Each resolution applies to its stated gate.
+
+## Authority and transport checks · revision 0.10
+
+Start S06 with Q011, then run [Q034–Q037](technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q034-zone-publication) against native zones and the existing wire and transport adapters. The [18 new cases](technitiumdns-rs/Technitium-Rust-Authority-Checks.md) also cover authenticated transfers, maintenance timers, independent DNSSEC checks, key recovery and release benchmarks. All are open.
+
+Knot DNS 3.6.3 supplies test ideas. Keep DELEG interpretation experimental and `kdig` optional. [Q042](technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration) requires a socket baseline and a measured decision before any Linux AF_XDP trial.
 
 ## Verification resources
 
