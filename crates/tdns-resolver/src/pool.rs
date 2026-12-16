@@ -276,3 +276,6 @@ impl Pool {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

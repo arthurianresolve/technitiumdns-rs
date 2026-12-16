@@ -300,8 +300,12 @@ def encrypted():
                         try:
                             tls = context.wrap_socket(conn, server_side=True)
                         except ssl.SSLError as error:
-                            require(tls_name == 'mismatch.example' and 'ALERT' in str(error),
-                                    f'unexpected TLS failure {error}')
+                            # A client rejecting the leaf can close the socket before the
+                            # server receives a TLS alert. The matching-name control must
+                            # still succeed and the client must receive failure below.
+                            require(tls_name == 'mismatch.example' and
+                                    ('ALERT' in str(error) or isinstance(error, ssl.SSLEOFError)),
+                                    f'unexpected TLS failure {tls_name}, validation={validate}: {error}')
                         else:
                             require(tls_name == 'resolver.example', 'TLS accepted wrong hostname')
                             with tls:
@@ -335,10 +339,59 @@ def encrypted():
     print('Q033 matched encrypted route, peer source, CD/DO, warm reply, name mismatch and no UDP fallback.')
 
 
+def disconnect():
+    spec, report = fixture('disconnect')
+    row, = report['trials']
+    name, ident = spec['name'], spec['first_id']
+    with channel() as peer, daemon(peer, workers=1, waiters=1, client_ms=spec['client_timeout_ms'],
+                                  worker_ms=spec['forwarder_timeout_ms']) as (a, addr):
+        with socket.create_connection(addr, timeout=4) as conn:
+            wire = send(conn, name, ident)
+            require(len(wire) + 2 == row['tcp_query']['framed_bytes'], 'disconnect framing differs')
+            held = hold(peer, name)
+        quiet(peer, spec['disconnect_wait_ms'] / 1000)
+        release(peer, held, spec['address'], spec['ttl'])
+        quiet(peer)
+        match(a, send(a, name, ident + 1), spec, row['warm'])
+        quiet(peer)
+    print('S05-SHARING-002 matched TCP departure, one held lookup and UDP recovery after the deadline.')
+
+
+def iterative():
+    spec, _ = fixture('admission')
+    name = spec['name']
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as root:
+        root.bind(('127.0.0.19', 53))
+        root.settimeout(4)
+        mode = dict(mode='iterative', roots=['127.0.0.19'], validate=False, source='127.0.0.21')
+        routes = [dict(clients='127.0.0.1/32', default=mode)]
+        with daemon(root, views=routes) as (client, _):
+            wire = send(client, name, 24500)
+            for expected, kind in [('com', 2), ('example.com', 2), (name, 2), (name, 1)]:
+                data, peer = root.recvfrom(4096)
+                owner, offset = read_name(data, 12)
+                require(peer[0] == '127.0.0.21' and owner.lower() == expected and not data[2] & 1 and
+                        struct.unpack_from('!HH', data, offset) == (kind, 1),
+                        f'wrong iterative peer or query {peer} {owner} {kind}')
+                q = data[12:offset + 4]
+                if kind == 2:
+                    body = labels('ns') + labels('hostmaster') + struct.pack('!5I', 1, 60, 60, 600, 60)
+                    record = b'\0' + struct.pack('!HHIH', 6, 1, 60, len(body)) + body
+                else:
+                    record = b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, 60, 4) + ipaddress.ip_address(spec['address']).packed
+                root.sendto(data[:2] + struct.pack('!5H', 0x8400, 1, kind == 1, kind == 2, 1) + q + record + OPT, peer)
+            packet(receive(client, wire), spec, 24500, 0)
+            packet(receive(client, send(client, name, 24501)), spec, 24501, 0)
+            quiet(root)
+    print('Q031 daemon iterative backend matched three minimized NS questions, terminal A, source and warm hit.')
+
+
 if __name__ == '__main__':
     admission()
     sharing()
+    disconnect()
     prefetch()
     views()
     stale()
     encrypted()
+    iterative()
