@@ -122,6 +122,18 @@ EDE. The pinned server's EDNS query received SERVFAIL with EDE 0. A matched
 EDNS client-wire comparison, recovery after all waiters leave, and full
 Q025/Q026 closure remain open.
 
+**Intentional robustness improvement:** after sending a UDP query, the Rust
+forwarder ignores a well-formed reply that does not match that transaction
+and continues waiting under the same worker deadline. The regression
+`stale_udp_transaction_is_ignored_until_the_fresh_answer_arrives` injected a
+reply with the preceding ID, observed that the lookup remained pending, then
+delivered the current reply and verified its ID and cache admission. Before
+this change the first stray reply ended the Rust lookup as `InvalidResponse`.
+The standalone backend trials observed late reply rejection after source-port
+reuse, but the pinned original server's behavior for this exact injected
+packet has not been captured. This choice improves resilience without
+accepting the stale data; malformed correlated replies still fail decoding.
+
 ```sh
 bash tools/reference/capture_resolver_reply.sh --sharing
 bash tools/reference/capture_resolver_reply.sh --disconnect

@@ -366,12 +366,16 @@ impl UdpForwarder {
             .map_err(map_io)?;
         before_deadline(deadline, socket.send(&query_bytes)).await?;
         let mut buffer = vec![0; u16::MAX as usize];
-        let size = before_deadline(deadline, socket.recv(&mut buffer)).await?;
+        let (size, mut response) = loop {
+            let size = before_deadline(deadline, socket.recv(&mut buffer)).await?;
+            let response = Datagram::decode(&buffer[..size])?;
+            if response.is_answer_to(&upstream_query) {
+                break (size, response);
+            }
+            // A late packet for a previous transaction can arrive if the
+            // kernel reuses a UDP source port. It cannot end this lookup.
+        };
         drop(socket);
-        let mut response = Datagram::decode(&buffer[..size])?;
-        if !response.is_answer_to(&upstream_query) {
-            return Err(ResolveError::InvalidResponse);
-        }
         let size = if response.is_truncated() {
             let (complete, complete_size) = self.tcp_fallback(&query_bytes, deadline).await?;
             response = complete;
