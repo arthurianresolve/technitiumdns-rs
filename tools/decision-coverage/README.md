@@ -91,3 +91,14 @@ collector verifies which wire fields changed before accepting a pair. It
 keeps skipped conditions visible and uses the immutable resolver input to
 prove that a skipped non-target stayed fixed.
 [CNAME rewrite fixture](../../evidence/s04/CNAME-POLICY.md#dispatcher-rewrite-guard)
+
+## S04 TXT and EDNS reports
+
+Run `python3 tools/decision-coverage/s04_report.py` to profile each pinned
+wire report case in a separate process. Replay the printed run directory
+with `--replay` to verify the formatter decision and packet observation.
+The TXT pairs hold reporting availability or QTYPE fixed as appropriate.
+LLVM maps the shared EDNS and report-presence tuple as a single branch.
+The report records whether that branch ran and its outcome. Individual
+tuple components receive no independence credit from this run.
+[Report mode fixtures](../../evidence/s04/CORE-REPORT.md#reporting-enabled-and-disabled)

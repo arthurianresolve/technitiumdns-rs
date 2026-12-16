@@ -17,14 +17,15 @@ internal static class AdvancedWire
     {
         using var inputs = JsonDocument.Parse(File.ReadAllText(inputPath));
         var root = inputs.RootElement;
-        var snapshots = root.GetProperty("queries").EnumerateArray()
-            .GroupBy(query => query.TryGetProperty("removed_feed", out var value) ? value.GetString() : null);
+        var snapshots = root.GetProperty("queries").EnumerateArray().GroupBy(query => (
+            RemovedFeed: query.TryGetProperty("removed_feed", out var removed) ? removed.GetString() : null,
+            Reporting: query.TryGetProperty("reporting", out var reporting) ? (bool?)reporting.GetBoolean() : null));
         foreach (var snapshot in snapshots)
-            await RunSnapshotAsync(scratch, root, snapshot.Key, snapshot);
+            await RunSnapshotAsync(scratch, root, snapshot.Key.RemovedFeed, snapshot.Key.Reporting, snapshot);
     }
 
     private static async Task RunSnapshotAsync(
-        string scratch, JsonElement root, string? removedFeed, IEnumerable<JsonElement> queries)
+        string scratch, JsonElement root, string? removedFeed, bool? reporting, IEnumerable<JsonElement> queries)
     {
         var config = root.GetProperty("config");
         var advanced = config.GetProperty("advanced");
@@ -49,7 +50,7 @@ internal static class AdvancedWire
             {
                 name = Text(group, "name"),
                 enableBlocking = true,
-                allowTxtBlockingReport = group.GetProperty("reporting").GetBoolean(),
+                allowTxtBlockingReport = reporting ?? group.GetProperty("reporting").GetBoolean(),
                 blockAsNxDomain = NxDomain(response),
                 blockingAddresses = Addresses(response),
                 blocked = Strings(group, "block"),

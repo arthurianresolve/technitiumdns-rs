@@ -595,7 +595,7 @@ struct AdvancedWire {
     packets: Vec<AdvancedPacket>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct AdvancedPacket {
     id: u16,
     group: String,
@@ -708,6 +708,44 @@ fn advanced_q023_reports_the_remaining_feed_after_removal() {
     }
 }
 
+#[test]
+fn advanced_q023_report_mode_changes_only_the_reference_fields() {
+    let input: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s04/advanced-report-mode-inputs.json"
+    ))
+    .unwrap();
+    let baseline: AdvancedWire = serde_json::from_str(include_str!(
+        "../../../evidence/s04/advanced-report-mode-reference.json"
+    ))
+    .unwrap();
+    let queries = input["queries"].as_array().unwrap();
+    assert_eq!(baseline.packets.len(), queries.len());
+    for reporting in [true, false] {
+        let scratch = Scratch::new();
+        let mut snapshot = input.clone();
+        snapshot["config"]["advanced"]["groups"][0]["reporting"] = json!(reporting);
+        snapshot["queries"] = json!(
+            queries
+                .iter()
+                .filter(|query| query["reporting"] == reporting)
+                .collect::<Vec<_>>()
+        );
+        let (daemon, address, _peer) =
+            start_advanced_fixture(&snapshot, &scratch.0.join("policy.json"));
+        observe(address, "shared.lab.example.com.", ResponseCode::NoError);
+        let packets = baseline
+            .packets
+            .iter()
+            .zip(queries)
+            .filter(|(_, query)| query["reporting"] == reporting)
+            .map(|(packet, _)| packet.clone())
+            .collect::<Vec<_>>();
+        assert_eq!(packets.len(), 4);
+        compare_advanced_fixture(address, &snapshot, AdvancedWire { packets });
+        daemon.stop();
+    }
+}
+
 fn wait_for_advanced_ede(address: SocketAddr, packet: &[u8], expected: &Message) {
     let reports = ede_report(expected);
     assert!(!reports.is_empty());
@@ -748,6 +786,7 @@ fn start_advanced_fixture(input: &Value, path: &Path) -> (Daemon, SocketAddr, Pe
 
 fn compare_advanced_fixture(address: SocketAddr, input: &Value, baseline: AdvancedWire) {
     let queries = input["queries"].as_array().unwrap();
+    let groups = input["config"]["advanced"]["groups"].as_array().unwrap();
     assert_eq!(baseline.packets.len(), queries.len());
     for (case, input) in baseline.packets.iter().zip(queries) {
         assert_eq!(u64::from(case.id), input["id"].as_u64().unwrap());
@@ -767,9 +806,13 @@ fn compare_advanced_fixture(address: SocketAddr, input: &Value, baseline: Advanc
         assert!(!case.allowed);
         let mut expected = Message::from_vec(&hex(expected_wire)).unwrap();
         // The policy-only daemon has no recursive upstream.
+        let group = groups
+            .iter()
+            .find(|group| group["name"] == case.group)
+            .unwrap();
         assert_eq!(
             expected.metadata.recursion_available,
-            case.group == "silent"
+            !group["reporting"].as_bool().unwrap()
         );
         expected.metadata.recursion_available = false;
         // The standalone app's TXT report acquires an empty OPT at the client boundary.
@@ -1346,6 +1389,72 @@ fn wait_for_reports(addr: SocketAddr, packet: &[u8], count: usize) {
             "timed out waiting for {count} blocking reports"
         );
         thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn core_q023_report_mode_changes_only_the_reference_fields() {
+    let input: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s04/core-report-mode-inputs.json"
+    ))
+    .unwrap();
+    let captured: CapturedReports = serde_json::from_str(include_str!(
+        "../../../evidence/s04/core-report-mode-reference.json"
+    ))
+    .unwrap();
+    let queries = input["queries"].as_array().unwrap();
+    assert_eq!(captured.reports.len(), queries.len());
+    let sources = input["sources"].as_object().unwrap().clone();
+    let peer = Peer::start(move |request| {
+        let url = format!("http://{}.fixture.example/core.txt", &request.path[1..]);
+        FeedReply::body(sources.get(&url).unwrap().as_str().unwrap(), OLD)
+    });
+    for reporting in [true, false] {
+        let scratch = Scratch::new();
+        let config = scratch.0.join("policy.json");
+        let policy = json!({
+            "cache_directory":"feeds", "server_name":input["server_domain"], "reporting":reporting,
+            "feeds":[
+                {"id":"a", "url":format!("http://{}/a", peer.address), "report_url":"http://a.fixture.example/core.txt"},
+                {"id":"b", "url":format!("http://{}/b", peer.address), "report_url":"http://b.fixture.example/core.txt"}
+            ]
+        });
+        std::fs::write(&config, serde_json::to_vec(&policy).unwrap()).unwrap();
+        let (daemon, address) = Daemon::start(&config);
+        for marker in [
+            "alpha-marker.lab.example.com.",
+            "bravo-marker.lab.example.com.",
+        ] {
+            observe(address, marker, ResponseCode::NXDomain);
+        }
+        let mut compared = 0;
+        for (case, query) in captured.reports.iter().zip(queries) {
+            if query["reporting"] != reporting {
+                continue;
+            }
+            let request = hex(&case.packet.query_hex);
+            for (wire, observed) in [
+                (&case.packet.udp_hex, udp("127.0.0.1:0", address, &request)),
+                (&case.packet.tcp_hex, tcp(address, &request)),
+            ] {
+                let mut expected = Message::from_vec(&hex(wire)).unwrap();
+                assert_eq!(
+                    u64::from(expected.metadata.id),
+                    query["id"].as_u64().unwrap()
+                );
+                assert_eq!(expected.metadata.recursion_available, !reporting);
+                expected.metadata.recursion_available = false;
+                assert_eq!(ede_report(&observed), ede_report(&expected));
+                assert_eq!(
+                    observed, expected,
+                    "Core report mode case {}",
+                    expected.metadata.id
+                );
+                compared += 1;
+            }
+        }
+        assert_eq!(compared, 8);
+        daemon.stop();
     }
 }
 

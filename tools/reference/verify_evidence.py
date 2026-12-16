@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from compare import compare, ROOT
-from compare_advanced_wire import validate_handoff, validate_wire as validate_advanced_wire
+from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
 from compare_policy_report import validate_reports
@@ -63,11 +63,13 @@ for inputs_name, report_name in (
     ('list-refresh-inputs.json', 'list-refresh-reference.json'),
     ('core-wire-inputs.json', 'core-wire-reference.json'),
     ('core-report-inputs.json', 'core-report-reference.json'),
+    ('core-report-mode-inputs.json', 'core-report-mode-reference.json'),
     ('advanced-select-inputs.json', 'advanced-select-reference.json'),
     ('advanced-select-ipv6-inputs.json', 'advanced-select-ipv6-reference.json'),
     ('advanced-wire-inputs.json', 'advanced-wire-reference.json'),
     ('advanced-regex-inputs.json', 'advanced-regex-reference.json'),
     ('advanced-report-inputs.json', 'advanced-report-reference.json'),
+    ('advanced-report-mode-inputs.json', 'advanced-report-mode-reference.json'),
 ):
     inputs_bytes = (s04 / inputs_name).read_bytes()
     inputs = json.loads(inputs_bytes)
@@ -85,11 +87,13 @@ for inputs_name, report_name in (
     (refresh_inputs, refresh_report),
     (wire_inputs, wire_report),
     (report_inputs, core_reports),
+    (core_report_mode_inputs, core_report_modes),
     (selector_inputs, selector_report),
     (selector_ipv6_inputs, selector_ipv6_report),
     (advanced_wire_inputs, advanced_wire_report),
     (advanced_regex_inputs, advanced_regex_report),
     (advanced_report_inputs, advanced_reports),
+    (advanced_report_mode_inputs, advanced_report_modes),
 ) = policy_reports
 if any(report['provenance'] != parse_report['provenance'] for _, report in policy_reports[1:]):
     raise ValueError('S04 capture provenance differs')
@@ -114,12 +118,15 @@ if any([item['name'] for item in row['matched']] != refresh_inputs['names'] for 
     raise ValueError('S04 refresh fixture membership is incomplete')
 validate_packets(wire_report['packets'], wire_inputs)
 validate_reports(core_reports['reports'], report_inputs)
+validate_reports(core_report_modes['reports'], core_report_mode_inputs)
 validate_selectors(selector_report['selections'], selector_inputs)
 validate_selectors(selector_ipv6_report['selections'], selector_ipv6_inputs)
 validate_advanced_wire(advanced_wire_report['packets'], advanced_wire_inputs)
 validate_advanced_wire(advanced_regex_report['packets'], advanced_regex_inputs)
 validate_advanced_wire(advanced_reports['packets'], advanced_report_inputs)
 validate_handoff(advanced_reports['packets'], advanced_report_inputs)
+validate_advanced_wire(advanced_report_modes['packets'], advanced_report_mode_inputs)
+validate_report_modes(advanced_report_modes['packets'], advanced_report_mode_inputs)
 print('S04 input digests, pinned assembly identities, parser cases, refresh states, core and Advanced Blocking packets, reports and selectors agree.')
 
 forwarding_input = (s04 / 'forwarding-inputs.json').read_bytes()

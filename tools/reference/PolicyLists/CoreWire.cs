@@ -15,7 +15,7 @@ internal static class CoreWire
     {
         using var inputs = JsonDocument.Parse(File.ReadAllText(inputPath));
         var root = inputs.RootElement;
-        bool report = root.TryGetProperty("sources", out var sources);
+        bool captureReports = root.TryGetProperty("sources", out var sources);
         var endpoint = new IPEndPoint(IPAddress.Loopback, 54054);
         await using var log = new LogManager(true, scratch);
         await using var server = new DnsServer(scratch, scratch, endpoint, log, root.GetProperty("server_domain").GetString()!);
@@ -24,14 +24,14 @@ internal static class CoreWire
         server.EnableBlocking = true;
         server.BlockingType = DnsServerBlockingType.NxDomain;
         server.BlockingAnswerTtl = 30;
-        server.AllowTxtBlockingReport = report;
+        server.AllowTxtBlockingReport = captureReports;
         server.UdpPayloadSize = 1232;
         var lists = server.BlockListZoneManager;
         var load = lists.GetType().GetMethod("LoadBlockLists", BindingFlags.Instance | BindingFlags.NonPublic)!;
         await server.StartAsync(true);
         lists.BlockListUpdateIntervalHours = 0;
         string[] urls;
-        if (report)
+        if (captureReports)
         {
             var cachePath = lists.GetType().GetMethod("GetBlockListFilePath", BindingFlags.Instance | BindingFlags.NonPublic)!;
             urls = sources.EnumerateObject().Select(source => {
@@ -57,7 +57,10 @@ internal static class CoreWire
         using var stream = tcp.GetStream();
         foreach (var query in root.GetProperty("queries").EnumerateArray())
         {
-            if (report && query.GetProperty("remove_second_source").GetBoolean() && lists.BlockListUrls.Count == 2)
+            server.AllowTxtBlockingReport = query.TryGetProperty("reporting", out var reporting)
+                ? reporting.GetBoolean() : captureReports;
+            if (captureReports && query.TryGetProperty("remove_second_source", out var remove)
+                && remove.GetBoolean() && lists.BlockListUrls.Count == 2)
             {
                 lists.BlockListUrls = urls[..1];
                 load.Invoke(lists, []);
@@ -87,7 +90,7 @@ internal static class CoreWire
                 id, query_hex = Convert.ToHexStringLower(bytes),
                 udp_hex = Convert.ToHexStringLower(udpAnswer.Buffer), tcp_hex = Convert.ToHexStringLower(tcpAnswer)
             };
-            if (report)
+            if (captureReports)
                 Console.WriteLine(JsonSerializer.Serialize(new { packet, report = ReadReport(udpAnswer.Buffer) }));
             else
                 Console.WriteLine(JsonSerializer.Serialize(packet));

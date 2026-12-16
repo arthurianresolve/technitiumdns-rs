@@ -1,0 +1,37 @@
+{
+  "case": "S04-EXPLAIN-004",
+  "config": {
+    "cache_directory": "feeds",
+    "server_name": "fixture.example",
+    "refresh_seconds": 3600,
+    "feeds": [
+      {"id":"alpha", "url":"https://alpha.fixture.example/list.txt", "format":"advanced_hosts"}
+    ],
+    "advanced": {
+      "networks": [{"network":"127.0.0.0/8", "group":"report"}],
+      "groups": [
+        {
+          "name":"report", "reporting":true,
+          "feeds":[{"id":"alpha"}],
+          "response":{"kind":"addresses", "ipv4":["192.0.2.77"]}
+        }
+      ]
+    }
+  },
+  "feed_bodies": {"alpha":"shared.lab.example.com\n"},
+  "queries": [
+    {"id":621,"name":"shared.lab.example.com","type":"TXT","edns":false,"client":"127.0.0.1","reporting":true},
+    {"id":622,"name":"shared.lab.example.com","type":"TXT","edns":true,"client":"127.0.0.1","reporting":true},
+    {"id":623,"name":"shared.lab.example.com","type":"A","edns":false,"client":"127.0.0.1","reporting":true},
+    {"id":624,"name":"shared.lab.example.com","type":"A","edns":true,"client":"127.0.0.1","reporting":true},
+    {"id":625,"name":"shared.lab.example.com","type":"TXT","edns":false,"client":"127.0.0.1","reporting":false},
+    {"id":626,"name":"shared.lab.example.com","type":"TXT","edns":true,"client":"127.0.0.1","reporting":false},
+    {"id":627,"name":"shared.lab.example.com","type":"A","edns":false,"client":"127.0.0.1","reporting":false},
+    {"id":628,"name":"shared.lab.example.com","type":"A","edns":true,"client":"127.0.0.1","reporting":false}
+  ],
+  "attribution_control": {
+    "id":624,
+    "source":"https://alpha.fixture.example/",
+    "replacement":"https://bravo.fixture.example/"
+  }
+}

@@ -5,10 +5,15 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
 mode=${1:-parse}
-if [[ $# -gt 1 || ( $mode != parse && $mode != --refresh && $mode != --core-wire && $mode != --core-report && $mode != --advanced-select && $mode != --advanced-select-ipv6 && $mode != --advanced-wire && $mode != --advanced-regex && $mode != --advanced-report ) ]]; then
-    echo 'usage: tools/reference/capture_policy_lists.sh [--refresh | --core-wire | --core-report | --advanced-select | --advanced-select-ipv6 | --advanced-wire | --advanced-regex | --advanced-report]' >&2
+usage() {
+    echo 'usage: tools/reference/capture_policy_lists.sh [--refresh | --core-wire | --core-report | --core-report-mode | --advanced-select | --advanced-select-ipv6 | --advanced-wire | --advanced-regex | --advanced-report | --advanced-report-mode]' >&2
     exit 2
-fi
+}
+[[ $# -le 1 ]] || usage
+case "$mode" in
+    parse|--refresh|--core-wire|--core-report|--core-report-mode|--advanced-select|--advanced-select-ipv6|--advanced-wire|--advanced-regex|--advanced-report|--advanced-report-mode) ;;
+    *) usage ;;
+esac
 mkdir -p .reference/policy-list-runs
 record=$(mktemp -d "$root/.reference/policy-list-runs/run.XXXXXX")
 printf 'S04 policy capture directory %s\n' "$record"
@@ -71,15 +76,15 @@ if [[ $mode == --core-wire ]]; then
     inputs="$root/evidence/s04/core-wire-inputs.json"
     extra=(core-wire)
     compare=compare_policy_wire.py
-elif [[ $mode == --core-report ]]; then
-    inputs="$root/evidence/s04/core-report-inputs.json"
+elif [[ $mode == --core-report || $mode == --core-report-mode ]]; then
+    inputs="$root/evidence/s04/${mode#--}-inputs.json"
     extra=(core-wire)
     compare=compare_policy_report.py
 elif [[ $mode == --advanced-select || $mode == --advanced-select-ipv6 ]]; then
     inputs="$root/evidence/s04/${mode#--}-inputs.json"
     extra=(advanced-select)
     compare=compare_policy_selector.py
-elif [[ $mode == --advanced-wire || $mode == --advanced-regex || $mode == --advanced-report ]]; then
+elif [[ $mode == --advanced-wire || $mode == --advanced-regex || $mode == --advanced-report || $mode == --advanced-report-mode ]]; then
     inputs="$root/evidence/s04/${mode#--}-inputs.json"
     extra=(advanced-wire)
     compare=compare_advanced_wire.py

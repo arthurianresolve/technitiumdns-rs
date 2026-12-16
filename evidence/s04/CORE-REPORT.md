@@ -41,6 +41,44 @@ At a UDP budget of 512, an oversized EDE report is dropped and TC is set
 while the NXDOMAIN's SOA remains. The same query over TCP returns the full
 report. [RFC 8914 §3 and §4.16](https://www.rfc-editor.org/rfc/rfc8914.html#section-3)
 
+## Reporting enabled and disabled
+
+`S04-EXPLAIN-003` and `S04-EXPLAIN-004` each cross TXT and A, EDNS present and
+absent, and reporting enabled and disabled. Core keeps both feeds and
+the queried child fixed while the original server changes its reporting
+setting. Advanced Blocking keeps the client, group, feed and address
+response mode fixed while it creates a fresh app instance for each
+reporting setting. [Core inputs](core-report-mode-inputs.json) · [Core reference](core-report-mode-reference.json) · [Advanced inputs](advanced-report-mode-inputs.json) · [Advanced reference](advanced-report-mode-reference.json)
+
+| Request | Core | Advanced Blocking |
+| --- | --- | --- |
+| TXT with reporting | Two ordered TXT reports in NOERROR. With EDNS the OPT carries no report option. | One TXT report in NOERROR. The standalone app omits OPT. |
+| TXT without reporting | NXDOMAIN with the authority SOA and no report. | NOERROR with the authority SOA and no report. |
+| A with reporting | The NXDOMAIN and SOA are preserved. An EDNS request receives two ordered EDE 15 reports. | The configured address is preserved. An EDNS request receives one EDE 15 report. |
+| A without reporting | The NXDOMAIN and SOA are preserved. No reporting option is present. | The configured address is preserved. No reporting option is present. |
+
+The original Core captures agreed in processes 713346 and 713391, and
+716130 and 716197 reproduced the comparison byte for byte. The original
+Advanced Blocking captures agreed in 713943 and 713959, and 716451 and
+716467 reproduced the comparison byte for byte. Each comparator rejected
+three controls. This includes agreeing observations with an altered wire
+source label. The previous Core and Advanced reporting captures also
+reproduced byte for byte after the capture tooling changed.
+
+The Rust wire formatter reproduced all 16 decoded responses. The daemon
+replayed each of the 16 cases over both UDP and TCP. It checked the full
+responses and the EDE options independently. The policy-only daemon uses
+its established RA normalization. It adds empty OPT to the original
+standalone Advanced Blocking TXT report for EDNS clients.
+
+```sh
+bash tools/reference/capture_policy_lists.sh --core-report-mode
+bash tools/reference/capture_policy_lists.sh --advanced-report-mode
+cargo +1.99.1 test -p tdns-wire --test blocking_report --locked --offline
+cargo +1.99.1 test -p tdnsd --test blocking --locked --offline report_mode
+python3 tools/decision-coverage/s04_report.py
+```
+
 ## Q023 review
 
 Codex reviewed Q023 r2 on 2026-12-16 UTC for the controlled S04 wire

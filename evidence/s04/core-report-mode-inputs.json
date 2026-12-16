@@ -1,0 +1,18 @@
+{
+  "case": "S04-EXPLAIN-003",
+  "server_domain": "fixture.example",
+  "sources": {
+    "http://a.fixture.example/core.txt": "||shared.lab.example.com^\n||alpha-marker.lab.example.com^\n",
+    "http://b.fixture.example/core.txt": "||shared.lab.example.com^\n||bravo-marker.lab.example.com^\n"
+  },
+  "queries": [
+    {"id": 721, "name": "child.shared.lab.example.com", "type": "TXT", "edns": false, "cd": false, "reporting": true},
+    {"id": 722, "name": "child.shared.lab.example.com", "type": "TXT", "edns": true, "cd": false, "reporting": true},
+    {"id": 723, "name": "child.shared.lab.example.com", "type": "A", "edns": false, "cd": false, "reporting": true},
+    {"id": 724, "name": "child.shared.lab.example.com", "type": "A", "edns": true, "cd": false, "reporting": true},
+    {"id": 725, "name": "child.shared.lab.example.com", "type": "TXT", "edns": false, "cd": false, "reporting": false},
+    {"id": 726, "name": "child.shared.lab.example.com", "type": "TXT", "edns": true, "cd": false, "reporting": false},
+    {"id": 727, "name": "child.shared.lab.example.com", "type": "A", "edns": false, "cd": false, "reporting": false},
+    {"id": 728, "name": "child.shared.lab.example.com", "type": "A", "edns": true, "cd": false, "reporting": false}
+  ]
+}

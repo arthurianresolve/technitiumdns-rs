@@ -4,11 +4,13 @@
 import argparse
 import copy
 import hashlib
+import ipaddress
 import json
 from pathlib import Path
 import struct
 
 from compare_policy_lists import read_capture, require
+from policy_report_wire import report_text, sections
 
 
 def validate_wire(results, inputs):
@@ -54,6 +56,41 @@ def validate_handoff(results, inputs):
         require(previous.replace(old, new) == current, 'source handoff changed other reply bytes')
 
 
+def validate_report_modes(results, inputs):
+    if inputs['case'] != 'S04-EXPLAIN-004':
+        return
+    group, = inputs['config']['advanced']['groups']
+    feed, = inputs['config']['feeds']
+    address, = group['response']['ipv4']
+    modes = {(query['type'], query['reporting'], query['edns']) for query in inputs['queries']}
+    require(len(results) == 8 and modes == {(kind, report, edns) for kind in ('A', 'TXT')
+                                            for report in (False, True) for edns in (False, True)},
+            'Advanced report mode fixture is incomplete')
+    for row, query in zip(results, inputs['queries'], strict=True):
+        require(row['group'] == group['name'] and not row['allowed'] and row['response_hex'],
+                'Advanced report mode changed policy selection')
+        wire = bytes.fromhex(row['response_hex'])
+        reporting, edns = query['reporting'], query['edns']
+        ipv4 = query['type'] == 'A'
+        txt_report = not ipv4 and reporting
+        txt_nodata = not ipv4 and not reporting
+        opt = edns and not txt_report
+        header = (query['id'], 0x8100 if reporting else 0x8180, 1, int(not txt_nodata), int(txt_nodata), int(opt))
+        require(struct.unpack_from('!6H', wire) == header, 'Advanced reporting section counts or flags differ')
+        answers, authorities, additionals = sections(wire)
+        if ipv4:
+            require(answers == [(1, 30, ipaddress.IPv4Address(address).packed)], 'reporting changed the blocked address')
+        if txt_report:
+            require([(kind, ttl) for kind, ttl, _ in answers] == [(16, 30)], 'unexpected TXT report type or TTL')
+        require([(kind, ttl) for kind, ttl, _ in authorities] == ([(6, 30)] if txt_nodata else [])
+                and [kind for kind, _, _ in additionals] == ([41] if opt else []), 'unexpected Advanced report record types')
+        message = (f"source=advanced-blocking-app; group={group['name']}; "
+                   f"blockListUrl={feed['url']}; domain={query['name']}")
+        diagnostics = [{'code': 15, 'text': message}] if ipv4 and reporting and edns else []
+        require(report_text(answers, additionals) == ([message] if txt_report else [], diagnostics),
+                'Advanced reporting wire attribution differs')
+
+
 def compare(first, second, inputs):
     left, first_rows = first
     right, second_rows = second
@@ -64,6 +101,7 @@ def compare(first, second, inputs):
     validate_wire(second_rows, inputs)
     require(first_rows == second_rows, 'original Advanced Blocking replies differ')
     validate_handoff(first_rows, inputs)
+    validate_report_modes(first_rows, inputs)
     return {'provenance': provenance, 'packets': first_rows}
 
 
@@ -89,15 +127,20 @@ def main():
     require(len(before) == len(after) and before != after, 'invalid source mutation')
     require(packet.count(before) == 1, 'missing positive source control')
     row['response_hex'] = packet.replace(before, after).hex()
-    for control, expected in ((changed, 'replies differ'), (first, 'independent processes')):
+    controls = [('changed list attribution with the same address answer', (first, changed), 'replies differ'),
+                ('duplicated process', (first, first), 'independent processes')]
+    if inputs['case'] == 'S04-EXPLAIN-004':
+        controls.append(('both processes agreed on an incorrect report label',
+                         ((first[0], changed[1]), changed), 'wire attribution differs'))
+    for _, pair, expected in controls:
         try:
-            compare(first, control, inputs)
+            compare(*pair, inputs)
         except ValueError as error:
             require(expected in str(error), f'control failed for the wrong reason: {error}')
         else:
             raise ValueError(f'negative control accepted: {expected}')
     result['input_sha256'] = hashlib.sha256(input_bytes).hexdigest()
-    result['controls_rejected'] = ['changed list attribution with the same address answer', 'duplicated process']
+    result['controls_rejected'] = [name for name, _, _ in controls]
     filename = args.inputs.stem.removesuffix('-inputs') + '-comparison.json'
     (args.run / filename).write_text(json.dumps(result, indent=2) + '\n')
     print(f"{len(result['packets'])} Advanced Blocking wire cases matched in processes {first[0]['process']} and {second[0]['process']}")
