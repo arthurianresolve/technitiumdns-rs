@@ -2783,6 +2783,204 @@ fn s05_forward_002_http1_fallback_replays_pinned_reference() {
 }
 
 #[test]
+fn s05_forward_002_doh_age_daemon_replays_pinned_reference() {
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-doh-forwarding-reference.json"
+    ))
+    .unwrap();
+    let input: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-doh-forwarding-inputs.json"
+    ))
+    .unwrap();
+    let name = input["name"].as_str().unwrap();
+    for (index, age, expected_ttl, expected_requests) in
+        [(5, 30, 30u32, 1usize), (6, 70, 0u32, 2usize)]
+    {
+        let trial = &reference["trials"][index];
+        assert_eq!(trial["scenario"], input["trials"][index]["scenario"]);
+        assert_eq!(input["trials"][index]["age"], age);
+        assert_eq!(trial["age_header"], age);
+        assert_eq!(trial["http_version"], "HTTP/2");
+        assert_eq!(trial["peer_request_count"], 1);
+        assert_eq!(trial["replies"][0]["ttl"], 60);
+        assert_eq!(trial["replies"][1]["ttl"], 60);
+
+        let scratch = Scratch::new();
+        let ca = scratch.0.join("upstream-ca.pem");
+        let config = scratch.0.join("forwarding.json");
+        let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+        std::fs::write(
+            &ca,
+            format!(
+                "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+                base64::engine::general_purpose::STANDARD.encode(pair.cert.der().as_ref())
+            ),
+        )
+        .unwrap();
+        let mut tls = ServerConfig::builder_with_provider(Arc::new(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        ))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![pair.cert.der().clone()],
+            PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
+        )
+        .unwrap();
+        tls.alpn_protocols = vec![b"h2".to_vec()];
+        let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(tls));
+        let (ready_tx, ready_rx) = mpsc::channel();
+        let (observed_tx, observed_rx) = mpsc::channel();
+        let name_for_peer = name.to_owned();
+        let server = thread::spawn(move || {
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            runtime.block_on(async move {
+                let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+                ready_tx.send(listener.local_addr().unwrap()).unwrap();
+                for _ in 0..expected_requests {
+                    let (stream, _) =
+                        tokio::time::timeout(Duration::from_secs(3), listener.accept())
+                            .await
+                            .unwrap()
+                            .unwrap();
+                    let tls = acceptor.accept(stream).await.unwrap();
+                    let mut connection = h2::server::handshake(tls).await.unwrap();
+                    let (request, mut respond) = connection.accept().await.unwrap().unwrap();
+                    assert_eq!(request.version(), http::Version::HTTP_2);
+                    assert_eq!(request.uri().path(), "/dns-query");
+                    assert_eq!(request.method(), http::Method::POST);
+                    assert_eq!(
+                        request.headers()[http::header::CONTENT_TYPE],
+                        "application/dns-message"
+                    );
+                    assert_eq!(
+                        request.headers()[http::header::ACCEPT],
+                        "application/dns-message"
+                    );
+                    let mut body = request.into_body();
+                    let mut query_wire = Vec::new();
+                    while let Some(chunk) = body.data().await {
+                        query_wire.extend_from_slice(&chunk.unwrap());
+                    }
+                    let query = Message::from_vec(&query_wire).unwrap();
+                    assert_eq!(query.metadata.id, 0);
+                    assert_eq!(
+                        query.queries[0].name.to_string(),
+                        format!("{name_for_peer}.")
+                    );
+                    observed_tx.send(query.metadata.id).unwrap();
+                    let mut answer = Message::new(0, MessageType::Response, query.metadata.op_code);
+                    answer.queries.clone_from(&query.queries);
+                    answer.metadata.recursion_desired = query.metadata.recursion_desired;
+                    answer.metadata.recursion_available = true;
+                    answer.add_answer(Record::from_rdata(
+                        query.queries[0].name.clone(),
+                        60,
+                        RData::A(A("192.0.2.45".parse().unwrap())),
+                    ));
+                    let wire = answer.to_vec().unwrap();
+                    let response = http::Response::builder()
+                        .status(http::StatusCode::OK)
+                        .header(http::header::CONTENT_TYPE, "application/dns-message")
+                        .header(http::header::AGE, age.to_string())
+                        .body(())
+                        .unwrap();
+                    let mut send = respond.send_response(response, false).unwrap();
+                    send.send_data(bytes::Bytes::from(wire), true).unwrap();
+                    while connection.accept().await.is_some() {}
+                }
+            });
+        });
+        let peer: SocketAddr = ready_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        let endpoint = format!("https://localhost:{}/dns-query ({peer})", peer.port());
+        std::fs::write(
+            &config,
+            serde_json::json!({
+                "networkGroupMap": {"127.0.0.1/32":"one"},
+                "forwarders": [{"name":"peer","forwarderProtocol":"Https","forwarderAddresses":[endpoint],"dnssecValidation":false}],
+                "groups": [{"name":"one","forwardings":[{"domains":[name],"forwarders":["peer"]}]}]
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let (mut daemon, listener) = start_with_ca(&config, None, Some(&ca));
+        let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        let mut query = Message::new(0, MessageType::Query, OpCode::Query);
+        query.metadata.recursion_desired = true;
+        query.add_query(Query::query(
+            Name::from_ascii(format!("{name}.")).unwrap(),
+            RecordType::A,
+        ));
+        let mut edns = Edns::new();
+        edns.set_max_payload(1232);
+        query.set_edns(edns);
+        let mut buffer = [0; 4096];
+        for phase in 0..2 {
+            let expected = &trial["replies"][phase];
+            query.metadata.id = expected["id"].as_u64().unwrap() as u16;
+            client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+            let (size, _) = client.recv_from(&mut buffer).unwrap();
+            let reply = Message::from_vec(&buffer[..size]).unwrap();
+            assert_eq!(reply.metadata.id, query.metadata.id);
+            assert_eq!(reply.queries, query.queries);
+            assert_eq!(
+                u16::from(reply.metadata.response_code),
+                expected["rcode"].as_u64().unwrap() as u16
+            );
+            assert_eq!(
+                reply.metadata.authentic_data,
+                expected["ad"].as_bool().unwrap()
+            );
+            assert_eq!(
+                reply.metadata.checking_disabled,
+                expected["cd"].as_bool().unwrap()
+            );
+            assert_eq!(
+                reply.metadata.recursion_available,
+                expected["ra"].as_bool().unwrap()
+            );
+            assert_eq!(
+                reply.metadata.recursion_desired,
+                query.metadata.recursion_desired
+            );
+            assert!(
+                reply
+                    .edns
+                    .as_ref()
+                    .is_none_or(|edns| { edns.options().get(EdnsCode::Unknown(15)).is_none() })
+            );
+            assert_eq!(reply.answers.len(), 1);
+            assert_eq!(
+                reply.answers[0].data,
+                RData::A(A("192.0.2.45".parse().unwrap()))
+            );
+            let ttl_range = if phase == 0 {
+                expected_ttl..=expected_ttl
+            } else {
+                expected_ttl.saturating_sub(1)..=expected_ttl
+            };
+            assert!(
+                ttl_range.contains(&reply.answers[0].ttl),
+                "{} phase {phase}: TTL {}",
+                trial["scenario"],
+                reply.answers[0].ttl
+            );
+        }
+        stop(&mut daemon);
+        server.join().unwrap();
+        let observations: Vec<_> = observed_rx.try_iter().collect();
+        assert_eq!(observations, vec![0; expected_requests]);
+    }
+}
+
+#[test]
 fn s05_stale_001_routed_negative_answer_keeps_soa_and_ede_on_warm_read() {
     let scratch = Scratch::new();
     let config = scratch.0.join("negative-forwarding.json");

@@ -93,10 +93,12 @@ recorded as `S05-DOH-AGE` in the
 [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 The direct resolver regression uses the pinned query name, IDs, EDNS size,
 Age values and DNS TTL on both HTTP/1.1 and HTTP/2 peers. It checks the cold
-and warm TTLs, cache entry count and peer request count; an HTTP/2 transport
-regression separately checks Age extraction through the shared header
-validator. Independent review, a full daemon client-wire replay and Q033's
-other variations remain open.
+and warm TTLs, cache entry count and peer request count. A daemon HTTP/2
+replay checks client reply IDs, questions, response codes, flags, A data,
+Age-adjusted TTLs, absent EDE and the one-versus-two peer request count. An
+HTTP/2 transport regression separately checks Age extraction through the
+shared header validator. Exact client-wire equality is not expected for this
+TTL deviation; independent review and Q033's other variations remain open.
 
 ```sh
 bash tools/reference/capture_resolver_views.sh --doh-forwarding
@@ -137,4 +139,5 @@ cargo +1.99.1 test --locked --offline -p tdns-resolver --test doh_forwarding
 cargo +1.99.1 test --locked --offline -p tdns-wire --test datagram doh_age_saturates_ttls_in_each_dns_record_section
 cargo +1.99.1 test --locked --offline -p tdnsd --bin tdnsd forwarding::tests::https_requires_concrete_bootstrap_and_matching_port
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_forward_002_http
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_forward_002_doh_age_daemon_replays_pinned_reference
 ```
