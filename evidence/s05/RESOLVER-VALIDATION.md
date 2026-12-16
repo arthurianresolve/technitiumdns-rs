@@ -54,8 +54,43 @@ This reference covers the original UDP forwarding path with an isolated trust
 anchor. Same-transport encrypted reference and native authority integration
 remain open under Q033. [Encrypted candidate trial](RESOLVER-SPIKE.md#signed-forwarding-and-validation-status) · [AD reply capture](RESOLVER-REPLY.md)
 
+## Matched UDP forwarding adapter trial
+
+The standalone Hickory forwarder now repeats the five scenarios over UDP at
+the original peer endpoint `127.0.0.12:8854`. The candidate binds
+`127.0.0.22`; the original used `127.0.0.1`. Both peers generate their own
+fresh signing keys, so the comparison uses typed results and query traces,
+not signature bytes. Each candidate cold, warm and separate bypass read ran
+with the signed peer alive through a 50 ms quiet window. The peer checked its
+listener, source, RD, DO, CD and absent public ECS. Two independent processes
+produced the same [candidate observation](resolver-spike-forwarded-validation.json).
+The [machine-readable comparison](resolver-forwarded-validation-gap.json)
+recomputes from that observation and the pinned original report. Its inputs
+are checked separately by the offline verifier.
+
+| Scenario | Original peer requests, cold/warm/CD | Candidate peer requests, cold/warm/separate bypass | Material finding |
+| --- | --- | --- | --- |
+| Signed, validation on | 8/0/0 | 8/0/1 | A new bypass resolver fetched A and lost the cached RRSIG. |
+| Altered signature, on | 8/0/0 | 8/1/1 | The candidate returned typed `DnssecBogus` without the original EDE 6 and repeated A after the failure. |
+| Wrong delegation key, on | 8/0/0 | 8/1/1 | The same typed error omitted the original EDE 9 and repeated A. |
+| Insecure delegation, on | 7/0/0 | 9/0/1 | The candidate fetched two additional validation records and the bypass read fetched A. |
+| Altered signature, off | 1/0/0 | 1/0/0 | The candidate retained the answer but did not produce the original EDE 33. |
+
+All validating candidate requests to the peer carried CD clear; the original
+sent CD set. The candidate's resolver API has no client CD input, so the trial
+used a separate nonvalidating adapter for its checking-disabled phase. This
+is a capability experiment, not a candidate client reply. It does not show
+how AD, CD, RCODE or EDE will be encoded for a Rust client. Hickory's
+`DnssecBogus` error carries no failure reason at the resolver boundary;
+the pinned caching client replaces a bogus proof with that unit error. This
+explains why the adapter cannot directly select the original EDE 6 versus 9.
+The [pinned cache conversion](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/resolver/src/caching_client.rs#L200-L226)
+and [error variant](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/net/src/error.rs#L499-L505)
+show the loss. Q033 and the S05 backend decision remain open.
+
 ```sh
 bash tools/reference/capture_resolver_validation.sh
+bash tools/resolver-spike/run.sh --forwarded-validation
 python3 tools/reference/verify_evidence.py
 ```
 

@@ -322,6 +322,11 @@ missing matching DNSKEY, with both failures served from cache on a repeat.
 Encrypted end-to-end equivalence and the resolver's mapping of these results
 remain open. [Client reply capture](RESOLVER-REPLY.md) · [Live validation](RESOLVER-VALIDATION.md) · [Typed observations](resolver-spike-validation.json)
 
+A separate [UDP forwarding comparison](RESOLVER-VALIDATION.md#matched-udp-forwarding-adapter-trial)
+uses the original peer endpoint and five signed scenarios. It measures the
+candidate's CD, cache, EDE and bypass gaps against the original observations
+without treating adapter outcomes as client replies.
+
 Both isolated runs reproduced the validation report on Rust 1.99.1. The
 standalone profile adds Hickory's AWS-LC-backed DNSSEC feature and uses the
 already locked `time` crate to set signature validity relative to each test
