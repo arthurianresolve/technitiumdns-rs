@@ -1,0 +1,33 @@
+{
+  "case": "S05-ECS-001",
+  "variant": "exact-source-covering",
+  "name": "ecs-special-covering-live.lab.example.com",
+  "ttl": 120,
+  "udp_limit": 1232,
+  "max_source": 32,
+  "first_id": 28930,
+  "observation_ms": 50,
+  "steps": [
+    {
+      "id": "prime-narrow",
+      "address": "198.51.100.0",
+      "source": 24,
+      "peer_answer": "192.0.2.24",
+      "peer_scope": 32
+    },
+    {
+      "id": "prime-broad-outside-narrow",
+      "address": "198.51.101.0",
+      "source": 24,
+      "peer_answer": "192.0.2.16",
+      "peer_scope": 16
+    },
+    {
+      "id": "lookup-inside-narrow",
+      "address": "198.51.100.0",
+      "source": 24,
+      "peer_answer": "192.0.2.99",
+      "peer_scope": 0
+    }
+  ]
+}

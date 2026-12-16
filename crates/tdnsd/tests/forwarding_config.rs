@@ -544,182 +544,12 @@ fn exact_source_daemon_miss_trial(miss_index: usize, miss_source: u8) {
 
 #[test]
 fn s05_ecs_001_daemon_covering_scope_precedes_exact_source_entry() {
-    let reference: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
-    ))
-    .unwrap();
-    let rows = reference["rows"].as_array().unwrap();
-    let original = &rows[3];
-    assert_eq!(original["id"], "covering-before-special");
-    assert_eq!(original["wire_address"], "192.0.2.16");
-    assert_eq!(original["wire_scope"], 16);
-    assert_eq!(original["peer_requests"], 0);
-    assert_eq!(original["entries"].as_array().unwrap().len(), 2);
-
-    let scratch = Scratch::new();
-    let config = scratch.0.join("ecs-covering-before-special.json");
-    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
-    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
-    let document = serde_json::json!({
-        "networkGroupMap": {"127.0.0.1/32":"one"},
-        "forwarders": [{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":[peer.local_addr().unwrap().to_string()],"dnssecValidation":false}],
-        "groups": [{"name":"one","forwardings":[{"domains":["ecs-special.lab.example.com"],"forwarders":["peer"]}]}]
-    });
-    std::fs::write(&config, document.to_string()).unwrap();
-    let (mut daemon, listener) = start_with_options(&config, None, None, &["--ecs-max-v4", "32"]);
-    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
-    client
-        .set_read_timeout(Some(Duration::from_secs(2)))
-        .unwrap();
-    let decode_hex = |value: &str| {
-        (0..value.len())
-            .step_by(2)
-            .map(|offset| u8::from_str_radix(&value[offset..offset + 2], 16).unwrap())
-            .collect::<Vec<_>>()
-    };
-    let narrow_query = decode_hex(rows[0]["query_hex"].as_str().unwrap());
-    let mut broad_query = Message::from_vec(&narrow_query).unwrap();
-    broad_query.metadata.id = 28405;
-    broad_query
-        .edns
-        .as_mut()
-        .unwrap()
-        .options_mut()
-        .remove(EdnsCode::Subnet);
-    broad_query
-        .edns
-        .as_mut()
-        .unwrap()
-        .options_mut()
-        .insert(EdnsOption::Subnet(ClientSubnet::new(
-            "198.51.101.0".parse().unwrap(),
-            24,
-            0,
-        )));
-    let broad_query = broad_query.to_vec().unwrap();
-    let broad_decoded = Message::from_vec(&broad_query).unwrap();
-    assert_eq!(
-        broad_decoded
-            .edns
-            .as_ref()
-            .unwrap()
-            .options()
-            .get_all(EdnsCode::Subnet)
-            .len(),
-        1
+    live_ecs_overlap_daemon_trial(
+        include_str!("../../../evidence/s05/resolver-ecs-special-covering-live-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-ecs-special-covering-live-reference.json"),
+        false,
+        true,
     );
-    let Some(EdnsOption::Subnet(broad_ecs)) = broad_decoded
-        .edns
-        .as_ref()
-        .unwrap()
-        .options()
-        .get(EdnsCode::Subnet)
-    else {
-        panic!("constructed broad query omitted ECS")
-    };
-    assert_eq!(broad_ecs.addr(), "198.51.101.0".parse::<IpAddr>().unwrap());
-    let mut buffer = [0; 4096];
-    for (query, source_address, answer_address, answer_scope, client_id) in [
-        (&narrow_query, "198.51.100.0", "192.0.2.24", 32, 28400),
-        (&broad_query, "198.51.101.0", "192.0.2.16", 16, 28405),
-    ] {
-        client.send_to(query, listener).unwrap();
-        let (size, origin) = peer
-            .recv_from(&mut buffer)
-            .unwrap_or_else(|error| panic!("covering trial peer for {source_address}: {error}"));
-        let upstream = Message::from_vec(&buffer[..size]).unwrap();
-        assert_eq!(upstream.queries.len(), 1);
-        let Some(EdnsOption::Subnet(subnet)) = upstream
-            .edns
-            .as_ref()
-            .unwrap()
-            .options()
-            .get(EdnsCode::Subnet)
-        else {
-            panic!("covering trial peer query omitted ECS")
-        };
-        assert_eq!(subnet.addr(), source_address.parse::<IpAddr>().unwrap());
-        assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
-        let mut answer = Message::new(
-            upstream.metadata.id,
-            MessageType::Response,
-            upstream.metadata.op_code,
-        );
-        answer.queries.clone_from(&upstream.queries);
-        answer.metadata.recursion_desired = upstream.metadata.recursion_desired;
-        answer.metadata.recursion_available = true;
-        answer.add_answer(Record::from_rdata(
-            upstream.queries[0].name.clone(),
-            120,
-            RData::A(A(answer_address.parse().unwrap())),
-        ));
-        let mut edns = Edns::new();
-        edns.set_max_payload(1232);
-        edns.options_mut()
-            .insert(EdnsOption::Subnet(ClientSubnet::new(
-                subnet.addr(),
-                24,
-                answer_scope,
-            )));
-        answer.set_edns(edns);
-        peer.send_to(&answer.to_vec().unwrap(), origin).unwrap();
-        let (size, _) = client.recv_from(&mut buffer).unwrap();
-        let response = Message::from_vec(&buffer[..size]).unwrap();
-        assert_eq!(response.metadata.id, client_id);
-        assert_eq!(response.metadata.response_code, ResponseCode::NoError);
-        assert_eq!(response.answers.len(), 1);
-        assert_eq!(response.answers[0].data, answer.answers[0].data);
-        assert_eq!(response.answers[0].ttl, 120);
-        let Some(EdnsOption::Subnet(reply_ecs)) = response
-            .edns
-            .as_ref()
-            .unwrap()
-            .options()
-            .get(EdnsCode::Subnet)
-        else {
-            panic!("covering trial client reply omitted ECS")
-        };
-        assert_eq!(reply_ecs.addr(), subnet.addr());
-        assert_eq!(
-            (reply_ecs.source_prefix(), reply_ecs.scope_prefix()),
-            (24, answer_scope)
-        );
-    }
-
-    let selected = decode_hex(original["query_hex"].as_str().unwrap());
-    client.send_to(&selected, listener).unwrap();
-    let (size, _) = client.recv_from(&mut buffer).unwrap();
-    let response = Message::from_vec(&buffer[..size]).unwrap();
-    assert_eq!(
-        response.metadata.id,
-        original["query_id"].as_u64().unwrap() as u16
-    );
-    assert_eq!(response.metadata.response_code, ResponseCode::NoError);
-    assert_eq!(response.answers.len(), 1);
-    assert_eq!(
-        response.answers[0].data,
-        RData::A(A("192.0.2.16".parse().unwrap()))
-    );
-    assert_eq!(response.answers[0].ttl, 120);
-    let Some(EdnsOption::Subnet(subnet)) = response
-        .edns
-        .as_ref()
-        .unwrap()
-        .options()
-        .get(EdnsCode::Subnet)
-    else {
-        panic!("covering cache hit omitted ECS")
-    };
-    assert_eq!(subnet.addr(), "198.51.100.0".parse::<IpAddr>().unwrap());
-    assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 16));
-    peer.set_read_timeout(Some(Duration::from_millis(50)))
-        .unwrap();
-    assert!(matches!(
-        peer.recv_from(&mut buffer),
-        Err(error)
-            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
-    ));
-    stop(&mut daemon);
 }
 
 #[test]
@@ -1289,6 +1119,7 @@ fn s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope() {
         include_str!("../../../evidence/s05/resolver-ecs-overlap-live-inputs.json"),
         include_str!("../../../evidence/s05/resolver-ecs-overlap-live-reference.json"),
         false,
+        false,
     );
 }
 
@@ -1298,10 +1129,16 @@ fn s05_ecs_001_daemon_chooses_live_ipv6_narrow_scope_over_broad_scope() {
         include_str!("../../../evidence/s05/resolver-ecs-v6-overlap-live-inputs.json"),
         include_str!("../../../evidence/s05/resolver-ecs-v6-overlap-live-reference.json"),
         true,
+        false,
     );
 }
 
-fn live_ecs_overlap_daemon_trial(inputs: &str, reference: &str, ipv6: bool) {
+fn live_ecs_overlap_daemon_trial(
+    inputs: &str,
+    reference: &str,
+    ipv6: bool,
+    exact_source_covering: bool,
+) {
     let inputs: serde_json::Value = serde_json::from_str(inputs).unwrap();
     let reference: serde_json::Value = serde_json::from_str(reference).unwrap();
     let steps = inputs["steps"].as_array().unwrap();
@@ -1312,7 +1149,18 @@ fn live_ecs_overlap_daemon_trial(inputs: &str, reference: &str, ipv6: bool) {
         inputs.get("family").and_then(serde_json::Value::as_u64),
         ipv6.then_some(6)
     );
-    assert_eq!(inputs["max_source"], source_prefix);
+    assert_eq!(
+        inputs.get("variant").and_then(serde_json::Value::as_str),
+        exact_source_covering.then_some("exact-source-covering")
+    );
+    assert_eq!(
+        inputs["max_source"],
+        if exact_source_covering {
+            32
+        } else {
+            source_prefix
+        }
+    );
     assert_eq!(steps.len(), 3);
     assert_eq!(original[2]["peer_requests"], 0);
     assert_eq!(
@@ -1337,6 +1185,8 @@ fn live_ecs_overlap_daemon_trial(inputs: &str, reference: &str, ipv6: bool) {
     std::fs::write(&config, document.to_string()).unwrap();
     let ecs_option = if ipv6 {
         &["--ecs-max-v6", "56"][..]
+    } else if exact_source_covering {
+        &["--ecs-max-v4", "32"][..]
     } else {
         &["--ecs-max-v4", "24"][..]
     };
@@ -1410,7 +1260,9 @@ fn live_ecs_overlap_daemon_trial(inputs: &str, reference: &str, ipv6: bool) {
         assert_eq!(response.metadata.response_code, ResponseCode::NoError);
         assert_eq!(response.answers.len(), 1);
         let expected_answer = if index == 2 {
-            steps[0]["peer_answer"].as_str().unwrap()
+            steps[if exact_source_covering { 1 } else { 0 }]["peer_answer"]
+                .as_str()
+                .unwrap()
         } else {
             step["peer_answer"].as_str().unwrap()
         };
@@ -1436,7 +1288,11 @@ fn live_ecs_overlap_daemon_trial(inputs: &str, reference: &str, ipv6: bool) {
             step["address"].as_str().unwrap().parse::<IpAddr>().unwrap()
         );
         let expected_scope = if index == 2 {
-            source_prefix
+            if exact_source_covering {
+                broad_scope
+            } else {
+                source_prefix
+            }
         } else {
             step["peer_scope"].as_u64().unwrap() as u8
         };

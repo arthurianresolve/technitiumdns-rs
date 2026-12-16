@@ -182,7 +182,7 @@ These are deliberate standards-oriented compatibility deviations from the pinned
 | Pinned original | Direct and UDP client-wire `/25` receive cached `192.0.2.24`, TTL 120, scope `/24`, with zero measured peer requests on wire. Exact `/24` also receives that answer and scope with zero peer requests. `/23` misses and sends one peer query; its forwarded reply has A `192.0.2.99`, TTL 90, scope 0. |
 | Intended Rust result | `/25` misses this exact-source-only entry and resolves through a controlled peer; exact `/24` uses it and retains upstream reported scope `/32` separately from the `/24` storage key. The `/23` shorter-source control also misses and resolves through the peer. The covering `/16` wins before the exact-source entry, and the maximum-source `/32` entry serves cold and warm `/32` queries. All five pinned client query forms passed daemon socket regressions with separate controlled priming schedules. |
 | Reason | RFC 7871 §7.3.1 restricts source-shorter-than-maximum, scope-longer-than-source entries to equal client source lengths. Preserving the upstream scope avoids presenting the cache key as the upstream scope. |
-| Review decision | Pending. Original client wire and peer count, Rust daemon replies and peer count are measured for all five query forms. The original primed some entries through direct cache APIs while the Rust daemon used controlled peers; a fully matched normal resolver priming sequence, independent review and S05 approval remain open. |
+| Review decision | Pending. Original client wire and peer count, Rust daemon replies and peer count are measured for all five query forms. The covering-before-special case now has a matched normal resolver priming sequence. The maximum-source case still compares direct original priming with Rust peer priming; independent review and S05 approval remain open. |
 | Regression | `ecs_reference.rs` asserts one selection difference and one scope difference against the independently captured direct reference, then checks the prefix-canonical `/25` wire input against the Rust admission rule and original client-wire result. `ecs_cache.rs` tests exact, longer and shorter source lengths, the covering fallback and invalid bounds. |
 | Re-evaluation | Rerun the pinned reference and review if the original revision, configured maximum, ECS response interpretation or Rust cache backend changes. Repeat through the integrated Rust resolver with client and controlled-peer packets. |
 
@@ -287,24 +287,39 @@ The fresh cache keeps this matching control independent of the `/25` trial's
 scope-zero peer answer. Each trial measures zero additional peer requests
 through a 50 ms window after its miss response.
 
-A third daemon trial primes the exact-source `/24` entry through its peer,
-then primes a covering `/16` entry by asking from `198.51.101.0/24`, outside
-the exact-source range. It sends the frozen `covering-before-special` client
-query and receives cached `192.0.2.16`, TTL 120, public scope `/16`, with
-zero lookup peer requests in the measured 50 ms window. This matches the
-pinned original's selected answer and public scope while using a different
-priming path. The original's direct cache record shows both retained entries;
-the daemon test proves the selected reply but does not inspect internal
+A [matched three-query covering schedule](resolver-ecs-special-covering-live-inputs.json)
+primes the exact-source `/24` answer with upstream scope `/32`, then primes
+the covering `/16` answer by asking from `198.51.101.0/24`, outside the
+exact-source range. The [pinned normal resolver record](resolver-ecs-special-covering-live-reference.json)
+retains both A entries live at TTL 120 and returns cached `192.0.2.16`,
+TTL 120, public scope `/16` to the final client without a third peer query
+in the measured 50 ms window. Independent processes `1506250`, `1506299`,
+`1506428` and `1506475` produced the same normalized result. The comparator
+checks all three exact client queries and replies, priming peer packets,
+retained scopes, loaded assembly SHA-256, source endpoints and observer
+control; it rejected eight mutations. The first paired capture exited
+only because the shared comparator did not yet accept the `/32` maximum;
+its preserved raw files passed the completed comparator. Existing IPv4 and
+IPv6 live-overlap reports remained byte-for-byte identical after this
+comparator extension.
+
+The Rust daemon replays the frozen client query bytes and gives its peer
+the same A answers, TTLs and ECS source and scope fields. It also returns
+the broad `192.0.2.16` with public scope `/16` and zero third peer requests;
+an additional outside-narrow query receives the retained broad answer
+without another peer request. This closes the normal resolver priming gap
+for this control. The original reports both retained scopes; the daemon
+socket test proves selection and peer activity without inspecting internal
 cache occupancy.
 
-The first local version of this trial failed before observing the second
+An earlier synthetic version of this trial failed before observing the second
 peer request. `EdnsOptions::insert` appended an ECS option to the cloned
 query, so its first ECS option still named `198.51.100.0/24`. The diagnostic
 run decoded that unchanged first option; removing the old option before
 inserting `198.51.101.0/24` corrected the synthetic query. The failed test
 observations were fixture construction errors, not evidence of a daemon
-cache miss or hit. The corrected test asserts the constructed option before
-sending and passes the peer and client packet checks.
+cache miss or hit. The matched replay above supersedes the synthetic query
+construction and sends only the independently captured reference packets.
 
 A fourth daemon trial sends the frozen `max-source-covering` `/32` client
 query to a fresh cache. Its controlled peer receives ECS
@@ -317,14 +332,16 @@ normal peer response; the original fixture primed the direct cache API.
 
 This verifies the intended `S05-ECS-EXACT` deviation through the daemon
 listener and route with a matching source maximum and original query inputs.
-The candidate tests prime entries through controlled peers; they do not
-replay every original priming event or compare complete wire bytes, cache
-occupancy or additional views. Independent review and the full Q034/S05
+The covering trial now replays original normal resolver priming events. The
+other daemon controls prime entries through controlled peers rather than
+the original direct cache API; they do not compare complete wire bytes,
+cache occupancy or additional views. Independent review and the full Q034/S05
 matched run remain pending. The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 still lists this as unapproved.
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_
+bash tools/reference/capture_resolver_reply.sh --ecs-special-covering-live
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_covering_scope_precedes_exact_source_entry
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_max_source_entry_is_covering
 cargo +1.99.1 test --locked --offline -p tdnsd --test process rejects_invalid_ecs_source_maxima_before_readiness

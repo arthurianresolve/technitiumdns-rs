@@ -29,9 +29,11 @@ CONTROLS = (
 
 def expected_schedule(inputs):
     if inputs.get('family', 4) == 6:
-        require(inputs['family'] == 6 and inputs['max_source'] == 56,
+        require(inputs['family'] == 6 and inputs.get('variant') is None and
+                inputs['max_source'] == 56,
                 'live IPv6 ECS overlap family or maximum differs')
-        return {'source': 56, 'narrow_scope': 56, 'broad_scope': 48,
+        return {'source': 56, 'max_source': 56, 'narrow_scope': 56,
+                'narrow_storage_scope': 56, 'broad_scope': 48,
                 'addresses': ['2001:db8:1:100::', '2001:db8:1:200::',
                               '2001:db8:1:100::'],
                 'answers': ['192.0.2.56', '192.0.2.48', '192.0.2.99'],
@@ -41,9 +43,14 @@ def expected_schedule(inputs):
                     {'scope': '2001:db8:1::/48', 'address': '192.0.2.48',
                      'ttl': 120, 'expired': False},
                 ]}
-    require(inputs.get('family', 4) == 4 and inputs['max_source'] == 24,
-            'live IPv4 ECS overlap family or maximum differs')
-    return {'source': 24, 'narrow_scope': 24, 'broad_scope': 16,
+    special = inputs.get('variant') == 'exact-source-covering'
+    require(inputs.get('family', 4) == 4 and
+            inputs.get('variant') in (None, 'exact-source-covering') and
+            inputs['max_source'] == (32 if special else 24),
+            'live IPv4 ECS overlap family, variant or maximum differs')
+    return {'source': 24, 'max_source': inputs['max_source'],
+            'narrow_scope': 32 if special else 24,
+            'narrow_storage_scope': 24, 'broad_scope': 16,
             'addresses': ['198.51.100.0', '198.51.101.0', '198.51.100.0'],
             'answers': ['192.0.2.24', '192.0.2.16', '192.0.2.99'],
             'retained': [
@@ -135,7 +142,7 @@ def compare(first, second, inputs):
     for actual in (provenance, other):
         validate_provenance(actual, inputs, 'DnsServer UDP/Forwarder')
         require(actual['peer_observer_control'] is True and
-                actual['max_source'] == expected['source'] and
+                actual['max_source'] == expected['max_source'] and
                 actual['forwarder_peer'] == '127.0.0.11:53011' and
                 actual['observation_ms'] == inputs['observation_ms'] == 50,
                 'live ECS overlap provenance or observer control differs')
@@ -173,7 +180,7 @@ def negative_controls(first, second, inputs):
     bad_scope[1][0]['rows'][2]['response_hex'] = wire.replace(option, changed)
     bad_retained = copy.deepcopy(second)
     narrow = next(row for row in bad_retained[1][0]['retained']
-                  if row['scope'].endswith(f"/{expected['narrow_scope']}"))
+                  if row['scope'].endswith(f"/{expected['narrow_storage_scope']}"))
     narrow['expired'] = True
     bad_peer = copy.deepcopy(second)
     wire = bad_peer[1][0]['rows'][1]['peer']['query_hex']
@@ -209,7 +216,7 @@ def validate_reference(report, inputs, input_bytes):
     provenance = report['provenance']
     validate_provenance(provenance, inputs, 'DnsServer UDP/Forwarder')
     require(provenance['peer_observer_control'] is True and
-            provenance['max_source'] == expected['source'] and
+            provenance['max_source'] == expected['max_source'] and
             provenance['forwarder_peer'] == '127.0.0.11:53011' and
             provenance['observation_ms'] == inputs['observation_ms'] == 50,
             'stored live ECS provenance differs')
