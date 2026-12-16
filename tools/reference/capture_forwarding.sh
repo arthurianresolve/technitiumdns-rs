@@ -7,7 +7,8 @@ cd "$root"
 case "${1:-}" in
     '') inputs="$root/evidence/s04/forwarding-inputs.json" ;;
     --single-label-order) inputs="$root/evidence/s04/forwarding-single-label-inputs.json" ;;
-    *) echo 'usage: tools/reference/capture_forwarding.sh [--single-label-order]' >&2; exit 2 ;;
+    --adguard) inputs="$root/evidence/s04/forwarding-adguard-inputs.json" ;;
+    *) echo 'usage: tools/reference/capture_forwarding.sh [--single-label-order | --adguard]' >&2; exit 2 ;;
 esac
 test "$#" -le 1
 mkdir -p .reference/forwarding-runs
@@ -37,8 +38,13 @@ common_sha=$(sha256sum "$reference/DnsServerCore.ApplicationCommon.dll" | cut -d
 manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 outer_ns=$(readlink /proc/self/ns/net)
 for capture in a b; do
+    scratch=()
+    if [[ ${1:-} == --adguard ]]; then
+        mkdir "$record/config-$capture"
+        scratch=("$record/config-$capture")
+    fi
     timeout 20 unshare --user --map-root-user --net -- \
-        "$dotnet" "$record/bin/Forwarding.dll" "$outer_ns" "$manifest" "$app_sha" "$common_sha" "$inputs" \
+        "$dotnet" "$record/bin/Forwarding.dll" "$outer_ns" "$manifest" "$app_sha" "$common_sha" "$inputs" "${scratch[@]}" \
         >"$record/reference-$capture.jsonl" 2>"$record/reference-$capture.stderr"
 done
 python3 tools/reference/compare_forwarding.py "$record" "$inputs"

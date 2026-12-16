@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Reflection;
@@ -10,7 +11,7 @@ using DnsServerCore.Dns;
 using TechnitiumLibrary.Net.Dns;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
-if (args.Length != 5 || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+if (args.Length is not (5 or 6) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Supply an outer namespace, the S00 manifest, app and common assembly digests and case inputs");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 using var manifest = JsonDocument.Parse(File.ReadAllText(args[1]));
@@ -32,21 +33,64 @@ var networks = config.GetProperty("networkGroupMap").EnumerateObject()
     .ToDictionary(item => item.Name, item => item.Value.GetString()!);
 var server = DispatchProxy.Create<IDnsServer, LocalObserver>();
 var observer = (LocalObserver)(object)server;
+var adguard = config.TryGetProperty("adguard", out var settings) ? settings : default;
+if ((adguard.ValueKind == JsonValueKind.Object) != (args.Length == 6))
+    throw new ArgumentException("Supply a scratch folder for the AdGuard fixture");
+if (args.Length == 6)
+    observer.Folder = args[5];
+var noFiles = JsonSerializer.SerializeToElement(Array.Empty<object>());
+using var reloadApp = new App();
+int generation = 0;
 foreach (var snapshot in config.GetProperty("snapshots").EnumerateObject())
 {
-    using var app = new App();
+    using var freshApp = new App();
+    var app = freshApp;
+    JsonElement files = noFiles;
+    string[] staged = [];
+    HashSet<string>? selectedQueries = null;
+    if (args.Length == 6)
+    {
+        var stage = adguard.GetProperty("stages").GetProperty(snapshot.Name);
+        if (stage.GetProperty("reuse").GetBoolean())
+            app = reloadApp;
+        var revisionTime = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMinutes(++generation);
+        var configs = stage.GetProperty("files").EnumerateArray().Select(file =>
+        {
+            string name = file.GetProperty("file").GetString()!;
+            if (name.Length == 0 || name != Path.GetFileName(name) || name is "." or "..")
+                throw new InvalidDataException("AdGuard fixture files must use a leaf name");
+            string key = file.GetProperty("body").GetString()!;
+            string body = adguard.GetProperty("bodies").GetProperty(key).GetString()!;
+            string path = Path.Combine(observer.Folder, name);
+            File.WriteAllText(path, body);
+            File.SetLastWriteTimeUtc(path, revisionTime);
+            return new { configFile = name, dnssecValidation = file.GetProperty("validation").GetBoolean() };
+        }).ToArray();
+        observer.Loads.Clear();
+        staged = configs.Select(file => file.configFile).ToArray();
+        files = JsonSerializer.SerializeToElement(configs);
+        if (stage.TryGetProperty("queries", out var ids))
+            selectedQueries = ids.EnumerateArray().Select(id => id.GetString()!).ToHashSet();
+    }
     await app.InitializeAsync(server, JsonSerializer.Serialize(new {
         networkGroupMap = networks,
         forwarders = config.GetProperty("forwarders"),
         proxyServers = Array.Empty<object>(),
         groups = new[] {
-            new { name = "primary", forwardings = snapshot.Value, adguardUpstreams = Array.Empty<object>() },
-            new { name = "narrow", forwardings = config.GetProperty("narrowRules"), adguardUpstreams = Array.Empty<object>() },
+            new { name = "primary", forwardings = snapshot.Value, adguardUpstreams = files },
+            new { name = "narrow", forwardings = config.GetProperty("narrowRules"), adguardUpstreams = noFiles },
         },
     }));
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+    while (staged.Any(name => !observer.Loads.ContainsKey(name)))
+        await Task.Delay(10, deadline.Token);
+    var fileLoads = staged.Select(name => new { file = name, loaded = observer.Loads[name] }).ToArray();
     var groups = (IDictionary)typeof(App).GetField("_groups", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(app)!;
     foreach (var input in config.GetProperty("queries").EnumerateArray())
     {
+        string id = input.GetProperty("id").GetString()!;
+        if (selectedQueries is not null && !selectedQueries.Contains(id))
+            continue;
         string name = input.GetProperty("name").GetString()!;
         observer.Served = input.GetProperty("locallyServed").GetBoolean() ? name : null;
         observer.Checks = 0;
@@ -71,9 +115,18 @@ foreach (var snapshot in config.GetProperty("snapshots").EnumerateObject())
             var route = (DnsForwarderRecordData)record.RDATA;
             return new { protocol = route.Protocol.ToString(), forwarder = route.Forwarder, validation = route.DnssecValidation };
         });
-        Console.WriteLine(JsonSerializer.Serialize(new {
-            snapshot = snapshot.Name, id = input.GetProperty("id").GetString(), network, group = groupName, rule, routes,
+        var observation = new {
+            snapshot = snapshot.Name, id, network, group = groupName, rule, routes,
             local_checks = observer.Checks, public_ecs = request.GetEDnsClientSubnetOption(noShadow: true) is not null,
+        };
+        if (args.Length == 5)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(observation));
+            continue;
+        }
+        Console.WriteLine(JsonSerializer.Serialize(new {
+            observation.snapshot, observation.id, observation.network, observation.group, observation.rule,
+            observation.routes, observation.local_checks, observation.public_ecs, file_loads = fileLoads,
         }));
     }
 }
@@ -88,11 +141,28 @@ static object Identity(Assembly assembly, string expected)
 
 public class LocalObserver : DispatchProxy
 {
+    public string Folder { get; set; } = "";
+    public ConcurrentDictionary<string, bool> Loads { get; } = new();
     public string? Served { get; set; }
     public int Checks { get; set; }
 
     protected override object? Invoke(MethodInfo? method, object?[]? args)
     {
+        if (method?.Name == "get_ApplicationFolder")
+            return Folder;
+        if (method?.Name == "WriteLog" && args![0] is string entry)
+        {
+            const string success = "The app has successfully loaded AdGuard Upstreams config file: ";
+            const string failure = "The app failed to read AdGuard Upstreams config file: ";
+            if (entry.StartsWith(success, StringComparison.Ordinal))
+                Loads[Path.GetFileName(entry[success.Length..])] = true;
+            else if (entry.StartsWith(failure, StringComparison.Ordinal))
+            {
+                Console.Error.WriteLine(string.Join(" ", args));
+                Loads[Path.GetFileName(entry[failure.Length..])] = false;
+            }
+            return null;
+        }
         if (method?.Name != "IsLocallyServedZone")
             throw new NotSupportedException(method?.Name);
         Checks++;

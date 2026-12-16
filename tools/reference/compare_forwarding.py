@@ -13,7 +13,11 @@ from compare_policy_lists import read_capture, require
 
 def validate_forwarding(observations, inputs):
     queries = {query['id']: query for query in inputs['queries']}
-    expected_order = [(snapshot, query) for snapshot in inputs['snapshots'] for query in queries]
+    adguard = inputs.get('adguard')
+    expected_order = [
+        (snapshot, query) for snapshot in inputs['snapshots'] for query in queries
+        if adguard is None or query in adguard['stages'][snapshot]['queries']
+    ]
     require([(row['snapshot'], row['id']) for row in observations] == expected_order, 'forwarding case IDs differ')
     networks = inputs['networkGroupMap']
     targets = {
@@ -32,10 +36,43 @@ def validate_forwarding(observations, inputs):
         require(ipaddress.ip_address(query['client']) in ipaddress.ip_network(row['network']), 'selected prefix excludes client')
         require(bool(row['rule']) and bool(row['routes']), 'incomplete forwarding decision')
         for route in row['routes']:
-            require((route['protocol'], route['forwarder'], route['validation']) in targets, 'unexpected forwarding target')
+            if adguard is None:
+                require((route['protocol'], route['forwarder'], route['validation']) in targets,
+                        'unexpected forwarding target')
+            else:
+                require(route['protocol'] in ('Udp', 'Tcp', 'Tls', 'Quic', 'Https', 'Https3')
+                        and isinstance(route['forwarder'], str) and route['forwarder']
+                        and type(route['validation']) is bool, 'invalid AdGuard forwarding target')
+    if adguard is not None:
+        return validate_adguard(observations, adguard)
     if inputs.get('variant') == 'single-label-order':
         return single_label_impact(observations)
     return impact(observations)
+
+
+def validate_adguard(observations, adguard):
+    reloads = {}
+    rejected = set()
+    for row in observations:
+        snapshot = row['snapshot']
+        expected_files = [file['file'] for file in adguard['stages'][snapshot]['files']]
+        failed = snapshot.startswith('cold-') or snapshot == 'reload-invalid'
+        require([entry['file'] for entry in row['file_loads']] == expected_files
+                and all(entry['loaded'] is (not failed) for entry in row['file_loads']),
+                'AdGuard file load observations differ')
+        if snapshot.startswith('cold-'):
+            require(row['routes'] is None and row['local_checks'] == 0,
+                    'invalid cold file published an AdGuard route')
+            rejected.add(snapshot)
+        if snapshot.startswith('reload-'):
+            reloads.setdefault(row['id'], {})[snapshot] = (row['rule'], row['routes'], row['local_checks'])
+    require(len(rejected) == 5 and len(reloads) == 2, 'AdGuard failure or reload cases are incomplete')
+    for stages in reloads.values():
+        prior = stages['reload-initial']
+        require(prior[1] and prior == stages['reload-invalid'], 'invalid AdGuard update changed the active route')
+        require(stages['reload-repaired'][1] and stages['reload-repaired'] != prior,
+                'valid AdGuard update failed to activate')
+    return {'rejected_cold': sorted(rejected), 'retained_on_invalid': list(reloads), 'changed_on_repair': list(reloads)}
 
 
 def single_label_impact(observations):
@@ -85,7 +122,13 @@ def main():
     inputs = json.loads(input_bytes)
     result = compare(first, second, inputs)
     changed = copy.deepcopy(first)
-    if inputs.get('variant') == 'single-label-order':
+    if 'adguard' in inputs:
+        repaired = next(row for row in first[1] if row['snapshot'] == 'reload-repaired' and row['id'] == 'lab.example.com')
+        invalid = next(row for row in changed[1] if row['snapshot'] == 'reload-invalid' and row['id'] == 'lab.example.com')
+        invalid['routes'] = repaired['routes']
+        reason = 'invalid AdGuard update changed the active route'
+        description = 'invalid reload discarded the retained route'
+    elif inputs.get('variant') == 'single-label-order':
         exact = next(row for row in first[1] if row['snapshot'] == 'exact-first' and row['id'] == 'exact-apex')
         suppressed = next(row for row in changed[1] if row['snapshot'] == 'catch-all-first' and row['id'] == 'exact-apex')
         suppressed.update({key: value for key, value in exact.items() if key != 'snapshot'})

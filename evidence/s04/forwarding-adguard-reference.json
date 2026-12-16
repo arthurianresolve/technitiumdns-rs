@@ -1,0 +1,1138 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "identity": "AdvancedForwardingApp, Version=5.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      }
+    ]
+  },
+  "observations": [
+    {
+      "snapshot": "file-only",
+      "id": "lab.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tcp",
+          "forwarder": "127.0.0.1:55302",
+          "validation": true
+        },
+        {
+          "protocol": "Tls",
+          "forwarder": "tls.fixture.example:55303 (127.0.0.1)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-only",
+      "id": "b.lab.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tcp",
+          "forwarder": "127.0.0.1:55302",
+          "validation": true
+        },
+        {
+          "protocol": "Tls",
+          "forwarder": "tls.fixture.example:55303 (127.0.0.1)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-only",
+      "id": "a.lab.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "a.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55304",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-only",
+      "id": "extra.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "extra.example.com",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55304",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-only",
+      "id": "default.a.lab.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "default.a.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-only",
+      "id": "redirect.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "redirect.example.com",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://doh.fixture.example:55305/dns-query (127.0.0.1)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-only",
+      "id": "x.lab.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tcp",
+          "forwarder": "127.0.0.1:55302",
+          "validation": true
+        },
+        {
+          "protocol": "Tls",
+          "forwarder": "tls.fixture.example:55303 (127.0.0.1)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-only",
+      "id": "tls.fixture.example",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "tls.fixture.example",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55308",
+          "validation": false
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-only",
+      "id": "doh.fixture.example",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55306",
+          "validation": false
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-only",
+      "id": "others.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "file-only",
+      "id": "local-default",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "explicit",
+      "id": "lab.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tcp",
+          "forwarder": "127.0.0.1:55302",
+          "validation": true
+        },
+        {
+          "protocol": "Tls",
+          "forwarder": "tls.fixture.example:55303 (127.0.0.1)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "explicit",
+      "id": "b.lab.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tcp",
+          "forwarder": "127.0.0.1:55302",
+          "validation": true
+        },
+        {
+          "protocol": "Tls",
+          "forwarder": "tls.fixture.example:55303 (127.0.0.1)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "explicit",
+      "id": "a.lab.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "a.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://doh.fixture.example:55304/dns-query (127.0.0.1)",
+          "validation": false
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "explicit",
+      "id": "extra.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "extra.example.com",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55304",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "explicit",
+      "id": "default.a.lab.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "a.lab.example.com",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://doh.fixture.example:55304/dns-query (127.0.0.1)",
+          "validation": false
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "explicit",
+      "id": "redirect.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "redirect.example.com",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://doh.fixture.example:55305/dns-query (127.0.0.1)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "explicit",
+      "id": "x.lab.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "lab.example.com",
+      "routes": [
+        {
+          "protocol": "Tcp",
+          "forwarder": "127.0.0.1:55302",
+          "validation": true
+        },
+        {
+          "protocol": "Tls",
+          "forwarder": "tls.fixture.example:55303 (127.0.0.1)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "explicit",
+      "id": "tls.fixture.example",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "tls.fixture.example",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55308",
+          "validation": false
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "explicit",
+      "id": "doh.fixture.example",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55306",
+          "validation": false
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "explicit",
+      "id": "others.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "explicit",
+      "id": "local-default",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "primary.conf",
+          "loaded": true
+        },
+        {
+          "file": "secondary.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "formats",
+      "id": "others.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1",
+          "validation": true
+        },
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.7",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "formats.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "formats",
+      "id": "udp",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "udp.format.example",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.2",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "formats.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "formats",
+      "id": "tls",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "tls.format.example",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "named.fixture.example:853 (127.0.0.3)",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "formats.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "formats",
+      "id": "quic",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "quic.format.example",
+      "routes": [
+        {
+          "protocol": "Quic",
+          "forwarder": "quic.fixture.example:853",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "formats.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "formats",
+      "id": "https",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "https.format.example",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "https://doh.fixture.example/",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "formats.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "formats",
+      "id": "h3",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "h3.format.example",
+      "routes": [
+        {
+          "protocol": "Https",
+          "forwarder": "h3://doh.fixture.example/dns-query",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "formats.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "formats",
+      "id": "v6",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "v6.format.example",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "[2001:db8::53]",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "formats.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "formats",
+      "id": "bare-tls",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "bare-tls.format.example",
+      "routes": [
+        {
+          "protocol": "Tls",
+          "forwarder": "127.0.0.4:853",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "formats.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "formats",
+      "id": "default-before-late",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "default-before-late.format.example",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1",
+          "validation": true
+        },
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.7",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "formats.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "cold-missing-bracket",
+      "id": "lab.example.com",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "cold-missing-bracket",
+      "id": "others.example.com",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "cold-no-target",
+      "id": "lab.example.com",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "cold-no-target",
+      "id": "others.example.com",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "cold-hash-first",
+      "id": "lab.example.com",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "cold-hash-first",
+      "id": "others.example.com",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "cold-hash-space",
+      "id": "lab.example.com",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "cold-hash-space",
+      "id": "others.example.com",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "cold-invalid-port",
+      "id": "lab.example.com",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "cold-invalid-port",
+      "id": "others.example.com",
+      "network": null,
+      "group": null,
+      "rule": null,
+      "routes": null,
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "reload-initial",
+      "id": "lab.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "lab.example.com",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55302",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "reload-initial",
+      "id": "others.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "reload-invalid",
+      "id": "lab.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "lab.example.com",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55302",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "reload-invalid",
+      "id": "others.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55301",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "snapshot": "reload-repaired",
+      "id": "lab.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "lab.example.com",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55304",
+          "validation": true
+        }
+      ],
+      "local_checks": 0,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "snapshot": "reload-repaired",
+      "id": "others.example.com",
+      "network": "127.0.0.0/8",
+      "group": "primary",
+      "rule": "*",
+      "routes": [
+        {
+          "protocol": "Udp",
+          "forwarder": "127.0.0.1:55303",
+          "validation": true
+        }
+      ],
+      "local_checks": 1,
+      "public_ecs": false,
+      "file_loads": [
+        {
+          "file": "routes.conf",
+          "loaded": true
+        }
+      ]
+    }
+  ],
+  "impact": {
+    "rejected_cold": [
+      "cold-hash-first",
+      "cold-hash-space",
+      "cold-invalid-port",
+      "cold-missing-bracket",
+      "cold-no-target"
+    ],
+    "retained_on_invalid": [
+      "lab.example.com",
+      "others.example.com"
+    ],
+    "changed_on_repair": [
+      "lab.example.com",
+      "others.example.com"
+    ]
+  },
+  "input_sha256": "0d548d33c57172b0e92ea49b57ebdfa796042ec0f34394de5102acbea1d263ad",
+  "controls_rejected": [
+    "invalid reload discarded the retained route",
+    "duplicated process"
+  ]
+}

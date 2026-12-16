@@ -1,0 +1,379 @@
+{
+  "case": "S05-FORWARD-001",
+  "networkGroupMap": {
+    "127.0.0.0/8": "primary"
+  },
+  "forwarders": [
+    {
+      "name": "alternate",
+      "forwarderProtocol": "Https",
+      "forwarderAddresses": [
+        "https://doh.fixture.example:55304/dns-query (127.0.0.1)"
+      ],
+      "dnssecValidation": false
+    }
+  ],
+  "narrowRules": [],
+  "snapshots": {
+    "file-only": [],
+    "explicit": [
+      {
+        "domains": [
+          "a.lab.example.com"
+        ],
+        "forwarders": [
+          "alternate"
+        ]
+      }
+    ],
+    "formats": [],
+    "cold-missing-bracket": [],
+    "cold-no-target": [],
+    "cold-hash-first": [],
+    "cold-hash-space": [],
+    "cold-invalid-port": [],
+    "reload-initial": [],
+    "reload-invalid": [],
+    "reload-repaired": []
+  },
+  "queries": [
+    {
+      "id": "lab.example.com",
+      "name": "lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "b.lab.example.com",
+      "name": "b.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "a.lab.example.com",
+      "name": "a.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "extra.example.com",
+      "name": "extra.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "default.a.lab.example.com",
+      "name": "default.a.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "redirect.example.com",
+      "name": "redirect.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "x.lab.example.com",
+      "name": "x.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "tls.fixture.example",
+      "name": "tls.fixture.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "doh.fixture.example",
+      "name": "doh.fixture.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "others.example.com",
+      "name": "others.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "udp",
+      "name": "udp.format.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "tls",
+      "name": "tls.format.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "quic",
+      "name": "quic.format.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "https",
+      "name": "https.format.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "h3",
+      "name": "h3.format.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "v6",
+      "name": "v6.format.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "bare-tls",
+      "name": "bare-tls.format.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "default-before-late",
+      "name": "default-before-late.format.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "local-default",
+      "name": "others.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": true
+    }
+  ],
+  "adguard": {
+    "bodies": {
+      "primary": "     # synthetic line and leading whitespace\n127.0.0.1:55301\n[/lab.example.com/]tcp://127.0.0.1:55302 tls://tls.fixture.example:55303 (127.0.0.1:55303)\n[/a.lab.example.com / extra.example.com/]127.0.0.1:55304\n[/default.a.lab.example.com/]#\n[/redirect.example.com/]https://doh.fixture.example:55305/dns-query (127.0.0.1)\n",
+      "secondary": "127.0.0.1:55306\n[/x.lab.example.com/]127.0.0.1:55307\n[/tls.fixture.example/]127.0.0.1:55308\n",
+      "formats": "127.0.0.1\n[/udp.format.example/]udp://127.0.0.2\n[/tls.format.example/]tls://named.fixture.example (127.0.0.3)\n[/quic.format.example/]quic://quic.fixture.example\n[/https.format.example/]https://doh.fixture.example\n[/h3.format.example/]h3://doh.fixture.example/dns-query\n[/v6.format.example/]2001:db8::53\n[/bare-tls.format.example/]127.0.0.4:853\n[/default-before-late.format.example/]#\n127.0.0.7\n",
+      "initial": "127.0.0.1:55301\n[/lab.example.com/]127.0.0.1:55302\n",
+      "missing-bracket": "127.0.0.1:55303\n[/lab.example.com/127.0.0.1:55304\n",
+      "no-target": "127.0.0.1:55301\n[/lab.example.com/]\n",
+      "hash-first": "[/lab.example.com/]#\n127.0.0.1:55301\n",
+      "hash-space": "127.0.0.1:55301\n[/lab.example.com/] #\n",
+      "invalid-port": "127.0.0.1:55301\n[/lab.example.com/]127.0.0.1:70000\n",
+      "repaired": "127.0.0.1:55303\n[/lab.example.com/]127.0.0.1:55304\n"
+    },
+    "stages": {
+      "file-only": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "primary.conf",
+            "body": "primary",
+            "validation": true
+          },
+          {
+            "file": "secondary.conf",
+            "body": "secondary",
+            "validation": false
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "b.lab.example.com",
+          "a.lab.example.com",
+          "extra.example.com",
+          "default.a.lab.example.com",
+          "redirect.example.com",
+          "x.lab.example.com",
+          "tls.fixture.example",
+          "doh.fixture.example",
+          "others.example.com",
+          "local-default"
+        ]
+      },
+      "explicit": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "primary.conf",
+            "body": "primary",
+            "validation": true
+          },
+          {
+            "file": "secondary.conf",
+            "body": "secondary",
+            "validation": false
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "b.lab.example.com",
+          "a.lab.example.com",
+          "extra.example.com",
+          "default.a.lab.example.com",
+          "redirect.example.com",
+          "x.lab.example.com",
+          "tls.fixture.example",
+          "doh.fixture.example",
+          "others.example.com",
+          "local-default"
+        ]
+      },
+      "formats": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "formats.conf",
+            "body": "formats",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "others.example.com",
+          "udp",
+          "tls",
+          "quic",
+          "https",
+          "h3",
+          "v6",
+          "bare-tls",
+          "default-before-late"
+        ]
+      },
+      "cold-missing-bracket": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "routes.conf",
+            "body": "missing-bracket",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com"
+        ]
+      },
+      "cold-no-target": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "routes.conf",
+            "body": "no-target",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com"
+        ]
+      },
+      "cold-hash-first": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "routes.conf",
+            "body": "hash-first",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com"
+        ]
+      },
+      "cold-hash-space": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "routes.conf",
+            "body": "hash-space",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com"
+        ]
+      },
+      "cold-invalid-port": {
+        "reuse": false,
+        "files": [
+          {
+            "file": "routes.conf",
+            "body": "invalid-port",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com"
+        ]
+      },
+      "reload-initial": {
+        "reuse": true,
+        "files": [
+          {
+            "file": "routes.conf",
+            "body": "initial",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com"
+        ]
+      },
+      "reload-invalid": {
+        "reuse": true,
+        "files": [
+          {
+            "file": "routes.conf",
+            "body": "missing-bracket",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com"
+        ]
+      },
+      "reload-repaired": {
+        "reuse": true,
+        "files": [
+          {
+            "file": "routes.conf",
+            "body": "repaired",
+            "validation": true
+          }
+        ],
+        "queries": [
+          "lab.example.com",
+          "others.example.com"
+        ]
+      }
+    }
+  }
+}
