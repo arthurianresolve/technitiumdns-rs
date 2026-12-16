@@ -165,6 +165,30 @@ def check_encrypted_reuse(report, corrected):
                 'S05 same-client encrypted recovery or peer trace differs')
 
 
+def check_resolver_egress(report):
+    phases = [(backend, phase) for backend in ('hickory', 'mock')
+              for phase in ('a-initial', 'b-initial', 'a-retained')]
+    phases.extend((backend, phase) for backend in ('hickory', 'mock')
+                  for phase in ('b-missing', 'a-after-removal'))
+    phases.extend((backend, 'b-restored') for backend in ('hickory', 'mock'))
+    trials = []
+    events = []
+    for backend, phase in phases:
+        missing = phase == 'b-missing'
+        question = f'{backend}-{phase}.lab.example.com.'
+        trials.append(dict(backend=backend, phase=phase, question=question,
+                           answer=None if missing else '192.0.2.1',
+                           error='address_unavailable' if missing else None))
+        if not missing:
+            events.append(dict(question=question,
+                               source='192.0.2.11' if phase.startswith('b-') else '192.0.2.10',
+                               listener='192.0.2.200', transport='udp'))
+    expected = dict(cases=['S03-EGRESS-001', 'S03-EGRESS-002'], integration='S05',
+                    trials=trials, minimum_quiet_ms=50,
+                    quiet_windows_verified=True, peer_events=events, negative_controls_rejected=2)
+    require(same_record(report, expected), 'S05 resolver egress outcomes or peer attribution differ')
+
+
 def check_validation(report):
     cases = ('signed', 'altered_signature', 'wrong_delegation_key', 'insecure_delegation')
     rows = report['trials']
@@ -234,6 +258,10 @@ def verify_s05_summaries(root):
     check_encrypted_reuse(json.loads(reuse[1].read_bytes()), True)
     verify_group(root, reuse, 'a2216a737da9b87623a5374387cee78aa1497071b140247f8c61d8e47a3eb0ef',
                  'S05 recorded same-client encrypted adapter observations')
+    egress = folder / 'resolver-spike-egress.json'
+    check_resolver_egress(json.loads(egress.read_bytes()))
+    verify_group(root, [egress], '3a7b90b2b5815da1edaceda56eca3dcb764ca25a7d65578adda4a51e7c11dafb',
+                 'S05 recorded resolver egress adapter observations')
     iterative = folder / 'resolver-spike-iterative-validation.json'
     check_iterative_validation(json.loads(iterative.read_bytes()))
     verify_group(root, [iterative], 'edc4d87f8152a3b0db38d6b523f10976d63d947561c6ce7c244e429b8e15049a',

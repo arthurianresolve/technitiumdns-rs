@@ -1,6 +1,7 @@
 mod adapter;
 mod cache;
 mod cache_trials;
+mod egress_trials;
 #[cfg(feature = "encrypted")]
 mod encrypted_peer;
 #[cfg(feature = "encrypted")]
@@ -121,6 +122,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err(io::Error::other("probe requires a fresh network namespace").into());
     }
     match std::env::args().nth(2).as_deref() {
+        Some("--egress") => {
+            let record = std::env::args_os()
+                .nth(3)
+                .ok_or_else(|| io::Error::other("egress probe needs its coordination directory"))?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(
+                    &egress_trials::run(std::path::Path::new(&record)).await?
+                )?
+            );
+            return Ok(());
+        }
         Some("--stale") => {
             println!(
                 "{}",

@@ -11,7 +11,8 @@ from unittest.mock import patch
 from compare import ROOT
 import s00
 from reviewed_evidence import (
-    check_encrypted, check_encrypted_cancel, check_encrypted_reuse, check_iterative_validation, check_transport,
+    check_encrypted, check_encrypted_cancel, check_encrypted_reuse, check_resolver_egress,
+    check_iterative_validation, check_transport,
     check_validation, check_worker_trials,
     verify_s00, verify_s04_decisions,
 )
@@ -120,6 +121,26 @@ class SupplementalEvidenceTests(unittest.TestCase):
                     mutated['trials'][2][field] = wrong
                     with self.assertRaisesRegex(ValueError, 'same-client encrypted recovery'):
                         check_encrypted_reuse(mutated, corrected)
+
+    def test_resolver_egress_requires_source_and_fresh_bind_failure(self):
+        path = ROOT / 'evidence/s05/resolver-spike-egress.json'
+        check_resolver_egress(json.loads(path.read_bytes()))
+        for field, index, value in (
+            ('peer_events', 1, '192.0.2.10'),
+            ('trials', 6, None),
+        ):
+            with self.subTest(field=field):
+                report = json.loads(path.read_bytes())
+                if field == 'peer_events':
+                    report[field][index]['source'] = value
+                else:
+                    report[field][index]['error'] = value
+                with self.assertRaisesRegex(ValueError, 'resolver egress outcomes or peer attribution'):
+                    check_resolver_egress(report)
+        report = json.loads(path.read_bytes())
+        report['peer_events'].pop()
+        with self.assertRaisesRegex(ValueError, 'resolver egress outcomes or peer attribution'):
+            check_resolver_egress(report)
 
     def test_iterative_validation_rejects_missing_or_unsafe_outcomes(self):
         path = ROOT / 'evidence/s05/resolver-spike-iterative-validation.json'

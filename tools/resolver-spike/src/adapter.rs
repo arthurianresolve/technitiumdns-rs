@@ -530,8 +530,13 @@ impl BoundProvider {
     }
 
     fn with_connection(route: Route, expected: ConnectionConfig) -> io::Result<Self> {
-        if !route.peer.is_loopback() || !route.source.is_loopback() {
-            return Err(io::Error::other("probe routes require loopback endpoints"));
+        let isolated_egress = route.peer == Ipv4Addr::new(192, 0, 2, 200)
+            && (route.source == Ipv4Addr::new(192, 0, 2, 10)
+                || route.source == Ipv4Addr::new(192, 0, 2, 11));
+        if !(route.peer.is_loopback() && route.source.is_loopback()) && !isolated_egress {
+            return Err(io::Error::other(
+                "probe route is outside its isolated peers",
+            ));
         }
         Ok(Self {
             runtime: TokioRuntimeProvider::default(),

@@ -203,9 +203,40 @@ The standalone profile enables Hickory's AWS-LC-backed HTTPS feature and
 uses the existing Rustls, Tokio Rustls, HTTP/2 and rcgen versions for the
 fixture and mock transport. The locked Rust 1.99.1 build, strict Clippy and
 advisory audit passed. Both isolated runs reproduced the [encrypted report](resolver-spike-encrypted.json).
-SNI-dependent DoT endpoints need an explicit adapter disposition. Q031 still
-needs resolver-integrated source selection on an isolated network with separate
-peer interfaces.
+SNI-dependent DoT endpoints need an explicit adapter disposition. The Q031
+forwarding source-bind rerun below uses separate network interfaces.
+
+## Resolver source binding on isolated interfaces
+
+The optional [veth trial](../../tools/resolver-spike/egress.sh) repeats
+`S03-EGRESS-001` and `S03-EGRESS-002` at the S05 forwarding adapter's UDP
+source selection boundary on separate client and peer
+interfaces inside nested, disposable network namespaces. The peer binds
+`192.0.2.200:53`; source A is `192.0.2.10` and source B is `192.0.2.11` on
+the client interface. Each backend uses a retained A adapter, a B adapter,
+and fresh B adapters after removal and restoration. Distinct question names
+make cache hits unable to substitute for peer activity. The peer returns the
+same `192.0.2.1` address for every successful lookup, so the
+[independent peer trace](resolver-spike-egress.json) supplies source and
+destination attribution.
+
+Two fresh client/peer namespace pairs produced byte-identical reports. Both
+Hickory and the mock sent A, B, then A on their retained adapters. After B
+was removed, each fresh B adapter returned a typed address-unavailable error
+and sent zero peer queries during its checked 50 ms quiet window. The
+retained A adapter still reached the peer. Restoring B let each new B adapter
+reach the peer from B. The report records 12 typed outcomes and 10 observed
+peer requests; changing a B source to A or removing an observed request made
+the independent peer comparator fail. The first run exposed a probe classifier
+error: Hickory wrapped the address-unavailable `io::Error` in `NetError::Io`.
+The classifier now inspects that typed variant. The failed run remains in the
+ignored probe directory.
+
+This is an S05 Q031 adapter observation, not an original server comparison.
+It covers UDP forwarding source binding, fresh-bind failure and recovery.
+Connection reuse under a settings change, encrypted forwarding, iterative
+resolution and the production dispatcher still require separate evidence.
+The S05 resolver decision remains pending.
 
 ## Encrypted caller cancellation
 
@@ -369,9 +400,9 @@ a production backend. The synthetic signer and validating candidate both use
 Hickory primitives; independent reference and standards evidence is still
 needed for DNSSEC conformance.
 
-Q025–Q027 and the resolver decision remain open. The remaining adapter trials
-include same-connection encrypted cancellation and original-equivalent iterative
-DNSSEC client replies.
+Q025–Q027 and the resolver decision remain open. The remaining trials include
+original-equivalent iterative DNSSEC client replies and integrated Q031
+connection reuse.
 The unsigned stale wait trials cover early and late replacement for A and negative
 answers. The signed stale replay matches the original's client replies for
 one late valid and two bogus refresh timings. Its retry and CD differences
@@ -386,6 +417,7 @@ cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Car
 bash tools/resolver-spike/run.sh --encrypted
 bash tools/resolver-spike/run.sh --encrypted-cancel
 bash tools/resolver-spike/run.sh --encrypted-reuse
+bash tools/resolver-spike/egress.sh
 cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation --target-dir tools/resolver-spike/target/validation --all-targets -- -D warnings
 bash tools/resolver-spike/run.sh --validation
 bash tools/resolver-spike/run.sh --iterative-validation
