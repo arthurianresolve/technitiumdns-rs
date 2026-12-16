@@ -92,8 +92,9 @@ boundary. [Worker observations](resolver-spike-observations.json#L492)
 
 The [paired original capacity capture](RESOLVER-ADMISSION.md) fills one active
 worker and 50 queued misses. Its next distinct key receives no reply, while
-a warm hit bypasses admission and a same-key caller waits through its own
-timeout. The standalone worker's immediate distinct-key refusal is an open
+a warm hit and a local authoritative answer bypass admission. Same-key UDP
+and TCP callers each wait through their own timeout without adding a task.
+The standalone worker's immediate distinct-key refusal is an open
 compatibility difference.
 
 ## Cache-first admission and retained refresh
