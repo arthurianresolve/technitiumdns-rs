@@ -129,6 +129,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Ok(());
         }
         #[cfg(feature = "validation")]
+        Some("--signed-stale") => {
+            let directory = std::env::args_os().nth(3).ok_or_else(|| {
+                io::Error::other("signed stale probe requires a coordination directory")
+            })?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(
+                    &cache_trials::signed::run(std::path::Path::new(&directory)).await?
+                )?
+            );
+            return Ok(());
+        }
+        #[cfg(feature = "validation")]
         Some("--reference-peer") => {
             let mut args = std::env::args().skip(3);
             let (Some(scenario), Some(anchor)) = (args.next(), args.next()) else {

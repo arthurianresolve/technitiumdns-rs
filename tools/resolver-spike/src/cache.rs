@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::io;
 use std::num::NonZeroUsize;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -8,16 +9,38 @@ use serde::Serialize;
 use crate::adapter::{AnswerData, LookupAnswer};
 use crate::worker::Key;
 
-#[derive(Default)]
-pub struct Clock(AtomicU64);
+#[cfg_attr(not(feature = "validation"), derive(Default))]
+pub struct Clock {
+    elapsed: AtomicU64,
+    #[cfg(feature = "validation")]
+    unix_start: i64,
+}
+
+#[cfg(feature = "validation")]
+impl Default for Clock {
+    fn default() -> Self {
+        Self {
+            elapsed: AtomicU64::default(),
+            unix_start: time::OffsetDateTime::now_utc().unix_timestamp(),
+        }
+    }
+}
 
 impl Clock {
     pub fn advance(&self, seconds: u64) {
-        self.0.fetch_add(seconds, Ordering::Relaxed);
+        self.elapsed.fetch_add(seconds, Ordering::Relaxed);
     }
 
     fn seconds(&self) -> u64 {
-        self.0.load(Ordering::Relaxed)
+        self.elapsed.load(Ordering::Relaxed)
+    }
+
+    #[cfg(feature = "validation")]
+    pub fn signature_now(&self) -> u32 {
+        let simulated = self
+            .unix_start
+            .saturating_add(i64::try_from(self.seconds()).unwrap_or(i64::MAX));
+        simulated.max(time::OffsetDateTime::now_utc().unix_timestamp()) as u32
     }
 }
 
@@ -105,13 +128,16 @@ impl Cache {
     pub fn read(&mut self, key: &Key) -> Option<Hit> {
         let now = self.clock.seconds();
         let entry = self.entries.get(key)?;
-        if now >= entry.stale_until {
+        let Some(limit) = self
+            .ttl_limit(&entry.data)
+            .filter(|_| now < entry.stale_until)
+        else {
             self.entries.remove(key);
             return None;
-        }
+        };
         let base = Reply {
             data: entry.data.clone(),
-            ttl: 30,
+            ttl: 30.min(limit),
             generation: Some(entry.generation),
             source: Source::StaleCache,
             refresh: None,
@@ -120,7 +146,7 @@ impl Cache {
             let ttl = u32::try_from(entry.expires_at - now)
                 .expect("fresh lifetime is capped by the received TTL");
             Some(Hit::Fresh(Reply {
-                ttl,
+                ttl: ttl.min(limit),
                 source: Source::FreshCache,
                 ..base
             }))
@@ -129,7 +155,9 @@ impl Cache {
             Some(Hit::Stale {
                 reply: if retry_remaining > 0 {
                     Reply {
-                        ttl: u32::try_from(retry_remaining).unwrap_or(u32::MAX),
+                        ttl: u32::try_from(retry_remaining)
+                            .unwrap_or(u32::MAX)
+                            .min(limit),
                         ..base
                     }
                 } else {
@@ -144,10 +172,14 @@ impl Cache {
         self.entries.get(key).cloned()
     }
 
-    pub fn publish(&mut self, key: &Key, answer: &LookupAnswer) -> Option<u64> {
+    pub fn publish(&mut self, key: &Key, answer: &mut LookupAnswer) -> io::Result<Option<u64>> {
+        let limit = self.ttl_limit(&answer.data).ok_or_else(|| {
+            io::Error::other("validated signature expired before cache publication")
+        })?;
+        answer.ttl = answer.ttl.min(limit);
         if answer.ttl == 0 {
             self.entries.remove(key);
-            return None;
+            return Ok(None);
         }
         let now = self.clock.seconds();
         self.entries.retain(|_, entry| entry.stale_until > now);
@@ -174,12 +206,22 @@ impl Cache {
                 retry_at: 0,
             },
         );
-        Some(generation)
+        Ok(Some(generation))
     }
 
     pub fn refresh_failed(&mut self, key: &Key) {
         if let Some(entry) = self.entries.get_mut(key) {
             entry.retry_at = self.clock.seconds().saturating_add(self.retry_delay);
+        }
+    }
+
+    fn ttl_limit(&self, data: &AnswerData) -> Option<u32> {
+        match data {
+            #[cfg(feature = "validation")]
+            AnswerData::AuthenticatedAddress { authentication, .. } => {
+                authentication.remaining_at(self.clock.signature_now())
+            }
+            _ => Some(u32::MAX),
         }
     }
 }

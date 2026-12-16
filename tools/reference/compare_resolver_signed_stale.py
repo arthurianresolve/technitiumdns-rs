@@ -89,6 +89,47 @@ def validate_trials(trials, inputs):
                     'signed stale reply lacks the bounded peer observation')
 
 
+def validate_candidate(candidate, reference, inputs):
+    trials = candidate['trials']
+    require([(row['case'], row['scenario']) for row in trials] ==
+            [(row['case'], row['scenario']) for row in reference], 'missing or unexpected candidate signed stale trial')
+    for row, expected in zip(trials, reference, strict=True):
+        validate_candidate_trial(row, expected, inputs)
+    valid = next(row for row in reference if row['scenario'] == 'stale_valid')
+    expiry = candidate['expiry_control']
+    require(expiry['case'] == valid['case'] and expiry['scenario'] == 'stale_signature_expiry', 'missing signature-expiry control')
+    validate_candidate_trial(expiry, valid, inputs, expired=True)
+
+
+def validate_candidate_trial(row, expected, inputs, *, expired=False):
+    replies = [{key: value for key, value in reply.items() if key != 'peer_queries'} for reply in expected['replies']]
+    if expired:
+        # This control deliberately evicts the stale entry. The first client waits for the replacement.
+        replies[1] = replies[2] | {'id': replies[1]['id'], 'phase': replies[1]['phase']}
+    require(row['replies'] == replies and all(reply['ad'] is True and type(reply['ttl']) is int for reply in row['replies']),
+            'candidate signed replies differ from the approved wire observations')
+    require(row['retained_after_first'] is (expected['reply_before_release'] and not expired)
+            and row['expired_signature_evicted'] is expired, 'candidate signed worker retention or eviction differs')
+    age = row['cache_age_at_refresh']
+    require(type(age) is int and (inputs['prime_ttl'] < age < inputs['prime_ttl'] + inputs['stale_window'] if expired
+                                 else age == inputs['prime_ttl']), 'candidate signed cache age differs')
+    refreshed = expected['published']['address'] == inputs['replacement_address']
+    expiry = age + inputs['replacement_ttl'] if refreshed else inputs['prime_ttl']
+    require(row['published'] == {'address': expected['published']['address'],
+                                 'authentication': {key: value for key, value in replies[2]['signature'].items() if key != 'generation'},
+                                 'generation': 2 if refreshed else 1, 'expires_at': expiry,
+                                 'stale_until': expiry + inputs['stale_window'],
+                                 'retry_at': 0 if refreshed else age + inputs['expiry_reset_ttl']},
+            'candidate signed cache publication or expiry differs')
+    prime, refresh, warm = (row[key] for key in ('prime_peer_queries', 'refresh_peer_queries', 'warm_peer_queries'))
+    peer = row['peer']
+    require(all(type(count) is int for count in (prime, refresh, warm)) and prime > 0 and refresh > 0 and warm == 0
+            and len(peer) == prime + refresh and peer[0].get('leaf') == 'prime'
+            and peer[prime].get('leaf') == 'refresh' and all(query['source'] == '127.0.0.1'
+                    and query['rd'] is True and query['do'] is True for query in peer),
+            'candidate signed reply lacks its observed peer activity')
+
+
 def normalize(header, raw, peer, inputs):
     spec = next((trial for trial in inputs['trials'] if trial['scenario'] == header['scenario']), None)
     require(spec is not None, 'unexpected signed stale reference scenario')

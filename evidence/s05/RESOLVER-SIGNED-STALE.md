@@ -41,12 +41,41 @@ matched. Processes `879181`, `879379`, `879612` and `879893`, `880259`,
 of the refreshed answer, a changed AD bit, a changed stale signature, a
 hidden expiry reset and reuse of a process.
 
-The capture covers intact prior signatures, one successful refresh and
-validation failure before and after the cache wait. S05 still needs the Rust
-replay through the validating adapter and stale worker, including a policy
-for signature expiry while an RRset stays eligible for stale use.
+## Rust replay and signature expiry
+
+The standalone Rust profile used the same signed loopback workload and the
+pinned Hickory validator. It disabled the adapter response cache and sent the
+validator's secure A and covering RRSIG through the bounded stale worker.
+All 12 client replies matched the original's address, RCODE, AD, CD, TTL,
+RRSIG generation and EDE. With CD set, the next read exercised the same
+already validated cache entry. Upstream validation-disabled routing has its
+own [validation trial](RESOLVER-VALIDATION.md).
+
+The worker published the new signed generation on valid refresh and retained
+the old generation with a separate retry deadline after validation failure.
+The late refreshes kept an active worker after the caller received stale
+data. Hickory's eight prime requests used a different delegation order and
+sent upstream CD clear. It reread the child DNSKEY on refresh. Early failure
+used two peer requests including one A. The held cases used four including
+three A attempts. The original used one A request per refresh and sent
+upstream CD set. Both observed zero requests on the final reads.
+
+A Rust-only control advanced the cache clock to the original signature's
+expiry while the record was still inside the stale window. The worker
+evicted it, waited beyond the short wait for the fresh signed replacement,
+then served that replacement from cache. Cache publication, reads and wire
+finalization bound authenticated TTL by the remaining signature lifetime. A unit test
+covers the inception and expiration boundaries across serial-number wrap.
+Offline comparator regressions reject a lost AD bit, an expired signature
+served as stale data and a falsely reported warm peer request.
+[Candidate observations](resolver-spike-signed-stale.json) · [RFC 4035 §5.3](https://www.rfc-editor.org/rfc/rfc4035.html#section-5.3)
+
+Q027 remains open for review of the signature-expiry policy and the measured
+upstream differences. The matched wire results cover authenticated A RRsets
+in the standalone forwarding probe.
 
 ```sh
 bash tools/reference/capture_resolver_validation.sh --stale
+bash tools/resolver-spike/run.sh --signed-stale
 python3 tools/reference/verify_evidence.py
 ```

@@ -74,10 +74,9 @@ used one attempt each. The mock and the original each used one refresh
 attempt per trial. Both candidates observed zero requests on the final read.
 Two isolated Rust runs agreed on all 16 adapter trials. [Candidate observations](resolver-spike-stale.json)
 
-The original server's signed stale and failed-refresh controls have a
-separate paired reference. Q027 still needs a Rust replay of those controls.
-The unsigned comparisons cover A questions and their negative responses
-under the exact question and view key. [Signed stale reference](RESOLVER-SIGNED-STALE.md)
+The signed stale and failed-refresh controls have a separate paired reference
+and Rust replay. The unsigned comparisons cover A questions and their
+negative responses under the exact question and view key. [Signed stale comparison](RESOLVER-SIGNED-STALE.md)
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --stale

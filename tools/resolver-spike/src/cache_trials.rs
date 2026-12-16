@@ -27,6 +27,8 @@ use crate::{
     THIRD_ANSWER, require,
 };
 
+#[cfg(feature = "validation")]
+pub mod signed;
 pub mod wait;
 
 const STALE_WINDOW: u64 = 10;
@@ -515,6 +517,12 @@ fn encode_and_observe(
 ) -> io::Result<WireAnswer> {
     let mut message = Message::response(19, OpCode::Query);
     let code = match &reply.data {
+        #[cfg(feature = "validation")]
+        AnswerData::AuthenticatedAddress { .. } => {
+            return Err(io::Error::other(
+                "use the signed wire probe for authenticated data",
+            ));
+        }
         AnswerData::Address { address } => {
             message.add_answer(Record::from_rdata(
                 query.name().clone(),

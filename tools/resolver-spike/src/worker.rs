@@ -367,24 +367,25 @@ impl Owner {
             .work
             .remove(&self.key)
             .is_some_and(|flight| flight.cancel.is_none());
-        let answer = match answer {
-            _ if cancelled => Err(Failure::Cancelled),
-            Ok(answer) => {
+        let answer = if cancelled {
+            Err(Failure::Cancelled)
+        } else {
+            answer.and_then(|mut answer| {
                 let generation = state
                     .cache
                     .as_mut()
-                    .and_then(|cache| cache.publish(&self.key, &answer));
+                    .map(|cache| cache.publish(&self.key, &mut answer))
+                    .transpose()
+                    .map_err(|error| Failure::Upstream(Arc::new(error)))?
+                    .flatten();
                 Ok(Reply::upstream(answer, generation))
-            }
-            Err(error) => {
-                if matches!(error, Failure::WorkerDeadline | Failure::Upstream(_))
-                    && let Some(cache) = &mut state.cache
-                {
-                    cache.refresh_failed(&self.key);
-                }
-                Err(error)
-            }
+            })
         };
+        if matches!(answer, Err(Failure::WorkerDeadline | Failure::Upstream(_)))
+            && let Some(cache) = &mut state.cache
+        {
+            cache.refresh_failed(&self.key);
+        }
         match answer {
             Err(Failure::Cancelled) => state.counts.cancelled += 1,
             Err(Failure::WorkerDeadline) => state.counts.expired += 1,
@@ -454,19 +455,19 @@ mod tests {
         let clock = Arc::new(Clock::default());
         let mut cache = Cache::new(Arc::clone(&clock), NonZeroUsize::new(2).unwrap(), 20, 10);
         let address = Ipv4Addr::new(192, 0, 2, 1);
-        let positive = LookupAnswer {
+        let mut positive = LookupAnswer {
             data: AnswerData::Address { address },
             ttl: 60,
         };
-        cache.publish(&first, &positive);
-        cache.publish(&second, &positive);
+        cache.publish(&first, &mut positive).unwrap();
+        cache.publish(&second, &mut positive).unwrap();
 
         let authority = Record::from_rdata(
             Name::from_ascii("example.").unwrap(),
             2,
             SOA::new(Name::root(), Name::root(), 1, 60, 60, 600, 2),
         );
-        let negative = LookupAnswer {
+        let mut negative = LookupAnswer {
             data: AnswerData::Negative {
                 negative: Arc::new(NegativeAnswer {
                     rcode: ResponseCode::NXDomain,
@@ -475,7 +476,7 @@ mod tests {
             },
             ttl: 2,
         };
-        cache.publish(&first, &negative);
+        cache.publish(&first, &mut negative).unwrap();
         assert!(
             matches!(cache.read(&first), Some(Hit::Fresh(reply)) if reply.data == negative.data)
         );
@@ -484,7 +485,7 @@ mod tests {
             matches!(cache.read(&first), Some(Hit::Stale { reply, .. }) if reply.data == negative.data)
         );
 
-        let uncached = LookupAnswer {
+        let mut uncached = LookupAnswer {
             data: AnswerData::Negative {
                 negative: Arc::new(NegativeAnswer {
                     rcode: ResponseCode::NXDomain,
@@ -493,7 +494,7 @@ mod tests {
             },
             ttl: 0,
         };
-        assert_eq!(cache.publish(&first, &uncached), None);
+        assert_eq!(cache.publish(&first, &mut uncached).unwrap(), None);
         assert!(cache.read(&first).is_none());
         assert!(
             matches!(cache.read(&second), Some(Hit::Fresh(reply)) if reply.data == positive.data)

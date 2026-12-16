@@ -1,0 +1,877 @@
+{
+  "trials": [
+    {
+      "case": "S05-STALE-001",
+      "scenario": "stale_valid",
+      "replies": [
+        {
+          "id": 23800,
+          "phase": "prime",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "ttl": 1,
+          "ede": [],
+          "signature": {
+            "type_covered": 1,
+            "algorithm": 15,
+            "original_ttl": 1,
+            "generation": "prime"
+          }
+        },
+        {
+          "id": 23801,
+          "phase": "first",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "ttl": 30,
+          "ede": [
+            {
+              "code": 3,
+              "text": "lab.example.com RRSIG IN"
+            }
+          ],
+          "signature": {
+            "type_covered": 1,
+            "algorithm": 15,
+            "original_ttl": 1,
+            "generation": "prime"
+          }
+        },
+        {
+          "id": 23802,
+          "phase": "next",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.2"
+          ],
+          "ttl": 20,
+          "ede": [],
+          "signature": {
+            "type_covered": 1,
+            "algorithm": 15,
+            "original_ttl": 20,
+            "generation": "replacement"
+          }
+        },
+        {
+          "id": 23803,
+          "phase": "next_cd",
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.2"
+          ],
+          "ttl": 20,
+          "ede": [],
+          "signature": {
+            "type_covered": 1,
+            "algorithm": 15,
+            "original_ttl": 20,
+            "generation": "replacement"
+          }
+        }
+      ],
+      "published": {
+        "address": "192.0.2.2",
+        "authentication": {
+          "type_covered": 1,
+          "algorithm": 15,
+          "original_ttl": 20
+        },
+        "generation": 2,
+        "expires_at": 21,
+        "stale_until": 41,
+        "retry_at": 0
+      },
+      "cache_age_at_refresh": 1,
+      "peer": [
+        {
+          "cd": false,
+          "do": true,
+          "leaf": "prime",
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "do": true,
+          "leaf": "refresh",
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "do": true,
+          "leaf": "refresh",
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "do": true,
+          "leaf": "refresh",
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        }
+      ],
+      "prime_peer_queries": 8,
+      "refresh_peer_queries": 4,
+      "warm_peer_queries": 0,
+      "retained_after_first": true,
+      "expired_signature_evicted": false
+    },
+    {
+      "case": "S05-STALE-002",
+      "scenario": "stale_bogus_early",
+      "replies": [
+        {
+          "id": 23800,
+          "phase": "prime",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "ttl": 1,
+          "ede": [],
+          "signature": {
+            "type_covered": 1,
+            "algorithm": 15,
+            "original_ttl": 1,
+            "generation": "prime"
+          }
+        },
+        {
+          "id": 23801,
+          "phase": "first",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "ttl": 10,
+          "ede": [
+            {
+              "code": 3,
+              "text": "lab.example.com RRSIG IN"
+            }
+          ],
+          "signature": {
+            "type_covered": 1,
+            "algorithm": 15,
+            "original_ttl": 1,
+            "generation": "prime"
+          }
+        },
+        {
+          "id": 23802,
+          "phase": "next",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "ttl": 10,
+          "ede": [
+            {
+              "code": 3,
+              "text": "lab.example.com RRSIG IN"
+            }
+          ],
+          "signature": {
+            "type_covered": 1,
+            "algorithm": 15,
+            "original_ttl": 1,
+            "generation": "prime"
+          }
+        },
+        {
+          "id": 23803,
+          "phase": "next_cd",
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "ttl": 10,
+          "ede": [
+            {
+              "code": 3,
+              "text": "lab.example.com RRSIG IN"
+            }
+          ],
+          "signature": {
+            "type_covered": 1,
+            "algorithm": 15,
+            "original_ttl": 1,
+            "generation": "prime"
+          }
+        }
+      ],
+      "published": {
+        "address": "192.0.2.1",
+        "authentication": {
+          "type_covered": 1,
+          "algorithm": 15,
+          "original_ttl": 1
+        },
+        "generation": 1,
+        "expires_at": 1,
+        "stale_until": 21,
+        "retry_at": 11
+      },
+      "cache_age_at_refresh": 1,
+      "peer": [
+        {
+          "cd": false,
+          "do": true,
+          "leaf": "prime",
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "do": true,
+          "leaf": "refresh",
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        }
+      ],
+      "prime_peer_queries": 8,
+      "refresh_peer_queries": 2,
+      "warm_peer_queries": 0,
+      "retained_after_first": false,
+      "expired_signature_evicted": false
+    },
+    {
+      "case": "S05-STALE-002",
+      "scenario": "stale_bogus_late",
+      "replies": [
+        {
+          "id": 23800,
+          "phase": "prime",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "ttl": 1,
+          "ede": [],
+          "signature": {
+            "type_covered": 1,
+            "algorithm": 15,
+            "original_ttl": 1,
+            "generation": "prime"
+          }
+        },
+        {
+          "id": 23801,
+          "phase": "first",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "ttl": 30,
+          "ede": [
+            {
+              "code": 3,
+              "text": "lab.example.com RRSIG IN"
+            }
+          ],
+          "signature": {
+            "type_covered": 1,
+            "algorithm": 15,
+            "original_ttl": 1,
+            "generation": "prime"
+          }
+        },
+        {
+          "id": 23802,
+          "phase": "next",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "ttl": 10,
+          "ede": [
+            {
+              "code": 3,
+              "text": "lab.example.com RRSIG IN"
+            }
+          ],
+          "signature": {
+            "type_covered": 1,
+            "algorithm": 15,
+            "original_ttl": 1,
+            "generation": "prime"
+          }
+        },
+        {
+          "id": 23803,
+          "phase": "next_cd",
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "ttl": 10,
+          "ede": [
+            {
+              "code": 3,
+              "text": "lab.example.com RRSIG IN"
+            }
+          ],
+          "signature": {
+            "type_covered": 1,
+            "algorithm": 15,
+            "original_ttl": 1,
+            "generation": "prime"
+          }
+        }
+      ],
+      "published": {
+        "address": "192.0.2.1",
+        "authentication": {
+          "type_covered": 1,
+          "algorithm": 15,
+          "original_ttl": 1
+        },
+        "generation": 1,
+        "expires_at": 1,
+        "stale_until": 21,
+        "retry_at": 11
+      },
+      "cache_age_at_refresh": 1,
+      "peer": [
+        {
+          "cd": false,
+          "do": true,
+          "leaf": "prime",
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 43
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        },
+        {
+          "cd": false,
+          "do": true,
+          "leaf": "refresh",
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "do": true,
+          "leaf": "refresh",
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "do": true,
+          "leaf": "refresh",
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 1
+        },
+        {
+          "cd": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.1",
+          "type": 48
+        }
+      ],
+      "prime_peer_queries": 8,
+      "refresh_peer_queries": 4,
+      "warm_peer_queries": 0,
+      "retained_after_first": true,
+      "expired_signature_evicted": false
+    }
+  ],
+  "expiry_control": {
+    "case": "S05-STALE-001",
+    "scenario": "stale_signature_expiry",
+    "replies": [
+      {
+        "id": 23800,
+        "phase": "prime",
+        "rcode": 0,
+        "ad": true,
+        "cd": false,
+        "answers": [
+          1,
+          46
+        ],
+        "addresses": [
+          "192.0.2.1"
+        ],
+        "ttl": 1,
+        "ede": [],
+        "signature": {
+          "type_covered": 1,
+          "algorithm": 15,
+          "original_ttl": 1,
+          "generation": "prime"
+        }
+      },
+      {
+        "id": 23801,
+        "phase": "first",
+        "rcode": 0,
+        "ad": true,
+        "cd": false,
+        "answers": [
+          1,
+          46
+        ],
+        "addresses": [
+          "192.0.2.2"
+        ],
+        "ttl": 20,
+        "ede": [],
+        "signature": {
+          "type_covered": 1,
+          "algorithm": 15,
+          "original_ttl": 20,
+          "generation": "replacement"
+        }
+      },
+      {
+        "id": 23802,
+        "phase": "next",
+        "rcode": 0,
+        "ad": true,
+        "cd": false,
+        "answers": [
+          1,
+          46
+        ],
+        "addresses": [
+          "192.0.2.2"
+        ],
+        "ttl": 20,
+        "ede": [],
+        "signature": {
+          "type_covered": 1,
+          "algorithm": 15,
+          "original_ttl": 20,
+          "generation": "replacement"
+        }
+      },
+      {
+        "id": 23803,
+        "phase": "next_cd",
+        "rcode": 0,
+        "ad": true,
+        "cd": true,
+        "answers": [
+          1,
+          46
+        ],
+        "addresses": [
+          "192.0.2.2"
+        ],
+        "ttl": 20,
+        "ede": [],
+        "signature": {
+          "type_covered": 1,
+          "algorithm": 15,
+          "original_ttl": 20,
+          "generation": "replacement"
+        }
+      }
+    ],
+    "published": {
+      "address": "192.0.2.2",
+      "authentication": {
+        "type_covered": 1,
+        "algorithm": 15,
+        "original_ttl": 20
+      },
+      "generation": 2,
+      "expires_at": 30,
+      "stale_until": 50,
+      "retry_at": 0
+    },
+    "cache_age_at_refresh": 10,
+    "peer": [
+      {
+        "cd": false,
+        "do": true,
+        "leaf": "prime",
+        "name": "lab.example.com.",
+        "rd": true,
+        "source": "127.0.0.1",
+        "type": 1
+      },
+      {
+        "cd": false,
+        "do": true,
+        "name": "lab.example.com.",
+        "rd": true,
+        "source": "127.0.0.1",
+        "type": 48
+      },
+      {
+        "cd": false,
+        "do": true,
+        "name": "lab.example.com.",
+        "rd": true,
+        "source": "127.0.0.1",
+        "type": 43
+      },
+      {
+        "cd": false,
+        "do": true,
+        "name": "example.com.",
+        "rd": true,
+        "source": "127.0.0.1",
+        "type": 48
+      },
+      {
+        "cd": false,
+        "do": true,
+        "name": "example.com.",
+        "rd": true,
+        "source": "127.0.0.1",
+        "type": 43
+      },
+      {
+        "cd": false,
+        "do": true,
+        "name": "com.",
+        "rd": true,
+        "source": "127.0.0.1",
+        "type": 48
+      },
+      {
+        "cd": false,
+        "do": true,
+        "name": "com.",
+        "rd": true,
+        "source": "127.0.0.1",
+        "type": 43
+      },
+      {
+        "cd": false,
+        "do": true,
+        "name": ".",
+        "rd": true,
+        "source": "127.0.0.1",
+        "type": 48
+      },
+      {
+        "cd": false,
+        "do": true,
+        "leaf": "refresh",
+        "name": "lab.example.com.",
+        "rd": true,
+        "source": "127.0.0.1",
+        "type": 1
+      },
+      {
+        "cd": false,
+        "do": true,
+        "leaf": "refresh",
+        "name": "lab.example.com.",
+        "rd": true,
+        "source": "127.0.0.1",
+        "type": 1
+      },
+      {
+        "cd": false,
+        "do": true,
+        "leaf": "refresh",
+        "name": "lab.example.com.",
+        "rd": true,
+        "source": "127.0.0.1",
+        "type": 1
+      },
+      {
+        "cd": false,
+        "do": true,
+        "name": "lab.example.com.",
+        "rd": true,
+        "source": "127.0.0.1",
+        "type": 48
+      }
+    ],
+    "prime_peer_queries": 8,
+    "refresh_peer_queries": 4,
+    "warm_peer_queries": 0,
+    "retained_after_first": false,
+    "expired_signature_evicted": true
+  }
+}

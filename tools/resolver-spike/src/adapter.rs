@@ -17,6 +17,9 @@ use tokio::net::UdpSocket;
 
 use crate::{Backend, Route};
 
+#[cfg(feature = "validation")]
+pub mod dnssec_answer;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum LookupMode {
     Iterative,
@@ -45,6 +48,12 @@ pub enum AnswerData {
     Address {
         address: Ipv4Addr,
     },
+    #[cfg(feature = "validation")]
+    AuthenticatedAddress {
+        address: Ipv4Addr,
+        #[serde(serialize_with = "dnssec_answer::serialize_authentication")]
+        authentication: Arc<dnssec_answer::Authentication>,
+    },
     Negative {
         #[serde(serialize_with = "serialize_negative")]
         negative: Arc<NegativeAnswer>,
@@ -55,6 +64,8 @@ impl AnswerData {
     pub fn address(&self) -> Option<Ipv4Addr> {
         match self {
             Self::Address { address } => Some(*address),
+            #[cfg(feature = "validation")]
+            Self::AuthenticatedAddress { address, .. } => Some(*address),
             Self::Negative { .. } => None,
         }
     }
@@ -206,6 +217,10 @@ impl Adapter {
             return Err(io::Error::other(
                 "resolver response needs a successful result",
             ));
+        }
+        #[cfg(feature = "validation")]
+        if let Some(answer) = dnssec_answer::authenticated_address(&response, &query)? {
+            return Ok(answer);
         }
         let [answer] = response.answers.as_slice() else {
             return Err(io::Error::other("resolver response needs one answer"));

@@ -1,10 +1,10 @@
 use std::fmt::Write as _;
 use std::io::{self, Write as _};
-use std::net::Ipv4Addr;
+use std::net::{IpAddr, Ipv4Addr};
 use std::path::Path;
 use std::time::Duration;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::{
     DNSSECRData, DigestType, DnssecSigner, Message, OffsetDateTime, PARENT, RData, Record,
@@ -14,13 +14,53 @@ use super::{
 use crate::QUESTION;
 use hickory_resolver::proto::rr::rdata::A;
 
+pub(crate) const SHORT_SIGNATURE_LIFETIME: Duration = Duration::from_secs(10);
+
 pub async fn serve(workload: &str, anchor: &Path, coordination: Option<&Path>) -> io::Result<()> {
+    serve_with(
+        workload,
+        coordination,
+        |root| write_anchor(root, anchor),
+        |observation| {
+            let mut output = io::stdout().lock();
+            serde_json::to_writer(&mut output, &observation)?;
+            writeln!(output)?;
+            output.flush()
+        },
+    )
+    .await
+}
+
+#[derive(Serialize)]
+pub(crate) struct PeerQuery {
+    pub cd: bool,
+    #[serde(rename = "do")]
+    pub dnssec_ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub leaf: Option<&'static str>,
+    pub name: String,
+    pub rd: bool,
+    pub source: IpAddr,
+    #[serde(rename = "type")]
+    pub kind: u16,
+}
+
+pub(crate) async fn serve_with(
+    workload: &str,
+    coordination: Option<&Path>,
+    ready: impl FnOnce(&DnssecSigner) -> io::Result<()>,
+    mut observe: impl FnMut(PeerQuery) -> io::Result<()>,
+) -> io::Result<()> {
     let stale = matches!(
         workload,
-        "stale_valid" | "stale_bogus_early" | "stale_bogus_late"
+        "stale_valid" | "stale_bogus_early" | "stale_bogus_late" | "stale_signature_expiry"
     );
     let scenario = match workload {
-        "signed" | "stale_valid" | "stale_bogus_early" | "stale_bogus_late" => Scenario::Signed,
+        "signed"
+        | "stale_valid"
+        | "stale_bogus_early"
+        | "stale_bogus_late"
+        | "stale_signature_expiry" => Scenario::Signed,
         "altered_signature" => Scenario::AlteredSignature,
         "wrong_delegation_key" => Scenario::WrongDelegationKey,
         "insecure_delegation" => Scenario::InsecureDelegation,
@@ -36,7 +76,8 @@ pub async fn serve(workload: &str, anchor: &Path, coordination: Option<&Path>) -
         Some(StaleLeaf::new(
             &child,
             inception,
-            workload != "stale_valid",
+            matches!(workload, "stale_bogus_early" | "stale_bogus_late"),
+            workload == "stale_signature_expiry",
             coordination.ok_or_else(|| {
                 io::Error::other("stale reference peer requires a coordination directory")
             })?,
@@ -58,7 +99,7 @@ pub async fn serve(workload: &str, anchor: &Path, coordination: Option<&Path>) -
     let parent_ds = delegation(&com, &parent, inception)?;
 
     let socket = tokio::net::UdpSocket::bind("127.0.0.12:8854").await?;
-    write_anchor(&root, anchor)?;
+    ready(&root)?;
     let mut buffer = [0; 4096];
     loop {
         let (size, from) = socket.recv_from(&mut buffer).await?;
@@ -99,21 +140,18 @@ pub async fn serve(workload: &str, anchor: &Path, coordination: Option<&Path>) -
         } else {
             zone.respond(scenario, &message, question)?
         };
-        let mut output = io::stdout().lock();
-        let mut observation = serde_json::json!({
-            "name": name,
-            "type": u16::from(kind),
-            "source": from.ip(),
-            "rd": message.metadata.recursion_desired,
-            "do": message.edns.as_ref().is_some_and(|edns| edns.flags().dnssec_ok),
-            "cd": message.metadata.checking_disabled,
-        });
-        if let Some(phase) = leaf_phase {
-            observation["leaf"] = phase.into();
-        }
-        writeln!(output, "{observation}")?;
-        output.flush()?;
-        drop(output);
+        observe(PeerQuery {
+            name,
+            kind: u16::from(kind),
+            source: from.ip(),
+            rd: message.metadata.recursion_desired,
+            dnssec_ok: message
+                .edns
+                .as_ref()
+                .is_some_and(|edns| edns.flags().dnssec_ok),
+            cd: message.metadata.checking_disabled,
+            leaf: leaf_phase,
+        })?;
         if leaf_phase == Some("refresh")
             && let Some(leaf) = &stale_leaf
         {
@@ -145,16 +183,23 @@ impl<'a> StaleLeaf<'a> {
         child: &DnssecSigner,
         inception: OffsetDateTime,
         bogus: bool,
+        short_lived: bool,
         coordination: &'a Path,
     ) -> io::Result<Self> {
         let spec: StaleInputs = serde_json::from_str(include_str!(
             "../../../../evidence/s05/resolver-signed-stale-inputs.json"
         ))?;
+        // Backdate only the synthetic initial leaf to give it a short validity window.
+        let prime_inception = if short_lived {
+            OffsetDateTime::now_utc() + SHORT_SIGNATURE_LIFETIME - child.sig_duration()
+        } else {
+            inception
+        };
         let initial = signed_with_ttl(
             child,
             child.signer_name(),
             RData::A(A(spec.address)),
-            inception,
+            prime_inception,
             spec.prime_ttl,
         )?;
         let mut replacement = signed_with_ttl(

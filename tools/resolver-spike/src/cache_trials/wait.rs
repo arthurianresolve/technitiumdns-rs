@@ -389,6 +389,8 @@ fn check_wire(
         ));
     };
     let shape_matches = match &wire.data {
+        #[cfg(feature = "validation")]
+        AnswerData::AuthenticatedAddress { .. } => false,
         AnswerData::Address { address } => expected.rcode == 0 && Some(*address) == record.address,
         AnswerData::Negative { negative } => {
             u16::from(negative.rcode) == u16::from(expected.rcode)
