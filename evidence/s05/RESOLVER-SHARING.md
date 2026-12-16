@@ -154,6 +154,32 @@ The first offline verifier run after this extension failed because the shared
 disconnected-work checker. Restoring its original input form corrected the
 helper; the full verifier then passed 78 tests.
 
+## Two staggered callers with an eligible stale answer
+
+The paired `S05-SHARING-001` stale-sharing schedule primed a one-second A
+answer, observed its transition from fresh to stale through the original
+cache query API, and held the first refresh at a synthetic peer. A second
+client joined 250 ms later. Each received the old `192.0.2.1` with TTL 30,
+EDE 3 and its own transaction ID after its own 600 ms stale wait. The
+second caller and the shared worker remained pending when the first reply
+arrived; the worker remained after both stale replies. Only one refresh
+question reached the peer. Once the peer returned `192.0.2.2` with TTL 20,
+the worker left the registry and a warm read returned the new address with
+no EDE or further peer request. [Inputs](resolver-stale-sharing-inputs.json) ·
+[Paired reference](resolver-stale-sharing-reference.json)
+
+Processes `1460598` and `1460701` matched with pinned loaded assembly hashes
+and isolated namespaces. The comparator rejected six controls, including
+changes to either stale answer, the refreshed peer answer, the warm answer
+and worker state. The Rust daemon replay
+`s05_sharing_001_daemon_staggered_callers_get_stale_while_one_refresh_continues`
+passed four fresh runs with the same client IDs, answers, TTL, EDE and peer
+count. It waits 1.1 seconds for the one-second prime TTL; unlike the original
+capture, it cannot inspect cache eligibility or the internal worker registry
+directly. Q026 remains open for the concurrent ineligible-stale schedule
+and encrypted transports. Q027 still requires its separate signed and
+failure-path reconciliation.
+
 ## Rust candidate: bounded unsigned A sharing
 
 The production [UDP forwarder](../../crates/tdns-resolver/src/lib.rs) now
@@ -270,5 +296,6 @@ bash tools/reference/capture_resolver_reply.sh --all-expired
 bash tools/reference/capture_resolver_reply.sh --all-expired-recovery
 bash tools/reference/capture_resolver_reply.sh --disconnect
 bash tools/reference/capture_resolver_reply.sh --shared-disconnect
+bash tools/reference/capture_resolver_reply.sh --stale-sharing
 python3 tools/reference/verify_evidence.py
 ```

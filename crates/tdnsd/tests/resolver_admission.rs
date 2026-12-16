@@ -47,6 +47,16 @@ fn start(
     waiters: &str,
     timeout_ms: Option<u64>,
 ) -> (Daemon, SocketAddr) {
+    start_with_stale(peer, active, waiters, timeout_ms, None)
+}
+
+fn start_with_stale(
+    peer: SocketAddr,
+    active: &str,
+    waiters: &str,
+    timeout_ms: Option<u64>,
+    stale_window: Option<u64>,
+) -> (Daemon, SocketAddr) {
     let mut command = Command::new(DAEMON);
     command.args([
         "--admin-listen",
@@ -64,6 +74,11 @@ fn start(
         command
             .arg("--dns-request-timeout-ms")
             .arg(milliseconds.to_string());
+    }
+    if let Some(seconds) = stale_window {
+        command
+            .arg("--serve-stale-seconds")
+            .arg(seconds.to_string());
     }
     let child = command.stdout(Stdio::piped()).spawn().unwrap();
     let mut daemon = Daemon(child);
@@ -772,6 +787,192 @@ fn s05_sharing_002_daemon_tcp_disconnect_preserves_joined_udp_caller() {
         matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
     );
     stop(&mut daemon);
+}
+
+#[test]
+fn s05_sharing_001_daemon_staggered_callers_get_stale_while_one_refresh_continues() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-stale-sharing-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-stale-sharing-reference.json"
+    ))
+    .unwrap();
+    let expected = &reference["trials"][0];
+    assert_eq!(expected["stale_eligible_before_refresh"], true);
+    assert_eq!(expected["second_pending_at_first_stale"], true);
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let (mut daemon, listener) = start_with_stale(
+        peer.local_addr().unwrap(),
+        "1",
+        "128",
+        Some(inputs["client_timeout_ms"].as_u64().unwrap()),
+        Some(inputs["stale_window"].as_u64().unwrap()),
+    );
+    let first = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let second = UdpSocket::bind("127.0.0.1:0").unwrap();
+    for client in [&first, &second] {
+        client
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+    }
+    let mut query = Message::new(
+        inputs["first_id"].as_u64().unwrap() as u16,
+        MessageType::Query,
+        OpCode::Query,
+    );
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii(format!("{}.", inputs["name"].as_str().unwrap())).unwrap(),
+        RecordType::A,
+    ));
+    query.set_edns(Edns::new());
+    let mut buffer = [0; 4096];
+    first.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let prime_query = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(prime_query.queries, query.queries);
+    let reply = |request: &Message, address: &str, ttl: u32| {
+        let mut response = Message::new(
+            request.metadata.id,
+            MessageType::Response,
+            request.metadata.op_code,
+        );
+        response.queries.clone_from(&request.queries);
+        response.add_answer(Record::from_rdata(
+            request.queries[0].name.clone(),
+            ttl,
+            RData::A(A(address.parse().unwrap())),
+        ));
+        response.to_vec().unwrap()
+    };
+    peer.send_to(
+        &reply(
+            &prime_query,
+            inputs["old_address"].as_str().unwrap(),
+            inputs["prime_ttl"].as_u64().unwrap() as u32,
+        ),
+        source,
+    )
+    .unwrap();
+    let (size, _) = first.recv_from(&mut buffer).unwrap();
+    let prime = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(
+        prime.metadata.id,
+        expected["prime"]["id"].as_u64().unwrap() as u16
+    );
+    assert_eq!(prime.answers.len(), 1);
+    assert_eq!(
+        prime.answers[0].ttl,
+        inputs["prime_ttl"].as_u64().unwrap() as u32
+    );
+    thread::sleep(Duration::from_millis(1100));
+
+    query.metadata.id += 1;
+    let first_at = Instant::now();
+    first.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, refresh_source) = peer.recv_from(&mut buffer).unwrap();
+    let refresh_query = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(refresh_query.queries, query.queries);
+    thread::sleep(Duration::from_millis(
+        inputs["join_delay_ms"].as_u64().unwrap(),
+    ));
+    query.metadata.id += 1;
+    let second_at = Instant::now();
+    second.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, _) = first.recv_from(&mut buffer).unwrap();
+    let first_stale = Message::from_vec(&buffer[..size]).unwrap();
+    assert_stale_a(&first_stale, &expected["first"]);
+    assert!((450..=1300).contains(&first_at.elapsed().as_millis()));
+    second
+        .set_read_timeout(Some(Duration::from_millis(50)))
+        .unwrap();
+    assert!(
+        matches!(second.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+    second
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    let (size, _) = second.recv_from(&mut buffer).unwrap();
+    let second_stale = Message::from_vec(&buffer[..size]).unwrap();
+    assert_stale_a(&second_stale, &expected["second"]);
+    assert!((450..=1300).contains(&second_at.elapsed().as_millis()));
+    peer.set_read_timeout(Some(Duration::from_millis(
+        inputs["observation_ms"].as_u64().unwrap(),
+    )))
+    .unwrap();
+    assert!(
+        matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+
+    peer.send_to(
+        &reply(
+            &refresh_query,
+            inputs["new_address"].as_str().unwrap(),
+            inputs["refresh_ttl"].as_u64().unwrap() as u32,
+        ),
+        refresh_source,
+    )
+    .unwrap();
+    thread::sleep(Duration::from_millis(50));
+    query.metadata.id += 1;
+    first.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, _) = first.recv_from(&mut buffer).unwrap();
+    let warm = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(
+        warm.metadata.id,
+        expected["warm"]["id"].as_u64().unwrap() as u16
+    );
+    assert_eq!(warm.answers.len(), 1);
+    assert_eq!(
+        warm.answers[0].data,
+        RData::A(A(inputs["new_address"].as_str().unwrap().parse().unwrap()))
+    );
+    assert!(
+        warm.edns
+            .as_ref()
+            .and_then(|edns| edns.options().get(EdnsCode::Unknown(15)))
+            .is_none()
+    );
+    assert!(
+        matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+    stop(&mut daemon);
+}
+
+fn assert_stale_a(reply: &Message, expected: &serde_json::Value) {
+    assert_eq!(reply.metadata.id, expected["id"].as_u64().unwrap() as u16);
+    assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(reply.answers.len(), 1);
+    assert_eq!(
+        reply.answers[0].ttl,
+        expected["records"][0]["ttl"].as_u64().unwrap() as u32
+    );
+    assert_eq!(
+        reply.answers[0].data,
+        RData::A(A(expected["records"][0]["address"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()))
+    );
+    let Some(EdnsOption::Unknown(15, ede)) = reply
+        .edns
+        .as_ref()
+        .and_then(|edns| edns.options().get(EdnsCode::Unknown(15)))
+    else {
+        panic!("stale-sharing response lost EDE");
+    };
+    assert_eq!(
+        u64::from(u16::from_be_bytes([ede[0], ede[1]])),
+        expected["ede"][0]["code"]
+    );
+    assert_eq!(
+        std::str::from_utf8(&ede[2..]).unwrap(),
+        expected["ede"][0]["text"]
+    );
 }
 
 fn assert_waiting_reply(reply: &Message, id: u16, expected: &serde_json::Value) {
