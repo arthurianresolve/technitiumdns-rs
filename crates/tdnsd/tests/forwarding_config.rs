@@ -506,6 +506,164 @@ fn s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_longer_source_hits
 }
 
 #[test]
+fn s05_ecs_001_daemon_zero_source_entry_only_answers_zero_source_clients() {
+    let scratch = Scratch::new();
+    let config = scratch.0.join("ecs-zero-forwarding.json");
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.31/32":"one"},
+        "forwarders": [{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":[peer.local_addr().unwrap().to_string()],"dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{"domains":["ecs-zero.lab.example.com"],"forwarders":["peer"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) = start_with_options(&config, None, None, &["--ecs-max-v4", "0"]);
+    let client = UdpSocket::bind("127.0.0.31:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let name = Name::from_ascii("ecs-zero.lab.example.com.").unwrap();
+    let query = |id, source| {
+        let mut message = Message::new(id, MessageType::Query, OpCode::Query);
+        message.metadata.recursion_desired = true;
+        message.add_query(Query::query(name.clone(), RecordType::A));
+        let mut edns = Edns::new();
+        edns.set_max_payload(1232);
+        let client_address = if source == 0 {
+            "0.0.0.0"
+        } else {
+            "198.51.100.0"
+        };
+        edns.options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(
+                client_address.parse().unwrap(),
+                source,
+                0,
+            )));
+        message.set_edns(edns);
+        message.to_vec().unwrap()
+    };
+    let mut buffer = [0; 4096];
+    for (id, source, answer, expected_peer) in [
+        (28600, 0, "192.0.2.10", true),
+        (28601, 0, "192.0.2.10", false),
+        (28602, 24, "192.0.2.24", true),
+    ] {
+        client.send_to(&query(id, source), listener).unwrap();
+        if expected_peer {
+            let (size, origin) = peer.recv_from(&mut buffer).unwrap();
+            let upstream = Message::from_vec(&buffer[..size]).unwrap();
+            let Some(EdnsOption::Subnet(subnet)) = upstream
+                .edns
+                .as_ref()
+                .unwrap()
+                .options()
+                .get(EdnsCode::Subnet)
+            else {
+                panic!("source-zero peer query omitted ECS")
+            };
+            assert_eq!(subnet.addr(), "0.0.0.0".parse::<IpAddr>().unwrap());
+            assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (0, 0));
+            let mut response = Message::new(
+                upstream.metadata.id,
+                MessageType::Response,
+                upstream.metadata.op_code,
+            );
+            response.queries.clone_from(&upstream.queries);
+            response.metadata.recursion_desired = upstream.metadata.recursion_desired;
+            response.metadata.recursion_available = true;
+            response.add_answer(Record::from_rdata(
+                name.clone(),
+                120,
+                RData::A(A(answer.parse().unwrap())),
+            ));
+            let mut edns = Edns::new();
+            edns.set_max_payload(1232);
+            edns.options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(subnet.addr(), 0, 32)));
+            response.set_edns(edns);
+            peer.send_to(&response.to_vec().unwrap(), origin).unwrap();
+        }
+        let (size, _) = client.recv_from(&mut buffer).unwrap();
+        let response = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(response.metadata.id, id);
+        assert_eq!(response.metadata.response_code, ResponseCode::NoError);
+        assert_eq!(response.answers.len(), 1);
+        assert_eq!(
+            response.answers[0].data,
+            RData::A(A(answer.parse().unwrap()))
+        );
+        let Some(EdnsOption::Subnet(subnet)) = response
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .get(EdnsCode::Subnet)
+        else {
+            panic!("source-zero client reply omitted ECS")
+        };
+        assert_eq!(subnet.source_prefix(), source);
+        assert_eq!(subnet.scope_prefix(), 32);
+        if !expected_peer {
+            peer.set_read_timeout(Some(Duration::from_millis(50)))
+                .unwrap();
+            assert!(matches!(
+                peer.recv_from(&mut buffer),
+                Err(error)
+                    if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+            ));
+            peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        }
+    }
+    let mut no_ecs = Message::new(28603, MessageType::Query, OpCode::Query);
+    no_ecs.metadata.recursion_desired = true;
+    no_ecs.add_query(Query::query(name.clone(), RecordType::A));
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    no_ecs.set_edns(edns);
+    client.send_to(&no_ecs.to_vec().unwrap(), listener).unwrap();
+    let (size, origin) = peer.recv_from(&mut buffer).unwrap();
+    let upstream = Message::from_vec(&buffer[..size]).unwrap();
+    assert!(
+        upstream
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .get(EdnsCode::Subnet)
+            .is_none()
+    );
+    let mut answer = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    answer.queries.clone_from(&upstream.queries);
+    answer.metadata.recursion_desired = upstream.metadata.recursion_desired;
+    answer.metadata.recursion_available = true;
+    answer.add_answer(Record::from_rdata(
+        name,
+        120,
+        RData::A(A("192.0.2.99".parse().unwrap())),
+    ));
+    peer.send_to(&answer.to_vec().unwrap(), origin).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let response = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(response.metadata.id, 28603);
+    assert_eq!(response.answers[0].data, answer.answers[0].data);
+    assert!(
+        response
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .get(EdnsCode::Subnet)
+            .is_none()
+    );
+    stop(&mut daemon);
+}
+
+#[test]
 fn s05_ecs_001_daemon_caps_upstream_source_and_preserves_reported_scope() {
     let inputs: serde_json::Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-cap-wire-inputs.json"

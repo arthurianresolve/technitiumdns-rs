@@ -184,7 +184,11 @@ cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_
 python3 -B tools/reference/verify_evidence.py
 ```
 
-[RFC 7871 §7.3.1](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3.1) also distinguishes an entry stored at `/0` because the query supplied source `/0` from an entry stored at `/0` because the response reported scope `/0`. When the source is `/0` and the upstream reports a narrower scope, the Rust cache now admits an exact-source `/0` entry even if the configured maximum is `/0`. The selector unit test confirms that this entry serves `/0` clients and cannot answer clients with source `/24` or without ECS. This is a standards control with no paired pinned-server observation yet. Q034 and S05 remain open; the no-client-ECS outbound policy and the `/0` daemon rerun remain pending.
+[RFC 7871 §7.3.1](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3.1) also distinguishes an entry stored at `/0` because the query supplied source `/0` from an entry stored at `/0` because the response reported scope `/0`. When the source is `/0` and the upstream reports a narrower scope, the Rust cache admits an exact-source `/0` entry even if the configured maximum is `/0`. The selector unit test confirms that this entry serves `/0` clients and cannot answer clients with source `/24` or without ECS. A [daemon socket regression](../../crates/tdnsd/tests/forwarding_config.rs) now configures maximum `/0`, sends `/0` and `/24` client ECS queries, and uses a controlled peer that returns source `/0`, scope `/32`. The `/0` cold and warm replies use one peer request and retain reported scope `/32`; the `/24` request makes a second peer request and receives its distinct answer. A client query with EDNS but no ECS also makes a peer request; its upstream query and client reply omit ECS. This is a standards control with no paired pinned-server observation yet. Q034 and S05 remain open.
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_zero_source_entry_only_answers_zero_source_clients
+```
 
 Focused verification: `cargo +1.99.1 test --locked --offline -p tdns-wire --test datagram outgoing_ecs_cap_truncates_address_without_changing_client_query` passed one test; `cargo +1.99.1 test --locked --offline -p tdns-resolver --test ecs_forwarding` passed six tests; `cargo +1.99.1 test --locked --offline -p tdns-cache` passed 12 tests. These are candidate observations only.
 
