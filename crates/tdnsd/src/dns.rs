@@ -204,27 +204,35 @@ pub(crate) fn start(
     services: &mut JoinSet<io::Result<()>>,
     stop: watch::Receiver<bool>,
     policy: Option<ActivePolicy>,
-    resolver:Option<tdns_resolver::Setup>,
+    resolver: Option<tdns_resolver::Setup>,
 ) -> io::Result<()> {
-    let (blocking_clients,core,advanced)=match policy {
-        Some(policy)=>(Some(policy.clients),policy.core,policy.advanced),
-        None=>(None,None,None),
+    let (blocking_clients, core, advanced) = match policy {
+        Some(policy) => (Some(policy.clients), policy.core, policy.advanced),
+        None => (None, None, None),
     };
-    let (clients,forwarding,service)=match resolver{
-        Some(setup)=>(Some(setup.clients),Some(setup.policy),Some(setup.service)),
-        None=>(None,None,None),
+    let (clients, forwarding, service) = match resolver {
+        Some(setup) => (Some(setup.clients), Some(setup.policy), Some(setup.service)),
+        None => (None, None, None),
     };
-    let dispatcher=Dispatcher::new(Unconfigured,service,move |ingress:Ingress|{
-        let ip=ingress.peer.ip().to_canonical();
-        let admitted=|networks:&Vec<ipnet::IpNet>|networks.iter().any(|net|net.contains(&ip));
-        match &clients{
-            Some(allowed)=>admitted(allowed) && blocking_clients.as_ref().is_none_or(admitted),
-            None=>blocking_clients.as_ref().is_some_and(admitted),
-        }
-    },1232)?;
-    let dispatcher=match forwarding {
-        Some(policy)=>dispatcher.with_forwarding_policy(policy),
-        None=>dispatcher.without_resolver(),
+    let dispatcher = Dispatcher::new(
+        Unconfigured,
+        service,
+        move |ingress: Ingress| {
+            let ip = ingress.peer.ip().to_canonical();
+            let admitted =
+                |networks: &Vec<ipnet::IpNet>| networks.iter().any(|net| net.contains(&ip));
+            match &clients {
+                Some(allowed) => {
+                    admitted(allowed) && blocking_clients.as_ref().is_none_or(admitted)
+                }
+                None => blocking_clients.as_ref().is_some_and(admitted),
+            }
+        },
+        1232,
+    )?;
+    let dispatcher = match forwarding {
+        Some(policy) => dispatcher.with_forwarding_policy(policy),
+        None => dispatcher.without_resolver(),
     };
     let dispatcher = match core {
         Some(blocking) => dispatcher.with_core_feed_policy(blocking),

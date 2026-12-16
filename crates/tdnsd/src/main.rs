@@ -71,7 +71,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                 dns.private_key = Some(args.next().ok_or(USAGE)?.into());
             }
             "--resolver-config" if resolver.is_none() => {
-                resolver=Some(args.next().ok_or(USAGE)?.into());
+                resolver = Some(args.next().ok_or(USAGE)?.into());
             }
             "--blocking-config" if blocking.is_none() => {
                 blocking = Some(args.next().ok_or(USAGE)?.into());
@@ -132,12 +132,17 @@ async fn run(config: Args) -> io::Result<()> {
     let mut terminate = signal(SignalKind::terminate())?;
     let admin = TcpListener::bind(config.admin.admin_addr()).await?;
     let listeners = config.dns.bind().await?;
-    let resolver=if let Some(path)=config.resolver{
-        if listeners.is_empty(){
-            return Err(io::Error::new(io::ErrorKind::InvalidInput,"resolver configuration requires a DNS listener"));
+    let resolver = if let Some(path) = config.resolver {
+        if listeners.is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "resolver configuration requires a DNS listener",
+            ));
         }
         Some(tdns_resolver::Setup::read(std::fs::File::open(path)?)?)
-    }else{None};
+    } else {
+        None
+    };
     let blocking = config
         .blocking
         .map(|path| {

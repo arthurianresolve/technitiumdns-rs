@@ -26,6 +26,13 @@ jobs:
         run: cargo +1.99.1 test --offline --locked -p tdns-resolver --quiet -- --nocapture
       - name: Test the daemon
         run: cargo +1.99.1 test --offline --locked -p tdnsd --quiet
+      - name: Run isolated daemon replay
+        run: |
+          cargo +1.99.1 build -q --locked --offline -p tdnsd
+          timeout 75 sudo unshare --net -- sh -ec '
+            ip link set lo up
+            exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs python3 -Bu tools/reference/replay_resolver_service.py target/debug/tdnsd
+          ' sh "$(id -u)" "$(id -g)"
       - name: Lint the workspace
         if: always()
         run: cargo +1.99.1 clippy -q --offline --locked --workspace --all-targets -- -D warnings

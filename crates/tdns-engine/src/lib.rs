@@ -38,23 +38,36 @@ pub trait Resolve: Send + Sync {
     /// An admitted query with no usable answer gets SERVFAIL. An overloaded
     /// resolver can explicitly suppress a reply before postprocessing.
     fn resolve_or_drop(
-        &self, request:&Datagram, ingress:Ingress, route:Option<ForwardRoute<'_>>,
-    )->impl Future<Output=Result<Option<Datagram>,SilentDrop>>+Send{
-        async move {Ok(self.resolve(request,ingress,route).await)}
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        route: Option<ForwardRoute<'_>>,
+    ) -> impl Future<Output = Result<Option<Datagram>, SilentDrop>> + Send {
+        async move { Ok(self.resolve(request, ingress, route).await) }
     }
 }
 
 #[derive(Debug)]
 pub struct SilentDrop;
 
-impl<R:Resolve> Resolve for Option<R> {
-    async fn resolve(&self,request:&Datagram,ingress:Ingress,route:Option<ForwardRoute<'_>>)->Option<Datagram>{
-        self.as_ref()?.resolve(request,ingress,route).await
+impl<R: Resolve> Resolve for Option<R> {
+    async fn resolve(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        route: Option<ForwardRoute<'_>>,
+    ) -> Option<Datagram> {
+        self.as_ref()?.resolve(request, ingress, route).await
     }
-    async fn resolve_or_drop(&self,request:&Datagram,ingress:Ingress,route:Option<ForwardRoute<'_>>)->Result<Option<Datagram>,SilentDrop>{
+    async fn resolve_or_drop(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        route: Option<ForwardRoute<'_>>,
+    ) -> Result<Option<Datagram>, SilentDrop> {
         match self {
-            Some(resolver)=>resolver.resolve_or_drop(request,ingress,route).await,
-            None=>Ok(None),
+            Some(resolver) => resolver.resolve_or_drop(request, ingress, route).await,
+            None => Ok(None),
         }
     }
 }
@@ -268,7 +281,12 @@ where
                 self.authority.serves_zone(query, ingress)
             })
         });
-        let Some(resolved) = self.resolver.resolve_or_drop(query, ingress, route).await.ok()? else {
+        let Some(resolved) = self
+            .resolver
+            .resolve_or_drop(query, ingress, route)
+            .await
+            .ok()?
+        else {
             return error(ResponseCode::ServFail);
         };
         if check_cnames && resolved.is_answer_to(query) && !resolved.is_signed() {
