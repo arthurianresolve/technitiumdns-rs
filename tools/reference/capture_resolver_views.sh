@@ -13,7 +13,8 @@ case "${1:-}" in
     --multi-target) fixture=resolver-multi-target; comparator=compare_resolver_multi_target; mode=(--multi-target) ;;
     --multi-target-sharing) fixture=resolver-multi-target-sharing; comparator=compare_resolver_multi_target_sharing; mode=(--multi-target-sharing) ;;
     --doh-forwarding) fixture=resolver-doh-forwarding; comparator=compare_resolver_doh_forwarding; mode=(--doh-forwarding) ;;
-    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-target-sharing|--doh-forwarding]\n' "$0" >&2; exit 2 ;;
+    --dot-forwarding) fixture=resolver-dot-forwarding; comparator=compare_resolver_dot_forwarding; mode=(--dot-forwarding) ;;
+    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-target-sharing|--doh-forwarding|--dot-forwarding]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -45,7 +46,7 @@ manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 common="$root/evidence/s04/core-wire-reference.json"
 inputs="$root/evidence/s05/$fixture-inputs.json"
 outer_ns=$(readlink /proc/self/ns/net)
-if [[ ${1:-} == --doh-forwarding ]]; then
+if [[ ${1:-} == --doh-forwarding || ${1:-} == --dot-forwarding ]]; then
     trap 'rm -f -- "$record/local.key" "$record"/*-*/config/server.pfx' EXIT
     openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj /CN=localhost \
         -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -addext basicConstraints=critical,CA:FALSE \
@@ -68,7 +69,7 @@ for capture in a b; do
     for ((index=0; index<count; index++)); do
         trial="$record/$capture-$index"
         mkdir -p "$trial/config"
-        if [[ ${1:-} == --doh-forwarding ]]; then
+        if [[ ${1:-} == --doh-forwarding || ${1:-} == --dot-forwarding ]]; then
             openssl pkcs12 -export -in "$record/local.crt" -inkey "$record/local.key" \
                 -out "$trial/config/server.pfx" -passout pass:disposable
         fi

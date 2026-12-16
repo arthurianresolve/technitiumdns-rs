@@ -55,6 +55,7 @@ from compare_resolver_view_admission import validate_report as validate_view_adm
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
 from compare_resolver_multi_target_sharing import validate_report as validate_multi_target_sharing_report
 from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
+from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
 
 folder = ROOT / 'evidence/s00'
 verify_s00(folder)
@@ -753,6 +754,16 @@ verify_group(ROOT, [doh_input_path, doh_report_path],
              '18472f3433d45d5d779867d3e7c5e80da3f4fbf926e6c644a9deca3c0b13a6a0',
              'S05 original outbound DoH version, certificate-name and Age reference')
 print('S05 original outbound HTTPS selected HTTP/2 or HTTP/1.1, accepted DNS under text/plain, followed a redirect and ignored Age 30 and 70 on a TTL-60 answer.')
+
+dot_input_path = s05 / 'resolver-dot-forwarding-inputs.json'
+dot_report_path = s05 / 'resolver-dot-forwarding-reference.json'
+dot_inputs = json.loads(dot_input_path.read_bytes())
+dot_report = json.loads(dot_report_path.read_bytes())
+validate_dot_forwarding_report(dot_report, dot_inputs)
+verify_group(ROOT, [dot_input_path, dot_report_path],
+             'd7d50e1e0557e8abb47832e55dcb362d0a8fd3917a1144e3b34bee57701e5399',
+             'S05 original outbound DoT certificate-name reference')
+print('S05 original outbound DoT selected one TLS peer request for a valid name, but zero DNS requests and EDE 0 and 13 for a wrong certificate name.')
 
 deviation_path = ROOT / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
 with deviation_path.open(newline='') as source:

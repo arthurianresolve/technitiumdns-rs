@@ -19,7 +19,8 @@ bool ecsJoint = args.Length == 8 && args[7] == "--ecs-joint";
 bool multiTarget = args.Length == 8 && args[7] == "--multi-target";
 bool multiSharing = args.Length == 8 && args[7] == "--multi-target-sharing";
 bool dohForwarding = args.Length == 8 && args[7] == "--doh-forwarding";
-if ((args.Length != 7 && !admission && !ecsJoint && !multiTarget && !multiSharing && !dohForwarding) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+bool dotForwarding = args.Length == 8 && args[7] == "--dot-forwarding";
+if ((args.Length != 7 && !admission && !ecsJoint && !multiTarget && !multiSharing && !dohForwarding && !dotForwarding) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run through the isolated resolver view capture script");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -70,6 +71,11 @@ if (multiSharing)
 if (dohForwarding)
 {
     await ResolverDohForwarding.CaptureAsync(spec, int.Parse(args[4], CultureInfo.InvariantCulture), args[6], assemblies);
+    return;
+}
+if (dotForwarding)
+{
+    await ResolverDotForwarding.CaptureAsync(spec, int.Parse(args[4], CultureInfo.InvariantCulture), args[6], assemblies);
     return;
 }
 

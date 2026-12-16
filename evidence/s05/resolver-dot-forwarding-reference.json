@@ -1,0 +1,128 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "identity": "AdvancedForwardingApp, Version=5.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      }
+    ]
+  },
+  "trials": [
+    {
+      "case_id": "S05-FORWARD-002",
+      "scenario": "tls-valid",
+      "endpoint": "tls://localhost:53054 (127.0.0.1:53054)",
+      "route_count": 2,
+      "peer_request_count": 1,
+      "handshake_observed": true,
+      "peer_id_normalization": "masked first two DNS wire bytes; request and response IDs matched",
+      "tls_protocol": "Tls13",
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32300,
+          "rcode": 0,
+          "address": "192.0.2.45",
+          "ttl": 60,
+          "ad": false,
+          "cd": false,
+          "ra": true,
+          "ede": [],
+          "wire_hex": "7e2c818000010001000000010b646f742d666f7277617264036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000022d00002904d0000000000000"
+        },
+        {
+          "phase": "warm",
+          "id": 32301,
+          "rcode": 0,
+          "address": "192.0.2.45",
+          "ttl": 60,
+          "ad": false,
+          "cd": false,
+          "ra": true,
+          "ede": [],
+          "wire_hex": "7e2d818000010001000000010b646f742d666f7277617264036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000022d00002904d0000000000000"
+        }
+      ],
+      "quiet_ms": 100
+    },
+    {
+      "case_id": "S05-FORWARD-002",
+      "scenario": "wrong-name",
+      "endpoint": "tls://wrong.localhost:53054 (127.0.0.1:53054)",
+      "route_count": 2,
+      "peer_request_count": 0,
+      "handshake_observed": true,
+      "peer_id_normalization": "masked first two DNS wire bytes; request and response IDs matched",
+      "tls_protocol": null,
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32302,
+          "rcode": 2,
+          "address": null,
+          "ttl": null,
+          "ad": false,
+          "cd": false,
+          "ra": true,
+          "ede": [
+            {
+              "code": 0,
+              "text": "Resolver exception for dot-forward.lab.example.com. A IN: The remote certificate is invalid according to the validation procedure: RemoteCertificateNameMismatch"
+            },
+            {
+              "code": 13,
+              "text": "dot-forward.lab.example.com. A IN"
+            }
+          ],
+          "wire_hex": "7e2e818200010000000000010b646f742d666f7277617264036c6162076578616d706c6503636f6d000001000100002904d00000000000cd000f00a200005265736f6c76657220657863657074696f6e20666f7220646f742d666f72776172642e6c61622e6578616d706c652e636f6d2e204120494e3a205468652072656d6f746520636572746966696361746520697320696e76616c6964206163636f7264696e6720746f207468652076616c69646174696f6e2070726f6365647572653a2052656d6f746543657274696669636174654e616d654d69736d61746368000f0023000d646f742d666f72776172642e6c61622e6578616d706c652e636f6d2e204120494e"
+        },
+        {
+          "phase": "warm",
+          "id": 32303,
+          "rcode": 2,
+          "address": null,
+          "ttl": null,
+          "ad": false,
+          "cd": false,
+          "ra": true,
+          "ede": [
+            {
+              "code": 0,
+              "text": "Resolver exception for dot-forward.lab.example.com. A IN: The remote certificate is invalid according to the validation procedure: RemoteCertificateNameMismatch"
+            },
+            {
+              "code": 13,
+              "text": "dot-forward.lab.example.com. A IN"
+            }
+          ],
+          "wire_hex": "7e2f818200010000000000010b646f742d666f7277617264036c6162076578616d706c6503636f6d000001000100002904d00000000000cd000f00a200005265736f6c76657220657863657074696f6e20666f7220646f742d666f72776172642e6c61622e6578616d706c652e636f6d2e204120494e3a205468652072656d6f746520636572746966696361746520697320696e76616c6964206163636f7264696e6720746f207468652076616c69646174696f6e2070726f6365647572653a2052656d6f746543657274696669636174654e616d654d69736d61746368000f0023000d646f742d666f72776172642e6c61622e6578616d706c652e636f6d2e204120494e"
+        }
+      ],
+      "quiet_ms": 100
+    }
+  ],
+  "controls_rejected": [
+    "selected route changed",
+    "peer request removed",
+    "client reply changed",
+    "loaded assembly digest changed",
+    "process identity reused",
+    "EDE diagnostic changed",
+    "peer DNS wire changed",
+    "handshake observation removed"
+  ]
+}
