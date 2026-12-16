@@ -39,6 +39,10 @@ pub fn classify_stored_scope(
     }
     let (storage_prefix, use_as) = if scope <= source {
         (scope, ScopeUse::Covering)
+    } else if source == 0 {
+        // A /0 source with a narrower upstream scope is usable only for
+        // other /0 client queries, even when /0 is the configured maximum.
+        (0, ScopeUse::ExactSource(0))
     } else if source == max_source {
         (source, ScopeUse::Covering)
     } else {
@@ -192,6 +196,20 @@ mod tests {
     }
 
     #[test]
+    fn zero_source_with_narrower_upstream_scope_is_only_valid_for_zero_source_clients() {
+        let entry = entry("0.0.0.0/0", ScopeUse::ExactSource(0), 120, "zero source");
+        let client = "198.51.100.8".parse().unwrap();
+        assert_eq!(
+            select_scope(std::slice::from_ref(&entry), client, Some(0), 0)
+                .unwrap()
+                .value,
+            "zero source"
+        );
+        assert!(select_scope(std::slice::from_ref(&entry), client, Some(24), 0).is_none());
+        assert!(select_scope(std::slice::from_ref(&entry), client, None, 0).is_none());
+    }
+
+    #[test]
     fn admission_preserves_the_reported_scope_and_exact_source_rule() {
         assert_eq!(
             classify_stored_scope(24, 32, 32, 32),
@@ -211,6 +229,10 @@ mod tests {
         );
         assert_eq!(
             classify_stored_scope(0, 32, 32, 32).unwrap().use_as,
+            ScopeUse::ExactSource(0)
+        );
+        assert_eq!(
+            classify_stored_scope(0, 32, 0, 32).unwrap().use_as,
             ScopeUse::ExactSource(0)
         );
         assert_eq!(

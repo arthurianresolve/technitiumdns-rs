@@ -229,6 +229,112 @@ async fn s05_ecs_001_exact_source_wire_miss_reaches_peer_and_warm_hit_does_not()
 }
 
 #[tokio::test]
+async fn capped_outgoing_ecs_keeps_client_source_on_cold_and_warm_replies() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let wire = decode_hex(reference["rows"][1]["query_hex"].as_str().unwrap());
+    let request = Datagram::decode(&wire).unwrap();
+    assert_eq!(request.request_ecs().unwrap().unwrap().source_prefix, 25);
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    let (observed, mut requests) = mpsc::channel(2);
+    let worker = tokio::spawn(async move {
+        let mut buffer = [0; 4096];
+        loop {
+            let (size, source) = peer.recv_from(&mut buffer).await.unwrap();
+            let query = Message::from_vec(&buffer[..size]).unwrap();
+            let edns = query.edns.as_ref().unwrap();
+            let Some(EdnsOption::Subnet(subnet)) = edns.options().get(EdnsCode::Subnet) else {
+                panic!("expected capped ECS at controlled peer")
+            };
+            observed
+                .send((subnet.addr(), subnet.source_prefix(), subnet.scope_prefix()))
+                .await
+                .unwrap();
+            let mut reply = Message::new(
+                query.metadata.id,
+                MessageType::Response,
+                query.metadata.op_code,
+            );
+            reply.queries.clone_from(&query.queries);
+            reply.add_answer(Record::from_rdata(
+                query.queries[0].name.clone(),
+                120,
+                RData::A(A(Ipv4Addr::new(192, 0, 2, 24))),
+            ));
+            let mut reply_edns = edns.clone();
+            reply_edns.options_mut().remove(EdnsCode::Subnet);
+            reply_edns
+                .options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(
+                    subnet.addr(),
+                    subnet.source_prefix(),
+                    32,
+                )));
+            reply.edns = Some(reply_edns);
+            peer.send_to(&reply.to_vec().unwrap(), source)
+                .await
+                .unwrap();
+        }
+    });
+    let mut capped_limits = limits();
+    capped_limits.max_ecs_v4 = 24;
+    let forwarder =
+        UdpForwarder::new(peer_addr, OutboundSources::default(), capped_limits).unwrap();
+    let client_ip: IpAddr = "127.0.0.31".parse().unwrap();
+    let cold = forwarder
+        .resolve(
+            &request,
+            client_ip,
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        timeout(Duration::from_secs(1), requests.recv())
+            .await
+            .unwrap(),
+        Some(("198.51.100.0".parse().unwrap(), 24, 0))
+    );
+    assert_eq!(cold.id(), request.id());
+    let cold_ecs = cold.ecs_option().unwrap().unwrap();
+    assert_eq!((cold_ecs.source_prefix, cold_ecs.scope_prefix), (25, 32));
+    assert_eq!(forwarder.cache_entries().await, 1);
+
+    let mut repeat = Message::from_vec(&wire).unwrap();
+    repeat.metadata.id = 30003;
+    let repeat = Datagram::decode(&repeat.to_vec().unwrap()).unwrap();
+    let warm = forwarder
+        .resolve(
+            &repeat,
+            client_ip,
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert_eq!(warm.id(), 30003);
+    let warm_ecs = warm.ecs_option().unwrap().unwrap();
+    assert_eq!((warm_ecs.source_prefix, warm_ecs.scope_prefix), (25, 32));
+    assert_eq!(
+        Message::from_vec(&warm.encode_public().unwrap())
+            .unwrap()
+            .answers[0]
+            .data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 24)))
+    );
+    assert!(
+        timeout(Duration::from_millis(50), requests.recv())
+            .await
+            .is_err()
+    );
+    worker.abort();
+}
+
+#[tokio::test]
 async fn mismatched_upstream_ecs_is_rejected_without_cache_admission() {
     let reference: Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-special-wire-reference.json"

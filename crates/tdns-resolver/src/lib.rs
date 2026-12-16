@@ -25,7 +25,7 @@ struct QuestionKey {
 
 #[derive(Clone)]
 struct CachedA {
-    original_query: Datagram,
+    upstream_query: Datagram,
     response: Datagram,
     stored_at: u64,
 }
@@ -142,11 +142,6 @@ impl UdpForwarder {
         } else {
             self.limits.max_ecs_v6
         };
-        if source.is_some_and(|source| source > max_source) {
-            // Until the outgoing ECS clamp is implemented, do not disclose
-            // more address bits than the configured maximum.
-            return Err(ResolveError::Unsupported);
-        }
         let key = CacheKey {
             question: QuestionKey {
                 name: name.to_lowercase().to_ascii(),
@@ -167,7 +162,7 @@ impl UdpForwarder {
             };
             if let Some((cached, public_scope)) = hit
                 && let Some(mut response) = cached.response.rebind_cached_unsigned_a(
-                    &cached.original_query,
+                    &cached.upstream_query,
                     request,
                     now.saturating_sub(cached.stored_at),
                     self.limits.udp_payload,
@@ -191,7 +186,11 @@ impl UdpForwarder {
             _ = sleep_until(deadline) => return Err(ResolveError::TimedOut),
             permit = self.active.acquire() => permit.map_err(|_| ResolveError::Busy)?,
         };
-        let query_bytes = request.encode_internal()?;
+        let upstream_query = request.with_ecs_source_cap(max_source)?;
+        let upstream_ecs_request = upstream_query.request_ecs()?;
+        let upstream_address = upstream_ecs_request.map_or(address, |ecs| ecs.address);
+        let upstream_source = upstream_ecs_request.map_or(0, |ecs| ecs.source_prefix);
+        let query_bytes = upstream_query.encode_internal()?;
         if query_bytes.len() > usize::from(self.limits.udp_payload) {
             return Err(ResolveError::Unsupported);
         }
@@ -204,10 +203,10 @@ impl UdpForwarder {
         let mut buffer = vec![0; u16::MAX as usize];
         let size = before_deadline(deadline, socket.recv(&mut buffer)).await?;
         let mut response = Datagram::decode(&buffer[..size])?;
-        if !response.is_answer_to(request) {
+        if !response.is_answer_to(&upstream_query) {
             return Err(ResolveError::InvalidResponse);
         }
-        let upstream_ecs = match (client_ecs, response.ecs_option()?) {
+        let upstream_ecs = match (upstream_ecs_request, response.ecs_option()?) {
             (None, None) | (Some(_), None) => UpstreamEcsScope::Absent,
             (Some(client), Some(upstream))
                 if upstream.address == client.address
@@ -217,21 +216,26 @@ impl UdpForwarder {
             }
             _ => return Err(ResolveError::InvalidResponse),
         };
-        response.shape_recursive_response(request, self.limits.udp_payload)?;
+        response.shape_recursive_response(&upstream_query, self.limits.udp_payload)?;
+        let ttl = if request.eligible_unsigned_a_cache_query() {
+            response.cacheable_unsigned_a_ttl(&upstream_query)
+        } else {
+            None
+        };
+        let mut client_response = response.clone();
+        client_response.shape_recursive_response(request, self.limits.udp_payload)?;
         if client_ecs.is_some() {
             let scope = match upstream_ecs {
                 UpstreamEcsScope::Absent => 0,
                 UpstreamEcsScope::Reported(scope) => scope,
             };
-            response.set_response_ecs(request, scope, self.limits.udp_payload)?;
+            client_response.set_response_ecs(request, scope, self.limits.udp_payload)?;
         }
-        if request.eligible_unsigned_a_cache_query()
-            && let Some(ttl) = response.cacheable_unsigned_a_ttl(request)
-        {
+        if let Some(ttl) = ttl {
             let now = self.started.elapsed().as_secs();
             let retained = CachedA {
-                original_query: request.clone(),
-                response: response.clone(),
+                upstream_query,
+                response,
                 stored_at: now,
             };
             let bytes = query_bytes
@@ -243,8 +247,8 @@ impl UdpForwarder {
             cache.purge_expired(now);
             cache.insert(
                 key,
-                address,
-                source.unwrap_or(0),
+                upstream_address,
+                upstream_source,
                 max_source,
                 upstream_ecs,
                 now.saturating_add(u64::from(ttl)),
@@ -252,7 +256,7 @@ impl UdpForwarder {
                 retained,
             );
         }
-        Ok(response)
+        Ok(client_response)
     }
 
     pub async fn cache_entries(&self) -> usize {

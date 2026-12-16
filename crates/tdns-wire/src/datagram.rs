@@ -203,6 +203,33 @@ impl Datagram {
         Ok(option)
     }
 
+    /// Limit the ECS source sent to an upstream peer. The caller retains the
+    /// original request for the client reply and cache lookup.
+    pub fn with_ecs_source_cap(&self, max_source: u8) -> Result<Self, WireError> {
+        let Some(client) = self.request_ecs()? else {
+            return Ok(self.clone());
+        };
+        let family_bits = if client.address.is_ipv4() { 32 } else { 128 };
+        if max_source > family_bits {
+            return Err(WireError::InvalidEcs);
+        }
+        if client.source_prefix <= max_source {
+            return Ok(self.clone());
+        }
+        let address = IpNet::new(client.address, max_source)
+            .map_err(|_| WireError::InvalidEcs)?
+            .trunc()
+            .addr();
+        let mut query = self.clone();
+        let edns = query.0.edns.as_mut().ok_or(WireError::InvalidEcs)?;
+        edns.options_mut().remove(EdnsCode::Subnet);
+        edns.options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(
+                address, max_source, 0,
+            )));
+        Ok(query)
+    }
+
     /// Copy the client's public ECS source and address into a reply while
     /// setting only the scope supplied by validated upstream provenance.
     pub fn set_response_ecs(

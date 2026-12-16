@@ -135,6 +135,100 @@ fn s05_ecs_001_reads_frozen_client_wire_and_retains_upstream_scope() {
 }
 
 #[test]
+fn outgoing_ecs_cap_truncates_address_without_changing_client_query() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let wire = decode_hex(reference["rows"][1]["query_hex"].as_str().unwrap());
+    let query = Datagram::decode(&wire).unwrap();
+    let original = query.encode_internal().unwrap();
+    let client = query.request_ecs().unwrap().unwrap();
+    assert_eq!(client.source_prefix, 25);
+
+    let upstream = query.with_ecs_source_cap(20).unwrap();
+    assert_eq!(
+        upstream.request_ecs().unwrap().unwrap(),
+        tdns_wire::datagram::EcsOption {
+            address: "198.51.96.0".parse().unwrap(),
+            source_prefix: 20,
+            scope_prefix: 0,
+        }
+    );
+    assert_eq!(upstream.id(), query.id());
+    assert_eq!(upstream.single_question(), query.single_question());
+    assert_eq!(query.encode_internal().unwrap(), original);
+    assert_eq!(
+        query
+            .with_ecs_source_cap(32)
+            .unwrap()
+            .encode_internal()
+            .unwrap(),
+        original
+    );
+    assert_eq!(
+        query
+            .with_ecs_source_cap(0)
+            .unwrap()
+            .request_ecs()
+            .unwrap()
+            .unwrap()
+            .address,
+        "0.0.0.0".parse::<IpAddr>().unwrap()
+    );
+    assert!(matches!(
+        query.with_ecs_source_cap(33),
+        Err(WireError::InvalidEcs)
+    ));
+
+    let mut no_ecs = Message::from_vec(&wire).unwrap();
+    no_ecs
+        .edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .remove(EdnsCode::Subnet);
+    let no_ecs = Datagram::decode(&no_ecs.to_vec().unwrap()).unwrap();
+    assert!(
+        no_ecs
+            .with_ecs_source_cap(24)
+            .unwrap()
+            .request_ecs()
+            .unwrap()
+            .is_none()
+    );
+
+    let mut ipv6 = Message::from_vec(&wire).unwrap();
+    ipv6.edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .remove(EdnsCode::Subnet);
+    ipv6.edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            "2001:db8:abcd:1234::".parse().unwrap(),
+            64,
+            0,
+        )));
+    let ipv6 = Datagram::decode(&ipv6.to_vec().unwrap()).unwrap();
+    let capped = ipv6
+        .with_ecs_source_cap(48)
+        .unwrap()
+        .request_ecs()
+        .unwrap()
+        .unwrap();
+    assert_eq!(capped.address, "2001:db8:abcd::".parse::<IpAddr>().unwrap());
+    assert_eq!((capped.source_prefix, capped.scope_prefix), (48, 0));
+    assert!(matches!(
+        ipv6.with_ecs_source_cap(129),
+        Err(WireError::InvalidEcs)
+    ));
+}
+
+#[test]
 fn ecs_wire_boundary_rejects_duplicate_noncanonical_and_nonzero_query_scope() {
     let reference: Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
