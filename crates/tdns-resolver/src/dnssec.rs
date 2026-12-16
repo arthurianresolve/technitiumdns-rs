@@ -40,6 +40,7 @@ pub struct ValidatedA {
 pub enum ValidationError {
     InvalidQuery,
     InvalidPeer,
+    MissingRootTrustAnchor,
     InvalidResponse,
     Bogus,
     Indeterminate,
@@ -193,6 +194,11 @@ pub async fn validate_forwarded_a(
         return Err(ValidationError::InvalidQuery);
     }
     validate_peer(peer).map_err(|_| ValidationError::InvalidPeer)?;
+    // This first adapter validates a root-anchored chain. Hickory's
+    // `is_empty` checks root keys, so a named-only set is not sufficient.
+    if anchors.is_empty() {
+        return Err(ValidationError::MissingRootTrustAnchor);
+    }
     let (question_name, _, _) = request
         .single_question()
         .ok_or(ValidationError::InvalidQuery)?;
@@ -345,7 +351,7 @@ mod tests {
                 &request,
                 peer_address,
                 OutboundSources::default(),
-                Arc::new(TrustAnchors::empty()),
+                Arc::new(TrustAnchors::default()),
                 Instant::now() + Duration::from_secs(1),
             )
             .await
@@ -373,6 +379,39 @@ mod tests {
         );
         task.abort();
         assert!(task.await.unwrap_err().is_cancelled());
+    }
+
+    #[tokio::test]
+    async fn missing_root_anchor_fails_before_peer_contact() {
+        let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let mut client = Message::query();
+        client.metadata.recursion_desired = true;
+        client.add_query(Query::query(
+            Name::from_ascii("lab.example.com.").unwrap(),
+            RecordType::A,
+        ));
+        let request = Datagram::decode(&client.to_vec().unwrap()).unwrap();
+        let result = validate_forwarded_a(
+            &request,
+            peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            Arc::new(TrustAnchors::empty()),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await;
+        assert!(matches!(
+            result,
+            Err(ValidationError::MissingRootTrustAnchor)
+        ));
+        let mut buffer = [0; 512];
+        assert!(
+            timeout_at(
+                Instant::now() + Duration::from_millis(50),
+                peer.recv_from(&mut buffer)
+            )
+            .await
+            .is_err()
+        );
     }
 
     #[tokio::test]

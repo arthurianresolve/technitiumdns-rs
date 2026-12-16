@@ -96,6 +96,9 @@ handle. It does not use Hickory's resolver cache. One absolute deadline and a
 64-query cap cover the initial A lookup and its validation subqueries. The
 handle uses `OutboundSources`, requires one correlated response, asks the
 controlled peer for RD, DO and CD, and ignores the peer's AD assertion.
+It requires at least one root trust anchor before any peer contact; a
+named-only anchor set is outside this first adapter's supported policy.
+The no-root regression observes the typed rejection and zero peer requests.
 It retries a correlated truncated UDP response over TCP to the same peer
 within the original deadline. A local loopback test sends an incomplete TC
 reply, verifies the identical framed TCP query, and rejects upstream AD.
