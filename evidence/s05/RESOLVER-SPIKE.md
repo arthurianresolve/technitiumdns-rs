@@ -103,6 +103,30 @@ drain, its retry reaches the excluded view's peer and returns its distinct
 answer. A same-view TCP caller closed before its timeout while the task map
 and queue stayed full past that deadline in both arrangements.
 
+The separate [`--admission` profile](../../tools/resolver-spike/src/admission_trials.rs)
+enables one active worker and 50 queued keys in the project-owned wrapper.
+It retains a queued or active lookup after its last caller leaves, as the
+original capacity captures did. Hickory and the mock each ran with view 0
+and view 1 as the queue owner. All four trials reached 51 registry entries,
+one active worker and 50 queued keys; the excluded view and another distinct
+name were rejected without occupying a slot. A same-key waiter joined at
+capacity, an excess waiter was rejected, and the task stayed present after
+the held caller left. Draining all 50 questions released the queue; the
+excluded view's retry reached its own peer and returned its distinct answer.
+The independent [comparison](../../tools/resolver-spike/check_admission.py)
+matched the pinned capacity, route, drain and retry fields and rejected three
+altered reports. [Candidate observations](resolver-spike-admission.json)
+
+The wrapper reports typed limit failures. The original server's full-queue
+UDP request produced no reply. This wire-level difference remains open, as
+do local and warm lookup behavior under this profile and all-waiter
+cancellation. Q025 and resolver selection remain pending.
+
+```sh
+bash tools/resolver-spike/run.sh --admission
+python3 -B tools/resolver-spike/check_admission.py
+```
+
 ## Cache-first admission and retained refresh
 
 This trial disables the adapter response cache and uses a bounded cache of

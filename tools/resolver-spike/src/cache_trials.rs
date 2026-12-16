@@ -121,9 +121,11 @@ fn cached_workers(backend: Backend) -> io::Result<(Arc<Workers>, Arc<Clock>)> {
     );
     let limits = Limits {
         workers: 1,
+        queue: 0,
         waiters: 2,
         worker_budget: LOOKUP_BOUND,
         stale_wait: Duration::ZERO,
+        retain_after_last_waiter: false,
     };
     Ok((Arc::new(Workers::new(adapters, limits, Some(cache))), clock))
 }

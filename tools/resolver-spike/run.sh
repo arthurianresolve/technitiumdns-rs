@@ -54,13 +54,17 @@ case "$#:${1:-}" in
         baseline="$root/evidence/s05/resolver-spike-forwarding-views.json"
         probe=(--forwarding-views)
         ;;
+    1:--admission)
+        baseline="$root/evidence/s05/resolver-spike-admission.json"
+        probe=(--admission)
+        ;;
     1:--signed-stale)
         target="$target/validation"
         baseline="$root/evidence/s05/resolver-spike-signed-stale.json"
         features=(--features validation)
         probe=(--signed-stale)
         ;;
-    *) printf 'Usage: %s [--encrypted|--encrypted-cancel|--encrypted-reuse|--validation|--iterative-validation|--forwarded-validation|--stale|--signed-stale|--forwarding-views]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--encrypted|--encrypted-cancel|--encrypted-reuse|--validation|--iterative-validation|--forwarded-validation|--stale|--signed-stale|--forwarding-views|--admission]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p "$root/.reference/resolver-spike"
 record=$(mktemp -d "$root/.reference/resolver-spike/run.XXXXXX")
@@ -78,6 +82,11 @@ sha256sum "$directory/Cargo.toml" "$directory/Cargo.lock" "$directory/run.sh" "$
     "$root/evidence/s05/resolver-signed-stale-inputs.json" "$root/evidence/s05/resolver-signed-stale-reference.json" \
     "$root/evidence/s05/resolver-views-inputs.json" "$root/evidence/s05/resolver-views-reference.json" \
     "$binary" "$baseline" >"$record/sha256.txt"
+if [[ ${1:-} == --admission ]]; then
+    sha256sum "$directory/check_admission.py" \
+        "$root/evidence/s05/resolver-view-admission-reference.json" \
+        "$root/evidence/s05/resolver-view-admission-reverse-reference.json" >>"$record/sha256.txt"
+fi
 outer_ns=$(readlink /proc/self/ns/net)
 for trial in a b; do
     coordination=()
@@ -91,4 +100,7 @@ done
 sha256sum --status --check "$record/sha256.txt"
 diff -u "$record/observations-a.json" "$record/observations-b.json"
 diff -u "$baseline" "$record/observations-a.json"
+if [[ ${1:-} == --admission ]]; then
+    python3 -B "$directory/check_admission.py"
+fi
 printf 'Two isolated runs reproduced the recorded adapter observations.\n'

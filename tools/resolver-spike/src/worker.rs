@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use hickory_resolver::proto::op::Query;
 use serde::Serialize;
-use tokio::sync::{oneshot, watch};
+use tokio::sync::{Semaphore, oneshot, watch};
 use tokio::time::{Instant, timeout_at};
 
 use crate::adapter::{Adapter, LookupAnswer};
@@ -48,9 +48,11 @@ type BackendAnswer = Result<LookupAnswer, Failure>;
 
 pub struct Limits {
     pub workers: usize,
+    pub queue: usize,
     pub waiters: usize,
     pub worker_budget: Duration,
     pub stale_wait: Duration,
+    pub retain_after_last_waiter: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -89,6 +91,7 @@ struct State {
 pub struct Workers {
     adapters: Vec<Arc<Adapter>>,
     limits: Limits,
+    permits: Arc<Semaphore>,
     state: Arc<Mutex<State>>,
 }
 
@@ -96,6 +99,7 @@ impl Workers {
     pub fn new(adapters: Vec<Arc<Adapter>>, limits: Limits, cache: Option<Cache>) -> Self {
         Self {
             adapters,
+            permits: Arc::new(Semaphore::new(limits.workers)),
             limits,
             state: Arc::new(Mutex::new(State {
                 cache,
@@ -234,6 +238,7 @@ impl Workers {
             deadline,
             state: Arc::clone(&self.state),
             reply,
+            retain_after_last_waiter: self.limits.retain_after_last_waiter,
         })
     }
 
@@ -258,7 +263,7 @@ impl Workers {
         waiters: usize,
         retain_refresh: bool,
     ) -> Result<watch::Receiver<Option<Answer>>, Failure> {
-        if state.work.len() >= self.limits.workers {
+        if state.work.len() >= self.limits.workers.saturating_add(self.limits.queue) {
             return Err(Failure::WorkerLimit);
         }
         let adapter = Arc::clone(&self.adapters[key.view]);
@@ -285,9 +290,16 @@ impl Workers {
             owner,
             adapter,
             cancel,
-            Instant::now() + self.limits.worker_budget,
+            Arc::clone(&self.permits),
+            self.limits.worker_budget,
         ));
         Ok(reply)
+    }
+
+    pub fn occupancy(&self) -> (usize, usize) {
+        let total = self.state.lock().unwrap().work.len();
+        let active = self.limits.workers - self.permits.available_permits();
+        (active.min(total), total.saturating_sub(active))
     }
 
     pub fn counts(&self) -> Counts {
@@ -300,6 +312,7 @@ pub struct Ticket {
     deadline: Instant,
     state: Arc<Mutex<State>>,
     reply: watch::Receiver<Option<Answer>>,
+    retain_after_last_waiter: bool,
 }
 
 impl Ticket {
@@ -343,6 +356,7 @@ impl Drop for Ticket {
             flight.waiters -= 1;
             if flight.waiters == 0
                 && !flight.retain_refresh
+                && !self.retain_after_last_waiter
                 && let Some(cancel) = flight.cancel.take()
             {
                 let _ = cancel.send(());
@@ -409,8 +423,24 @@ async fn run_lookup(
     mut owner: Owner,
     adapter: Arc<Adapter>,
     mut cancel: oneshot::Receiver<()>,
-    deadline: Instant,
+    permits: Arc<Semaphore>,
+    budget: Duration,
 ) {
+    let permit = tokio::select! {
+        biased;
+        _ = &mut cancel => {
+            owner.finish(Err(Failure::Cancelled));
+            return;
+        }
+        acquired = permits.acquire_owned() => match acquired {
+            Ok(permit) => permit,
+            Err(_) => {
+                owner.finish(Err(Failure::WorkerStopped));
+                return;
+            }
+        }
+    };
+    let deadline = Instant::now() + budget;
     let query = owner.key.query.clone();
     let lookup = async {
         if Instant::now() >= deadline {
@@ -429,6 +459,7 @@ async fn run_lookup(
         result = lookup => result,
     };
     owner.finish(answer);
+    drop(permit);
 }
 
 #[cfg(test)]

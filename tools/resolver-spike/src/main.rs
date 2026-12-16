@@ -1,4 +1,5 @@
 mod adapter;
+mod admission_trials;
 mod cache;
 mod cache_trials;
 mod egress_trials;
@@ -122,6 +123,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err(io::Error::other("probe requires a fresh network namespace").into());
     }
     match std::env::args().nth(2).as_deref() {
+        Some("--admission") => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&admission_trials::run().await?)?
+            );
+            return Ok(());
+        }
         Some("--egress") => {
             let record = std::env::args_os()
                 .nth(3)

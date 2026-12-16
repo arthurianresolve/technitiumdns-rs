@@ -60,6 +60,10 @@ impl Peer {
             .await
     }
 
+    pub async fn hold_forwarded_any(&self, seen: &mut Vec<Observation>) -> io::Result<HeldQuery> {
+        self.hold_query_for(seen, LookupMode::Forwarding, "").await
+    }
+
     pub(crate) async fn hold_query(
         &self,
         seen: &mut Vec<Observation>,
@@ -110,7 +114,7 @@ impl Peer {
             let kind = query.query_type();
             let request = HeldQuery { remote, wire };
             match kind {
-                RecordType::A if name == expected => return Ok(request),
+                RecordType::A if expected.is_empty() || name == expected => return Ok(request),
                 RecordType::NS
                     if !forwarding
                         && matches!(name.as_str(), "com." | "example.com." | QUESTION) =>

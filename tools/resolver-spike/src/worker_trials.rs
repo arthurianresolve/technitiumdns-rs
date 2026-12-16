@@ -126,9 +126,11 @@ fn workers(backend: Backend, budget: Duration, mode: LookupMode) -> io::Result<W
         adapters,
         Limits {
             workers: 1,
+            queue: 0,
             waiters: 2,
             worker_budget: budget,
             stale_wait: Duration::ZERO,
+            retain_after_last_waiter: false,
         },
         None,
     ))

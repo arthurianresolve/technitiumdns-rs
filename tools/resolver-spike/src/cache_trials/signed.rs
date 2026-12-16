@@ -234,9 +234,11 @@ async fn exercise(
         vec![adapter],
         Limits {
             workers: 1,
+            queue: 0,
             waiters: 2,
             worker_budget: Duration::from_millis(inputs.forwarder_timeout_ms),
             stale_wait: wait,
+            retain_after_last_waiter: false,
         },
         Some(cache),
     ));
