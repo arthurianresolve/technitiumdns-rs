@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Text.Json;
@@ -10,7 +11,7 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverDisconnect
 {
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool sharedDisconnect)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool sharedDisconnect, bool dot)
     {
         string name = spec.GetProperty("name").GetString()!;
         var address = IPAddress.Parse(spec.GetProperty("address").GetString()!);
@@ -33,13 +34,22 @@ internal static class ResolverDisconnect
         server.ForwarderRetries = 1;
         server.UdpPayloadSize = limit;
         server.Forwarders = [new NameServerAddress((IPEndPoint)upstream.Client.LocalEndPoint!)];
+        if (dot)
+        {
+            server.DnsOverTlsPort = 54059;
+            server.SetDnsTlsCertificate(Path.Combine(config, "server.pfx"), "disposable", true);
+            server.EnableDnsOverTls = true;
+        }
         await server.StartAsync(true);
 
-        Console.WriteLine(JsonSerializer.Serialize(new {
-            process = Environment.ProcessId, runtime = Environment.Version.ToString(),
-            culture = System.Globalization.CultureInfo.CurrentCulture.Name, assemblies,
-            observation_ms = observationMs,
-        }));
+        var provenance = new Dictionary<string, object> {
+            ["process"] = Environment.ProcessId, ["runtime"] = Environment.Version.ToString(),
+            ["culture"] = System.Globalization.CultureInfo.CurrentCulture.Name,
+            ["assemblies"] = assemblies, ["observation_ms"] = observationMs,
+        };
+        if (dot)
+            provenance["first_transport"] = "dot";
+        Console.WriteLine(JsonSerializer.Serialize(provenance));
 
         var request = new DnsDatagram(firstId, false, DnsOpcode.StandardQuery,
             false, false, true, false, false, false, DnsResponseCode.NoError, [question],
@@ -51,8 +61,12 @@ internal static class ResolverDisconnect
         queryBytes.CopyTo(framed, 2);
         using (var firstClient = new TcpClient())
         {
-            await firstClient.ConnectAsync(endpoint.Address, endpoint.Port, timeout.Token);
-            await firstClient.GetStream().WriteAsync(framed, timeout.Token);
+            await firstClient.ConnectAsync(endpoint.Address, dot ? 54059 : endpoint.Port, timeout.Token);
+            await using var firstTls = dot ? new SslStream(firstClient.GetStream()) : null;
+            if (firstTls is not null)
+                await firstTls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = "localhost" }, timeout.Token);
+            Stream firstStream = firstTls is null ? firstClient.GetStream() : firstTls;
+            await firstStream.WriteAsync(framed, timeout.Token);
             var held = await upstream.ReceiveAsync(timeout.Token);
             var upstreamQuery = Read(held.Buffer);
             if (!held.RemoteEndPoint.Address.Equals(IPAddress.Loopback) || upstreamQuery.IsResponse ||

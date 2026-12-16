@@ -117,6 +117,7 @@ def compare(first, second, inputs):
     provenance = {key: value for key, value in left.items() if key != 'process'}
     require(provenance == {key: value for key, value in right.items() if key != 'process'}
             and provenance['culture'] == 'en-US'
+            and provenance.get('first_transport', 'tcp') == inputs.get('first_transport', 'tcp')
             and provenance['observation_ms'] == inputs['observation_ms'],
             'disconnected-work provenance drift')
     first_row = normalize(first_rows, inputs)
@@ -195,7 +196,8 @@ def main():
     result['input_sha256'] = hashlib.sha256(input_bytes).hexdigest()
     controls = SHARED_CONTROLS if inputs.get('shared') else CONTROLS
     result['controls_rejected'] = list(controls)
-    output = 'resolver-shared-disconnect' if inputs.get('shared') else 'resolver-disconnect'
+    output = ('resolver-shared-disconnect-dot' if inputs.get('first_transport') == 'dot' else
+              'resolver-shared-disconnect' if inputs.get('shared') else 'resolver-disconnect')
     (args.run / f'{output}-comparison.json').write_text(json.dumps(result, indent=2) + '\n')
     print(f"One disconnect trial matched in processes {first[0]['process']} and {second[0]['process']}")
     print(f'{len(controls)} negative controls rejected')

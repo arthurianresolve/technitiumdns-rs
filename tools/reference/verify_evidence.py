@@ -397,6 +397,26 @@ verify_group(ROOT, [shared_disconnect_input_path, shared_disconnect_report_path]
              'S05 original shared-disconnect reference')
 print('S05 original TCP disconnect leaves a joined UDP caller pending; one peer answer serves it and the warm cache.')
 
+dot_disconnect_input_path = s05 / 'resolver-shared-disconnect-dot-inputs.json'
+dot_disconnect_report_path = s05 / 'resolver-shared-disconnect-dot-reference.json'
+dot_disconnect_inputs = dot_disconnect_input_path.read_bytes()
+dot_disconnect_spec = json.loads(dot_disconnect_inputs)
+dot_disconnect_report = json.loads(dot_disconnect_report_path.read_bytes())
+dot_disconnect_provenance = dot_disconnect_report['provenance']
+if (hashlib.sha256(dot_disconnect_inputs).hexdigest() != dot_disconnect_report['input_sha256']
+        or dot_disconnect_spec['first_transport'] != 'dot'
+        or dot_disconnect_provenance.get('first_transport') != 'dot'
+        or {key: value for key, value in dot_disconnect_provenance.items()
+            if key != 'first_transport'} != disconnect_provenance
+        or dot_disconnect_report['controls_rejected'] != list(SHARED_CONTROLS)
+        or len(dot_disconnect_report['trials']) != 1):
+    raise ValueError('S05 original DoT shared-disconnect observation record differs')
+validate_resolver_disconnect(dot_disconnect_report['trials'][0], dot_disconnect_spec)
+verify_group(ROOT, [dot_disconnect_input_path, dot_disconnect_report_path],
+             '3f6a5c729a1def37fb12f287a04a6f71d62715193c5b85e31691f9bec5a3f21c',
+             'S05 original DoT shared-disconnect reference')
+print('S05 original DoT disconnect leaves a joined UDP caller pending; one peer answer serves it and the warm cache.')
+
 admission_input_path = s05 / 'resolver-admission-inputs.json'
 admission_report_path = s05 / 'resolver-admission-reference.json'
 admission_inputs = admission_input_path.read_bytes()

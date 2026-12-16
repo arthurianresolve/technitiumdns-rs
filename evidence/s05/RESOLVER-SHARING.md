@@ -121,6 +121,32 @@ Rerunning the frozen lone-disconnect capture also exposed an error-message
 mismatch in a shared comparator negative control. The corrected comparator
 rejected that control and reproduced the frozen report byte for byte.
 
+## DoT disconnect with a surviving UDP caller
+
+The paired `S05-SHARING-002` (Q026) schedule sends an EDNS A request through
+an authenticated DoT connection and holds the controlled UDP peer answer. A
+UDP caller joins the same request, then the DoT client closes its underlying
+socket before the peer is released. The isolated runner uses a disposable
+localhost certificate and removes its private key and PFX after capture.
+[Inputs](resolver-shared-disconnect-dot-inputs.json) ·
+[Paired reference](resolver-shared-disconnect-dot-reference.json)
+
+Pinned-server processes `1472733` and `1472780` agreed: the UDP caller and one
+resolver task remained pending after the DoT socket closed, only one peer query
+was observed, and the UDP caller received the released A answer under its own
+ID before its deadline. A warm UDP query used the cached answer with no new
+peer request in the 50 ms quiet window. The comparator rejected six controls.
+The `tcp_query` field in the normalized report names the DNS-over-TCP frame
+carried inside TLS; the raw DoT record and certificate stay outside Git.
+
+The Rust daemon test
+`s05_sharing_002_dot_disconnect_preserves_joined_udp_caller` exercises the
+same client-side close, survivor, peer and warm cache sequence with a controlled
+loopback peer. It matches the pinned observable outcomes. Neither test proves
+the exact instant at which the server consumed the encrypted socket close.
+This schedule creates no compatibility deviation; Q026 remains open for other
+encrypted transports and cancellation schedules.
+
 ## Both UDP callers expire before the peer answers
 
 `S05-SHARING-002` now has a second paired original-server schedule. Two UDP
@@ -355,6 +381,7 @@ bash tools/reference/capture_resolver_reply.sh --all-expired
 bash tools/reference/capture_resolver_reply.sh --all-expired-recovery
 bash tools/reference/capture_resolver_reply.sh --disconnect
 bash tools/reference/capture_resolver_reply.sh --shared-disconnect
+bash tools/reference/capture_resolver_reply.sh --shared-disconnect-dot
 bash tools/reference/capture_resolver_reply.sh --stale-sharing
 bash tools/reference/capture_resolver_reply.sh --stale-sharing-ineligible
 python3 tools/reference/verify_evidence.py
