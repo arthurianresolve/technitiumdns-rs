@@ -236,6 +236,101 @@ fn ecs_wire_boundary_rejects_surplus_address_bytes_hidden_by_typed_decode() {
 }
 
 #[test]
+fn s05_ecs_001_cached_unsigned_a_rebinds_client_id_ttl_and_scope() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let row = &reference["rows"][0];
+    let query_wire = decode_hex(row["query_hex"].as_str().unwrap());
+    let original_query = Datagram::decode(&query_wire).unwrap();
+    let original_reply =
+        Datagram::decode(&decode_hex(row["response_hex"].as_str().unwrap())).unwrap();
+    assert_eq!(
+        original_reply.cacheable_unsigned_a_ttl(&original_query),
+        Some(120)
+    );
+
+    let mut next = Message::from_vec(&query_wire).unwrap();
+    next.metadata.id = 30000;
+    let next_query = Datagram::decode(&next.to_vec().unwrap()).unwrap();
+    let mut warm = original_reply
+        .rebind_cached_unsigned_a(&original_query, &next_query, 3, 1232)
+        .unwrap();
+    warm.set_response_ecs(&next_query, 32, 1232).unwrap();
+    assert!(warm.is_answer_to(&next_query));
+    assert_eq!(warm.ecs_option().unwrap().unwrap().scope_prefix, 32);
+    let decoded = Message::from_vec(&warm.encode_public().unwrap()).unwrap();
+    assert_eq!(decoded.metadata.id, 30000);
+    assert_eq!(decoded.answers[0].ttl, 117);
+    assert_eq!(
+        decoded.answers[0].data,
+        Message::from_vec(&decode_hex(row["response_hex"].as_str().unwrap()))
+            .unwrap()
+            .answers[0]
+            .data
+    );
+    assert!(!decoded.metadata.authoritative);
+    assert!(decoded.metadata.recursion_available);
+    assert!(!decoded.metadata.authentic_data);
+    assert!(
+        original_reply
+            .rebind_cached_unsigned_a(&original_query, &next_query, 120, 1232)
+            .is_none()
+    );
+}
+
+#[test]
+fn cached_unsigned_a_rejects_client_validation_mode_changes() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let row = &reference["rows"][0];
+    let query_wire = decode_hex(row["query_hex"].as_str().unwrap());
+    let original_query = Datagram::decode(&query_wire).unwrap();
+    let original_reply =
+        Datagram::decode(&decode_hex(row["response_hex"].as_str().unwrap())).unwrap();
+    let mut cd = Message::from_vec(&query_wire).unwrap();
+    cd.metadata.checking_disabled = true;
+    let cd = Datagram::decode(&cd.to_vec().unwrap()).unwrap();
+    assert!(
+        original_reply
+            .rebind_cached_unsigned_a(&original_query, &cd, 0, 1232)
+            .is_none()
+    );
+    let mut do_query = Message::from_vec(&query_wire).unwrap();
+    do_query.edns.as_mut().unwrap().set_dnssec_ok(true);
+    let do_query = Datagram::decode(&do_query.to_vec().unwrap()).unwrap();
+    assert!(
+        original_reply
+            .rebind_cached_unsigned_a(&original_query, &do_query, 0, 1232)
+            .is_none()
+    );
+
+    let mut wrong_ecs =
+        Message::from_vec(&decode_hex(row["response_hex"].as_str().unwrap())).unwrap();
+    wrong_ecs
+        .edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .remove(EdnsCode::Subnet);
+    wrong_ecs
+        .edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            "198.51.101.0".parse().unwrap(),
+            24,
+            32,
+        )));
+    let wrong_ecs = Datagram::decode(&wrong_ecs.to_vec().unwrap()).unwrap();
+    assert_eq!(wrong_ecs.cacheable_unsigned_a_ttl(&original_query), None);
+}
+
+#[test]
 fn q021_compression_layout_and_record_boundaries() {
     // RFC 1035 sections 3.3.13 and 4.1.4. The test packet is built independently
     // of the codec and constrains both the advertised length and the next RR.

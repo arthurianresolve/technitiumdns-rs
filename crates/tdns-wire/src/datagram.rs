@@ -279,6 +279,142 @@ impl Datagram {
         self.0.metadata.response_code
     }
 
+    /// Convert a correlated unsigned upstream response into a recursive
+    /// client response. Authentication remains clear until the local
+    /// validator provides a separately verified result.
+    pub fn shape_recursive_response(
+        &mut self,
+        request: &Self,
+        server_limit: u16,
+    ) -> Result<(), WireError> {
+        if self.is_signed() || request.is_signed() {
+            return Err(WireError::SignedMessage);
+        }
+        if !self.is_answer_to(request) {
+            return Err(WireError::InvalidMessage);
+        }
+        if server_limit < 512 {
+            return Err(WireError::InvalidUdpLimit);
+        }
+        self.0.metadata.authoritative = false;
+        self.0.metadata.recursion_available = true;
+        self.0.metadata.recursion_desired = request.0.metadata.recursion_desired;
+        self.0.metadata.authentic_data = false;
+        self.0.metadata.checking_disabled = request.0.metadata.checking_disabled;
+        self.reconcile_edns(request, server_limit);
+        if let Some(edns) = self.0.edns.as_mut() {
+            edns.set_max_payload(server_limit);
+        }
+        Ok(())
+    }
+
+    /// Conservative positive A cache admission. A response with DNSSEC,
+    /// diagnostics, extra records or client validation flags is left to the
+    /// fuller S05 cache rather than losing information on a warm reply.
+    pub fn eligible_unsigned_a_cache_query(&self) -> bool {
+        self.is_request()
+            && self.is_standard_query()
+            && !self.is_signed()
+            && !self.0.metadata.checking_disabled
+            && !self
+                .0
+                .edns
+                .as_ref()
+                .is_some_and(|edns| edns.flags().dnssec_ok)
+            && self.request_ecs().is_ok()
+            && matches!(
+                self.single_question(),
+                Some((_, DNSClass::IN, RecordType::A))
+            )
+    }
+
+    pub fn cacheable_unsigned_a_ttl(&self, request: &Self) -> Option<u32> {
+        if !request.eligible_unsigned_a_cache_query() {
+            return None;
+        }
+        let client_ecs = request.request_ecs().ok()?;
+        let response_ecs = self.ecs_option().ok()?;
+        if response_ecs.is_some_and(|response| {
+            client_ecs.is_none_or(|client| {
+                response.address != client.address || response.source_prefix != client.source_prefix
+            })
+        }) {
+            return None;
+        }
+        if !self.is_answer_to(request)
+            || self.is_signed()
+            || self.0.metadata.response_code != ResponseCode::NoError
+            || self.0.metadata.truncation
+            || self.0.metadata.authentic_data
+            || !self.0.authorities.is_empty()
+            || !self.0.additionals.is_empty()
+            || self.0.answers.len() != 1
+            || self.0.queries.len() != 1
+        {
+            return None;
+        }
+        if self.0.edns.as_ref().is_some_and(|edns| {
+            edns.options()
+                .as_ref()
+                .iter()
+                .any(|(code, _)| *code != EdnsCode::Subnet)
+        }) {
+            return None;
+        }
+        let question = &self.0.queries[0];
+        let answer = &self.0.answers[0];
+        if question.query_type != RecordType::A
+            || question.query_class != DNSClass::IN
+            || answer.name != question.name
+            || answer.dns_class != question.query_class
+            || !matches!(answer.data, RData::A(_))
+            || answer.ttl == 0
+        {
+            return None;
+        }
+        Some(answer.ttl)
+    }
+
+    /// Rebind one admitted unsigned A answer to another client transaction.
+    /// Callers must keep the original reply's ECS provenance beside the
+    /// cached answer and set the new public scope after rebinding.
+    pub fn rebind_cached_unsigned_a(
+        &self,
+        original_request: &Self,
+        new_request: &Self,
+        age_seconds: u64,
+        server_limit: u16,
+    ) -> Option<Self> {
+        let ttl = self.cacheable_unsigned_a_ttl(original_request)?;
+        if self.0.queries != new_request.0.queries
+            || new_request.0.metadata.checking_disabled
+            || new_request
+                .0
+                .edns
+                .as_ref()
+                .is_some_and(|edns| edns.flags().dnssec_ok)
+            || new_request.request_ecs().is_err()
+            || age_seconds >= u64::from(ttl)
+            || server_limit < 512
+        {
+            return None;
+        }
+        let mut reply = self.clone();
+        reply.0.metadata.id = new_request.id();
+        reply.0.queries.clone_from(&new_request.0.queries);
+        reply.0.answers[0].ttl = ttl - u32::try_from(age_seconds).ok()?;
+        // Client-specific OPT fields cannot be replayed from the first user.
+        reply.0.edns = new_request
+            .0
+            .edns
+            .as_ref()
+            .map(|_| response_edns(server_limit));
+        reply
+            .shape_recursive_response(new_request, server_limit)
+            .ok()?;
+        Some(reply)
+    }
+
     pub fn truncated_reply(
         &self,
         status: ResponseCode,
