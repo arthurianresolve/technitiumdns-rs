@@ -2,10 +2,13 @@ use std::io;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
 use hickory_resolver::proto::{
-    op::{Message, MessageType, ResponseCode},
+    op::{Edns, Message, MessageType, ResponseCode},
     rr::{
         Name, RData, Record, RecordType,
-        rdata::{A, SOA, opt::EdnsCode},
+        rdata::{
+            A, SOA,
+            opt::{EdnsCode, EdnsOption},
+        },
     },
 };
 use serde::Serialize;
@@ -141,6 +144,46 @@ impl Peer {
     pub async fn fail(&self, request: &HeldQuery) -> io::Result<()> {
         let mut reply = response(request);
         reply.metadata.response_code = ResponseCode::ServFail;
+        self.send(request, &reply).await
+    }
+
+    pub async fn release_diagnostic(
+        &self,
+        request: &HeldQuery,
+        code: ResponseCode,
+        address: Option<Ipv4Addr>,
+        negative_ttl: Option<u32>,
+    ) -> io::Result<()> {
+        if request.wire.edns.is_none() {
+            return Err(io::Error::other("diagnostic query did not offer EDNS"));
+        }
+        let mut reply = response(request);
+        reply.metadata.response_code = code;
+        if let Some(address) = address {
+            reply.add_answer(Record::from_rdata(
+                request.wire.queries[0].name().clone(),
+                60,
+                RData::A(A(address)),
+            ));
+        } else if let Some(minimum) = negative_ttl {
+            reply.add_authority(Record::from_rdata(
+                Name::from_ascii("example.com.").unwrap(),
+                60,
+                RData::SOA(SOA::new(
+                    Name::from_ascii("ns.example.com.").unwrap(),
+                    Name::from_ascii("hostmaster.example.com.").unwrap(),
+                    1,
+                    60,
+                    60,
+                    600,
+                    minimum,
+                )),
+            ));
+        }
+        let mut edns = Edns::new();
+        edns.options_mut()
+            .insert(EdnsOption::Unknown(15, vec![0, 0]));
+        reply.set_edns(edns);
         self.send(request, &reply).await
     }
 

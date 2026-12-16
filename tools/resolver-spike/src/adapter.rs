@@ -9,7 +9,7 @@ use hickory_resolver::config::{
 };
 use hickory_resolver::net::{NetError, runtime::TokioRuntimeProvider};
 use hickory_resolver::proto::{
-    op::{Message, Query, ResponseCode},
+    op::{Edns, Message, Query, ResponseCode},
     rr::RData,
 };
 use hickory_resolver::recursor::{Recursor, RecursorOptions};
@@ -111,6 +111,28 @@ impl Adapter {
     }
 
     pub async fn lookup_positive(&self, query: Query) -> io::Result<PositiveAnswer> {
+        let response = self.lookup_message(query.clone()).await?;
+        if response.metadata.response_code != ResponseCode::NoError {
+            return Err(io::Error::other(
+                "resolver response needs a successful result",
+            ));
+        }
+        let [answer] = response.answers.as_slice() else {
+            return Err(io::Error::other("resolver response needs one answer"));
+        };
+        if &answer.name != query.name() {
+            return Err(io::Error::other("resolver response answer owner differs"));
+        }
+        match answer.data {
+            RData::A(address) => Ok(PositiveAnswer {
+                address: address.0,
+                ttl: answer.ttl,
+            }),
+            _ => Err(io::Error::other("resolver response needs an IPv4 answer")),
+        }
+    }
+
+    pub async fn lookup_message(&self, query: Query) -> io::Result<Message> {
         let response = match self {
             Self::Hickory(recursor) => recursor
                 .resolve(query.clone(), Instant::now(), false)
@@ -136,15 +158,17 @@ impl Adapter {
                 } else {
                     let id = transaction.fetch_add(1, Ordering::Relaxed);
                     let message = mock_lookup(*route, query.clone(), id, *forwarding).await?;
-                    if let Some(cache) = cache {
+                    if let Some(cache) = cache
+                        && message.metadata.response_code == ResponseCode::NoError
+                        && !message.answers.is_empty()
+                    {
                         *cache.lock().unwrap() = Some(message.clone());
                     }
                     message
                 }
             }
         };
-        if response.metadata.response_code != ResponseCode::NoError
-            || response.queries != [query.clone()]
+        if response.queries != [query]
             || response.edns.as_ref().is_some_and(|edns| {
                 edns.options()
                     .get(hickory_resolver::proto::rr::rdata::opt::EdnsCode::Subnet)
@@ -155,19 +179,7 @@ impl Adapter {
                 "resolver response question or public ECS differs",
             ));
         }
-        let [answer] = response.answers.as_slice() else {
-            return Err(io::Error::other("resolver response needs one answer"));
-        };
-        if &answer.name != query.name() {
-            return Err(io::Error::other("resolver response answer owner differs"));
-        }
-        match answer.data {
-            RData::A(address) => Ok(PositiveAnswer {
-                address: address.0,
-                ttl: answer.ttl,
-            }),
-            _ => Err(io::Error::other("resolver response needs an IPv4 answer")),
-        }
+        Ok(response)
     }
 }
 
@@ -183,6 +195,9 @@ async fn mock_lookup(
     query.metadata.id = id;
     query.metadata.recursion_desired = forwarding;
     query.add_query(question);
+    if forwarding {
+        query.set_edns(Edns::new());
+    }
     socket
         .send(&query.to_vec().map_err(io::Error::other)?)
         .await?;

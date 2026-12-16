@@ -496,6 +496,469 @@
       }
     ]
   },
+  "forwarding_outcomes": [
+    {
+      "backend": "hickory",
+      "outcomes": [
+        {
+          "cold": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": "192.0.2.1",
+              "authenticated_data": false,
+              "code": 0,
+              "ede": 0,
+              "negative_ttl": null,
+              "representation": "message"
+            }
+          },
+          "name": "positive",
+          "repeated": {
+            "peer_queries": [],
+            "reply": {
+              "address": "192.0.2.1",
+              "authenticated_data": false,
+              "code": 0,
+              "ede": null,
+              "negative_ttl": null,
+              "representation": "message"
+            }
+          }
+        },
+        {
+          "cold": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": null,
+              "authenticated_data": null,
+              "code": 3,
+              "ede": null,
+              "negative_ttl": 40,
+              "representation": "no_records_error"
+            }
+          },
+          "name": "nxdomain",
+          "repeated": {
+            "peer_queries": [],
+            "reply": {
+              "address": null,
+              "authenticated_data": null,
+              "code": 3,
+              "ede": null,
+              "negative_ttl": 40,
+              "representation": "no_records_error"
+            }
+          }
+        },
+        {
+          "cold": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": null,
+              "authenticated_data": null,
+              "code": 3,
+              "ede": null,
+              "negative_ttl": 2,
+              "representation": "no_records_error"
+            }
+          },
+          "name": "nxdomain_expiry",
+          "recovered": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": "192.0.2.2",
+              "authenticated_data": false,
+              "code": 0,
+              "ede": 0,
+              "negative_ttl": null,
+              "representation": "message"
+            }
+          },
+          "repeated": {
+            "peer_queries": [],
+            "reply": {
+              "address": null,
+              "authenticated_data": null,
+              "code": 3,
+              "ede": null,
+              "negative_ttl": 2,
+              "representation": "no_records_error"
+            }
+          }
+        },
+        {
+          "cold": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": null,
+              "authenticated_data": null,
+              "code": 0,
+              "ede": null,
+              "negative_ttl": 40,
+              "representation": "no_records_error"
+            }
+          },
+          "name": "nodata",
+          "repeated": {
+            "peer_queries": [],
+            "reply": {
+              "address": null,
+              "authenticated_data": null,
+              "code": 0,
+              "ede": null,
+              "negative_ttl": 40,
+              "representation": "no_records_error"
+            }
+          }
+        },
+        {
+          "cold": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              },
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              },
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": null,
+              "authenticated_data": null,
+              "code": 2,
+              "ede": null,
+              "negative_ttl": null,
+              "representation": "response_code_error"
+            }
+          },
+          "name": "servfail",
+          "recovered": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": "192.0.2.2",
+              "authenticated_data": false,
+              "code": 0,
+              "ede": 0,
+              "negative_ttl": null,
+              "representation": "message"
+            }
+          },
+          "repeated": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              },
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              },
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": null,
+              "authenticated_data": null,
+              "code": 2,
+              "ede": null,
+              "negative_ttl": null,
+              "representation": "response_code_error"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "backend": "mock",
+      "outcomes": [
+        {
+          "cold": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": "192.0.2.1",
+              "authenticated_data": false,
+              "code": 0,
+              "ede": 0,
+              "negative_ttl": null,
+              "representation": "message"
+            }
+          },
+          "name": "positive",
+          "repeated": {
+            "peer_queries": [],
+            "reply": {
+              "address": "192.0.2.1",
+              "authenticated_data": false,
+              "code": 0,
+              "ede": 0,
+              "negative_ttl": null,
+              "representation": "message"
+            }
+          }
+        },
+        {
+          "cold": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": null,
+              "authenticated_data": false,
+              "code": 3,
+              "ede": 0,
+              "negative_ttl": 40,
+              "representation": "message"
+            }
+          },
+          "name": "nxdomain",
+          "repeated": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": null,
+              "authenticated_data": false,
+              "code": 3,
+              "ede": 0,
+              "negative_ttl": 40,
+              "representation": "message"
+            }
+          }
+        },
+        {
+          "cold": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": null,
+              "authenticated_data": false,
+              "code": 3,
+              "ede": 0,
+              "negative_ttl": 2,
+              "representation": "message"
+            }
+          },
+          "name": "nxdomain_expiry",
+          "recovered": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": "192.0.2.2",
+              "authenticated_data": false,
+              "code": 0,
+              "ede": 0,
+              "negative_ttl": null,
+              "representation": "message"
+            }
+          },
+          "repeated": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": null,
+              "authenticated_data": false,
+              "code": 3,
+              "ede": 0,
+              "negative_ttl": 2,
+              "representation": "message"
+            }
+          }
+        },
+        {
+          "cold": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": null,
+              "authenticated_data": false,
+              "code": 0,
+              "ede": 0,
+              "negative_ttl": 40,
+              "representation": "message"
+            }
+          },
+          "name": "nodata",
+          "repeated": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": null,
+              "authenticated_data": false,
+              "code": 0,
+              "ede": 0,
+              "negative_ttl": 40,
+              "representation": "message"
+            }
+          }
+        },
+        {
+          "cold": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": null,
+              "authenticated_data": false,
+              "code": 2,
+              "ede": 0,
+              "negative_ttl": null,
+              "representation": "message"
+            }
+          },
+          "name": "servfail",
+          "recovered": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": "192.0.2.2",
+              "authenticated_data": false,
+              "code": 0,
+              "ede": 0,
+              "negative_ttl": null,
+              "representation": "message"
+            }
+          },
+          "repeated": {
+            "peer_queries": [
+              {
+                "peer": "127.0.0.12",
+                "question": "lab.example.com.",
+                "record_type": "A",
+                "source": "127.0.0.22"
+              }
+            ],
+            "reply": {
+              "address": null,
+              "authenticated_data": false,
+              "code": 2,
+              "ede": 0,
+              "negative_ttl": null,
+              "representation": "message"
+            }
+          }
+        }
+      ]
+    }
+  ],
   "forwarding_worker_owned_lookups": [
     {
       "S05-SHARING-001": {

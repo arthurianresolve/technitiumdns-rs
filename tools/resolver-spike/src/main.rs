@@ -1,6 +1,7 @@
 mod adapter;
 mod cache;
 mod cache_trials;
+mod outcome_trials;
 mod peer;
 mod route_trials;
 mod worker;
@@ -120,6 +121,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut owned_workers = Vec::new();
     let mut forwarding_workers = Vec::new();
     let mut caches = Vec::new();
+    let mut outcomes = Vec::new();
     let mut routes = Vec::new();
     for backend in [Backend::Hickory, Backend::Mock] {
         views.push(
@@ -178,6 +180,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "{backend:?} local and conditional forwarding: {error}"
             ))
         })?);
+        outcomes.push(outcome_trials::run(backend).await.map_err(|error| {
+            io::Error::other(format!("{backend:?} forwarding outcomes: {error}"))
+        })?);
     }
     let report = serde_json::json!({"question": QUESTION, "warm_quiet_window_ms": QUIET_WINDOW.as_millis(),
                                     "source_release_window_ms": RELEASE_WINDOW.as_millis(),
@@ -185,7 +190,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                                     "forwarding_cancellation": {"case": "S05-SHARING-002", "trials": forwarding_cancellations},
                                     "forwarding_worker_owned_lookups": forwarding_workers,
                                     "same_view_deadlines": sharing, "worker_owned_lookups": owned_workers,
-                                    "cache_first": caches, "local_and_forwarding": routes});
+                                    "cache_first": caches, "local_and_forwarding": routes,
+                                    "forwarding_outcomes": outcomes});
     println!("{}", serde_json::to_string_pretty(&report)?);
     Ok(())
 }

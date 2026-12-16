@@ -141,6 +141,35 @@ Caller deadlines, UDP attempts, worker slots and source-port reuse are separate
 measurements. The next comparison needs actual client disconnects and encrypted
 connections, including connection-level cancellation and reuse.
 
+## Forwarded outcome and diagnostic preservation
+
+Each unsigned reply from the controlled peer offered EDE code 0. The probe
+read the actual lookup result and counted peer requests through an additional
+50 ms quiet window. The tests distinguish a missing EDE from the numeric code
+zero, and absent AD metadata on an error from a clear AD flag on a message.
+[Trial](../../tools/resolver-spike/src/outcome_trials.rs)
+
+| Outcome | Hickory `Resolver` | Mock |
+| --- | --- | --- |
+| Positive A | One cold request returned the A address with EDE 0. The repeated lookup returned the same address with zero requests and no EDE. | One cold request and zero repeat requests. Both replies kept EDE 0. |
+| NXDOMAIN and NODATA | One request for each cold lookup. The typed no-records error retained RCODE and the 40-second negative TTL. Repeat lookups generated zero requests. The error had no EDE or AD field. | Each lookup reached the peer and retained EDE 0 and the negative SOA in the response message. |
+| NXDOMAIN expiry | The two-second negative entry answered a repeat without peer traffic. After expiry the next lookup reached the peer and returned the replacement A record. | The repeat and the post-expiry lookup both reached the peer. The mock caches positive answers only. |
+| SERVFAIL and recovery | Three requests per failed lookup. The typed RCODE error retained SERVFAIL and exposed no EDE or AD field. The next lookup reached the peer and returned the replacement A record with EDE 0. | One request per failed lookup, with EDE 0 in the response. The next lookup also reached the peer and returned the replacement answer. |
+
+The tested Hickory path loses upstream diagnostics at two boundaries. The pool
+reduces negative and failed replies to typed errors. The response cache removes
+EDNS when storing positive replies. Keep this capability open until a tested
+adapter can implement the required diagnostic policy. The fixture measures
+unsigned upstream EDE propagation and ordinary negative expiry. Live DNSSEC
+proof validation and stale negative replacement remain separate trials.
+[Typed observations](resolver-spike-observations.json) · [Pinned error conversion](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/net/src/error.rs#L510-L580) · [Pinned cache insertion](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/resolver/src/cache.rs#L63-L87)
+
+Restoring the mock's prior unconditional cache write in an isolated build
+made `nxdomain_expiry` recovery fail. The old NXDOMAIN replaced the expected
+positive answer without a new peer request. The corrected mock caches only
+positive answers. Its failure and negative-response cases now reach the
+configured peer on repeat.
+
 Q025–Q027 and the resolver decision remain open. The remaining adapter trials
 include integrated request attribution, encrypted egress, live DNSSEC
 validation and negative refresh behavior. The final stale policy also needs
