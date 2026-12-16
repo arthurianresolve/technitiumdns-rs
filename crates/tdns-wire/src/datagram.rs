@@ -446,6 +446,33 @@ impl Datagram {
         Some(reply)
     }
 
+    /// Rebind one in-flight unsigned A reply when the two complete requests
+    /// differ only in their transaction ID. The caller must keep both requests
+    /// so response data cannot be routed across EDNS or policy differences.
+    pub fn rebind_shared_unsigned_a(
+        &self,
+        original_request: &Self,
+        new_request: &Self,
+    ) -> Option<Self> {
+        if self.is_signed()
+            || !self.is_answer_to(original_request)
+            || !original_request.eligible_unsigned_a_cache_query()
+            || !new_request.eligible_unsigned_a_cache_query()
+        {
+            return None;
+        }
+        let mut original = original_request.encode_internal().ok()?;
+        let mut new = new_request.encode_internal().ok()?;
+        original[..2].fill(0);
+        new[..2].fill(0);
+        if original != new {
+            return None;
+        }
+        let mut reply = self.clone();
+        reply.0.metadata.id = new_request.id();
+        Some(reply)
+    }
+
     pub fn truncated_reply(
         &self,
         status: ResponseCode,

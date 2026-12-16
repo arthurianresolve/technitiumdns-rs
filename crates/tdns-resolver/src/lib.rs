@@ -1,20 +1,23 @@
 //! Project-owned resolver orchestration. This first S05 path forwards one
 //! explicit UDP query to a configured peer and caches only unsigned A replies.
-//! Iteration, encrypted forwarding, negative/failure caches and single-flight
-//! work remain separate S05 obligations.
+//! Iteration, encrypted forwarding and negative/failure caches remain separate
+//! S05 obligations.
 
+use std::collections::HashMap;
 use std::fmt;
 use std::future::Future;
 use std::io;
 use std::net::{IpAddr, SocketAddr};
 use std::num::NonZeroUsize;
+use std::sync::Arc;
+use std::time::Duration;
 
 use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::{Datagram, WireError};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::sync::{Mutex, Semaphore};
+use tokio::sync::{Mutex, Semaphore, watch};
 use tokio::time::{Instant, sleep_until, timeout_at};
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -41,7 +44,7 @@ pub struct ForwarderLimits {
     pub max_ecs_v6: u8,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub enum ResolveError {
     InvalidQuery,
     InvalidPeer,
@@ -51,7 +54,7 @@ pub enum ResolveError {
     Busy,
     TimedOut,
     Wire(WireError),
-    Io(io::Error),
+    Io(Arc<io::Error>),
 }
 
 impl fmt::Display for ResolveError {
@@ -78,14 +81,27 @@ impl From<WireError> for ResolveError {
     }
 }
 
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+struct FlightKey {
+    namespace: Namespace,
+    query: Vec<u8>,
+}
+
+struct Flight {
+    original_request: Datagram,
+    result: watch::Sender<Option<Result<Datagram, ResolveError>>>,
+}
+
+#[derive(Clone)]
 pub struct UdpForwarder {
     peer: SocketAddr,
     sources: OutboundSources,
     limits: ForwarderLimits,
     started: Instant,
-    active: Semaphore,
-    waiters: Semaphore,
-    cache: Mutex<ScopedCache<QuestionKey, CachedA>>,
+    active: Arc<Semaphore>,
+    waiters: Arc<Semaphore>,
+    cache: Arc<Mutex<ScopedCache<QuestionKey, CachedA>>>,
+    flights: Arc<Mutex<HashMap<FlightKey, Arc<Flight>>>>,
 }
 
 impl UdpForwarder {
@@ -103,9 +119,10 @@ impl UdpForwarder {
         Ok(Self {
             peer,
             sources,
-            active: Semaphore::new(limits.active.get()),
-            waiters: Semaphore::new(limits.waiters.get()),
-            cache: Mutex::new(ScopedCache::new(limits.cache)),
+            active: Arc::new(Semaphore::new(limits.active.get())),
+            waiters: Arc::new(Semaphore::new(limits.waiters.get())),
+            cache: Arc::new(Mutex::new(ScopedCache::new(limits.cache))),
+            flights: Arc::new(Mutex::new(HashMap::new())),
             limits,
             started: Instant::now(),
         })
@@ -129,6 +146,175 @@ impl UdpForwarder {
             || !request.is_standard_query()
             || !request.recursion_desired()
             || request.is_signed()
+            || request.single_question().is_none()
+        {
+            return Err(ResolveError::InvalidQuery);
+        }
+        // Warm answers never consume a waiter. A cold eligible A query may
+        // join an existing worker even after that worker's first caller left.
+        if request.eligible_unsigned_a_cache_query() {
+            if let Some(hit) = self
+                .cached_answer(request, client_ip, namespace, deadline)
+                .await?
+            {
+                return Ok(hit);
+            }
+            return self
+                .resolve_shared(request, client_ip, namespace, deadline)
+                .await;
+        }
+        let _waiter = self.waiters.try_acquire().map_err(|_| ResolveError::Busy)?;
+        self.resolve_inner(request, client_ip, namespace, deadline)
+            .await
+    }
+
+    async fn cached_answer(
+        &self,
+        request: &Datagram,
+        client_ip: IpAddr,
+        namespace: Namespace,
+        deadline: Instant,
+    ) -> Result<Option<Datagram>, ResolveError> {
+        if deadline <= Instant::now() {
+            return Err(ResolveError::TimedOut);
+        }
+        let (name, class, kind) = request
+            .single_question()
+            .ok_or(ResolveError::InvalidQuery)?;
+        let client_ecs = request.request_ecs()?;
+        let address = client_ecs.map_or(client_ip, |ecs| ecs.address);
+        let source = client_ecs.map(|ecs| ecs.source_prefix);
+        let key = CacheKey {
+            question: QuestionKey {
+                name: name.to_lowercase().to_ascii(),
+                class: u16::from(class),
+                kind: u16::from(kind),
+            },
+            namespace,
+        };
+        let now = self.started.elapsed().as_secs();
+        let hit = {
+            let cache = timeout_at(deadline, self.cache.lock())
+                .await
+                .map_err(|_| ResolveError::TimedOut)?;
+            cache
+                .lookup(&key, address, source, now)
+                .map(|hit| (hit.answer.clone(), hit.public_scope))
+        };
+        if let Some((cached, public_scope)) = hit
+            && let Some(mut response) = cached.response.rebind_cached_unsigned_a(
+                &cached.upstream_query,
+                request,
+                now.saturating_sub(cached.stored_at),
+                self.limits.udp_payload,
+            )
+        {
+            if deadline <= Instant::now() {
+                return Err(ResolveError::TimedOut);
+            }
+            if let Some(scope) = public_scope {
+                response.set_response_ecs(request, scope, self.limits.udp_payload)?;
+            }
+            return Ok(Some(response));
+        }
+        Ok(None)
+    }
+
+    async fn resolve_shared(
+        &self,
+        request: &Datagram,
+        client_ip: IpAddr,
+        namespace: Namespace,
+        deadline: Instant,
+    ) -> Result<Datagram, ResolveError> {
+        if deadline <= Instant::now() {
+            return Err(ResolveError::TimedOut);
+        }
+        let _waiter = self.waiters.try_acquire().map_err(|_| ResolveError::Busy)?;
+        // Key the original client wire. Two distinct ECS inputs can collapse
+        // after the upstream cap, but their client replies must stay separate.
+        let mut query = request.encode_internal()?;
+        query[..2].fill(0);
+        let key = FlightKey { namespace, query };
+        let flight = {
+            let mut flights = timeout_at(deadline, self.flights.lock())
+                .await
+                .map_err(|_| ResolveError::TimedOut)?;
+            if let Some(existing) = flights.get(&key) {
+                Arc::clone(existing)
+            } else {
+                if deadline <= Instant::now() {
+                    return Err(ResolveError::TimedOut);
+                }
+                if flights.len()
+                    >= self
+                        .limits
+                        .active
+                        .get()
+                        .saturating_add(self.limits.waiters.get())
+                {
+                    return Err(ResolveError::Busy);
+                }
+                let (result, _) = watch::channel(None);
+                let flight = Arc::new(Flight {
+                    original_request: request.clone(),
+                    result,
+                });
+                flights.insert(key.clone(), Arc::clone(&flight));
+                let worker = self.clone();
+                let original = request.clone();
+                let this_flight = Arc::clone(&flight);
+                tokio::spawn(async move {
+                    let worker_deadline = Instant::now() + Duration::from_secs(4);
+                    let answer = worker
+                        .resolve_inner(&original, client_ip, namespace, worker_deadline)
+                        .await;
+                    this_flight.result.send_replace(Some(answer));
+                    let mut flights = worker.flights.lock().await;
+                    if flights
+                        .get(&key)
+                        .is_some_and(|current| Arc::ptr_eq(current, &this_flight))
+                    {
+                        flights.remove(&key);
+                    }
+                });
+                flight
+            }
+        };
+        let mut receiver = flight.result.subscribe();
+        loop {
+            if deadline <= Instant::now() {
+                return Err(ResolveError::TimedOut);
+            }
+            let answer = { receiver.borrow().clone() };
+            if let Some(answer) = answer {
+                return answer.and_then(|response| {
+                    response
+                        .rebind_shared_unsigned_a(&flight.original_request, request)
+                        .ok_or(ResolveError::InvalidResponse)
+                });
+            }
+            timeout_at(deadline, receiver.changed())
+                .await
+                .map_err(|_| ResolveError::TimedOut)?
+                .map_err(|_| ResolveError::InvalidResponse)?;
+        }
+    }
+
+    async fn resolve_inner(
+        &self,
+        request: &Datagram,
+        client_ip: IpAddr,
+        namespace: Namespace,
+        deadline: Instant,
+    ) -> Result<Datagram, ResolveError> {
+        if deadline <= Instant::now() {
+            return Err(ResolveError::TimedOut);
+        }
+        if !request.is_request()
+            || !request.is_standard_query()
+            || !request.recursion_desired()
+            || request.is_signed()
         {
             return Err(ResolveError::InvalidQuery);
         }
@@ -137,7 +323,6 @@ impl UdpForwarder {
             .ok_or(ResolveError::InvalidQuery)?;
         let client_ecs = request.request_ecs()?;
         let address = client_ecs.map_or(client_ip, |ecs| ecs.address);
-        let source = client_ecs.map(|ecs| ecs.source_prefix);
         let max_source = if address.is_ipv4() {
             self.limits.max_ecs_v4
         } else {
@@ -151,37 +336,16 @@ impl UdpForwarder {
             },
             namespace,
         };
-        let now = self.started.elapsed().as_secs();
-        if request.eligible_unsigned_a_cache_query() {
-            let hit = {
-                let cache = timeout_at(deadline, self.cache.lock())
-                    .await
-                    .map_err(|_| ResolveError::TimedOut)?;
-                cache
-                    .lookup(&key, address, source, now)
-                    .map(|hit| (hit.answer.clone(), hit.public_scope))
-            };
-            if let Some((cached, public_scope)) = hit
-                && let Some(mut response) = cached.response.rebind_cached_unsigned_a(
-                    &cached.upstream_query,
-                    request,
-                    now.saturating_sub(cached.stored_at),
-                    self.limits.udp_payload,
-                )
-            {
-                if deadline <= Instant::now() {
-                    return Err(ResolveError::TimedOut);
-                }
-                if let Some(scope) = public_scope {
-                    response.set_response_ecs(request, scope, self.limits.udp_payload)?;
-                }
-                return Ok(response);
-            }
+        if request.eligible_unsigned_a_cache_query()
+            && let Some(response) = self
+                .cached_answer(request, client_ip, namespace, deadline)
+                .await?
+        {
+            return Ok(response);
         }
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
         }
-        let _waiter = self.waiters.try_acquire().map_err(|_| ResolveError::Busy)?;
         let _permit = tokio::select! {
             biased;
             _ = sleep_until(deadline) => return Err(ResolveError::TimedOut),
@@ -312,7 +476,7 @@ fn map_io(error: io::Error) -> ResolveError {
     if error.kind() == io::ErrorKind::TimedOut {
         ResolveError::TimedOut
     } else {
-        ResolveError::Io(error)
+        ResolveError::Io(Arc::new(error))
     }
 }
 

@@ -1,0 +1,293 @@
+use std::net::{IpAddr, Ipv4Addr};
+use std::num::NonZeroUsize;
+use std::sync::Arc;
+use std::time::Duration;
+
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query};
+use hickory_proto::rr::rdata::A;
+use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsOption};
+use hickory_proto::rr::{Name, RData, Record, RecordType};
+use tdns_cache::{CacheLimits, Namespace};
+use tdns_resolver::{ForwarderLimits, ResolveError, UdpForwarder};
+use tdns_transport::OutboundSources;
+use tdns_wire::datagram::Datagram;
+use tokio::net::UdpSocket;
+use tokio::time::{Instant, timeout};
+
+fn namespace(view: u64) -> Namespace {
+    Namespace {
+        policy_view: view,
+        route: 1,
+        route_generation: 1,
+        validation_policy: 1,
+        validation_generation: 1,
+        policy_generation: 1,
+    }
+}
+
+fn limits() -> ForwarderLimits {
+    ForwarderLimits {
+        cache: CacheLimits {
+            entries: NonZeroUsize::new(8).unwrap(),
+            bytes: NonZeroUsize::new(4096).unwrap(),
+        },
+        active: NonZeroUsize::new(1).unwrap(),
+        waiters: NonZeroUsize::new(2).unwrap(),
+        udp_payload: 1232,
+        max_ecs_v4: 32,
+        max_ecs_v6: 128,
+    }
+}
+
+fn query(id: u16) -> Datagram {
+    let mut message = Message::new(id, MessageType::Query, OpCode::Query);
+    message.metadata.recursion_desired = true;
+    message.add_query(Query::query(
+        Name::from_ascii("shared.example.").unwrap(),
+        RecordType::A,
+    ));
+    Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+fn ecs_query(id: u16, address: Ipv4Addr) -> Datagram {
+    let mut message = Message::from_vec(&query(id).encode_internal().unwrap()).unwrap();
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(address.into(), 25, 0)));
+    message.edns = Some(edns);
+    Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+fn reply(wire: &[u8]) -> Vec<u8> {
+    let request = Message::from_vec(wire).unwrap();
+    let mut answer = Message::new(
+        request.metadata.id,
+        MessageType::Response,
+        request.metadata.op_code,
+    );
+    answer.queries.clone_from(&request.queries);
+    answer.add_answer(Record::from_rdata(
+        request.queries[0].name.clone(),
+        60,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 2))),
+    ));
+    answer.to_vec().unwrap()
+}
+
+#[tokio::test]
+async fn s05_sharing_001_later_caller_gets_one_shared_answer_after_first_times_out() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let forwarder = Arc::new(
+        UdpForwarder::new(
+            peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            limits(),
+        )
+        .unwrap(),
+    );
+    let client_ip: IpAddr = "127.0.0.31".parse().unwrap();
+    let first_query = query(101);
+    let first_forwarder = Arc::clone(&forwarder);
+    let first = tokio::spawn(async move {
+        first_forwarder
+            .resolve(
+                &first_query,
+                client_ip,
+                namespace(1),
+                Instant::now() + Duration::from_millis(250),
+            )
+            .await
+    });
+    let mut buffer = [0; 4096];
+    let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let upstream_wire = buffer[..size].to_vec();
+    let second_query = query(202);
+    let second_forwarder = Arc::clone(&forwarder);
+    let second = tokio::spawn(async move {
+        second_forwarder
+            .resolve(
+                &second_query,
+                client_ip,
+                namespace(1),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+    });
+    assert!(matches!(first.await.unwrap(), Err(ResolveError::TimedOut)));
+    // The retained worker must not retry before the controlled peer releases.
+    assert!(
+        timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+    peer.send_to(&reply(&upstream_wire), source).await.unwrap();
+    let second_answer = second.await.unwrap().unwrap();
+    assert_eq!(second_answer.id(), 202);
+    assert!(second_answer.is_answer_to(&query(202)));
+    assert_eq!(forwarder.cache_entries().await, 1);
+
+    let warm = forwarder
+        .resolve(
+            &query(303),
+            client_ip,
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert_eq!(warm.id(), 303);
+    assert!(
+        timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_admission_001_warm_view_bypasses_a_full_waiter_limit() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let mut bounds = limits();
+    bounds.waiters = NonZeroUsize::new(1).unwrap();
+    let forwarder = Arc::new(
+        UdpForwarder::new(
+            peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            bounds,
+        )
+        .unwrap(),
+    );
+    let client_ip: IpAddr = "127.0.0.31".parse().unwrap();
+    let seed_forwarder = Arc::clone(&forwarder);
+    let seed = tokio::spawn(async move {
+        seed_forwarder
+            .resolve(
+                &query(10),
+                client_ip,
+                namespace(1),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+    });
+    let mut buffer = [0; 4096];
+    let (size, source) = peer.recv_from(&mut buffer).await.unwrap();
+    peer.send_to(&reply(&buffer[..size]), source).await.unwrap();
+    assert_eq!(seed.await.unwrap().unwrap().id(), 10);
+
+    let held_forwarder = Arc::clone(&forwarder);
+    let held = tokio::spawn(async move {
+        held_forwarder
+            .resolve(
+                &query(20),
+                client_ip,
+                namespace(2),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+    });
+    let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let held_wire = buffer[..size].to_vec();
+    let warm = forwarder
+        .resolve(
+            &query(30),
+            client_ip,
+            namespace(1),
+            Instant::now() + Duration::from_millis(100),
+        )
+        .await
+        .unwrap();
+    assert_eq!(warm.id(), 30);
+    let mut no_rd = Message::from_vec(&query(31).encode_internal().unwrap()).unwrap();
+    no_rd.metadata.recursion_desired = false;
+    let no_rd = Datagram::decode(&no_rd.to_vec().unwrap()).unwrap();
+    assert!(matches!(
+        forwarder
+            .resolve(
+                &no_rd,
+                client_ip,
+                namespace(1),
+                Instant::now() + Duration::from_millis(100),
+            )
+            .await,
+        Err(ResolveError::InvalidQuery)
+    ));
+    assert!(matches!(
+        forwarder
+            .resolve(
+                &query(40),
+                client_ip,
+                namespace(3),
+                Instant::now() + Duration::from_millis(100),
+            )
+            .await,
+        Err(ResolveError::Busy)
+    ));
+    peer.send_to(&reply(&held_wire), source).await.unwrap();
+    assert_eq!(held.await.unwrap().unwrap().id(), 20);
+    assert!(
+        timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn capped_ecs_inputs_that_share_upstream_prefix_keep_distinct_flights() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let mut bounds = limits();
+    bounds.active = NonZeroUsize::new(2).unwrap();
+    bounds.max_ecs_v4 = 24;
+    let forwarder = Arc::new(
+        UdpForwarder::new(
+            peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            bounds,
+        )
+        .unwrap(),
+    );
+    let client_ip: IpAddr = "127.0.0.31".parse().unwrap();
+    let mut calls = Vec::new();
+    for (id, address) in [
+        (101, Ipv4Addr::new(192, 0, 2, 0)),
+        (202, Ipv4Addr::new(192, 0, 2, 128)),
+    ] {
+        let worker = Arc::clone(&forwarder);
+        calls.push(tokio::spawn(async move {
+            worker
+                .resolve(
+                    &ecs_query(id, address),
+                    client_ip,
+                    namespace(1),
+                    Instant::now() + Duration::from_secs(2),
+                )
+                .await
+        }));
+    }
+    let mut buffer = [0; 4096];
+    let mut held = Vec::new();
+    for _ in 0..2 {
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        let query = Datagram::decode(&buffer[..size]).unwrap();
+        let ecs = query.request_ecs().unwrap().unwrap();
+        assert_eq!(ecs.source_prefix, 24);
+        assert_eq!(ecs.address, IpAddr::V4(Ipv4Addr::new(192, 0, 2, 0)));
+        held.push((buffer[..size].to_vec(), source));
+    }
+    for (wire, source) in held {
+        peer.send_to(&reply(&wire), source).await.unwrap();
+    }
+    let first = calls.remove(0).await.unwrap().unwrap();
+    let second = calls.remove(0).await.unwrap().unwrap();
+    assert_eq!((first.id(), second.id()), (101, 202));
+    assert_eq!(first.ecs_option().unwrap().unwrap().source_prefix, 25);
+    assert_eq!(second.ecs_option().unwrap().unwrap().source_prefix, 25);
+}

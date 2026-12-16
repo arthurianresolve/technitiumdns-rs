@@ -65,6 +65,47 @@ ticket leaves. An integrated Rust TCP disconnect and client-wire trial is
 needed before treating those different boundaries as a compatibility verdict.
 Q026 and the S05 resolver decision remain open.
 
+## Rust candidate: bounded unsigned A sharing
+
+The production [UDP forwarder](../../crates/tdns-resolver/src/lib.rs) now
+shares in-flight, unsigned A queries within one namespace when their complete
+query wire differs only in the DNS transaction ID. The worker has a separate
+four-second deadline, matching the reference trial's configured forwarder
+timeout. Each caller retains its own deadline and waiter permit. The bounded
+registry admits at most `active + waiters` flights; a warm A cache hit bypasses
+the waiter limit. The [wire rebinder](../../crates/tdns-wire/src/datagram.rs)
+checks both complete requests and the correlated unsigned response before
+assigning the surviving caller's ID.
+
+In `s05_sharing_001_later_caller_gets_one_shared_answer_after_first_times_out`,
+the first caller timed out at 250 ms, the controlled peer observed one query
+and no retry during a further 50 ms hold, the later caller received its own
+ID and the peer's answer, and a warm third caller caused no new peer query.
+`s05_admission_001_warm_view_bypasses_a_full_waiter_limit` first filled a
+view-one cache entry, then held a view-two miss with the sole waiter permit.
+The view-one warm query succeeded and a view-three cold query returned `Busy`.
+`capped_ecs_inputs_that_share_upstream_prefix_keep_distinct_flights` sent
+two different `/25` client ECS inputs that both became the same outbound
+`/24`. The peer observed two requests, and each client received its own ID
+and `/25` public ECS source. Keying the already-capped upstream query would
+have incorrectly joined them.
+The TCP fallback regression now confirms that the first caller can time out
+while the worker retains the upstream socket, and that the socket closes at
+the separate four-second worker deadline. These are local controlled Rust
+tests, not an integrated daemon comparison or a new C# reference capture.
+
+**Conservative compatibility choice:** the Rust worker requires exact query
+wire identity apart from ID and exact namespace identity. This prevents a
+reply fetched for one EDNS shape or policy view from being delivered to
+another. The pinned trials establish sharing for one matching A query in one
+view; they do not establish the original server's behavior when EDNS fields or
+views differ. If later observations show broader original sharing, this
+restriction is an intentional safety improvement and must remain visible as
+a compatibility deviation. The Rust library reports a typed `TimedOut` to
+the caller; the pinned server sent SERVFAIL with EDE 0. Client-wire parity,
+cross-transport sharing, recovery after all waiters leave, and full Q025/Q026
+closure remain open.
+
 ```sh
 bash tools/reference/capture_resolver_reply.sh --sharing
 bash tools/reference/capture_resolver_reply.sh --disconnect

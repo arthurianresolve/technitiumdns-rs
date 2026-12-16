@@ -375,6 +375,42 @@ fn s05_ecs_001_cached_unsigned_a_rebinds_client_id_ttl_and_scope() {
 }
 
 #[test]
+fn shared_unsigned_a_rebinds_only_an_identical_query_with_a_new_id() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let row = &reference["rows"][0];
+    let query_wire = decode_hex(row["query_hex"].as_str().unwrap());
+    let original = Datagram::decode(&query_wire).unwrap();
+    let response = Datagram::decode(&decode_hex(row["response_hex"].as_str().unwrap())).unwrap();
+    let mut next = Message::from_vec(&query_wire).unwrap();
+    next.metadata.id = next.metadata.id.wrapping_add(1);
+    let next_query = Datagram::decode(&next.to_vec().unwrap()).unwrap();
+    let rebound = response
+        .rebind_shared_unsigned_a(&original, &next_query)
+        .unwrap();
+    assert!(rebound.is_answer_to(&next_query));
+    assert_eq!(response.id(), original.id());
+
+    next.edns.as_mut().unwrap().set_max_payload(1400);
+    let changed_edns = Datagram::decode(&next.to_vec().unwrap()).unwrap();
+    assert!(
+        response
+            .rebind_shared_unsigned_a(&original, &changed_edns)
+            .is_none()
+    );
+    next.edns.as_mut().unwrap().set_max_payload(1232);
+    next.edns.as_mut().unwrap().set_dnssec_ok(true);
+    let dnssec_query = Datagram::decode(&next.to_vec().unwrap()).unwrap();
+    assert!(
+        response
+            .rebind_shared_unsigned_a(&original, &dnssec_query)
+            .is_none()
+    );
+}
+
+#[test]
 fn cached_unsigned_a_rejects_client_validation_mode_changes() {
     let reference: Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-special-wire-reference.json"

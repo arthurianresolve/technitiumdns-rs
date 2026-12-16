@@ -256,7 +256,7 @@ async fn malformed_tcp_fallback_cannot_be_returned_or_cached() {
 }
 
 #[tokio::test]
-async fn tcp_fallback_respects_the_original_caller_deadline() {
+async fn tcp_fallback_caller_deadline_does_not_cancel_shared_worker() {
     let reference: Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
     ))
@@ -307,8 +307,16 @@ async fn tcp_fallback_respects_the_original_caller_deadline() {
     assert_eq!(tcp_query, buffer[..size]);
     assert!(matches!(lookup.await.unwrap(), Err(ResolveError::TimedOut)));
     assert_eq!(forwarder.cache_entries().await, 0);
+    // The pinned server retains the resolver task after its only client
+    // leaves. The worker has its own four-second budget and still releases
+    // the socket when that budget ends.
+    assert!(
+        timeout(Duration::from_millis(100), stream.read(&mut prefix))
+            .await
+            .is_err()
+    );
     assert_eq!(
-        timeout(Duration::from_secs(1), stream.read(&mut prefix))
+        timeout(Duration::from_secs(4), stream.read(&mut prefix))
             .await
             .unwrap()
             .unwrap(),
