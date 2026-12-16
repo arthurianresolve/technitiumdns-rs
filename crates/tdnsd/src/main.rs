@@ -25,7 +25,8 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--blocking-config JSON_PATH] [--forwarding-config JSON_PATH] [--forwarding-ca PEM_PATH] [--upstream-udp IP:PORT]\n\
     [--serve-stale-seconds 10..604800] [--outbound-v4 IPV4] [--outbound-v6 IPV6]\n\
     [--ecs-max-v4 0..32] [--ecs-max-v6 0..128]\n\
-    [--resolver-active 1..64] [--resolver-waiters 1..256] [--dns-request-timeout-ms 100..60000]";
+    [--resolver-active 1..64] [--resolver-waiters 1..256] [--dns-request-timeout-ms 100..60000]\n\
+    [--dns-slots-per-peer 1..128]";
 
 struct Args {
     admin: Config,
@@ -40,6 +41,7 @@ struct Args {
     resolver_active: NonZeroUsize,
     resolver_waiters: NonZeroUsize,
     dns_request_timeout: Duration,
+    dns_slots_per_peer: NonZeroUsize,
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
@@ -55,6 +57,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut resolver_active = None;
     let mut resolver_waiters = None;
     let mut dns_request_timeout = None;
+    let mut dns_slots_per_peer = None;
     let mut dns = dns::Config::default();
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -168,6 +171,10 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                 }
                 dns_request_timeout = Some(Duration::from_millis(milliseconds));
             }
+            "--dns-slots-per-peer" if dns_slots_per_peer.is_none() => {
+                dns_slots_per_peer =
+                    Some(resolver_limit(&mut args, 128, "DNS per-peer slot limit")?);
+            }
             _ => return Err(USAGE.to_owned()),
         }
     }
@@ -192,7 +199,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     {
         return Err("resolver limits require a resolver peer".into());
     }
-    if dns_request_timeout.is_some()
+    if (dns_request_timeout.is_some() || dns_slots_per_peer.is_some())
         && [
             dns.dns,
             dns.dot,
@@ -205,7 +212,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         .iter()
         .all(Option::is_none)
     {
-        return Err("DNS request timeout requires a DNS listener".into());
+        return Err("DNS ingress limits require a DNS listener".into());
     }
     Ok(Some(Args {
         admin: admin.unwrap_or_default(),
@@ -220,6 +227,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         resolver_active: resolver_active.unwrap_or(NonZeroUsize::new(64).unwrap()),
         resolver_waiters: resolver_waiters.unwrap_or(NonZeroUsize::new(256).unwrap()),
         dns_request_timeout: dns_request_timeout.unwrap_or(Duration::from_secs(3)),
+        dns_slots_per_peer: dns_slots_per_peer.unwrap_or(NonZeroUsize::new(16).unwrap()),
     }))
 }
 
@@ -283,6 +291,7 @@ async fn run(config: Args) -> io::Result<()> {
     let upstream_udp = config.dns.upstream_udp;
     let ingress_limits = IngressLimits {
         request_timeout: config.dns_request_timeout,
+        slots_per_peer: config.dns_slots_per_peer,
         ..IngressLimits::default()
     };
     let listeners = config.dns.bind(ingress_limits).await?;

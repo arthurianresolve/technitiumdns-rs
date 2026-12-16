@@ -151,7 +151,7 @@ fn rejects_invalid_resolver_limits_before_readiness() {
 }
 
 #[test]
-fn rejects_invalid_dns_request_timeouts_before_readiness() {
+fn rejects_invalid_dns_ingress_limits_before_readiness() {
     for value in ["0", "99", "60001", "not-a-duration"] {
         let output = Command::new(DAEMON)
             .args(["--dns-request-timeout-ms", value])
@@ -167,7 +167,28 @@ fn rejects_invalid_dns_request_timeouts_before_readiness() {
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
     assert!(output.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("requires a DNS listener"));
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .contains("DNS ingress limits require a DNS listener")
+    );
+    for value in ["0", "129", "not-a-limit"] {
+        let output = Command::new(DAEMON)
+            .args(["--dns-slots-per-peer", value])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{value}");
+        assert!(output.stdout.is_empty(), "{value} became ready");
+    }
+    let output = Command::new(DAEMON)
+        .args(["--dns-slots-per-peer", "64"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .contains("DNS ingress limits require a DNS listener")
+    );
 }
 
 #[test]

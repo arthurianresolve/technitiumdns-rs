@@ -78,6 +78,8 @@ queue or waiter limit drops a new cold request without a DNS reply.
 `--dns-request-timeout-ms 100..60000` sets each DNS client's deadline across
 UDP, TCP and encrypted listeners; the default is 3,000 ms. Resolver peer work
 retains its separate four-second budget after a client deadline expires.
+`--dns-slots-per-peer 1..128` sets the concurrent ingress request limit for one
+source address; the default is 16. The overall listener limit remains 128.
 Outgoing ECS source lengths are capped at IPv4 `/24` and IPv6 `/56`. This
 first S05 path starts with one UDP peer, including for DNS requests arriving
 over TCP, and retries a truncated upstream UDP answer over TCP to that peer.
