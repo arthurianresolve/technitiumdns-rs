@@ -47,7 +47,7 @@ def target(peer, source='127.0.0.1'):
 
 
 @contextlib.contextmanager
-def daemon(peer, views=None, environment=None, **limits):
+def daemon(peer, views=None, environment=None, processes=None, **limits):
     if views is None:
         views = [dict(clients='127.0.0.1/32', default=target(peer))]
     with tempfile.TemporaryDirectory() as folder:
@@ -63,6 +63,8 @@ def daemon(peer, views=None, environment=None, **limits):
                 addr = ('127.0.0.1', int(line.rsplit(':', 1)[1]))
                 with channel() as client:
                     client.connect(addr)
+                    if processes is not None:
+                        processes.append(proc)
                     yield client, addr
             finally:
                 proc.terminate()
@@ -386,8 +388,139 @@ def iterative():
     print('Q031 daemon iterative backend matched three minimized NS questions, terminal A, source and warm hit.')
 
 
+def pressure():
+    """Sample the isolated child's RSS, never the CI runner or the parent process."""
+    spec, _ = fixture('admission')
+    samples = []
+    processes = []
+    with channel() as peer, daemon(peer, workers=1, queue=0, waiters=2, entries=16,
+                                  processes=processes) as (client, addr), channel() as other:
+        other.connect(addr)
+        status = Path('/proc') / str(processes[0].pid) / 'status'
+
+        def sample():
+            values = {line.split(':')[0]: int(line.split()[1]) for line in status.read_text().splitlines()
+                      if line.startswith(('VmRSS:', 'VmHWM:'))}
+            require(0 < values['VmRSS'] <= values['VmHWM'], 'missing child memory accounting')
+            samples.append((values['VmRSS'], values['VmHWM']))
+
+        def complete(label, ident):
+            query = send(client, label, ident)
+            release(peer, hold(peer, label), spec['address'], spec['ttl'])
+            packet(receive(client, query), dict(spec, name=label), ident, 0)
+
+        complete('baseline.' + spec['name'], 30000)
+        sample()
+        latencies = []
+        for batch in range(16):
+            for i in range(128):
+                ident = 30001 + batch * 128 + i
+                start = time.monotonic_ns()
+                complete(f'n{ident}.' + spec['name'], ident)
+                latencies.append(time.monotonic_ns() - start)
+            sample()
+        # The first entry must have been evicted, even though its TTL is still live.
+        complete('baseline.' + spec['name'], 33000)
+        for i in range(8):
+            label = f'held{i}.' + spec['name']
+            q = send(client, label, 34000 + i)
+            held = hold(peer, label)
+            for j in range(32):
+                send(other, f'excess{j}.' + spec['name'], 34100 + j)
+            quiet(other)
+            quiet(peer)
+            sample()
+            release(peer, held, spec['address'], spec['ttl'])
+            packet(receive(client, q), dict(spec, name=label), 34000 + i, 0)
+            quiet(other)
+        start = time.monotonic_ns()
+        complete('recovered.' + spec['name'], 35000)
+        recovery = time.monotonic_ns() - start
+        quiet(peer)
+        sample()
+        print('Q025 2048 cold lookups, 256 excess requests, 8 held workers in sequence,',
+              'p99_us', sorted(latencies)[2027] // 1000, 'recovery_us', recovery // 1000,
+              'baseline/end/peak_KiB', samples[0][0], samples[-1][0], max(x[1] for x in samples))
+
+
+def overlap():
+    spec, _ = fixture('admission')
+    name = spec['name']
+    with channel() as left, channel() as right:
+        routes = [dict(clients='127.0.0.1/32', default=target(left)),
+                  dict(clients='127.0.0.2/32', default=target(right, '127.0.0.22'))]
+        for reverse in (False, True):
+            with daemon(left, views=routes) as (a, addr), channel('127.0.0.2') as b:
+                b.connect(addr)
+                for i, value in enumerate((spec['address'], '192.0.2.3')):
+                    label = f'view{i}.' + name
+                    clients = [(a, left, '127.0.0.1', spec['address']), (b, right, '127.0.0.22', value)]
+                    pending = []
+                    for j, (client, peer, source, answer) in enumerate(clients[::-1] if reverse else clients):
+                        query = send(client, label, 35100 + j)
+                        pending.append((client, peer, hold(peer, label, source), query, answer, j))
+                    for client, peer, held, query, answer, j in reversed(pending):
+                        release(peer, held, answer, spec['ttl'])
+                        expected = dict(spec, name=label, address=answer)
+                        packet(receive(client, query), expected, 35100 + j, 0)
+                        packet(receive(client, send(client, label, 35200 + j)), expected, 35200 + j, 0)
+                    quiet(left)
+                    quiet(right)
+    print('Q010 concurrent cold and warm views matched both sources and peers in both orders.')
+
+
+def staggered():
+    spec, report = fixture('stale')
+    row = next(r for r in report['trials'] if r['scenario'] == 'late_positive')
+    name = spec['name']
+    with channel() as peer, daemon(peer, stale_secs=spec['stale_window'],
+                                  stale_wait_ms=spec['refresh_wait_ms']) as (a, addr), channel() as b:
+        b.connect(addr)
+        prime = send(a, name, row['prime']['id'])
+        release(peer, hold(peer, name), spec['old_address'], spec['prime_ttl'])
+        require(packets(receive(a, prime), row['prime']['id'], spec) == row['prime'], 'wrong prime')
+        time.sleep(spec['prime_ttl'] + 0.1)
+        first = send(a, name, row['first']['id'])
+        held = hold(peer, name)
+        time.sleep(spec['refresh_wait_ms'] / 2000)
+        second = send(b, name, row['next']['id'])
+        require(packets(receive(a, first), row['first']['id'], spec) == row['first'], 'first caller stale mismatch')
+        quiet(b, 0)
+        quiet(peer, 0)
+        release(peer, held, spec['new_address'], spec['refresh_ttl'])
+        require(packets(receive(b, second), row['next']['id'], spec) == row['next'], 'second caller missed refresh')
+        warm = send(a, name, 35500)
+        require(packets(receive(a, warm), 35500, spec) == dict(row['next'], id=35500), 'late write lost')
+        quiet(peer)
+    print('Q026/Q027 staggered stale and fresh callers shared one refresh, then read the new generation.')
+
+
+def abandoned():
+    spec, report = fixture('sharing')
+    row, = report['trials']
+    name = spec['name']
+    with channel() as peer, daemon(peer, client_ms=spec['client_timeout_ms'],
+                                  worker_ms=spec['forwarder_timeout_ms'], waiters=2) as (a, addr), channel() as b:
+        b.connect(addr)
+        first = send(a, name, row['first']['id'])
+        held = hold(peer, name)
+        second = send(b, name, row['second']['id'])
+        match(a, first, spec, row['first'])
+        match(b, second, spec, dict(row['first'], id=row['second']['id']))
+        quiet(peer)
+        release(peer, held, spec['address'], spec['ttl'])
+        quiet(peer)
+        match(a, send(a, name, row['warm']['id']), spec, row['warm'])
+        quiet(peer)
+    print('Q026 both waiters expired, one bounded fill survived and the next caller received a warm hit.')
+
+
 if __name__ == '__main__':
     admission()
+    pressure()
+    overlap()
+    staggered()
+    abandoned()
     sharing()
     disconnect()
     prefetch()
