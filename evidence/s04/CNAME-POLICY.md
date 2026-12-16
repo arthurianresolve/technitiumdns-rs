@@ -102,6 +102,19 @@ cover presence of a transaction signature. Authentication and signed wire
 preservation are S07 obligations, and integrated upstream and cache
 attribution are S08 obligations.
 
+At `919ad58`, the optional collector used nightly `2026-11-09` and LLVM
+23.1.5 to verify one guard evaluation per case. It measured three eligible
+independence pairs, with `001` paired with `002` for the policy decision,
+`003` for reply correlation and `004` for signature presence. The collector
+rejected four negative controls. Replay of the retained profiles
+reproduced the comparison byte for byte. [Decision record](cname-guard-decisions.json)
+
+Removing each guard operand individually in a disposable copy made its
+corresponding case fail at the postprocessor assertion. In each trial the
+route output changed from the injected NOERROR chain to NXDOMAIN. This
+checks the policy rewrite before the encoder can mask it by dropping a
+reply.
+
 ```sh
 tools/reference/capture_cname_policy.sh
 tools/reference/capture_cname_policy.sh --advanced
