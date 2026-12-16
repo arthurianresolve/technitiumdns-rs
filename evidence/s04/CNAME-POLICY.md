@@ -84,9 +84,28 @@ postprocessors and before applying the UDP size limit or encoding a stream
 reply. The standalone app-reply representation stays compatible. The native
 CNAME replay matches all 36 Advanced Blocking and eight Core packets.
 
+## Dispatcher rewrite guard
+
+`S04-ALLOW-001` through `004` exercise the Rust dispatcher with the same
+original-client question and a complete resolver chain. The first two
+cases use the [Core reference replies](cname-reference.json). For an
+eligible unsigned reply the policy rewrites the blocked target. Allowing
+the original name preserves the full chain. The allowed reference reply's
+ID is normalized to the fixed query ID before comparison.
+
+The other two cases vary only the resolver reply's ID or add a synthetic
+TSIG record. A postprocessor observes the resolver's result before client
+encoding and verifies that both replies retain their original code, CNAME
+targets, ID, and signature state. The encoder emits no reply in either
+case. Each case observes one call to the injected resolver. These tests
+cover presence of a transaction signature. Authentication and signed wire
+preservation are S07 obligations, and integrated upstream and cache
+attribution are S08 obligations.
+
 ```sh
 tools/reference/capture_cname_policy.sh
 tools/reference/capture_cname_policy.sh --advanced
 python3 tools/reference/verify_evidence.py
 cargo +1.99.1 test -p tdns-engine --test cname_policy --locked --offline
+python3 tools/decision-coverage/s04_cname.py
 ```

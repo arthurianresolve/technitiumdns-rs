@@ -4,14 +4,17 @@ use std::{
     collections::BTreeMap,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
     path::PathBuf,
-    sync::atomic::{AtomicUsize, Ordering},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::{Duration, UNIX_EPOCH},
 };
 
 use hickory_proto::op::Message;
 use hickory_proto::rr::{
-    Name, RData, Record,
-    rdata::{A, AAAA, CNAME, TXT},
+    DNSClass, Name, RData, Record,
+    rdata::{A, AAAA, CNAME, TSIG, TXT, tsig::TsigAlgorithm},
 };
 use serde::Deserialize;
 use tdns_engine::blocking::{AdvancedGroup, AdvancedPolicy, CoreFeedPolicy, ReportSource};
@@ -26,6 +29,9 @@ use tdns_wire::datagram::{BlockingMode, BlockingSoa, Datagram, ResponseCode};
 use tokio::time::Instant;
 
 use support::Scratch;
+
+const CORE_INPUTS: &str = include_str!("../../../evidence/s04/cname-inputs.json");
+const CORE_REFERENCE: &str = include_str!("../../../evidence/s04/cname-reference.json");
 
 #[derive(Deserialize)]
 struct Inputs {
@@ -134,11 +140,7 @@ impl Resolve for CompleteChain<'_> {
 
 #[tokio::test]
 async fn core_cname_policy_matches_original_chain_and_client_reply() {
-    replay(
-        include_str!("../../../evidence/s04/cname-inputs.json"),
-        include_str!("../../../evidence/s04/cname-reference.json"),
-    )
-    .await;
+    replay(CORE_INPUTS, CORE_REFERENCE).await;
 }
 
 #[tokio::test]
@@ -148,6 +150,221 @@ async fn advanced_cname_policy_matches_original_client_and_listener_precedence()
         include_str!("../../../evidence/s04/cname-advanced-reference.json"),
     )
     .await;
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum GuardCase {
+    Rewrite,
+    AllowOriginal,
+    DifferentId,
+    Tsig,
+}
+
+impl GuardCase {
+    const CASES: [Self; 4] = [
+        Self::Rewrite,
+        Self::AllowOriginal,
+        Self::DifferentId,
+        Self::Tsig,
+    ];
+
+    fn id(self) -> &'static str {
+        match self {
+            Self::Rewrite => "S04-ALLOW-001",
+            Self::AllowOriginal => "S04-ALLOW-002",
+            Self::DifferentId => "S04-ALLOW-003",
+            Self::Tsig => "S04-ALLOW-004",
+        }
+    }
+}
+
+struct FixedReply<'a> {
+    response: Datagram,
+    entries: &'a AtomicUsize,
+}
+
+impl Resolve for FixedReply<'_> {
+    async fn resolve(
+        &self,
+        _: &Datagram,
+        _: Ingress,
+        route: Option<ForwardRoute<'_>>,
+    ) -> Option<Datagram> {
+        assert!(route.is_none());
+        self.entries.fetch_add(1, Ordering::Relaxed);
+        Some(self.response.clone())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+struct RouteAnswer {
+    id: u16,
+    code: u16,
+    correlated: bool,
+    signed: bool,
+    targets: Vec<String>,
+}
+
+impl RouteAnswer {
+    fn observe(request: &Datagram, response: &Datagram) -> Self {
+        Self {
+            id: response.id(),
+            code: response.response_code().into(),
+            correlated: response.is_answer_to(request),
+            signed: response.is_signed(),
+            targets: response.cname_targets().map(Name::to_ascii).collect(),
+        }
+    }
+}
+
+#[tokio::test]
+async fn cname_policy_only_rewrites_correlated_unsigned_replies() {
+    for case in GuardCase::CASES {
+        check_cname_guard(case, false).await;
+    }
+}
+
+#[tokio::test]
+#[ignore = "single-invocation probe for the optional CNAME decision collector"]
+async fn observe_cname_guard() {
+    let id = std::env::var("TDNS_CNAME_DECISION_CASE").unwrap();
+    let case = GuardCase::CASES
+        .into_iter()
+        .find(|case| case.id() == id)
+        .unwrap();
+    check_cname_guard(case, true).await;
+}
+
+async fn check_cname_guard(case: GuardCase, log: bool) {
+    let inputs: Inputs = serde_json::from_str(CORE_INPUTS).unwrap();
+    let reference: Reference = serde_json::from_str(CORE_REFERENCE).unwrap();
+    let blocked = reference
+        .packets
+        .iter()
+        .find(|packet| packet.test == "blocked-target")
+        .unwrap();
+    let allowed = reference
+        .packets
+        .iter()
+        .find(|packet| packet.test == "allowed-original")
+        .unwrap();
+    let policy = if case == GuardCase::AllowOriginal {
+        allowed
+    } else {
+        blocked
+    };
+    let policy = inputs
+        .cases
+        .iter()
+        .find(|entry| entry.id == policy.id)
+        .unwrap();
+    let payload = from_hex(&blocked.query_hex);
+    let request = Datagram::decode(&payload).unwrap();
+
+    let mut unfiltered = Message::from_vec(&from_hex(&allowed.response_hex)).unwrap();
+    unfiltered.metadata.id = request.id();
+    let mut upstream = unfiltered.clone();
+    if case == GuardCase::DifferentId {
+        upstream.metadata.id = request.id().wrapping_add(1);
+    }
+    if case == GuardCase::Tsig {
+        // This synthetic record exercises signature presence at the rewrite boundary.
+        let signature = TSIG::new(
+            TsigAlgorithm::HmacSha256,
+            1,
+            300,
+            vec![0; 32],
+            request.id(),
+            None,
+            Vec::new(),
+        );
+        let mut record = Record::from_rdata(
+            Name::from_ascii("fixture-key.example.").unwrap(),
+            0,
+            signature,
+        );
+        record.dns_class = DNSClass::ANY;
+        upstream.signature = Some(Box::new(record));
+    }
+    let upstream_wire = upstream.to_vec().unwrap();
+    let upstream = Datagram::decode(&upstream_wire).unwrap();
+    let supplied = RouteAnswer::observe(&request, &upstream);
+    assert_eq!(supplied.signed, case == GuardCase::Tsig);
+    assert_eq!(supplied.correlated, case != GuardCase::DifferentId);
+    assert_eq!(supplied.targets.len(), 2);
+
+    let scratch = Scratch::new();
+    let authority = BlockingSoa::new(&inputs.server_domain, inputs.block_ttl).unwrap();
+    let entries = AtomicUsize::new(0);
+    let observed = Arc::new(Mutex::new(None));
+    let observer = Arc::clone(&observed);
+    let mut dispatcher = Dispatcher::new(
+        Authority,
+        FixedReply {
+            response: upstream,
+            entries: &entries,
+        },
+        |_| true,
+        inputs.udp_limit,
+    )
+    .unwrap()
+    .with_core_feed_policy(core_policy(
+        policy,
+        &inputs.feed_url,
+        scratch.0.join("policy"),
+        authority,
+    ));
+    dispatcher.add_postprocessor(move |request, _, response| {
+        let previous = observer
+            .lock()
+            .unwrap()
+            .replace(RouteAnswer::observe(request, &response));
+        assert!(previous.is_none());
+        Some(response)
+    });
+    let ingress = Ingress {
+        proxy_peer: None,
+        listener: "127.0.0.1:54055".parse().unwrap(),
+        peer: "127.0.0.1:53001".parse().unwrap(),
+        transport: Transport::Udp,
+        deadline: Instant::now() + Duration::from_secs(2),
+    };
+    let response = dispatcher
+        .dispatch(ClientRequest::new(ingress, payload))
+        .await;
+    assert_eq!(entries.load(Ordering::Relaxed), 1);
+    let routed = observed.lock().unwrap().take().unwrap();
+    if case == GuardCase::Rewrite {
+        assert_eq!(
+            routed,
+            RouteAnswer {
+                code: ResponseCode::NXDomain.into(),
+                ..supplied.clone()
+            }
+        );
+        assert_eq!(
+            Message::from_vec(response.as_ref().unwrap()).unwrap(),
+            Message::from_vec(&from_hex(&blocked.response_hex)).unwrap()
+        );
+    } else {
+        assert_eq!(routed, supplied);
+        if case == GuardCase::AllowOriginal {
+            assert_eq!(
+                Message::from_vec(response.as_ref().unwrap()).unwrap(),
+                unfiltered
+            );
+        } else {
+            assert!(response.is_none());
+        }
+    }
+    if log {
+        println!(
+            "cname-decision {}",
+            serde_json::json!({"case": case.id(), "query_id": request.id(),
+            "allowed": policy.allowed, "upstream_wire": upstream_wire,
+            "supplied": supplied, "routed": routed, "client_response": response.is_some(), "resolver_calls": 1})
+        );
+    }
 }
 
 async fn replay(inputs: &str, reference: &str) {

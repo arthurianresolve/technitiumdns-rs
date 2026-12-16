@@ -80,3 +80,14 @@ skipped. The scope pair observes the address comparison evaluating true in
 both executions. A changed port exits before either IPv6 comparison and
 cannot supply an independence pair for those conditions.
 [Scoped listener fixture](../../evidence/s04/ADVANCED-SELECT.md#scoped-ipv6-listener)
+
+## S04 CNAME policy rewrite guard
+
+Run `python3 tools/decision-coverage/s04_cname.py` for one decision evaluation
+per case. Replay the printed run directory with `--replay` to verify the
+attributed profile and observed application result. The application witness
+retains the input wire digest and the reply observed before encoding. The
+collector verifies which wire fields changed before accepting a pair. It
+keeps skipped conditions visible and uses the immutable resolver input to
+prove that a skipped non-target stayed fixed.
+[CNAME rewrite fixture](../../evidence/s04/CNAME-POLICY.md#dispatcher-rewrite-guard)
