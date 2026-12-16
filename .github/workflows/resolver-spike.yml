@@ -63,3 +63,5 @@ jobs:
             diff -u "../../evidence/s05/resolver-spike-$mode.json" "$RUNNER_TEMP/$mode-a.json"
             echo "Both $mode runs matched the recorded report."
           done
+      - name: Replay resolver source binding on isolated interfaces
+        run: TDNS_EGRESS_SUDO=1 bash egress.sh
