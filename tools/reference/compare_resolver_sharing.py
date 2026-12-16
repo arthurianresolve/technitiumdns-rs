@@ -66,7 +66,6 @@ def packet(exchange, inputs, ident, expected_rcode, name=None, address=None):
     else:
         require(answers == [(1, inputs['ttl'], ipaddress.IPv4Address(address).packed)]
                 and ede == [], 'fresh recovery answer differs' if name != inputs['name']
-                else 'answered caller answer differs' if inputs['case'] == 'S05-SHARING-002'
                 else 'surviving caller answer differs')
         result = {'rcode': 0, 'answer': address, 'ttl': inputs['ttl'], 'ede': []}
     return {'id': actual_id, **result} if ident is not None else result
@@ -171,9 +170,8 @@ def negative_controls(first, second, inputs):
     no_worker = copy.deepcopy(second)
     no_worker[1][0]['worker_pending_at_first_reply'] = False
     faults = [bad_timeout, bad_answer, no_worker]
-    messages = ['reply header differs',
-                'answered caller answer differs' if inputs['case'] == 'S05-SHARING-002'
-                else 'surviving caller answer differs', 'worker state differs']
+    messages = ['reply header differs', 'surviving caller answer differs',
+                'worker state differs']
     controls = ALL_EXPIRED_CONTROLS if inputs['case'] == 'S05-SHARING-002' else CONTROLS
     if inputs['case'] == 'S05-SHARING-002':
         no_post_expiration_worker = copy.deepcopy(second)

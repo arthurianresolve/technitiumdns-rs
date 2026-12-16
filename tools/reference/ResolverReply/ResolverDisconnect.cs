@@ -10,7 +10,7 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverDisconnect
 {
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool sharedDisconnect)
     {
         string name = spec.GetProperty("name").GetString()!;
         var address = IPAddress.Parse(spec.GetProperty("address").GetString()!);
@@ -59,6 +59,49 @@ internal static class ResolverDisconnect
                 !upstreamQuery.RecursionDesired || upstreamQuery.CheckingDisabled || upstreamQuery.DnssecOk ||
                 !upstreamQuery.Question.Single().Equals(question))
                 throw new InvalidDataException("Unexpected disconnected-work upstream question");
+
+            if (sharedDisconnect)
+            {
+                long survivorAt = Stopwatch.GetTimestamp();
+                var survivor = QueryAsync(warmClient, checked((ushort)(firstId + 1)));
+                await Task.Delay(spec.GetProperty("join_delay_ms").GetInt32(), timeout.Token);
+                if (survivor.IsCompleted)
+                    throw new InvalidDataException("Shared caller completed before disconnect");
+                firstClient.Client.Shutdown(SocketShutdown.Both);
+                firstClient.Close();
+                await Task.Delay(spec.GetProperty("disconnect_observation_ms").GetInt32(), timeout.Token);
+                bool survivorPending = !survivor.IsCompleted;
+                bool workerPending = PendingWorkers() == 1;
+                int sharedBeforeRelease = 1 + await CountQuietPeerRequestsAsync();
+
+                var sharedAnswer = new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN,
+                    spec.GetProperty("ttl").GetUInt32(), new DnsARecordData(address));
+                var sharedReply = new DnsDatagram(upstreamQuery.Identifier, true, DnsOpcode.StandardQuery,
+                    false, false, upstreamQuery.RecursionDesired, true, false, false,
+                    DnsResponseCode.NoError, upstreamQuery.Question, [sharedAnswer], udpPayloadSize: limit);
+                byte[] sharedResponseBytes = Wire(sharedReply);
+                await upstream.SendAsync(sharedResponseBytes, held.RemoteEndPoint, timeout.Token);
+                var survived = await survivor;
+                int survivorElapsedMs = (int)Stopwatch.GetElapsedTime(survivorAt).TotalMilliseconds;
+                await WaitUntilAsync(() => PendingWorkers() == 0);
+                var sharedWarm = await QueryAsync(warmClient, checked((ushort)(firstId + 2)));
+                int sharedAfterRelease = await CountQuietPeerRequestsAsync();
+                await server.StopAsync();
+
+                if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
+                    throw new InvalidOperationException("Excluded advisory dependency loaded");
+                Console.WriteLine(JsonSerializer.Serialize(new {
+                    @case = spec.GetProperty("case").GetString(), tcp_query_hex = Hex(framed),
+                    disconnected_before_release = true, survivor_pending_after_disconnect = survivorPending,
+                    worker_pending_after_disconnect = workerPending, worker_released_after_reply = true,
+                    survivor_elapsed_ms = survivorElapsedMs, survivor = survived, warm = sharedWarm,
+                    peer = new { source = held.RemoteEndPoint.Address.ToString(),
+                        query_hex = Hex(held.Buffer), response_hex = Hex(sharedResponseBytes) },
+                    peer_requests_before_release = sharedBeforeRelease,
+                    peer_requests_after_release = sharedAfterRelease,
+                }));
+                return;
+            }
 
             int disconnectWaitMs = spec.GetProperty("disconnect_wait_ms").GetInt32();
             if (disconnectWaitMs <= server.ClientTimeout)

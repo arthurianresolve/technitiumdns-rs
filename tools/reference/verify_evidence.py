@@ -13,7 +13,8 @@ from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
 from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
-from compare_resolver_disconnect import CONTROLS as RESOLVER_DISCONNECT_CONTROLS, validate_trial as validate_resolver_disconnect
+from compare_resolver_disconnect import (CONTROLS as RESOLVER_DISCONNECT_CONTROLS,
+                                         SHARED_CONTROLS, validate_trial as validate_resolver_disconnect)
 from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
 from compare_resolver_ecs_special import validate_reference as validate_resolver_ecs_special_reference
 from compare_resolver_ecs_special_wire import validate_reference as validate_resolver_ecs_special_wire_reference
@@ -322,6 +323,22 @@ verify_group(ROOT, [disconnect_input_path, disconnect_report_path],
              'c57bb4d6b83e2f2be457310f78bd3c650ed5d174782a1679ae848f31aec384ba',
              'S05 original disconnected-work reference')
 print('S05 original resolver work survives the sole TCP caller closing and publishes a warm cache answer.')
+
+shared_disconnect_input_path = s05 / 'resolver-shared-disconnect-inputs.json'
+shared_disconnect_report_path = s05 / 'resolver-shared-disconnect-reference.json'
+shared_disconnect_inputs = shared_disconnect_input_path.read_bytes()
+shared_disconnect_spec = json.loads(shared_disconnect_inputs)
+shared_disconnect_report = json.loads(shared_disconnect_report_path.read_bytes())
+if (hashlib.sha256(shared_disconnect_inputs).hexdigest() != shared_disconnect_report['input_sha256']
+        or shared_disconnect_report['provenance'] != disconnect_provenance
+        or shared_disconnect_report['controls_rejected'] != list(SHARED_CONTROLS)
+        or len(shared_disconnect_report['trials']) != 1):
+    raise ValueError('S05 original shared-disconnect observation record differs')
+validate_resolver_disconnect(shared_disconnect_report['trials'][0], shared_disconnect_spec)
+verify_group(ROOT, [shared_disconnect_input_path, shared_disconnect_report_path],
+             '39e786ddbb94b3a935ab9fe98cd39d93326ca452351dab155bd5025ceaa3323f',
+             'S05 original shared-disconnect reference')
+print('S05 original TCP disconnect leaves a joined UDP caller pending; one peer answer serves it and the warm cache.')
 
 admission_input_path = s05 / 'resolver-admission-inputs.json'
 admission_report_path = s05 / 'resolver-admission-reference.json'
