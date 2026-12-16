@@ -802,7 +802,8 @@
           }
         ],
         "worker_budget_ms": 350,
-        "worker_expired": true
+        "worker_expired": true,
+        "zero_budget_peer_requests": 0
       },
       "worker_limit": 1
     },
@@ -1003,7 +1004,8 @@
           }
         ],
         "worker_budget_ms": 350,
-        "worker_expired": true
+        "worker_expired": true,
+        "zero_budget_peer_requests": 0
       },
       "worker_limit": 1
     }

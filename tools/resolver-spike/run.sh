@@ -5,6 +5,7 @@ set -euo pipefail
 directory=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$directory/../.." && pwd)
 target="$directory/target"
+baseline="$root/evidence/s05/resolver-spike-observations.json"
 mkdir -p "$root/.reference/resolver-spike"
 record=$(mktemp -d "$root/.reference/resolver-spike/run.XXXXXX")
 printf 'Resolver decision probe directory %s\n' "$record"
@@ -15,7 +16,7 @@ binary="$target/debug/tdns-resolver-spike"
 git -C "$root" rev-parse HEAD >"$record/commit.txt"
 git -C "$root" status --short >"$record/worktree.txt"
 rustc +1.99.1 -vV >"$record/rustc.txt"
-sha256sum "$directory/Cargo.toml" "$directory/Cargo.lock" "$directory/run.sh" "$directory/src/"*.rs "$binary" >"$record/sha256.txt"
+sha256sum "$directory/Cargo.toml" "$directory/Cargo.lock" "$directory/run.sh" "$directory/src/"*.rs "$binary" "$baseline" >"$record/sha256.txt"
 outer_ns=$(readlink /proc/self/ns/net)
 for trial in a b; do
     timeout 20 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; exec "$1" "$2"' \
@@ -23,5 +24,5 @@ for trial in a b; do
 done
 sha256sum --status --check "$record/sha256.txt"
 diff -u "$record/observations-a.json" "$record/observations-b.json"
-diff -u "$root/evidence/s05/resolver-spike-observations.json" "$record/observations-a.json"
+diff -u "$baseline" "$record/observations-a.json"
 printf 'Two isolated runs reproduced the recorded adapter observations.\n'
