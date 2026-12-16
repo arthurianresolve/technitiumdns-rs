@@ -51,7 +51,8 @@
               "type_covered": 1,
               "algorithm": 15
             }
-          ]
+          ],
+          "dnssec_ok": true
         },
         {
           "id": 13701,
@@ -73,7 +74,8 @@
               "type_covered": 1,
               "algorithm": 15
             }
-          ]
+          ],
+          "dnssec_ok": true
         },
         {
           "id": 13702,
@@ -95,7 +97,8 @@
               "type_covered": 1,
               "algorithm": 15
             }
-          ]
+          ],
+          "dnssec_ok": true
         }
       ],
       "peer": [
@@ -188,7 +191,8 @@
           ],
           "peer_queries": 8,
           "addresses": [],
-          "signatures": []
+          "signatures": [],
+          "dnssec_ok": true
         },
         {
           "id": 13701,
@@ -209,7 +213,8 @@
           ],
           "peer_queries": 8,
           "addresses": [],
-          "signatures": []
+          "signatures": [],
+          "dnssec_ok": true
         },
         {
           "id": 13702,
@@ -240,7 +245,8 @@
               "type_covered": 1,
               "algorithm": 15
             }
-          ]
+          ],
+          "dnssec_ok": true
         }
       ],
       "peer": [
@@ -333,7 +339,8 @@
           ],
           "peer_queries": 8,
           "addresses": [],
-          "signatures": []
+          "signatures": [],
+          "dnssec_ok": true
         },
         {
           "id": 13701,
@@ -354,7 +361,8 @@
           ],
           "peer_queries": 8,
           "addresses": [],
-          "signatures": []
+          "signatures": [],
+          "dnssec_ok": true
         },
         {
           "id": 13702,
@@ -385,7 +393,8 @@
               "type_covered": 1,
               "algorithm": 15
             }
-          ]
+          ],
+          "dnssec_ok": true
         }
       ],
       "peer": [
@@ -478,7 +487,8 @@
           "addresses": [
             "192.0.2.1"
           ],
-          "signatures": []
+          "signatures": [],
+          "dnssec_ok": true
         },
         {
           "id": 13701,
@@ -494,7 +504,8 @@
           "addresses": [
             "192.0.2.1"
           ],
-          "signatures": []
+          "signatures": [],
+          "dnssec_ok": true
         },
         {
           "id": 13702,
@@ -510,7 +521,8 @@
           "addresses": [
             "192.0.2.1"
           ],
-          "signatures": []
+          "signatures": [],
+          "dnssec_ok": true
         }
       ],
       "peer": [
@@ -599,7 +611,8 @@
           "addresses": [
             "192.0.2.1"
           ],
-          "signatures": []
+          "signatures": [],
+          "dnssec_ok": true
         },
         {
           "id": 13701,
@@ -620,7 +633,8 @@
           "addresses": [
             "192.0.2.1"
           ],
-          "signatures": []
+          "signatures": [],
+          "dnssec_ok": true
         },
         {
           "id": 13702,
@@ -641,7 +655,8 @@
           "addresses": [
             "192.0.2.1"
           ],
-          "signatures": []
+          "signatures": [],
+          "dnssec_ok": true
         }
       ],
       "peer": [

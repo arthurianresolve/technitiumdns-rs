@@ -74,7 +74,7 @@ def packet(row, query, offset, inputs, *, allowed_addresses=None):
             require((covered, algorithm) == (1, 15), 'unexpected resolver validation RRSIG metadata')
             signatures.append({'type_covered': covered, 'algorithm': algorithm})
     return {key: row[key] for key in ('id', 'phase', 'rcode', 'ad', 'cd', 'answers', 'ede', 'peer_queries')} | {
-        'addresses': addresses, 'signatures': signatures,
+        'addresses': addresses, 'signatures': signatures, 'dnssec_ok': True,
     }
 
 
@@ -112,7 +112,7 @@ def expected_reply(trial, query, offset, inputs, peer_count):
         'rcode': 2 if failure else 0, 'answers': answers,
         'addresses': [] if failure else [inputs['address']],
         'signatures': [{'type_covered': 1, 'algorithm': 15}] if signed else [],
-        'ede': ede, 'peer_queries': peer_count,
+        'ede': ede, 'peer_queries': peer_count, 'dnssec_ok': True,
     }
 
 

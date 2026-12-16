@@ -1,6 +1,6 @@
 {
   "case": "S05-FORWARD-002",
-  "reference_sha256": "fedf7ae2fd07a23585df559e02c0abed01f89ca70b3988e35f13182b297c7aec",
+  "reference_sha256": "6856996970caf149f3f6e1305d9924d9d046c79256b0f7abca715a59039afed9",
   "adapter_sha256": "1521a74a5bdbba6bdf3d0db3b854f2862753d8a3a571e0d17b133e04a0f7c3b1",
   "trials": [
     {
