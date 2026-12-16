@@ -49,7 +49,11 @@ fn addresses(ipv4: &[Ipv4Addr], ipv6: &[Ipv6Addr]) -> BlockingMode {
 }
 
 fn assert_bare(reply: &Message, label: &str) {
-    assert_eq!(reply.metadata.response_code, ResponseCode::NoError, "{label}");
+    assert_eq!(
+        reply.metadata.response_code,
+        ResponseCode::NoError,
+        "{label}"
+    );
     assert!(reply.answers.is_empty(), "{label}: answers");
     assert!(reply.authorities.is_empty(), "{label}: authority");
 }
@@ -60,9 +64,7 @@ fn populated_a_query_returns_the_configured_address() {
     let mode = addresses(&[Ipv4Addr::new(192, 0, 2, 77)], &[]);
     let reply = observe(&mode, RecordType::A, false, None, false);
     assert_eq!(reply.answers.len(), 1);
-    assert!(
-        matches!(reply.answers[0].data, RData::A(a) if a.0 == Ipv4Addr::new(192, 0, 2, 77))
-    );
+    assert!(matches!(reply.answers[0].data, RData::A(a) if a.0 == Ipv4Addr::new(192, 0, 2, 77)));
 }
 
 #[test]
@@ -95,7 +97,9 @@ fn empty_lists_give_a_bare_noerror_for_a_and_aaaa() {
 fn only_the_empty_family_is_bare() {
     let only_v4 = addresses(&[Ipv4Addr::new(192, 0, 2, 77)], &[]);
     assert_eq!(
-        observe(&only_v4, RecordType::A, false, None, false).answers.len(),
+        observe(&only_v4, RecordType::A, false, None, false)
+            .answers
+            .len(),
         1
     );
     assert_bare(
@@ -105,7 +109,9 @@ fn only_the_empty_family_is_bare() {
 
     let only_v6 = addresses(&[], &["2001:db8::77".parse().unwrap()]);
     assert_eq!(
-        observe(&only_v6, RecordType::AAAA, false, None, false).answers.len(),
+        observe(&only_v6, RecordType::AAAA, false, None, false)
+            .answers
+            .len(),
         1
     );
     assert_bare(
