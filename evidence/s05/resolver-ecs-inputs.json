@@ -1,0 +1,48 @@
+{
+  "case": "S05-ECS-001",
+  "name": "ecs.lab.example.com",
+  "ttl": 120,
+  "udp_limit": 1232,
+  "first_id": 28000,
+  "scenarios": [
+    {
+      "id": "ipv4-broad-then-narrow",
+      "query": {"address": "198.51.100.8", "source": 24},
+      "entries": [
+        {"address": "198.51.100.0", "source": 24, "scope": 16, "answer": "192.0.2.16"},
+        {"address": "198.51.100.0", "source": 24, "scope": 24, "answer": "192.0.2.24"}
+      ]
+    },
+    {
+      "id": "ipv4-narrow-then-broad",
+      "query": {"address": "198.51.100.8", "source": 24},
+      "entries": [
+        {"address": "198.51.100.0", "source": 24, "scope": 24, "answer": "192.0.2.24"},
+        {"address": "198.51.100.0", "source": 24, "scope": 16, "answer": "192.0.2.16"}
+      ]
+    },
+    {
+      "id": "ipv4-broad-only",
+      "query": {"address": "198.51.100.8", "source": 24},
+      "entries": [
+        {"address": "198.51.100.0", "source": 24, "scope": 16, "answer": "192.0.2.16"}
+      ]
+    },
+    {
+      "id": "ipv4-outside-narrow",
+      "query": {"address": "198.51.101.8", "source": 24},
+      "entries": [
+        {"address": "198.51.100.0", "source": 24, "scope": 16, "answer": "192.0.2.16"},
+        {"address": "198.51.100.0", "source": 24, "scope": 24, "answer": "192.0.2.24"}
+      ]
+    },
+    {
+      "id": "ipv6-broad-then-narrow",
+      "query": {"address": "2001:db8:1:123::8", "source": 56},
+      "entries": [
+        {"address": "2001:db8:1:100::", "source": 56, "scope": 48, "answer": "192.0.2.48"},
+        {"address": "2001:db8:1:100::", "source": 56, "scope": 56, "answer": "192.0.2.56"}
+      ]
+    }
+  ]
+}

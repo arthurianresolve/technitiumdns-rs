@@ -13,6 +13,7 @@ from compare_forwarding import validate_forwarding
 from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
 from compare_resolver_disconnect import CONTROLS as RESOLVER_DISCONNECT_CONTROLS, validate_trial as validate_resolver_disconnect
+from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
 from compare_resolver_sharing import CONTROLS as RESOLVER_SHARING_CONTROLS, validate_trial as validate_resolver_sharing
 from compare_policy_check_time import validate_report as validate_check_time_report
 from compare_policy_refresh import validate_reviewed_refresh
@@ -381,6 +382,16 @@ for fixture, digest in (
     validate_view_admission_report(admission_report, admission_spec)
     verify_group(ROOT, [admission_input_path, admission_report_path], digest, f'S05 {fixture} reference')
 print('S05 original same-view TCP disconnect retains capacity; cross-view overload drops and recovers in both directions.')
+
+ecs_input_path = s05 / 'resolver-ecs-inputs.json'
+ecs_report_path = s05 / 'resolver-ecs-reference.json'
+ecs_inputs = json.loads(ecs_input_path.read_bytes())
+ecs_report = json.loads(ecs_report_path.read_bytes())
+validate_resolver_ecs_reference(ecs_report, ecs_inputs)
+verify_group(ROOT, [ecs_input_path, ecs_report_path],
+             'c74f0f5dfd06d683318f42be4a43c50c712832b5156dca07d49ea570a829f73d',
+             'S05 original ECS cache selection reference')
+print('S05 direct cache path selects the broader matching ECS scope in three overlapping cases; client-wire parity remains open.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():

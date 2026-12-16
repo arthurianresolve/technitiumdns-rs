@@ -11,7 +11,8 @@ case "${1:-}" in
     --sharing) fixture=resolver-sharing; comparator=compare_resolver_sharing; mode=(--sharing) ;;
     --disconnect) fixture=resolver-disconnect; comparator=compare_resolver_disconnect; mode=(--disconnect) ;;
     --admission) fixture=resolver-admission; comparator=compare_resolver_admission; mode=(--admission) ;;
-    *) printf 'Usage: %s [--stale|--sharing|--disconnect|--admission]\n' "$0" >&2; exit 2 ;;
+    --ecs) fixture=resolver-ecs; comparator=compare_resolver_ecs; mode=(--ecs) ;;
+    *) printf 'Usage: %s [--stale|--sharing|--disconnect|--admission|--ecs]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")

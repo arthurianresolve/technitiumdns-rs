@@ -1,0 +1,179 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "path": "CacheZoneManager.CacheResponse/Query",
+    "case_id": "S05-ECS-001"
+  },
+  "rows": [
+    {
+      "id": "ipv4-broad-then-narrow",
+      "query_id": 28000,
+      "query_address": "198.51.100.8",
+      "query_source": 24,
+      "query_ecs": "[IPv4 24 0 198.51.100.8]",
+      "entries": [
+        {
+          "scope": "198.51.0.0/16",
+          "address": "192.0.2.16",
+          "expired": false
+        },
+        {
+          "scope": "198.51.100.0/24",
+          "address": "192.0.2.24",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.16",
+      "selected_ttl": 120,
+      "selected_scope": 16
+    },
+    {
+      "id": "ipv4-narrow-then-broad",
+      "query_id": 28001,
+      "query_address": "198.51.100.8",
+      "query_source": 24,
+      "query_ecs": "[IPv4 24 0 198.51.100.8]",
+      "entries": [
+        {
+          "scope": "198.51.0.0/16",
+          "address": "192.0.2.16",
+          "expired": false
+        },
+        {
+          "scope": "198.51.100.0/24",
+          "address": "192.0.2.24",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.16",
+      "selected_ttl": 120,
+      "selected_scope": 16
+    },
+    {
+      "id": "ipv4-broad-only",
+      "query_id": 28002,
+      "query_address": "198.51.100.8",
+      "query_source": 24,
+      "query_ecs": "[IPv4 24 0 198.51.100.8]",
+      "entries": [
+        {
+          "scope": "198.51.0.0/16",
+          "address": "192.0.2.16",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.16",
+      "selected_ttl": 120,
+      "selected_scope": 16
+    },
+    {
+      "id": "ipv4-outside-narrow",
+      "query_id": 28003,
+      "query_address": "198.51.101.8",
+      "query_source": 24,
+      "query_ecs": "[IPv4 24 0 198.51.101.8]",
+      "entries": [
+        {
+          "scope": "198.51.0.0/16",
+          "address": "192.0.2.16",
+          "expired": false
+        },
+        {
+          "scope": "198.51.100.0/24",
+          "address": "192.0.2.24",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.16",
+      "selected_ttl": 120,
+      "selected_scope": 16
+    },
+    {
+      "id": "ipv6-broad-then-narrow",
+      "query_id": 28004,
+      "query_address": "2001:db8:1:123::8",
+      "query_source": 56,
+      "query_ecs": "[IPv6 56 0 2001:db8:1:123::8]",
+      "entries": [
+        {
+          "scope": "2001:db8:1:100::/56",
+          "address": "192.0.2.56",
+          "expired": false
+        },
+        {
+          "scope": "2001:db8:1::/48",
+          "address": "192.0.2.48",
+          "expired": false
+        }
+      ],
+      "selected_address": "192.0.2.48",
+      "selected_ttl": 120,
+      "selected_scope": 48
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "ipv4-broad-then-narrow",
+      "original_address": "192.0.2.16",
+      "original_scope": 16,
+      "rfc_address": "192.0.2.24",
+      "rfc_scope": 24,
+      "deviation": true
+    },
+    {
+      "id": "ipv4-narrow-then-broad",
+      "original_address": "192.0.2.16",
+      "original_scope": 16,
+      "rfc_address": "192.0.2.24",
+      "rfc_scope": 24,
+      "deviation": true
+    },
+    {
+      "id": "ipv4-broad-only",
+      "original_address": "192.0.2.16",
+      "original_scope": 16,
+      "rfc_address": "192.0.2.16",
+      "rfc_scope": 16,
+      "deviation": false
+    },
+    {
+      "id": "ipv4-outside-narrow",
+      "original_address": "192.0.2.16",
+      "original_scope": 16,
+      "rfc_address": "192.0.2.16",
+      "rfc_scope": 16,
+      "deviation": false
+    },
+    {
+      "id": "ipv6-broad-then-narrow",
+      "original_address": "192.0.2.48",
+      "original_scope": 48,
+      "rfc_address": "192.0.2.56",
+      "rfc_scope": 56,
+      "deviation": true
+    }
+  ],
+  "input_sha256": "5ec9549af9a0071791f8bde112ae3ea5aa1ae86fb58e8d29d09c1087c06533fa",
+  "controls_rejected": [
+    "selected address changed",
+    "stored scope removed",
+    "query ECS changed",
+    "loaded assembly digest changed",
+    "reused process"
+  ]
+}
