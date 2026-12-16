@@ -120,11 +120,38 @@ process provenance. The two failed initializations have no query
 observations. The Rust daemon loader still needs configuration-level
 diagnostics for these cases.
 
+## Legacy domain JSON shapes
+
+Processes 586241 and 586254 agreed on 30 observations using the pinned app.
+Processes 586731 and 586746 reproduced the comparison byte for byte. The
+suite records two startup errors, 25 fallthroughs and three routed queries.
+All 28 queries observed zero local-zone probes. The comparator rejected a
+removed root match for `[null]` and reuse of a process.
+[Inputs](forwarding-config-domains-inputs.json) · [Paired reference](forwarding-config-domains-reference.json)
+
+| `domains` value | Observed outcome |
+| --- | --- |
+| Missing property | `System.Collections.Generic.KeyNotFoundException` during initialization |
+| Scalar string | `System.InvalidOperationException` during initialization |
+| `null` or `[]` | Initialization succeeds and all four queries fall through |
+| `[null]` | The root selects the empty-string rule |
+| `[17]` | The question `17` selects the rule `17` |
+| `[true]` | The question `true` falls through |
+| `["EXAMPLE.test"]` | The question `example.test` falls through |
+| `["EXAMPLE.test", "example.test", "example.test"]` | The question `example.test` selects the lowercase rule once |
+
+The legacy reader converts each array member through `JsonElement.ToString()`
+before set insertion. The app folds the query to lowercase and compares it
+against those stored strings. Rust configuration replay for these JSON
+shapes is pending.
+[Pinned set reader](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary/JsonExtensions.cs#L52-L70) · [Pinned forwarding constructor](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedForwardingApp/App.cs#L374-L389)
+
 ```sh
 tools/reference/capture_forwarding.sh
 tools/reference/capture_forwarding.sh --single-label-order
 tools/reference/capture_forwarding.sh --rule-edges
 tools/reference/capture_forwarding.sh --config-startup
+tools/reference/capture_forwarding.sh --config-domains
 python3 tools/reference/verify_evidence.py
 cargo +1.99.1 test -p tdns-engine --test forwarding --locked --offline
 cargo +1.99.1 test -p tdns-policy --test forwarding_tiebreak --locked --offline

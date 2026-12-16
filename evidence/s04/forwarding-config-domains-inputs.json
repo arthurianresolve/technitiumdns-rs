@@ -1,0 +1,35 @@
+{
+  "case": "S05-FORWARD-001",
+  "variant": "config-domains",
+  "networkGroupMap": {"127.0.0.0/8": "primary"},
+  "forwarders": [
+    {
+      "name": "global",
+      "forwarderProtocol": "Udp",
+      "forwarderAddresses": ["127.0.0.1:55301"],
+      "dnssecValidation": false
+    }
+  ],
+  "narrowRules": [],
+  "startupErrors": {
+    "missing-domains": "System.Collections.Generic.KeyNotFoundException",
+    "scalar-domains": "System.InvalidOperationException"
+  },
+  "snapshots": {
+    "missing-domains": [{"forwarders": ["global"]}],
+    "scalar-domains": [{"domains": "example.test", "forwarders": ["global"]}],
+    "null-domains": [{"domains": null, "forwarders": ["global"]}],
+    "empty-domains": [{"domains": [], "forwarders": ["global"]}],
+    "null-member": [{"domains": [null], "forwarders": ["global"]}],
+    "number-member": [{"domains": [17], "forwarders": ["global"]}],
+    "boolean-member": [{"domains": [true], "forwarders": ["global"]}],
+    "uppercase-member": [{"domains": ["EXAMPLE.test"], "forwarders": ["global"]}],
+    "case-and-duplicates": [{"domains": ["EXAMPLE.test", "example.test", "example.test"], "forwarders": ["global"]}]
+  },
+  "queries": [
+    {"id": "root", "name": "", "client": "127.0.0.1", "rd": true, "locallyServed": false},
+    {"id": "number", "name": "17", "client": "127.0.0.1", "rd": true, "locallyServed": false},
+    {"id": "boolean", "name": "true", "client": "127.0.0.1", "rd": true, "locallyServed": false},
+    {"id": "name", "name": "example.test", "client": "127.0.0.1", "rd": true, "locallyServed": false}
+  ]
+}

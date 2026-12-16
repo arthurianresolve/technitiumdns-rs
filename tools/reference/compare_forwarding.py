@@ -57,6 +57,8 @@ def validate_forwarding(observations, inputs):
         return validate_rule_edges(observations, adguard, queries)
     if inputs.get('variant') == 'config-startup':
         return validate_startup(observations, startup_errors)
+    if inputs.get('variant') == 'config-domains':
+        return validate_config_domains(observations, startup_errors)
     if inputs.get('variant') == 'adguard-schemes':
         return validate_adguard_schemes(observations, inputs)
     if adguard is not None:
@@ -75,6 +77,20 @@ def validate_startup(observations, errors):
     require(ordinary['rule'] == '*' and ordinary['routes'] and ordinary['local_checks'] == 1,
             'startup positive control did not select the catch-all')
     return {'rejected_configs': errors, 'empty_target_local_checks': empty['local_checks']}
+
+
+def validate_config_domains(observations, errors):
+    matched = []
+    for row in observations:
+        if row['snapshot'] in errors:
+            continue
+        require(row['local_checks'] == 0, 'legacy domains caused a local-zone probe')
+        if row['routes'] is not None:
+            matched.append([row['snapshot'], row['id'], row['rule']])
+    require(matched == [['null-member', 'root', ''], ['number-member', 'number', '17'],
+                        ['case-and-duplicates', 'name', 'example.test']],
+            'legacy domain shape matches differ')
+    return {'rejected_configs': errors, 'matched': matched}
 
 
 def validate_rule_edges(observations, adguard, queries):
@@ -225,6 +241,12 @@ def main():
         error['init_error'] = inputs['startupErrors']['missing-forwarders-property']
         reason = 'forwarding startup error category differs'
         description = 'replaced the unknown forwarder error category'
+    elif inputs.get('variant') == 'config-domains':
+        root = next(row for row in changed[1] if row['snapshot'] == 'null-member' and row['id'] == 'root')
+        for field in ('network', 'group', 'rule', 'routes'):
+            root[field] = None
+        reason = 'legacy domain shape matches differ'
+        description = 'treated an array containing null as a null domains property'
     elif inputs.get('variant') == 'rule-edges':
         duplicate = next(row for row in changed[1] if row['snapshot'] == 'udp-catch-all-first' and row['id'] == 'exact-apex')
         reversed_order = next(row for row in first[1] if row['snapshot'] == 'tls-catch-all-first' and row['id'] == 'exact-apex')
