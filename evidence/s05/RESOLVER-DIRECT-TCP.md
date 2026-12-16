@@ -17,6 +17,13 @@ through a 50 ms observer window. The existing UDP TC fallback tests still
 cover malformed length, wrong ID and a still-truncated TCP response using
 the same bounded exchange function.
 
+`PeerForwarder::for_peer` shares the global cache, worker and waiter limits
+with a selected route peer. Both the peer address and transport are part of
+the cache and in-flight work keys. A controlled two-peer test reused the
+same namespace and name, obtained different cold answers from each peer,
+then observed the correct warm answer from each without new peer packets.
+Route and policy namespaces remain additional isolation boundaries.
+
 This is Rust candidate evidence. The pinned original direct TCP route and
 the daemon's native forwarding configuration have not yet been compared.
 Q033 and S05 remain open.

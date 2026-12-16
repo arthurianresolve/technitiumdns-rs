@@ -25,6 +25,8 @@ struct QuestionKey {
     name: String,
     class: u16,
     kind: u16,
+    peer: SocketAddr,
+    protocol: PeerProtocol,
 }
 
 #[derive(Clone)]
@@ -84,6 +86,8 @@ impl From<WireError> for ResolveError {
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 struct FlightKey {
     namespace: Namespace,
+    peer: SocketAddr,
+    protocol: PeerProtocol,
     query: Vec<u8>,
 }
 
@@ -92,7 +96,7 @@ struct Flight {
     result: watch::Sender<Option<Result<Datagram, ResolveError>>>,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum PeerProtocol {
     Udp,
     Tcp,
@@ -129,9 +133,7 @@ impl PeerForwarder {
         sources: OutboundSources,
         limits: ForwarderLimits,
     ) -> Result<Self, ResolveError> {
-        if peer.port() == 0 || peer.ip().is_unspecified() || peer.ip().is_multicast() {
-            return Err(ResolveError::InvalidPeer);
-        }
+        validate_peer(peer)?;
         if limits.udp_payload < 512 || limits.max_ecs_v4 > 32 || limits.max_ecs_v6 > 128 {
             return Err(ResolveError::InvalidLimits);
         }
@@ -146,6 +148,17 @@ impl PeerForwarder {
             limits,
             started: Instant::now(),
         })
+    }
+
+    /// Share bounded work and cache storage with another peer. The peer and
+    /// protocol are part of both cache and flight keys, so a response cannot
+    /// cross this boundary even if the caller reuses a namespace.
+    pub fn for_peer(&self, peer: SocketAddr, protocol: PeerProtocol) -> Result<Self, ResolveError> {
+        validate_peer(peer)?;
+        let mut selected = self.clone();
+        selected.peer = peer;
+        selected.protocol = protocol;
+        Ok(selected)
     }
 
     /// Resolve against this explicit peer. `client_ip` is the kernel or
@@ -209,6 +222,8 @@ impl PeerForwarder {
                 name: name.to_lowercase().to_ascii(),
                 class: u16::from(class),
                 kind: u16::from(kind),
+                peer: self.peer,
+                protocol: self.protocol,
             },
             namespace,
         };
@@ -255,7 +270,12 @@ impl PeerForwarder {
         // after the upstream cap, but their client replies must stay separate.
         let mut query = request.encode_internal()?;
         query[..2].fill(0);
-        let key = FlightKey { namespace, query };
+        let key = FlightKey {
+            namespace,
+            peer: self.peer,
+            protocol: self.protocol,
+            query,
+        };
         let flight = {
             let mut flights = timeout_at(deadline, self.flights.lock())
                 .await
@@ -353,6 +373,8 @@ impl PeerForwarder {
                 name: name.to_lowercase().to_ascii(),
                 class: u16::from(class),
                 kind: u16::from(kind),
+                peer: self.peer,
+                protocol: self.protocol,
             },
             namespace,
         };
@@ -496,6 +518,14 @@ impl PeerForwarder {
         let mut frame = vec![0; size];
         before_deadline(deadline, stream.read_exact(&mut frame)).await?;
         Ok((Datagram::decode(&frame)?, size))
+    }
+}
+
+fn validate_peer(peer: SocketAddr) -> Result<(), ResolveError> {
+    if peer.port() == 0 || peer.ip().is_unspecified() || peer.ip().is_multicast() {
+        Err(ResolveError::InvalidPeer)
+    } else {
+        Ok(())
     }
 }
 

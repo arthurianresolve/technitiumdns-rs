@@ -8,7 +8,7 @@ use hickory_proto::rr::rdata::A;
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use tdns_cache::{CacheLimits, Namespace};
-use tdns_resolver::{ForwarderLimits, ResolveError, UdpForwarder};
+use tdns_resolver::{ForwarderLimits, PeerProtocol, ResolveError, UdpForwarder};
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::Datagram;
 use tokio::net::UdpSocket;
@@ -60,6 +60,10 @@ fn ecs_query(id: u16, address: Ipv4Addr) -> Datagram {
 }
 
 fn reply(wire: &[u8]) -> Vec<u8> {
+    reply_at(wire, Ipv4Addr::new(192, 0, 2, 2))
+}
+
+fn reply_at(wire: &[u8], address: Ipv4Addr) -> Vec<u8> {
     let request = Message::from_vec(wire).unwrap();
     let mut answer = Message::new(
         request.metadata.id,
@@ -70,9 +74,87 @@ fn reply(wire: &[u8]) -> Vec<u8> {
     answer.add_answer(Record::from_rdata(
         request.queries[0].name.clone(),
         60,
-        RData::A(A(Ipv4Addr::new(192, 0, 2, 2))),
+        RData::A(A(address)),
     ));
     answer.to_vec().unwrap()
+}
+
+#[tokio::test]
+async fn same_namespace_cannot_share_cache_or_work_across_distinct_peers() {
+    let first_peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let second_peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let base = Arc::new(
+        UdpForwarder::new(
+            first_peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            limits(),
+        )
+        .unwrap(),
+    );
+    let other = Arc::new(
+        base.for_peer(second_peer.local_addr().unwrap(), PeerProtocol::Udp)
+            .unwrap(),
+    );
+    let client_ip: IpAddr = "127.0.0.31".parse().unwrap();
+    let mut buffer = [0; 4096];
+    for (forwarder, peer, id, address) in [
+        (&base, &first_peer, 801, Ipv4Addr::new(192, 0, 2, 1)),
+        (&other, &second_peer, 802, Ipv4Addr::new(192, 0, 2, 2)),
+    ] {
+        let worker = Arc::clone(forwarder);
+        let lookup = tokio::spawn(async move {
+            worker
+                .resolve(
+                    &query(id),
+                    client_ip,
+                    namespace(1),
+                    Instant::now() + Duration::from_secs(1),
+                )
+                .await
+        });
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        peer.send_to(&reply_at(&buffer[..size], address), source)
+            .await
+            .unwrap();
+        let answer = lookup.await.unwrap().unwrap();
+        assert_eq!(answer.id(), id);
+        assert_eq!(
+            Message::from_vec(&answer.encode_public().unwrap())
+                .unwrap()
+                .answers[0]
+                .data,
+            RData::A(A(address))
+        );
+    }
+    for (forwarder, peer, id, address) in [
+        (&base, &first_peer, 803, Ipv4Addr::new(192, 0, 2, 1)),
+        (&other, &second_peer, 804, Ipv4Addr::new(192, 0, 2, 2)),
+    ] {
+        let warm = forwarder
+            .resolve(
+                &query(id),
+                client_ip,
+                namespace(1),
+                Instant::now() + Duration::from_secs(1),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            Message::from_vec(&warm.encode_public().unwrap())
+                .unwrap()
+                .answers[0]
+                .data,
+            RData::A(A(address))
+        );
+        assert!(
+            timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+                .await
+                .is_err()
+        );
+    }
 }
 
 #[tokio::test]
