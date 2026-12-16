@@ -2472,6 +2472,185 @@ fn s05_forward_002_named_tls_route_authenticates_and_keeps_warm_answer_private()
 }
 
 #[test]
+fn s05_forward_002_dot_replays_pinned_reference() {
+    let input: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-dot-forwarding-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-dot-forwarding-reference.json"
+    ))
+    .unwrap();
+    let name = input["name"].as_str().unwrap();
+    let scratch = Scratch::new();
+    let ca = scratch.0.join("upstream-ca.pem");
+    let config = scratch.0.join("forwarding.json");
+    let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+    std::fs::write(
+        &ca,
+        format!(
+            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+            base64::engine::general_purpose::STANDARD.encode(pair.cert.der().as_ref())
+        ),
+    )
+    .unwrap();
+    let identity = TlsIdentity::from_der(
+        vec![pair.cert.der().clone()],
+        PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
+    )
+    .unwrap();
+    let (ready_tx, ready_rx) = mpsc::channel();
+    let (observed_tx, observed_rx) = mpsc::channel();
+    let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
+    let server = thread::spawn(move || {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async move {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            ready_tx.send(listener.local_addr().unwrap()).unwrap();
+            serve_dot(
+                listener,
+                &identity,
+                IngressLimits::default(),
+                move |request| {
+                    observed_tx.send(request.payload.clone()).unwrap();
+                    let query = Message::from_vec(&request.payload).unwrap();
+                    let mut answer = Message::new(
+                        query.metadata.id,
+                        MessageType::Response,
+                        query.metadata.op_code,
+                    );
+                    answer.queries.clone_from(&query.queries);
+                    answer.metadata.recursion_desired = query.metadata.recursion_desired;
+                    answer.metadata.recursion_available = true;
+                    answer.add_answer(Record::from_rdata(
+                        query.queries[0].name.clone(),
+                        60,
+                        RData::A(A("192.0.2.45".parse().unwrap())),
+                    ));
+                    std::future::ready(Some(answer.to_vec().unwrap()))
+                },
+                async {
+                    let _ = stop_rx.await;
+                },
+            )
+            .await
+            .unwrap();
+        });
+    });
+    let peer: SocketAddr = ready_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+    let write_config = |host: &str| {
+        let endpoint = format!("tls://{host}:{} ({peer})", peer.port());
+        std::fs::write(
+            &config,
+            serde_json::json!({
+                "networkGroupMap": {"127.0.0.31/32":"one"},
+                "forwarders": [{"name":"peer","forwarderProtocol":"Tls","forwarderAddresses":[endpoint],"dnssecValidation":false}],
+                "groups": [{"name":"one","forwardings":[{"domains":[name],"forwarders":["peer"]}]}]
+            })
+            .to_string(),
+        )
+        .unwrap();
+    };
+    let client = UdpSocket::bind("127.0.0.31:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut buffer = [0; 4096];
+    for (index, host) in [(0, "localhost"), (1, "wrong.localhost")] {
+        let trial = &reference["trials"][index];
+        assert_eq!(trial["scenario"], input["trials"][index]["scenario"]);
+        write_config(host);
+        let (mut daemon, listener) = start_with_ca(&config, None, Some(&ca));
+        let mut query = Message::new(0, MessageType::Query, OpCode::Query);
+        query.metadata.recursion_desired = true;
+        query.add_query(Query::query(
+            Name::from_ascii(format!("{name}.")).unwrap(),
+            RecordType::A,
+        ));
+        let mut edns = Edns::new();
+        edns.set_max_payload(1232);
+        query.set_edns(edns);
+        for expected in trial["replies"].as_array().unwrap() {
+            query.metadata.id = expected["id"].as_u64().unwrap() as u16;
+            client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+            let (size, _) = client.recv_from(&mut buffer).unwrap();
+            let reply = Message::from_vec(&buffer[..size]).unwrap();
+            assert_eq!(reply.metadata.id, query.metadata.id);
+            assert_eq!(reply.queries, query.queries);
+            assert_eq!(
+                u16::from(reply.metadata.response_code),
+                expected["rcode"].as_u64().unwrap() as u16
+            );
+            assert_eq!(
+                reply.metadata.authentic_data,
+                expected["ad"].as_bool().unwrap()
+            );
+            assert_eq!(
+                reply.metadata.checking_disabled,
+                expected["cd"].as_bool().unwrap()
+            );
+            assert_eq!(
+                reply.metadata.recursion_available,
+                expected["ra"].as_bool().unwrap()
+            );
+            if index == 0 {
+                assert_eq!(reply.answers.len(), 1);
+                assert_eq!(
+                    reply.answers[0].data,
+                    RData::A(A("192.0.2.45".parse().unwrap()))
+                );
+                assert_eq!(
+                    reply.answers[0].ttl,
+                    expected["ttl"].as_u64().unwrap() as u32
+                );
+                assert!(ede_details(&reply).is_empty());
+                let hex = expected["wire_hex"].as_str().unwrap();
+                let pinned_wire: Vec<u8> = (0..hex.len())
+                    .step_by(2)
+                    .map(|offset| u8::from_str_radix(&hex[offset..offset + 2], 16).unwrap())
+                    .collect();
+                assert_eq!(&buffer[..size], pinned_wire);
+            } else {
+                assert!(reply.answers.is_empty());
+                assert_eq!(
+                    expected["ede"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|item| item["code"].as_u64().unwrap())
+                        .collect::<Vec<_>>(),
+                    vec![0, 13]
+                );
+                assert_eq!(
+                    ede_details(&reply),
+                    vec![(23, "Upstream TLS certificate rejected".to_owned())]
+                );
+            }
+        }
+        if index == 0 {
+            let upstream = observed_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+            let upstream = Message::from_vec(&upstream).unwrap();
+            assert_eq!(upstream.queries, query.queries);
+            assert!(upstream.metadata.recursion_desired);
+            assert_eq!(upstream.edns.as_ref().map(Edns::max_payload), Some(1232));
+            assert_eq!(trial["peer_request_count"], 1);
+        } else {
+            assert_eq!(trial["peer_request_count"], 0);
+        }
+        assert!(matches!(
+            observed_rx.recv_timeout(Duration::from_millis(100)),
+            Err(mpsc::RecvTimeoutError::Timeout)
+        ));
+        stop(&mut daemon);
+    }
+    stop_tx.send(()).unwrap();
+    server.join().unwrap();
+}
+
+#[test]
 fn s05_forward_002_http2_and_wrong_name_replay_pinned_reference() {
     let reference: serde_json::Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-doh-forwarding-reference.json"
