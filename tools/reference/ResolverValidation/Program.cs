@@ -48,7 +48,21 @@ var assemblies = types.Select(assembly =>
 }).ToArray();
 
 DnsClient.ReloadRootTrustAnchors();
-using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+int plannedDelayMs = 0;
+if (spec.TryGetProperty("queries", out var plannedQueries))
+{
+    foreach (var query in plannedQueries.EnumerateArray())
+        if (query.TryGetProperty("delay_before_ms", out var delay))
+        {
+            int milliseconds = delay.GetInt32();
+            if (milliseconds is < 0 or > 15000)
+                throw new InvalidDataException("Resolver validation delay is outside the isolated capture limit");
+            plannedDelayMs = checked(plannedDelayMs + milliseconds);
+        }
+}
+if (plannedDelayMs is < 0 or > 15000)
+    throw new InvalidDataException("Resolver validation delay exceeds isolated capture limit");
+using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(8000 + plannedDelayMs));
 var endpoint = new IPEndPoint(IPAddress.Loopback, 54058);
 await using var log = new LogManager(true, config);
 await using var server = new DnsServer(config, config, endpoint, log, "fixture.example");
@@ -83,6 +97,8 @@ else
 {
     foreach (var query in spec.GetProperty("queries").EnumerateArray())
     {
+        if (query.TryGetProperty("delay_before_ms", out var delay))
+            await Task.Delay(delay.GetInt32(), timeout.Token);
         EDnsOption[]? clientOptions = trial.TryGetProperty("client_unknown_edns", out var unknown)
             ? [new EDnsOption((EDnsOptionCode)unknown.GetProperty("code").GetUInt16(),
                 new EDnsUnknownOptionData(Convert.FromHexString(unknown.GetProperty("data_hex").GetString()!)))]

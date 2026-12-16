@@ -45,6 +45,41 @@ peer observations. A clean rerun in processes `836694, 836968, 837082, 837137,
 report byte for byte. Both runs rejected a wire AD mutation, a changed EDE
 observation, a removed delegation observation and a reused process.
 
+## Bad-cache expiry control
+
+The [failure-expiry inputs](resolver-validation-failure-expiry-inputs.json)
+repeat the altered-signature and wrong-delegation-key cases with the default
+cache settings. Each process asks cold and warm, then waits 11.25 seconds
+before asking again. The pinned source initializes `FailureRecordTtl` to
+10 seconds in `CacheZoneManager.cs`; this controlled schedule checks the
+actual resolver path across that boundary. The [normalized reference](resolver-validation-failure-expiry-reference.json)
+has SHA-256 `17b53d7177962a46cd33c14be5f219f7e04dab95a5b0d69b5457661d477fb608`.
+The first paired run used processes `1812110`, `1812163`, `1812214` and
+`1812276`; a second paired run used `1812448`, `1812503`, `1812582` and
+`1812634`. Both normalized reports match byte for byte. The comparator
+checks the exact client packets and typed reply fields, the positive peer
+observer, loaded assembly identities, distinct processes and subsequent
+peer questions. It rejected five mutations: changed EDE, removed or altered
+peer observation, changed assembly digest and reused process. Raw packets
+and ephemeral keys remain ignored under `.reference/`.
+After the runner gained a pre-start delay bound, a third pair in processes
+`1812886`, `1812938`, `1812990` and `1813046` matched the same report.
+The original no-delay validation matrix also reproduced its frozen report
+in ten fresh processes with the updated runner.
+
+Both bogus warm replies made **zero** peer requests after the eight-query
+cold chain. After the wait, the altered-signature trial sent one new A query
+(nine cumulative peer requests) and the wrong-delegation-key trial sent A
+then DNSKEY (ten cumulative requests). The client received SERVFAIL with
+EDE 0 followed by EDE 6 or 9 on each phase. This measures the default
+failure-cache transition for these two synthetic chains; a Rust warm cache,
+concurrent sharing and expiry replay remain open.
+
+```sh
+bash tools/reference/capture_resolver_validation.sh --failure-expiry
+python3 -B tools/reference/verify_evidence.py
+```
+
 The standalone encrypted Hickory trial distinguishes secure from insecure
 proof, but both bogus cases share a typed error and a repeat sends a new
 upstream A query. The original returns distinct extended errors and serves

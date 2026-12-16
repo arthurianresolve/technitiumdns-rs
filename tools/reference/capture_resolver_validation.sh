@@ -15,7 +15,8 @@ case "${1:-}" in
     --no-edns-cd) fixture=resolver-validation-no-edns-cd; comparator=compare_resolver_validation_no_edns_cd ;;
     --no-do-cd) fixture=resolver-validation-no-do-cd; comparator=compare_resolver_validation_no_do_cd ;;
     --dual-signature) fixture=resolver-validation-dual-signature; comparator=compare_resolver_validation_dual_signature ;;
-    *) printf 'Usage: %s [--stale|--edns-isolation|--no-do|--no-edns|--cold-cd|--no-edns-cd|--no-do-cd|--dual-signature]\n' "$0" >&2; exit 2 ;;
+    --failure-expiry) fixture=resolver-validation-failure-expiry; comparator=compare_resolver_validation_failure_expiry ;;
+    *) printf 'Usage: %s [--stale|--edns-isolation|--no-do|--no-edns|--cold-cd|--no-edns-cd|--no-do-cd|--dual-signature|--failure-expiry]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -44,6 +45,8 @@ manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 common="$root/evidence/s04/core-wire-reference.json"
 inputs="$root/evidence/s05/$fixture-inputs.json"
 outer=$(readlink /proc/self/ns/net)
+trial_timeout=14
+if [[ ${1:-} == --failure-expiry ]]; then trial_timeout=28; fi
 mapfile -t trials < <(python3 -c 'import json, sys; print(*(trial["scenario"] for trial in json.load(open(sys.argv[1]))["trials"]), sep="\n")' "$inputs")
 test "${#trials[@]}" -gt 0
 for capture in a b; do
@@ -51,7 +54,7 @@ for capture in a b; do
         trial="$record/$capture-$index"
         mkdir -p "$trial/config"
         cp -r "$record/bin" "$trial/bin"
-        trial="$trial" timeout 14 unshare --user --map-root-user --net -- sh -ec '
+        trial="$trial" timeout "$trial_timeout" unshare --user --map-root-user --net -- sh -ec '
             ip link set lo up
             binary=$1
             scenario=$2

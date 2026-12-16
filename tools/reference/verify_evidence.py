@@ -50,6 +50,10 @@ from compare_resolver_stale_sharing import (CONTROLS as RESOLVER_STALE_SHARING_C
 from compare_resolver_validation import (CONTROLS as RESOLVER_VALIDATION_CONTROLS,
                                          same_record, validate_trials as validate_resolver_trials)
 from compare_resolver_validation_dual_signature import CONTROLS as DUAL_SIGNATURE_CONTROLS
+from compare_resolver_validation_failure_expiry import (
+    CONTROLS as FAILURE_EXPIRY_CONTROLS,
+    validate_report as validate_failure_expiry_report,
+)
 from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
 from compare_resolver_view_admission import validate_report as validate_view_admission_report
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
@@ -514,6 +518,18 @@ if len(validation_assemblies) != len(expected_validation_assemblies) or {
     raise ValueError('S05 resolver validation assembly identity mismatch')
 validate_resolver_trials(validation_report['trials'], validation_spec)
 print('S05 original DNSSEC validator observations match the locked case membership and peer traffic.')
+failure_expiry_inputs = (s05 / 'resolver-validation-failure-expiry-inputs.json').read_bytes()
+failure_expiry_reference = (s05 / 'resolver-validation-failure-expiry-reference.json').read_bytes()
+if (hashlib.sha256(failure_expiry_inputs).hexdigest() != 'c1e7c132615542fefb4ca01f71d6c47b32512ec8a301032f0df4d1af64f876a4'
+        or hashlib.sha256(failure_expiry_reference).hexdigest() != '17b53d7177962a46cd33c14be5f219f7e04dab95a5b0d69b5457661d477fb608'):
+    raise ValueError('S05 bad-cache expiry frozen input or report digest changed')
+failure_expiry = json.loads(failure_expiry_reference)
+if (failure_expiry['input_sha256'] != hashlib.sha256(failure_expiry_inputs).hexdigest()
+        or failure_expiry['provenance'] != validation_provenance
+        or failure_expiry['controls_rejected'] != list(FAILURE_EXPIRY_CONTROLS)):
+    raise ValueError('S05 bad-cache expiry provenance or controls changed')
+validate_failure_expiry_report(failure_expiry, json.loads(failure_expiry_inputs))
+print('S05 original bad-cache expiry repeated A after 11.25 seconds; the DS-mismatch case also repeated DNSKEY. Warm failures made zero peer requests.')
 if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),
                    compare_forwarded_validation()):
     raise ValueError('S05 forwarded validation comparison changed')
