@@ -100,3 +100,10 @@ and confirmed both pairs at its compiled site. The recursion collector
 rejected all eight controls. CNAME policy decisions still need structural
 attribution.
 [Recursion rerun with CNAME policy](recursion-cname-replay.json) · [UDP rerun with CNAME policy](udp-cname-replay.json)
+
+The AdGuard Upstream importer changed the forwarding route representation
+and lockfile. Both collectors reran on `b0a499706579889e8293fe114c074ba7672d4732`
+and confirmed four observations and two eligible pairs at their respective
+sites. The recursion collector rejected all eight controls. This replay
+covers the existing recursion and glue-retry decisions.
+[Recursion rerun with file import](recursion-adguard-replay.json) · [UDP rerun with file import](udp-adguard-replay.json)
