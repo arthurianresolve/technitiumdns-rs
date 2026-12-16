@@ -111,6 +111,26 @@ The positive-answer boundary now retains all A records at the queried owner
 when they have one uniform secure or insecure proof. It rejects mixed proof
 and non-`NOERROR` responses; these are local structural tests, with no
 multi-address original observation yet.
+
+`S05-VAL-SIG-PROOF-001` is a candidate-only proof-consistency regression.
+Hickory 0.26.4 marks only the RRSIG selected for a successful RRset proof;
+other returned RRSIGs can remain indeterminate. The adapter now accepts a
+secure A RRset when at least one covering RRSIG has secure proof, even if an
+extra signature remains unverified. It rejects a contradictory secure RRSIG
+on a bogus A RRset before the no-EDNS CD path can return that A answer. The
+synthetic boundary test sets these proof states explicitly; it does not claim
+cryptographic verification or an original-server observation. Before the
+change, `cargo +1.99.1 test --locked --offline -p tdns-resolver
+bogus_a_rejects_mixed_signature_proof_before_cd_answer` failed its
+`InvalidResponse` assertion (exit 101). After the correction, the renamed
+`s05_val_sig_proof_001_selected_signature_and_contradictory_cd_answer` test
+passes, including rejection of a CD reply for the contradictory proof, and
+the complete resolver crate suite passes. Two isolated production-adapter
+spike runs reproduced the frozen 25-trial candidate report byte for byte.
+The [pending deviation entry](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+records the missing pinned multi-signature comparison. EDNS bogus failure
+reasons remain unavailable at this boundary, so this control does not close
+Q033 or enable the daemon validation route.
 The adapter also constructs validation peer queries from the checked question
 instead of forwarding client EDNS options. The separate [pinned input](resolver-validation-edns-inputs.json)
 sent option 65001 with bytes `01 02 03` to the original server. Independent

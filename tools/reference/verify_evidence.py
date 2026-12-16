@@ -1001,7 +1001,8 @@ required_deviations = {'S05-ECS-LONGEST', 'S05-ECS-EXPIRED', 'S05-ECS-EXACT',
                        'S05-ECS-ZERO-UPSTREAM', 'S05-ECS-ZERO-WARM',
                        'S05-ECS-VIEW', 'S05-SHARE-STRICT', 'S05-UDP-STALE-ID',
                        'S05-VIEW-ATOMIC', 'S05-PEER-BROADCAST', 'S05-DOT-TRUST',
-                       'S05-NEG-ADMISSION', 'S05-STALE-REFERRAL'}
+                       'S05-NEG-ADMISSION', 'S05-STALE-REFERRAL',
+                       'S05-VAL-SIG-PROOF'}
 if not required_deviations.issubset({row['id'] for row in deviations}):
     raise ValueError('required S05 compatibility deviation entry missing')
 if len({row['id'] for row in deviations}) != len(deviations):

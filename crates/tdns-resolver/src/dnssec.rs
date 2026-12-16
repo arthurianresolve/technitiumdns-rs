@@ -321,19 +321,16 @@ fn checked_a_response(
     let Some(proof) = proof else {
         return Err(ValidationError::InvalidResponse);
     };
+    // Hickory marks only the RRSIG it selected as verified. Other returned
+    // signatures can remain indeterminate even for a secure RRset.
+    let has_secure_signature = signature_proofs.contains(&Proof::Secure);
+    if has_secure_signature != (proof == Proof::Secure) {
+        return Err(ValidationError::InvalidResponse);
+    }
     match proof {
         Proof::Bogus => return Err(ValidationError::BogusAnswer(Box::new(response))),
         Proof::Indeterminate => return Err(ValidationError::Indeterminate),
         Proof::Secure | Proof::Insecure => {}
-    }
-    if signature_proofs
-        .iter()
-        .any(|&signature_proof| signature_proof != proof)
-    {
-        return Err(ValidationError::InvalidResponse);
-    }
-    if proof == Proof::Secure && signature_proofs.is_empty() {
-        return Err(ValidationError::InvalidResponse);
     }
     Ok(ValidatedA {
         addresses,
@@ -347,9 +344,13 @@ mod tests {
     use super::*;
     use std::time::Duration;
 
+    use hickory_proto::dnssec::{
+        Algorithm,
+        rdata::{DNSSECRData, sig::SigInput},
+    };
     use hickory_proto::op::MessageType;
     use hickory_proto::rr::rdata::opt::{EdnsCode, EdnsOption};
-    use hickory_proto::rr::{Name, Record, rdata::A};
+    use hickory_proto::rr::{Name, Record, SerialNumber, rdata::A};
     use tokio::net::{TcpListener, UdpSocket};
 
     #[test]
@@ -471,6 +472,58 @@ mod tests {
             checked_a_response(extra, &name),
             Err(ValidationError::InvalidResponse)
         ));
+    }
+
+    #[test]
+    fn s05_val_sig_proof_001_selected_signature_and_contradictory_cd_answer() {
+        let name = Name::from_ascii("lab.example.com.").unwrap();
+        let mut reply = Message::response(7, hickory_proto::op::OpCode::Query);
+        reply.add_query(Query::query(name.clone(), RecordType::A));
+        reply.add_answer(Record::from_rdata(
+            name.clone(),
+            60,
+            RData::A(A(Ipv4Addr::new(192, 0, 2, 1))),
+        ));
+        reply.add_answer(Record::from_rdata(
+            name.clone(),
+            60,
+            RData::DNSSEC(DNSSECRData::RRSIG(RRSIG::from_sig(
+                SigInput {
+                    type_covered: RecordType::A,
+                    algorithm: Algorithm::ED25519,
+                    num_labels: 3,
+                    original_ttl: 60,
+                    sig_expiration: SerialNumber::new(2),
+                    sig_inception: SerialNumber::new(1),
+                    key_tag: 0,
+                    signer_name: name.clone(),
+                },
+                vec![1],
+            ))),
+        ));
+        let second_signature = reply.answers[1].clone();
+        reply.add_answer(second_signature);
+
+        let mut secure = DnsResponse::from_buffer(reply.to_vec().unwrap()).unwrap();
+        secure.answers[0].proof = Proof::Secure;
+        secure.answers[1].proof = Proof::Secure;
+        assert_eq!(secure.answers[2].proof, Proof::Indeterminate);
+        assert_eq!(
+            checked_a_response(secure, &name).unwrap().proof,
+            Proof::Secure
+        );
+
+        let mut checked = DnsResponse::from_buffer(reply.to_vec().unwrap()).unwrap();
+        checked.answers[0].proof = Proof::Bogus;
+        checked.answers[1].proof = Proof::Secure;
+        let error = checked_a_response(checked, &name).unwrap_err();
+        assert!(matches!(error, ValidationError::InvalidResponse));
+
+        let mut query = Message::query();
+        query.metadata.checking_disabled = true;
+        query.add_query(Query::query(name, RecordType::A));
+        let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+        assert!(error.no_edns_client_reply(&request, 1232).is_none());
     }
 
     #[tokio::test]
