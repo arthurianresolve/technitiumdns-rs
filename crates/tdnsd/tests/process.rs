@@ -127,6 +127,30 @@ fn rejects_invalid_ecs_source_maxima_before_readiness() {
 }
 
 #[test]
+fn rejects_invalid_resolver_limits_before_readiness() {
+    for (flag, value) in [
+        ("--resolver-active", "0"),
+        ("--resolver-active", "65"),
+        ("--resolver-active", "invalid"),
+        ("--resolver-waiters", "0"),
+        ("--resolver-waiters", "257"),
+    ] {
+        let output = Command::new(DAEMON).args([flag, value]).output().unwrap();
+        assert_eq!(output.status.code(), Some(2), "{flag} {value}");
+        assert!(output.stdout.is_empty(), "{flag} {value} became ready");
+    }
+    let output = Command::new(DAEMON)
+        .args(["--resolver-active", "1"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("resolver limits require a resolver peer")
+    );
+}
+
+#[test]
 fn loopback_readiness_size_limit_and_sigterm() {
     let child = Command::new(DAEMON)
         .args(["--admin-listen", "127.0.0.1:0"])

@@ -5,6 +5,7 @@ mod lifecycle;
 
 use std::io::{self, Write};
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
+use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -22,7 +23,8 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust RULE]...\n\
     [--blocking-config JSON_PATH] [--forwarding-config JSON_PATH] [--forwarding-ca PEM_PATH] [--upstream-udp IP:PORT]\n\
     [--serve-stale-seconds 10..604800] [--outbound-v4 IPV4] [--outbound-v6 IPV6]\n\
-    [--ecs-max-v4 0..32] [--ecs-max-v6 0..128]";
+    [--ecs-max-v4 0..32] [--ecs-max-v6 0..128]\n\
+    [--resolver-active 1..64] [--resolver-waiters 1..256]";
 
 struct Args {
     admin: Config,
@@ -34,6 +36,8 @@ struct Args {
     outbound_sources: OutboundSources,
     ecs_max_v4: u8,
     ecs_max_v6: u8,
+    resolver_active: NonZeroUsize,
+    resolver_waiters: NonZeroUsize,
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
@@ -46,6 +50,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut outbound_v6 = None;
     let mut ecs_max_v4 = None;
     let mut ecs_max_v6 = None;
+    let mut resolver_active = None;
+    let mut resolver_waiters = None;
     let mut dns = dns::Config::default();
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -143,6 +149,12 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                 }
                 ecs_max_v6 = Some(maximum);
             }
+            "--resolver-active" if resolver_active.is_none() => {
+                resolver_active = Some(resolver_limit(&mut args, 64, "active resolver limit")?);
+            }
+            "--resolver-waiters" if resolver_waiters.is_none() => {
+                resolver_waiters = Some(resolver_limit(&mut args, 256, "resolver waiter limit")?);
+            }
             _ => return Err(USAGE.to_owned()),
         }
     }
@@ -161,6 +173,12 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     {
         return Err("outbound source selection requires a resolver peer".into());
     }
+    if (resolver_active.is_some() || resolver_waiters.is_some())
+        && dns.upstream_udp.is_none()
+        && forwarding.is_none()
+    {
+        return Err("resolver limits require a resolver peer".into());
+    }
     Ok(Some(Args {
         admin: admin.unwrap_or_default(),
         dns,
@@ -171,7 +189,23 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         outbound_sources,
         ecs_max_v4: ecs_max_v4.unwrap_or(24),
         ecs_max_v6: ecs_max_v6.unwrap_or(56),
+        resolver_active: resolver_active.unwrap_or(NonZeroUsize::new(64).unwrap()),
+        resolver_waiters: resolver_waiters.unwrap_or(NonZeroUsize::new(256).unwrap()),
     }))
+}
+
+fn resolver_limit(
+    args: &mut impl Iterator<Item = String>,
+    maximum: usize,
+    name: &str,
+) -> Result<NonZeroUsize, String> {
+    let value = args.next().ok_or(USAGE)?;
+    value
+        .parse::<usize>()
+        .ok()
+        .filter(|value| *value <= maximum)
+        .and_then(NonZeroUsize::new)
+        .ok_or_else(|| format!("{name} must be 1..{maximum}"))
 }
 
 fn address_arg(args: &mut impl Iterator<Item = String>) -> Result<SocketAddr, String> {
@@ -264,6 +298,8 @@ async fn run(config: Args) -> io::Result<()> {
             outbound_sources: config.outbound_sources,
             ecs_max_v4: config.ecs_max_v4,
             ecs_max_v6: config.ecs_max_v6,
+            active: config.resolver_active,
+            waiters: config.resolver_waiters,
         },
     )?;
     io::stdout().lock().write_all(&readiness)?;

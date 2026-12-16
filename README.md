@@ -71,6 +71,10 @@ blocking configuration, only loopback clients may recurse; when a blocking
 configuration is present, its `clients` list remains the recursion access
 list. The default positive A cache is bounded to 4096 entries and 16 MiB of
 declared retained bytes, with 64 active upstream requests and 256 waiters.
+`--resolver-active 1..64` and `--resolver-waiters 1..256` lower those two
+independent limits for a configured peer. Each active slot permits up to 50
+queued distinct lookup keys. Warm cache hits bypass both limits. A full work
+queue or waiter limit drops a new cold request without a DNS reply.
 Outgoing ECS source lengths are capped at IPv4 `/24` and IPv6 `/56`. This
 first S05 path starts with one UDP peer, including for DNS requests arriving
 over TCP, and retries a truncated upstream UDP answer over TCP to that peer.
