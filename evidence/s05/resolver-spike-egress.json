@@ -56,6 +56,13 @@
     },
     {
       "backend": "hickory",
+      "phase": "b-retained-after-removal",
+      "question": "hickory-b-retained-after-removal.lab.example.com.",
+      "answer": null,
+      "error": "address_unavailable"
+    },
+    {
+      "backend": "hickory",
       "phase": "a-after-removal",
       "question": "hickory-a-after-removal.lab.example.com.",
       "answer": "192.0.2.1",
@@ -70,6 +77,13 @@
     },
     {
       "backend": "mock",
+      "phase": "b-retained-after-removal",
+      "question": "mock-b-retained-after-removal.lab.example.com.",
+      "answer": null,
+      "error": "address_unavailable"
+    },
+    {
+      "backend": "mock",
       "phase": "a-after-removal",
       "question": "mock-a-after-removal.lab.example.com.",
       "answer": "192.0.2.1",
@@ -77,8 +91,22 @@
     },
     {
       "backend": "hickory",
+      "phase": "b-retained-after-restore",
+      "question": "hickory-b-retained-after-restore.lab.example.com.",
+      "answer": "192.0.2.1",
+      "error": null
+    },
+    {
+      "backend": "hickory",
       "phase": "b-restored",
       "question": "hickory-b-restored.lab.example.com.",
+      "answer": "192.0.2.1",
+      "error": null
+    },
+    {
+      "backend": "mock",
+      "phase": "b-retained-after-restore",
+      "question": "mock-b-retained-after-restore.lab.example.com.",
       "answer": "192.0.2.1",
       "error": null
     },
@@ -142,7 +170,19 @@
       "transport": "udp"
     },
     {
+      "question": "hickory-b-retained-after-restore.lab.example.com.",
+      "source": "192.0.2.11",
+      "listener": "192.0.2.200",
+      "transport": "udp"
+    },
+    {
       "question": "hickory-b-restored.lab.example.com.",
+      "source": "192.0.2.11",
+      "listener": "192.0.2.200",
+      "transport": "udp"
+    },
+    {
+      "question": "mock-b-retained-after-restore.lab.example.com.",
       "source": "192.0.2.11",
       "listener": "192.0.2.200",
       "transport": "udp"
@@ -154,5 +194,5 @@
       "transport": "udp"
     }
   ],
-  "negative_controls_rejected": 2
+  "negative_controls_rejected": 3
 }

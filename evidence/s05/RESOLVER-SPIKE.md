@@ -260,20 +260,27 @@ destination attribution.
 
 Two fresh client/peer namespace pairs produced byte-identical reports. Both
 Hickory and the mock sent A, B, then A on their retained adapters. After B
-was removed, each fresh B adapter returned a typed address-unavailable error
-and sent zero peer queries during its checked 50 ms quiet window. The
-retained A adapter still reached the peer. Restoring B let each new B adapter
-reach the peer from B. The report records 12 typed outcomes and 10 observed
-peer requests; changing a B source to A or removing an observed request made
-the independent peer comparator fail. The first run exposed a probe classifier
-error: Hickory wrapped the address-unavailable `io::Error` in `NetError::Io`.
-The classifier now inspects that typed variant. The failed run remains in the
-ignored probe directory.
+was removed, each fresh **and retained** B adapter returned a typed
+address-unavailable error. The peer observed zero B queries through the
+checked 50 ms window, while the retained A adapter still reached the peer.
+Restoring B let both retained and fresh B adapters reach the peer from B.
+The expanded [report](resolver-spike-egress.json) records 16 typed outcomes,
+12 observed peer requests and three rejected controls: a wrong B source, a
+removed observed request and an injected retained-B request while its source
+address was absent. The earlier 12 outcomes and 10 peer events are unchanged.
+Two clean outer runs each matched the report across two isolated namespace
+pairs. The initial expanded runs failed the old comparator and baseline before
+the new phases were reviewed; their raw records remain ignored under
+`.reference/resolver-spike/egress/`. An earlier probe exposed a classifier
+error: Hickory wrapped address-unavailable `io::Error` in `NetError::Io`; the
+classifier inspects that typed variant.
 
 This is an S05 Q031 adapter observation, not an original server comparison.
-It covers UDP forwarding source binding, fresh-bind failure and recovery.
-Connection reuse under a settings change, encrypted forwarding, iterative
-resolution and the production dispatcher still require separate evidence.
+It covers UDP forwarding source binding and fresh and retained adapter
+failure and recovery after an address disappears. The peer trace records
+source IP but not UDP source port or the adapter's connection creation; actual
+socket reuse remains unverified. A settings change, encrypted forwarding,
+iterative resolution and the production dispatcher require separate evidence.
 The S05 resolver decision remains pending.
 
 ## Encrypted caller cancellation

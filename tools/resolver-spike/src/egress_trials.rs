@@ -78,17 +78,14 @@ fn address_unavailable(error: &io::Error) -> bool {
             Some(NetError::Io(io)) if io.kind() == io::ErrorKind::AddrNotAvailable)
 }
 
-async fn missing_b(backend: Backend) -> io::Result<Trial> {
-    let adapter = Adapter::forwarding(backend, route(B))?;
-    let (query, name) = question(backend, "b-missing")?;
+async fn missing_b(adapter: &Adapter, backend: Backend, phase: &'static str) -> io::Result<Trial> {
+    let (query, name) = question(backend, phase)?;
     let result = timeout(DEADLINE, adapter.lookup(query))
         .await
         .map_err(|_| io::Error::other("missing-address lookup deadline"))?;
     let error = match result {
         Ok(_) => {
-            return Err(io::Error::other(
-                "removed source address accepted a fresh bind",
-            ));
+            return Err(io::Error::other("removed source address accepted a lookup"));
         }
         Err(error) => error,
     };
@@ -99,7 +96,7 @@ async fn missing_b(backend: Backend) -> io::Result<Trial> {
     }
     Ok(Trial {
         backend,
-        phase: "b-missing",
+        phase,
         question: name,
         answer: None,
         error: Some("address_unavailable"),
@@ -132,8 +129,10 @@ pub async fn run(record: &Path) -> io::Result<Report> {
 
     std::fs::write(record.join("remove-b"), b"")?;
     await_marker(record, "b-removed").await?;
-    for (backend, a, _) in &adapters {
-        trials.push(missing_b(*backend).await?);
+    for (backend, a, b) in &adapters {
+        let fresh_b = Adapter::forwarding(*backend, route(B))?;
+        trials.push(missing_b(&fresh_b, *backend, "b-missing").await?);
+        trials.push(missing_b(b, *backend, "b-retained-after-removal").await?);
         let started = Instant::now();
         sleep(Duration::from_millis(50)).await;
         if started.elapsed() < Duration::from_millis(50) {
@@ -144,7 +143,8 @@ pub async fn run(record: &Path) -> io::Result<Report> {
 
     std::fs::write(record.join("restore-b"), b"")?;
     await_marker(record, "b-restored").await?;
-    for (backend, _, _) in &adapters {
+    for (backend, _, b) in &adapters {
+        trials.push(lookup(b, *backend, "b-retained-after-restore").await?);
         let restored = Adapter::forwarding(*backend, route(B))?;
         trials.push(lookup(&restored, *backend, "b-restored").await?);
     }

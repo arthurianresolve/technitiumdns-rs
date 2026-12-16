@@ -21,7 +21,9 @@ PHASES = (
     ('mock', 'a-retained', A),
     ('hickory', 'a-after-removal', A),
     ('mock', 'a-after-removal', A),
+    ('hickory', 'b-retained-after-restore', B),
     ('hickory', 'b-restored', B),
+    ('mock', 'b-retained-after-restore', B),
     ('mock', 'b-restored', B),
 )
 
@@ -107,14 +109,14 @@ def check_client(report):
             or report['quiet_windows_verified'] is not True:
         raise ValueError('egress client metadata differs')
     phases = list(PHASES[:6]) + [
-        ('hickory', 'b-missing', B), PHASES[6],
-        ('mock', 'b-missing', B), PHASES[7],
-        PHASES[8], PHASES[9],
+        ('hickory', 'b-missing', B), ('hickory', 'b-retained-after-removal', B), PHASES[6],
+        ('mock', 'b-missing', B), ('mock', 'b-retained-after-removal', B), PHASES[7],
+        *PHASES[8:],
     ]
     expected = [dict(backend=backend, phase=phase,
                      question=f'{backend}-{phase}.lab.example.com.',
-                     answer=None if phase == 'b-missing' else ADDRESS,
-                     error='address_unavailable' if phase == 'b-missing' else None)
+                     answer=None if phase in ('b-missing', 'b-retained-after-removal') else ADDRESS,
+                     error='address_unavailable' if phase in ('b-missing', 'b-retained-after-removal') else None)
                 for backend, phase, _ in phases]
     if report['trials'] != expected:
         raise ValueError('egress client outcomes differ')
@@ -128,8 +130,13 @@ def compare(record):
     wrong_source = copy.deepcopy(events)
     wrong_source[1]['source'] = A
     missing_query = copy.deepcopy(events)
-    missing_query.pop(7)
-    for changed in (wrong_source, missing_query):
+    missing_query.pop(9)
+    hidden_removed_query = copy.deepcopy(events)
+    hidden_removed_query.insert(6, {
+        'question': 'hickory-b-retained-after-removal.lab.example.com.',
+        'source': B, 'listener': PEER, 'transport': 'udp',
+    })
+    for changed in (wrong_source, missing_query, hidden_removed_query):
         try:
             check_events(changed)
         except ValueError:
@@ -140,7 +147,7 @@ def compare(record):
                       'trials': client['trials'],
                       'minimum_quiet_ms': client['minimum_quiet_ms'],
                       'quiet_windows_verified': client['quiet_windows_verified'],
-                      'peer_events': events, 'negative_controls_rejected': 2}, indent=2))
+                      'peer_events': events, 'negative_controls_rejected': 3}, indent=2))
 
 
 if __name__ == '__main__':
