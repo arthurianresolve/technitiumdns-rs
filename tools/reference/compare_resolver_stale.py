@@ -120,34 +120,84 @@ def validate_trials(rows, inputs):
         next_id += 2
 
 
+def answer_data(record, rcode, inputs):
+    if record['type'] == 1:
+        return {'address': record['address']}
+    require(record['type'] == 6 and record['serial'] in (1, 2), 'unexpected original negative authority')
+    return {'negative': {'rcode': rcode, 'owner': inputs['negative_zone'] + '.', 'serial': record['serial'],
+                         'minimum': inputs['prime_ttl'] if record['serial'] == 1 else inputs['refresh_ttl']}}
+
+
+def check_record(actual, expected, label):
+    # JSON equality keeps Boolean, integer and floating point evidence distinct.
+    require(json.dumps(actual, sort_keys=True) == json.dumps(expected, sort_keys=True), f'{label} differs')
+
+
+def validate_candidate_trial(row, expected, spec, inputs):
+    label = f"{row['backend']}/{row['scenario']}"
+    primed = expected['prime'] is not None
+    failed = spec['refresh'] == 'servfail'
+    late = expected['reply_before_release']
+    window = inputs['short_stale_window'] if spec.get('short_window') else inputs['stale_window']
+    # The probe starts at zero and advances to expiry, or to the end of stale eligibility.
+    now = inputs['prime_ttl'] if primed else 0
+    if spec.get('short_window'):
+        now += window
+    generation = 2 if primed and not failed else 1
+    published = expected['published']
+    [record] = published['records']
+    expires = (0 if failed else now) + record['original_ttl']
+    entry = dict(answer_data(record, published['rcode'], inputs), generation=generation,
+                 expires_at=expires, stale_until=expires + window,
+                 retry_at=now + inputs['expiry_reset_ttl'] if failed else 0)
+    check_record(row.get('published'), entry, f'{label}: published cache state')
+
+    for phase in ('first', 'next'):
+        reply = expected[phase]
+        [record] = reply['records']
+        data = answer_data(record, reply['rcode'], inputs)
+        ede = reply['ede']
+        require(len(ede) <= 1, 'unexpected EDE count in the original stale reply')
+        wire = dict(data, ttl=record['ttl'], ede=ede[0]['code'] if ede else None, authenticated_data=False)
+        if ede:
+            wire['ede_text'] = ede[0]['text']
+        check_record(row.get('observed_' + phase), wire, f'{label}: {phase} wire reply')
+
+        if failed:
+            source, refresh = 'stale_cache', 'failure_backoff'
+        elif phase == 'first' and late:
+            source, refresh = 'stale_cache', 'started'
+        else:
+            source, refresh = ('upstream' if phase == 'first' else 'fresh_cache'), None
+        result = dict(data, ttl=record['ttl'], source=source, refresh=refresh,
+                      generation=1 if phase == 'first' and late else generation)
+        check_record(row.get(phase), result, f'{label}: {phase} worker result')
+
+    # Retry counts belong to this pinned probe profile. The original and mock use one attempt.
+    attempts = 1
+    if row['backend'] == 'hickory':
+        if failed or spec['release'] == 'after_wait':
+            attempts = 3
+        elif late:
+            attempts = 2
+    peer = {'source': '127.0.0.21', 'peer': '127.0.0.11', 'question': inputs['name'] + '.', 'record_type': 'A'}
+    require(row.get('peer_queries') == [peer] * (int(primed) + attempts), f'{label}: peer trace differs')
+    require(type(row.get('next_peer_queries')) is int and row['next_peer_queries'] == expected['next_peer_queries']
+            and row.get('worker_retained_after_stale') is late,
+            f'{label}: candidate stale background work or warm peer count differs')
+
+
 def validate_candidate(trials, reference, inputs):
     originals = {row['scenario']: row for row in reference}
-    require([(row['backend'], row['scenario']) for row in trials] ==
-            [(backend, scenario) for backend in ('hickory', 'mock') for scenario in originals],
+    specs = {spec['name']: spec for spec in inputs['scenarios']}
+    require(len(originals) == len(reference) and list(originals) == list(specs),
+            'original stale trial membership differs')
+    require([(r['backend'], r['scenario']) for r in trials] ==
+            [(backend, name) for backend in ('hickory', 'mock') for name in specs],
             'missing or unexpected candidate stale trial')
     for row in trials:
-        expected = originals[row['scenario']]
-        for phase in ('first', 'next'):
-            reply = expected[phase]
-            [record] = reply['records']
-            ede = reply['ede']
-            require(len(ede) <= 1, 'unexpected EDE count in the original stale reply')
-            observed = {'ttl': record['ttl'], 'ede': ede[0]['code'] if ede else None, 'authenticated_data': False}
-            if ede:
-                observed['ede_text'] = ede[0]['text']
-            if record['type'] == 1:
-                observed['address'] = record['address']
-            else:
-                require(record['type'] == 6 and record['serial'] in (1, 2), 'unexpected original negative authority')
-                observed['negative'] = {'rcode': reply['rcode'], 'owner': inputs['negative_zone'] + '.',
-                                        'serial': record['serial'],
-                                        'minimum': inputs['prime_ttl'] if record['serial'] == 1 else inputs['refresh_ttl']}
-            wire = row['observed_' + phase]
-            require(wire['authenticated_data'] is False and type(wire['ttl']) is int and wire == observed,
-                    'submitted candidate stale reply differs from the original capture')
-        require(type(row['next_peer_queries']) is int and row['next_peer_queries'] == expected['next_peer_queries']
-                and row['worker_retained_after_stale'] is expected['reply_before_release'],
-                'candidate stale background work or warm peer count differs')
+        name = row['scenario']
+        validate_candidate_trial(row, originals[name], specs[name], inputs)
 
 
 def normalize(raw, inputs):

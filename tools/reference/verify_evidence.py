@@ -9,6 +9,7 @@ from compare import compare, ROOT
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
+from compare_policy_refresh import validate_reviewed_refresh
 from compare_policy_report import validate_reports
 from compare_policy_selector import validate_selectors
 from compare_policy_wire import validate_packets
@@ -114,17 +115,7 @@ for variant in parse_report['variants']:
         raise ValueError('S04 parser fixture input differs')
     if [row['name'] for row in variant['observations']] != parse_inputs['queries']:
         raise ValueError('S04 parser fixture membership is incomplete')
-refresh_scope = {
-    (backend, variant, stage)
-    for backend in ('core', 'advanced')
-    for variant in refresh_inputs['variants']
-    for stage in ('initial', 'updated', 'restart')
-}
-observed_scope = [(row['backend'], row['variant'], row['stage']) for row in refresh_report['states']]
-if refresh_report['case'] != refresh_inputs['case'] or sorted(observed_scope) != sorted(refresh_scope):
-    raise ValueError('S04 refresh fixture states are incomplete')
-if any([item['name'] for item in row['matched']] != refresh_inputs['names'] for row in refresh_report['states']):
-    raise ValueError('S04 refresh fixture membership is incomplete')
+validate_reviewed_refresh(refresh_report, refresh_inputs)
 validate_packets(wire_report['packets'], wire_inputs)
 validate_reports(core_reports['reports'], report_inputs)
 validate_reports(core_report_modes['reports'], core_report_mode_inputs)
@@ -189,6 +180,15 @@ for case, expected in (
     validate_cname(cname_report['packets'], json.loads(cname_input))
 print('S04 original Core and Advanced Blocking CNAME chains, client questions and upstream observations match the locked inputs.')
 
+# Same order and filenames as the S04 acceptance digest. Keep prior reviews reproducible.
+fixture_list = hashlib.sha256()
+for pattern in ('*-inputs.json', '*-reference.json'):
+    for path in sorted(s04.glob(pattern)):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        fixture_list.update(f'{digest}  {path.relative_to(ROOT).as_posix()}\n'.encode())
+if fixture_list.hexdigest() != '6e37faa67f8f2174fae2be01981f7d2c852f86a83652a58e362c716317fcca1c':
+    raise ValueError('S04 reviewed fixture set changed. Reconcile the acceptance addendum.')
+
 s05 = ROOT / 'evidence/s05'
 reply_inputs = (s05 / 'resolver-reply-inputs.json').read_bytes()
 reply_report = json.loads((s05 / 'resolver-reply-reference.json').read_text())
@@ -226,7 +226,7 @@ validate_stale_trials(stale_report['trials'], stale_spec)
 print('S05 original stale refresh order, reply data and effective cache expiry agree with the captured trials.')
 stale_candidate = json.loads((s05 / 'resolver-spike-stale.json').read_text())
 validate_stale_candidate(stale_candidate, stale_report['trials'], stale_spec)
-print('S05 recorded positive and negative stale replies from both adapters agree with the original capture.')
+print('S05 unsigned stale replies agree with the reference. Both adapter cache states and peer traces match the reviewed trials.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)

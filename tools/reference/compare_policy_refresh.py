@@ -29,6 +29,79 @@ def restored_check_time(previous, current):
     return current is not None and current % 10000 == 0 and abs(previous - current) <= 5001
 
 
+def validate_reviewed_refresh(report, inputs):
+    """Check the frozen original independently of the Rust retention policy."""
+    require(report['case'] == inputs['case'], 'unexpected refresh case')
+    states = {state_key(row): row for row in report['states']}
+    peer = {request_key(row): row for row in report['http']}
+    require(len(states) == len(report['states']), 'duplicate refresh state')
+    require(len(peer) == len(report['http']), 'duplicate refresh HTTP request')
+    validate_schedule(states, peer, inputs)
+    for (backend, variant, stage), row in states.items():
+        initial = stage == 'initial'
+        a = {'shared.lab.example.com', 'a-old.lab.example.com' if initial else 'a-new.lab.example.com'}
+        # The reference discards B on unusable 200s but retains it on a cached 503 or 304.
+        if variant == 'error-without-cache' or (not initial and variant in ('empty', 'invalid')):
+            b = set()
+        elif not initial and variant == 'mixed':
+            b = {'b-new.lab.example.com'}
+            if backend == 'core':
+                b.add('plain-new.lab.example.com')
+        else:
+            b = {'b-old.lab.example.com', 'child.b-old.lab.example.com', 'shared.lab.example.com'}
+        for rule in row['matched']:
+            sources = [feed for feed, names in (('A', a), ('B', b)) if rule['name'] in names]
+            require(rule['sources'] == sources,
+                    f"{backend}/{variant}/{stage}: attribution differs for {rule['name']}")
+
+
+def validate_schedule(states, peer, inputs):
+    require(len(states) == 6 * len(inputs['variants']), 'incomplete or unexpected refresh states')
+    verified = set()
+    for backend in ('core', 'advanced'):
+        for variant, responses in inputs['variants'].items():
+            persisted_files = [None, None]
+            for index, stage in enumerate(('initial', 'updated', 'restart'), start=1):
+                context = f'{backend}/{variant}/{stage}'
+                require((backend, variant, stage) in states, f'{context}: incomplete refresh state')
+                row = states[(backend, variant, stage)]
+                require([rule['name'] for rule in row['matched']] == inputs['names'], 'incomplete membership')
+                for rule in row['matched']:
+                    sources = rule['sources']
+                    require(sources in ([], ['A'], ['B'], ['A', 'B']) and rule['blocked'] is bool(sources), 'invalid attribution')
+                require([item['feed'] for item in row['files']] == ['A', 'B'], 'missing per-feed cache state')
+                for feed_index, current in enumerate(row['files']):
+                    feed = current['feed']
+                    previous = persisted_files[feed_index]
+                    key = (backend, variant, feed, index)
+                    should_request = stage != 'restart' or (backend == 'advanced' and feed == 'B' and previous['digest'] is None)
+                    label = f'{context}: feed {feed}'
+                    if should_request:
+                        require(key in peer, f'{label} incomplete HTTP activity')
+                        observed = peer[key]
+                        verified.add(key)
+                        status = 200 if feed == 'A' else responses['initial' if stage == 'initial' else 'update']
+                        require(observed['status'] == status, 'peer did not serve the scheduled status')
+                        header = FIRST_MODIFIED if stage == 'updated' and previous['digest'] is not None else None
+                        require(observed['conditional'] == header, 'conditional request disagrees with prior cache state')
+                        if status == 200:
+                            if feed == 'A':
+                                content = inputs['a_initial' if stage == 'initial' else 'a_update']
+                            else:
+                                content = inputs['b_initial'] if stage == 'initial' or responses['body'] == 'initial' else responses['body']
+                            require(current['digest'] == digest(content), f'{label} downloaded bytes disagree with the feed')
+                            modified = parsedate_to_datetime(observed['last_modified']).strftime('%Y-%m-%dT%H:%M:%S.0000000Z')
+                            require(current['modified'] == modified, f'{label} file time disagrees with the served Last-Modified')
+                        elif previous is None:
+                            require(current['digest'] is None and current['modified'] is None, 'file appeared despite initial HTTP error')
+                        else:
+                            require(current == previous, f'{label} unchanged or failed feed altered the cache')
+                    else:
+                        require(current == previous, f'{label} restart altered the prior cache')
+                    persisted_files[feed_index] = current
+    require(verified == peer.keys(), 'unexpected HTTP activity')
+
+
 def read_run(run_path, inputs):
     refresh, refresh_rows = read_capture(run_path / 'refresh.jsonl')
     restart, restart_rows = read_capture(run_path / 'restart.jsonl')
@@ -42,54 +115,18 @@ def read_run(run_path, inputs):
     peer = {request_key(row): row for row in requests}
     require(len(states) == len(refresh_rows) + len(restart_rows), 'duplicate refresh state')
     require(len(peer) == len(requests), 'duplicate HTTP request record')
-    verified = set()
-    for backend in ('core', 'advanced'):
-        for variant, responses in inputs['variants'].items():
-            previous_check = None
-            persisted_files = [None, None]
-            for index, stage in enumerate(('initial', 'updated', 'restart'), start=1):
-                row = states[(backend, variant, stage)]
-                require([rule['name'] for rule in row['matched']] == inputs['names'], 'incomplete membership')
-                for rule in row['matched']:
-                    sources = rule['sources']
-                    require(sources in ([], ['A'], ['B'], ['A', 'B']) and rule['blocked'] == bool(sources), 'invalid attribution')
-                require([item['feed'] for item in row['files']] == ['A', 'B'], 'missing per-feed cache state')
-                if backend == 'core':
-                    last_check = row['last_check_ticks']
-                    if stage == 'restart':
-                        require(restored_check_time(previous_check, last_check), 'core check time drifted beyond legacy persistence precision')
-                    else:
-                        require(row['checked_now'] is True and last_check is not None, 'core check time was unobserved')
-                        require(previous_check is None or previous_check < last_check, 'core check time failed to advance')
-                    previous_check = last_check
-                for feed_index, current in enumerate(row['files']):
-                    feed = current['feed']
-                    previous = persisted_files[feed_index]
-                    key = (backend, variant, feed, index)
-                    should_request = stage != 'restart' or (backend == 'advanced' and feed == 'B' and previous['digest'] is None)
-                    if should_request:
-                        observed = peer[key]
-                        verified.add(key)
-                        status = 200 if feed == 'A' else responses['initial' if stage == 'initial' else 'update']
-                        require(observed['status'] == status, 'peer did not serve the scheduled status')
-                        header = FIRST_MODIFIED if stage == 'updated' and previous['digest'] is not None else None
-                        require(observed['conditional'] == header, 'conditional request disagrees with prior cache state')
-                        if status == 200:
-                            if feed == 'A':
-                                content = inputs['a_initial' if stage == 'initial' else 'a_update']
-                            else:
-                                content = inputs['b_initial'] if stage == 'initial' or responses['body'] == 'initial' else responses['body']
-                            require(current['digest'] == digest(content), 'downloaded bytes disagree with the feed')
-                            modified = parsedate_to_datetime(observed['last_modified']).strftime('%Y-%m-%dT%H:%M:%S.0000000Z')
-                            require(current['modified'] == modified, 'file time disagrees with the served Last-Modified')
-                        elif previous is None:
-                            require(current['digest'] is None and current['modified'] is None, 'file appeared despite initial HTTP error')
-                        else:
-                            require(current == previous, 'unchanged or failed feed altered the cache')
-                    else:
-                        require(current == previous, 'restart altered the prior cache')
-                    persisted_files[feed_index] = current
-    require(verified == peer.keys(), 'unexpected HTTP activity')
+    validate_schedule(states, peer, inputs)
+    for variant in inputs['variants']:
+        previous_check = None
+        for stage in ('initial', 'updated', 'restart'):
+            row = states[('core', variant, stage)]
+            last_check = row['last_check_ticks']
+            if stage == 'restart':
+                require(restored_check_time(previous_check, last_check), 'core check time drifted beyond legacy persistence precision')
+            else:
+                require(row['checked_now'] is True and last_check is not None, 'core check time was unobserved')
+                require(previous_check is None or previous_check < last_check, 'core check time failed to advance')
+            previous_check = last_check
     for row in states.values():
         if row.pop('last_check_ticks') is not None:
             row['check_time_observed'] = True

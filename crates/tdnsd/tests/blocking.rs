@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
@@ -1053,47 +1052,8 @@ fn q022_replay_through_daemon(advanced: bool) {
     fourth.stop();
 }
 
-#[derive(Deserialize)]
-struct RefreshSchedule {
-    a_initial: String,
-    a_update: String,
-    b_initial: String,
-    variants: BTreeMap<String, RefreshVariant>,
-}
-
-#[derive(Clone, Deserialize)]
-struct RefreshVariant {
-    initial: u16,
-    update: u16,
-    body: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct RefreshReference {
-    states: Vec<RefreshState>,
-}
-
-#[derive(Deserialize)]
-struct RefreshState {
-    backend: String,
-    variant: String,
-    stage: String,
-    files: [RefreshFile; 2],
-    matched: Vec<RefreshMatch>,
-}
-
-#[derive(Deserialize)]
-struct RefreshFile {
-    feed: char,
-    digest: Option<String>,
-    modified: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct RefreshMatch {
-    name: String,
-    sources: Vec<char>,
-}
+#[path = "../../../tools/reference/refresh_fixture.rs"]
+mod refresh_fixture;
 
 #[test]
 fn core_q022_replays_all_reference_refresh_variants() {
@@ -1106,19 +1066,11 @@ fn advanced_q022_replays_all_reference_refresh_variants() {
 }
 
 fn replay_refresh_matrix(backend: &str, format: FeedFormat) {
-    let input: RefreshSchedule = serde_json::from_str(include_str!(
-        "../../../evidence/s04/list-refresh-inputs.json"
-    ))
-    .unwrap();
-    let reference: RefreshReference = serde_json::from_str(include_str!(
-        "../../../evidence/s04/list-refresh-reference.json"
-    ))
-    .unwrap();
+    let (input, states) = refresh_fixture::load();
     assert_eq!(input.variants.len(), 7);
     for (name, variant) in &input.variants {
         let state = |stage| {
-            reference
-                .states
+            states
                 .iter()
                 .find(|state| {
                     state.backend == backend && state.variant == *name && state.stage == stage
@@ -1127,11 +1079,6 @@ fn replay_refresh_matrix(backend: &str, format: FeedFormat) {
         };
         let [initial, updated, restart] = [state("initial"), state("updated"), state("restart")];
         let retained = matches!(name.as_str(), "empty" | "invalid");
-        let expected = if retained {
-            [initial, initial, initial]
-        } else {
-            [initial, updated, restart]
-        };
         let scratch = Scratch::new();
         let config_path = scratch.0.join("policy.json");
         let a_initial = input.a_initial.clone();
@@ -1169,7 +1116,7 @@ fn replay_refresh_matrix(backend: &str, format: FeedFormat) {
         if variant.initial == 200 {
             observe(addr, "b-old.lab.example.com.", ResponseCode::NXDomain);
         }
-        check_refresh_state(&scratch.0, &peer, addr, format, initial, expected[0]);
+        check_refresh_state(&scratch.0, &peer, addr, format, initial);
 
         peer.stage.store(1, Ordering::Release);
         let prior = (variant.initial == 200).then_some(OLD);
@@ -1187,7 +1134,7 @@ fn replay_refresh_matrix(backend: &str, format: FeedFormat) {
             "{backend} {name}"
         );
         observe(addr, "a-new.lab.example.com.", ResponseCode::NXDomain);
-        check_refresh_state(&scratch.0, &peer, addr, format, updated, expected[1]);
+        check_refresh_state(&scratch.0, &peer, addr, format, updated);
         first.stop();
 
         while peer.observed.try_recv().is_ok() {}
@@ -1202,7 +1149,7 @@ fn replay_refresh_matrix(backend: &str, format: FeedFormat) {
                 (2, "/b", None)
             );
         }
-        check_refresh_state(&scratch.0, &peer, addr, format, restart, expected[2]);
+        check_refresh_state(&scratch.0, &peer, addr, format, restart);
         assert!(
             matches!(
                 peer.observed.recv_timeout(Duration::from_millis(150)),
@@ -1254,11 +1201,10 @@ fn check_refresh_state(
     peer: &Peer,
     address: SocketAddr,
     format: FeedFormat,
-    a: &RefreshState,
-    b: &RefreshState,
+    state: &refresh_fixture::State,
 ) {
-    let context = format!("{} {} {}", a.backend, a.variant, a.stage);
-    for (id, reference) in [('A', &a.files[0]), ('B', &b.files[1])] {
+    let context = format!("{} {} {}", state.backend, state.variant, state.stage);
+    for (id, reference) in [('A', &state.files[0]), ('B', &state.files[1])] {
         assert_eq!(reference.feed, id, "{context}");
         let slot = id.to_ascii_lowercase();
         let url: FeedUrl = format!("http://{}/{slot}", peer.address).parse().unwrap();
@@ -1289,13 +1235,11 @@ fn check_refresh_state(
             "{context} {id}"
         );
     }
-    assert_eq!(a.matched.len(), 7);
-    assert_eq!(a.matched.len(), b.matched.len());
-    for (a_match, b_match) in a.matched.iter().zip(&b.matched) {
-        assert_eq!(a_match.name, b_match.name, "{context}");
-        let matched_a = a_match.sources.contains(&'A');
-        let matched_b = b_match.sources.contains(&'B');
-        let domain = &a_match.name;
+    assert_eq!(state.matched.len(), 7);
+    for marker in &state.matched {
+        let matched_a = marker.sources.contains(&'A');
+        let matched_b = marker.sources.contains(&'B');
+        let domain = &marker.name;
         let rule = domain.strip_prefix("child.").unwrap_or(domain);
         let mut packet = query(domain);
         packet.edns = Some(Edns::new());
@@ -1323,7 +1267,7 @@ fn check_refresh_state(
                 "{context} {domain} {client}"
             );
         };
-        if a.backend == "advanced" {
+        if state.backend == "advanced" {
             let report = |group, id| {
                 format!("source=advanced-blocking-app; group={group}; feedId={id}; domain={rule}")
             };

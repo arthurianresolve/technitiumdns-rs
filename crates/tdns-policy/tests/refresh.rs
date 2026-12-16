@@ -1,11 +1,9 @@
-use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use serde::Deserialize;
 use tdns_policy::refresh::{FeedCache, Fetch, RefreshOutcome};
 use tdns_policy::{Action, FeedError, FeedFormat};
 
@@ -31,47 +29,8 @@ impl Drop for Scratch {
     }
 }
 
-#[derive(Deserialize)]
-struct Schedule {
-    names: Vec<String>,
-    a_initial: String,
-    a_update: String,
-    b_initial: String,
-    variants: BTreeMap<String, Response>,
-}
-
-#[derive(Deserialize)]
-struct Response {
-    initial: u16,
-    update: u16,
-    body: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct Baseline {
-    states: Vec<ReferenceState>,
-}
-
-#[derive(Deserialize)]
-struct ReferenceState {
-    backend: String,
-    variant: String,
-    stage: String,
-    files: [ReferenceFile; 2],
-    matched: Vec<ReferenceMatch>,
-}
-
-#[derive(Deserialize)]
-struct ReferenceFile {
-    digest: Option<String>,
-    modified: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct ReferenceMatch {
-    name: String,
-    sources: Vec<char>,
-}
+#[path = "../../../tools/reference/refresh_fixture.rs"]
+mod refresh_fixture;
 
 fn at(seconds: u64) -> SystemTime {
     SystemTime::UNIX_EPOCH + Duration::from_secs(seconds)
@@ -147,14 +106,7 @@ fn q022_rejected_regex_updates_keep_the_ordered_rules_after_restart() {
 #[test]
 fn q022_retains_only_the_affected_feed_and_replays_both_reference_formats() {
     let scratch = Scratch::new("matrix");
-    let inputs: Schedule = serde_json::from_str(include_str!(
-        "../../../evidence/s04/list-refresh-inputs.json"
-    ))
-    .unwrap();
-    let reference: Baseline = serde_json::from_str(include_str!(
-        "../../../evidence/s04/list-refresh-reference.json"
-    ))
-    .unwrap();
+    let (inputs, states) = refresh_fixture::load();
     let mut matched = 0;
     for (backend, format) in [
         ("core", FeedFormat::Core(Action::Block)),
@@ -227,8 +179,7 @@ fn q022_retains_only_the_affected_feed_and_replays_both_reference_formats() {
                     }
                     _ => unreachable!(),
                 }
-                let state = reference
-                    .states
+                let state = states
                     .iter()
                     .find(|state| {
                         state.backend == backend
@@ -236,20 +187,7 @@ fn q022_retains_only_the_affected_feed_and_replays_both_reference_formats() {
                             && state.stage == stage
                     })
                     .unwrap();
-                let b_baseline = if retain_instead && stage != "initial" {
-                    reference
-                        .states
-                        .iter()
-                        .find(|state| {
-                            state.backend == backend
-                                && state.variant == *variant
-                                && state.stage == "initial"
-                        })
-                        .unwrap()
-                } else {
-                    state
-                };
-                for (writer, expected) in [(&a, &state.files[0]), (&b, &b_baseline.files[1])] {
+                for (writer, expected) in [(&a, &state.files[0]), (&b, &state.files[1])] {
                     assert_eq!(
                         writer.last_checked(),
                         (stage != "restart").then(|| at(check))
@@ -268,15 +206,8 @@ fn q022_retains_only_the_affected_feed_and_replays_both_reference_formats() {
                         modified
                     );
                 }
-                assert_eq!(state.matched.len(), inputs.names.len());
-                for ((name, current), baseline_b) in inputs
-                    .names
-                    .iter()
-                    .zip(&state.matched)
-                    .zip(&b_baseline.matched)
-                {
-                    assert_eq!(name, &current.name);
-                    assert_eq!(name, &baseline_b.name);
+                for current in &state.matched {
+                    let name = &current.name;
                     let sources: Vec<char> = [('A', &a), ('B', &b)]
                         .into_iter()
                         .filter_map(|(id, feed)| {
@@ -286,20 +217,13 @@ fn q022_retains_only_the_affected_feed_and_replays_both_reference_formats() {
                                 .map(|_| id)
                         })
                         .collect();
-                    let expected: Vec<char> = current
-                        .sources
-                        .iter()
-                        .copied()
-                        .filter(|id| *id == 'A')
-                        .chain(baseline_b.sources.iter().copied().filter(|id| *id == 'B'))
-                        .collect();
-                    assert_eq!(sources, expected, "{backend} {variant} {stage} {name}");
+                    assert_eq!(sources, current.sources, "{backend} {variant} {stage} {name}");
                 }
                 matched += 1;
             }
         }
     }
-    assert_eq!(matched, reference.states.len());
+    assert_eq!(matched, states.len());
 }
 
 #[test]
