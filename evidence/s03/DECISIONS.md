@@ -122,3 +122,11 @@ The recursion collector rejected eight controls and reproduced its
 observations from the retained profiles. The new forwarding and legacy
 import decisions still need structural attribution.
 [Recursion rerun](recursion-forwarding-parity-replay.json) · [UDP rerun](udp-forwarding-parity-replay.json)
+
+The collectors reran on `74c178f8448f212576b8c4aa8024ad0b67601206` after
+the classic listener and UDP fixtures began sharing a paired socket binder.
+Each collector again recorded four observations and two eligible pairs at
+its existing site. The recursion collector rejected eight controls. The new
+startup retry has separate socket observations and still needs structural
+attribution.
+[Recursion rerun](recursion-dns-bind-replay.json) · [UDP rerun](udp-dns-bind-replay.json) · [Bind observations](UDP-BUDGET.md)
