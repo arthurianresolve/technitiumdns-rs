@@ -4,7 +4,8 @@
 covers primary and forwarding zones against the [revision 0.10 cases](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md).
 The [S05 acceptance boundary](../s05/EXIT.md) remains in place. The [paired replay and resource measurements](REPLAY.md) cover 21 client queries
 and two short release runs per encrypted transport. Q011 is resolved for the
-tested UDP sequence. MC/DC independence pairs remain unmeasured here.
+tested UDP sequence. The [zone review](ZONES.md) covers Q034 publication and
+Q035 legacy delegation. MC/DC independence pairs remain unmeasured here.
 
 ## Operator contract
 
@@ -33,10 +34,13 @@ local directory on a filesystem supporting file locks, atomic rename and
 directory sync. A single daemon locks DIR. The writer stages and syncs a
 complete file, renames it to `authority.json`, syncs DIR and then switches
 readers. Queries already in flight may finish on the previous snapshot.
-Pending files are ignored on restart. A validation failure leaves the live and
-persisted generation unchanged. If directory sync fails after rename, the
-durable outcome is uncertain. Live reads stay on the old snapshot until sync
-succeeds. Restart reads the complete final file present on disk.
+Pending files are ignored on restart. A failed validation does not commit
+the rejected input. A directory sync failure after rename leaves the durable
+outcome uncertain. The error identifies the renamed generation and the
+generation still serving. A subsequent publication retries the outstanding
+sync before validating the next input. If that sync succeeds, the earlier
+generation becomes active even when the new input is rejected. Restart reads
+the complete final file present on disk.
 
 The committed JSON is the export. Copy that file to a separate input location
 for import. A byte-identical replay is a no-op. Every other replacement needs
@@ -68,6 +72,23 @@ remote catalogue ingestion, zone signing, dynamic UPDATE or transfer service.
   from the same snapshot. They omit data below delegation cuts and skip whole
   optional RRsets that would exceed the 50000-byte NS budget. Local alias chasing stops after 16 links. A loop or
   longer chain returns SERVFAIL. An external target ends at the CNAME.
+
+## Catalogue upgrade check
+
+A catalogue identifies a separate zone role. Its absolute name must differ
+from **every** primary and forwarder origin in this manifest, including the
+member itself. Comparison is case-insensitive. Multiple members may identify
+the same external catalogue. The loader does not contact that catalogue.
+
+Check both `--authority-config` and the existing `DIR/authority.json` before
+upgrading. A conflicting committed file blocks recovery before the daemon
+can consider a corrected candidate. If an old manifest contains a collision,
+keep a copy of the complete original input and state for rollback. Prepare
+a corrected full export with the intended ownership in a separate location.
+Validate it with the new binary on isolated loopback and import into a fresh
+private state directory. Check all zones and serials, then restart using that
+directory alone before switching service. Do not edit the live committed
+file. The manifest cannot transfer a member to a new owner by reload.
 
 ## Native forwarder zones
 
@@ -160,8 +181,8 @@ need comparison.
 |---|---|---|
 | Q011, Q025 | The [dispatcher counter](../../crates/tdnsd/src/authority.rs) observed zero resolver entries for local positive, negative and referral answers across both RD values and two recursion policies. An eligible external control entered once. The [daemon test](../../crates/tdnsd/tests/authority.rs) checked cold and warm lookup, local override, recovery with an empty cache and a held resolver worker. | [Q011 review](REPLAY.md#q011-review) covers cold, warm and local replies. Repeat the paired comparison under Q025 saturation. |
 | Q024, Q033 | [Daemon overlays](../../crates/tdnsd/tests/authority/forwarder_zone.rs) compare two overlapping views, both orders of application rules, identical reply bytes from different peers, a single local edit and a late old-route answer. Missing bindings rejected the candidate before durable replacement. The previous generation survived restart. | [Paired queries 41012–41015](REPLAY.md#client-and-peer-comparison) cover the native route. Compare overlapping application rules on the original. |
-| S06-PUBLISH-001/002 | [Store tests](../../crates/tdns-authority/src/store.rs) exercise a pinned reader, exclusive writer, stale candidate, sync failure, abandoned staging file and restart. [Zone tests](../../crates/tdns-authority/tests/zone.rs) compare alias target, address, serial, catalogue collision and neighbouring membership changes. | Tests also cover a deadline mid-validation, stop before rename, cleanup, and finishing after rename. External power loss, live catalogue replication and transfer concurrency remain open. |
-| S06-DELEG-001/002 | [Zone tests](../../crates/tdns-authority/tests/zone.rs) and [wire tests](../../crates/tdns-wire/tests/authority_wire.rs) cover opaque bytes, reload, unchanged NS referrals, glue, parent DS, child authority and independent unknown types. | AXFR, IXFR, signing and any experimental interpretation. |
+| S06-PUBLISH-001/002 | [Store tests](../../crates/tdns-authority/src/store.rs) exercise a pinned reader, exclusive writer, stale candidate, sync failure, abandoned staging file and restart. [Zone tests](../../crates/tdns-authority/tests/zone.rs) compare alias target, address, serial, catalogue collision and neighbouring membership changes. | [Q034 review](ZONES.md#q034-publication-and-ownership) includes live DNS, durable state and failed sync recovery. Power loss, live catalogue replication and transfer concurrency remain open. |
+| S06-DELEG-001/002 | [Zone tests](../../crates/tdns-authority/tests/zone.rs) and [wire tests](../../crates/tdns-wire/tests/authority_wire.rs) cover opaque bytes, reload, unchanged NS referrals, glue, parent DS, child authority and independent unknown types. | [Q035 review](ZONES.md#q035-legacy-delegation) includes seven paired phases. AXFR, IXFR, signing and experimental interpretation remain outside this check. |
 | S02-DECODE-001/002 | The [decoder](../../crates/tdns-wire/src/datagram.rs) checks minimum section sizes before allocation, limits frames to 65535 bytes and uses one section pass including empty opaque records. Hickory bounds expanded names to 255 bytes. Tests vary the compression budget and check exact consumption. [Loopback tests](../../crates/tdns-engine/tests/decode_ingress.rs) returned FORMERR for 16 invalid requests per transport with no controller, authority, resolver or postprocessor calls. Each immediately following valid request succeeded on the same socket or stream. | The 4194304 pointer-work budget is a conservative upper bound. Large valid payloads with many apparent pointer spans may be rejected. The separate Linux probe measured process peak RSS from 3460 to 3716 KiB over 256 pairs of 4095 and 4096 bytes. Allocation counts and over-budget traversal across every transport remain open. |
 | S03-EARLY-001/002 | [TLS tests](../../crates/tdns-transport/src/tls.rs) check all four ALPN policies, a positive early-data control, a resumed offer rejected with the production policy and a stalled write. The [DoT listener test](../../crates/tdns-transport/tests/encrypted.rs) reuses the sole permit after timeout. | The [live offers](../../crates/tdns-transport/src/early_data.rs) below cover all four transports. [Two short release runs](REPLAY.md#q037-resource-measurements) measured CPU, memory, drops and recovery. Independent stream write deadlines, S07 UPDATE replay and S15 sustained load remain open. |
 | S07-UPDATE-001 | An ordinary listener returns NOTIMP for an unsigned UPDATE. The [read-only control](../../crates/tdnsd/tests/authority.rs) compares committed bytes and answers before and after restart. | S07 still owns TSIG authentication, authorisation, transfer recovery and refresh scheduling (Q038–Q039). S10 owns key retention and recovery (Q041). |

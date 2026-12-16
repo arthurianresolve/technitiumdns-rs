@@ -41,6 +41,12 @@ changed zone. **Omitted zones are removed.** For recovery, start with the state
 directory alone. Read the [format, limits and recovery rules](evidence/s06/AUTHORITY.md#operator-contract)
 before enabling persistence.
 
+Before upgrading a deployment that uses `catalogue`, check both the input
+and the committed manifest. A catalogue identifier that matches any served
+origin now fails validation, including during recovery. Follow the
+[catalogue upgrade check](evidence/s06/AUTHORITY.md#catalogue-upgrade-check)
+if the names overlap.
+
 For a native forwarding zone, replace `primary` with `"forwarder": "branch"`
 and define a target named `branch` in each resolver view. A local RRset wins.
 Missing names and types use that view's target after recursion and blocking

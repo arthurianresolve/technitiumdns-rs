@@ -17,6 +17,8 @@ Use the [evidence protocol](Technitium-Rust-Architecture.md#6-behavioural-verifi
 
 ## Q034 Zone publication
 
+[Revision 2 review](../evidence/s06/ZONES.md#q034-publication-and-ownership) covers local generation changes, interrupted validation, restart and independent ownership. Explicit catalogue enrolment and direct manifest replacement have different semantics.
+
 Adapt [Knot's validation tests](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/tests-extra/tests/zone/external_vldt/test.py#L70-L99) and [catalogue precedence](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/src/knot/catalog/catalog_update.c#L279-L307). Compare the pinned [zone loader](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/AuthZoneManager.cs#L436) and [membership operations](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/AuthZoneManager.cs#L1848-L1951).
 
 - `S06-PUBLISH-001`. Serve generation A while staging B with a distinct SOA serial, address and alias target. Exercise success, rejection, timeout and shutdown during validation. Publish only after durable commit. At each interruption and after restart require a complete committed generation. A rejected candidate must leave A serving. Compare records within one response or one pinned snapshot, since separate requests can straddle publication. In S07 include outgoing transfers.
@@ -25,6 +27,8 @@ Adapt [Knot's validation tests](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b3
 **Control.** Pair B's address with A's serial in a single captured snapshot, then change only an ownership tag in a second copy.
 
 ## Q035 Delegation compatibility
+
+[Revision 2 review](../evidence/s06/ZONES.md#q035-legacy-delegation) covers unsigned legacy answers and exact opaque data across reload, export and import. Retain the transfer and signing reruns below.
 
 The [IANA registry](https://www.iana.org/assignments/dns-parameters/dns-parameters.xhtml) lists temporary assignments for DELEG (61440) and DELEGPARAM (54) with expiry on 16 October 2027. Pin [draft-ietf-deleg-13](https://datatracker.ietf.org/doc/html/draft-ietf-deleg-13), the registry date and the [Knot record definitions](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/src/libknot/descriptor.h#L89-L127) with fixtures. Recheck before enabling support. [Knot changed the latter code](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L15) in 3.6.3. Revisit affected fixtures when the draft or allocation changes.
 
