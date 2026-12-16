@@ -52,9 +52,9 @@ wrapper can serve a warm hit at that limit. The queue and drop difference
 needs a reviewed disposition before production resolver selection.
 
 This capture uses one policy view, mostly UDP clients, and one TCP waiter.
-The [cross-view capacity capture](RESOLVER-VIEW-ADMISSION.md) observes one
-additional policy view and a same-view TCP disconnect at the full queue.
-The reverse arrangement, encrypted clients, all-waiter cancellation, queue
+The [cross-view capacity capture](RESOLVER-VIEW-ADMISSION.md) observes both
+view arrangements and a same-view TCP disconnect at the full queue.
+Encrypted clients, all-waiter cancellation, queue
 and waiter peaks in a production Rust resolver,
 and a Rust candidate client-wire comparison remain unverified.
 The local answer will be repeated against the real Rust authority in S06.

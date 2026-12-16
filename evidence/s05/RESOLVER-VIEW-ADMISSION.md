@@ -6,13 +6,14 @@ Advanced Forwarding policy views. The isolated .NET process used one CPU,
 one resolver worker and a 50-entry bounded queue. Two client source addresses
 selected distinct groups and UDP peers. The pinned app recorded a private
 `/32` shadow subnet for each source and no public ECS option.
-[Inputs](resolver-view-admission-inputs.json) · [Paired reference](resolver-view-admission-reference.json)
+[Forward inputs](resolver-view-admission-inputs.json) · [Forward reference](resolver-view-admission-reference.json) ·
+[Reverse inputs](resolver-view-admission-reverse-inputs.json) · [Reverse reference](resolver-view-admission-reverse-reference.json)
 
 View 0 held `held0.lab.example.com` at `127.0.0.11:53011`, then filled the
 queue with 50 other names. The original task map held 51 entries and the
 channel reader counted 50 queued items. A same-view TCP caller sent the held
 name from `127.0.0.31`. The app recorded its route to view 0's peer before
-the client closed, 14–17 ms after starting. No reply was available at close.
+the client closed, 13–16 ms after starting. No reply was available at close.
 After the 1,000 ms client deadline, the map still held 51 entries and the
 queue still held 50; neither peer saw a new question in the quiet checks.
 
@@ -33,12 +34,23 @@ client retry wire were checked against the pinned inputs. The canceled TCP
 query's source, DNS ID, held name, flags and two-byte frame were checked
 separately.
 
-Two complete paired captures used four independent processes (`1043477`,
-`1043500`, `1043644`, `1043667`) and produced identical normalized reports.
-The replacement report adds the cancellation observations; every other
-field, apart from the route count increased by the added caller, matched the
-earlier paired report. Queue fill took 7–13 ms; the no-reply window measured
-1,300–1,302 ms. Eleven negative controls failed as intended, including a
+The reverse trial used view 1 as the held worker and sole queue owner.
+View 1's same-name TCP caller closed before its deadline; the worker and
+queue remained occupied after that deadline. View 0's same-name request
+then selected `127.0.0.11:53011`, received no reply at capacity, and reached
+that peer only after the drain and retry. The retry returned `192.0.2.1`,
+while view 1's held and queued work used `127.0.0.12:53012` and
+`192.0.2.2`. The comparator checked all 54 route traces and both peer
+identities in each direction.
+
+Two paired captures per direction used eight independent processes. The
+forward runs used `1044350`, `1044373`, `1044680` and `1044703`; the reverse
+runs used `1044513`, `1044536`, `1044847` and `1044870`. Each direction
+produced identical normalized reports in its two paired captures. Adding
+explicit active-view fields to the forward report preserved every prior
+shared observation. Across both directions, queue fill took 8–14 ms, TCP
+close took 13–21 ms, and the no-reply window measured 1,298–1,302 ms.
+Eleven negative controls failed in each direction, including a
 missing canceled-caller route, changed TCP frame, hidden task after close,
 wrong cross-view route, false drop, occupied task after cleanup and reused
 process. Earlier commands that exited with a missing or outdated comparator
@@ -49,12 +61,13 @@ failures, not original-server failures.
 The pinned server's [task key and queue path](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5000-L5023)
 and the app's [group forwarding selection](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedForwardingApp/App.cs#L173-L214)
 provide the source boundary. This trial measures one saturated view, one
-same-view caller disconnect and one excluded view. It does not settle
-all-waiter cancellation, waiter limits, the reverse capacity arrangement,
-encrypted transports or Rust candidate parity. Q025 and S05 resolver
-selection remain open.
+same-view caller disconnect and one excluded view in both arrangements.
+It does not settle all-waiter cancellation, waiter limits, encrypted
+transports or Rust candidate parity. Q025 and S05 resolver selection remain
+open.
 
 ```sh
 bash tools/reference/capture_resolver_views.sh --admission
+bash tools/reference/capture_resolver_views.sh --admission-reverse
 python3 -B tools/reference/verify_evidence.py
 ```
