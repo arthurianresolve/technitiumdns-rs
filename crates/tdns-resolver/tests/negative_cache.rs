@@ -1,0 +1,336 @@
+use std::net::{IpAddr, Ipv4Addr};
+use std::num::NonZeroUsize;
+use std::time::Duration;
+
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
+use hickory_proto::rr::rdata::A;
+use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
+use hickory_proto::rr::rdata::{NS, SOA};
+use hickory_proto::rr::{Name, RData, Record, RecordType};
+use tdns_cache::{CacheLimits, Namespace};
+use tdns_resolver::{ForwarderLimits, UdpForwarder};
+use tdns_transport::OutboundSources;
+use tdns_wire::datagram::Datagram;
+use tokio::net::UdpSocket;
+use tokio::time::{Instant, sleep, timeout};
+
+fn limits() -> ForwarderLimits {
+    ForwarderLimits {
+        cache: CacheLimits {
+            entries: NonZeroUsize::new(8).unwrap(),
+            bytes: NonZeroUsize::new(8192).unwrap(),
+        },
+        active: NonZeroUsize::new(2).unwrap(),
+        waiters: NonZeroUsize::new(4).unwrap(),
+        udp_payload: 1232,
+        max_ecs_v4: 24,
+        max_ecs_v6: 56,
+    }
+}
+
+fn namespace() -> Namespace {
+    Namespace {
+        policy_view: 1,
+        route: 1,
+        route_generation: 1,
+        validation_policy: 0,
+        validation_generation: 1,
+        policy_generation: 1,
+    }
+}
+
+fn query(id: u16, name: &str, ecs: Option<Ipv4Addr>) -> Datagram {
+    let mut message = Message::new(id, MessageType::Query, OpCode::Query);
+    message.metadata.recursion_desired = true;
+    message.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    if let Some(address) = ecs {
+        edns.options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(
+                IpAddr::V4(address),
+                25,
+                0,
+            )));
+    }
+    message.set_edns(edns);
+    Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+fn soa(ttl: u32, minimum: u32) -> Record {
+    Record::from_rdata(
+        Name::from_ascii("example.").unwrap(),
+        ttl,
+        RData::SOA(SOA::new(
+            Name::from_ascii("ns.example.").unwrap(),
+            Name::from_ascii("hostmaster.example.").unwrap(),
+            1,
+            60,
+            60,
+            600,
+            minimum,
+        )),
+    )
+}
+
+fn answer(request: &[u8], code: ResponseCode, authority: Option<Record>, ede: bool) -> Vec<u8> {
+    let query = Message::from_vec(request).unwrap();
+    let mut response = Message::new(
+        query.metadata.id,
+        MessageType::Response,
+        query.metadata.op_code,
+    );
+    response.metadata.response_code = code;
+    response.queries.clone_from(&query.queries);
+    if let Some(authority) = authority {
+        response.add_authority(authority);
+    }
+    if ede {
+        let mut edns = Edns::new();
+        edns.options_mut()
+            .insert(EdnsOption::Unknown(15, vec![0, 0]));
+        response.set_edns(edns);
+    }
+    response.to_vec().unwrap()
+}
+
+async fn exchange(
+    resolver: &UdpForwarder,
+    peer: &UdpSocket,
+    request: Datagram,
+    response: impl FnOnce(&[u8]) -> Vec<u8>,
+) -> Datagram {
+    let client: IpAddr = "127.0.0.30".parse().unwrap();
+    let worker = resolver.clone();
+    let lookup = tokio::spawn(async move {
+        worker
+            .resolve(
+                &request,
+                client,
+                namespace(),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+    });
+    let mut buffer = [0; 4096];
+    let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    peer.send_to(&response(&buffer[..size]), source)
+        .await
+        .unwrap();
+    lookup.await.unwrap().unwrap()
+}
+
+fn decode(reply: &Datagram) -> Message {
+    Message::from_vec(&reply.encode_public().unwrap()).unwrap()
+}
+
+#[tokio::test]
+async fn s05_stale_001_soa_negative_cache_reuses_then_expires_without_persisting_failure() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = UdpForwarder::new(
+        peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let cold = exchange(
+        &resolver,
+        &peer,
+        query(6201, "negative.example.", None),
+        |wire| answer(wire, ResponseCode::NXDomain, Some(soa(4, 1)), true),
+    )
+    .await;
+    assert_eq!(decode(&cold).metadata.response_code, ResponseCode::NXDomain);
+    let warm = resolver
+        .resolve(
+            &query(6202, "negative.example.", None),
+            "127.0.0.30".parse().unwrap(),
+            namespace(),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    let warm = decode(&warm);
+    assert_eq!(warm.metadata.id, 6202);
+    assert_eq!(warm.metadata.response_code, ResponseCode::NXDomain);
+    assert_eq!(warm.authorities[0].ttl, 1);
+    assert!(
+        matches!(warm.edns.as_ref().and_then(|edns| edns.options().get(EdnsCode::Unknown(15))), Some(EdnsOption::Unknown(15, bytes)) if bytes == &[0, 0])
+    );
+    let mut plain = Message::new(6204, MessageType::Query, OpCode::Query);
+    plain.metadata.recursion_desired = true;
+    plain.add_query(Query::query(
+        Name::from_ascii("negative.example.").unwrap(),
+        RecordType::A,
+    ));
+    let plain = Datagram::decode(&plain.to_vec().unwrap()).unwrap();
+    let plain = resolver
+        .resolve(
+            &plain,
+            "127.0.0.30".parse().unwrap(),
+            namespace(),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert!(decode(&plain).edns.is_none());
+    let mut buffer = [0; 4096];
+    assert!(
+        timeout(Duration::from_millis(100), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+
+    sleep(Duration::from_millis(1100)).await;
+    let replacement = exchange(
+        &resolver,
+        &peer,
+        query(6203, "negative.example.", None),
+        |wire| {
+            let query = Message::from_vec(wire).unwrap();
+            let mut reply = Message::new(
+                query.metadata.id,
+                MessageType::Response,
+                query.metadata.op_code,
+            );
+            reply.queries.clone_from(&query.queries);
+            reply.add_answer(Record::from_rdata(
+                query.queries[0].name.clone(),
+                20,
+                RData::A(A(Ipv4Addr::new(192, 0, 2, 55))),
+            ));
+            reply.to_vec().unwrap()
+        },
+    )
+    .await;
+    assert_eq!(
+        decode(&replacement).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 55)))
+    );
+    assert_eq!(resolver.cache_entries().await, 1);
+}
+
+#[tokio::test]
+async fn s05_stale_001_negative_cache_keeps_ecs_client_specific_and_rejects_bad_authority() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = UdpForwarder::new(
+        peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let first = query(
+        6301,
+        "ecs-negative.example.",
+        Some(Ipv4Addr::new(198, 51, 100, 0)),
+    );
+    let cold = exchange(&resolver, &peer, first, |wire| {
+        answer(wire, ResponseCode::NoError, Some(soa(30, 20)), false)
+    })
+    .await;
+    assert_eq!(decode(&cold).metadata.response_code, ResponseCode::NoError);
+    let next = query(
+        6302,
+        "ecs-negative.example.",
+        Some(Ipv4Addr::new(203, 0, 113, 0)),
+    );
+    let warm = resolver
+        .resolve(
+            &next,
+            "127.0.0.30".parse().unwrap(),
+            namespace(),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    let warm = decode(&warm);
+    assert_eq!(warm.metadata.response_code, ResponseCode::NoError);
+    let Some(EdnsOption::Subnet(ecs)) = warm.edns.as_ref().unwrap().options().get(EdnsCode::Subnet)
+    else {
+        panic!("warm negative reply lost ECS");
+    };
+    assert_eq!(ecs.addr(), IpAddr::V4(Ipv4Addr::new(203, 0, 113, 0)));
+    assert_eq!(ecs.scope_prefix(), 0);
+    let mut buffer = [0; 4096];
+    assert!(
+        timeout(Duration::from_millis(100), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+
+    let invalid = exchange(
+        &resolver,
+        &peer,
+        query(6303, "bad-negative.example.", None),
+        |wire| answer(wire, ResponseCode::NXDomain, None, false),
+    )
+    .await;
+    assert_eq!(
+        decode(&invalid).metadata.response_code,
+        ResponseCode::NXDomain
+    );
+    let repeated = exchange(
+        &resolver,
+        &peer,
+        query(6304, "bad-negative.example.", None),
+        |wire| answer(wire, ResponseCode::NXDomain, None, false),
+    )
+    .await;
+    assert_eq!(decode(&repeated).metadata.id, 6304);
+    let mut unrelated = soa(30, 20);
+    unrelated.name = Name::from_ascii("unrelated.").unwrap();
+    for id in [6305, 6306] {
+        exchange(
+            &resolver,
+            &peer,
+            query(id, "unrelated-soa.example.", None),
+            |wire| answer(wire, ResponseCode::NXDomain, Some(unrelated.clone()), false),
+        )
+        .await;
+    }
+    for id in [6307, 6308] {
+        exchange(
+            &resolver,
+            &peer,
+            query(id, "referral.example.", None),
+            |wire| {
+                answer(
+                    wire,
+                    ResponseCode::NoError,
+                    Some(Record::from_rdata(
+                        Name::from_ascii("example.").unwrap(),
+                        30,
+                        RData::NS(NS(Name::from_ascii("ns.example.").unwrap())),
+                    )),
+                    false,
+                )
+            },
+        )
+        .await;
+    }
+    for id in [6309, 6310] {
+        exchange(
+            &resolver,
+            &peer,
+            query(id, "short-ede.example.", None),
+            |wire| {
+                let mut reply = Message::from_vec(&answer(
+                    wire,
+                    ResponseCode::NXDomain,
+                    Some(soa(30, 20)),
+                    true,
+                ))
+                .unwrap();
+                let edns = reply.edns.as_mut().unwrap();
+                edns.options_mut().remove(EdnsCode::Unknown(15));
+                edns.options_mut().insert(EdnsOption::Unknown(15, vec![0]));
+                reply.to_vec().unwrap()
+            },
+        )
+        .await;
+    }
+    assert_eq!(resolver.cache_entries().await, 1);
+}

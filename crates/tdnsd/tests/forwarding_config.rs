@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use base64::Engine;
 use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
 use hickory_proto::rr::rdata::A;
+use hickory_proto::rr::rdata::SOA;
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use rustls::pki_types::PrivateKeyDer;
@@ -688,4 +689,81 @@ fn s05_forward_002_named_tls_route_authenticates_and_keeps_warm_answer_private()
     stop(&mut daemon);
     stop_tx.send(()).unwrap();
     server.join().unwrap();
+}
+
+#[test]
+fn s05_stale_001_routed_negative_answer_keeps_soa_and_ede_on_warm_read() {
+    let scratch = Scratch::new();
+    let config = scratch.0.join("negative-forwarding.json");
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.1/32":"one"},
+        "forwarders": [{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":[peer.local_addr().unwrap().to_string()],"dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{"domains":["negative.example"],"forwarders":["peer"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) = start(&config, None);
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut query = Message::new(55001, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii("negative.example.").unwrap(),
+        RecordType::A,
+    ));
+    query.set_edns(Edns::new());
+    let mut buffer = [0; 4096];
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(upstream.queries, query.queries);
+    let mut answer = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    answer.metadata.response_code = ResponseCode::NXDomain;
+    answer.queries.clone_from(&upstream.queries);
+    answer.add_authority(Record::from_rdata(
+        Name::from_ascii("example.").unwrap(),
+        60,
+        RData::SOA(SOA::new(
+            Name::from_ascii("ns.example.").unwrap(),
+            Name::from_ascii("hostmaster.example.").unwrap(),
+            1,
+            60,
+            60,
+            600,
+            40,
+        )),
+    ));
+    let mut edns = Edns::new();
+    edns.options_mut()
+        .insert(EdnsOption::Unknown(15, vec![0, 0]));
+    answer.set_edns(edns);
+    peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let cold = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(cold.metadata.response_code, ResponseCode::NXDomain);
+    assert_eq!(cold.authorities.len(), 1);
+
+    query.metadata.id = 55002;
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let warm = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(warm.metadata.id, 55002);
+    assert_eq!(warm.metadata.response_code, ResponseCode::NXDomain);
+    assert!(warm.authorities[0].ttl <= 40);
+    assert!(
+        matches!(warm.edns.as_ref().and_then(|edns| edns.options().get(EdnsCode::Unknown(15))), Some(EdnsOption::Unknown(15, bytes)) if bytes == &[0, 0])
+    );
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    assert!(
+        matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+    stop(&mut daemon);
 }

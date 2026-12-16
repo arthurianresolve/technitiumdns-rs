@@ -1,6 +1,7 @@
 //! Project-owned resolver orchestration. This first S05 path forwards one
-//! explicit UDP, TCP or authenticated DoT query to a configured peer and caches only unsigned A replies.
-//! Iteration, DoH forwarding and negative/failure caches remain separate
+//! explicit UDP, TCP or authenticated DoT query to a configured peer and caches
+//! unsigned A and SOA-backed negative replies. Iteration, DoH forwarding and
+//! failure and stale caches remain separate
 //! S05 obligations.
 
 use std::collections::HashMap;
@@ -43,7 +44,7 @@ struct TlsRoute {
 }
 
 #[derive(Clone)]
-struct CachedA {
+struct CachedReply {
     upstream_query: Datagram,
     response: Datagram,
     stored_at: u64,
@@ -127,7 +128,7 @@ pub struct PeerForwarder {
     started: Instant,
     active: Arc<Semaphore>,
     waiters: Arc<Semaphore>,
-    cache: Arc<Mutex<ScopedCache<QuestionKey, CachedA>>>,
+    cache: Arc<Mutex<ScopedCache<QuestionKey, CachedReply>>>,
     flights: Arc<Mutex<HashMap<FlightKey, Arc<Flight>>>>,
 }
 
@@ -288,12 +289,22 @@ impl PeerForwarder {
                 .map(|hit| (hit.answer.clone(), hit.public_scope))
         };
         if let Some((cached, public_scope)) = hit
-            && let Some(mut response) = cached.response.rebind_cached_unsigned_a(
-                &cached.upstream_query,
-                request,
-                now.saturating_sub(cached.stored_at),
-                self.limits.udp_payload,
-            )
+            && let Some(mut response) = cached
+                .response
+                .rebind_cached_unsigned_a(
+                    &cached.upstream_query,
+                    request,
+                    now.saturating_sub(cached.stored_at),
+                    self.limits.udp_payload,
+                )
+                .or_else(|| {
+                    cached.response.rebind_cached_unsigned_negative(
+                        &cached.upstream_query,
+                        request,
+                        now.saturating_sub(cached.stored_at),
+                        self.limits.udp_payload,
+                    )
+                })
         {
             if deadline <= Instant::now() {
                 return Err(ResolveError::TimedOut);
@@ -497,7 +508,9 @@ impl PeerForwarder {
         };
         response.shape_recursive_response(&upstream_query, self.limits.udp_payload)?;
         let ttl = if request.eligible_unsigned_a_cache_query() {
-            response.cacheable_unsigned_a_ttl(&upstream_query)
+            response
+                .cacheable_unsigned_a_ttl(&upstream_query)
+                .or_else(|| response.cacheable_unsigned_negative_ttl(&upstream_query))
         } else {
             None
         };
@@ -515,7 +528,7 @@ impl PeerForwarder {
         }
         if let Some(ttl) = ttl {
             let now = self.started.elapsed().as_secs();
-            let retained = CachedA {
+            let retained = CachedReply {
                 upstream_query,
                 response,
                 stored_at: now,
@@ -523,7 +536,7 @@ impl PeerForwarder {
             let bytes = query_bytes
                 .len()
                 .saturating_add(size)
-                .saturating_add(std::mem::size_of::<CachedA>())
+                .saturating_add(std::mem::size_of::<CachedReply>())
                 .saturating_add(std::mem::size_of::<CacheKey<QuestionKey>>())
                 .saturating_add(key.question.name.len())
                 .saturating_add(key.question.tls.as_ref().map_or(0, |tls| tls.name.len()));

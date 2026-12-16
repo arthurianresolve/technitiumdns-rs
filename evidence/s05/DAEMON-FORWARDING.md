@@ -46,6 +46,8 @@ and retain each view's distinct A answer with zero warm peer requests.
 The [DoT route test](RESOLVER-DOT.md) uses the pinned fixture's named endpoint
 form, verifies a trusted cold exchange and warm hit, and rejects both a wrong
 certificate name and an untrusted certificate before DNS payload delivery.
+The [negative cache test](RESOLVER-NEGATIVE.md) checks cold and warm routed
+NXDOMAIN with a covering SOA and EDE 0, including zero warm peer requests.
 
 The [process regression](../../crates/tdnsd/tests/process.rs) starts a fresh
 daemon and a disposable loopback UDP peer. A cold UDP client question reaches

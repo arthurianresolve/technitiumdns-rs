@@ -50,9 +50,8 @@ pub struct CacheHit<'a, V> {
     pub remaining_ttl: u32,
 }
 
-/// Bounded positive-answer storage for the S05 resolver boundary. Negative,
-/// failure and stale outcomes require separate admission rules and are not
-/// accepted by this type.
+/// Bounded resolver-answer storage. The caller owns positive or negative
+/// admission rules; failure and stale outcomes require separate handling.
 pub struct ScopedCache<Q, V> {
     limits: CacheLimits,
     entries: HashMap<CacheKey<Q>, Vec<ScopedEntry<CacheValue<V>>>>,
@@ -82,7 +81,7 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         self.byte_count
     }
 
-    /// Admit a validated upstream positive answer. `source` is the source
+    /// Admit a validated upstream cacheable answer. `source` is the source
     /// prefix sent upstream; `address` is that ECS address, or the effective
     /// client address when upstream ECS was absent. The caller must validate
     /// the upstream ECS echo and ensure `bytes` includes retained metadata.

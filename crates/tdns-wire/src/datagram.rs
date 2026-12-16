@@ -406,6 +406,56 @@ impl Datagram {
         Some(answer.ttl)
     }
 
+    /// Admit an unsigned SOA-backed NXDOMAIN or NODATA for an A question.
+    /// The SOA owner must cover the question; referrals, signatures and
+    /// unrelated EDNS options are kept out of this first negative cache path.
+    pub fn cacheable_unsigned_negative_ttl(&self, request: &Self) -> Option<u32> {
+        if !request.eligible_unsigned_a_cache_query()
+            || !self.is_answer_to(request)
+            || self.is_signed()
+            || self.0.metadata.truncation
+            || self.0.metadata.authentic_data
+            || !matches!(
+                self.0.metadata.response_code,
+                ResponseCode::NXDomain | ResponseCode::NoError
+            )
+            || !self.0.answers.is_empty()
+            || !self.0.additionals.is_empty()
+        {
+            return None;
+        }
+        let [soa] = self.0.authorities.as_slice() else {
+            return None;
+        };
+        let question = &request.0.queries[0];
+        let RData::SOA(data) = &soa.data else {
+            return None;
+        };
+        if soa.dns_class != question.query_class || !soa.name.zone_of(&question.name) {
+            return None;
+        }
+        let client_ecs = request.request_ecs().ok()?;
+        let response_ecs = self.ecs_option().ok()?;
+        if response_ecs.is_some_and(|response| {
+            client_ecs.is_none_or(|client| {
+                response.address != client.address || response.source_prefix != client.source_prefix
+            })
+        }) || self.0.edns.as_ref().is_some_and(|edns| {
+            edns.options()
+                .as_ref()
+                .iter()
+                .any(|(code, option)| match (code, option) {
+                    (EdnsCode::Subnet, EdnsOption::Subnet(_)) => false,
+                    (EdnsCode::Unknown(15), EdnsOption::Unknown(15, data)) => data.len() < 2,
+                    _ => true,
+                })
+        }) {
+            return None;
+        }
+        let ttl = soa.ttl.min(data.minimum);
+        (ttl > 0).then_some(ttl)
+    }
+
     /// Rebind one admitted unsigned A answer to another client transaction.
     /// Callers must keep the original reply's ECS provenance beside the
     /// cached answer and set the new public scope after rebinding.
@@ -440,6 +490,36 @@ impl Datagram {
             .edns
             .as_ref()
             .map(|_| response_edns(server_limit));
+        reply
+            .shape_recursive_response(new_request, server_limit)
+            .ok()?;
+        Some(reply)
+    }
+
+    /// Rebind one SOA-backed negative result without replaying the first
+    /// client's ECS address. EDE diagnostics are retained for EDNS clients.
+    pub fn rebind_cached_unsigned_negative(
+        &self,
+        original_request: &Self,
+        new_request: &Self,
+        age_seconds: u64,
+        server_limit: u16,
+    ) -> Option<Self> {
+        let ttl = self.cacheable_unsigned_negative_ttl(original_request)?;
+        if self.0.queries != new_request.0.queries
+            || !new_request.eligible_unsigned_a_cache_query()
+            || age_seconds >= u64::from(ttl)
+            || server_limit < 512
+        {
+            return None;
+        }
+        let mut reply = self.clone();
+        reply.0.metadata.id = new_request.id();
+        reply.0.queries.clone_from(&new_request.0.queries);
+        reply.0.authorities[0].ttl = ttl - u32::try_from(age_seconds).ok()?;
+        if let Some(edns) = reply.0.edns.as_mut() {
+            edns.options_mut().remove(EdnsCode::Subnet);
+        }
         reply
             .shape_recursive_response(new_request, server_limit)
             .ok()?;
