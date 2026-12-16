@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 from compare import compare, ROOT
-from compare_advanced_wire import validate_wire as validate_advanced_wire
+from compare_advanced_wire import validate_handoff, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
 from compare_policy_report import validate_reports
@@ -65,6 +65,7 @@ for inputs_name, report_name in (
     ('advanced-select-inputs.json', 'advanced-select-reference.json'),
     ('advanced-wire-inputs.json', 'advanced-wire-reference.json'),
     ('advanced-regex-inputs.json', 'advanced-regex-reference.json'),
+    ('advanced-report-inputs.json', 'advanced-report-reference.json'),
 ):
     inputs_bytes = (s04 / inputs_name).read_bytes()
     inputs = json.loads(inputs_bytes)
@@ -85,6 +86,7 @@ for inputs_name, report_name in (
     (selector_inputs, selector_report),
     (advanced_wire_inputs, advanced_wire_report),
     (advanced_regex_inputs, advanced_regex_report),
+    (advanced_report_inputs, advanced_reports),
 ) = policy_reports
 if any(report['provenance'] != parse_report['provenance'] for _, report in policy_reports[1:]):
     raise ValueError('S04 capture provenance differs')
@@ -112,6 +114,8 @@ validate_reports(core_reports['reports'], report_inputs)
 validate_selectors(selector_report['selections'], selector_inputs)
 validate_advanced_wire(advanced_wire_report['packets'], advanced_wire_inputs)
 validate_advanced_wire(advanced_regex_report['packets'], advanced_regex_inputs)
+validate_advanced_wire(advanced_reports['packets'], advanced_report_inputs)
+validate_handoff(advanced_reports['packets'], advanced_report_inputs)
 print('S04 input digests, pinned assembly identities, parser cases, refresh states, core and Advanced Blocking packets, reports and selectors agree.')
 
 forwarding_input = (s04 / 'forwarding-inputs.json').read_bytes()

@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
@@ -5,13 +6,16 @@ use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, mpsc};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
 use hickory_proto::rr::rdata::opt::EdnsOption;
 use hickory_proto::rr::{Name, RData, RecordType};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use tdns_policy::refresh::FeedCache;
+use tdns_policy::{Action, FeedFormat};
+use tdns_transport::feed::FeedUrl;
 
 static SCRATCH_ID: AtomicU64 = AtomicU64::new(0);
 const OLD: &str = "Mon, 14 Dec 2026 10:00:00 GMT";
@@ -484,6 +488,49 @@ fn advanced_q023_matches_original_regex_order_and_attribution() {
     daemon.stop();
 }
 
+#[test]
+fn advanced_q023_reports_the_remaining_feed_after_removal() {
+    let input: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s04/advanced-report-inputs.json"
+    ))
+    .unwrap();
+    let mut baseline: AdvancedWire = serde_json::from_str(include_str!(
+        "../../../evidence/s04/advanced-report-reference.json"
+    ))
+    .unwrap();
+    assert_eq!(baseline.packets.len(), 8);
+    let after = baseline.packets.split_off(4);
+    for (removed, packets) in [(None, baseline.packets), (Some("alpha"), after)] {
+        let scratch = Scratch::new();
+        let mut snapshot = input.clone();
+        snapshot["queries"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|query| query["removed_feed"].as_str() == removed);
+        if let Some(id) = removed {
+            let config = &mut snapshot["config"];
+            config["feeds"]
+                .as_array_mut()
+                .unwrap()
+                .retain(|feed| feed["id"] != id);
+            for group in config["advanced"]["groups"].as_array_mut().unwrap() {
+                group["feeds"]
+                    .as_array_mut()
+                    .unwrap()
+                    .retain(|feed| feed["id"] != id);
+            }
+        }
+        let (daemon, address, _peer) =
+            start_advanced_fixture(&snapshot, &scratch.0.join("policy.json"));
+        for case in [&packets[1], &packets[3]] {
+            let expected = Message::from_vec(&hex(case.response_hex.as_deref().unwrap())).unwrap();
+            wait_for_advanced_ede(address, &hex(&case.query_hex), &expected);
+        }
+        compare_advanced_fixture(address, &snapshot, AdvancedWire { packets });
+        daemon.stop();
+    }
+}
+
 fn wait_for_advanced_ede(address: SocketAddr, packet: &[u8], expected: &Message) {
     let reports = ede_report(expected);
     assert!(!reports.is_empty());
@@ -716,23 +763,7 @@ fn q022_replay_through_daemon(advanced: bool) {
             _ => FeedReply::status("304 Not Modified"),
         }
     });
-    let mut configured = configuration(&peer, &["a", "b"], 1);
-    if advanced {
-        for feed in configured["feeds"].as_array_mut().unwrap() {
-            feed["format"] = json!("advanced_adblock");
-        }
-        configured["clients"] = json!(["127.0.0.0/8"]);
-        configured["advanced"] = json!({
-            "networks": [
-                {"network":"127.0.0.0/8", "group":"both"},
-                {"network":"127.0.0.2/32", "group":"a-only"}
-            ],
-            "groups": [
-                {"name":"both", "feeds":[{"id":"a"}, {"id":"b"}], "response":{"kind":"nx_domain"}},
-                {"name":"a-only", "feeds":[{"id":"a"}], "response":{"kind":"nx_domain"}}
-            ]
-        });
-    }
+    let mut configured = refresh_configuration(&peer, advanced);
     let save = |config_value: &Value| {
         std::fs::write(&config, serde_json::to_vec(config_value).unwrap()).unwrap();
     };
@@ -800,6 +831,310 @@ fn q022_replay_through_daemon(advanced: bool) {
     observe(cold, "a-new.lab.example.com.", blocked);
     observe(cold, "b-new.lab.example.com.", pass);
     fourth.stop();
+}
+
+#[derive(Deserialize)]
+struct RefreshSchedule {
+    a_initial: String,
+    a_update: String,
+    b_initial: String,
+    variants: BTreeMap<String, RefreshVariant>,
+}
+
+#[derive(Clone, Deserialize)]
+struct RefreshVariant {
+    initial: u16,
+    update: u16,
+    body: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct RefreshReference {
+    states: Vec<RefreshState>,
+}
+
+#[derive(Deserialize)]
+struct RefreshState {
+    backend: String,
+    variant: String,
+    stage: String,
+    files: [RefreshFile; 2],
+    matched: Vec<RefreshMatch>,
+}
+
+#[derive(Deserialize)]
+struct RefreshFile {
+    feed: char,
+    digest: Option<String>,
+    modified: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct RefreshMatch {
+    name: String,
+    sources: Vec<char>,
+}
+
+#[test]
+fn core_q022_replays_all_reference_refresh_variants() {
+    replay_refresh_matrix("core", FeedFormat::Core(Action::Block));
+}
+
+#[test]
+fn advanced_q022_replays_all_reference_refresh_variants() {
+    replay_refresh_matrix("advanced", FeedFormat::AdvancedAdblock);
+}
+
+fn replay_refresh_matrix(backend: &str, format: FeedFormat) {
+    let input: RefreshSchedule = serde_json::from_str(include_str!(
+        "../../../evidence/s04/list-refresh-inputs.json"
+    ))
+    .unwrap();
+    let reference: RefreshReference = serde_json::from_str(include_str!(
+        "../../../evidence/s04/list-refresh-reference.json"
+    ))
+    .unwrap();
+    assert_eq!(input.variants.len(), 7);
+    for (name, variant) in &input.variants {
+        let state = |stage| {
+            reference
+                .states
+                .iter()
+                .find(|state| {
+                    state.backend == backend && state.variant == *name && state.stage == stage
+                })
+                .unwrap()
+        };
+        let [initial, updated, restart] = [state("initial"), state("updated"), state("restart")];
+        let retained = matches!(name.as_str(), "empty" | "invalid");
+        let expected = if retained {
+            [initial, initial, initial]
+        } else {
+            [initial, updated, restart]
+        };
+        let scratch = Scratch::new();
+        let config_path = scratch.0.join("policy.json");
+        let a_initial = input.a_initial.clone();
+        let a_update = input.a_update.clone();
+        let b_initial = input.b_initial.clone();
+        let schedule = variant.clone();
+        let peer = Peer::start(
+            move |request| match (request.path.as_str(), request.stage) {
+                ("/a", 0) => FeedReply::body(&a_initial, OLD),
+                ("/a", 1) if request.validator.as_deref() == Some(OLD) => {
+                    FeedReply::body(&a_update, NEW)
+                }
+                ("/a", _) => FeedReply::status("304 Not Modified"),
+                ("/b", 0) => refresh_response(schedule.initial, &b_initial, OLD),
+                ("/b", 1) => {
+                    let body = match schedule.body.as_deref() {
+                        Some("initial") => b_initial.as_str(),
+                        Some(body) => body,
+                        None => "",
+                    };
+                    refresh_response(schedule.update, body, NEW)
+                }
+                ("/b", _) => FeedReply::status("503 Service Unavailable"),
+                _ => panic!("unknown synthetic feed {}", request.path),
+            },
+        );
+        let mut config = refresh_configuration(&peer, backend == "advanced");
+        let save = |config: &Value| {
+            std::fs::write(&config_path, serde_json::to_vec(config).unwrap()).unwrap();
+        };
+        save(&config);
+        let (first, addr) = Daemon::start(&config_path);
+        assert_eq!(peer.wait_for(0, "/b").validator, None, "{backend} {name}");
+        observe(addr, "a-old.lab.example.com.", ResponseCode::NXDomain);
+        if variant.initial == 200 {
+            observe(addr, "b-old.lab.example.com.", ResponseCode::NXDomain);
+        }
+        check_refresh_state(&scratch.0, &peer, addr, format, initial, expected[0]);
+
+        peer.stage.store(1, Ordering::Release);
+        let prior = (variant.initial == 200).then_some(OLD);
+        assert_eq!(
+            peer.wait_for(1, "/b").validator.as_deref(),
+            prior,
+            "{backend} {name}"
+        );
+        let changed = variant.update == 200 && !retained;
+        let validator = if changed { Some(NEW) } else { prior };
+        // A second request observes the validator after completion of the first refresh.
+        assert_eq!(
+            peer.wait_for(1, "/b").validator.as_deref(),
+            validator,
+            "{backend} {name}"
+        );
+        observe(addr, "a-new.lab.example.com.", ResponseCode::NXDomain);
+        check_refresh_state(&scratch.0, &peer, addr, format, updated, expected[1]);
+        first.stop();
+
+        while peer.observed.try_recv().is_ok() {}
+        peer.stage.store(2, Ordering::Release);
+        config["refresh_seconds"] = json!(3600);
+        save(&config);
+        let (second, addr) = Daemon::start(&config_path);
+        if prior.is_none() {
+            let retry = peer.observed.recv_timeout(Duration::from_secs(5)).unwrap();
+            assert_eq!(
+                (retry.stage, retry.path.as_str(), retry.validator),
+                (2, "/b", None)
+            );
+        }
+        check_refresh_state(&scratch.0, &peer, addr, format, restart, expected[2]);
+        assert!(
+            matches!(
+                peer.observed.recv_timeout(Duration::from_millis(150)),
+                Err(mpsc::RecvTimeoutError::Timeout)
+            ),
+            "{backend} {name}"
+        );
+        second.stop();
+    }
+}
+
+fn refresh_response(status: u16, body: &str, modified: &'static str) -> FeedReply {
+    match status {
+        200 => FeedReply::body(body, modified),
+        304 => FeedReply::status("304 Not Modified"),
+        503 => FeedReply::status("503 Service Unavailable"),
+        _ => panic!("unexpected refresh status {status}"),
+    }
+}
+
+fn refresh_configuration(peer: &Peer, advanced: bool) -> Value {
+    let mut config = configuration(peer, &["a", "b"], 1);
+    config["reporting"] = json!(true);
+    if advanced {
+        for feed in config["feeds"].as_array_mut().unwrap() {
+            feed["format"] = json!("advanced_adblock");
+        }
+        config["clients"] = json!(["127.0.0.0/8"]);
+        let groups = [("both", vec!["a", "b"]), ("a-only", vec!["a"]), ("b-only", vec!["b"])]
+            .into_iter()
+            .map(|(name, ids)| {
+                let feeds: Vec<_> = ids.into_iter().map(|id| json!({"id": id})).collect();
+                json!({"name": name, "reporting": true, "feeds": feeds, "response": {"kind": "nx_domain"}})
+            }).collect::<Vec<_>>();
+        config["advanced"] = json!({
+            "networks": [
+                {"network":"127.0.0.0/8", "group":"both"},
+                {"network":"127.0.0.2/32", "group":"a-only"},
+                {"network":"127.0.0.3/32", "group":"b-only"}
+            ],
+            "groups": groups
+        });
+    }
+    config
+}
+
+fn check_refresh_state(
+    directory: &Path,
+    peer: &Peer,
+    address: SocketAddr,
+    format: FeedFormat,
+    a: &RefreshState,
+    b: &RefreshState,
+) {
+    let context = format!("{} {} {}", a.backend, a.variant, a.stage);
+    for (id, reference) in [('A', &a.files[0]), ('B', &b.files[1])] {
+        assert_eq!(reference.feed, id, "{context}");
+        let slot = id.to_ascii_lowercase();
+        let url: FeedUrl = format!("http://{}/{slot}", peer.address).parse().unwrap();
+        let (cache, rejected) = FeedCache::open_for_source(
+            directory.join("feeds").join(slot.to_string()),
+            format,
+            16 * 1024,
+            url.digest(),
+        )
+        .unwrap();
+        assert!(rejected.is_none(), "{context} {id}: {rejected:?}");
+        assert_eq!(
+            cache.published().map(|entry| entry.digest().to_vec()),
+            reference.digest.as_deref().map(hex),
+            "{context} {id}"
+        );
+        let modified = reference.modified.as_deref().map(|value| match value {
+            "2026-12-14T10:00:00.0000000Z" => 1_797_242_400,
+            "2026-12-14T11:00:00.0000000Z" => 1_797_246_000,
+            _ => panic!("unexpected reference validator {value}"),
+        });
+        assert_eq!(
+            cache
+                .published()
+                .and_then(|entry| entry.last_modified())
+                .map(|value| value.duration_since(UNIX_EPOCH).unwrap().as_secs()),
+            modified,
+            "{context} {id}"
+        );
+    }
+    assert_eq!(a.matched.len(), 7);
+    assert_eq!(a.matched.len(), b.matched.len());
+    for (a_match, b_match) in a.matched.iter().zip(&b.matched) {
+        assert_eq!(a_match.name, b_match.name, "{context}");
+        let matched_a = a_match.sources.contains(&'A');
+        let matched_b = b_match.sources.contains(&'B');
+        let domain = &a_match.name;
+        let rule = domain.strip_prefix("child.").unwrap_or(domain);
+        let mut packet = query(domain);
+        packet.edns = Some(Edns::new());
+        let packet = packet.to_vec().unwrap();
+        let assert_sources = |client, reports: Vec<String>| {
+            let reply = udp(client, address, &packet);
+            let code = if reports.is_empty() {
+                ResponseCode::Refused
+            } else {
+                ResponseCode::NXDomain
+            };
+            assert_eq!(
+                reply.metadata.response_code, code,
+                "{context} {domain} {client}"
+            );
+            let ede: Vec<_> = reports
+                .iter()
+                .map(|text| {
+                    EdnsOption::Unknown(15, [b"\0\x0f".as_slice(), text.as_bytes()].concat())
+                })
+                .collect();
+            assert_eq!(
+                ede_report(&reply),
+                ede.iter().collect::<Vec<_>>(),
+                "{context} {domain} {client}"
+            );
+        };
+        if a.backend == "advanced" {
+            let report = |group, id| {
+                format!("source=advanced-blocking-app; group={group}; feedId={id}; domain={rule}")
+            };
+            let winner = matched_a.then_some('a').or(matched_b.then_some('b'));
+            assert_sources(
+                "127.0.0.1:0",
+                winner.map(|id| report("both", id)).into_iter().collect(),
+            );
+            assert_sources(
+                "127.0.0.2:0",
+                matched_a
+                    .then(|| report("a-only", 'a'))
+                    .into_iter()
+                    .collect(),
+            );
+            assert_sources(
+                "127.0.0.3:0",
+                matched_b
+                    .then(|| report("b-only", 'b'))
+                    .into_iter()
+                    .collect(),
+            );
+        } else {
+            let reports = [('a', matched_a), ('b', matched_b)]
+                .into_iter()
+                .filter(|(_, matches)| *matches)
+                .map(|(id, _)| format!("source=block-list-zone; feedId={id}; domain={rule}"))
+                .collect();
+            assert_sources("127.0.0.1:0", reports);
+        }
+    }
 }
 
 #[derive(Deserialize)]

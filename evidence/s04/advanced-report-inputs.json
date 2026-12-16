@@ -1,0 +1,50 @@
+{
+  "case": "S04-EXPLAIN-002",
+  "config": {
+    "cache_directory": "feeds",
+    "server_name": "fixture.example",
+    "refresh_seconds": 3600,
+    "feeds": [
+      {"id":"alpha", "url":"https://alpha.fixture.example/list.txt", "format":"advanced_hosts"},
+      {"id":"bravo", "url":"https://bravo.fixture.example/list.txt", "format":"advanced_hosts"}
+    ],
+    "advanced": {
+      "networks": [{"network":"127.0.0.0/8", "group":"report"}],
+      "groups": [
+        {
+          "name":"report", "reporting":true,
+          "feeds":[{"id":"alpha"}, {"id":"bravo"}],
+          "response":{"kind":"addresses", "ipv4":["192.0.2.77"]}
+        }
+      ]
+    }
+  },
+  "feed_bodies": {
+    "alpha":"shared.lab.example.com\n",
+    "bravo":"shared.lab.example.com\nbravo-marker.lab.example.com\n"
+  },
+  "queries": [
+    {"id":601,"name":"shared.lab.example.com","type":"A","edns":false,"client":"127.0.0.1"},
+    {"id":602,"name":"shared.lab.example.com","type":"A","edns":true,"client":"127.0.0.1"},
+    {"id":603,"name":"shared.lab.example.com","type":"TXT","edns":true,"client":"127.0.0.1"},
+    {"id":604,"name":"bravo-marker.lab.example.com","type":"A","edns":true,"client":"127.0.0.1"},
+    {"id":605,"name":"shared.lab.example.com","type":"A","edns":false,"client":"127.0.0.1","removed_feed":"alpha"},
+    {"id":606,"name":"shared.lab.example.com","type":"A","edns":true,"client":"127.0.0.1","removed_feed":"alpha"},
+    {"id":607,"name":"shared.lab.example.com","type":"TXT","edns":true,"client":"127.0.0.1","removed_feed":"alpha"},
+    {"id":608,"name":"bravo-marker.lab.example.com","type":"A","edns":true,"client":"127.0.0.1","removed_feed":"alpha"}
+  ],
+  "source_handoff": {
+    "old_source":"https://alpha.fixture.example/list.txt",
+    "new_source":"https://bravo.fixture.example/list.txt",
+    "pairs":[
+      {"before":601,"after":605,"reported":false},
+      {"before":602,"after":606,"reported":true},
+      {"before":603,"after":607,"reported":true}
+    ]
+  },
+  "attribution_control": {
+    "id":602,
+    "source":"https://alpha.fixture.example/",
+    "replacement":"https://bravo.fixture.example/"
+  }
+}

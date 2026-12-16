@@ -35,6 +35,25 @@ def validate_wire(results, inputs):
         require(payload[12:12 + len(question)] == question, 'reply question differs')
 
 
+def validate_handoff(results, inputs):
+    handoff = inputs.get('source_handoff')
+    if handoff is None:
+        return
+    rows = {row['id']: row for row in results}
+    old, new = (handoff[key].encode('ascii') for key in ('old_source', 'new_source'))
+    require(len(old) == len(new) and old != new, 'invalid handoff source labels')
+    for pair in handoff['pairs']:
+        before, after = (rows[pair[phase]] for phase in ('before', 'after'))
+        require(before['group'] == after['group'], 'source handoff changed the reporting group')
+        require(before['response_hex'] and after['response_hex'], 'missing source handoff response')
+        previous, current = (bytes.fromhex(row['response_hex'])[2:] for row in (before, after))
+        count = int(pair['reported'])
+        require(previous.count(old) == current.count(new) == count
+                and new not in previous and old not in current,
+                'source handoff did not change the report as expected')
+        require(previous.replace(old, new) == current, 'source handoff changed other reply bytes')
+
+
 def compare(first, second, inputs):
     left, first_rows = first
     right, second_rows = second
@@ -44,6 +63,7 @@ def compare(first, second, inputs):
     validate_wire(first_rows, inputs)
     validate_wire(second_rows, inputs)
     require(first_rows == second_rows, 'original Advanced Blocking replies differ')
+    validate_handoff(first_rows, inputs)
     return {'provenance': provenance, 'packets': first_rows}
 
 

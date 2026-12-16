@@ -17,9 +17,20 @@ internal static class AdvancedWire
     {
         using var inputs = JsonDocument.Parse(File.ReadAllText(inputPath));
         var root = inputs.RootElement;
+        var snapshots = root.GetProperty("queries").EnumerateArray()
+            .GroupBy(query => query.TryGetProperty("removed_feed", out var value) ? value.GetString() : null);
+        foreach (var snapshot in snapshots)
+            await RunSnapshotAsync(scratch, root, snapshot.Key, snapshot);
+    }
+
+    private static async Task RunSnapshotAsync(
+        string scratch, JsonElement root, string? removedFeed, IEnumerable<JsonElement> queries)
+    {
         var config = root.GetProperty("config");
         var advanced = config.GetProperty("advanced");
-        var feeds = config.GetProperty("feeds").EnumerateArray().ToDictionary(feed => Text(feed, "id"));
+        var feeds = config.GetProperty("feeds").EnumerateArray()
+            .Where(feed => Text(feed, "id") != removedFeed)
+            .ToDictionary(feed => Text(feed, "id"));
         string cache = Path.Combine(scratch, "blocklists");
         Directory.CreateDirectory(cache);
         foreach (var (id, feed) in feeds)
@@ -31,7 +42,8 @@ internal static class AdvancedWire
 
         var groups = advanced.GetProperty("groups").EnumerateArray().Select(group =>
         {
-            var members = group.TryGetProperty("feeds", out var entries) ? entries.EnumerateArray().ToArray() : [];
+            var members = group.TryGetProperty("feeds", out var entries)
+                ? entries.EnumerateArray().Where(rule => Text(rule, "id") != removedFeed).ToArray() : [];
             var response = group.TryGetProperty("response", out var value) ? value : default;
             return new
             {
@@ -70,7 +82,7 @@ internal static class AdvancedWire
         await app.InitializeAsync(dns, appConfig);
         await WaitForListsAsync(app, feeds.Count);
         var select = typeof(App).GetMethod("GetGroupName", PrivateInstance)!;
-        foreach (var input in root.GetProperty("queries").EnumerateArray())
+        foreach (var input in queries)
         {
             ushort id = input.GetProperty("id").GetUInt16();
             var question = new DnsQuestionRecord(Text(input, "name"),
