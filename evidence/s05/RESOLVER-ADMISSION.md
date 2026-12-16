@@ -98,17 +98,44 @@ The dispatcher now distinguishes a capacity drop from a resolver failure.
 `ConfiguredResolver` maps typed `Busy` to `Drop`; the dispatcher emits no
 packet for that outcome, while a generic failure still produces `SERVFAIL`.
 Controlled tests check the mapping under a held peer, no dispatcher output
-while busy, peer release and retry. The full-queue library test above and
-the daemon adapter test use different saturation profiles; together they do
-not establish a matched daemon packet run at 50 queued keys.
+while busy, peer release and retry. The earlier library and adapter trials
+used different saturation profiles; the daemon trial below now exercises the
+one-active, 50-queued work boundary through the DNS listener.
 
 These are synthetic Rust candidate observations. The daemon currently uses
 64 active slots, 3,200 queue positions and 256 simultaneous caller waiter
-permits; this configuration was not paired with the original's one-worker
-profile. The original same-key timeout carried EDE 0. The Rust daemon now
+permits by default. `--resolver-active` and `--resolver-waiters` now permit
+bounded lower values without changing the default. The fresh-daemon
+`s05_admission_001_daemon_one_active_fifty_queued_drop_and_recover` test
+in the [daemon admission suite](../../crates/tdnsd/tests/resolver_admission.rs)
+configures one active slot and 128 waiters. It holds the first lookup, sends
+50 distinct names from separate loopback client addresses, and observes no
+new peer packet during the capacity window. After sending a 51st distinct
+name, its client receives no reply in a 200 ms window. Releasing the held
+peer yields exactly the 50 queued names at the peer, with no overflow name;
+all 51 admitted clients receive their own answers. The overflow socket has
+no reply in a second 200 ms window, then retries successfully through one
+new peer request. Expected queue size, answer and drop status come from the
+pinned reference fixture and report, not from candidate output. The daemon
+test does not measure internal task or queue occupancy, and its two short
+no-reply windows do not reproduce the original 1,300 ms observation window.
+The separate
+`s05_admission_002_daemon_waiter_cap_preserves_warm_hits_and_retry` test
+configures two active slots and one waiter. A held miss occupies that waiter;
+the warm cached name still returns the pinned A answer with zero peer queries,
+while another cold name yields no client reply and no peer query in the bounded
+observation windows. After the held request finishes, the excluded name
+retries successfully. The original reference did not measure an independent
+waiter cap, so this is a candidate-only resilience result.
+The invalid-limit startup control initially failed because its assertion
+expected “requires” while the daemon correctly reported “require”; correcting
+that test expectation produced a passing run. The first waiter-cap trial also
+failed when a constructed non-absolute query name was compared to its decoded
+absolute DNS name; the test now constructs the absolute name before sending.
+The original same-key timeout carried EDE 0. The Rust daemon now
 reproduces that code and text in its separate held-worker sharing test, but
-the exact one-second full-queue UDP/TCP schedule and measured peak memory
-remain open. A separate
+the exact one-second full-queue UDP/TCP schedule, pinned waiter saturation and
+measured peak memory remain open. A separate
 256-caller waiter cap can also drop a cold request before the 3,200-position
 work queue fills; the pinned trial did not measure that independent cap.
 [S05-WAITER-CAP](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
@@ -118,4 +145,6 @@ from these tests.
 ```sh
 bash tools/reference/capture_resolver_reply.sh --admission
 python3 tools/reference/verify_evidence.py
+cargo +1.99.1 test --locked --offline -p tdnsd --test resolver_admission
+cargo +1.99.1 test --locked --offline -p tdnsd --test process rejects_invalid_resolver_limits_before_readiness
 ```
