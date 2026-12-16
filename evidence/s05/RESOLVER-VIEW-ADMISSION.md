@@ -81,12 +81,49 @@ overload drop, or same-view TCP disconnect schedule above. Q025 stays open.
 The newer [work-admission candidate](RESOLVER-ADMISSION.md#rust-candidate-work-admission)
 reserves 50 queue positions per active slot across views. Its full-queue
 test rejects a key in a second namespace and confirms retry after drain.
-The [daemon adapter test](RESOLVER-ADMISSION.md#rust-candidate-work-admission)
-maps `Busy` to a packet drop through the dispatcher. It does not replay the
-pinned daemon's two-peer route trace at full queue.
+The earlier [daemon adapter test](RESOLVER-ADMISSION.md#rust-candidate-work-admission)
+maps `Busy` to a packet drop through the dispatcher. The production replay
+below adds both full-queue route directions.
+
+## Production daemon cross-view replay
+
+The [fresh-daemon tests](../../crates/tdnsd/tests/resolver_view_admission.rs)
+now run both pinned directions with one active resolver slot, 50 queued keys,
+128 waiter permits and a 1,000 ms DNS request deadline. The daemon keeps its
+default 16-per-source ingress bound; the isolated replay sets
+`--dns-slots-per-peer 64` so 51 concurrent requests from the reference's one
+`/32` client address reach the resolver. A separate TCP positive control
+bound to that address reaches the selected view peer and receives its answer
+before the saturation phase. This control is candidate-only and is kept out
+of the pinned route-count comparison.
+
+In each direction, the held question and all 50 drained names reached only
+the active view's controlled peer. The canceled same-view TCP caller closed
+before its one-second deadline; neither peer saw an extra question after
+the later observation window. The other `/32` client's same-name request
+received no reply through 1,300 ms and did not reach its selected peer while
+the queue was full. After release and drain, retrying from that same socket
+reached only the other view's peer and returned the pinned view-specific A
+answer under the retry ID. Both directions passed in four fresh daemon runs
+each. The first attempted test run failed because the harness resolved a
+compile-time-relative fixture path against `CARGO_MANIFEST_DIR`; using
+`include_str!` corrected that test-only path error.
+
+The daemon test observes peer packets and client replies, not the original
+app's route observer, the daemon's internal task map, queue occupancy or
+resident memory. It does not reproduce the original 54 route traces or
+measure the precise TCP close time. Full Q025 and S05 acceptance remain open
+for those observations, all-waiter cancellation, encrypted transports and
+the original independent waiter limit.
+The default 16-slot per-kernel-peer ingress limit would stop this 51-request
+same-source trial before resolver queue saturation. Its separate
+[default-bound regression](RESOLVER-ADMISSION.md) and
+[deviation entry](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+keep that deliberate resource-bound difference visible.
 
 ```sh
 bash tools/reference/capture_resolver_views.sh --admission
 bash tools/reference/capture_resolver_views.sh --admission-reverse
 python3 -B tools/reference/verify_evidence.py
+cargo +1.99.1 test --locked --offline -p tdnsd --test resolver_view_admission
 ```

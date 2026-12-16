@@ -165,13 +165,28 @@ A separate 256-caller waiter cap can also drop a cold request before the 3,200-p
 work queue fills; the pinned trial did not measure that independent cap.
 [S05-WAITER-CAP](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 records the bounded-memory choice for review. Q025 and S05 are not accepted
-from these tests; cross-view admission, cancellation and original waiter-cap
-behavior remain to be reconciled.
+from these tests. The [cross-view daemon trials](RESOLVER-VIEW-ADMISSION.md)
+now cover both full-queue directions; internal queue state, all-waiter
+cancellation and original waiter-cap behavior remain to be reconciled.
+
+The daemon also defaults to 16 concurrent ingress requests per kernel peer,
+before the resolver queue. In
+`s05_admission_001_default_per_peer_ingress_cap_precedes_work_queue`, 17
+distinct same-source UDP clients sent cold names while one peer request was
+held. One request received no reply or upstream query; the held request and
+15 queued names completed, and retrying the excluded name succeeded. This
+candidate observation passed in four daemon runs. The pinned original admitted
+51 tasks from one `/32` client address. The Rust default is an intentional
+resource-bound deviation, recorded as
+[S05-INGRESS-PEER-CAP](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+The explicit `--dns-slots-per-peer 64` setting permits the matched cross-view
+replay; the range extends to the overall 128-slot listener bound. Independent
+review of this default remains open.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --admission
 python3 tools/reference/verify_evidence.py
 cargo +1.99.1 test --locked --offline -p tdnsd --test resolver_admission
 cargo +1.99.1 test --locked --offline -p tdnsd --test process rejects_invalid_resolver_limits_before_readiness
-cargo +1.99.1 test --locked --offline -p tdnsd --test process rejects_invalid_dns_request_timeouts_before_readiness
+cargo +1.99.1 test --locked --offline -p tdnsd --test process rejects_invalid_dns_ingress_limits_before_readiness
 ```

@@ -763,3 +763,125 @@ fn s05_admission_001_combined_one_second_full_queue_schedule() {
     );
     stop(&mut daemon);
 }
+
+#[test]
+fn s05_admission_001_default_per_peer_ingress_cap_precedes_work_queue() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-admission-inputs.json"
+    ))
+    .unwrap();
+    let original: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-admission-reference.json"
+    ))
+    .unwrap();
+    assert!(original["trials"][0]["queue_at_capacity"].as_u64().unwrap() > 16);
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let (mut daemon, listener) = start(peer.local_addr().unwrap(), "1", "128", None);
+    let clients: Vec<UdpSocket> = (0..17)
+        .map(|_| {
+            let socket = UdpSocket::bind("127.0.0.31:0").unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(3)))
+                .unwrap();
+            socket
+        })
+        .collect();
+    let make_query = |index: usize| {
+        let mut query = Message::new(24400 + index as u16, MessageType::Query, OpCode::Query);
+        query.metadata.recursion_desired = true;
+        query.add_query(Query::query(
+            Name::from_ascii(format!("ingress{index}.lab.example.com.")).unwrap(),
+            RecordType::A,
+        ));
+        query
+    };
+    clients[0]
+        .send_to(&make_query(0).to_vec().unwrap(), listener)
+        .unwrap();
+    let mut buffer = [0; 4096];
+    let (size, held_source) = peer.recv_from(&mut buffer).unwrap();
+    let held = Message::from_vec(&buffer[..size]).unwrap();
+    for (index, client) in clients.iter().enumerate().skip(1) {
+        client
+            .send_to(&make_query(index).to_vec().unwrap(), listener)
+            .unwrap();
+    }
+    thread::sleep(Duration::from_millis(100));
+    peer.set_read_timeout(Some(Duration::from_millis(50)))
+        .unwrap();
+    assert!(
+        matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+    let answer_ip = inputs["answer"].as_str().unwrap().parse().unwrap();
+    let answer = |request: &Message| {
+        let mut response = Message::new(
+            request.metadata.id,
+            MessageType::Response,
+            request.metadata.op_code,
+        );
+        response.queries.clone_from(&request.queries);
+        response.add_answer(Record::from_rdata(
+            request.queries[0].name.clone(),
+            inputs["ttl"].as_u64().unwrap() as u32,
+            RData::A(A(answer_ip)),
+        ));
+        response.to_vec().unwrap()
+    };
+    peer.send_to(&answer(&held), held_source).unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let mut reached_peer = HashSet::new();
+    for _ in 0..15 {
+        let (size, source) = peer.recv_from(&mut buffer).unwrap();
+        let request = Message::from_vec(&buffer[..size]).unwrap();
+        assert!(reached_peer.insert(request.queries[0].name.to_ascii()));
+        peer.send_to(&answer(&request), source).unwrap();
+    }
+    assert_eq!(reached_peer.len(), 15);
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    assert!(
+        matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+    let mut missing = None;
+    for (index, client) in clients.iter().enumerate() {
+        client
+            .set_read_timeout(Some(Duration::from_millis(100)))
+            .unwrap();
+        match client.recv_from(&mut buffer) {
+            Ok((size, source)) => {
+                assert_eq!(source, listener);
+                let reply = Message::from_vec(&buffer[..size]).unwrap();
+                assert_eq!(reply.metadata.id, make_query(index).metadata.id);
+                assert_eq!(reply.answers[0].data, RData::A(A(answer_ip)));
+            }
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) =>
+            {
+                assert!(missing.replace(index).is_none());
+            }
+            Err(error) => panic!("client observer failed: {error}"),
+        }
+    }
+    let missing = missing.expect("default ingress limit admitted all 17 clients");
+    clients[missing]
+        .send_to(&make_query(missing).to_vec().unwrap(), listener)
+        .unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let retry = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(retry.queries, make_query(missing).queries);
+    peer.send_to(&answer(&retry), source).unwrap();
+    clients[missing]
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    let (size, _) = clients[missing].recv_from(&mut buffer).unwrap();
+    assert_eq!(
+        Message::from_vec(&buffer[..size]).unwrap().answers[0].data,
+        RData::A(A(answer_ip))
+    );
+    stop(&mut daemon);
+}
