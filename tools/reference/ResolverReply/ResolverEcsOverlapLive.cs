@@ -1,0 +1,156 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text.Json;
+using DnsServerCore;
+using DnsServerCore.Dns;
+using TechnitiumLibrary.Net.Dns;
+using TechnitiumLibrary.Net.Dns.EDnsOptions;
+using TechnitiumLibrary.Net.Dns.ResourceRecords;
+
+internal static class ResolverEcsOverlapLive
+{
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies)
+    {
+        string name = spec.GetProperty("name").GetString()!;
+        uint ttl = spec.GetProperty("ttl").GetUInt32();
+        ushort limit = spec.GetProperty("udp_limit").GetUInt16();
+        ushort firstId = spec.GetProperty("first_id").GetUInt16();
+        int observationMs = spec.GetProperty("observation_ms").GetInt32();
+        var steps = spec.GetProperty("steps").EnumerateArray().ToArray();
+        var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
+        var endpoint = new IPEndPoint(IPAddress.Loopback, 54058);
+        var peerEndpoint = new IPEndPoint(IPAddress.Parse("127.0.0.11"), 53011);
+        using var peer = new UdpClient(peerEndpoint);
+        using var control = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        using var client = new UdpClient(new IPEndPoint(IPAddress.Parse("127.0.0.31"), 0));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        control.Connect(peerEndpoint);
+        client.Connect(endpoint);
+
+        await using var log = new LogManager(true, config);
+        await using var server = new DnsServer(config, config, endpoint, log, "fixture.example");
+        server.Recursion = DnsServerRecursion.Allow;
+        server.EnableBlocking = server.EnableCachePrefetch = server.ServeStale = server.DnssecValidation = false;
+        server.EDnsClientSubnet = true;
+        server.EDnsClientSubnetIPv4PrefixLength = spec.GetProperty("max_source").GetByte();
+        server.ForwarderRetries = 1;
+        server.ForwarderTimeout = server.ClientTimeout = 1000;
+        server.UdpPayloadSize = limit;
+        server.Forwarders = [new NameServerAddress(peerEndpoint)];
+        await server.StartAsync(true);
+
+        byte[] marker = [0x73, 0x35, 0x6f];
+        await control.SendAsync(marker, timeout.Token);
+        var observed = await peer.ReceiveAsync(timeout.Token);
+        if (!observed.Buffer.AsSpan().SequenceEqual(marker) ||
+            !observed.RemoteEndPoint.Equals(control.Client.LocalEndPoint))
+            throw new InvalidDataException("ECS overlap peer observer control failed");
+
+        Console.WriteLine(JsonSerializer.Serialize(new {
+            process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+            culture = System.Globalization.CultureInfo.CurrentCulture.Name, assemblies,
+            path = "DnsServer UDP/Forwarder", case_id = spec.GetProperty("case").GetString(),
+            peer_observer_control = true, max_source = server.EDnsClientSubnetIPv4PrefixLength,
+            forwarder_peer = peerEndpoint.ToString(), observation_ms = observationMs,
+        }));
+
+        var pendingPeer = peer.ReceiveAsync(timeout.Token).AsTask();
+        var rows = new List<object>();
+        object[]? retained = null;
+        for (int index = 0; index < steps.Length; index++)
+        {
+            if (index == 2)
+            {
+                var records = new List<DnsResourceRecord>();
+                server.CacheZoneManager.ListAllRecords(name, records);
+                retained = records.Where(record => record.Type == DnsResourceRecordType.A)
+                    .Select(record => new {
+                        scope = record.Tag?.GetType().GetProperty("EDnsClientSubnet")?.GetValue(record.Tag)?.ToString(),
+                        address = (record.RDATA as DnsARecordData)?.Address.ToString(),
+                        ttl = record.TTL, expired = record.IsExpired(false),
+                    }).OrderBy(record => record.scope, StringComparer.Ordinal)
+                    .Cast<object>().ToArray();
+            }
+            var step = steps[index];
+            ushort id = checked((ushort)(firstId + index));
+            byte[] queryBytes = Wire(Request(step, id));
+            await client.SendAsync(queryBytes, timeout.Token);
+            var clientTask = client.ReceiveAsync(timeout.Token).AsTask();
+            var first = await Task.WhenAny(clientTask, pendingPeer);
+            if (index < 2 && first != pendingPeer)
+                throw new InvalidDataException("ECS overlap priming request missed controlled peer");
+            object? peerRow = null;
+            if (first == pendingPeer)
+            {
+                var forwarded = await pendingPeer;
+                var peerQuery = Read(forwarded.Buffer);
+                if (peerQuery.IsResponse || peerQuery.Question.Count != 1 ||
+                    !peerQuery.Question.Single().Equals(question))
+                    throw new InvalidDataException("ECS overlap forwarded question differs");
+                var subnet = peerQuery.GetEDnsClientSubnetOption() ??
+                    throw new InvalidDataException("ECS overlap peer query omitted ECS");
+                var reply = new DnsDatagram(peerQuery.Identifier, true, DnsOpcode.StandardQuery,
+                    false, false, peerQuery.RecursionDesired, true, false, false,
+                    DnsResponseCode.NoError, peerQuery.Question,
+                    [new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN, ttl,
+                        new DnsARecordData(IPAddress.Parse(step.GetProperty("peer_answer").GetString()!)))],
+                    udpPayloadSize: limit,
+                    options: EDnsClientSubnetOptionData.GetEDnsClientSubnetOption(
+                        subnet.SourcePrefixLength, step.GetProperty("peer_scope").GetByte(), subnet.Address));
+                byte[] replyBytes = Wire(reply);
+                await peer.SendAsync(replyBytes, forwarded.RemoteEndPoint, timeout.Token);
+                peerRow = new {
+                    query_hex = Convert.ToHexStringLower(forwarded.Buffer),
+                    response_hex = Convert.ToHexStringLower(replyBytes),
+                    requester = forwarded.RemoteEndPoint.ToString(),
+                };
+                pendingPeer = peer.ReceiveAsync(timeout.Token).AsTask();
+            }
+            var response = await clientTask;
+            var parsed = Read(response.Buffer);
+            if (!response.RemoteEndPoint.Equals(endpoint) || !parsed.IsResponse ||
+                parsed.Identifier != id || parsed.Question.Count != 1 ||
+                !parsed.Question.Single().Equals(question))
+                throw new InvalidDataException("Uncorrelated ECS overlap client reply");
+            rows.Add(new {
+                id = step.GetProperty("id").GetString(),
+                query_hex = Convert.ToHexStringLower(queryBytes),
+                response_hex = Convert.ToHexStringLower(response.Buffer),
+                peer_requests = peerRow is null ? 0 : 1, peer = peerRow,
+            });
+        }
+        var quiet = Task.Delay(observationMs, timeout.Token);
+        if (pendingPeer.IsCompleted || await Task.WhenAny(pendingPeer, quiet) != quiet)
+            throw new InvalidDataException("ECS overlap peer request arrived after lookup");
+        await server.StopAsync();
+        if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
+            throw new InvalidOperationException("Excluded advisory dependency loaded");
+
+        Console.WriteLine(JsonSerializer.Serialize(new {
+            @case = spec.GetProperty("case").GetString(), rows, retained,
+        }));
+
+        DnsDatagram Request(JsonElement step, ushort id) => new(id, false,
+            DnsOpcode.StandardQuery, false, false, true, false, false, false,
+            DnsResponseCode.NoError, [question], udpPayloadSize: limit,
+            options: EDnsClientSubnetOptionData.GetEDnsClientSubnetOption(
+                step.GetProperty("source").GetByte(), 0,
+                IPAddress.Parse(step.GetProperty("address").GetString()!)));
+    }
+
+    private static byte[] Wire(DnsDatagram packet)
+    {
+        using var output = new MemoryStream();
+        packet.WriteTo(output);
+        return output.ToArray();
+    }
+
+    private static DnsDatagram Read(byte[] data)
+    {
+        using var input = new MemoryStream(data);
+        var packet = DnsDatagram.ReadFrom(input);
+        if (input.Position != input.Length)
+            throw new InvalidDataException("Unconsumed ECS overlap packet bytes");
+        return packet;
+    }
+}

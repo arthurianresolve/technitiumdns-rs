@@ -950,6 +950,174 @@ fn s05_ecs_001_daemon_ipv6_cap_preserves_reported_scope() {
 }
 
 #[test]
+fn s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-overlap-live-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-overlap-live-reference.json"
+    ))
+    .unwrap();
+    let steps = inputs["steps"].as_array().unwrap();
+    let original = reference["trial"]["rows"].as_array().unwrap();
+    assert_eq!(steps.len(), 3);
+    assert_eq!(original[2]["peer_requests"], 0);
+    assert_eq!(
+        reference["comparison"]["responses"][2]["answer"],
+        "192.0.2.16"
+    );
+    assert_eq!(reference["comparison"]["responses"][2]["scope"], 16);
+    assert_eq!(reference["trial"]["retained"].as_array().unwrap().len(), 2);
+
+    let scratch = Scratch::new();
+    let config = scratch.0.join("ecs-overlap-live.json");
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.31/32":"one"},
+        "forwarders": [{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":[peer.local_addr().unwrap().to_string()],"dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{"domains":[inputs["name"].as_str().unwrap()],"forwarders":["peer"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) = start_with_options(&config, None, None, &["--ecs-max-v4", "24"]);
+    let client = UdpSocket::bind("127.0.0.31:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let decode_hex = |value: &str| {
+        (0..value.len())
+            .step_by(2)
+            .map(|offset| u8::from_str_radix(&value[offset..offset + 2], 16).unwrap())
+            .collect::<Vec<_>>()
+    };
+    let mut buffer = [0; 4096];
+    for (index, (step, row)) in steps.iter().zip(original).enumerate() {
+        assert_eq!(step["id"], row["id"]);
+        client
+            .send_to(&decode_hex(row["query_hex"].as_str().unwrap()), listener)
+            .unwrap();
+        if index < 2 {
+            let (size, origin) = peer.recv_from(&mut buffer).unwrap();
+            let upstream = Message::from_vec(&buffer[..size]).unwrap();
+            let Some(EdnsOption::Subnet(subnet)) = upstream
+                .edns
+                .as_ref()
+                .unwrap()
+                .options()
+                .get(EdnsCode::Subnet)
+            else {
+                panic!("overlap peer query omitted ECS")
+            };
+            assert_eq!(
+                subnet.addr(),
+                step["address"].as_str().unwrap().parse::<IpAddr>().unwrap()
+            );
+            assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
+            let mut answer = Message::new(
+                upstream.metadata.id,
+                MessageType::Response,
+                upstream.metadata.op_code,
+            );
+            answer.queries.clone_from(&upstream.queries);
+            answer.metadata.recursion_desired = upstream.metadata.recursion_desired;
+            answer.metadata.recursion_available = true;
+            answer.add_answer(Record::from_rdata(
+                upstream.queries[0].name.clone(),
+                inputs["ttl"].as_u64().unwrap() as u32,
+                RData::A(A(step["peer_answer"].as_str().unwrap().parse().unwrap())),
+            ));
+            let mut edns = Edns::new();
+            edns.set_max_payload(inputs["udp_limit"].as_u64().unwrap() as u16);
+            edns.options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(
+                    subnet.addr(),
+                    24,
+                    step["peer_scope"].as_u64().unwrap() as u8,
+                )));
+            answer.set_edns(edns);
+            peer.send_to(&answer.to_vec().unwrap(), origin).unwrap();
+        }
+        let (size, _) = client.recv_from(&mut buffer).unwrap();
+        let response = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(
+            response.metadata.id,
+            inputs["first_id"].as_u64().unwrap() as u16 + index as u16
+        );
+        assert_eq!(response.metadata.response_code, ResponseCode::NoError);
+        assert_eq!(response.answers.len(), 1);
+        let expected_answer = if index == 2 {
+            "192.0.2.24"
+        } else {
+            step["peer_answer"].as_str().unwrap()
+        };
+        assert_eq!(
+            response.answers[0].data,
+            RData::A(A(expected_answer.parse().unwrap()))
+        );
+        assert_eq!(
+            response.answers[0].ttl,
+            inputs["ttl"].as_u64().unwrap() as u32
+        );
+        let Some(EdnsOption::Subnet(subnet)) = response
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .get(EdnsCode::Subnet)
+        else {
+            panic!("overlap client reply omitted ECS")
+        };
+        assert_eq!(
+            subnet.addr(),
+            step["address"].as_str().unwrap().parse::<IpAddr>().unwrap()
+        );
+        let expected_scope = if index == 2 {
+            24
+        } else {
+            step["peer_scope"].as_u64().unwrap() as u8
+        };
+        assert_eq!(
+            (subnet.source_prefix(), subnet.scope_prefix()),
+            (24, expected_scope)
+        );
+    }
+    let mut broad_again =
+        Message::from_vec(&decode_hex(original[1]["query_hex"].as_str().unwrap())).unwrap();
+    broad_again.metadata.id = inputs["first_id"].as_u64().unwrap() as u16 + 3;
+    client
+        .send_to(&broad_again.to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let response = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(response.metadata.id, broad_again.metadata.id);
+    assert_eq!(
+        response.answers[0].data,
+        RData::A(A("192.0.2.16".parse().unwrap()))
+    );
+    let Some(EdnsOption::Subnet(subnet)) = response
+        .edns
+        .as_ref()
+        .unwrap()
+        .options()
+        .get(EdnsCode::Subnet)
+    else {
+        panic!("retained broad reply omitted ECS")
+    };
+    assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 16));
+    peer.set_read_timeout(Some(Duration::from_millis(
+        inputs["observation_ms"].as_u64().unwrap(),
+    )))
+    .unwrap();
+    assert!(matches!(
+        peer.recv_from(&mut buffer),
+        Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+    ));
+    stop(&mut daemon);
+}
+
+#[test]
 fn s05_forward_002_configured_tcp_route_overrides_default_udp_peer() {
     let scratch = Scratch::new();
     let config = scratch.0.join("tcp-forwarding.json");

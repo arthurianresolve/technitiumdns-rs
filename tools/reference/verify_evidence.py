@@ -16,6 +16,7 @@ from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, 
 from compare_resolver_disconnect import (CONTROLS as RESOLVER_DISCONNECT_CONTROLS,
                                          SHARED_CONTROLS, validate_trial as validate_resolver_disconnect)
 from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
+from compare_resolver_ecs_overlap_live import validate_reference as validate_resolver_ecs_overlap_live_reference
 from compare_resolver_ecs_special import validate_reference as validate_resolver_ecs_special_reference
 from compare_resolver_ecs_special_wire import validate_reference as validate_resolver_ecs_special_wire_reference
 from compare_resolver_ecs_cap_wire import validate_reference as validate_resolver_ecs_cap_wire_reference
@@ -558,6 +559,17 @@ verify_group(ROOT, [ecs_input_path, ecs_report_path],
              'c74f0f5dfd06d683318f42be4a43c50c712832b5156dca07d49ea570a829f73d',
              'S05 original ECS cache selection reference')
 print('S05 direct cache path selects the broader matching ECS scope in three overlapping cases.')
+ecs_overlap_input_path = s05 / 'resolver-ecs-overlap-live-inputs.json'
+ecs_overlap_report_path = s05 / 'resolver-ecs-overlap-live-reference.json'
+ecs_overlap_input_bytes = ecs_overlap_input_path.read_bytes()
+ecs_overlap_inputs = json.loads(ecs_overlap_input_bytes)
+ecs_overlap_report = json.loads(ecs_overlap_report_path.read_bytes())
+validate_resolver_ecs_overlap_live_reference(ecs_overlap_report, ecs_overlap_inputs,
+                                             ecs_overlap_input_bytes)
+verify_group(ROOT, [ecs_overlap_input_path, ecs_overlap_report_path],
+             '2e5e33b1a1526ea22d71cdad9d4e89c3ec1f95d520f1d268e70220dae9dbb4d7',
+             'S05 original live ECS overlap resolver reference')
+print('S05 original live resolver retained /16 and /24 ECS answers, then served /16 to a /24 client without a peer request.')
 ecs_special_input_path = s05 / 'resolver-ecs-special-inputs.json'
 ecs_special_report_path = s05 / 'resolver-ecs-special-reference.json'
 ecs_special_inputs = json.loads(ecs_special_input_path.read_bytes())
