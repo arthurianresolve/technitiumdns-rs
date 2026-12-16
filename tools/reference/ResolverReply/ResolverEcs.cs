@@ -50,13 +50,23 @@ internal static class ResolverEcs
                 !observed.RemoteEndPoint.Equals(control.Client.LocalEndPoint))
                 throw new InvalidDataException("ECS peer observer control did not reach its socket");
             unexpected = peer.ReceiveAsync(timeout.Token).AsTask();
-            Console.WriteLine(JsonSerializer.Serialize(new {
-                process = Environment.ProcessId, runtime = Environment.Version.ToString(),
-                culture = CultureInfo.CurrentCulture.Name, assemblies,
-                path = "DnsServer UDP/CacheZoneManager", case_id = spec.GetProperty("case").GetString(),
-                peer_observer_control = true, quiet_window_ms = 50,
-                forwarder_peer = peerEndpoint.ToString(),
-            }));
+            if (special)
+                Console.WriteLine(JsonSerializer.Serialize(new {
+                    process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+                    culture = CultureInfo.CurrentCulture.Name, assemblies,
+                    path = "DnsServer UDP/CacheZoneManager", case_id = spec.GetProperty("case").GetString(),
+                    peer_observer_control = true, quiet_window_ms = 50,
+                    forwarder_peer = peerEndpoint.ToString(),
+                    max_source = server.EDnsClientSubnetIPv4PrefixLength,
+                }));
+            else
+                Console.WriteLine(JsonSerializer.Serialize(new {
+                    process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+                    culture = CultureInfo.CurrentCulture.Name, assemblies,
+                    path = "DnsServer UDP/CacheZoneManager", case_id = spec.GetProperty("case").GetString(),
+                    peer_observer_control = true, quiet_window_ms = 50,
+                    forwarder_peer = peerEndpoint.ToString(),
+                }));
         }
         else if (special)
         {

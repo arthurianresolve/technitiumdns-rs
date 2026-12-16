@@ -8,6 +8,54 @@ use tdns_engine::ecs_cache::{
 };
 
 #[test]
+fn s05_ecs_001_wire_query_exposes_the_exact_source_deviation() {
+    let inputs: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-inputs.json"
+    ))
+    .unwrap();
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let source = &inputs["scenarios"][1];
+    let original = &reference["rows"][1];
+    assert_eq!(source["id"], "special-longer-source");
+    assert_eq!(original["id"], source["id"]);
+    assert_eq!(original["wire_address"], "192.0.2.24");
+    assert_eq!(original["wire_scope"], 24);
+    assert_eq!(original["peer_requests"], 0);
+
+    let response = &source["entries"][0];
+    let admission = classify_stored_scope(
+        u8::try_from(response["source"].as_u64().unwrap()).unwrap(),
+        u8::try_from(response["scope"].as_u64().unwrap()).unwrap(),
+        u8::try_from(inputs["max_source"].as_u64().unwrap()).unwrap(),
+        32,
+    )
+    .unwrap();
+    let entry = ScopedEntry {
+        network: format!(
+            "{}/{}",
+            response["address"].as_str().unwrap(),
+            admission.storage_prefix
+        )
+        .parse()
+        .unwrap(),
+        use_as: admission.use_as,
+        expires_at: 120,
+        value: response["answer"].as_str().unwrap(),
+    };
+    let client = source["query"]["address"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    let client_source = u8::try_from(source["query"]["source"].as_u64().unwrap()).unwrap();
+    assert!(select_scope(&[entry], client, Some(client_source), 0).is_none());
+    assert_eq!(reference["rows"][2]["peer_requests"], 1);
+}
+
+#[test]
 fn s05_ecs_001_exact_source_entry_does_not_cover_longer_client_source() {
     let inputs: Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-special-inputs.json"

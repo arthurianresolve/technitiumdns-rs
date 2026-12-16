@@ -15,6 +15,7 @@ from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, 
 from compare_resolver_disconnect import CONTROLS as RESOLVER_DISCONNECT_CONTROLS, validate_trial as validate_resolver_disconnect
 from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
 from compare_resolver_ecs_special import validate_reference as validate_resolver_ecs_special_reference
+from compare_resolver_ecs_special_wire import validate_reference as validate_resolver_ecs_special_wire_reference
 from compare_resolver_ecs_expiry import validate_reference as validate_resolver_ecs_expiry_reference
 from compare_resolver_ecs_expiry_wire import validate_reference as validate_resolver_ecs_expiry_wire_reference
 from compare_resolver_ecs_views import validate_reference as validate_resolver_ecs_views_reference
@@ -407,6 +408,15 @@ verify_group(ROOT, [ecs_special_input_path, ecs_special_report_path],
              '397fc98489342e3d9568fbc4c270fb8ecf36754dea00e04538729c3c3eb90efe',
              'S05 original ECS exact-source reference')
 print('S05 direct cache path serves an exact-source /24 entry to a /25 query and reports storage /24 as response scope.')
+ecs_special_wire_input_path = s05 / 'resolver-ecs-special-wire-inputs.json'
+ecs_special_wire_report_path = s05 / 'resolver-ecs-special-wire-reference.json'
+ecs_special_wire_inputs = json.loads(ecs_special_wire_input_path.read_bytes())
+ecs_special_wire_report = json.loads(ecs_special_wire_report_path.read_bytes())
+validate_resolver_ecs_special_wire_reference(ecs_special_wire_report, ecs_special_wire_inputs)
+verify_group(ROOT, [ecs_special_wire_input_path, ecs_special_wire_report_path],
+             'ad8aabdead7f8618fab242e401ea8f44a04ed26c23889568eea9e911e6ae964f',
+             'S05 original ECS exact-source client-wire reference')
+print('S05 original UDP ECS /25 query reused a /24 exact-source entry with zero peer queries; /23 missed and reached the peer once.')
 ecs_expiry_input_path = s05 / 'resolver-ecs-expiry-inputs.json'
 ecs_expiry_report_path = s05 / 'resolver-ecs-expiry-reference.json'
 ecs_expiry_inputs = json.loads(ecs_expiry_input_path.read_bytes())
