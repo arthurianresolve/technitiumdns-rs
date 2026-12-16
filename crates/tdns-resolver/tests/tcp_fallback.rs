@@ -49,6 +49,137 @@ fn limits() -> ForwarderLimits {
 }
 
 #[tokio::test]
+async fn incomplete_tc_with_wrong_id_cannot_start_tcp_retry() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let request = Datagram::decode(&decode_hex(
+        reference["rows"][0]["query_hex"].as_str().unwrap(),
+    ))
+    .unwrap();
+    let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let peer = udp.local_addr().unwrap();
+    let tcp = TcpListener::bind(peer).await.unwrap();
+    let forwarder = UdpForwarder::new(peer, OutboundSources::default(), limits()).unwrap();
+    let lookup = tokio::spawn(async move {
+        forwarder
+            .resolve(
+                &request,
+                "127.0.0.31".parse().unwrap(),
+                namespace(),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+    });
+    let mut buffer = [0; 4096];
+    let (size, source) = timeout(Duration::from_secs(1), udp.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let upstream = Message::from_vec(&buffer[..size]).unwrap();
+    let mut answer = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    answer.queries.clone_from(&upstream.queries);
+    let mut wrong_id_tc = answer.clone();
+    wrong_id_tc.metadata.id = upstream.metadata.id.wrapping_add(1);
+    wrong_id_tc.metadata.truncation = true;
+    let mut incomplete = wrong_id_tc.to_vec().unwrap();
+    incomplete[6..8].copy_from_slice(&1_u16.to_be_bytes());
+    udp.send_to(&incomplete, source).await.unwrap();
+    assert!(
+        timeout(Duration::from_millis(50), tcp.accept())
+            .await
+            .is_err()
+    );
+    answer.add_answer(Record::from_rdata(
+        upstream.queries[0].name.clone(),
+        60,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 42))),
+    ));
+    udp.send_to(&answer.to_vec().unwrap(), source)
+        .await
+        .unwrap();
+    assert!(!lookup.await.unwrap().unwrap().is_truncated());
+}
+
+#[tokio::test]
+async fn incomplete_correlated_tc_reply_still_retries_over_tcp() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let request = Datagram::decode(&decode_hex(
+        reference["rows"][0]["query_hex"].as_str().unwrap(),
+    ))
+    .unwrap();
+    let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let peer = udp.local_addr().unwrap();
+    let tcp = TcpListener::bind(peer).await.unwrap();
+    let forwarder =
+        Arc::new(UdpForwarder::new(peer, OutboundSources::default(), limits()).unwrap());
+    let worker = Arc::clone(&forwarder);
+    let lookup = tokio::spawn(async move {
+        worker
+            .resolve(
+                &request,
+                "127.0.0.31".parse().unwrap(),
+                namespace(),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+    });
+    let mut buffer = [0; 4096];
+    let (size, source) = timeout(Duration::from_secs(1), udp.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let upstream_wire = buffer[..size].to_vec();
+    let upstream = Message::from_vec(&upstream_wire).unwrap();
+    let mut truncated = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    truncated.queries.clone_from(&upstream.queries);
+    truncated.metadata.truncation = true;
+    let mut incomplete = truncated.to_vec().unwrap();
+    incomplete[6..8].copy_from_slice(&1_u16.to_be_bytes());
+    assert!(Datagram::decode(&incomplete).is_err());
+    udp.send_to(&incomplete, source).await.unwrap();
+
+    let (mut stream, _) = timeout(Duration::from_secs(1), tcp.accept())
+        .await
+        .unwrap()
+        .unwrap();
+    let mut prefix = [0; 2];
+    stream.read_exact(&mut prefix).await.unwrap();
+    let mut tcp_query = vec![0; usize::from(u16::from_be_bytes(prefix))];
+    stream.read_exact(&mut tcp_query).await.unwrap();
+    assert_eq!(tcp_query, upstream_wire);
+    let mut answer = truncated;
+    answer.metadata.truncation = false;
+    answer.add_answer(Record::from_rdata(
+        upstream.queries[0].name.clone(),
+        60,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 42))),
+    ));
+    let answer_wire = answer.to_vec().unwrap();
+    stream
+        .write_all(&u16::try_from(answer_wire.len()).unwrap().to_be_bytes())
+        .await
+        .unwrap();
+    stream.write_all(&answer_wire).await.unwrap();
+
+    let response = lookup.await.unwrap().unwrap();
+    assert!(!response.is_truncated());
+    assert_eq!(forwarder.cache_entries().await, 1);
+}
+
+#[tokio::test]
 async fn truncated_udp_answer_fetches_complete_tcp_answer_before_caching() {
     let reference: Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-special-wire-reference.json"

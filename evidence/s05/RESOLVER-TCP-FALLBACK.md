@@ -12,6 +12,22 @@ and the original caller deadline. A reply still carrying TC, carrying a
 different ID, or claiming a frame shorter than the DNS header is rejected
 without cache admission.
 
+A UDP response with the matching transaction ID, response bit, QUERY opcode
+and TC bit may omit the rest of a claimed answer section. The resolver now
+retries the original query over TCP when full decoding of such a packet
+fails; it still validates the complete TCP reply before client delivery or
+cache admission. A malformed UDP packet with another ID cannot start that
+retry. The `incomplete_correlated_tc_reply_still_retries_over_tcp` regression
+failed on revision `c473f38` at the TCP-accept assertion after a one-second
+wait, then passed with the correction. The wrong-ID control observed no TCP
+connection in its 50 ms window and completed from a later valid UDP reply.
+The failing run used an unstaged new test and has no immutable run log, so
+the paired-run link remains a reproduction gap. This pending robustness
+choice is `S05-TC-INCOMPLETE` in the
+[compatibility deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+The pinned original has no matched incomplete-TC observation; Q033 and S05
+remain open for that reference comparison and independent review.
+
 The [resolver peer tests](../../crates/tdns-resolver/tests/tcp_fallback.rs)
 use a disposable UDP socket and TCP listener on the same loopback port. A
 truncated UDP reply triggers exactly one TCP query with the same encoded DNS
