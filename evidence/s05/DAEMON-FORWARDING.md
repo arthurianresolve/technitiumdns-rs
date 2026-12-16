@@ -10,7 +10,9 @@ The default path uses one configured UDP peer and the same bounded cache across
 client ingress transports. Current fixed limits are 4096 declared entries,
 16 MiB declared retained bytes, 64 active upstream requests, 3,200 queued
 work positions and 256 simultaneous caller waiters,
-1232-byte UDP payload, and ECS source caps of IPv4 `/24` and IPv6 `/56`.
+1232-byte UDP payload, and default ECS source caps of IPv4 `/24` and IPv6
+`/56`. The caps can be set at startup with `--ecs-max-v4` and
+`--ecs-max-v6`, within the respective family widths.
 These are configured code limits, not measurements of actual resident memory.
 The entry byte charge includes fixed cache-key and scoped-entry metadata as well
 as retained query and answer sizes; allocator and hash-table overhead remain
@@ -49,6 +51,9 @@ The [routed ECS replay](ECS-CACHE-REVIEW.md) sends one public `/25` question
 through each private view. Both peers see the capped `/24` source; cold and
 warm client replies keep source `/25`, report scope 0 after no upstream ECS,
 and retain each view's distinct A answer with zero warm peer requests.
+The [exact-source daemon replay](ECS-CACHE-REVIEW.md#daemon-exact-source-packet-path)
+sets the original `/32` maximum and observes the intended `/25` cache miss
+through the DNS listener. It does not complete the broader Q034 matrix.
 The [DoT route test](RESOLVER-DOT.md) uses the pinned fixture's named endpoint
 form, verifies a trusted cold exchange and warm hit, and rejects both a wrong
 certificate name and an untrusted certificate before DNS payload delivery.
