@@ -86,9 +86,11 @@ def compare(first, second, inputs):
             and left["process"] > 0 and right["process"] > 0 and left["process"] != right["process"],
             "ECS wire capture did not use independent processes")
     provenance = {key: value for key, value in left.items() if key != "process"}
-    require(provenance == {key: value for key, value in right.items() if key != "process"},
-            "ECS wire provenance differs")
+    other_provenance = {key: value for key, value in right.items() if key != "process"}
     validate_provenance(provenance, inputs, "DnsServer UDP/CacheZoneManager")
+    validate_provenance(other_provenance, inputs, "DnsServer UDP/CacheZoneManager")
+    require(provenance == other_provenance,
+            "ECS wire provenance differs")
     require(provenance["peer_observer_control"] is True and provenance["quiet_window_ms"] == 50,
             "ECS peer observer control missing")
     require(provenance["forwarder_peer"] == "127.0.0.11:53011", "ECS controlled forwarder differs")

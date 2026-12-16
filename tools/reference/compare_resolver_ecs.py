@@ -116,9 +116,11 @@ def compare(first, second, inputs):
         "capture did not use independent processes",
     )
     provenance = {key: value for key, value in left.items() if key != "process"}
-    require(provenance == {key: value for key, value in right.items() if key != "process"},
-            "ECS capture provenance differs")
+    other_provenance = {key: value for key, value in right.items() if key != "process"}
     validate_provenance(provenance, inputs)
+    validate_provenance(other_provenance, inputs)
+    require(provenance == other_provenance,
+            "ECS capture provenance differs")
     comparisons = validate_rows(first_rows, inputs)
     require(validate_rows(second_rows, inputs) == comparisons, "ECS second run differs")
     require(first_rows == second_rows, "independent ECS observations differ")

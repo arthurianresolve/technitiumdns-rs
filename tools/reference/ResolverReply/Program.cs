@@ -17,7 +17,8 @@ bool disconnect = args.Length == 6 && args[5] == "--disconnect";
 bool admission = args.Length == 6 && args[5] == "--admission";
 bool ecs = args.Length == 6 && args[5] == "--ecs";
 bool ecsWire = args.Length == 6 && args[5] == "--ecs-wire";
-if ((args.Length != 5 && !stale && !sharing && !disconnect && !admission && !ecs && !ecsWire) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+bool ecsExpiry = args.Length == 6 && args[5] == "--ecs-expiry";
+if ((args.Length != 5 && !stale && !sharing && !disconnect && !admission && !ecs && !ecsWire && !ecsExpiry) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run via the isolated recursive reply harness");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -63,7 +64,7 @@ if (admission)
     await ResolverAdmission.CaptureAsync(spec, args[4], assemblies);
     return;
 }
-if (ecs || ecsWire)
+if (ecs || ecsWire || ecsExpiry)
 {
     await ResolverEcs.CaptureAsync(spec, args[4], assemblies, ecsWire);
     return;

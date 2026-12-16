@@ -14,6 +14,7 @@ from compare_forwarded_validation import load_report as compare_forwarded_valida
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
 from compare_resolver_disconnect import CONTROLS as RESOLVER_DISCONNECT_CONTROLS, validate_trial as validate_resolver_disconnect
 from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
+from compare_resolver_ecs_expiry import validate_reference as validate_resolver_ecs_expiry_reference
 from compare_resolver_ecs_wire import validate_reference as validate_resolver_ecs_wire_reference
 from compare_resolver_sharing import CONTROLS as RESOLVER_SHARING_CONTROLS, validate_trial as validate_resolver_sharing
 from compare_policy_check_time import validate_report as validate_check_time_report
@@ -393,6 +394,15 @@ verify_group(ROOT, [ecs_input_path, ecs_report_path],
              'c74f0f5dfd06d683318f42be4a43c50c712832b5156dca07d49ea570a829f73d',
              'S05 original ECS cache selection reference')
 print('S05 direct cache path selects the broader matching ECS scope in three overlapping cases.')
+ecs_expiry_input_path = s05 / 'resolver-ecs-expiry-inputs.json'
+ecs_expiry_report_path = s05 / 'resolver-ecs-expiry-reference.json'
+ecs_expiry_inputs = json.loads(ecs_expiry_input_path.read_bytes())
+ecs_expiry_report = json.loads(ecs_expiry_report_path.read_bytes())
+validate_resolver_ecs_expiry_reference(ecs_expiry_report, ecs_expiry_inputs)
+verify_group(ROOT, [ecs_expiry_input_path, ecs_expiry_report_path],
+             'e7eafb7844f22049a8da5fc1ea81c327870b8a4c3d2468b992946948a741e09e',
+             'S05 original ECS cache expiry reference')
+print('S05 direct cache path misses a live narrow ECS entry when its broader entry is expired.')
 ecs_wire_report_path = s05 / 'resolver-ecs-wire-reference.json'
 ecs_wire_report = json.loads(ecs_wire_report_path.read_bytes())
 validate_resolver_ecs_wire_reference(ecs_wire_report, ecs_inputs)

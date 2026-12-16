@@ -13,7 +13,8 @@ case "${1:-}" in
     --admission) fixture=resolver-admission; comparator=compare_resolver_admission; mode=(--admission) ;;
     --ecs) fixture=resolver-ecs; comparator=compare_resolver_ecs; mode=(--ecs) ;;
     --ecs-wire) fixture=resolver-ecs-wire; input_fixture=resolver-ecs; comparator=compare_resolver_ecs_wire; mode=(--ecs-wire) ;;
-    *) printf 'Usage: %s [--stale|--sharing|--disconnect|--admission|--ecs|--ecs-wire]\n' "$0" >&2; exit 2 ;;
+    --ecs-expiry) fixture=resolver-ecs-expiry; comparator=compare_resolver_ecs_expiry; mode=(--ecs-expiry) ;;
+    *) printf 'Usage: %s [--stale|--sharing|--disconnect|--admission|--ecs|--ecs-wire|--ecs-expiry]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")

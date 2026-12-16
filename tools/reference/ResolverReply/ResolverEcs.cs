@@ -84,6 +84,17 @@ internal static class ResolverEcs
             }
             var stored = new List<DnsResourceRecord>();
             cache.ListAllRecords(name, stored);
+            if (scenario.TryGetProperty("expire_answer", out var expiredAnswer))
+            {
+                string target = expiredAnswer.GetString()!;
+                var matching = stored.Where(record => record.Type == DnsResourceRecordType.A &&
+                    (record.RDATA as DnsARecordData)?.Address.ToString() == target).ToArray();
+                if (matching.Length != 1)
+                    throw new InvalidDataException("ECS expiry control did not select one stored A record");
+                matching[0].ResetExpiry(0);
+                if (!matching[0].IsExpired(false))
+                    throw new InvalidDataException("ECS expiry control did not expire the stored A record");
+            }
             var entries = stored.Where(record => record.Type == DnsResourceRecordType.A)
                 .Select(record => new {
                     scope = record.Tag?.GetType().GetProperty("EDnsClientSubnet")?.GetValue(record.Tag)?.ToString(),
