@@ -125,11 +125,18 @@ another. The pinned trials establish sharing for one matching A query in one
 view; they do not establish the original server's behavior when EDNS fields or
 views differ. If later observations show broader original sharing, this
 restriction is an intentional safety improvement and must remain visible as
-a compatibility deviation. The Rust library reports a typed `TimedOut` to
-the caller, and the daemon's tested no-EDNS query received SERVFAIL without
-EDE. The pinned server's EDNS query received SERVFAIL with EDE 0. A matched
-EDNS client-wire comparison, multiple-waiter departure and full Q025/Q026
-closure remain open.
+a compatibility deviation. The Rust library now distinguishes
+`ClientWaitTimedOut` from peer and worker timeouts. Its daemon maps that
+caller-wait outcome to SERVFAIL with EDE 0 and the pinned text for EDNS
+clients. The real daemon UDP-to-TCP sharing test checks that packet, the
+surviving answer and the warm zero-peer read. Plain clients receive no OPT;
+ordinary resolver failures receive no waiting diagnostic. The candidate
+tests read the code and text from the frozen reference record rather than
+from Rust output. The earlier daemon process test used a plain query, so no
+pre-change EDNS failure packet was retained for this correction. The current
+candidate uses the daemon's three-second client deadline, so a matched
+one-second reference schedule, multiple-waiter departure and full Q025/Q026 closure
+remain open.
 
 **Intentional robustness improvement:** after sending a UDP query, the Rust
 forwarder ignores a well-formed reply that does not match that transaction

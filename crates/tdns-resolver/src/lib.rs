@@ -94,6 +94,7 @@ pub enum ResolveError {
     Unsupported,
     Busy,
     TimedOut,
+    ClientWaitTimedOut,
     Wire(WireError),
     Io(Arc<io::Error>),
 }
@@ -108,6 +109,7 @@ impl fmt::Display for ResolveError {
             Self::Unsupported => out.write_str("resolver mode is not implemented"),
             Self::Busy => out.write_str("resolver work limit reached"),
             Self::TimedOut => out.write_str("resolver deadline elapsed"),
+            Self::ClientWaitTimedOut => out.write_str("client wait for resolver elapsed"),
             Self::Wire(error) => error.fmt(out),
             Self::Io(error) => error.fmt(out),
         }
@@ -542,7 +544,7 @@ impl PeerForwarder {
         let mut stale_checked = false;
         loop {
             if deadline <= Instant::now() {
-                return Err(ResolveError::TimedOut);
+                return Err(ResolveError::ClientWaitTimedOut);
             }
             let answer = { receiver.borrow().clone() };
             if let Some(answer) = answer {
@@ -564,7 +566,7 @@ impl PeerForwarder {
             {
                 tokio::select! {
                     biased;
-                    _ = sleep_until(deadline) => return Err(ResolveError::TimedOut),
+                    _ = sleep_until(deadline) => return Err(ResolveError::ClientWaitTimedOut),
                     changed = receiver.changed() => {
                         changed.map_err(|_| ResolveError::InvalidResponse)?;
                     }
@@ -581,7 +583,7 @@ impl PeerForwarder {
             } else {
                 timeout_at(deadline, receiver.changed())
                     .await
-                    .map_err(|_| ResolveError::TimedOut)?
+                    .map_err(|_| ResolveError::ClientWaitTimedOut)?
                     .map_err(|_| ResolveError::InvalidResponse)?;
             }
         }

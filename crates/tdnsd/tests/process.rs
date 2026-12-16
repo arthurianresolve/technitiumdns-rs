@@ -560,6 +560,7 @@ fn s05_sharing_001_daemon_udp_timeout_then_tcp_client_gets_shared_answer() {
         Name::from_ascii("held-sharing.lab.example.com.").unwrap(),
         RecordType::A,
     ));
+    query.set_edns(Edns::new());
     let first = UdpSocket::bind("127.0.0.1:0").unwrap();
     first
         .set_read_timeout(Some(Duration::from_secs(5)))
@@ -587,6 +588,23 @@ fn s05_sharing_001_daemon_udp_timeout_then_tcp_client_gets_shared_answer() {
     assert_eq!(timed_out.metadata.id, 42000);
     assert_eq!(timed_out.metadata.response_code, ResponseCode::ServFail);
     assert!(timed_out.answers.is_empty());
+    let Some(EdnsOption::Unknown(15, ede)) = timed_out
+        .edns
+        .as_ref()
+        .and_then(|edns| edns.options().get(EdnsCode::Unknown(15)))
+    else {
+        panic!("client wait timeout lost EDE");
+    };
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-sharing-reference.json"
+    ))
+    .unwrap();
+    let expected = &reference["trials"][0]["first"]["ede"][0];
+    assert_eq!(
+        u64::from(u16::from_be_bytes([ede[0], ede[1]])),
+        expected["code"]
+    );
+    assert_eq!(std::str::from_utf8(&ede[2..]).unwrap(), expected["text"]);
     peer.set_read_timeout(Some(Duration::from_millis(50)))
         .unwrap();
     assert!(matches!(
@@ -614,6 +632,13 @@ fn s05_sharing_001_daemon_udp_timeout_then_tcp_client_gets_shared_answer() {
     let survived = Message::from_vec(&frame).unwrap();
     assert_eq!(survived.metadata.id, 42001);
     assert_eq!(survived.answers[0].data, answer.answers[0].data);
+    assert!(
+        survived
+            .edns
+            .as_ref()
+            .and_then(|edns| edns.options().get(EdnsCode::Unknown(15)))
+            .is_none()
+    );
 
     query.metadata.id = 42002;
     first.send_to(&query.to_vec().unwrap(), listener).unwrap();

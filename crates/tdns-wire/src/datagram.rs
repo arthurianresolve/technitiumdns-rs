@@ -295,6 +295,27 @@ impl Datagram {
         reply
     }
 
+    /// Add a supplemental EDE diagnostic only when the client negotiated
+    /// EDNS. The response builder never echoes client-supplied OPT options.
+    pub fn reply_with_ede(
+        &self,
+        status: ResponseCode,
+        recursion_available: bool,
+        udp_limit: u16,
+        code: u16,
+        text: &str,
+    ) -> Self {
+        let mut reply = self.reply(status, recursion_available, udp_limit);
+        if let Some(edns) = reply.0.edns.as_mut() {
+            let mut data = Vec::with_capacity(2 + text.len());
+            data.extend_from_slice(&code.to_be_bytes());
+            data.extend_from_slice(text.as_bytes());
+            edns.options_mut()
+                .insert(EdnsOption::Unknown(policy::EDE_OPTION, data));
+        }
+        reply
+    }
+
     /// Match OPT presence to the client's EDNS negotiation before sending a reply.
     pub fn reconcile_edns(&mut self, request: &Self, server_limit: u16) {
         if request.0.edns.is_some() {

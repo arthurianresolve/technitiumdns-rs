@@ -305,7 +305,10 @@ async fn tcp_fallback_caller_deadline_does_not_cancel_shared_worker() {
     let mut tcp_query = vec![0; usize::from(u16::from_be_bytes(prefix))];
     stream.read_exact(&mut tcp_query).await.unwrap();
     assert_eq!(tcp_query, buffer[..size]);
-    assert!(matches!(lookup.await.unwrap(), Err(ResolveError::TimedOut)));
+    assert!(matches!(
+        lookup.await.unwrap(),
+        Err(ResolveError::ClientWaitTimedOut)
+    ));
     assert_eq!(forwarder.cache_entries().await, 0);
     // The pinned server retains the resolver task after its only client
     // leaves. The worker has its own four-second budget and still releases

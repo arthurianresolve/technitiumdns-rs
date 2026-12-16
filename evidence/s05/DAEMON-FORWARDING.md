@@ -19,6 +19,10 @@ The daemon drops a request when work or caller-waiter admission returns
 `Busy`; other resolver failures return `SERVFAIL`. Unconfigured
 recursion retains its previous `REFUSED` behavior. Listener readiness is
 printed after the resolver and request handlers are installed.
+When a caller's shared resolver wait expires, an EDNS client receives
+`SERVFAIL` with EDE 0 and `Waiting for resolver. Please try again.`; a plain
+client receives `SERVFAIL` without OPT. Peer and worker failures do not use
+that waiting diagnostic.
 
 `--forwarding-config JSON_PATH` now loads a native Advanced Forwarding
 policy before readiness. Each active rule currently supports one concrete

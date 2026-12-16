@@ -23,7 +23,7 @@ capacity.
 | --- | --- |
 | Warm cached name | `192.0.2.3`, TTL 60, in 1–2 ms; zero new peer questions. |
 | Local authoritative name | `192.0.2.4`, TTL 60, AA set, in 2–3 ms; task map stayed at 51 and queue occupancy at 50. |
-| Same name as the held worker | SERVFAIL with EDE 0, “Waiting for resolver. Please try again,” after its own 1,000 ms client timeout; the task count stayed 51. |
+| Same name as the held worker | SERVFAIL with EDE 0, “Waiting for resolver. Please try again.” after its own 1,000 ms client timeout; the task count stayed 51. |
 | Same name over TCP | SERVFAIL with the same EDE 0 after its own timeout; the TCP frame and DNS message were checked separately. |
 | Next distinct name beyond the 50 queued keys | No client reply through a 1,300 ms observation window; the task count stayed 51 and queue occupancy stayed 50. |
 | After the held peer reply and 50 queued peer replies | Task count and queue occupancy returned to zero. Retrying the dropped name reached the peer and returned `192.0.2.1`, TTL 60. |
@@ -105,8 +105,10 @@ not establish a matched daemon packet run at 50 queued keys.
 These are synthetic Rust candidate observations. The daemon currently uses
 64 active slots, 3,200 queue positions and 256 simultaneous caller waiter
 permits; this configuration was not paired with the original's one-worker
-profile. The original same-key timeout carried EDE 0; the Rust daemon's
-client timeout diagnostics and measured peak memory remain open. A separate
+profile. The original same-key timeout carried EDE 0. The Rust daemon now
+reproduces that code and text in its separate held-worker sharing test, but
+the exact one-second full-queue UDP/TCP schedule and measured peak memory
+remain open. A separate
 256-caller waiter cap can also drop a cold request before the 3,200-position
 work queue fills; the pinned trial did not measure that independent cap.
 [S05-WAITER-CAP](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)

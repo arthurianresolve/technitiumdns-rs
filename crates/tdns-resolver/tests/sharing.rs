@@ -331,7 +331,7 @@ async fn s05_admission_001_fifty_queued_keys_bound_work_and_drain_after_release(
                 Instant::now() + Duration::from_millis(100),
             )
             .await,
-        Err(ResolveError::TimedOut)
+        Err(ResolveError::ClientWaitTimedOut)
     ));
     assert_eq!(
         resolver.work_counts(),
@@ -436,8 +436,14 @@ async fn s05_admission_001_queued_worker_starts_peer_budget_after_active_timeout
     })
     .await
     .unwrap();
-    assert!(matches!(held.await.unwrap(), Err(ResolveError::TimedOut)));
-    assert!(matches!(queued.await.unwrap(), Err(ResolveError::TimedOut)));
+    assert!(matches!(
+        held.await.unwrap(),
+        Err(ResolveError::ClientWaitTimedOut)
+    ));
+    assert!(matches!(
+        queued.await.unwrap(),
+        Err(ResolveError::ClientWaitTimedOut)
+    ));
     assert_eq!(
         resolver.work_counts(),
         WorkCounts {
@@ -566,7 +572,10 @@ async fn s05_sharing_001_later_caller_gets_one_shared_answer_after_first_times_o
             )
             .await
     });
-    assert!(matches!(first.await.unwrap(), Err(ResolveError::TimedOut)));
+    assert!(matches!(
+        first.await.unwrap(),
+        Err(ResolveError::ClientWaitTimedOut)
+    ));
     // The retained worker must not retry before the controlled peer releases.
     assert!(
         timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
@@ -815,7 +824,10 @@ async fn s05_sharing_002_expired_worker_releases_capacity_for_fresh_lookup() {
         .unwrap();
     let old_wire = buffer[..size].to_vec();
     let old_started = Instant::now();
-    assert!(matches!(first.await.unwrap(), Err(ResolveError::TimedOut)));
+    assert!(matches!(
+        first.await.unwrap(),
+        Err(ResolveError::ClientWaitTimedOut)
+    ));
     assert_eq!(forwarder.cache_entries().await, 0);
 
     // The worker has a four-second budget that starts no later than its

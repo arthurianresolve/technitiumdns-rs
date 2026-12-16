@@ -56,6 +56,7 @@ pub enum ResolveOutcome {
     Answer(Datagram),
     Failure,
     Drop,
+    ClientWaitTimedOut,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -271,6 +272,15 @@ where
             ResolveOutcome::Answer(reply) => reply,
             ResolveOutcome::Failure => return Some(error(ResponseCode::ServFail)),
             ResolveOutcome::Drop => return None,
+            ResolveOutcome::ClientWaitTimedOut => {
+                return Some(query.reply_with_ede(
+                    ResponseCode::ServFail,
+                    recursion_available,
+                    self.udp_limit,
+                    0,
+                    "Waiting for resolver. Please try again.",
+                ));
+            }
         };
         if check_cnames && resolved.is_answer_to(query) && !resolved.is_signed() {
             for (index, target) in resolved.cname_targets().enumerate() {

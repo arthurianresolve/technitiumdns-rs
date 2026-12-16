@@ -352,6 +352,7 @@ impl Resolve for ConfiguredResolver {
         {
             Ok(answer) => ResolveOutcome::Answer(answer),
             Err(ResolveError::Busy) => ResolveOutcome::Drop,
+            Err(ResolveError::ClientWaitTimedOut) => ResolveOutcome::ClientWaitTimedOut,
             Err(_) => ResolveOutcome::Failure,
         }
     }
