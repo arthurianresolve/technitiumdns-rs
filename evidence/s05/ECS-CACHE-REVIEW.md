@@ -154,6 +154,27 @@ The [joint inputs](resolver-ecs-joint-inputs.json) send the same public IPv4 ECS
 
 Two paired captures used eight independent .NET processes (`1088937`, `1089007`, `1089109`, `1089178`, `1089353`, `1089404`, `1089453`, `1089502`). Both normalized reports match byte for byte with SHA-256 `2cef10e5c63847959405a9e1c1177dae2ccc71aa2623511d8c558363e27d2429`. The comparator independently parses exact client queries, client replies and controlled peer packets; checks loaded assembly digests, routes, source endpoints, both retained cache entries and the peer observer; and rejects six changes to scope, peer label, public ECS observation, view cache, assembly digest and process identity. Random peer DNS IDs and UDP source ports are validated against their paired packets and endpoints before the normalized report omits them. An early disposable run exited because its comparator file was absent; the raw captures remain ignored and are not part of the frozen report.
 
+A matched Rust daemon trial now repeats both client orders from those pinned
+inputs with separate loopback clients and controlled peers. Each cold request
+reaches only its selected peer, each warm reply retains its own view's A answer
+with positive remaining TTL at most 60, and no warm peer request appears
+during the 50 ms observation window.
+Rust returns public ECS source `/24`, scope 0 on both phases; the pinned
+server returned scope 0 cold and scope `/32` warm. The original comparator
+validated the client query bytes generated from the pinned input fields;
+the Rust trial builds queries from those same fields, but does not assert
+byte-for-byte identity with the original raw capture. The daemon socket test
+does not inspect internal cache occupancy.
+
+The trial also observes a separate upstream difference. The pinned Advanced
+Forwarding peer query omitted public ECS. Rust sends the explicit client
+`198.51.100.0/24` ECS to the selected peer, with source `/24`, scope 0;
+neither peer receives the private `127.0.0.31/32` or `127.0.0.32/32` view
+marker. `S05-ECS-VIEW-UPSTREAM` records this as a pending intentional
+deviation: it permits a selected forwarder to tailor its answer to the
+client-supplied prefix while respecting that prefix length. The extra
+upstream disclosure and its acceptability still require independent review.
+
 ```sh
 bash tools/reference/capture_resolver_views.sh --ecs-joint
 python3 -B tools/reference/verify_evidence.py

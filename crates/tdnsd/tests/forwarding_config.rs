@@ -349,6 +349,180 @@ fn s05_ecs_001_private_route_views_keep_public_scope_zero_without_upstream_ecs()
 }
 
 #[test]
+fn s05_ecs_001_matched_private_views_preserve_public_scope_zero() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-joint-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-joint-reference.json"
+    ))
+    .unwrap();
+    assert_eq!(reference["trials"].as_array().unwrap().len(), 2);
+    for (trial, original) in inputs["trials"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(reference["trials"].as_array().unwrap())
+    {
+        assert_eq!(trial["id"], original["trial"]);
+        let scratch = Scratch::new();
+        let config = scratch.0.join("ecs-joint-forwarding.json");
+        let peers = [
+            UdpSocket::bind("127.0.0.1:0").unwrap(),
+            UdpSocket::bind("127.0.0.1:0").unwrap(),
+        ];
+        for peer in &peers {
+            peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        }
+        let clients = [
+            UdpSocket::bind("127.0.0.31:0").unwrap(),
+            UdpSocket::bind("127.0.0.32:0").unwrap(),
+        ];
+        for client in &clients {
+            client
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+        }
+        let name = inputs["name"].as_str().unwrap();
+        let document = serde_json::json!({
+            "networkGroupMap": {"127.0.0.31/32":"first","127.0.0.32/32":"second"},
+            "forwarders": [
+                {"name":"peer0","forwarderProtocol":"Udp","forwarderAddresses":[peers[0].local_addr().unwrap().to_string()],"dnssecValidation":false},
+                {"name":"peer1","forwarderProtocol":"Udp","forwarderAddresses":[peers[1].local_addr().unwrap().to_string()],"dnssecValidation":false}
+            ],
+            "groups": [
+                {"name":"first","forwardings":[{"domains":[name],"forwarders":["peer0"]}]},
+                {"name":"second","forwardings":[{"domains":[name],"forwarders":["peer1"]}]}
+            ]
+        });
+        std::fs::write(&config, document.to_string()).unwrap();
+        let (mut daemon, listener) =
+            start_with_options(&config, None, None, &["--ecs-max-v4", "24"]);
+        let dns_name = Name::from_ascii(format!("{name}.")).unwrap();
+        let mut queries = Vec::new();
+        for view in 0..2 {
+            let mut query = Message::new(
+                inputs["first_id"].as_u64().unwrap() as u16 + view as u16,
+                MessageType::Query,
+                OpCode::Query,
+            );
+            query.metadata.recursion_desired = true;
+            query.add_query(Query::query(dns_name.clone(), RecordType::A));
+            let mut edns = Edns::new();
+            edns.set_max_payload(inputs["udp_limit"].as_u64().unwrap() as u16);
+            edns.options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(
+                    inputs["ecs_address"].as_str().unwrap().parse().unwrap(),
+                    inputs["ecs_source"].as_u64().unwrap() as u8,
+                    0,
+                )));
+            query.set_edns(edns);
+            queries.push(query.to_vec().unwrap());
+        }
+        let order: Vec<usize> = trial["order"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|value| value.as_u64().unwrap() as usize)
+            .collect();
+        assert_eq!(
+            order,
+            original["order"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|value| value.as_u64().unwrap() as usize)
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(original["cache_by_view"], inputs["answers"]);
+        let mut buffer = [0; 4096];
+        for (phase, expected) in [("cold", &original["cold"]), ("warm", &original["warm"])] {
+            for (position, &view) in order.iter().enumerate() {
+                clients[view].send_to(&queries[view], listener).unwrap();
+                if phase == "cold" {
+                    let (size, origin) = peers[view].recv_from(&mut buffer).unwrap();
+                    let upstream = Message::from_vec(&buffer[..size]).unwrap();
+                    assert_eq!(upstream.queries.len(), 1);
+                    assert_eq!(upstream.queries[0].name, dns_name);
+                    assert_eq!(original["cold"][position]["upstream_public_ecs"], false);
+                    let Some(EdnsOption::Subnet(peer_ecs)) = upstream
+                        .edns
+                        .as_ref()
+                        .and_then(|edns| edns.options().get(EdnsCode::Subnet))
+                    else {
+                        panic!("joint ECS daemon peer query omitted client ECS")
+                    };
+                    assert_eq!(peer_ecs.addr(), "198.51.100.0".parse::<IpAddr>().unwrap());
+                    assert_eq!((peer_ecs.source_prefix(), peer_ecs.scope_prefix()), (24, 0));
+                    let mut answer = Message::new(
+                        upstream.metadata.id,
+                        MessageType::Response,
+                        upstream.metadata.op_code,
+                    );
+                    answer.queries.clone_from(&upstream.queries);
+                    answer.metadata.recursion_desired = upstream.metadata.recursion_desired;
+                    answer.metadata.recursion_available = true;
+                    answer.add_answer(Record::from_rdata(
+                        upstream.queries[0].name.clone(),
+                        inputs["ttl"].as_u64().unwrap() as u32,
+                        RData::A(A(inputs["answers"][view]
+                            .as_str()
+                            .unwrap()
+                            .parse()
+                            .unwrap())),
+                    ));
+                    peers[view]
+                        .send_to(&answer.to_vec().unwrap(), origin)
+                        .unwrap();
+                }
+                let (size, _) = clients[view].recv_from(&mut buffer).unwrap();
+                let response = Message::from_vec(&buffer[..size]).unwrap();
+                let row = &expected[position];
+                assert_eq!(row["view"].as_u64(), Some(view as u64));
+                assert_eq!(row["peer_requests"], if phase == "cold" { 1 } else { 0 });
+                assert_eq!(row["ecs_scope"], if phase == "cold" { 0 } else { 32 });
+                assert_eq!(
+                    response.metadata.id,
+                    inputs["first_id"].as_u64().unwrap() as u16 + view as u16
+                );
+                assert_eq!(response.metadata.response_code, ResponseCode::NoError);
+                assert_eq!(response.answers.len(), 1);
+                assert_eq!(
+                    response.answers[0].data,
+                    RData::A(A(row["address"].as_str().unwrap().parse().unwrap()))
+                );
+                let original_ttl = row["ttl"].as_u64().unwrap() as u32;
+                if phase == "cold" {
+                    assert_eq!(response.answers[0].ttl, original_ttl);
+                } else {
+                    assert!((1..=original_ttl).contains(&response.answers[0].ttl));
+                }
+                let Some(EdnsOption::Subnet(subnet)) = response
+                    .edns
+                    .as_ref()
+                    .unwrap()
+                    .options()
+                    .get(EdnsCode::Subnet)
+                else {
+                    panic!("joint ECS daemon reply omitted public ECS")
+                };
+                assert_eq!(subnet.addr(), "198.51.100.0".parse::<IpAddr>().unwrap());
+                assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
+            }
+        }
+        for peer in &peers {
+            peer.set_read_timeout(Some(Duration::from_millis(50)))
+                .unwrap();
+            assert!(
+                matches!(peer.recv_from(&mut buffer), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+            );
+        }
+        stop(&mut daemon);
+    }
+}
+
+#[test]
 fn s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_longer_source_hits() {
     exact_source_daemon_miss_trial(1, 25);
 }
