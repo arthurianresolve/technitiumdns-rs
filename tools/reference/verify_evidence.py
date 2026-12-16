@@ -22,7 +22,8 @@ from compare_resolver_ecs_expiry_wire import validate_reference as validate_reso
 from compare_resolver_ecs_views import validate_reference as validate_resolver_ecs_views_reference
 from compare_resolver_ecs_joint import validate_reference as validate_resolver_ecs_joint_reference
 from compare_resolver_ecs_wire import validate_reference as validate_resolver_ecs_wire_reference
-from compare_resolver_sharing import CONTROLS as RESOLVER_SHARING_CONTROLS, validate_trial as validate_resolver_sharing
+from compare_resolver_sharing import (CONTROLS as RESOLVER_SHARING_CONTROLS,
+                                      ALL_EXPIRED_CONTROLS, validate_trial as validate_resolver_sharing)
 from compare_policy_check_time import validate_report as validate_check_time_report
 from compare_policy_refresh import validate_reviewed_refresh
 from compare_policy_report import validate_reports
@@ -258,6 +259,22 @@ verify_group(ROOT, [sharing_input_path, sharing_report_path],
              '462b0ec6c2c7379b0c8f560b17fcf9f192778eaa835baf13c4154ebf5f915b62',
              'S05 original shared-work reference')
 print('S05 original first-caller timeout, surviving shared worker, second-caller answer and warm cache match the paired capture.')
+
+all_expired_input_path = s05 / 'resolver-all-expired-inputs.json'
+all_expired_report_path = s05 / 'resolver-all-expired-reference.json'
+all_expired_inputs = all_expired_input_path.read_bytes()
+all_expired_spec = json.loads(all_expired_inputs)
+all_expired_report = json.loads(all_expired_report_path.read_bytes())
+if (hashlib.sha256(all_expired_inputs).hexdigest() != all_expired_report['input_sha256']
+        or all_expired_report['provenance'] != sharing_provenance
+        or all_expired_report['controls_rejected'] != list(ALL_EXPIRED_CONTROLS)
+        or len(all_expired_report['trials']) != 1):
+    raise ValueError('S05 original all-expired shared-work record differs')
+validate_resolver_sharing(all_expired_report['trials'][0], all_expired_spec)
+verify_group(ROOT, [all_expired_input_path, all_expired_report_path],
+             '03b34738efa293dead55f435e1c70af2d3a9026e96739fbb782998463aa1e011',
+             'S05 original all-expired shared-work reference')
+print('S05 both timed-out callers, surviving shared worker and late warm cache match the paired capture.')
 
 disconnect_input_path = s05 / 'resolver-disconnect-inputs.json'
 disconnect_report_path = s05 / 'resolver-disconnect-reference.json'

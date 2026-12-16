@@ -19,6 +19,10 @@ CONTROLS = (
     'removed the pending worker observation',
     'reused process',
 )
+ALL_EXPIRED_CONTROLS = (
+    CONTROLS[0], 'changed the warm caller answer', CONTROLS[2],
+    'removed the post-expiration worker observation', CONTROLS[3],
+)
 
 
 def question(inputs):
@@ -54,20 +58,25 @@ def packet(exchange, inputs, ident, expected_rcode):
         result = {'rcode': 2, 'answer': None, 'ttl': None, 'ede': ede}
     else:
         require(answers == [(1, inputs['ttl'], ipaddress.IPv4Address(inputs['address']).packed)]
-                and ede == [], 'surviving caller answer differs')
+                and ede == [], 'answered caller answer differs' if inputs['case'] == 'S05-SHARING-002'
+                else 'surviving caller answer differs')
         result = {'rcode': 0, 'answer': inputs['address'], 'ttl': inputs['ttl'], 'ede': []}
     return {'id': actual_id, **result} if ident is not None else result
 
 
 def validate_trial(row, inputs):
-    require(row['case'] == inputs['case'] == 'S05-SHARING-001', 'shared-work case differs')
+    all_expired = inputs['case'] == 'S05-SHARING-002'
+    require(row['case'] == inputs['case'] and inputs['case'] in ('S05-SHARING-001', 'S05-SHARING-002'),
+            'shared-work case differs')
     first_id = inputs['first_id']
     expected = {
-        'case': 'S05-SHARING-001',
+        'case': inputs['case'],
         'first': {'id': first_id, 'rcode': 2, 'answer': None, 'ttl': None,
                   'ede': [{'code': 0, 'text': 'Waiting for resolver. Please try again.'}]},
-        'second': {'id': first_id + 1, 'rcode': 0, 'answer': inputs['address'],
-                   'ttl': inputs['ttl'], 'ede': []},
+        'second': ({'id': first_id + 1, 'rcode': 2, 'answer': None, 'ttl': None,
+                    'ede': [{'code': 0, 'text': 'Waiting for resolver. Please try again.'}]}
+                   if all_expired else {'id': first_id + 1, 'rcode': 0,
+                                        'answer': inputs['address'], 'ttl': inputs['ttl'], 'ede': []}),
         'warm': {'id': first_id + 2, 'rcode': 0, 'answer': inputs['address'],
                  'ttl': inputs['ttl'], 'ede': []},
         'second_pending_at_first_reply': True,
@@ -77,6 +86,8 @@ def validate_trial(row, inputs):
         'peer_requests_before_release': 1,
         'peer_requests_after_release': 0,
     }
+    if all_expired:
+        expected['worker_pending_after_both_replies'] = True
     require(json.dumps(row, sort_keys=True) == json.dumps(expected, sort_keys=True),
             'shared-work result, peer count or worker state differs')
 
@@ -86,15 +97,20 @@ def normalize(raw, inputs):
     record, = raw
     elapsed = [record[phase]['elapsed_ms'] for phase in ('first', 'second', 'warm')]
     require(all(type(value) is int and value >= 0 for value in elapsed)
-            and inputs['client_timeout_ms'] - 100 <= elapsed[0] < inputs['client_timeout_ms'] + 1000
-            and elapsed[1] < inputs['client_timeout_ms']
-            and inputs['join_delay_ms'] - 200 <= elapsed[0] - elapsed[1] <= inputs['join_delay_ms'] + 500,
-            'shared-work caller deadline or join offset differs')
+            and inputs['client_timeout_ms'] - 100 <= elapsed[0] < inputs['client_timeout_ms'] + 1000,
+            'shared-work first caller deadline differs')
+    if inputs['case'] == 'S05-SHARING-002':
+        require(inputs['client_timeout_ms'] - 100 <= elapsed[1] < inputs['client_timeout_ms'] + 1000,
+                'shared-work second caller deadline differs')
+    else:
+        require(elapsed[1] < inputs['client_timeout_ms']
+                and inputs['join_delay_ms'] - 200 <= elapsed[0] - elapsed[1] <= inputs['join_delay_ms'] + 500,
+                'shared-work surviving caller deadline or join offset differs')
     row = {key: value for key, value in record.items()
            if key not in ('first', 'second', 'warm', 'peer')}
     for offset, phase in enumerate(('first', 'second', 'warm')):
         row[phase] = packet(record[phase], inputs, inputs['first_id'] + offset,
-                            2 if phase == 'first' else 0)
+                            2 if phase == 'first' or (phase == 'second' and inputs['case'] == 'S05-SHARING-002') else 0)
     row['peer'] = {'source': record['peer']['source'], **packet(record['peer'], inputs, None, 0)}
     validate_trial(row, inputs)
     return row
@@ -123,16 +139,26 @@ def negative_controls(first, second, inputs):
     wire[3] = 0x80
     reply['response_hex'] = wire.hex()
     bad_answer = copy.deepcopy(second)
-    reply = bad_answer[1][0]['second']
+    reply = bad_answer[1][0]['warm' if inputs['case'] == 'S05-SHARING-002' else 'second']
     wire = bytearray.fromhex(reply['response_hex'])
     address = ipaddress.IPv4Address(inputs['address']).packed
     require(wire.count(address) == 1, 'control could not locate surviving A address')
     reply['response_hex'] = wire.replace(address, ipaddress.IPv4Address('192.0.2.3').packed).hex()
     no_worker = copy.deepcopy(second)
     no_worker[1][0]['worker_pending_at_first_reply'] = False
-    for label, fault, message in zip(CONTROLS, (bad_timeout, bad_answer, no_worker, first),
-            ('reply header differs', 'surviving caller answer differs', 'worker state differs',
-             'independent processes'), strict=True):
+    faults = [bad_timeout, bad_answer, no_worker]
+    messages = ['reply header differs',
+                'answered caller answer differs' if inputs['case'] == 'S05-SHARING-002'
+                else 'surviving caller answer differs', 'worker state differs']
+    controls = ALL_EXPIRED_CONTROLS if inputs['case'] == 'S05-SHARING-002' else CONTROLS
+    if inputs['case'] == 'S05-SHARING-002':
+        no_post_expiration_worker = copy.deepcopy(second)
+        no_post_expiration_worker[1][0]['worker_pending_after_both_replies'] = False
+        faults.append(no_post_expiration_worker)
+        messages.append('worker state differs')
+    faults.append(first)
+    messages.append('independent processes')
+    for label, fault, message in zip(controls, faults, messages, strict=True):
         try:
             compare(first, fault, inputs)
         except ValueError as error:
@@ -152,10 +178,11 @@ def main():
     result = compare(first, second, inputs)
     negative_controls(first, second, inputs)
     result['input_sha256'] = hashlib.sha256(input_bytes).hexdigest()
-    result['controls_rejected'] = list(CONTROLS)
-    (args.run / 'resolver-sharing-comparison.json').write_text(json.dumps(result, indent=2) + '\n')
+    result['controls_rejected'] = list(ALL_EXPIRED_CONTROLS if inputs['case'] == 'S05-SHARING-002' else CONTROLS)
+    (args.run / ('resolver-all-expired-comparison.json' if inputs['case'] == 'S05-SHARING-002'
+                 else 'resolver-sharing-comparison.json')).write_text(json.dumps(result, indent=2) + '\n')
     print(f"One shared-work trial matched in processes {first[0]['process']} and {second[0]['process']}")
-    print(f'{len(CONTROLS)} negative controls rejected')
+    print(f"{len(result['controls_rejected'])} negative controls rejected")
 
 
 if __name__ == '__main__':

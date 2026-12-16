@@ -10,7 +10,7 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverSharing
 {
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool allExpired)
     {
         string name = spec.GetProperty("name").GetString()!;
         var address = IPAddress.Parse(spec.GetProperty("address").GetString()!);
@@ -61,6 +61,15 @@ internal static class ResolverSharing
             throw new InvalidDataException("Second caller completed before the upstream release");
         bool pendingWorker = PendingWorkers() == 1;
         peerRequestsBeforeRelease += await CountQuietPeerRequestsAsync();
+        bool pendingAfterBoth = false;
+        if (allExpired)
+        {
+            var secondExpired = await second;
+            if (secondExpired.elapsed_ms < spec.GetProperty("client_timeout_ms").GetInt32() - 100)
+                throw new InvalidDataException("Second caller completed before its own deadline");
+            pendingAfterBoth = PendingWorkers() == 1;
+            peerRequestsBeforeRelease += await CountQuietPeerRequestsAsync();
+        }
 
         var answer = new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN,
             spec.GetProperty("ttl").GetUInt32(), new DnsARecordData(address));
@@ -76,14 +85,19 @@ internal static class ResolverSharing
 
         if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
             throw new InvalidOperationException("Excluded advisory dependency loaded");
-        Console.WriteLine(JsonSerializer.Serialize(new {
-            @case = spec.GetProperty("case").GetString(), first = expired, second = completed, warm,
-            second_pending_at_first_reply = true, worker_pending_at_first_reply = pendingWorker,
-            peer = new { source = held.RemoteEndPoint.Address.ToString(),
+        var result = new Dictionary<string, object?> {
+            ["case"] = spec.GetProperty("case").GetString(), ["first"] = expired,
+            ["second"] = completed, ["warm"] = warm,
+            ["second_pending_at_first_reply"] = true,
+            ["worker_pending_at_first_reply"] = pendingWorker,
+            ["peer"] = new { source = held.RemoteEndPoint.Address.ToString(),
                 query_hex = Hex(held.Buffer), response_hex = Hex(responseBytes) },
-            peer_requests_before_release = peerRequestsBeforeRelease,
-            peer_requests_after_release = peerRequestsAfterRelease,
-        }));
+            ["peer_requests_before_release"] = peerRequestsBeforeRelease,
+            ["peer_requests_after_release"] = peerRequestsAfterRelease,
+        };
+        if (allExpired)
+            result["worker_pending_after_both_replies"] = pendingAfterBoth;
+        Console.WriteLine(JsonSerializer.Serialize(result));
 
         int PendingWorkers()
         {
