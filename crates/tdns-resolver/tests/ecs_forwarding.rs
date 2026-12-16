@@ -1,0 +1,478 @@
+use std::net::{IpAddr, Ipv4Addr};
+use std::num::NonZeroUsize;
+use std::sync::Arc;
+use std::time::Duration;
+
+use hickory_proto::op::{Message, MessageType};
+use hickory_proto::rr::rdata::A;
+use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
+use hickory_proto::rr::{RData, Record};
+use serde_json::Value;
+use tdns_cache::{CacheLimits, Namespace};
+use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
+use tdns_resolver::{ForwarderLimits, ResolveError, UdpForwarder};
+use tdns_transport::{ClientRequest, Ingress, OutboundSources, Transport};
+use tdns_wire::datagram::Datagram;
+use tokio::net::UdpSocket;
+use tokio::sync::mpsc;
+use tokio::time::{Instant, timeout};
+
+fn decode_hex(value: &str) -> Vec<u8> {
+    (0..value.len())
+        .step_by(2)
+        .map(|index| u8::from_str_radix(&value[index..index + 2], 16).unwrap())
+        .collect()
+}
+
+fn namespace(view: u64) -> Namespace {
+    Namespace {
+        policy_view: view,
+        route: 1,
+        route_generation: 1,
+        validation_policy: 1,
+        validation_generation: 1,
+        policy_generation: 1,
+    }
+}
+
+fn limits() -> ForwarderLimits {
+    ForwarderLimits {
+        cache: CacheLimits {
+            entries: NonZeroUsize::new(8).unwrap(),
+            bytes: NonZeroUsize::new(4096).unwrap(),
+        },
+        active: NonZeroUsize::new(1).unwrap(),
+        waiters: NonZeroUsize::new(2).unwrap(),
+        udp_payload: 1232,
+        max_ecs_v4: 32,
+        max_ecs_v6: 128,
+    }
+}
+
+struct NoAuthority;
+
+impl Lookup for NoAuthority {
+    async fn lookup(&self, _: &Datagram, _: Ingress) -> Option<Datagram> {
+        None
+    }
+}
+
+struct ResolverAdapter(Arc<UdpForwarder>);
+
+impl Resolve for ResolverAdapter {
+    async fn resolve(
+        &self,
+        query: &Datagram,
+        ingress: Ingress,
+        _: Option<ForwardRoute<'_>>,
+    ) -> Option<Datagram> {
+        self.0
+            .resolve(query, ingress.peer.ip(), namespace(1), ingress.deadline)
+            .await
+            .ok()
+    }
+}
+
+#[tokio::test]
+async fn s05_ecs_001_exact_source_wire_miss_reaches_peer_and_warm_hit_does_not() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let rows = reference["rows"].as_array().unwrap();
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    let (observed, mut requests) = mpsc::channel(8);
+    let worker = tokio::spawn(async move {
+        let mut buffer = [0; 4096];
+        loop {
+            let (size, source) = peer.recv_from(&mut buffer).await.unwrap();
+            let query = Message::from_vec(&buffer[..size]).unwrap();
+            let edns = query.edns.as_ref().unwrap();
+            let Some(EdnsOption::Subnet(subnet)) = edns.options().get(EdnsCode::Subnet) else {
+                panic!("expected public ECS at controlled peer")
+            };
+            let prefix = subnet.source_prefix();
+            observed
+                .send((prefix, subnet.addr(), source))
+                .await
+                .unwrap();
+            let (address, ttl, scope) = match prefix {
+                24 => (Ipv4Addr::new(192, 0, 2, 24), 120, Some(32)),
+                25 => (Ipv4Addr::new(192, 0, 2, 99), 90, None),
+                _ => panic!("unexpected ECS source {prefix}"),
+            };
+            let mut reply = Message::new(
+                query.metadata.id,
+                MessageType::Response,
+                query.metadata.op_code,
+            );
+            reply.queries.clone_from(&query.queries);
+            reply.metadata.recursion_desired = query.metadata.recursion_desired;
+            reply.add_answer(Record::from_rdata(
+                query.queries[0].name.clone(),
+                ttl,
+                RData::A(A(address)),
+            ));
+            let mut response_edns = edns.clone();
+            response_edns.options_mut().remove(EdnsCode::Subnet);
+            if let Some(scope) = scope {
+                response_edns
+                    .options_mut()
+                    .insert(EdnsOption::Subnet(ClientSubnet::new(
+                        subnet.addr(),
+                        prefix,
+                        scope,
+                    )));
+            }
+            reply.edns = Some(response_edns);
+            peer.send_to(&reply.to_vec().unwrap(), source)
+                .await
+                .unwrap();
+        }
+    });
+    let forwarder = UdpForwarder::new(peer_addr, OutboundSources::default(), limits()).unwrap();
+    let client_ip: IpAddr = "127.0.0.31".parse().unwrap();
+    let exact = Datagram::decode(&decode_hex(rows[0]["query_hex"].as_str().unwrap())).unwrap();
+    let cold = forwarder
+        .resolve(
+            &exact,
+            client_ip,
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert!(cold.is_answer_to(&exact));
+    assert_eq!(cold.ecs_option().unwrap().unwrap().scope_prefix, 32);
+    assert_eq!(forwarder.cache_entries().await, 1);
+    let (source_prefix, ecs_address, source) = timeout(Duration::from_secs(1), requests.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(source_prefix, 24);
+    assert_eq!(ecs_address, "198.51.100.0".parse::<IpAddr>().unwrap());
+    assert!(source.ip().is_loopback() && source.port() > 0);
+
+    let mut repeat =
+        Message::from_vec(&decode_hex(rows[0]["query_hex"].as_str().unwrap())).unwrap();
+    repeat.metadata.id = 30000;
+    let repeat = Datagram::decode(&repeat.to_vec().unwrap()).unwrap();
+    let warm = forwarder
+        .resolve(
+            &repeat,
+            client_ip,
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert!(warm.is_answer_to(&repeat));
+    assert_eq!(warm.ecs_option().unwrap().unwrap().scope_prefix, 32);
+    let warm_message = Message::from_vec(&warm.encode_public().unwrap()).unwrap();
+    assert_eq!(
+        warm_message.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 24)))
+    );
+    assert!(warm_message.answers[0].ttl > 0);
+    assert!(
+        timeout(Duration::from_millis(50), requests.recv())
+            .await
+            .is_err()
+    );
+
+    let longer = Datagram::decode(&decode_hex(rows[1]["query_hex"].as_str().unwrap())).unwrap();
+    let miss = forwarder
+        .resolve(
+            &longer,
+            client_ip,
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert_eq!(miss.ecs_option().unwrap().unwrap().scope_prefix, 0);
+    let miss_message = Message::from_vec(&miss.encode_public().unwrap()).unwrap();
+    assert_eq!(
+        miss_message.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 99)))
+    );
+    assert_eq!(miss_message.answers[0].ttl, 90);
+    let (source_prefix, ecs_address, source) = timeout(Duration::from_secs(1), requests.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(source_prefix, 25);
+    assert_eq!(ecs_address, "198.51.100.0".parse::<IpAddr>().unwrap());
+    assert!(source.ip().is_loopback() && source.port() > 0);
+
+    let other_view = forwarder
+        .resolve(
+            &exact,
+            client_ip,
+            namespace(2),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert!(other_view.is_answer_to(&exact));
+    assert_eq!(
+        timeout(Duration::from_secs(1), requests.recv())
+            .await
+            .unwrap()
+            .unwrap()
+            .0,
+        24
+    );
+    assert_eq!(forwarder.cache_entries().await, 3);
+    worker.abort();
+}
+
+#[tokio::test]
+async fn mismatched_upstream_ecs_is_rejected_without_cache_admission() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let row = &reference["rows"][0];
+    let response_wire = decode_hex(row["response_hex"].as_str().unwrap());
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    let worker = tokio::spawn(async move {
+        let mut buffer = [0; 4096];
+        let (_, source) = peer.recv_from(&mut buffer).await.unwrap();
+        let mut response = Message::from_vec(&response_wire).unwrap();
+        response
+            .edns
+            .as_mut()
+            .unwrap()
+            .options_mut()
+            .remove(EdnsCode::Subnet);
+        response
+            .edns
+            .as_mut()
+            .unwrap()
+            .options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(
+                "198.51.101.0".parse().unwrap(),
+                24,
+                32,
+            )));
+        peer.send_to(&response.to_vec().unwrap(), source)
+            .await
+            .unwrap();
+    });
+    let forwarder = UdpForwarder::new(peer_addr, OutboundSources::default(), limits()).unwrap();
+    let query = Datagram::decode(&decode_hex(row["query_hex"].as_str().unwrap())).unwrap();
+    let error = forwarder
+        .resolve(
+            &query,
+            "127.0.0.31".parse().unwrap(),
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap_err();
+    assert!(matches!(error, ResolveError::InvalidResponse));
+    assert_eq!(forwarder.cache_entries().await, 0);
+    worker.await.unwrap();
+}
+
+#[tokio::test]
+async fn s05_ecs_001_dispatcher_encodes_cold_and_warm_scope_from_peer_provenance() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let row = &reference["rows"][0];
+    let query_wire = decode_hex(row["query_hex"].as_str().unwrap());
+    let mut response =
+        Message::from_vec(&decode_hex(row["response_hex"].as_str().unwrap())).unwrap();
+    let response_edns = response.edns.as_mut().unwrap();
+    assert!(response_edns.options().get(EdnsCode::Subnet).is_some());
+    response_edns.options_mut().remove(EdnsCode::Subnet);
+    response_edns
+        .options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            "198.51.100.0".parse().unwrap(),
+            24,
+            32,
+        )));
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    let (observed, mut requests) = mpsc::channel(8);
+    let worker = tokio::spawn(async move {
+        let mut buffer = [0; 4096];
+        loop {
+            let (size, source) = peer.recv_from(&mut buffer).await.unwrap();
+            let query = Message::from_vec(&buffer[..size]).unwrap();
+            observed.send(query.metadata.id).await.unwrap();
+            let mut answer = response.clone();
+            answer.metadata.id = query.metadata.id;
+            peer.send_to(&answer.to_vec().unwrap(), source)
+                .await
+                .unwrap();
+        }
+    });
+    let forwarder =
+        Arc::new(UdpForwarder::new(peer_addr, OutboundSources::default(), limits()).unwrap());
+    let dispatcher = Dispatcher::new(
+        NoAuthority,
+        ResolverAdapter(Arc::clone(&forwarder)),
+        |_| true,
+        1232,
+    )
+    .unwrap();
+    let ingress = Ingress {
+        peer: "127.0.0.31:53000".parse().unwrap(),
+        proxy_peer: None,
+        listener: "127.0.0.1:53001".parse().unwrap(),
+        transport: Transport::Udp,
+        deadline: Instant::now() + Duration::from_secs(1),
+    };
+    let first = dispatcher
+        .dispatch(ClientRequest::new(ingress, query_wire.clone()))
+        .await
+        .unwrap();
+    let first = Datagram::decode(&first).unwrap();
+    assert_eq!(first.ecs_option().unwrap().unwrap().scope_prefix, 32);
+    assert_eq!(
+        timeout(Duration::from_secs(1), requests.recv())
+            .await
+            .unwrap(),
+        Some(28400)
+    );
+    let mut repeat = Message::from_vec(&query_wire).unwrap();
+    repeat.metadata.id = 30001;
+    let second = dispatcher
+        .dispatch(ClientRequest::new(ingress, repeat.to_vec().unwrap()))
+        .await
+        .unwrap();
+    let second = Datagram::decode(&second).unwrap();
+    assert_eq!(second.id(), 30001);
+    assert_eq!(second.ecs_option().unwrap().unwrap().scope_prefix, 32);
+    assert!(
+        timeout(Duration::from_millis(50), requests.recv())
+            .await
+            .is_err()
+    );
+    assert_eq!(forwarder.cache_entries().await, 1);
+    worker.abort();
+}
+
+#[tokio::test]
+async fn s05_ecs_001_no_upstream_ecs_stays_scope_zero_across_private_views() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let row = &reference["rows"][0];
+    let query_wire = decode_hex(row["query_hex"].as_str().unwrap());
+    let mut response =
+        Message::from_vec(&decode_hex(row["response_hex"].as_str().unwrap())).unwrap();
+    response
+        .edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .remove(EdnsCode::Subnet);
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    let (observed, mut requests) = mpsc::channel(8);
+    let worker = tokio::spawn(async move {
+        let mut buffer = [0; 4096];
+        loop {
+            let (size, source) = peer.recv_from(&mut buffer).await.unwrap();
+            let query = Message::from_vec(&buffer[..size]).unwrap();
+            observed.send(query.metadata.id).await.unwrap();
+            let mut answer = response.clone();
+            answer.metadata.id = query.metadata.id;
+            peer.send_to(&answer.to_vec().unwrap(), source)
+                .await
+                .unwrap();
+        }
+    });
+    let forwarder = UdpForwarder::new(peer_addr, OutboundSources::default(), limits()).unwrap();
+    let request = Datagram::decode(&query_wire).unwrap();
+    let client_ip: IpAddr = "127.0.0.31".parse().unwrap();
+    for view in [1, 2] {
+        let cold = forwarder
+            .resolve(
+                &request,
+                client_ip,
+                namespace(view),
+                Instant::now() + Duration::from_secs(1),
+            )
+            .await
+            .unwrap();
+        assert_eq!(cold.ecs_option().unwrap().unwrap().scope_prefix, 0);
+        assert_eq!(
+            timeout(Duration::from_secs(1), requests.recv())
+                .await
+                .unwrap(),
+            Some(28400)
+        );
+    }
+    assert_eq!(forwarder.cache_entries().await, 2);
+    let mut repeat = Message::from_vec(&query_wire).unwrap();
+    repeat.metadata.id = 30002;
+    let repeat = Datagram::decode(&repeat.to_vec().unwrap()).unwrap();
+    for view in [2, 1] {
+        let warm = forwarder
+            .resolve(
+                &repeat,
+                client_ip,
+                namespace(view),
+                Instant::now() + Duration::from_secs(1),
+            )
+            .await
+            .unwrap();
+        assert!(warm.is_answer_to(&repeat));
+        assert_eq!(warm.ecs_option().unwrap().unwrap().scope_prefix, 0);
+    }
+    assert!(
+        timeout(Duration::from_millis(50), requests.recv())
+            .await
+            .is_err()
+    );
+    worker.abort();
+}
+
+#[tokio::test]
+async fn expired_caller_budget_sends_zero_upstream_packets_after_positive_control() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let query = Datagram::decode(&decode_hex(
+        reference["rows"][0]["query_hex"].as_str().unwrap(),
+    ))
+    .unwrap();
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    let marker = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    marker.send_to(b"observer-ready", peer_addr).await.unwrap();
+    let mut buffer = [0; 4096];
+    let (size, _) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(&buffer[..size], b"observer-ready");
+    let forwarder = UdpForwarder::new(peer_addr, OutboundSources::default(), limits()).unwrap();
+    let error = forwarder
+        .resolve(
+            &query,
+            "127.0.0.31".parse().unwrap(),
+            namespace(1),
+            Instant::now() - Duration::from_millis(1),
+        )
+        .await
+        .unwrap_err();
+    assert!(matches!(error, ResolveError::TimedOut));
+    assert!(
+        timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+    assert_eq!(forwarder.cache_entries().await, 0);
+}

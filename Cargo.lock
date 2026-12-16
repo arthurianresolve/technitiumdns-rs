@@ -1511,6 +1511,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "tdns-resolver"
+version = "0.1.0"
+dependencies = [
+ "hickory-proto",
+ "serde_json",
+ "tdns-cache",
+ "tdns-engine",
+ "tdns-transport",
+ "tdns-wire",
+ "tokio",
+]
+
+[[package]]
 name = "tdns-testkit"
 version = "0.1.0"
 dependencies = [

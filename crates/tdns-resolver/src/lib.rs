@@ -1,0 +1,283 @@
+//! Project-owned resolver orchestration. This first S05 path forwards one
+//! explicit UDP query to a configured peer and caches only unsigned A replies.
+//! Iteration, encrypted forwarding, negative/failure caches and single-flight
+//! work remain separate S05 obligations.
+
+use std::fmt;
+use std::future::Future;
+use std::io;
+use std::net::{IpAddr, SocketAddr};
+use std::num::NonZeroUsize;
+
+use tdns_cache::ecs_cache::UpstreamEcsScope;
+use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
+use tdns_transport::OutboundSources;
+use tdns_wire::datagram::{Datagram, WireError};
+use tokio::sync::{Mutex, Semaphore};
+use tokio::time::{Instant, sleep_until, timeout_at};
+
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+struct QuestionKey {
+    name: String,
+    class: u16,
+    kind: u16,
+}
+
+#[derive(Clone)]
+struct CachedA {
+    original_query: Datagram,
+    response: Datagram,
+    stored_at: u64,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ForwarderLimits {
+    pub cache: CacheLimits,
+    pub active: NonZeroUsize,
+    pub waiters: NonZeroUsize,
+    pub udp_payload: u16,
+    pub max_ecs_v4: u8,
+    pub max_ecs_v6: u8,
+}
+
+#[derive(Debug)]
+pub enum ResolveError {
+    InvalidQuery,
+    InvalidPeer,
+    InvalidLimits,
+    InvalidResponse,
+    Unsupported,
+    Busy,
+    TimedOut,
+    Wire(WireError),
+    Io(io::Error),
+}
+
+impl fmt::Display for ResolveError {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidQuery => out.write_str("invalid resolver query"),
+            Self::InvalidPeer => out.write_str("invalid upstream peer"),
+            Self::InvalidLimits => out.write_str("invalid resolver limits"),
+            Self::InvalidResponse => out.write_str("upstream response does not match query"),
+            Self::Unsupported => out.write_str("resolver mode is not implemented"),
+            Self::Busy => out.write_str("resolver work limit reached"),
+            Self::TimedOut => out.write_str("resolver deadline elapsed"),
+            Self::Wire(error) => error.fmt(out),
+            Self::Io(error) => error.fmt(out),
+        }
+    }
+}
+
+impl std::error::Error for ResolveError {}
+
+impl From<WireError> for ResolveError {
+    fn from(error: WireError) -> Self {
+        Self::Wire(error)
+    }
+}
+
+pub struct UdpForwarder {
+    peer: SocketAddr,
+    sources: OutboundSources,
+    limits: ForwarderLimits,
+    started: Instant,
+    active: Semaphore,
+    waiters: Semaphore,
+    cache: Mutex<ScopedCache<QuestionKey, CachedA>>,
+}
+
+impl UdpForwarder {
+    pub fn new(
+        peer: SocketAddr,
+        sources: OutboundSources,
+        limits: ForwarderLimits,
+    ) -> Result<Self, ResolveError> {
+        if peer.port() == 0 || peer.ip().is_unspecified() || peer.ip().is_multicast() {
+            return Err(ResolveError::InvalidPeer);
+        }
+        if limits.udp_payload < 512 || limits.max_ecs_v4 > 32 || limits.max_ecs_v6 > 128 {
+            return Err(ResolveError::InvalidLimits);
+        }
+        Ok(Self {
+            peer,
+            sources,
+            active: Semaphore::new(limits.active.get()),
+            waiters: Semaphore::new(limits.waiters.get()),
+            cache: Mutex::new(ScopedCache::new(limits.cache)),
+            limits,
+            started: Instant::now(),
+        })
+    }
+
+    /// Resolve against this explicit peer. `client_ip` is the kernel or
+    /// trusted-proxy client address; public ECS, when present, takes priority
+    /// for the cache lookup. The namespace must identify the selected route,
+    /// policy view and validation generation.
+    pub async fn resolve(
+        &self,
+        request: &Datagram,
+        client_ip: IpAddr,
+        namespace: Namespace,
+        deadline: Instant,
+    ) -> Result<Datagram, ResolveError> {
+        if deadline <= Instant::now() {
+            return Err(ResolveError::TimedOut);
+        }
+        if !request.is_request()
+            || !request.is_standard_query()
+            || !request.recursion_desired()
+            || request.is_signed()
+        {
+            return Err(ResolveError::InvalidQuery);
+        }
+        let (name, class, kind) = request
+            .single_question()
+            .ok_or(ResolveError::InvalidQuery)?;
+        let client_ecs = request.request_ecs()?;
+        let address = client_ecs.map_or(client_ip, |ecs| ecs.address);
+        let source = client_ecs.map(|ecs| ecs.source_prefix);
+        let max_source = if address.is_ipv4() {
+            self.limits.max_ecs_v4
+        } else {
+            self.limits.max_ecs_v6
+        };
+        if source.is_some_and(|source| source > max_source) {
+            // Until the outgoing ECS clamp is implemented, do not disclose
+            // more address bits than the configured maximum.
+            return Err(ResolveError::Unsupported);
+        }
+        let key = CacheKey {
+            question: QuestionKey {
+                name: name.to_lowercase().to_ascii(),
+                class: u16::from(class),
+                kind: u16::from(kind),
+            },
+            namespace,
+        };
+        let now = self.started.elapsed().as_secs();
+        if request.eligible_unsigned_a_cache_query() {
+            let hit = {
+                let cache = timeout_at(deadline, self.cache.lock())
+                    .await
+                    .map_err(|_| ResolveError::TimedOut)?;
+                cache
+                    .lookup(&key, address, source, now)
+                    .map(|hit| (hit.answer.clone(), hit.public_scope))
+            };
+            if let Some((cached, public_scope)) = hit
+                && let Some(mut response) = cached.response.rebind_cached_unsigned_a(
+                    &cached.original_query,
+                    request,
+                    now.saturating_sub(cached.stored_at),
+                    self.limits.udp_payload,
+                )
+            {
+                if deadline <= Instant::now() {
+                    return Err(ResolveError::TimedOut);
+                }
+                if let Some(scope) = public_scope {
+                    response.set_response_ecs(request, scope, self.limits.udp_payload)?;
+                }
+                return Ok(response);
+            }
+        }
+        if deadline <= Instant::now() {
+            return Err(ResolveError::TimedOut);
+        }
+        let _waiter = self.waiters.try_acquire().map_err(|_| ResolveError::Busy)?;
+        let _permit = tokio::select! {
+            biased;
+            _ = sleep_until(deadline) => return Err(ResolveError::TimedOut),
+            permit = self.active.acquire() => permit.map_err(|_| ResolveError::Busy)?,
+        };
+        let query_bytes = request.encode_internal()?;
+        if query_bytes.len() > usize::from(self.limits.udp_payload) {
+            return Err(ResolveError::Unsupported);
+        }
+        let socket = self
+            .sources
+            .connect_udp(self.peer, deadline)
+            .await
+            .map_err(map_io)?;
+        before_deadline(deadline, socket.send(&query_bytes)).await?;
+        let mut buffer = vec![0; u16::MAX as usize];
+        let size = before_deadline(deadline, socket.recv(&mut buffer)).await?;
+        let mut response = Datagram::decode(&buffer[..size])?;
+        if !response.is_answer_to(request) {
+            return Err(ResolveError::InvalidResponse);
+        }
+        let upstream_ecs = match (client_ecs, response.ecs_option()?) {
+            (None, None) | (Some(_), None) => UpstreamEcsScope::Absent,
+            (Some(client), Some(upstream))
+                if upstream.address == client.address
+                    && upstream.source_prefix == client.source_prefix =>
+            {
+                UpstreamEcsScope::Reported(upstream.scope_prefix)
+            }
+            _ => return Err(ResolveError::InvalidResponse),
+        };
+        response.shape_recursive_response(request, self.limits.udp_payload)?;
+        if client_ecs.is_some() {
+            let scope = match upstream_ecs {
+                UpstreamEcsScope::Absent => 0,
+                UpstreamEcsScope::Reported(scope) => scope,
+            };
+            response.set_response_ecs(request, scope, self.limits.udp_payload)?;
+        }
+        if request.eligible_unsigned_a_cache_query()
+            && let Some(ttl) = response.cacheable_unsigned_a_ttl(request)
+        {
+            let now = self.started.elapsed().as_secs();
+            let retained = CachedA {
+                original_query: request.clone(),
+                response: response.clone(),
+                stored_at: now,
+            };
+            let bytes = query_bytes
+                .len()
+                .saturating_add(size)
+                .saturating_add(std::mem::size_of::<CachedA>())
+                .saturating_add(key.question.name.len());
+            let mut cache = self.cache.lock().await;
+            cache.purge_expired(now);
+            cache.insert(
+                key,
+                address,
+                source.unwrap_or(0),
+                max_source,
+                upstream_ecs,
+                now.saturating_add(u64::from(ttl)),
+                bytes,
+                retained,
+            );
+        }
+        Ok(response)
+    }
+
+    pub async fn cache_entries(&self) -> usize {
+        self.cache.lock().await.len()
+    }
+}
+
+fn map_io(error: io::Error) -> ResolveError {
+    if error.kind() == io::ErrorKind::TimedOut {
+        ResolveError::TimedOut
+    } else {
+        ResolveError::Io(error)
+    }
+}
+
+async fn before_deadline<T>(
+    deadline: Instant,
+    operation: impl Future<Output = io::Result<T>>,
+) -> Result<T, ResolveError> {
+    if deadline <= Instant::now() {
+        return Err(ResolveError::TimedOut);
+    }
+    tokio::select! {
+        biased;
+        _ = sleep_until(deadline) => Err(ResolveError::TimedOut),
+        result = operation => result.map_err(map_io),
+    }
+}

@@ -35,8 +35,11 @@ existing `tdns-engine::ecs_cache` path remains a re-export for the frozen
 differential tests. The [typed ECS wire boundary](../../crates/tdns-wire/src/datagram.rs)
 is the next prerequisite for using the cache in a resolver; it validates
 canonical client prefixes and preserves public response-scope provenance.
-The new cache does not yet admit negative, failure or
-stale answers, and it is not called by the production dispatcher. Its byte
+The [explicit UDP forwarder](../../crates/tdns-resolver/src/lib.rs) now calls this
+cache and shapes replies through `tdns-wire`; a controlled-peer test also
+passes its output through the production dispatcher. The forwarder is not
+wired into the daemon or native Advanced Forwarding routes. The cache does
+not yet admit negative, failure or stale answers. Its byte
 limit counts sizes supplied by the future resolver; actual retained-size
 accounting still needs an integrated test.
 

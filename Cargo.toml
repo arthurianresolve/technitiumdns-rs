@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/tdns-authority", "crates/tdns-cache", "crates/tdns-config", "crates/tdns-engine", "crates/tdns-legacy", "crates/tdns-policy", "crates/tdns-testkit", "crates/tdns-transport", "crates/tdns-wire", "crates/tdnsd"]
+members = ["crates/tdns-authority", "crates/tdns-cache", "crates/tdns-config", "crates/tdns-engine", "crates/tdns-legacy", "crates/tdns-policy", "crates/tdns-resolver", "crates/tdns-testkit", "crates/tdns-transport", "crates/tdns-wire", "crates/tdnsd"]
 resolver = "3"
 
 [workspace.package]
