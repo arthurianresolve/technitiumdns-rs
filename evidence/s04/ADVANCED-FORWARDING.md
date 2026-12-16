@@ -101,6 +101,31 @@ failed in Hickory's ASCII presentation parser before dispatch. The fixture
 now constructs DNS labels directly and the dispatcher reproduces all 28
 decisions. Daemon configuration still needs to call the importer.
 
+## Multiple patterns per forwarding entry
+
+For `S05-FORWARD-001`, processes 665039 and 665052 agreed on all 24 decisions.
+Processes 665625 and 665638 reproduced the comparison file byte for byte.
+The comparator rejected a wildcard substituted at its own apex and reused
+process evidence. [Inputs](forwarding-multi-pattern-inputs.json) · [Paired reference](forwarding-multi-pattern-reference.json)
+
+The captures vary exact, wildcard and catch-all patterns within entries as
+well as the order of competing entries. At `lab.example.com` the first equal
+exact pattern wins even when the entries contain other patterns. The wildcard
+`*.x.lab.example.com` matches the descendant and excludes its own apex. An
+equal-length exact `a.x.lab.example.com` wins in either tested declaration
+order. Only the unrelated catch-all queries probe local authority. A positive
+probe suppresses that route.
+
+The Rust offline replay checks the selected rule, target endpoint, transport,
+DNSSEC intent and local-zone probe count through config import and dispatch.
+It uses controlled authority and resolver observers. The selected upstream
+transport and DNSSEC checks still require S05 and S06 integration evidence.
+
+```sh
+bash tools/reference/capture_forwarding.sh --multi-pattern
+cargo +1.99.1 test -p tdns-engine --test forwarding --locked --offline q033_multi_pattern_entries_match_original_precedence
+```
+
 ## Configuration startup
 
 The pinned app agreed on four observations across processes 517718 and

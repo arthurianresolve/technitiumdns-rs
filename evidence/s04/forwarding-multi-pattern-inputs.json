@@ -1,0 +1,39 @@
+{
+  "case": "S05-FORWARD-001",
+  "variant": "multi-pattern",
+  "networkGroupMap": {"127.0.0.0/8": "primary"},
+  "forwarders": [
+    {"name": "wide", "forwarderProtocol": "Udp", "forwarderAddresses": ["127.0.0.1:55301"], "dnssecValidation": false},
+    {"name": "narrow", "forwarderProtocol": "Tls", "forwarderAddresses": ["127.0.0.1:55302"], "dnssecValidation": true},
+    {"name": "exact", "forwarderProtocol": "Tcp", "forwarderAddresses": ["127.0.0.1:55303"], "dnssecValidation": false}
+  ],
+  "narrowRules": [],
+  "snapshots": {
+    "wide-first": [
+      {"domains": ["*", "lab.example.com", "*.lab.example.com", "x.lab.example.com"], "forwarders": ["wide"]},
+      {"domains": ["outside.example", "*.x.lab.example.com", "lab.example.com"], "forwarders": ["narrow"]}
+    ],
+    "narrow-first": [
+      {"domains": ["lab.example.com", "*.x.lab.example.com", "outside.example"], "forwarders": ["narrow"]},
+      {"domains": ["x.lab.example.com", "*.lab.example.com", "lab.example.com", "*"], "forwarders": ["wide"]}
+    ],
+    "exact-last": [
+      {"domains": ["*", "lab.example.com", "*.lab.example.com", "x.lab.example.com"], "forwarders": ["wide"]},
+      {"domains": ["outside.example", "*.x.lab.example.com", "lab.example.com"], "forwarders": ["narrow"]},
+      {"domains": ["lab.example.com", "a.x.lab.example.com"], "forwarders": ["exact"]}
+    ],
+    "exact-first": [
+      {"domains": ["a.x.lab.example.com", "lab.example.com"], "forwarders": ["exact"]},
+      {"domains": ["outside.example", "*.x.lab.example.com", "lab.example.com"], "forwarders": ["narrow"]},
+      {"domains": ["*", "lab.example.com", "*.lab.example.com", "x.lab.example.com"], "forwarders": ["wide"]}
+    ]
+  },
+  "queries": [
+    {"id": "zone-apex", "name": "lab.example.com", "client": "127.0.0.1", "rd": true, "locallyServed": false},
+    {"id": "exact-apex", "name": "x.lab.example.com", "client": "127.0.0.1", "rd": true, "locallyServed": false},
+    {"id": "exact-descendant", "name": "a.x.lab.example.com", "client": "127.0.0.1", "rd": true, "locallyServed": false},
+    {"id": "sibling", "name": "a.lab.example.com", "client": "127.0.0.1", "rd": true, "locallyServed": false},
+    {"id": "unrelated", "name": "other.example", "client": "127.0.0.1", "rd": true, "locallyServed": false},
+    {"id": "unrelated-local", "name": "other.example", "client": "127.0.0.1", "rd": true, "locallyServed": true}
+  ]
+}

@@ -13,7 +13,8 @@ case "${1:-}" in
     --config-startup) inputs="$root/evidence/s04/forwarding-config-startup-inputs.json" ;;
     --config-domains) inputs="$root/evidence/s04/forwarding-config-domains-inputs.json" ;;
     --route-decisions) inputs="$root/evidence/s04/forwarding-route-decisions-inputs.json" ;;
-    *) echo 'usage: tools/reference/capture_forwarding.sh [--single-label-order | --adguard | --adguard-schemes | --rule-edges | --config-startup | --config-domains | --route-decisions]' >&2; exit 2 ;;
+    --multi-pattern) inputs="$root/evidence/s04/forwarding-multi-pattern-inputs.json" ;;
+    *) echo 'usage: tools/reference/capture_forwarding.sh [--single-label-order | --adguard | --adguard-schemes | --rule-edges | --config-startup | --config-domains | --route-decisions | --multi-pattern]' >&2; exit 2 ;;
 esac
 test "$#" -le 1
 mkdir -p .reference/forwarding-runs

@@ -470,6 +470,33 @@ async fn q033_legacy_domain_shapes_match_the_original_routes() {
 }
 
 #[tokio::test]
+async fn q033_multi_pattern_entries_match_original_precedence() {
+    let input: Inputs = serde_json::from_str(include_str!(
+        "../../../evidence/s04/forwarding-multi-pattern-inputs.json"
+    ))
+    .unwrap();
+    let reference: Reference = serde_json::from_str(include_str!(
+        "../../../evidence/s04/forwarding-multi-pattern-reference.json"
+    ))
+    .unwrap();
+    let cases: BTreeSet<_> = reference
+        .observations
+        .iter()
+        .map(|row| (row.snapshot.as_str(), row.id.as_str()))
+        .collect();
+    assert_eq!(cases.len(), reference.observations.len());
+    for snapshot in input.snapshots.keys() {
+        for query in &input.queries {
+            assert!(cases.contains(&(snapshot.as_str(), query.id.as_str())));
+        }
+    }
+    assert_eq!(cases.len(), input.snapshots.len() * input.queries.len());
+    for row in reference.observations {
+        assert_forwarding_case(&input, &row, input.policy(&row.snapshot)).await;
+    }
+}
+
+#[tokio::test]
 async fn s04_route_decisions_match_reference() {
     let input: Inputs = serde_json::from_str(include_str!(
         "../../../evidence/s04/forwarding-route-decisions-inputs.json"

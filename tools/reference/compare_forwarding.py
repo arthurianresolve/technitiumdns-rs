@@ -64,6 +64,8 @@ def validate_forwarding(observations, inputs):
         return validate_config_domains(observations, startup_errors)
     if inputs.get('variant') == 'route-decisions':
         return validate_route_decisions(observations)
+    if inputs.get('variant') == 'multi-pattern':
+        return validate_multi_pattern(observations)
     if inputs.get('variant') == 'adguard-schemes':
         return validate_adguard_schemes(observations, inputs)
     if adguard is not None:
@@ -120,6 +122,32 @@ def validate_route_decisions(observations):
                 'specific forwarding consulted local authority')
         winners[snapshot] = row['rule']
     return {'catch_all_probes': rows['catch-all', 'local']['local_checks'], 'precedence_winners': winners}
+
+
+def validate_multi_pattern(observations):
+    rows = {(row['snapshot'], row['id']): row for row in observations}
+    precedence = {
+        'wide-first': ('Udp', '*.x.lab.example.com', 'Tls'),
+        'narrow-first': ('Tls', '*.x.lab.example.com', 'Tls'),
+        'exact-last': ('Udp', 'a.x.lab.example.com', 'Tcp'),
+        'exact-first': ('Tcp', 'a.x.lab.example.com', 'Tcp'),
+    }
+    for snapshot, (apex_protocol, specific_rule, specific_protocol) in precedence.items():
+        expected = [
+            ('zone-apex', 'lab.example.com', apex_protocol, 0),
+            ('exact-apex', 'x.lab.example.com', 'Udp', 0),
+            ('exact-descendant', specific_rule, specific_protocol, 0),
+            ('sibling', '*.lab.example.com', 'Udp', 0),
+            ('unrelated', '*', 'Udp', 1),
+            ('unrelated-local', None, None, 1),
+        ]
+        for query, rule, protocol, checks in expected:
+            row = rows[snapshot, query]
+            protocols = tuple(route['protocol'] for route in row['routes'] or ())
+            expected_protocols = (protocol,) if protocol is not None else ()
+            require((row['rule'], protocols, row['local_checks']) == (rule, expected_protocols, checks),
+                    f'multi-pattern selection differs for {snapshot}/{query}')
+    return {'verified_snapshots': list(precedence)}
 
 
 def validate_rule_edges(observations, adguard, queries):
@@ -288,6 +316,12 @@ def main():
         exact['routes'] = last['routes']
         reason = 'forwarding precedence winner differs'
         description = 'replaced the first equal exact rule target with the later target'
+    elif inputs.get('variant') == 'multi-pattern':
+        row = next(row for row in changed[1] if row['snapshot'] == 'narrow-first' and row['id'] == 'exact-apex')
+        wrong = next(row for row in first[1] if row['snapshot'] == 'wide-first' and row['id'] == 'exact-descendant')
+        row['rule'], row['routes'] = wrong['rule'], wrong['routes']
+        reason = 'multi-pattern selection differs for narrow-first/exact-apex'
+        description = 'allowed the narrower wildcard to match its own apex'
     elif inputs.get('variant') == 'rule-edges':
         duplicate = next(row for row in changed[1] if row['snapshot'] == 'udp-catch-all-first' and row['id'] == 'exact-apex')
         reversed_order = next(row for row in first[1] if row['snapshot'] == 'tls-catch-all-first' and row['id'] == 'exact-apex')
