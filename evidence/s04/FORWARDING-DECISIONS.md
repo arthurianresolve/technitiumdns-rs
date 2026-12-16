@@ -10,10 +10,12 @@ configuration import and dispatch. Its authority and resolver are
 controlled observers. [Inputs](forwarding-route-decisions-inputs.json) · [Reference](forwarding-route-decisions-reference.json)
 
 The optional collector ran one observed request per process against
-`1d40b29` on x86-64 Linux, using Rust `nightly-2026-11-09` and LLVM 23.1.5.
-It attributed each path to one invocation of the compiled decision. The
-numbered cases and ordered condition occurrences are scoped to this test
-configuration. [Measured decisions and controls](forwarding-decisions.json)
+`2b9e40e` on x86-64 Linux, using Rust `nightly-2026-11-09` and LLVM 23.1.5.
+It reproduced the eight observed paths, four eligible pairs and eight
+rejected controls from `1d40b29`. Replay of the retained profiles
+reproduced the report byte for byte. The numbered cases and ordered
+condition occurrences are scoped to the two compiled decisions in this
+test configuration. [Measured decisions and controls](forwarding-decisions.json)
 
 | Decision | Condition | Eligible cases |
 | --- | --- | --- |

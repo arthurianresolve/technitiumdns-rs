@@ -1,5 +1,5 @@
 {
-  "commit": "1d40b29018299086352ac131e7b9f0064def81bb",
+  "commit": "2b9e40e8e1178aea4443ebd0d5c5782d8e411989",
   "build": {
     "compiler": [
       "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
@@ -20,7 +20,7 @@
   },
   "inputs": {
     "crates/tdns-policy/src/forwarding.rs": "6120bffb686e9f05f6a186bec0c5131419d522aee3140371a71e02633050d246",
-    "crates/tdns-engine/tests/forwarding.rs": "c826f9c7f44cc25e5e2be888e77a725784652cfbdfa409b8a0c19e38509dd96f",
+    "crates/tdns-engine/tests/forwarding.rs": "e0adec2a9d2cdddc55017925ed23c08919db338729c50331674c8427e2aa0aee",
     "evidence/s04/forwarding-route-decisions-inputs.json": "28ad6bc87239bd36b596067af327f6caf307e20e9d6da6d419c74d8fd68f9f8f",
     "evidence/s04/forwarding-route-decisions-reference.json": "5063037f10e108d4aba357595d31e75edffae21a92b00d1d005149441c136aa1",
     "Cargo.lock": "a4d0b95490efe6011698c6026afd905d874a495b8c70db9ab50d6dad3d0f4934",
@@ -79,8 +79,8 @@
       "input": "catch-all/remote",
       "decision": "S04-ROUTE.suppress",
       "occurrence": "_RINvMs0_NtCsdL7xrZn4oUF_11tdns_policy10forwardingNtB6_16ForwardingPolicy6selectNCNCNCNvMCsb90WwlqFybX_11tdns_engineINtB1o_10DispatcherRNtCsgUXJLqhR6Sh_10forwarding9AuthorityRNtB2b_8ResolverNCNCNvB2b_22assert_forwarding_case0s0_0E5route0s_00EB2b_",
-      "binary_sha256": "4120eccd27bbb6bad649c70232c8092e865d298287d98cc531d2c68764631f35",
-      "evaluation": "a7559165ae547f13da0a6a518728c6d50793f8d0c86169d64ad9da2049fb0a08",
+      "binary_sha256": "fb85f4f2e6ae0c475de6d8ba359c843257706abcebbe1ed9f5e57b287514001f",
+      "evaluation": "40fa473c631b940e940d6fea2d5c2f140641984504bd9af039324e45278f15fb",
       "branch_counts_true_false": [
         [
           0,
@@ -123,8 +123,8 @@
       "input": "catch-all/local",
       "decision": "S04-ROUTE.suppress",
       "occurrence": "_RINvMs0_NtCsdL7xrZn4oUF_11tdns_policy10forwardingNtB6_16ForwardingPolicy6selectNCNCNCNvMCsb90WwlqFybX_11tdns_engineINtB1o_10DispatcherRNtCsgUXJLqhR6Sh_10forwarding9AuthorityRNtB2b_8ResolverNCNCNvB2b_22assert_forwarding_case0s0_0E5route0s_00EB2b_",
-      "binary_sha256": "4120eccd27bbb6bad649c70232c8092e865d298287d98cc531d2c68764631f35",
-      "evaluation": "29f88739919eff93bda4d9a429f685a66f8521436c36029ae036a2767163b9e4",
+      "binary_sha256": "fb85f4f2e6ae0c475de6d8ba359c843257706abcebbe1ed9f5e57b287514001f",
+      "evaluation": "0a87105cb1e14bf56c8f48857400e0e79b7a7a995b59f0532781ff8703c6d1c9",
       "branch_counts_true_false": [
         [
           0,
@@ -156,8 +156,8 @@
       "input": "empty-catch-all/remote",
       "decision": "S04-ROUTE.suppress",
       "occurrence": "_RINvMs0_NtCsdL7xrZn4oUF_11tdns_policy10forwardingNtB6_16ForwardingPolicy6selectNCNCNCNvMCsb90WwlqFybX_11tdns_engineINtB1o_10DispatcherRNtCsgUXJLqhR6Sh_10forwarding9AuthorityRNtB2b_8ResolverNCNCNvB2b_22assert_forwarding_case0s0_0E5route0s_00EB2b_",
-      "binary_sha256": "4120eccd27bbb6bad649c70232c8092e865d298287d98cc531d2c68764631f35",
-      "evaluation": "82a0c6bae9ec9be66029c164154fe3cd7c222ea3ffb43fdc00fa8334c5906fed",
+      "binary_sha256": "fb85f4f2e6ae0c475de6d8ba359c843257706abcebbe1ed9f5e57b287514001f",
+      "evaluation": "f6c4002e6b0b7f2d68890f294fc30014ccf3e3d03d31b2e3907863a9197fcf3d",
       "branch_counts_true_false": [
         [
           1,
@@ -189,8 +189,8 @@
       "input": "exact/local",
       "decision": "S04-ROUTE.suppress",
       "occurrence": "_RINvMs0_NtCsdL7xrZn4oUF_11tdns_policy10forwardingNtB6_16ForwardingPolicy6selectNCNCNCNvMCsb90WwlqFybX_11tdns_engineINtB1o_10DispatcherRNtCsgUXJLqhR6Sh_10forwarding9AuthorityRNtB2b_8ResolverNCNCNvB2b_22assert_forwarding_case0s0_0E5route0s_00EB2b_",
-      "binary_sha256": "4120eccd27bbb6bad649c70232c8092e865d298287d98cc531d2c68764631f35",
-      "evaluation": "e21de0f4b815d420f6bce6573ea75516fdbc71501d1b1aec4ba750a193d6bd07",
+      "binary_sha256": "fb85f4f2e6ae0c475de6d8ba359c843257706abcebbe1ed9f5e57b287514001f",
+      "evaluation": "0630ed3e68b40c5a00b5fee4f59f7727a25cc39125f65f2d288ed3d2cd3de8d1",
       "branch_counts_true_false": [
         [
           0,
@@ -233,8 +233,8 @@
       "input": "longer/remote",
       "decision": "S04-ROUTE.precedence",
       "occurrence": "_RNCINvNtCsdL7xrZn4oUF_11tdns_policy10forwarding11select_ruleINtNtNtNtCsjv3H08wFURA_4core4iter8adapters3map3MapINtNtNtB15_5slice4iter4IterNtB4_11ForwardRuleENCINvMs0_B4_NtB4_16ForwardingPolicy6selectNCNCNCNvMCsb90WwlqFybX_11tdns_engineINtB3j_10DispatcherRNtCsgUXJLqhR6Sh_10forwarding9AuthorityRNtB46_8ResolverNCNCNvB46_22assert_forwarding_case0s0_0E5route0s_00E0EE0B46_",
-      "binary_sha256": "4120eccd27bbb6bad649c70232c8092e865d298287d98cc531d2c68764631f35",
-      "evaluation": "94733ff86ef2e9f043fb680cdb2ecc70bfe875d893ece2cc04659078b31d8ecd",
+      "binary_sha256": "fb85f4f2e6ae0c475de6d8ba359c843257706abcebbe1ed9f5e57b287514001f",
+      "evaluation": "4b91fef74507a615fd4ef0205eee5e74cf8722807d17ea48b5cffc66041c88d0",
       "branch_counts_true_false": [
         [
           1,
@@ -285,8 +285,8 @@
       "input": "shorter/remote",
       "decision": "S04-ROUTE.precedence",
       "occurrence": "_RNCINvNtCsdL7xrZn4oUF_11tdns_policy10forwarding11select_ruleINtNtNtNtCsjv3H08wFURA_4core4iter8adapters3map3MapINtNtNtB15_5slice4iter4IterNtB4_11ForwardRuleENCINvMs0_B4_NtB4_16ForwardingPolicy6selectNCNCNCNvMCsb90WwlqFybX_11tdns_engineINtB3j_10DispatcherRNtCsgUXJLqhR6Sh_10forwarding9AuthorityRNtB46_8ResolverNCNCNvB46_22assert_forwarding_case0s0_0E5route0s_00E0EE0B46_",
-      "binary_sha256": "4120eccd27bbb6bad649c70232c8092e865d298287d98cc531d2c68764631f35",
-      "evaluation": "d89eda9ba403ac17f419a776708e5aefe6faf937eb3af9f9f976d63b1aa3a574",
+      "binary_sha256": "fb85f4f2e6ae0c475de6d8ba359c843257706abcebbe1ed9f5e57b287514001f",
+      "evaluation": "e876281e3bb724b5a74458401621c423f908e7f99f3f6141b848ef17de3d56e4",
       "branch_counts_true_false": [
         [
           0,
@@ -337,8 +337,8 @@
       "input": "equal-wildcard/remote",
       "decision": "S04-ROUTE.precedence",
       "occurrence": "_RNCINvNtCsdL7xrZn4oUF_11tdns_policy10forwarding11select_ruleINtNtNtNtCsjv3H08wFURA_4core4iter8adapters3map3MapINtNtNtB15_5slice4iter4IterNtB4_11ForwardRuleENCINvMs0_B4_NtB4_16ForwardingPolicy6selectNCNCNCNvMCsb90WwlqFybX_11tdns_engineINtB3j_10DispatcherRNtCsgUXJLqhR6Sh_10forwarding9AuthorityRNtB46_8ResolverNCNCNvB46_22assert_forwarding_case0s0_0E5route0s_00E0EE0B46_",
-      "binary_sha256": "4120eccd27bbb6bad649c70232c8092e865d298287d98cc531d2c68764631f35",
-      "evaluation": "303e12fef060b2d2aad2b8751f6b7e6559fd02b69bc22b3cac2c8cff150ea44e",
+      "binary_sha256": "fb85f4f2e6ae0c475de6d8ba359c843257706abcebbe1ed9f5e57b287514001f",
+      "evaluation": "d18d977d7c94294c8cac3982b826d1bf10b9c042138f0d7984d85ec7ad657118",
       "branch_counts_true_false": [
         [
           0,
@@ -389,8 +389,8 @@
       "input": "equal-exact/remote",
       "decision": "S04-ROUTE.precedence",
       "occurrence": "_RNCINvNtCsdL7xrZn4oUF_11tdns_policy10forwarding11select_ruleINtNtNtNtCsjv3H08wFURA_4core4iter8adapters3map3MapINtNtNtB15_5slice4iter4IterNtB4_11ForwardRuleENCINvMs0_B4_NtB4_16ForwardingPolicy6selectNCNCNCNvMCsb90WwlqFybX_11tdns_engineINtB3j_10DispatcherRNtCsgUXJLqhR6Sh_10forwarding9AuthorityRNtB46_8ResolverNCNCNvB46_22assert_forwarding_case0s0_0E5route0s_00E0EE0B46_",
-      "binary_sha256": "4120eccd27bbb6bad649c70232c8092e865d298287d98cc531d2c68764631f35",
-      "evaluation": "66d1f4bc1b37689933c702e5c73067b0fad1f32d480df0b41c12d2e26f6fda67",
+      "binary_sha256": "fb85f4f2e6ae0c475de6d8ba359c843257706abcebbe1ed9f5e57b287514001f",
+      "evaluation": "8061240566e86a4b8f134feb926e35c81b51f10ae651dc24afbcf6cabefc0bc1",
       "branch_counts_true_false": [
         [
           0,
