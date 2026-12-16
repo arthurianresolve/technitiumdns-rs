@@ -13,7 +13,9 @@ from compare_policy_report import validate_reports
 from compare_policy_selector import validate_selectors
 from compare_policy_wire import validate_packets
 from compare_resolver_reply import CONTROLS as RESOLVER_REPLY_CONTROLS, packets_match as validate_resolver_replies
-from compare_resolver_stale import CONTROLS as RESOLVER_STALE_CONTROLS, validate_trials as validate_stale_trials
+from compare_resolver_stale import (
+    CONTROLS as RESOLVER_STALE_CONTROLS, validate_candidate as validate_stale_candidate, validate_trials as validate_stale_trials,
+)
 from compare_resolver_validation import CONTROLS as RESOLVER_VALIDATION_CONTROLS, validate_trials as validate_resolver_trials
 
 folder = ROOT / 'evidence/s00'
@@ -218,6 +220,9 @@ if len(stale_assemblies) != len(expected) or {
     raise ValueError('S05 stale refresh assembly identity mismatch')
 validate_stale_trials(stale_report['trials'], stale_spec)
 print('S05 original stale refresh order, reply data and effective cache expiry agree with the captured trials.')
+stale_candidate = json.loads((s05 / 'resolver-spike-stale.json').read_text())
+validate_stale_candidate(stale_candidate, stale_report['trials'], stale_spec)
+print('S05 recorded positive stale replies from both adapters agree with the original capture.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)

@@ -50,6 +50,7 @@ pub struct Limits {
     pub workers: usize,
     pub waiters: usize,
     pub worker_budget: Duration,
+    pub stale_wait: Duration,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -111,7 +112,7 @@ impl Workers {
     }
 
     pub async fn resolve(&self, view: usize, query: Query, deadline: Instant) -> Answer {
-        let ticket = {
+        let (ticket, stale_wait) = {
             let key = Key { view, query };
             let mut state = self.state.lock().unwrap();
             self.check_caller(view, deadline)?;
@@ -121,17 +122,78 @@ impl Workers {
                     mut reply,
                     in_backoff,
                 }) => {
-                    reply.refresh = Some(if in_backoff {
-                        Refresh::FailureBackoff
+                    let waiting = if !in_backoff && !self.limits.stale_wait.is_zero() {
+                        let refresh = if state.work.contains_key(&key) {
+                            Refresh::Joined
+                        } else {
+                            Refresh::Started
+                        };
+                        self.attach(&mut state, key.clone(), deadline)
+                            .ok()
+                            .map(|ticket| (ticket, refresh))
                     } else {
-                        self.retain_refresh(&mut state, key)
-                    });
-                    return Ok(reply);
+                        None
+                    };
+                    if let Some((ticket, refresh)) = waiting {
+                        (ticket, Some(refresh))
+                    } else {
+                        reply.refresh = Some(if in_backoff {
+                            Refresh::FailureBackoff
+                        } else {
+                            self.retain_refresh(&mut state, key)
+                        });
+                        return Ok(reply);
+                    }
                 }
-                None => self.attach(&mut state, key, deadline)?,
+                None => (self.attach(&mut state, key, deadline)?, None),
             }
         };
-        ticket.wait_reply().await
+        match stale_wait {
+            Some(refresh) => self.wait_for_refresh(ticket, refresh).await,
+            None => ticket.wait_reply().await,
+        }
+    }
+
+    async fn wait_for_refresh(&self, mut ticket: Ticket, refresh: Refresh) -> Answer {
+        let wait_until = (Instant::now() + self.limits.stale_wait).min(ticket.deadline);
+        let answer = ticket.answer_by(wait_until).await;
+        if Instant::now() >= ticket.deadline {
+            return Err(Failure::CallerDeadline);
+        }
+        if let Some(Ok(reply)) = answer {
+            return Ok(reply);
+        }
+        if let Some(reply) = self.stale_after_wait(&ticket, refresh) {
+            return Ok(reply);
+        }
+        match answer {
+            Some(answer) => answer,
+            None => ticket.wait_reply().await,
+        }
+    }
+
+    fn stale_after_wait(&self, ticket: &Ticket, refresh: Refresh) -> Option<Reply> {
+        let mut state = self.state.lock().unwrap();
+        match state.cache.as_mut()?.read(&ticket.key)? {
+            Hit::Fresh(reply) => Some(reply),
+            Hit::Stale {
+                mut reply,
+                in_backoff,
+            } => {
+                reply.refresh = Some(if in_backoff {
+                    Refresh::FailureBackoff
+                } else if let Some(flight) = state.work.get_mut(&ticket.key)
+                    && flight.cancel.is_some()
+                    && flight.reply.same_channel(&ticket.reply)
+                {
+                    flight.retain_refresh = true;
+                    refresh
+                } else {
+                    Refresh::Deferred
+                });
+                Some(reply)
+            }
+        }
     }
 
     pub fn cache_entry(&self, view: usize, query: Query) -> Option<Entry> {
@@ -246,16 +308,24 @@ impl Ticket {
     }
 
     async fn wait_reply(mut self) -> Answer {
-        let reply = timeout_at(self.deadline, self.reply.wait_for(Option::is_some)).await;
+        let reply = self.answer_by(self.deadline).await;
         if Instant::now() >= self.deadline {
             return Err(Failure::CallerDeadline);
         }
-        reply
-            .map_err(|_| Failure::CallerDeadline)?
-            .map_err(|_| Failure::WorkerStopped)?
-            .as_ref()
-            .cloned()
-            .ok_or(Failure::WorkerStopped)?
+        reply.unwrap_or(Err(Failure::CallerDeadline))
+    }
+
+    async fn answer_by(&mut self, deadline: Instant) -> Option<Answer> {
+        timeout_at(deadline, self.reply.wait_for(Option::is_some))
+            .await
+            .ok()
+            .map(|result| match result {
+                Ok(reply) => reply
+                    .as_ref()
+                    .cloned()
+                    .unwrap_or(Err(Failure::WorkerStopped)),
+                Err(_) => Err(Failure::WorkerStopped),
+            })
     }
 }
 

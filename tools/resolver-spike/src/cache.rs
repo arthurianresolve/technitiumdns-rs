@@ -124,9 +124,17 @@ impl Cache {
                 ..base
             }))
         } else {
+            let retry_remaining = entry.retry_at.saturating_sub(now);
             Some(Hit::Stale {
-                reply: base,
-                in_backoff: now < entry.retry_at,
+                reply: if retry_remaining > 0 {
+                    Reply {
+                        ttl: u32::try_from(retry_remaining).unwrap_or(u32::MAX),
+                        ..base
+                    }
+                } else {
+                    base
+                },
+                in_backoff: retry_remaining > 0,
             })
         }
     }

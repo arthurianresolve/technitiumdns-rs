@@ -94,12 +94,13 @@ advances explicitly while peer delivery is controlled independently.
 | --- | --- |
 | Cache hits at capacity | One cold worker and its waiter stayed active. A different cold key was refused. The warm view returned its own `192.0.2.3` with TTL 57 from an initial TTL of 60. At expiry the same view got stale TTL 30 with its refresh deferred. Both hits left admission counters unchanged and sent zero requests to the warm view's peer through their quiet windows. |
 | Late success after a stale response | At time 2, the stale answer started one refresh. A second stale read reused that worker and there were zero caller waiters. The peer released `192.0.2.2` with TTL 20 at time 4. The cache published generation 2 with expiry 24. At time 5 the next read returned the new address with TTL 19 and zero peer requests. Substituting the old stale response failed the refresh check. |
-| Early SERVFAIL and stale limit | An upstream SERVFAIL at time 2 kept generation 1 and expiry 2, with retry eligible at time 7. A read at time 3 returned stale with zero peer requests. At the stale limit, time 12, the caller waited for the peer and received a fresh answer. |
+| Early SERVFAIL and stale limit | An upstream SERVFAIL at time 2 kept generation 1 and expiry 2, with retry eligible at time 7. A read at time 3 returned stale with TTL 4 and zero peer requests. At the stale limit, time 12, the caller waited for the peer and received a fresh answer. |
 
 The probe encoded and decoded the stale wire response with TTL 30, AD
 clear and EDE 3 when the client had EDNS. A client without EDNS received
 the stale answer without EDE. The fixture uses unsigned positive answers
-and an immediate stale policy. [RFC 8767 §4](https://www.rfc-editor.org/rfc/rfc8767.html#section-4) · [RFC 8914 §4.4](https://www.rfc-editor.org/rfc/rfc8914.html#section-4.4) · [Observations](resolver-spike-observations.json#L2)
+and an immediate stale policy. The separate `--stale` profile tests a bounded
+freshness wait against the original server's positive-A results. [Stale wait evidence](RESOLVER-STALE.md#rust-candidate-comparison) · [RFC 8767 §4](https://www.rfc-editor.org/rfc/rfc8767.html#section-4) · [RFC 8914 §4.4](https://www.rfc-editor.org/rfc/rfc8914.html#section-4.4) · [Observations](resolver-spike-observations.json#L2)
 
 ## Local answers and conditional UDP forwarding
 
@@ -240,9 +241,9 @@ already locked `time` crate to set signature validity relative to each test
 run. Keys remain in process memory.
 
 Q025–Q027 and the resolver decision remain open. The remaining adapter trials
-include encrypted cancellation, iterative DNSSEC validation and negative
-refresh behavior. The final stale policy also needs a fresh reply that arrives
-during its client wait interval.
+include encrypted cancellation, iterative DNSSEC validation and signed and
+negative refresh behavior. The positive stale wait trial now covers a fresh
+reply that arrives during its client wait interval and a late replacement.
 
 ```sh
 cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml

@@ -120,6 +120,26 @@ def validate_trials(rows, inputs):
         next_id += 2
 
 
+def validate_candidate(trials, reference, inputs):
+    positive = {row['scenario']: row for row, spec in zip(reference, inputs['scenarios'], strict=True)
+                if spec['prime'] in ('none', 'positive') and spec['refresh'] in ('positive', 'servfail')}
+    require([(row['backend'], row['scenario']) for row in trials] ==
+            [(backend, scenario) for backend in ('hickory', 'mock') for scenario in positive],
+            'missing or unexpected candidate stale trial')
+    for row in trials:
+        expected = positive[row['scenario']]
+        for phase in ('first', 'next'):
+            [record] = expected[phase]['records']
+            codes = [error['code'] for error in expected[phase]['ede']]
+            require(len(codes) <= 1 and row['observed_' + phase] == {
+                'address': record['address'], 'ttl': record['ttl'], 'ede': codes[0] if codes else None,
+                'authenticated_data': False,
+            }, 'submitted candidate stale reply differs from the original capture')
+        require(type(row['next_peer_queries']) is int and row['next_peer_queries'] == expected['next_peer_queries']
+                and row['worker_retained_after_stale'] is expected['reply_before_release'],
+                'candidate stale background work or warm peer count differs')
+
+
 def normalize(raw, inputs):
     rows = []
     next_id = inputs['first_id']

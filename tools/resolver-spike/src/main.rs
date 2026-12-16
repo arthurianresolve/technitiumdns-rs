@@ -121,6 +121,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err(io::Error::other("probe requires a fresh network namespace").into());
     }
     match std::env::args().nth(2).as_deref() {
+        Some("--stale") => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&cache_trials::wait::run().await?)?
+            );
+            return Ok(());
+        }
         #[cfg(feature = "validation")]
         Some("--reference-peer") => {
             let mut args = std::env::args().skip(3);

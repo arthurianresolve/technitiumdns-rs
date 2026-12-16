@@ -1,0 +1,562 @@
+[
+  {
+    "backend": "hickory",
+    "scenario": "late_positive",
+    "first": {
+      "address": "192.0.2.1",
+      "ttl": 30,
+      "generation": 1,
+      "source": "stale_cache",
+      "refresh": "started"
+    },
+    "next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 2,
+      "source": "fresh_cache",
+      "refresh": null
+    },
+    "observed_first": {
+      "address": "192.0.2.1",
+      "ttl": 30,
+      "ede": 3,
+      "authenticated_data": false
+    },
+    "observed_next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "peer_queries": [
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      }
+    ],
+    "next_peer_queries": 0,
+    "published": {
+      "address": "192.0.2.2",
+      "generation": 2,
+      "expires_at": 21,
+      "stale_until": 41,
+      "retry_at": 0
+    },
+    "worker_retained_after_stale": true
+  },
+  {
+    "backend": "hickory",
+    "scenario": "early_positive",
+    "first": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 2,
+      "source": "upstream",
+      "refresh": null
+    },
+    "next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 2,
+      "source": "fresh_cache",
+      "refresh": null
+    },
+    "observed_first": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "observed_next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "peer_queries": [
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      }
+    ],
+    "next_peer_queries": 0,
+    "published": {
+      "address": "192.0.2.2",
+      "generation": 2,
+      "expires_at": 21,
+      "stale_until": 41,
+      "retry_at": 0
+    },
+    "worker_retained_after_stale": false
+  },
+  {
+    "backend": "hickory",
+    "scenario": "early_servfail",
+    "first": {
+      "address": "192.0.2.1",
+      "ttl": 10,
+      "generation": 1,
+      "source": "stale_cache",
+      "refresh": "failure_backoff"
+    },
+    "next": {
+      "address": "192.0.2.1",
+      "ttl": 10,
+      "generation": 1,
+      "source": "stale_cache",
+      "refresh": "failure_backoff"
+    },
+    "observed_first": {
+      "address": "192.0.2.1",
+      "ttl": 10,
+      "ede": 3,
+      "authenticated_data": false
+    },
+    "observed_next": {
+      "address": "192.0.2.1",
+      "ttl": 10,
+      "ede": 3,
+      "authenticated_data": false
+    },
+    "peer_queries": [
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      }
+    ],
+    "next_peer_queries": 0,
+    "published": {
+      "address": "192.0.2.1",
+      "generation": 1,
+      "expires_at": 1,
+      "stale_until": 21,
+      "retry_at": 11
+    },
+    "worker_retained_after_stale": false
+  },
+  {
+    "backend": "hickory",
+    "scenario": "no_cache_entry",
+    "first": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 1,
+      "source": "upstream",
+      "refresh": null
+    },
+    "next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 1,
+      "source": "fresh_cache",
+      "refresh": null
+    },
+    "observed_first": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "observed_next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "peer_queries": [
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      }
+    ],
+    "next_peer_queries": 0,
+    "published": {
+      "address": "192.0.2.2",
+      "generation": 1,
+      "expires_at": 20,
+      "stale_until": 40,
+      "retry_at": 0
+    },
+    "worker_retained_after_stale": false
+  },
+  {
+    "backend": "hickory",
+    "scenario": "past_stale_limit",
+    "first": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 2,
+      "source": "upstream",
+      "refresh": null
+    },
+    "next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 2,
+      "source": "fresh_cache",
+      "refresh": null
+    },
+    "observed_first": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "observed_next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "peer_queries": [
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      }
+    ],
+    "next_peer_queries": 0,
+    "published": {
+      "address": "192.0.2.2",
+      "generation": 2,
+      "expires_at": 22,
+      "stale_until": 23,
+      "retry_at": 0
+    },
+    "worker_retained_after_stale": false
+  },
+  {
+    "backend": "mock",
+    "scenario": "late_positive",
+    "first": {
+      "address": "192.0.2.1",
+      "ttl": 30,
+      "generation": 1,
+      "source": "stale_cache",
+      "refresh": "started"
+    },
+    "next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 2,
+      "source": "fresh_cache",
+      "refresh": null
+    },
+    "observed_first": {
+      "address": "192.0.2.1",
+      "ttl": 30,
+      "ede": 3,
+      "authenticated_data": false
+    },
+    "observed_next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "peer_queries": [
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      }
+    ],
+    "next_peer_queries": 0,
+    "published": {
+      "address": "192.0.2.2",
+      "generation": 2,
+      "expires_at": 21,
+      "stale_until": 41,
+      "retry_at": 0
+    },
+    "worker_retained_after_stale": true
+  },
+  {
+    "backend": "mock",
+    "scenario": "early_positive",
+    "first": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 2,
+      "source": "upstream",
+      "refresh": null
+    },
+    "next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 2,
+      "source": "fresh_cache",
+      "refresh": null
+    },
+    "observed_first": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "observed_next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "peer_queries": [
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      }
+    ],
+    "next_peer_queries": 0,
+    "published": {
+      "address": "192.0.2.2",
+      "generation": 2,
+      "expires_at": 21,
+      "stale_until": 41,
+      "retry_at": 0
+    },
+    "worker_retained_after_stale": false
+  },
+  {
+    "backend": "mock",
+    "scenario": "early_servfail",
+    "first": {
+      "address": "192.0.2.1",
+      "ttl": 10,
+      "generation": 1,
+      "source": "stale_cache",
+      "refresh": "failure_backoff"
+    },
+    "next": {
+      "address": "192.0.2.1",
+      "ttl": 10,
+      "generation": 1,
+      "source": "stale_cache",
+      "refresh": "failure_backoff"
+    },
+    "observed_first": {
+      "address": "192.0.2.1",
+      "ttl": 10,
+      "ede": 3,
+      "authenticated_data": false
+    },
+    "observed_next": {
+      "address": "192.0.2.1",
+      "ttl": 10,
+      "ede": 3,
+      "authenticated_data": false
+    },
+    "peer_queries": [
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      }
+    ],
+    "next_peer_queries": 0,
+    "published": {
+      "address": "192.0.2.1",
+      "generation": 1,
+      "expires_at": 1,
+      "stale_until": 21,
+      "retry_at": 11
+    },
+    "worker_retained_after_stale": false
+  },
+  {
+    "backend": "mock",
+    "scenario": "no_cache_entry",
+    "first": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 1,
+      "source": "upstream",
+      "refresh": null
+    },
+    "next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 1,
+      "source": "fresh_cache",
+      "refresh": null
+    },
+    "observed_first": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "observed_next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "peer_queries": [
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      }
+    ],
+    "next_peer_queries": 0,
+    "published": {
+      "address": "192.0.2.2",
+      "generation": 1,
+      "expires_at": 20,
+      "stale_until": 40,
+      "retry_at": 0
+    },
+    "worker_retained_after_stale": false
+  },
+  {
+    "backend": "mock",
+    "scenario": "past_stale_limit",
+    "first": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 2,
+      "source": "upstream",
+      "refresh": null
+    },
+    "next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "generation": 2,
+      "source": "fresh_cache",
+      "refresh": null
+    },
+    "observed_first": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "observed_next": {
+      "address": "192.0.2.2",
+      "ttl": 20,
+      "ede": null,
+      "authenticated_data": false
+    },
+    "peer_queries": [
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      },
+      {
+        "source": "127.0.0.21",
+        "peer": "127.0.0.11",
+        "question": "lab.example.com.",
+        "record_type": "A"
+      }
+    ],
+    "next_peer_queries": 0,
+    "published": {
+      "address": "192.0.2.2",
+      "generation": 2,
+      "expires_at": 22,
+      "stale_until": 23,
+      "retry_at": 0
+    },
+    "worker_retained_after_stale": false
+  }
+]

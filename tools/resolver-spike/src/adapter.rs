@@ -76,18 +76,30 @@ impl Adapter {
     }
 
     pub fn forwarding(backend: Backend, route: Route) -> io::Result<Self> {
+        Self::with_forwarding_cache(backend, route, 32)
+    }
+
+    pub fn with_forwarding_cache(
+        backend: Backend,
+        route: Route,
+        capacity: u64,
+    ) -> io::Result<Self> {
         match backend {
-            Backend::Hickory => forwarder(route, ConnectionConfig::udp())?
-                .build()
-                .map(Box::new)
-                .map(Self::HickoryForward)
-                .map_err(io::Error::other),
+            Backend::Hickory => {
+                let mut builder = forwarder(route, ConnectionConfig::udp())?;
+                builder.options_mut().cache_size = capacity;
+                builder
+                    .build()
+                    .map(Box::new)
+                    .map(Self::HickoryForward)
+                    .map_err(io::Error::other)
+            }
             Backend::Mock => {
                 BoundProvider::new(route)?;
                 Ok(Self::Mock {
                     route,
                     forwarding: true,
-                    cache: Some(Mutex::new(None)),
+                    cache: (capacity > 0).then(|| Mutex::new(None)),
                     transaction: AtomicU16::new(0),
                 })
             }

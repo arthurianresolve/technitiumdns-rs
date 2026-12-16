@@ -41,12 +41,35 @@ normalized report byte for byte. The previous recursive reply capture of 54
 cases also reproduced after the runner gained this mode. Raw packets and
 actual scheduler timings stay under the ignored capture directory.
 
-The reference covers unsigned UDP forwarding. S05 still needs stale handling
-under validation, including a signed stale answer and a failed signed refresh,
-and candidate support for negative cache replacement. The observations above
-do not close Q027.
+## Rust candidate comparison
+
+Both the Hickory forwarder and the mock ran the five positive-A cases using
+`lab.example.com` and the same wait, TTLs and success/failure order. The worker
+cache controlled publication and the adapter response cache was disabled. The
+candidate probes compared the first and next A address, TTL and EDE code against
+the submitted original capture. Early success took the fresh result. When a
+client received stale data, the worker stayed active with zero caller waiters
+and published the replacement on completion. Without an eligible stale
+record, the client kept waiting. After early failure the candidate used a
+separate retry deadline to serve the old answer with TTL 10 and EDE 3. It kept
+the original RRset expiry and stale limit separate from that deadline.
+
+The first candidate run found an outstanding Hickory retransmission in the
+observer queue. The corrected probe observed attempts while the reply was
+held and while the worker completed, before opening the warm-read window.
+For `late_positive`, `early_positive`, `early_servfail`, `no_cache_entry` and
+`past_stale_limit`, Hickory used two, one, three, three and three refresh
+attempts respectively. The mock and the original each used one refresh
+attempt per trial. Both candidates observed zero requests on the final read.
+The positive trials establish the client-visible stale behavior with these
+different upstream request counts. [Candidate observations](resolver-spike-stale.json)
+
+Q027 remains open for signed stale and failed signed refresh controls, EDE
+text parity and candidate negative cache replacement. The reference reports
+the negative transitions separately from the positive-A adapter results.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --stale
+bash tools/resolver-spike/run.sh --stale
 python3 tools/reference/verify_evidence.py
 ```

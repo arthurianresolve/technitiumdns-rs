@@ -22,7 +22,11 @@ case "$#:${1:-}" in
         features=(--features validation)
         probe=(--validation)
         ;;
-    *) printf 'Usage: %s [--encrypted|--validation]\n' "$0" >&2; exit 2 ;;
+    1:--stale)
+        baseline="$root/evidence/s05/resolver-spike-stale.json"
+        probe=(--stale)
+        ;;
+    *) printf 'Usage: %s [--encrypted|--validation|--stale]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p "$root/.reference/resolver-spike"
 record=$(mktemp -d "$root/.reference/resolver-spike/run.XXXXXX")
@@ -34,7 +38,10 @@ binary="$target/debug/tdns-resolver-spike"
 git -C "$root" rev-parse HEAD >"$record/commit.txt"
 git -C "$root" status --short >"$record/worktree.txt"
 rustc +1.99.1 -vV >"$record/rustc.txt"
-sha256sum "$directory/Cargo.toml" "$directory/Cargo.lock" "$directory/run.sh" "$directory/src/"*.rs "$binary" "$baseline" >"$record/sha256.txt"
+shopt -s globstar
+sha256sum "$directory/Cargo.toml" "$directory/Cargo.lock" "$directory/run.sh" "$directory/src/"**/*.rs \
+    "$root/evidence/s05/resolver-stale-inputs.json" "$root/evidence/s05/resolver-stale-reference.json" \
+    "$binary" "$baseline" >"$record/sha256.txt"
 outer_ns=$(readlink /proc/self/ns/net)
 for trial in a b; do
     timeout 20 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; exec "$@"' \

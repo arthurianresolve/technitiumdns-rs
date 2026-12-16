@@ -128,6 +128,7 @@ fn workers(backend: Backend, budget: Duration, mode: LookupMode) -> io::Result<W
             workers: 1,
             waiters: 2,
             worker_budget: budget,
+            stale_wait: Duration::ZERO,
         },
         None,
     ))

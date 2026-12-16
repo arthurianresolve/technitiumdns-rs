@@ -27,6 +27,8 @@ use crate::{
     THIRD_ANSWER, require,
 };
 
+pub mod wait;
+
 const STALE_WINDOW: u64 = 10;
 const FAILURE_RECHECK: u64 = 5;
 const EDE_OPTION: u16 = 15;
@@ -115,6 +117,7 @@ fn cached_workers(backend: Backend) -> io::Result<(Arc<Workers>, Arc<Clock>)> {
         workers: 1,
         waiters: 2,
         worker_budget: LOOKUP_BOUND,
+        stale_wait: Duration::ZERO,
     };
     Ok((Arc::new(Workers::new(adapters, limits, Some(cache))), clock))
 }
@@ -124,8 +127,16 @@ fn question() -> Query {
 }
 
 fn start(workers: &Arc<Workers>, view: usize) -> JoinHandle<Result<Reply, Failure>> {
+    start_with_deadline(workers, view, LOOKUP_BOUND)
+}
+
+fn start_with_deadline(
+    workers: &Arc<Workers>,
+    view: usize,
+    budget: Duration,
+) -> JoinHandle<Result<Reply, Failure>> {
     let workers = Arc::clone(workers);
-    let deadline = Instant::now() + LOOKUP_BOUND;
+    let deadline = Instant::now() + budget;
     tokio::spawn(async move { workers.resolve(view, question(), deadline).await })
 }
 
@@ -435,6 +446,7 @@ async fn failed_refresh(backend: Backend) -> io::Result<FailureTrial> {
     require(
         stale_during_backoff
             == Reply {
+                ttl: 4,
                 refresh: Some(Refresh::FailureBackoff),
                 ..early_stale
             },

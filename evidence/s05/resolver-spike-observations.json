@@ -83,7 +83,7 @@
           "generation": 1,
           "refresh": "failure_backoff",
           "source": "stale_cache",
-          "ttl": 30
+          "ttl": 4
         }
       },
       "late_refresh": {
@@ -312,7 +312,7 @@
           "generation": 1,
           "refresh": "failure_backoff",
           "source": "stale_cache",
-          "ttl": 30
+          "ttl": 4
         }
       },
       "late_refresh": {
