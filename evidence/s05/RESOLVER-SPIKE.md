@@ -230,9 +230,28 @@ only in the gated trial. The first DoH/2 run failed when the delayed response
 was rejected by the reset stream with h2's `unexpected frame type` user error;
 the peer counts that exact late-reply result. Other peer errors still fail the
 trial. These failed observations and corrections are fixture behaviour, not
-evidence of an original server outcome. Same-connection reuse, multiple
-waiters, disconnect timing, and late responses competing with a new lookup
-remain open under Q026. This probe does not select a resolver backend.
+evidence of an original server outcome.
+
+The `encrypted-reuse` profile keeps the same client after its caller expires,
+releases the held `192.0.2.1` reply, and asks the same question after the peer
+has switched to `192.0.2.2`. The [uncorrected observation](resolver-spike-encrypted-reuse-before.json)
+reproduced twice in independent processes: the mock DoT client reused its byte
+stream, read the old reply, and rejected its transaction ID. Hickory DoT and
+both DoH/2 clients received the new answer. The
+[corrected observation](resolver-spike-encrypted-reuse.json) also reproduced
+twice in independent network namespaces. The mock now drops a DoT connection
+when its exchange is canceled and reconnects for the next lookup. Both DoH/2
+clients retain their connection; the canceled and followup requests use
+separate streams. All four followups received `192.0.2.2` from one new peer
+request. The observer saw no extra requests during the 50 ms expiry window.
+These are adapter and synthetic peer observations; they do not establish the
+original server's cancellation or connection policy.
+
+Multiple waiters, disconnect timing, and the original server's same-client
+late-response behavior remain open under Q026. S05 resolver selection remains
+pending. The separate [Q022 per-feed check timestamps](../s04/CHECK-TIME.md)
+also require new reference observations; HTTP activity windows alone do not
+close that claim.
 
 ## Signed forwarding and validation status
 
@@ -366,6 +385,7 @@ bash tools/resolver-spike/run.sh
 cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features encrypted --target-dir tools/resolver-spike/target/encrypted --all-targets -- -D warnings
 bash tools/resolver-spike/run.sh --encrypted
 bash tools/resolver-spike/run.sh --encrypted-cancel
+bash tools/resolver-spike/run.sh --encrypted-reuse
 cargo +1.99.1 clippy --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation --target-dir tools/resolver-spike/target/validation --all-targets -- -D warnings
 bash tools/resolver-spike/run.sh --validation
 bash tools/resolver-spike/run.sh --iterative-validation

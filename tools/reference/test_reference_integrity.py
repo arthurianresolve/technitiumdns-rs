@@ -11,7 +11,7 @@ from unittest.mock import patch
 from compare import ROOT
 import s00
 from reviewed_evidence import (
-    check_encrypted, check_encrypted_cancel, check_iterative_validation, check_transport,
+    check_encrypted, check_encrypted_cancel, check_encrypted_reuse, check_iterative_validation, check_transport,
     check_validation, check_worker_trials,
     verify_s00, verify_s04_decisions,
 )
@@ -104,6 +104,22 @@ class SupplementalEvidenceTests(unittest.TestCase):
                 report['trials'][i][field] = wrong
                 with self.assertRaisesRegex(ValueError, 'cancellation or recovery'):
                     check_encrypted_cancel(report)
+
+    def test_same_client_encrypted_recovery_and_failed_observation(self):
+        for corrected, suffix in ((False, '-before'), (True, '')):
+            path = ROOT / f'evidence/s05/resolver-spike-encrypted-reuse{suffix}.json'
+            report = json.loads(path.read_bytes())
+            check_encrypted_reuse(report, corrected)
+            for field, wrong in (
+                ('followup_answer', '192.0.2.1'),
+                ('followup_peer_requests', 0),
+                ('same_observed_connection', not report['trials'][2]['same_observed_connection']),
+            ):
+                with self.subTest(corrected=corrected, field=field):
+                    mutated = json.loads(path.read_bytes())
+                    mutated['trials'][2][field] = wrong
+                    with self.assertRaisesRegex(ValueError, 'same-client encrypted recovery'):
+                        check_encrypted_reuse(mutated, corrected)
 
     def test_iterative_validation_rejects_missing_or_unsafe_outcomes(self):
         path = ROOT / 'evidence/s05/resolver-spike-iterative-validation.json'

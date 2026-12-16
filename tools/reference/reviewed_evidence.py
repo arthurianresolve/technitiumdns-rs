@@ -138,6 +138,33 @@ def check_encrypted_cancel(report):
                         for q in row['queries']), 'S05 encrypted cancellation or recovery differs')
 
 
+def check_encrypted_reuse(report, corrected):
+    rows = report['trials']
+    require(report['case'] == 'S05-SHARING-002'
+            and [(r['backend'], r['transport']) for r in rows] == ENCRYPTED_TRIALS,
+            'S05 same-client encrypted trial matrix differs')
+    for row in rows:
+        mock_dot = (row['backend'], row['transport']) == ('mock', 'dot')
+        failed = mock_dot and not corrected
+        reconnect = mock_dot and corrected
+        rejected_late_reply = row['transport'] == 'doh2' or reconnect
+        queries = row['queries']
+        require(row['held_requests_at_expiry'] == 1 and row['requests_after_expiry'] == 0
+                and row['followup_answer'] == (None if failed else '192.0.2.2')
+                and row['followup_error'] == ('transaction_mismatch' if failed else None)
+                and row['followup_peer_requests'] == 1
+                and row['accepted_connections'] == (2 if reconnect else 1)
+                and row['same_observed_connection'] is (not reconnect)
+                and row['late_replies_rejected'] == int(rejected_late_reply)
+                and len(queries) == 2
+                and all(q['transport'] == row['transport'] and q['source'] == '127.0.0.22'
+                        and q['listener'] == '127.0.0.12:8853' and q['question'] == 'lab.example.com.'
+                        and q['alpn'] == ('dot' if row['transport'] == 'dot' else 'h2')
+                        and q['sni'] == (None if row['backend'] == 'hickory' and row['transport'] == 'dot'
+                                         else 'peer.lab.example.com') for q in queries),
+                'S05 same-client encrypted recovery or peer trace differs')
+
+
 def check_validation(report):
     cases = ('signed', 'altered_signature', 'wrong_delegation_key', 'insecure_delegation')
     rows = report['trials']
@@ -202,6 +229,11 @@ def verify_s05_summaries(root):
         paths.append(path)
     verify_group(root, paths, '2afe226ac3ffd5da5c802ecc6b09e1db40abf95a8490be9376133eebc95b92e7',
                  'S05 worker, encrypted and validation baselines')
+    reuse = [folder / f'resolver-spike-encrypted-reuse{suffix}.json' for suffix in ('-before', '')]
+    check_encrypted_reuse(json.loads(reuse[0].read_bytes()), False)
+    check_encrypted_reuse(json.loads(reuse[1].read_bytes()), True)
+    verify_group(root, reuse, 'a2216a737da9b87623a5374387cee78aa1497071b140247f8c61d8e47a3eb0ef',
+                 'S05 recorded same-client encrypted adapter observations')
     iterative = folder / 'resolver-spike-iterative-validation.json'
     check_iterative_validation(json.loads(iterative.read_bytes()))
     verify_group(root, [iterative], 'edc4d87f8152a3b0db38d6b523f10976d63d947561c6ce7c244e429b8e15049a',

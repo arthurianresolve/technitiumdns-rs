@@ -73,6 +73,27 @@ pub struct CancellationReport {
 }
 
 #[derive(Serialize)]
+pub struct ReuseReport {
+    case: &'static str,
+    trials: Vec<ReuseTrial>,
+}
+
+#[derive(Serialize)]
+struct ReuseTrial {
+    backend: Backend,
+    transport: Transport,
+    held_requests_at_expiry: usize,
+    requests_after_expiry: usize,
+    followup_answer: Option<Ipv4Addr>,
+    followup_error: Option<&'static str>,
+    followup_peer_requests: usize,
+    accepted_connections: usize,
+    same_observed_connection: bool,
+    late_replies_rejected: usize,
+    queries: Vec<Observation>,
+}
+
+#[derive(Serialize)]
 struct CancellationTrial {
     backend: Backend,
     transport: Transport,
@@ -260,12 +281,27 @@ pub async fn run_cancellation() -> io::Result<CancellationReport> {
     })
 }
 
-async fn cancellation_trial(
-    fixture: &Fixture,
-    backend: Backend,
-    transport: Transport,
-) -> io::Result<CancellationTrial> {
-    let (gate, mut held, release) = ReplyGate::new();
+pub async fn run_reuse() -> io::Result<ReuseReport> {
+    let fixture = Fixture::new().await?;
+    let mut trials = Vec::new();
+    for backend in [Backend::Hickory, Backend::Mock] {
+        for transport in [Transport::Dot, Transport::Doh2] {
+            trials.push(
+                reuse_trial(&fixture, backend, transport)
+                    .await
+                    .map_err(|error| {
+                        io::Error::other(format!("{backend:?} {transport:?} reuse: {error}"))
+                    })?,
+            );
+        }
+    }
+    Ok(ReuseReport {
+        case: "S05-SHARING-002",
+        trials,
+    })
+}
+
+fn changing_answer() -> (Responder, Arc<AtomicBool>) {
     let fresh_phase = Arc::new(AtomicBool::new(false));
     let phase = Arc::clone(&fresh_phase);
     let respond: Responder = Arc::new(move |wire, question| {
@@ -286,6 +322,16 @@ async fn cancellation_trial(
         ));
         Ok(reply)
     });
+    (respond, fresh_phase)
+}
+
+async fn cancellation_trial(
+    fixture: &Fixture,
+    backend: Backend,
+    transport: Transport,
+) -> io::Result<CancellationTrial> {
+    let (gate, mut held, release) = ReplyGate::new();
+    let (respond, fresh_phase) = changing_answer();
     let ((held_at_expiry, after_expiry, fresh_answer), trace) = fixture
         .observe_with_gate(transport, respond, Some(gate), async {
             let mut client = fixture.client(backend, transport, HOST, true)?;
@@ -336,6 +382,93 @@ async fn cancellation_trial(
         fresh_requests: trace.queries.len() - held_at_expiry - after_expiry,
         accepted_connections: trace.accepted.len(),
         cancelled_replies: trace.cancelled_replies,
+        queries: trace.queries,
+    })
+}
+
+async fn reuse_trial(
+    fixture: &Fixture,
+    backend: Backend,
+    transport: Transport,
+) -> io::Result<ReuseTrial> {
+    let (gate, mut held, release) = ReplyGate::new();
+    let (respond, fresh_phase) = changing_answer();
+    let ((held_at_expiry, after_expiry, answer, error), trace) = fixture
+        .observe_with_gate(transport, respond, Some(gate), async {
+            let mut client = fixture.client(backend, transport, HOST, true)?;
+            let mut first = Box::pin(client.lookup(query(QUESTION)));
+            tokio::select! {
+                result = &mut first => {
+                    return Err(io::Error::other(format!("held lookup completed before release: {result:?}")));
+                }
+                changed = held.changed() => changed.map_err(io::Error::other)?,
+            }
+            require(*held.borrow() > 0, "reuse gate did not hold a peer reply")?;
+            require(
+                timeout(crate::CALLER_DEADLINE, &mut first).await.is_err(),
+                "held encrypted lookup did not reach its caller deadline",
+            )?;
+            drop(first);
+            let held_at_expiry = *held.borrow();
+            sleep(QUIET_WINDOW).await;
+            let after_expiry = *held.borrow() - held_at_expiry;
+            fresh_phase.store(true, Ordering::SeqCst);
+            release.send(true).map_err(io::Error::other)?;
+            sleep(QUIET_WINDOW).await;
+            let (answer, error) = match timeout(crate::CALLER_DEADLINE, client.lookup(query(QUESTION))).await {
+                Ok(Ok(address)) => (Some(address), None),
+                Ok(Err(error)) if error.to_string() == "mock DNS response did not match its query" =>
+                    (None, Some("transaction_mismatch")),
+                Ok(Err(error)) => return Err(io::Error::other(format!("same-client followup: {error:?}"))),
+                Err(_) => (None, Some("deadline")),
+            };
+            Ok((held_at_expiry, after_expiry, answer, error))
+        })
+        .await?;
+    require(
+        held_at_expiry > 0
+            && after_expiry == 0
+            && trace.handshake_failures.is_empty()
+            && trace.queries.len() >= held_at_expiry
+            && trace.queries.iter().all(|row| {
+                row.source == fixture.route.source
+                    && row.listener == fixture.address
+                    && row.transport == transport
+                    && row.question == QUESTION
+            }),
+        "same-client cancellation missed the configured encrypted peer",
+    )?;
+    let followup_peer_requests = trace.queries.len() - held_at_expiry - after_expiry;
+    let same_observed_connection = followup_peer_requests > 0
+        && trace.queries[held_at_expiry..]
+            .iter()
+            .all(|row| row.connection == trace.queries[0].connection);
+    require(
+        answer == Some(SECOND_ANSWER)
+            && error.is_none()
+            && held_at_expiry == 1
+            && followup_peer_requests == 1
+            && same_observed_connection
+                == !matches!((backend, transport), (Backend::Mock, Transport::Dot))
+            && trace.accepted.len()
+                == if matches!((backend, transport), (Backend::Mock, Transport::Dot)) {
+                    2
+                } else {
+                    1
+                },
+        "same-client encrypted lookup did not recover from the late reply",
+    )?;
+    Ok(ReuseTrial {
+        backend,
+        transport,
+        held_requests_at_expiry: held_at_expiry,
+        requests_after_expiry: after_expiry,
+        followup_answer: answer,
+        followup_error: error,
+        followup_peer_requests,
+        accepted_connections: trace.accepted.len(),
+        same_observed_connection,
+        late_replies_rejected: trace.cancelled_replies,
         queries: trace.queries,
     })
 }
@@ -570,6 +703,20 @@ enum Connection {
     Doh2(h2::client::SendRequest<Bytes>),
 }
 
+struct ExchangeGuard<'a> {
+    connection: &'a mut Option<Connection>,
+    complete: bool,
+}
+
+impl Drop for ExchangeGuard<'_> {
+    fn drop(&mut self) {
+        // A canceled DoT read can leave its reply queued on this byte stream.
+        if !self.complete && matches!(self.connection.as_ref(), Some(Connection::Dot(_))) {
+            *self.connection = None;
+        }
+    }
+}
+
 pub(crate) struct Mock {
     transport: Transport,
     source: Ipv4Addr,
@@ -641,7 +788,12 @@ impl Mock {
             request.set_edns(edns);
         }
         let wire = request.to_vec().map_err(io::Error::other)?;
-        let wire = match self
+        let name = self.name;
+        let mut guard = ExchangeGuard {
+            connection: &mut self.connection,
+            complete: false,
+        };
+        let wire = match guard
             .connection
             .as_mut()
             .expect("mock opened its connection")
@@ -655,7 +807,7 @@ impl Mock {
             Connection::Doh2(sender) => {
                 let request = Request::builder()
                     .method(Method::POST)
-                    .uri(format!("https://{}{PATH}", self.name))
+                    .uri(format!("https://{}{PATH}", name))
                     .header(header::CONTENT_TYPE, DNS_MIME)
                     .body(())
                     .map_err(io::Error::other)?;
@@ -683,6 +835,7 @@ impl Mock {
             reply.metadata.id == request.metadata.id && reply.queries == request.queries,
             "mock DNS response did not match its query",
         )?;
+        guard.complete = true;
         Ok(reply)
     }
 }

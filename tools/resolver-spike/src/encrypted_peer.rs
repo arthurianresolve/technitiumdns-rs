@@ -213,13 +213,15 @@ async fn serve_tls(
                 None => false,
             };
             if let Err(error) = write_frame(&mut tls, &reply).await {
-                if held
+                if session.gate.is_some()
                     && matches!(
                         error.kind(),
                         io::ErrorKind::BrokenPipe | io::ErrorKind::ConnectionReset
                     )
                 {
-                    session.trace.lock().unwrap().cancelled_replies += 1;
+                    if held {
+                        session.trace.lock().unwrap().cancelled_replies += 1;
+                    }
                     return Ok(());
                 }
                 return Err(error);
@@ -279,11 +281,13 @@ async fn serve_https(tls: TlsStream<TcpStream>, session: Arc<Session>) -> io::Re
                     let mut stream = match send.send_response(response, false) {
                         Ok(stream) => stream,
                         Err(error)
-                            if held
+                            if session.gate.is_some()
                                 && (error.is_reset()
                                     || error.to_string() == "user error: unexpected frame type") =>
                         {
-                            session.trace.lock().unwrap().cancelled_replies += 1;
+                            if held {
+                                session.trace.lock().unwrap().cancelled_replies += 1;
+                            }
                             return Ok(());
                         }
                         Err(error) => {

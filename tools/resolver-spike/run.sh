@@ -22,6 +22,12 @@ case "$#:${1:-}" in
         features=(--features encrypted)
         probe=(--encrypted-cancel)
         ;;
+    1:--encrypted-reuse)
+        target="$target/encrypted"
+        baseline="$root/evidence/s05/resolver-spike-encrypted-reuse.json"
+        features=(--features encrypted)
+        probe=(--encrypted-reuse)
+        ;;
     1:--validation)
         target="$target/validation"
         baseline="$root/evidence/s05/resolver-spike-validation.json"
@@ -48,7 +54,7 @@ case "$#:${1:-}" in
         features=(--features validation)
         probe=(--signed-stale)
         ;;
-    *) printf 'Usage: %s [--encrypted|--encrypted-cancel|--validation|--iterative-validation|--stale|--signed-stale|--forwarding-views]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--encrypted|--encrypted-cancel|--encrypted-reuse|--validation|--iterative-validation|--stale|--signed-stale|--forwarding-views]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p "$root/.reference/resolver-spike"
 record=$(mktemp -d "$root/.reference/resolver-spike/run.XXXXXX")
