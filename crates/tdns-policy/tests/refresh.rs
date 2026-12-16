@@ -217,7 +217,10 @@ fn q022_retains_only_the_affected_feed_and_replays_both_reference_formats() {
                                 .map(|_| id)
                         })
                         .collect();
-                    assert_eq!(sources, current.sources, "{backend} {variant} {stage} {name}");
+                    assert_eq!(
+                        sources, current.sources,
+                        "{backend} {variant} {stage} {name}"
+                    );
                 }
                 matched += 1;
             }
