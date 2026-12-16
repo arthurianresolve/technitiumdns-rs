@@ -117,8 +117,10 @@ capture to the two named negative snapshots.
 
 The comparator rejected a substituted exception category and repeated
 process provenance. The two failed initializations have no query
-observations. The Rust daemon loader still needs configuration-level
-diagnostics for these cases.
+observations. The offline import reports `UnknownForwarder` and
+`MissingRuleField` for the two rejected configurations. The successful
+snapshot reaches the dispatcher, with the exact rule falling through and
+the catch-all selecting the configured target and probing once.
 
 ## Legacy domain JSON shapes
 
@@ -142,9 +144,29 @@ removed root match for `[null]` and reuse of a process.
 
 The legacy reader converts each array member through `JsonElement.ToString()`
 before set insertion. The app folds the query to lowercase and compares it
-against those stored strings. Rust configuration replay for these JSON
-shapes is pending.
+against those stored strings. Rust import and dispatcher replay agree on all
+30 observations. Missing and scalar values map to `MissingRuleField` and
+`InvalidRuleField`. A separate Rust test preserves numeric token spelling,
+including `1e1`, `1.50` and `-0`.
 [Pinned set reader](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary/JsonExtensions.cs#L52-L70) · [Pinned forwarding constructor](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedForwardingApp/App.cs#L374-L389)
+
+## Rust configuration import
+
+All seven forwarding corpora enter through `tdns-config` and the policy
+compiler. The 227 observations reproduce the pinned startup categories and
+route decisions, with the three reviewed AdGuard loop exclusions recorded
+separately. The replay still uses controlled authority and resolver
+observers. The configuration retains ordered rules, forwarder references,
+file references and target DNSSEC settings. It normalizes client prefixes,
+rejects duplicates and keeps dangling longest prefixes inert. Rust tests
+also cover disabled groups, a global disable and input and target expansion
+bounds.
+[AdGuard loop exclusions](ADGUARD-UPSTREAM.md#endpoint-scheme-matrix)
+
+The importer accepts strict JSON and limits each document to 128 KiB and
+the estimated expansion of named targets to 4 MiB. Referenced proxies and
+unsupported protocols produce explicit errors. Commented app JSON, live
+file management, daemon activation and resolver transport remain open.
 
 ```sh
 tools/reference/capture_forwarding.sh
@@ -153,6 +175,7 @@ tools/reference/capture_forwarding.sh --rule-edges
 tools/reference/capture_forwarding.sh --config-startup
 tools/reference/capture_forwarding.sh --config-domains
 python3 tools/reference/verify_evidence.py
+cargo +1.99.1 test -p tdns-config --test forwarding --locked --offline
 cargo +1.99.1 test -p tdns-engine --test forwarding --locked --offline
 cargo +1.99.1 test -p tdns-policy --test forwarding_tiebreak --locked --offline
 ```

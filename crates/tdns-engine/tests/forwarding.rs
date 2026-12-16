@@ -1,6 +1,7 @@
 mod support;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::io;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -11,7 +12,9 @@ use hickory_proto::rr::rdata::A;
 use hickory_proto::rr::rdata::opt::{EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use ipnet::IpNet;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
+use tdns_config::forwarding::{ForwardingConfig, ImportError};
 use tdns_engine::blocking::{
     AdvancedFeed, AdvancedFeedKind, AdvancedGroup, AdvancedPolicy, ReportSource,
 };
@@ -19,6 +22,7 @@ use tdns_engine::feeds::{FeedRules, ManagedFeed};
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
 use tdns_policy::forwarding::{
     AdGuardUpstreams, ForwardGroup, ForwardRule, ForwardTarget, ForwardTransport, ForwardingPolicy,
+    SkippedDomains,
 };
 use tdns_policy::refresh::{FeedCache, Fetch, RefreshOutcome};
 use tdns_policy::selector::GroupSelector;
@@ -35,9 +39,9 @@ use support::Scratch;
 #[serde(rename_all = "camelCase")]
 struct Inputs {
     network_group_map: BTreeMap<String, String>,
-    forwarders: Vec<Forwarder>,
-    narrow_rules: Vec<Rule>,
-    snapshots: BTreeMap<String, Vec<Rule>>,
+    forwarders: Box<RawValue>,
+    narrow_rules: Box<RawValue>,
+    snapshots: BTreeMap<String, Box<RawValue>>,
     queries: Vec<Case>,
     adguard: Option<AdGuardInput>,
     #[serde(default)]
@@ -100,22 +104,27 @@ impl AdGuardFile {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Forwarder {
-    name: String,
-    forwarder_protocol: Protocol,
-    forwarder_addresses: Vec<String>,
-    dnssec_validation: bool,
+struct AppConfig<'a> {
+    network_group_map: &'a BTreeMap<String, String>,
+    forwarders: &'a RawValue,
+    groups: [AppGroup<'a>; 2],
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Rule {
-    domains: Vec<String>,
-    forwarders: Vec<String>,
-    #[serde(default)]
-    ignored_domains: Vec<usize>,
+struct AppGroup<'a> {
+    name: &'static str,
+    forwardings: &'a RawValue,
+    adguard_upstreams: Vec<AppFile<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AppFile<'a> {
+    config_file: &'a str,
+    dnssec_validation: bool,
 }
 
 #[derive(Deserialize)]
@@ -138,19 +147,6 @@ enum Protocol {
     Https3,
 }
 
-impl From<Protocol> for ForwardTransport {
-    fn from(value: Protocol) -> Self {
-        match value {
-            Protocol::Udp => Self::Udp,
-            Protocol::Tcp => Self::Tcp,
-            Protocol::Tls => Self::Tls,
-            Protocol::Https => Self::Https,
-            Protocol::Quic => Self::Quic,
-            Protocol::Https3 => Self::Https3,
-        }
-    }
-}
-
 impl From<ForwardTransport> for Protocol {
     fn from(value: ForwardTransport) -> Self {
         match value {
@@ -165,69 +161,104 @@ impl From<ForwardTransport> for Protocol {
 }
 
 impl Inputs {
+    fn config(&self, snapshot: &str) -> Result<ForwardingConfig, ImportError> {
+        let files = self.adguard.as_ref().map_or_else(Vec::new, |spec| {
+            spec.stages[snapshot]
+                .files
+                .iter()
+                .map(|file| AppFile {
+                    config_file: &file.file,
+                    dnssec_validation: file.validation,
+                })
+                .collect()
+        });
+        let config = AppConfig {
+            network_group_map: &self.network_group_map,
+            forwarders: &self.forwarders,
+            groups: [
+                AppGroup {
+                    name: "primary",
+                    forwardings: &self.snapshots[snapshot],
+                    adguard_upstreams: files,
+                },
+                AppGroup {
+                    name: "narrow",
+                    forwardings: &self.narrow_rules,
+                    adguard_upstreams: Vec::new(),
+                },
+            ],
+        };
+        let bytes = serde_json::to_vec(&config).unwrap();
+        ForwardingConfig::read(bytes.as_slice())
+    }
+
     fn policy(&self, snapshot: &str) -> ForwardingPolicy {
-        self.policy_with_files(snapshot, Vec::new())
+        self.policy_with_files(snapshot, &BTreeMap::new())
     }
 
-    fn policy_with_files(&self, snapshot: &str, files: Vec<AdGuardUpstreams>) -> ForwardingPolicy {
-        let mut groups: Vec<_> = [
-            ("primary", &self.snapshots[snapshot]),
-            ("narrow", &self.narrow_rules),
-        ]
-        .into_iter()
-        .map(|(name, rules)| ForwardGroup {
-            name: name.into(),
-            enabled: true,
-            rules: rules.iter().map(|rule| self.compile(rule)).collect(),
-            upstream_files: Vec::new(),
+    fn policy_with_files(
+        &self,
+        snapshot: &str,
+        files: &BTreeMap<&str, (bool, AdGuardUpstreams)>,
+    ) -> ForwardingPolicy {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct ExpectedRule {
+            #[serde(default)]
+            ignored_domains: Vec<usize>,
+        }
+
+        let config = self
+            .config(snapshot)
+            .unwrap_or_else(|error| panic!("{snapshot}: {error}"));
+        let (policy, skipped) = ForwardingPolicy::from_config(config, |file| {
+            let path = file.path.to_str().unwrap();
+            let (validation, handle) = files
+                .get(path)
+                .ok_or_else(|| io::Error::other("fixture file handle is missing"))?;
+            assert_eq!(file.validate_dnssec, *validation, "{snapshot} / {path}");
+            Ok(handle.clone())
         })
-        .collect();
-        groups[0].upstream_files = files;
-        let networks = self
-            .network_group_map
-            .iter()
-            .map(|(network, group)| {
-                (
-                    network.parse().unwrap(),
-                    groups
-                        .iter()
-                        .position(|entry| &entry.name == group)
-                        .unwrap(),
-                )
-            })
-            .collect();
-        ForwardingPolicy::new(networks, groups).unwrap()
-    }
-
-    fn compile(&self, rule: &Rule) -> ForwardRule {
-        let targets = rule
-            .forwarders
-            .iter()
-            .flat_map(|name| {
-                let forwarder = self
-                    .forwarders
-                    .iter()
-                    .find(|forwarder| &forwarder.name == name)
-                    .unwrap();
-                forwarder
-                    .forwarder_addresses
-                    .iter()
-                    .map(|endpoint| ForwardTarget {
-                        transport: forwarder.forwarder_protocol.into(),
-                        endpoint: endpoint.clone(),
-                        validate_dnssec: forwarder.dnssec_validation,
-                    })
-            })
-            .collect();
-        let (compiled, skipped) = ForwardRule::from_legacy(rule.domains.clone(), targets).unwrap();
-        assert_eq!(skipped, rule.ignored_domains, "{:?}", rule.domains);
-        compiled
+        .unwrap();
+        let mut expected = Vec::new();
+        for (group, rules) in [&self.snapshots[snapshot], &self.narrow_rules]
+            .into_iter()
+            .enumerate()
+        {
+            let rules: Vec<ExpectedRule> = serde_json::from_str(rules.get()).unwrap();
+            for (rule, entry) in rules.into_iter().enumerate() {
+                if !entry.ignored_domains.is_empty() {
+                    expected.push(SkippedDomains {
+                        group,
+                        rule,
+                        positions: entry.ignored_domains,
+                    });
+                }
+            }
+        }
+        assert_eq!(skipped, expected, "{snapshot}");
+        policy
     }
 }
 
 #[derive(Deserialize)]
 struct Reference {
     observations: Vec<Observation>,
+}
+
+#[derive(Deserialize)]
+struct StartupReference {
+    observations: Vec<StartupObservation>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum StartupObservation {
+    Rejected {
+        snapshot: String,
+        init_error: String,
+    },
+    Query(Observation),
 }
 
 #[derive(Deserialize)]
@@ -412,6 +443,76 @@ async fn q033_adguard_endpoint_schemes_match_the_reviewed_matrix() {
     replay_with_files(&input, reference).await;
 }
 
+#[tokio::test]
+async fn q033_startup_distinguishes_missing_unknown_and_empty_forwarders() {
+    replay_startup(
+        include_str!("../../../evidence/s04/forwarding-config-startup-inputs.json"),
+        include_str!("../../../evidence/s04/forwarding-config-startup-reference.json"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn q033_legacy_domain_shapes_match_the_original_routes() {
+    replay_startup(
+        include_str!("../../../evidence/s04/forwarding-config-domains-inputs.json"),
+        include_str!("../../../evidence/s04/forwarding-config-domains-reference.json"),
+    )
+    .await;
+}
+
+async fn replay_startup(inputs: &str, reference: &str) {
+    let input: Inputs = serde_json::from_str(inputs).unwrap();
+    let reference: StartupReference = serde_json::from_str(reference).unwrap();
+    let mut rejected = BTreeSet::new();
+    let mut queries = BTreeSet::new();
+    for row in &reference.observations {
+        match row {
+            StartupObservation::Rejected {
+                snapshot,
+                init_error,
+            } => {
+                let error = input
+                    .config(snapshot)
+                    .err()
+                    .unwrap_or_else(|| panic!("{snapshot} initialized"));
+                let category = match error {
+                    ImportError::MissingRuleField { .. } => {
+                        "System.Collections.Generic.KeyNotFoundException"
+                    }
+                    ImportError::InvalidRuleField { .. } => "System.InvalidOperationException",
+                    ImportError::UnknownForwarder { .. } => "System.FormatException",
+                    error => panic!("{snapshot}: {error}"),
+                };
+                assert_eq!(category, init_error, "{snapshot}");
+                assert!(rejected.insert(snapshot));
+            }
+            StartupObservation::Query(row) => {
+                assert!(queries.insert((&row.snapshot, row.id.as_str())));
+                assert_forwarding_case(&input, row, input.policy(&row.snapshot)).await;
+            }
+        }
+    }
+    for snapshot in input
+        .snapshots
+        .keys()
+        .filter(|snapshot| !rejected.contains(snapshot))
+    {
+        for query in &input.queries {
+            assert!(
+                queries.contains(&(snapshot, query.id.as_str())),
+                "absent {snapshot} / {}",
+                query.id
+            );
+        }
+    }
+    assert!(
+        queries
+            .iter()
+            .all(|(snapshot, _)| !rejected.contains(snapshot))
+    );
+}
+
 async fn replay_with_files(input: &Inputs, reference: Reference) {
     let spec = input.adguard.as_ref().unwrap();
     let mut active = BTreeMap::new();
@@ -425,12 +526,19 @@ async fn replay_with_files(input: &Inputs, reference: Reference) {
             active.clear();
         }
         assert_eq!(stage.files.len(), rows[0].file_loads.len());
-        let mut files = Vec::new();
         for (revision, expected) in stage.files.iter().zip(&rows[0].file_loads) {
             assert_eq!(revision.file, expected.file);
-            let file = active
-                .entry(&revision.file)
-                .or_insert_with(|| AdGuardUpstreams::new(revision.validation, 4096));
+            let (validation, file) = active.entry(revision.file.as_str()).or_insert_with(|| {
+                (
+                    revision.validation,
+                    AdGuardUpstreams::new(revision.validation, 4096),
+                )
+            });
+            assert_eq!(
+                *validation, revision.validation,
+                "{snapshot} / {}",
+                revision.file
+            );
             let bytes = revision.encode(&spec.bodies[&revision.body]);
             let result = file.reload(bytes.as_slice());
             assert_eq!(
@@ -439,11 +547,9 @@ async fn replay_with_files(input: &Inputs, reference: Reference) {
                 "{snapshot} / {}: {result:?}",
                 revision.file
             );
-            files.push(file.clone());
         }
         for row in rows {
-            assert_forwarding_case(input, row, input.policy_with_files(snapshot, files.clone()))
-                .await;
+            assert_forwarding_case(input, row, input.policy_with_files(snapshot, &active)).await;
         }
     }
 }

@@ -11,6 +11,7 @@ idna.workspace = true
 ipnet.workspace = true
 regex.workspace = true
 sha2.workspace = true
+tdns-config = { path = "../tdns-config" }
 url.workspace = true
 
 [dev-dependencies]

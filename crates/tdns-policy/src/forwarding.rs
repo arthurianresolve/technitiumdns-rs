@@ -7,8 +7,10 @@ use ipnet::IpNet;
 use crate::{selector::GroupSelector, valid_domain};
 
 mod adguard;
+mod config;
 
 pub use adguard::AdGuardUpstreams;
+pub use config::SkippedDomains;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ForwardTransport {
@@ -93,7 +95,7 @@ pub struct ForwardGroup {
 }
 
 pub struct ForwardingPolicy {
-    clients: GroupSelector<usize>,
+    clients: GroupSelector<Option<usize>>,
     groups: Vec<ForwardGroup>,
 }
 
@@ -112,7 +114,13 @@ impl ForwardingPolicy {
             return None;
         }
         Some(Self {
-            clients: GroupSelector::new(Vec::new(), networks),
+            clients: GroupSelector::new(
+                Vec::new(),
+                networks
+                    .into_iter()
+                    .map(|(network, group)| (network, Some(group)))
+                    .collect(),
+            ),
             groups,
         })
     }
@@ -125,7 +133,7 @@ impl ForwardingPolicy {
         locally_served: impl FnOnce() -> bool,
     ) -> Option<ForwardRoute<'_>> {
         let (network, index) = self.clients.select_network(client)?;
-        let group = &self.groups[*index];
+        let group = &self.groups[(*index)?];
         if !group.enabled {
             return None;
         }

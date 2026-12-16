@@ -17,6 +17,7 @@ hickory-proto.workspace = true
 ipnet.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tdns-config = { path = "../tdns-config" }
 tdns-testkit = { path = "../tdns-testkit" }
 tokio = { workspace = true, features = ["sync"] }
 
