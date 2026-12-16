@@ -123,8 +123,10 @@ the upstream-provided EDE data, codes and ordering. The
 records this deliberate disclosure reduction for review.
 
 The reference does not yet cover other all-failure combinations, cross-transport
-targets, concurrent identical-client flight sharing, priority ordering or
-stale refresh after one target fails. The native candidate now has a separate
+targets, differing EDNS or route sets, priority ordering or stale refresh after
+one target fails. The [two-client reference](RESOLVER-MULTI-TARGET-SHARING.md)
+now measures concurrent flight sharing for clients on the same address and
+separate work across two private `/32` views. The native candidate has a separate
 route-wide flight registry for exact unsigned A queries. Its key includes the
 complete original query apart from ID and every target's namespace, address,
 transport and TLS trust identity. One caller waiter is consumed per client;
@@ -136,17 +138,19 @@ leaving a worker to fill the cache, separate work for routes with one common
 peer, and a peer timeout distinct from a client wait timeout. The first
 route-isolation test timed out because the fixture permitted only two active
 jobs for four requested peer jobs; its capacity was corrected to four before
-the passing run. These are synthetic candidate observations, not matched
-original-server multi-client captures. Q025 and Q033 and S05 acceptance
+the passing run. The matching original-server observations cover only the
+two schedules in the linked reference. Q025 and Q033 and S05 acceptance
 remain open.
 The [daemon process replay](../../crates/tdnsd/tests/forwarding_config.rs)
 adds two routed UDP clients. Both peers see the original query before the
 second client arrives; neither sees another query after the first client
 times out. The first client receives SERVFAIL with the pinned waiting EDE 0,
 the second receives the released A answer under its own ID, and a third warm
-client receives that A without new peer packets. This confirms integration of
-the candidate worker registry through the DNS listener. Original-server
-multi-client multi-target parity is still unmeasured.
+client receives that A without new peer packets. The matched two-client
+capture confirms this same-address schedule. A second daemon replay confirms
+separate workers and two queries per peer for clients in different `/32`
+views of the same named group. The different-address warm result remains
+unmeasured in the original capture.
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_forward_002_multi_target_first_success_and_held_failure_match_reference

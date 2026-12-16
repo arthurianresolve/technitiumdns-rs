@@ -57,9 +57,10 @@ unsigned A requests while retaining peer work after the first caller leaves;
 its synthetic tests cover worker survival, target-set isolation and timeout
 classification. A daemon packet replay confirms a later client receives the
 held answer after the first timed out, followed by a warm zero-peer read.
-Matched original-server multi-client observations and
-multi-target stale mode remain open, so S05 has no acceptance credit for
-those paths.
+The [pinned two-client multi-target capture](RESOLVER-MULTI-TARGET-SHARING.md)
+now matches same-address sharing and different-private-view separation in the
+daemon replay. Other multi-client schedules and multi-target stale mode remain
+open, so S05 has no acceptance credit for those paths.
 
 The shared work boundary now reserves 50 queued positions per active slot,
 separate from caller waiter permits; the

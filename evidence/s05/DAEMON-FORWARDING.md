@@ -61,8 +61,11 @@ unsigned A requests, survival after its sole caller times out, and separate
 work for routes with one common peer. A fresh-daemon multi-client replay now
 holds both routed peers across the first client's timeout: the first receives
 the pinned waiting EDE, the second receives the released A answer under its
-own ID, and a warm third request causes zero peer packets. A matched original
-multi-client capture remains open.
+own ID, and a warm third request causes zero peer packets. The
+[pinned two-client capture](RESOLVER-MULTI-TARGET-SHARING.md) now matches this
+same-address schedule. A second pinned schedule and daemon replay show two
+workers and two queries per peer across different private `/32` views of the
+same named group. Other multi-client schedules remain open.
 The [routed ECS replay](ECS-CACHE-REVIEW.md) sends one public `/25` question
 through each private view. Both peers see the capped `/24` source; cold and
 warm client replies keep source `/25`, report scope 0 after no upstream ECS,
