@@ -100,6 +100,14 @@ released A answer under its own ID, and a subsequent UDP client hit the warm
 cache without another peer query. The test observed zero peer retries during
 the 50 ms interval after the first timeout. This is a Rust client-wire trial;
 the pinned C# cross-transport case has not been captured.
+The companion daemon process test
+`s05_sharing_002_daemon_tcp_disconnect_keeps_worker_for_later_udp_cache_hit`
+closed the only TCP client socket after observing the upstream query. The
+held worker made no additional peer attempt during a 50 ms check after a
+1,200 ms delay. After the controlled peer released the A answer, a new UDP
+client received that answer under its own ID from cache with no further
+peer request. This reproduces the pinned disconnect ordering with the Rust
+daemon; it does not instrument the exact moment `tdnsd` consumed the FIN.
 
 **Conservative compatibility choice:** the Rust worker requires exact query
 wire identity apart from ID and exact namespace identity. This prevents a
