@@ -17,6 +17,7 @@ from compare_resolver_disconnect import (CONTROLS as RESOLVER_DISCONNECT_CONTROL
                                          SHARED_CONTROLS, validate_trial as validate_resolver_disconnect)
 from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
 from compare_resolver_ecs_overlap_live import validate_reference as validate_resolver_ecs_overlap_live_reference
+from compare_resolver_ecs_overlap_expiry import validate_reference as validate_resolver_ecs_overlap_expiry_reference
 from compare_resolver_ecs_special import validate_reference as validate_resolver_ecs_special_reference
 from compare_resolver_ecs_special_wire import validate_reference as validate_resolver_ecs_special_wire_reference
 from compare_resolver_ecs_cap_wire import validate_reference as validate_resolver_ecs_cap_wire_reference
@@ -570,6 +571,17 @@ verify_group(ROOT, [ecs_overlap_input_path, ecs_overlap_report_path],
              '2e5e33b1a1526ea22d71cdad9d4e89c3ec1f95d520f1d268e70220dae9dbb4d7',
              'S05 original live ECS overlap resolver reference')
 print('S05 original live resolver retained /16 and /24 ECS answers, then served /16 to a /24 client without a peer request.')
+ecs_overlap_expiry_input_path = s05 / 'resolver-ecs-overlap-expiry-inputs.json'
+ecs_overlap_expiry_report_path = s05 / 'resolver-ecs-overlap-expiry-reference.json'
+ecs_overlap_expiry_input_bytes = ecs_overlap_expiry_input_path.read_bytes()
+ecs_overlap_expiry_inputs = json.loads(ecs_overlap_expiry_input_bytes)
+ecs_overlap_expiry_report = json.loads(ecs_overlap_expiry_report_path.read_bytes())
+validate_resolver_ecs_overlap_expiry_reference(ecs_overlap_expiry_report, ecs_overlap_expiry_inputs,
+                                               ecs_overlap_expiry_input_bytes)
+verify_group(ROOT, [ecs_overlap_expiry_input_path, ecs_overlap_expiry_report_path],
+             'ded99850f4ab1f0168a33e9f442a3ccadd50aaea239f27d38c1dc9b92987c948',
+             'S05 original natural ECS overlap expiry resolver reference')
+print('S05 original resolver missed a live /24 after natural /16 expiry and sent one peer request.')
 ecs_special_input_path = s05 / 'resolver-ecs-special-inputs.json'
 ecs_special_report_path = s05 / 'resolver-ecs-special-reference.json'
 ecs_special_inputs = json.loads(ecs_special_input_path.read_bytes())

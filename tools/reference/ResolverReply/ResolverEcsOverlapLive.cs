@@ -16,6 +16,8 @@ internal static class ResolverEcsOverlapLive
         ushort limit = spec.GetProperty("udp_limit").GetUInt16();
         ushort firstId = spec.GetProperty("first_id").GetUInt16();
         int observationMs = spec.GetProperty("observation_ms").GetInt32();
+        int waitBeforeLookupMs = spec.TryGetProperty("wait_before_lookup_ms", out var waitSpec)
+            ? waitSpec.GetInt32() : 0;
         var steps = spec.GetProperty("steps").EnumerateArray().ToArray();
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
         var endpoint = new IPEndPoint(IPAddress.Loopback, 54058);
@@ -33,6 +35,8 @@ internal static class ResolverEcsOverlapLive
         server.EnableBlocking = server.EnableCachePrefetch = server.ServeStale = server.DnssecValidation = false;
         server.EDnsClientSubnet = true;
         server.EDnsClientSubnetIPv4PrefixLength = spec.GetProperty("max_source").GetByte();
+        if (waitBeforeLookupMs > 0)
+            server.CacheZoneManager.MinimumRecordTtl = 0;
         server.ForwarderRetries = 1;
         server.ForwarderTimeout = server.ClientTimeout = 1000;
         server.UdpPayloadSize = limit;
@@ -61,6 +65,8 @@ internal static class ResolverEcsOverlapLive
         {
             if (index == 2)
             {
+                if (waitBeforeLookupMs > 0)
+                    await Task.Delay(waitBeforeLookupMs, timeout.Token);
                 var records = new List<DnsResourceRecord>();
                 server.CacheZoneManager.ListAllRecords(name, records);
                 retained = records.Where(record => record.Type == DnsResourceRecordType.A)
@@ -89,10 +95,12 @@ internal static class ResolverEcsOverlapLive
                     throw new InvalidDataException("ECS overlap forwarded question differs");
                 var subnet = peerQuery.GetEDnsClientSubnetOption() ??
                     throw new InvalidDataException("ECS overlap peer query omitted ECS");
+                uint peerTtl = step.TryGetProperty("peer_ttl", out var peerTtlSpec)
+                    ? peerTtlSpec.GetUInt32() : ttl;
                 var reply = new DnsDatagram(peerQuery.Identifier, true, DnsOpcode.StandardQuery,
                     false, false, peerQuery.RecursionDesired, true, false, false,
                     DnsResponseCode.NoError, peerQuery.Question,
-                    [new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN, ttl,
+                    [new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN, peerTtl,
                         new DnsARecordData(IPAddress.Parse(step.GetProperty("peer_answer").GetString()!)))],
                     udpPayloadSize: limit,
                     options: EDnsClientSubnetOptionData.GetEDnsClientSubnetOption(
@@ -126,9 +134,15 @@ internal static class ResolverEcsOverlapLive
         if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
             throw new InvalidOperationException("Excluded advisory dependency loaded");
 
-        Console.WriteLine(JsonSerializer.Serialize(new {
-            @case = spec.GetProperty("case").GetString(), rows, retained,
-        }));
+        if (waitBeforeLookupMs > 0)
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                @case = spec.GetProperty("case").GetString(), rows, retained,
+                wait_before_lookup_ms = waitBeforeLookupMs,
+            }));
+        else
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                @case = spec.GetProperty("case").GetString(), rows, retained,
+            }));
 
         DnsDatagram Request(JsonElement step, ushort id) => new(id, false,
             DnsOpcode.StandardQuery, false, false, true, false, false, false,

@@ -1,0 +1,36 @@
+{
+  "case": "S05-ECS-001",
+  "name": "ecs-overlap-expiry.lab.example.com",
+  "ttl": 5,
+  "udp_limit": 1232,
+  "max_source": 24,
+  "first_id": 28900,
+  "wait_before_lookup_ms": 1500,
+  "observation_ms": 50,
+  "steps": [
+    {
+      "id": "prime-live-narrow",
+      "address": "198.51.100.0",
+      "source": 24,
+      "peer_answer": "192.0.2.24",
+      "peer_scope": 24,
+      "peer_ttl": 5
+    },
+    {
+      "id": "prime-expiring-broad-outside-narrow",
+      "address": "198.51.101.0",
+      "source": 24,
+      "peer_answer": "192.0.2.16",
+      "peer_scope": 16,
+      "peer_ttl": 1
+    },
+    {
+      "id": "lookup-inside-live-narrow",
+      "address": "198.51.100.0",
+      "source": 24,
+      "peer_answer": "192.0.2.99",
+      "peer_scope": 0,
+      "peer_ttl": 90
+    }
+  ]
+}
