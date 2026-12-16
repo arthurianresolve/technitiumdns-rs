@@ -50,6 +50,10 @@ separate from caller waiter permits; the
 one-worker queue shape. The dispatcher has a distinct drop outcome for
 capacity refusal; the full-queue daemon wire schedule and memory parity
 remain open.
+The [Q031 daemon source trial](RESOLVER-DAEMON-EGRESS.md) now checks an
+operator-selected IPv4 or IPv6 source through each available resolver
+transport on isolated non-loopback peers. Runtime source changes, socket
+reuse and the S09 settings API rerun remain open.
 The current entry
 charge includes query and response wire sizes, the retained answer structure,
 fixed cache-key and scoped-entry structures, and the name bytes. Hash-table capacity, heap
@@ -57,7 +61,7 @@ allocation overhead and actual resident memory remain unmeasured.
 
 Open gates remain Q010, Q025–Q027, Q031, Q033 and Q034 through the integrated
 Rust resolver. Client response shaping for AD/CD/EDE, DNSSEC reason retention,
-local authority interaction, source binding on each transport, actual socket
+local authority interaction, source binding after runtime settings changes, actual socket
 reuse, upstream ECS echo validation and memory/work limits need controlled
 end-to-end runs. The separate Q022 per-feed timestamp observation remains
 open. Do not mark S05 accepted from this backend selection.

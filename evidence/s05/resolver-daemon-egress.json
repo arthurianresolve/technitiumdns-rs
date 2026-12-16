@@ -1,0 +1,30 @@
+{
+  "case_ids": ["S03-EGRESS-001", "S03-EGRESS-002"],
+  "question": "Q031",
+  "backend": "tdnsd resolver",
+  "candidate_commit": "53ce86cc0f4dfd8e96ee7774b7e724f79c1381f3",
+  "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+  "cargo_lock_sha256": "db48de71bbe37befcbff0ffeae43b260867b88ba735c928392e61ddf4636d042",
+  "runs": [
+    {
+      "local_raw_directory": ".reference/egress-runs/run.DJ8kZI",
+      "trials": 24,
+      "observed_peer_queries": 18,
+      "observed_stream_accepts": 12,
+      "unavailable_failures": 6,
+      "negative_control": "query 1011 observed wrong source, protocol or peer"
+    },
+    {
+      "local_raw_directory": ".reference/egress-runs/run.TfcLoE",
+      "trials": 24,
+      "observed_peer_queries": 18,
+      "observed_stream_accepts": 12,
+      "unavailable_failures": 6,
+      "negative_control": "query 1011 observed wrong source, protocol or peer"
+    }
+  ],
+  "independent_observer": "Python DNS peer in a separate Linux network namespace",
+  "comparison": "exact selected source, protocol, destination and stream accept; assigned source for unset selection",
+  "reference_comparison": "S03 transport pair only; no matched original resolver or settings API run",
+  "review_status": "candidate observation only; Q031 S05 and S09 reruns remain open"
+}

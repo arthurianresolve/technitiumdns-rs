@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the daemon's resolver source binding on the isolated Q031 peer."""
 
+import copy
 import json
 from pathlib import Path
 import queue
@@ -106,11 +107,14 @@ def run(runner, record):
     (record / "daemon-results.json").write_text(json.dumps(rows, indent=2) + "\n")
 
 
-def compare(record):
-    trials = json.loads((record / "daemon-results.json").read_text())
+def validate_observations(trials, observations):
     if len(trials) != 24 or len({row["process_id"] for row in trials}) != 24:
         raise ValueError("daemon trials did not use 24 distinct processes")
-    observations = [json.loads(line) for line in (record / "peer.jsonl").read_text().splitlines()]
+    failures = [row for row in trials if row["phase"] == "unavailable"]
+    if len(failures) != 6 or any(row["response_code"] != 2 for row in failures):
+        raise ValueError("unavailable source trial did not produce six SERVFAIL responses")
+    if any(row["response_code"] != 0 for row in trials if row["phase"] != "unavailable"):
+        raise ValueError("available source trial did not produce NOERROR")
     queries = [row for row in observations if row["event"] == "query"]
     expected = {row["query_id"]: row for row in trials if row["phase"] != "unavailable"}
     if len(queries) != len(expected) or {row["query_id"] for row in queries} != expected.keys():
@@ -132,10 +136,27 @@ def compare(record):
         matched = next(query for query in queries if query["connection"] == row["connection"])
         if (row["source"], row["protocol"]) != (matched["source"], matched["protocol"]):
             raise ValueError("stream source changed between accept and query")
+    return queries, accepts
+
+
+def compare(record):
+    trials = json.loads((record / "daemon-results.json").read_text())
+    observations = [json.loads(line) for line in (record / "peer.jsonl").read_text().splitlines()]
+    queries, accepts = validate_observations(trials, observations)
+    changed = copy.deepcopy(observations)
+    mutated = next(row for row in changed if row["query_id"] == 1011)
+    mutated["source"] = "192.0.2.10"
+    try:
+        validate_observations(trials, changed)
+    except ValueError as error:
+        negative = str(error)
+    else:
+        raise ValueError("source mutation was accepted")
     summary = {"case_ids": ["S03-EGRESS-001", "S03-EGRESS-002"],
                "backend": "tdnsd resolver", "trials": len(trials),
                "observed_peer_queries": len(queries), "observed_stream_accepts": len(accepts),
-               "unavailable_failures": sum(row["response_code"] == 2 for row in trials)}
+               "unavailable_failures": len([row for row in trials if row["phase"] == "unavailable"]),
+               "negative_control": negative}
     (record / "daemon-comparison.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary))
     print(record)
