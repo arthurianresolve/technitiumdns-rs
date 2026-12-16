@@ -49,6 +49,8 @@ pub struct Entry {
     #[serde(flatten)]
     pub data: AnswerData,
     pub generation: u64,
+    #[serde(skip)]
+    pub original_ttl: u32,
     pub expires_at: u64,
     pub stale_until: u64,
     pub retry_at: u64,
@@ -168,11 +170,20 @@ impl Cache {
         }
     }
 
+    pub fn may_prefetch(&self, key: &Key, minimum: u32) -> bool {
+        self.entries.get(key).is_some_and(|entry| {
+            entry.original_ttl >= minimum
+                && entry.data.address().is_some()
+                && self.clock.seconds() >= entry.retry_at
+        })
+    }
+
     pub fn get(&self, key: &Key) -> Option<Entry> {
         self.entries.get(key).cloned()
     }
 
     pub fn publish(&mut self, key: &Key, answer: &mut LookupAnswer) -> io::Result<Option<u64>> {
+        let original_ttl = answer.ttl;
         let limit = self.ttl_limit(&answer.data).ok_or_else(|| {
             io::Error::other("validated signature expired before cache publication")
         })?;
@@ -200,6 +211,7 @@ impl Cache {
             key.clone(),
             Entry {
                 data: answer.data.clone(),
+                original_ttl,
                 generation,
                 expires_at,
                 stale_until: expires_at.saturating_add(self.stale_window),

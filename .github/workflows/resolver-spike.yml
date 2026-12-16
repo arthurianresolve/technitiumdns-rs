@@ -71,13 +71,14 @@ jobs:
             diff -u "../../evidence/s05/resolver-spike-$mode.json" "$RUNNER_TEMP/$mode-a.json"
             echo "Both $mode runs matched the recorded report."
           done
-      - name: Compare UDP validation and TCP/UDP worker lifetimes with the original twice
+      - name: Compare validation, worker lifetimes and cache prefetch with the original twice
         run: |
           set -euo pipefail
           outer=$(readlink /proc/self/ns/net)
-          for mode in client-validation sharing-clients; do
+          for mode in client-validation sharing-clients prefetch; do
             case "$mode" in
               client-validation) check=compare_resolver_clients.py ;;
+              prefetch) check=compare_resolver_prefetch.py ;;
               sharing-clients) check=compare_sharing_clients.py ;;
             esac
             for pass in a b; do

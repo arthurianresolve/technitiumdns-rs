@@ -41,7 +41,7 @@ See the [Q010 dispatcher review](RESOLVER-VIEWS.md#dispatcher-review) for simult
 
 Keep the original signed-stale expiry control and the separation between failed and authenticated data. A checking-disabled read must leave subsequent checked responses unchanged. Retry counts, capture timing and internal policy differences must remain visible. Review [stale recovery](RESOLVER-SIGNED-STALE.md), [disconnect behaviour](RESOLVER-SHARING.md) and [view observations](RESOLVER-VIEWS.md) independently.
 
-S05 still requires bounded service integration, prefetch, admission under load, disconnect and late refresh behaviour, encrypted routing and source reuse through that service. The new comparison covers UDP and the stated A queries. It does not establish parity for arbitrary zones, negative validation, CNAME chains, mixed authority records, other algorithms or encrypted clients. Decision coverage for the new sites is unmeasured.
+S05 still requires bounded service integration, admission under load, cancellation and late refresh behaviour, encrypted routing and source reuse through that service. The new comparison covers UDP and the stated A queries. It does not establish parity for arbitrary zones, negative validation, CNAME chains, mixed authority records, other algorithms or encrypted clients. Decision coverage for the new sites is unmeasured.
 
 Run from the repository root on Linux. Only reference reproduction requires .NET and the isolated namespace setup in the capture script. The offline verifier consumes the reviewed records. The Rust probe generates fresh keys and compares each run independently.
 
@@ -58,3 +58,26 @@ bash tools/reference/capture_resolver_iterative.sh
 The original [reply-only experiment](RESOLVER-REPLY.md) sets AD on a secure answer even for clients that set neither AD nor DO. The Rust adapter requires a secure proof and an AD or DO request, following [RFC 6840 section 5.8](https://www.rfc-editor.org/rfc/rfc6840.html#section-5.8). A plain client receives no OPT or RRSIG. CD can retrieve the unchecked data for that request only. The next checked reply must still fail validation. These additional controls are separate from the 39 matched DNSSEC exchanges.
 
 For authenticated data, require both a live TTL and a signature inside its validity window, including on cache reads. Do not retain AD past signature expiry to reproduce a stale answer. Treat the observed difference in [signed stale recovery](RESOLVER-SIGNED-STALE.md) as a separate review item until exercised in the integrated worker.
+
+## Fresh cache prefetch
+
+The [first capture](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49790980364) timed out waiting for an upstream request. Its nine-second TTL and trigger were below the pinned server's [ten-second cache minimum](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs#L43). The [sixty-second control](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49791733598) passed. The [nine-second replay](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49792098354) retained the original inputs and deadline. It set the minimum to zero for this capture only. Two independent processes agreed on [all seven replies](resolver-prefetch-reference.json).
+
+| Phase | Client answer | New upstream requests |
+| --- | --- | --- |
+| Empty cache | 192.0.2.1, TTL 9 | 1 |
+| Prefetch disabled | 192.0.2.1, TTL 9 | 0 |
+| Eligibility 10, trigger 9 | 192.0.2.1, TTL 9 | 0 |
+| Eligibility 9, trigger 1 | 192.0.2.1, TTL 9 | 0 |
+| Eligibility 9, trigger 9 | 192.0.2.1, TTL 9 | 1 |
+| Second client while refresh is held | 192.0.2.1, TTL 9 | 0 |
+| After upstream release | 192.0.2.2, TTL 60 | 0 |
+
+The [paired Rust run](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49792469044) matched the seven replies and two upstream requests twice. The [replay](../../tools/resolver-spike/src/validation_trials/sharing/prefetch.rs) feeds client packets into the workspace dispatcher and uses a real UDP forwarding peer. The trial clock holds steady. Fresh hits consume no waiter slot, and eligible refreshes use the existing bounded registry. The held worker must keep the original generation visible until release. The [decoder](../../tools/reference/compare_resolver_prefetch.py) compares both runs with the captured answers and rejects a control that changes the pending answer to the new address. Quiet windows are 50 ms.
+
+This trial covers one forwarded A record. It leaves service configuration, traffic-driven periodic sampling, signed refreshes and multi-record chains unverified. Run from the repository root after the setup above.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --prefetch
+bash tools/resolver-spike/run.sh --prefetch
+```

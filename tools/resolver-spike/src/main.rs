@@ -227,6 +227,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Ok(());
         }
         #[cfg(feature = "validation")]
+        Some("--prefetch") => {
+            println!(
+                "{}",
+                serde_json::to_string(&validation_trials::sharing::prefetch_replay().await?)?
+            );
+            return Ok(());
+        }
+        #[cfg(feature = "validation")]
         Some("--sharing-clients") => {
             println!(
                 "{}",

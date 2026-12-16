@@ -157,12 +157,8 @@ pub async fn run() -> io::Result<Vec<Trial>> {
     Ok(trials)
 }
 
-async fn trial(inputs: Inputs) -> io::Result<Trial> {
-    let client_budget = Duration::from_millis(inputs.client_timeout_ms);
-    let worker_budget = Duration::from_millis(inputs.forwarder_timeout_ms);
-    let observe = Duration::from_millis(inputs.observation_ms);
+fn pool(worker_budget: Duration) -> io::Result<Arc<Workers>> {
     let route = ROUTES[0];
-    let peer = Peer::bind(route.peer).await?;
     let mut builder = forwarding_builder(route, ConnectionConfig::udp(), Some(worker_budget))?;
     // One long attempt for the controlled reference, with no second answer cache.
     let opts = builder.options_mut();
@@ -189,6 +185,18 @@ async fn trial(inputs: Inputs) -> io::Result<Trial> {
         )
         .retain_cache_fills(),
     );
+    Ok(workers)
+}
+
+mod prefetch;
+pub use prefetch::replay as prefetch_replay;
+
+async fn trial(inputs: Inputs) -> io::Result<Trial> {
+    let client_budget = Duration::from_millis(inputs.client_timeout_ms);
+    let worker_budget = Duration::from_millis(inputs.forwarder_timeout_ms);
+    let observe = Duration::from_millis(inputs.observation_ms);
+    let peer = Peer::bind(ROUTES[0].peer).await?;
+    let workers = pool(worker_budget)?;
     let dispatcher = Arc::new(Dispatcher::new(
         NoLocal,
         Shared {
@@ -240,7 +248,7 @@ async fn trial(inputs: Inputs) -> io::Result<Trial> {
     }
     let held = peer.hold_forwarded_query(&mut events).await?;
     require(
-        held.remote.ip() == route.source && workers.counts().workers == 1,
+        held.remote.ip() == ROUTES[0].source && workers.counts().workers == 1,
         "missing live forwarding worker",
     )?;
     let mut second = None;

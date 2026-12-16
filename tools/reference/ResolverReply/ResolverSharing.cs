@@ -35,6 +35,11 @@ internal static class ResolverSharing
         server.ForwarderRetries = 1;
         server.UdpPayloadSize = limit;
         server.Forwarders = [new NameServerAddress((IPEndPoint)upstream.Client.LocalEndPoint!)];
+        if (spec.GetProperty("case").GetString() == "S05-PREFETCH-001")
+        {
+            // The default minimum is 10s, above this trial's 9s trigger.
+            server.CacheZoneManager.MinimumRecordTtl = 0;
+        }
         await server.StartAsync(true);
 
         Console.WriteLine(JsonSerializer.Serialize(new {
@@ -50,6 +55,80 @@ internal static class ResolverSharing
             !upstreamQuery.RecursionDesired || upstreamQuery.CheckingDisabled || upstreamQuery.DnssecOk ||
             !upstreamQuery.Question.Single().Equals(question))
             throw new InvalidDataException("Unexpected shared-work upstream question");
+        if (spec.GetProperty("case").GetString() == "S05-PREFETCH-001")
+        {
+            var ttl = spec.GetProperty("ttl").GetUInt32();
+            var replacement = IPAddress.Parse(spec.GetProperty("replacement").GetString()!);
+            var steps = new List<Exchange>();
+            await AnswerAsync(held, address, ttl);
+            steps.Add(await first);
+            await IdleAsync();
+            steps.Add(await QueryAsync(firstClient, ++firstId));
+            await CountQuietPeerRequestsAsync();
+            server.EnableCachePrefetch = true;
+            server.CachePrefetchTrigger = (int)ttl;
+            server.CachePrefetchEligibility = (int)ttl + 1;
+            steps.Add(await QueryAsync(firstClient, ++firstId));
+            await CountQuietPeerRequestsAsync();
+            server.CachePrefetchEligibility = (int)ttl;
+            server.CachePrefetchTrigger = 1;
+            steps.Add(await QueryAsync(firstClient, ++firstId));
+            await CountQuietPeerRequestsAsync();
+            server.CachePrefetchTrigger = (int)ttl;
+            steps.Add(await QueryAsync(firstClient, ++firstId));
+            UdpReceiveResult refresh;
+            try
+            {
+                refresh = await upstream.ReceiveAsync(timeout.Token);
+            }
+            catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+            {
+                var observed = Read(Convert.FromHexString(steps[^1].response_hex)).Answer.Single().TTL;
+                Console.Error.WriteLine($"Missing refresh by the capture deadline. Cached TTL {observed}, " +
+                    $"trigger {server.CachePrefetchTrigger}, minimum {server.CacheZoneManager.MinimumRecordTtl}, " +
+                    $"eligibility {server.CachePrefetchEligibility}, workers {PendingWorkers()}.");
+                Environment.ExitCode = 1;
+                return;
+            }
+            var next = Read(refresh.Buffer);
+            if (!refresh.RemoteEndPoint.Address.Equals(IPAddress.Loopback) || next.IsResponse ||
+                !next.RecursionDesired || next.CheckingDisabled || next.DnssecOk ||
+                !next.Question.Single().Equals(question))
+                throw new InvalidDataException("Unexpected refresh request");
+            steps.Add(await QueryAsync(secondClient, ++firstId));
+            if (PendingWorkers() != 1)
+                throw new InvalidDataException("Expected a single retained refresh");
+            await CountQuietPeerRequestsAsync();
+            await AnswerAsync(refresh, replacement, spec.GetProperty("replacement_ttl").GetUInt32());
+            await IdleAsync();
+            steps.Add(await QueryAsync(firstClient, ++firstId));
+            await CountQuietPeerRequestsAsync();
+            await server.StopAsync();
+            if (AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "Microsoft.Bcl.Cryptography"))
+                throw new InvalidOperationException("Excluded advisory dependency loaded");
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                steps, upstream = new[] { Hex(held.Buffer), Hex(refresh.Buffer) }
+            }));
+            return;
+        }
+
+        async Task IdleAsync()
+        {
+            while (PendingWorkers() != 0)
+                await Task.Delay(2, timeout.Token);
+        }
+
+        async Task AnswerAsync(UdpReceiveResult packet, IPAddress value, uint lifetime)
+        {
+            var incoming = Read(packet.Buffer);
+            var record = new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN,
+                lifetime, new DnsARecordData(value));
+            var reply = new DnsDatagram(incoming.Identifier, true, DnsOpcode.StandardQuery,
+                false, false, true, true, false, false, DnsResponseCode.NoError,
+                incoming.Question, [record], udpPayloadSize: limit);
+            await upstream.SendAsync(Wire(reply), packet.RemoteEndPoint, timeout.Token);
+        }
+
         int peerRequestsBeforeRelease = 1;
 
         await Task.Delay(spec.GetProperty("join_delay_ms").GetInt32(), timeout.Token);
