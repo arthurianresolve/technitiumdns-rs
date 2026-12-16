@@ -460,9 +460,9 @@ impl Datagram {
         Ok(())
     }
 
-    /// Format a locally validated A reply for an EDNS client. The caller must
+    /// Format a locally validated A reply for a client. The caller must
     /// supply status from a trusted validator, never from the upstream AD bit.
-    /// An EDNS client with DO clear receives only the A RRset and its EDE.
+    /// A client without DO receives only the A RRset. EDE requires EDNS.
     pub fn shape_validated_a_response(
         &mut self,
         request: &Self,
@@ -470,9 +470,6 @@ impl Datagram {
         status: ValidatedDnssecStatus,
     ) -> Result<(), WireError> {
         let Some((name, DNSClass::IN, RecordType::A)) = request.single_question() else {
-            return Err(WireError::InvalidMessage);
-        };
-        let Some(client_edns) = request.0.edns.as_ref() else {
             return Err(WireError::InvalidMessage);
         };
         if self.0.answers.iter().any(|record| {
@@ -486,7 +483,11 @@ impl Datagram {
         {
             return Err(WireError::InvalidMessage);
         }
-        let client_do = client_edns.flags().dnssec_ok;
+        let client_do = request
+            .0
+            .edns
+            .as_ref()
+            .is_some_and(|edns| edns.flags().dnssec_ok);
         let diagnostics: Vec<_> = self.response_ede().map(<[u8]>::to_vec).collect();
         self.0.metadata.id = request.id();
         self.shape_recursive_response(request, server_limit)?;
@@ -496,11 +497,13 @@ impl Datagram {
                 .answers
                 .retain(|record| record.record_type() == RecordType::A);
         }
-        let mut edns = response_edns(server_limit);
-        edns.set_dnssec_ok(client_do);
-        self.0.edns = Some(edns);
-        for data in diagnostics {
-            self.append_response_ede(&data)?;
+        if request.0.edns.is_some() {
+            let mut edns = response_edns(server_limit);
+            edns.set_dnssec_ok(client_do);
+            self.0.edns = Some(edns);
+            for data in diagnostics {
+                self.append_response_ede(&data)?;
+            }
         }
         self.check_public()
     }

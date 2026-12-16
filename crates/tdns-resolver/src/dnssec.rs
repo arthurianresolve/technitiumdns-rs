@@ -1,7 +1,7 @@
 //! Bounded UDP forwarding boundary for the S05 DNSSEC validator.
 //!
 //! This uses Hickory's signature and delegation verifier without its
-//! resolver cache. DO-enabled positive A reply formatting is available;
+//! resolver cache. Positive A reply formatting is available;
 //! failure replies and cache admission remain outside this module.
 
 use std::net::{Ipv4Addr, SocketAddr};
@@ -37,7 +37,7 @@ pub struct ValidatedA {
 }
 
 impl ValidatedA {
-    /// Rebind the locally checked result to an EDNS client query.
+    /// Rebind the locally checked result to a client query.
     pub fn client_reply(
         &self,
         request: &Datagram,

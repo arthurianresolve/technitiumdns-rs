@@ -46,6 +46,7 @@ struct ClientReply {
     rcode: u16,
     ad: bool,
     cd: bool,
+    edns_present: bool,
     dnssec_ok: bool,
     answers: Vec<u16>,
     addresses: Vec<Ipv4Addr>,
@@ -93,6 +94,7 @@ fn client_reply(reply: Datagram, request: &Datagram) -> io::Result<ClientReply> 
         rcode: message.metadata.response_code.into(),
         ad: message.metadata.authentic_data,
         cd: message.metadata.checking_disabled,
+        edns_present: message.edns.is_some(),
         dnssec_ok: message
             .edns
             .as_ref()
@@ -170,6 +172,25 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
             "insecure",
             Some("client_no_do"),
         ),
+        (Scenario::Signed, "signed", "secure", Some("client_no_edns")),
+        (
+            Scenario::AlteredSignature,
+            "altered_signature",
+            "bogus",
+            Some("client_no_edns"),
+        ),
+        (
+            Scenario::WrongDelegationKey,
+            "wrong_delegation_key",
+            "bogus",
+            Some("client_no_edns"),
+        ),
+        (
+            Scenario::InsecureDelegation,
+            "insecure_delegation",
+            "insecure",
+            Some("client_no_edns"),
+        ),
     ] {
         let route = ROUTES[1];
         let (ready_tx, ready_rx) = oneshot::channel();
@@ -212,10 +233,12 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                     .options_mut()
                     .insert(EdnsOption::Unknown(65_001, vec![1, 2, 3]));
             }
-            query_message
-                .edns
-                .get_or_insert_with(hickory_resolver::proto::op::Edns::new)
-                .set_dnssec_ok(input != Some("client_no_do"));
+            if input != Some("client_no_edns") {
+                query_message
+                    .edns
+                    .get_or_insert_with(hickory_resolver::proto::op::Edns::new)
+                    .set_dnssec_ok(input != Some("client_no_do"));
+            }
             let request = Datagram::decode(&query_message.to_vec().map_err(io::Error::other)?)
                 .map_err(io::Error::other)?;
             let sources = OutboundSources::new(Some(route.source), None)?;

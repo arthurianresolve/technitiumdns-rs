@@ -104,11 +104,14 @@ fn s05_forward_002_validated_a_reply_uses_local_proof_and_only_peer_ede() {
 
     client.edns = None;
     let no_edns = Datagram::decode(&client.to_vec().unwrap()).unwrap();
-    let mut rejected = Datagram::decode(&wire).unwrap();
-    assert!(matches!(
-        rejected.shape_validated_a_response(&no_edns, 1232, ValidatedDnssecStatus::Secure),
-        Err(WireError::InvalidMessage)
-    ));
+    let mut no_edns_reply = Datagram::decode(&wire).unwrap();
+    no_edns_reply
+        .shape_validated_a_response(&no_edns, 1232, ValidatedDnssecStatus::Secure)
+        .unwrap();
+    let no_edns_reply = Message::from_vec(&no_edns_reply.encode_public().unwrap()).unwrap();
+    assert!(no_edns_reply.metadata.authentic_data);
+    assert!(no_edns_reply.edns.is_none());
+    assert_eq!(no_edns_reply.answers.len(), 1);
 }
 
 #[test]

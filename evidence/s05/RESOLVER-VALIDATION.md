@@ -104,7 +104,7 @@ within the original deadline. A local loopback test sends an incomplete TC
 reply, verifies the identical framed TCP query, and rejects upstream AD.
 Bogus and indeterminate proof cannot leave this boundary as a positive A
 answer. The route remains disabled in the daemon: this first adapter has no
-bogus client reply mapping, failure cache, CD bypass, no-EDNS reply shaping or
+bogus client reply mapping, failure cache, CD bypass or
 public ECS. The TCP fallback test is candidate-only; a pinned reference
 observation for truncated validation subqueries is still missing.
 The positive-answer boundary now retains all A records at the queried owner
@@ -127,10 +127,10 @@ potential deviation entry was removed.
 The [synthetic candidate report](resolver-spike-production-validation.json)
 reuses the signed peer topology and private root anchor from the independent
 spike. Two fresh network-namespace processes produced identical normalized
-SHA-256 `ba2aa1f686ac1d288c11b5e5c6e1a9bf584bad9a6ab400b7da5568eb6f1aeb33`.
+SHA-256 `2ac651a667b38cc547160b5bb349d1f650ab1261253464a12d76c819957f85d0`.
 The [replay command](../../tools/resolver-spike/run.sh) rebuilds the adapter,
 checks source digests and repeats both processes. The offline evidence checker
-pins the report's nine trials, typed outcomes, peer counts and flags.
+pins the report's 13 trials, typed outcomes, peer counts and flags.
 
 | Scenario | Production adapter proof | Peer requests | Pinned original cold peer requests |
 | --- | --- | ---: | ---: |
@@ -143,24 +143,34 @@ pins the report's nine trials, typed outcomes, peer counts and flags.
 | Altered signature with client DO clear | bogus | 8 | 8 |
 | Wrong delegation key with client DO clear | bogus | 8 | 8 |
 | Insecure delegation with client DO clear | insecure | 9 | 7 |
+| Signed without client EDNS | secure | 8 | 8 |
+| Altered signature without client EDNS | bogus | 8 | 8 |
+| Wrong delegation key without client EDNS | bogus | 8 | 8 |
+| Insecure delegation without client EDNS | insecure | 9 | 7 |
 
-For EDNS clients, the adapter now rebinds the locally verified positive
+For clients with or without EDNS, the adapter now rebinds the locally verified positive
 reply to the client transaction. The wire crate accepts only project-owned
 `Secure` or `Insecure` status, so it remains independent of Hickory's DNSSEC
 crypto feature. The formatter sets AD from that status, retains validated
 answer records and the peer's well-formed EDE, and discards unrelated peer
 OPT options. For DO-clear clients it removes RRSIG and clears reply DO while
-retaining secure AD. The [four no-DO reference inputs](resolver-validation-no-do-inputs.json)
+retaining secure AD. For clients without EDNS it also omits OPT and EDE.
+The [four no-DO reference inputs](resolver-validation-no-do-inputs.json)
 were run twice in independent original processes. The [normalized reference](resolver-validation-no-do-reference.json)
 records exact client requests, typed replies, loaded assembly identities and
 peer observations. Both runs agreed; mutations to AD, a peer observation and
 client DO, plus process reuse, were rejected. Raw packets remain under
-`.reference/`. The candidate report contains five positive client replies.
+`.reference/`. The [four no-EDNS reference inputs](resolver-validation-no-edns-inputs.json)
+were also run twice in independent processes. The [normalized no-EDNS reference](resolver-validation-no-edns-reference.json)
+records four exact client requests and replies, assembly provenance and peer
+observations; both runs agreed, and four comparator controls were rejected.
+The candidate report contains seven positive client replies.
 The offline checker compares RCODE, AD, CD, DO, answer types, addresses,
 RRSIG metadata and EDE to the corresponding pinned original cold replies;
-all five matched. The four bogus trials still expose only typed `Bogus`,
+all seven matched. The six bogus trials still expose only typed `Bogus`,
 with no client packet. Warm replies, failure diagnostics, CD bypass and
-no-EDNS clients remain open.
+daemon routing remain open. The seven matched positive replies do not create
+an improved-behavior compatibility deviation.
 MC/DC remains unmeasured for the new request-admission, proof/record-admission
 and reply-formatting decisions. These focused tests and replay
 observations provide functional evidence, not compiler-observed condition
@@ -193,6 +203,7 @@ development dependencies on the production Rust crates.
 bash tools/reference/capture_resolver_validation.sh
 bash tools/reference/capture_resolver_validation.sh --edns-isolation
 bash tools/reference/capture_resolver_validation.sh --no-do
+bash tools/reference/capture_resolver_validation.sh --no-edns
 bash tools/resolver-spike/run.sh --forwarded-validation
 bash tools/resolver-spike/run.sh --production-validation
 python3 tools/reference/verify_evidence.py
