@@ -40,6 +40,18 @@ impl Peer {
     }
 
     pub async fn hold_address_query(&self, seen: &mut Vec<Observation>) -> io::Result<HeldQuery> {
+        self.hold_query(seen, false).await
+    }
+
+    pub async fn hold_forwarded_query(&self, seen: &mut Vec<Observation>) -> io::Result<HeldQuery> {
+        self.hold_query(seen, true).await
+    }
+
+    async fn hold_query(
+        &self,
+        seen: &mut Vec<Observation>,
+        forwarding: bool,
+    ) -> io::Result<HeldQuery> {
         let mut buf = [0; 4096];
         loop {
             let (length, remote) = self.socket.recv_from(&mut buf).await?;
@@ -56,7 +68,7 @@ impl Peer {
                 wire.metadata.id
             );
             if wire.metadata.message_type != MessageType::Query
-                || wire.metadata.recursion_desired
+                || wire.metadata.recursion_desired != forwarding
                 || wire
                     .edns
                     .as_ref()
@@ -76,7 +88,10 @@ impl Peer {
             let request = HeldQuery { remote, wire };
             match kind {
                 RecordType::A if name == QUESTION => return Ok(request),
-                RecordType::NS if matches!(name.as_str(), "com." | "example.com." | QUESTION) => {
+                RecordType::NS
+                    if !forwarding
+                        && matches!(name.as_str(), "com." | "example.com." | QUESTION) =>
+                {
                     let mut reply = response(&request);
                     reply.add_authority(Record::from_rdata(
                         Name::root(),
@@ -137,7 +152,10 @@ impl Peer {
 
 fn response(request: &HeldQuery) -> Message {
     let mut reply = Message::response(request.wire.metadata.id, request.wire.metadata.op_code);
-    reply.metadata.authoritative = true;
+    let forwarded = request.wire.metadata.recursion_desired;
+    reply.metadata.authoritative = !forwarded;
+    reply.metadata.recursion_desired = forwarded;
+    reply.metadata.recursion_available = forwarded;
     reply.add_query(request.wire.queries[0].clone());
     reply
 }

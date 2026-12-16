@@ -4,22 +4,26 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::time::Instant;
 
-use hickory_resolver::config::{ConnectionConfig, ProtocolConfig};
+use hickory_resolver::config::{
+    ConnectionConfig, NameServerConfig, ProtocolConfig, ResolveHosts, ResolverConfig,
+};
 use hickory_resolver::net::{NetError, runtime::TokioRuntimeProvider};
 use hickory_resolver::proto::{
     op::{Message, Query, ResponseCode},
     rr::RData,
 };
 use hickory_resolver::recursor::{Recursor, RecursorOptions};
-use hickory_resolver::{ConnectionProvider, PoolContext};
+use hickory_resolver::{ConnectionProvider, PoolContext, Resolver};
 use tokio::net::UdpSocket;
 
 use crate::{Backend, Route};
 
 pub enum Adapter {
     Hickory(Box<Recursor<BoundProvider>>),
+    HickoryForward(Box<Resolver<BoundProvider>>),
     Mock {
         route: Route,
+        forwarding: bool,
         cache: Option<Mutex<Option<Message>>>,
         transaction: AtomicU16,
     },
@@ -37,9 +41,7 @@ impl Adapter {
     }
 
     pub fn with_response_cache(backend: Backend, route: Route, capacity: u64) -> io::Result<Self> {
-        if !route.peer.is_loopback() || !route.source.is_loopback() {
-            return Err(io::Error::other("probe routes require loopback endpoints"));
-        }
+        let provider = BoundProvider::new(route)?;
         match backend {
             Backend::Hickory => {
                 let config = RecursorOptions {
@@ -48,10 +50,6 @@ impl Adapter {
                     allow_server: vec![IpAddr::V4(route.peer).into()],
                     ..RecursorOptions::default()
                 };
-                let provider = BoundProvider {
-                    runtime: TokioRuntimeProvider::default(),
-                    route,
-                };
                 Recursor::with_options(&[route.peer.into()], config, provider)
                     .map(Box::new)
                     .map(Self::Hickory)
@@ -59,7 +57,35 @@ impl Adapter {
             }
             Backend::Mock => Ok(Self::Mock {
                 route,
+                forwarding: false,
                 cache: (capacity > 0).then(|| Mutex::new(None)),
+                transaction: AtomicU16::new(0),
+            }),
+        }
+    }
+
+    pub fn forwarding(backend: Backend, route: Route) -> io::Result<Self> {
+        let provider = BoundProvider::new(route)?;
+        match backend {
+            Backend::Hickory => {
+                let config = ResolverConfig::from_name_servers(vec![NameServerConfig::udp(
+                    route.peer.into(),
+                )]);
+                let mut builder = Resolver::builder_with_config(config, provider);
+                let options = builder.options_mut();
+                options.use_hosts_file = ResolveHosts::Never;
+                options.cache_size = 32;
+                options.recursion_desired = true;
+                builder
+                    .build()
+                    .map(Box::new)
+                    .map(Self::HickoryForward)
+                    .map_err(io::Error::other)
+            }
+            Backend::Mock => Ok(Self::Mock {
+                route,
+                forwarding: true,
+                cache: Some(Mutex::new(None)),
                 transaction: AtomicU16::new(0),
             }),
         }
@@ -77,8 +103,15 @@ impl Adapter {
                 .resolve(query.clone(), Instant::now(), false)
                 .await
                 .map_err(io::Error::other)?,
+            Self::HickoryForward(resolver) => resolver
+                .lookup(query.name().clone(), query.query_type())
+                .await
+                .map_err(io::Error::other)?
+                .message()
+                .clone(),
             Self::Mock {
                 route,
+                forwarding,
                 cache,
                 transaction,
             } => {
@@ -89,7 +122,7 @@ impl Adapter {
                     message
                 } else {
                     let id = transaction.fetch_add(1, Ordering::Relaxed);
-                    let message = mock_lookup(*route, query.clone(), id).await?;
+                    let message = mock_lookup(*route, query.clone(), id, *forwarding).await?;
                     if let Some(cache) = cache {
                         *cache.lock().unwrap() = Some(message.clone());
                     }
@@ -125,11 +158,17 @@ impl Adapter {
     }
 }
 
-async fn mock_lookup(route: Route, question: Query, id: u16) -> io::Result<Message> {
+async fn mock_lookup(
+    route: Route,
+    question: Query,
+    id: u16,
+    forwarding: bool,
+) -> io::Result<Message> {
     let socket = UdpSocket::bind((route.source, 0)).await?;
     socket.connect((route.peer, 53)).await?;
     let mut query = Message::query();
     query.metadata.id = id;
+    query.metadata.recursion_desired = forwarding;
     query.add_query(question);
     socket
         .send(&query.to_vec().map_err(io::Error::other)?)
@@ -149,6 +188,18 @@ async fn mock_lookup(route: Route, question: Query, id: u16) -> io::Result<Messa
 pub struct BoundProvider {
     runtime: TokioRuntimeProvider,
     route: Route,
+}
+
+impl BoundProvider {
+    fn new(route: Route) -> io::Result<Self> {
+        if !route.peer.is_loopback() || !route.source.is_loopback() {
+            return Err(io::Error::other("probe routes require loopback endpoints"));
+        }
+        Ok(Self {
+            runtime: TokioRuntimeProvider::default(),
+            route,
+        })
+    }
 }
 
 impl ConnectionProvider for BoundProvider {

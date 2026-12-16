@@ -101,11 +101,33 @@ clear and EDE 3 when the client had EDNS. A client without EDNS received
 the stale answer without EDE. The fixture uses unsigned positive answers
 and an immediate stale policy. [RFC 8767 §4](https://www.rfc-editor.org/rfc/rfc8767.html#section-4) · [RFC 8914 §4.4](https://www.rfc-editor.org/rfc/rfc8914.html#section-4.4) · [Observations](resolver-spike-observations.json#L2)
 
-Q025–Q027 remain open. The selected resolver still needs integrated
-request attribution across transports, local authority at capacity,
-conditional forwarding, encrypted egress, live DNSSEC validation and
-negative refresh behavior. The final stale policy also needs a fresh
-reply that arrives during its client wait interval.
+## Local answers and conditional UDP forwarding
+
+The probe injects a synthetic local answer and a conditional suffix rule
+ahead of either backend. The Hickory path uses a `Recursor` for iteration and
+a `Resolver` built from an explicit single-peer `ResolverConfig` for each
+forwarder. The same loopback-only `ConnectionProvider` restricts both paths
+to the configured destination, transport and source address. The mock uses
+the same question, rule and peers. [Trial](../../tools/resolver-spike/src/route_trials.rs)
+
+| Trial | Observed result |
+| --- | --- |
+| Configured suffix does not match | Both adapters reached `127.0.0.11` from `127.0.0.21` with RD clear. Hickory asked three NS questions and one A question. The mock asked one A question. Both returned `192.0.2.1`. |
+| Change only the suffix to match | Both adapters sent one A question to `127.0.0.12` from `127.0.0.22` with RD set. The answer stayed `192.0.2.1`. The observer rejected the default peer as the expected forwarder for that same answer. |
+| Change only the matching rule's route | Both adapters sent one RD-set A question to the new forwarder at `127.0.0.11` and returned `192.0.2.2`. The old forwarder still held its distinct `192.0.2.1` result. |
+| Local answer over a warm forwarded answer | Both adapters returned the injected `192.0.2.3`. Removing the local answer revealed the previous forwarder cache hit. Neither peer received a request during either lookup or the following 50 ms. |
+
+The peer verified that the requests carried no public ECS. Two isolated runs
+matched the extended report and preserved every earlier observation. The
+local branch is a test seam for a complete answer. The trial leaves native
+authority, the local path at worker capacity, forwarding cancellation and
+the Q033 encrypted transport and DNSSEC cases for separate verification.
+[Observations](resolver-spike-observations.json)
+
+Q025–Q027 and the resolver decision remain open. The remaining adapter trials
+include integrated request attribution, encrypted egress, live DNSSEC
+validation and negative refresh behavior. The final stale policy also needs
+a fresh reply that arrives during its client wait interval.
 
 ```sh
 cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml

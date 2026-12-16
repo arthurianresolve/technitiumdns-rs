@@ -2,6 +2,7 @@ mod adapter;
 mod cache;
 mod cache_trials;
 mod peer;
+mod route_trials;
 mod worker;
 mod worker_trials;
 
@@ -116,6 +117,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut sharing = Vec::new();
     let mut owned_workers = Vec::new();
     let mut caches = Vec::new();
+    let mut routes = Vec::new();
     for backend in [Backend::Hickory, Backend::Mock] {
         views.push(
             view_trial(backend, "S05-VIEW-001", [FIRST_ANSWER; 2], [0, 1])
@@ -150,12 +152,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "{backend:?} cache-first and stale lookups: {error}"
             ))
         })?);
+        routes.push(route_trials::run(backend).await.map_err(|error| {
+            io::Error::other(format!(
+                "{backend:?} local and conditional forwarding: {error}"
+            ))
+        })?);
     }
     let report = serde_json::json!({"question": QUESTION, "warm_quiet_window_ms": QUIET_WINDOW.as_millis(),
                                     "source_release_window_ms": RELEASE_WINDOW.as_millis(),
                                     "views": views, "solitary_cancellation": cancellations,
                                     "same_view_deadlines": sharing, "worker_owned_lookups": owned_workers,
-                                    "cache_first": caches});
+                                    "cache_first": caches, "local_and_forwarding": routes});
     println!("{}", serde_json::to_string_pretty(&report)?);
     Ok(())
 }

@@ -423,6 +423,112 @@
       }
     }
   ],
+  "local_and_forwarding": [
+    {
+      "backend": "hickory",
+      "conditional_forward": {
+        "answer": "192.0.2.1",
+        "peer_queries": [
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ],
+        "recursion_desired": true
+      },
+      "default_iteration": {
+        "answer": "192.0.2.1",
+        "peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "recursion_desired": false
+      },
+      "forward_after_route_change": {
+        "answer": "192.0.2.2",
+        "peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "recursion_desired": true
+      },
+      "local_and_warm_peer_requests": 0,
+      "local_answer_over_warm_forward": "192.0.2.3",
+      "warm_forward_answer": "192.0.2.1",
+      "wrong_peer_rejected_with_same_answer": true
+    },
+    {
+      "backend": "mock",
+      "conditional_forward": {
+        "answer": "192.0.2.1",
+        "peer_queries": [
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ],
+        "recursion_desired": true
+      },
+      "default_iteration": {
+        "answer": "192.0.2.1",
+        "peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "recursion_desired": false
+      },
+      "forward_after_route_change": {
+        "answer": "192.0.2.2",
+        "peer_queries": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "recursion_desired": true
+      },
+      "local_and_warm_peer_requests": 0,
+      "local_answer_over_warm_forward": "192.0.2.3",
+      "warm_forward_answer": "192.0.2.1",
+      "wrong_peer_rejected_with_same_answer": true
+    }
+  ],
   "question": "lab.example.com.",
   "same_view_deadlines": [
     {
