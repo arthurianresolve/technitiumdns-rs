@@ -363,6 +363,8 @@ pub(crate) struct ResolverConfig {
     pub(crate) upstream_udp: Option<SocketAddr>,
     pub(crate) stale_window: Option<u64>,
     pub(crate) outbound_sources: OutboundSources,
+    pub(crate) ecs_max_v4: u8,
+    pub(crate) ecs_max_v6: u8,
 }
 
 pub(crate) fn start(
@@ -377,6 +379,8 @@ pub(crate) fn start(
         upstream_udp,
         stale_window,
         outbound_sources,
+        ecs_max_v4,
+        ecs_max_v6,
     } = resolver_config;
     let first_route = forwarding
         .as_ref()
@@ -407,8 +411,8 @@ pub(crate) fn start(
                     active: NonZeroUsize::new(64).expect("nonzero active limit"),
                     waiters: NonZeroUsize::new(256).expect("nonzero waiter limit"),
                     udp_payload: 1232,
-                    max_ecs_v4: 24,
-                    max_ecs_v6: 56,
+                    max_ecs_v4: ecs_max_v4,
+                    max_ecs_v6: ecs_max_v6,
                 },
             )
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;

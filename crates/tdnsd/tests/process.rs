@@ -110,6 +110,23 @@ fn rejects_invalid_outbound_sources_before_readiness() {
 }
 
 #[test]
+fn rejects_invalid_ecs_source_maxima_before_readiness() {
+    for (flag, value) in [
+        ("--ecs-max-v4", "33"),
+        ("--ecs-max-v4", "-1"),
+        ("--ecs-max-v4", "not-a-prefix"),
+        ("--ecs-max-v6", "129"),
+        ("--ecs-max-v6", "256"),
+    ] {
+        let output = Command::new(DAEMON).args([flag, value]).output().unwrap();
+        assert_eq!(output.status.code(), Some(2), "{flag} {value}");
+        assert!(output.stdout.is_empty(), "{flag} {value} became ready");
+        let error = String::from_utf8_lossy(&output.stderr);
+        assert!(error.contains("ECS maximum"), "{flag} {value}: {error}");
+    }
+}
+
+#[test]
 fn loopback_readiness_size_limit_and_sigterm() {
     let child = Command::new(DAEMON)
         .args(["--admin-listen", "127.0.0.1:0"])

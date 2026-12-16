@@ -79,6 +79,15 @@ fn start_with_ca(
     default_udp: Option<SocketAddr>,
     ca: Option<&Path>,
 ) -> (Daemon, SocketAddr) {
+    start_with_options(config, default_udp, ca, &[])
+}
+
+fn start_with_options(
+    config: &Path,
+    default_udp: Option<SocketAddr>,
+    ca: Option<&Path>,
+    extra: &[&str],
+) -> (Daemon, SocketAddr) {
     let mut command = Command::new(DAEMON);
     command.args([
         "--admin-listen",
@@ -92,6 +101,7 @@ fn start_with_ca(
     if let Some(ca) = ca {
         command.arg("--forwarding-ca").arg(ca);
     }
+    command.args(extra);
     let child = command
         .arg("--forwarding-config")
         .arg(config)
@@ -335,6 +345,164 @@ fn s05_view_002_forwarding_config_keeps_different_answers_in_both_arrival_orders
 #[test]
 fn s05_ecs_001_private_route_views_keep_public_scope_zero_without_upstream_ecs() {
     forwarding_view_trial(false, ["192.0.2.1", "192.0.2.2"], true);
+}
+
+#[test]
+fn s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_longer_source_hits() {
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let rows = reference["rows"].as_array().unwrap();
+    assert_eq!(reference["provenance"]["max_source"].as_u64(), Some(32));
+    assert_eq!(rows[0]["wire_scope"].as_u64(), Some(24));
+    assert_eq!(rows[0]["peer_requests"].as_u64(), Some(0));
+    assert_eq!(rows[1]["wire_address"].as_str(), Some("192.0.2.24"));
+    assert_eq!(rows[1]["wire_scope"].as_u64(), Some(24));
+    assert_eq!(rows[1]["peer_requests"].as_u64(), Some(0));
+    let scratch = Scratch::new();
+    let config = scratch.0.join("ecs-forwarding.json");
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.1/32":"one"},
+        "forwarders": [{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":[peer.local_addr().unwrap().to_string()],"dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{"domains":["ecs-special.lab.example.com"],"forwarders":["peer"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) = start_with_options(&config, None, None, &["--ecs-max-v4", "32"]);
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let wire = |index: usize| {
+        let hex = rows[index]["query_hex"].as_str().unwrap();
+        (0..hex.len())
+            .step_by(2)
+            .map(|offset| u8::from_str_radix(&hex[offset..offset + 2], 16).unwrap())
+            .collect::<Vec<_>>()
+    };
+    let mut buffer = [0; 4096];
+
+    client.send_to(&wire(0), listener).unwrap();
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream = Message::from_vec(&buffer[..size]).unwrap();
+    let Some(EdnsOption::Subnet(subnet)) = upstream
+        .edns
+        .as_ref()
+        .unwrap()
+        .options()
+        .get(EdnsCode::Subnet)
+    else {
+        panic!("initial route query omitted ECS")
+    };
+    assert_eq!(subnet.addr(), "198.51.100.0".parse::<IpAddr>().unwrap());
+    assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
+    let mut answer = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    answer.queries.clone_from(&upstream.queries);
+    answer.add_answer(Record::from_rdata(
+        upstream.queries[0].name.clone(),
+        120,
+        RData::A(A("192.0.2.24".parse().unwrap())),
+    ));
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(subnet.addr(), 24, 32)));
+    answer.set_edns(edns);
+    peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let cold = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(
+        cold.answers[0].data,
+        RData::A(A("192.0.2.24".parse().unwrap()))
+    );
+    assert_eq!(cold.answers[0].ttl, 120);
+    assert!(matches!(
+        cold.edns
+            .as_ref()
+            .and_then(|edns| edns.options().get(EdnsCode::Subnet)),
+        Some(EdnsOption::Subnet(subnet))
+            if (subnet.source_prefix(), subnet.scope_prefix()) == (24, 32)
+    ));
+
+    let mut repeat = Message::from_vec(&wire(0)).unwrap();
+    repeat.metadata.id = 28404;
+    client.send_to(&repeat.to_vec().unwrap(), listener).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let warm = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(warm.metadata.id, 28404);
+    assert_eq!(warm.answers[0].data, cold.answers[0].data);
+    assert!(warm.answers[0].ttl > 0);
+    let Some(EdnsOption::Subnet(warm_ecs)) =
+        warm.edns.as_ref().unwrap().options().get(EdnsCode::Subnet)
+    else {
+        panic!("warm route reply omitted ECS")
+    };
+    assert_eq!(
+        (warm_ecs.source_prefix(), warm_ecs.scope_prefix()),
+        (24, 32)
+    );
+    peer.set_read_timeout(Some(Duration::from_millis(50)))
+        .unwrap();
+    assert!(matches!(
+        peer.recv_from(&mut buffer),
+        Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+    ));
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+
+    client.send_to(&wire(1), listener).unwrap();
+    let (size, source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream = Message::from_vec(&buffer[..size]).unwrap();
+    let Some(EdnsOption::Subnet(subnet)) = upstream
+        .edns
+        .as_ref()
+        .unwrap()
+        .options()
+        .get(EdnsCode::Subnet)
+    else {
+        panic!("longer source query omitted ECS")
+    };
+    assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (25, 0));
+    let mut answer = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    answer.queries.clone_from(&upstream.queries);
+    answer.add_answer(Record::from_rdata(
+        upstream.queries[0].name.clone(),
+        90,
+        RData::A(A("192.0.2.99".parse().unwrap())),
+    ));
+    peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let longer = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(longer.metadata.id, 28401);
+    assert_eq!(
+        longer.answers[0].data,
+        RData::A(A("192.0.2.99".parse().unwrap()))
+    );
+    assert_eq!(longer.answers[0].ttl, 90);
+    let Some(EdnsOption::Subnet(longer_ecs)) = longer
+        .edns
+        .as_ref()
+        .unwrap()
+        .options()
+        .get(EdnsCode::Subnet)
+    else {
+        panic!("longer source reply omitted ECS")
+    };
+    assert_eq!(
+        (longer_ecs.source_prefix(), longer_ecs.scope_prefix()),
+        (25, 0)
+    );
+    stop(&mut daemon);
 }
 
 #[test]

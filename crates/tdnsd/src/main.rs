@@ -21,7 +21,8 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--tls-cert PEM_PATH --tls-key PEM_PATH]\n\
     [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust RULE]...\n\
     [--blocking-config JSON_PATH] [--forwarding-config JSON_PATH] [--forwarding-ca PEM_PATH] [--upstream-udp IP:PORT]\n\
-    [--serve-stale-seconds 10..604800] [--outbound-v4 IPV4] [--outbound-v6 IPV6]";
+    [--serve-stale-seconds 10..604800] [--outbound-v4 IPV4] [--outbound-v6 IPV6]\n\
+    [--ecs-max-v4 0..32] [--ecs-max-v6 0..128]";
 
 struct Args {
     admin: Config,
@@ -31,6 +32,8 @@ struct Args {
     forwarding_ca: Option<PathBuf>,
     stale_window: Option<u64>,
     outbound_sources: OutboundSources,
+    ecs_max_v4: u8,
+    ecs_max_v6: u8,
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
@@ -41,6 +44,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut stale_window = None;
     let mut outbound_v4 = None;
     let mut outbound_v6 = None;
+    let mut ecs_max_v4 = None;
+    let mut ecs_max_v6 = None;
     let mut dns = dns::Config::default();
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -118,6 +123,26 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                         .map_err(|_| "invalid outbound IPv6 address")?,
                 );
             }
+            "--ecs-max-v4" if ecs_max_v4.is_none() => {
+                let value = args.next().ok_or(USAGE)?;
+                let maximum = value
+                    .parse::<u8>()
+                    .map_err(|_| "invalid IPv4 ECS maximum")?;
+                if maximum > 32 {
+                    return Err("IPv4 ECS maximum must be 0..32".into());
+                }
+                ecs_max_v4 = Some(maximum);
+            }
+            "--ecs-max-v6" if ecs_max_v6.is_none() => {
+                let value = args.next().ok_or(USAGE)?;
+                let maximum = value
+                    .parse::<u8>()
+                    .map_err(|_| "invalid IPv6 ECS maximum")?;
+                if maximum > 128 {
+                    return Err("IPv6 ECS maximum must be 0..128".into());
+                }
+                ecs_max_v6 = Some(maximum);
+            }
             _ => return Err(USAGE.to_owned()),
         }
     }
@@ -144,6 +169,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         forwarding_ca,
         stale_window,
         outbound_sources,
+        ecs_max_v4: ecs_max_v4.unwrap_or(24),
+        ecs_max_v6: ecs_max_v6.unwrap_or(56),
     }))
 }
 
@@ -235,6 +262,8 @@ async fn run(config: Args) -> io::Result<()> {
             upstream_udp,
             stale_window: config.stale_window,
             outbound_sources: config.outbound_sources,
+            ecs_max_v4: config.ecs_max_v4,
+            ecs_max_v6: config.ecs_max_v6,
         },
     )?;
     io::stdout().lock().write_all(&readiness)?;
