@@ -367,18 +367,20 @@ view_candidate = json.loads((s05 / 'resolver-spike-forwarding-views.json').read_
 validate_view_candidate(view_candidate, view_report['trials'], view_spec)
 print('S05 original view routing and bounded cache variation agree with the pinned forwarding candidate observations.')
 
-view_admission_input_path = s05 / 'resolver-view-admission-inputs.json'
-view_admission_report_path = s05 / 'resolver-view-admission-reference.json'
-view_admission_inputs = view_admission_input_path.read_bytes()
-view_admission_spec = json.loads(view_admission_inputs)
-view_admission_report = json.loads(view_admission_report_path.read_bytes())
-if hashlib.sha256(view_admission_inputs).hexdigest() != view_admission_report['input_sha256']:
-    raise ValueError('S05 cross-view admission input digest differs')
-validate_view_admission_report(view_admission_report, view_admission_spec)
-verify_group(ROOT, [view_admission_input_path, view_admission_report_path],
-             'a07f6eb5490c65e28363e06b1d63bf1f2de726b99d9e18ac59a413f9d72f4c66',
-             'S05 cross-view admission reference')
-print('S05 original same-view TCP disconnect retains capacity; cross-view overload drops and recovers after drain.')
+for fixture, digest in (
+    ('resolver-view-admission', '5ef4a93143b2ae8f0ee2fec8e7b4e01ace7c34e1828941c20dbefe2dea4548b5'),
+    ('resolver-view-admission-reverse', '26a755de7db70aa7d1d79f99731a05d1d0b4a918268e0d6bdab405b7bd557ad5'),
+):
+    admission_input_path = s05 / f'{fixture}-inputs.json'
+    admission_report_path = s05 / f'{fixture}-reference.json'
+    admission_inputs = admission_input_path.read_bytes()
+    admission_spec = json.loads(admission_inputs)
+    admission_report = json.loads(admission_report_path.read_bytes())
+    if hashlib.sha256(admission_inputs).hexdigest() != admission_report['input_sha256']:
+        raise ValueError(f'S05 {fixture} input digest differs')
+    validate_view_admission_report(admission_report, admission_spec)
+    verify_group(ROOT, [admission_input_path, admission_report_path], digest, f'S05 {fixture} reference')
+print('S05 original same-view TCP disconnect retains capacity; cross-view overload drops and recovers in both directions.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():

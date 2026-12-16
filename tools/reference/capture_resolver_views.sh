@@ -8,7 +8,8 @@ test "$#" -le 1
 case "${1:-}" in
     '') fixture=resolver-views; comparator=compare_resolver_views; mode=() ;;
     --admission) fixture=resolver-view-admission; comparator=compare_resolver_view_admission; mode=(--admission) ;;
-    *) printf 'Usage: %s [--admission]\n' "$0" >&2; exit 2 ;;
+    --admission-reverse) fixture=resolver-view-admission-reverse; comparator=compare_resolver_view_admission; mode=(--admission) ;;
+    *) printf 'Usage: %s [--admission|--admission-reverse]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -41,7 +42,7 @@ common="$root/evidence/s04/core-wire-reference.json"
 inputs="$root/evidence/s05/$fixture-inputs.json"
 outer_ns=$(readlink /proc/self/ns/net)
 runner=("$dotnet")
-if [[ ${1:-} == --admission ]]; then
+if [[ ${1:-} == --admission || ${1:-} == --admission-reverse ]]; then
     cpu=$(awk '/Cpus_allowed_list:/ {split($2, cores, /[,-]/); print cores[1]}' /proc/self/status)
     test -n "$cpu"
     runner=(taskset -c "$cpu" "$dotnet")

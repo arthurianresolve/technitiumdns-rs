@@ -16,6 +16,18 @@ class ResolverViewAdmissionTests(unittest.TestCase):
     def test_paired_reference(self):
         validate_report(self.report, self.inputs)
 
+    def test_reverse_paired_reference(self):
+        evidence = ROOT / 'evidence/s05'
+        inputs = json.loads((evidence / 'resolver-view-admission-reverse-inputs.json').read_bytes())
+        report = json.loads((evidence / 'resolver-view-admission-reverse-reference.json').read_bytes())
+        validate_report(report, inputs)
+        self.assertEqual(report['trials'][0]['active_view'], 1)
+        self.assertEqual(report['trials'][0]['retry_peer']['peer'], inputs['peers'][0])
+        changed = copy.deepcopy(report['trials'][0])
+        changed['retry_peer']['peer'] = inputs['peers'][1]
+        with self.assertRaisesRegex(ValueError, 'capacity, route, peer, reply or cleanup'):
+            validate_trial(changed, inputs)
+
     def test_capacity_route_and_cleanup_mutations(self):
         for field, wrong in (
             ('queue_at_capacity', 49),

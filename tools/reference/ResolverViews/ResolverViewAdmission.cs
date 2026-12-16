@@ -32,12 +32,22 @@ internal static class ResolverViewAdmission
         uint ttl = spec.GetProperty("ttl").GetUInt32();
         int queueSize = spec.GetProperty("queue_size").GetInt32();
         int observationMs = spec.GetProperty("observation_ms").GetInt32();
+        int activeView = spec.GetProperty("active_view").GetInt32();
+        if (activeView is not (0 or 1))
+            throw new InvalidDataException("Admission active view must be one of the two pinned views");
+        int excludedView = 1 - activeView;
         var endpoint = IPEndPoint.Parse(spec.GetProperty("server").GetString()!);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         using var peer0 = new UdpClient(peers[0]);
         using var peer1 = new UdpClient(peers[1]);
         using var client0 = Client(clients[0]);
         using var client1 = Client(clients[1]);
+        UdpClient[] peerSockets = [peer0, peer1];
+        UdpClient[] clientSockets = [client0, client1];
+        UdpClient activePeer = peerSockets[activeView];
+        UdpClient excludedPeer = peerSockets[excludedView];
+        UdpClient activeClient = clientSockets[activeView];
+        UdpClient excludedClient = clientSockets[excludedView];
 
         await using var log = new LogManager(true, config);
         await using var server = new DnsServer(config, config, endpoint, log, "fixture.example");
@@ -87,12 +97,12 @@ internal static class ResolverViewAdmission
         }));
 
         string heldName = WorkName(0);
-        await SendAsync(client0, heldName, firstId);
-        var heldPeer = await peer0.ReceiveAsync(timeout.Token);
+        await SendAsync(activeClient, heldName, firstId);
+        var heldPeer = await activePeer.ReceiveAsync(timeout.Token);
         ValidatePeer(heldPeer, heldName);
         long queueStarted = Stopwatch.GetTimestamp();
         for (int index = 1; index <= queueSize; index++)
-            await SendAsync(client0, WorkName(index), checked((ushort)(firstId + index)));
+            await SendAsync(activeClient, WorkName(index), checked((ushort)(firstId + index)));
         int queueWaitMs = spec.GetProperty("queue_wait_ms").GetInt32();
         await WaitUntilAsync(() => PendingWorkers() == queueSize + 1 && QueueOccupancy() == queueSize,
             queueWaitMs);
@@ -107,7 +117,7 @@ internal static class ResolverViewAdmission
         cancelFrame[0] = checked((byte)(cancelQuery.Length >> 8));
         cancelFrame[1] = checked((byte)cancelQuery.Length);
         cancelQuery.CopyTo(cancelFrame, 2);
-        using var cancelClient = new TcpClient(new IPEndPoint(clients[0], 0));
+        using var cancelClient = new TcpClient(new IPEndPoint(clients[activeView], 0));
         long cancelStarted = Stopwatch.GetTimestamp();
         await cancelClient.ConnectAsync(endpoint.Address, endpoint.Port, timeout.Token);
         await cancelClient.GetStream().WriteAsync(cancelFrame, timeout.Token);
@@ -129,34 +139,34 @@ internal static class ResolverViewAdmission
         await AssertNoPeerRequestAsync(peer1);
 
         byte[] overflowQuery = Wire(Request(heldName, checked((ushort)(firstId + queueSize + 1))));
-        await client1.SendAsync(overflowQuery, timeout.Token);
+        await excludedClient.SendAsync(overflowQuery, timeout.Token);
         int dropWindowMs = spec.GetProperty("drop_observation_ms").GetInt32();
         long dropStarted = Stopwatch.GetTimestamp();
-        bool noReply = await NoReplyAsync(client1, dropWindowMs);
+        bool noReply = await NoReplyAsync(excludedClient, dropWindowMs);
         int dropObservedMs = (int)Stopwatch.GetElapsedTime(dropStarted).TotalMilliseconds;
         int tasksBeforeRelease = PendingWorkers();
         int queueBeforeRelease = QueueOccupancy();
         await AssertNoPeerRequestAsync(peer0);
         await AssertNoPeerRequestAsync(peer1);
 
-        await RespondAsync(peer0, heldPeer, heldName, addresses[0]);
+        await RespondAsync(activePeer, heldPeer, heldName, addresses[activeView]);
         var drained = new List<object>();
         for (int index = 1; index <= queueSize; index++)
         {
-            var request = await peer0.ReceiveAsync(timeout.Token);
+            var request = await activePeer.ReceiveAsync(timeout.Token);
             string name = Read(request.Buffer).Question.Single().Name;
             ValidatePeer(request, name);
-            drained.Add(PeerRecord(request, peers[0]));
-            await RespondAsync(peer0, request, name, addresses[0]);
+            drained.Add(PeerRecord(request, peers[activeView]));
+            await RespondAsync(activePeer, request, name, addresses[activeView]);
         }
         await WaitUntilAsync(() => PendingWorkers() == 0 && QueueOccupancy() == 0, 3000);
         int tasksAfterDrain = PendingWorkers();
         int queueAfterDrain = QueueOccupancy();
 
-        var retry = QueryAsync(client1, heldName, checked((ushort)(firstId + queueSize + 2)));
-        var retryPeer = await peer1.ReceiveAsync(timeout.Token);
+        var retry = QueryAsync(excludedClient, heldName, checked((ushort)(firstId + queueSize + 2)));
+        var retryPeer = await excludedPeer.ReceiveAsync(timeout.Token);
         ValidatePeer(retryPeer, heldName);
-        await RespondAsync(peer1, retryPeer, heldName, addresses[1]);
+        await RespondAsync(excludedPeer, retryPeer, heldName, addresses[excludedView]);
         var retryReply = await retry;
         await AssertNoPeerRequestAsync(peer0);
         await AssertNoPeerRequestAsync(peer1);
@@ -167,8 +177,9 @@ internal static class ResolverViewAdmission
             @case = spec.GetProperty("case").GetString(),
             cancel_case = spec.GetProperty("cancel_case").GetString(),
             scenario = spec.GetProperty("scenario").GetString(),
-            held_peer = PeerRecord(heldPeer, peers[0]), drained_peer = drained,
-            retry_peer = PeerRecord(retryPeer, peers[1]), retry = retryReply,
+            active_view = activeView, excluded_view = excludedView,
+            held_peer = PeerRecord(heldPeer, peers[activeView]), drained_peer = drained,
+            retry_peer = PeerRecord(retryPeer, peers[excludedView]), retry = retryReply,
             routes = routes.Traces.ToArray(),
             tasks_at_capacity = tasksAtCapacity, queue_at_capacity = queueAtCapacity,
             tasks_after_cancel = tasksAfterCancel, queue_after_cancel = queueAfterCancel,
@@ -176,7 +187,7 @@ internal static class ResolverViewAdmission
             tasks_after_drain = tasksAfterDrain, queue_after_drain = queueAfterDrain,
             queue_fill_ms = queueFillMs, overflow_observed_ms = dropObservedMs,
             overflow_had_no_reply = noReply,
-            overflow_source = ((IPEndPoint)client1.Client.LocalEndPoint!).Address.ToString(),
+            overflow_source = ((IPEndPoint)excludedClient.Client.LocalEndPoint!).Address.ToString(),
             overflow_query_hex = Hex(overflowQuery),
             cancel_source = cancelSource, cancel_query_hex = Hex(cancelQuery),
             cancel_frame_hex = Hex(cancelFrame), cancel_had_no_reply = cancelHadNoReply,

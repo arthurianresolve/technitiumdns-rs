@@ -4,6 +4,7 @@
 import argparse
 import copy
 import hashlib
+import ipaddress
 import json
 from pathlib import Path
 import struct
@@ -38,6 +39,14 @@ def work_name(inputs, index):
     return f"{inputs['worker_prefix']}{index}.{inputs['suffix']}"
 
 
+def selected_views(inputs):
+    active = inputs['active_view']
+    require((active, inputs['scenario']) in (
+        (0, 'cross-view-at-capacity'), (1, 'reverse-cross-view-at-capacity')),
+        'cross-view admission scenario or active view differs')
+    return active, 1 - active
+
+
 def route(inputs, view):
     client = inputs['clients'][view]
     return {
@@ -58,6 +67,7 @@ def peer(record, name, view, inputs):
 def validate_trial(row, inputs):
     queue_size = inputs['queue_size']
     held = work_name(inputs, 0)
+    active, excluded = selected_views(inputs)
     counts = ('tasks_at_capacity', 'queue_at_capacity', 'tasks_before_release',
               'tasks_after_cancel', 'queue_after_cancel',
               'queue_before_release', 'tasks_after_drain', 'queue_after_drain',
@@ -74,27 +84,29 @@ def validate_trial(row, inputs):
             and row.get('queue_filled_before_deadline') is True
             and row.get('overflow_window_complete') is True,
             'cross-view admission observation flags differ')
-    peer0 = {'peer': inputs['peers'][0], 'source': '127.0.0.1',
-             'rd': True, 'cd': False, 'do': False, 'public_ecs': False}
+    active_peer = {'peer': inputs['peers'][active], 'source': '127.0.0.1',
+                   'rd': True, 'cd': False, 'do': False, 'public_ecs': False}
     expected = {
         'case': 'S05-ADMISSION-001',
         'cancel_case': 'S05-ADMISSION-002',
-        'scenario': 'cross-view-at-capacity',
-        'held_peer': {'name': held, **peer0},
-        'drained_peer': [{'name': work_name(inputs, index), **peer0}
+        'scenario': inputs['scenario'],
+        'active_view': active,
+        'excluded_view': excluded,
+        'held_peer': {'name': held, **active_peer},
+        'drained_peer': [{'name': work_name(inputs, index), **active_peer}
                          for index in range(1, queue_size + 1)],
-        'retry_peer': {'name': held, **(peer0 | {'peer': inputs['peers'][1]})},
+        'retry_peer': {'name': held, **(active_peer | {'peer': inputs['peers'][excluded]})},
         'retry': {'id': inputs['first_id'] + queue_size + 2, 'rcode': 0,
-                  'answer': inputs['addresses'][1], 'ttl': inputs['ttl'], 'ede': []},
-        'overflow_query': {'source': inputs['clients'][1], 'id': inputs['first_id'] + queue_size + 1,
+                  'answer': inputs['addresses'][excluded], 'ttl': inputs['ttl'], 'ede': []},
+        'overflow_query': {'source': inputs['clients'][excluded], 'id': inputs['first_id'] + queue_size + 1,
                            'name': held, 'rd': True, 'cd': False, 'do': False},
-        'cancel_query': {'transport': 'tcp', 'source': inputs['clients'][0],
+        'cancel_query': {'transport': 'tcp', 'source': inputs['clients'][active],
                          'id': inputs['first_id'] + queue_size + 3,
                          'name': held, 'rd': True, 'cd': False, 'do': False},
         'route_counts': [queue_size + 2, 2],
-        'cancel_route': route(inputs, 0),
-        'overflow_route': route(inputs, 1),
-        'retry_route': route(inputs, 1),
+        'cancel_route': route(inputs, active),
+        'overflow_route': route(inputs, excluded),
+        'retry_route': route(inputs, excluded),
         'tasks_at_capacity': queue_size + 1,
         'queue_at_capacity': queue_size,
         'tasks_after_cancel': queue_size + 1,
@@ -124,6 +136,7 @@ def validate_trial(row, inputs):
 
 def normalize(observed, inputs):
     queue_size = inputs['queue_size']
+    active, excluded = selected_views(inputs)
     queue_fill = observed['queue_fill_ms']
     drop_observed = observed['overflow_observed_ms']
     retry_elapsed = observed['retry']['elapsed_ms']
@@ -141,7 +154,7 @@ def normalize(observed, inputs):
             and inputs['cancel_wait_ms'] <= cancel_observed < inputs['cancel_wait_ms'] + 1000,
             'cross-view admission cancellation timing differs')
     routes = observed['routes']
-    require(routes == [route(inputs, 0)] * (queue_size + 2) + [route(inputs, 1)] * 2,
+    require(routes == [route(inputs, active)] * (queue_size + 2) + [route(inputs, excluded)] * 2,
             'cross-view admission selected route differs')
     cancel_name = work_name(inputs, 0)
     cancel_id = inputs['first_id'] + queue_size + 3
@@ -150,14 +163,14 @@ def normalize(observed, inputs):
     opt = struct.pack('!BHHIH', 0, 41, inputs['udp_limit'], 0, 0)
     require(len(cancel_frame) >= 2 and struct.unpack_from('!H', cancel_frame)[0] == len(cancel_wire)
             and cancel_frame[2:] == cancel_wire, 'cross-view admission canceled TCP frame differs')
-    require(observed['cancel_source'] == inputs['clients'][0]
+    require(observed['cancel_source'] == inputs['clients'][active]
             and cancel_wire == struct.pack('!6H', cancel_id, 0x0100, 1, 0, 0, 1)
             + question({'name': cancel_name}) + opt,
             'cross-view admission canceled client question differs')
     overflow_name = work_name(inputs, 0)
     overflow_id = inputs['first_id'] + queue_size + 1
     overflow_wire = bytes.fromhex(observed['overflow_query_hex'])
-    require(observed['overflow_source'] == inputs['clients'][1]
+    require(observed['overflow_source'] == inputs['clients'][excluded]
             and overflow_wire == struct.pack('!6H', overflow_id, 0x0100, 1, 0, 0, 1)
             + question({'name': overflow_name}) + opt,
             'cross-view admission overflow client question differs')
@@ -177,21 +190,21 @@ def normalize(observed, inputs):
     row['overflow_window_complete'] = True
     row['cancel_closed_before_deadline'] = True
     row['cancel_observed_after_deadline'] = True
-    row['held_peer'] = peer(observed['held_peer'], work_name(inputs, 0), 0, inputs)
-    row['drained_peer'] = [peer(by_name[work_name(inputs, index)], work_name(inputs, index), 0, inputs)
+    row['held_peer'] = peer(observed['held_peer'], work_name(inputs, 0), active, inputs)
+    row['drained_peer'] = [peer(by_name[work_name(inputs, index)], work_name(inputs, index), active, inputs)
                            for index in range(1, queue_size + 1)]
-    row['retry_peer'] = peer(observed['retry_peer'], work_name(inputs, 0), 1, inputs)
+    row['retry_peer'] = peer(observed['retry_peer'], work_name(inputs, 0), excluded, inputs)
     row['retry'] = packet(observed['retry'], {**inputs, 'name': work_name(inputs, 0),
-                                               'address': inputs['addresses'][1]},
+                                               'address': inputs['addresses'][excluded]},
                           inputs['first_id'] + queue_size + 2, 0)
     row['route_counts'] = [queue_size + 2, 2]
     row['cancel_route'] = routes[queue_size + 1]
     row['overflow_route'] = routes[queue_size + 2]
     row['retry_route'] = routes[-1]
-    row['cancel_query'] = {'transport': 'tcp', 'source': inputs['clients'][0],
+    row['cancel_query'] = {'transport': 'tcp', 'source': inputs['clients'][active],
                            'id': cancel_id, 'name': cancel_name,
                            'rd': True, 'cd': False, 'do': False}
-    row['overflow_query'] = {'source': inputs['clients'][1], 'id': overflow_id,
+    row['overflow_query'] = {'source': inputs['clients'][excluded], 'id': overflow_id,
                              'name': overflow_name, 'rd': True, 'cd': False, 'do': False}
     validate_trial(row, inputs)
     return row
@@ -234,8 +247,9 @@ def validate_report(report, inputs):
 
 
 def negative_controls(first, second, inputs):
+    active, excluded = selected_views(inputs)
     wrong_route = copy.deepcopy(second)
-    wrong_route[1]['routes'][inputs['queue_size'] + 2] = route(inputs, 0)
+    wrong_route[1]['routes'][inputs['queue_size'] + 2] = route(inputs, active)
     missing_cancel_route = copy.deepcopy(second)
     missing_cancel_route[1]['routes'].pop(inputs['queue_size'] + 1)
     bad_cancel_frame = copy.deepcopy(second)
@@ -249,7 +263,7 @@ def negative_controls(first, second, inputs):
     overflow_wire[1] ^= 1
     wrong_question[1]['overflow_query_hex'] = overflow_wire.hex()
     wrong_peer = copy.deepcopy(second)
-    wrong_peer[1]['retry_peer']['peer'] = inputs['peers'][0]
+    wrong_peer[1]['retry_peer']['peer'] = inputs['peers'][active]
     missing_queue = copy.deepcopy(second)
     missing_queue[1]['drained_peer'].pop()
     false_drop = copy.deepcopy(second)
@@ -258,9 +272,10 @@ def negative_controls(first, second, inputs):
     orphan[1]['tasks_after_drain'] = 1
     wrong_answer = copy.deepcopy(second)
     wire = bytearray.fromhex(wrong_answer[1]['retry']['response_hex'])
-    original = bytes((192, 0, 2, 2))
+    original = ipaddress.IPv4Address(inputs['addresses'][excluded]).packed
     require(wire.count(original) == 1, 'cross-view answer control could not locate the address')
-    wrong_answer[1]['retry']['response_hex'] = wire.replace(original, bytes((192, 0, 2, 1))).hex()
+    wrong_answer[1]['retry']['response_hex'] = wire.replace(
+        original, ipaddress.IPv4Address(inputs['addresses'][active]).packed).hex()
     for label, fault, message in zip(CONTROLS,
             (wrong_route, missing_cancel_route, bad_cancel_frame, hidden_cancel_task,
              wrong_question, wrong_peer, missing_queue, false_drop, orphan, wrong_answer, first),

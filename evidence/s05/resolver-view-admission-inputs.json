@@ -2,6 +2,7 @@
   "case": "S05-ADMISSION-001",
   "cancel_case": "S05-ADMISSION-002",
   "scenario": "cross-view-at-capacity",
+  "active_view": 0,
   "server": "127.0.0.1:54058",
   "clients": ["127.0.0.31", "127.0.0.32"],
   "peers": ["127.0.0.11:53011", "127.0.0.12:53012"],

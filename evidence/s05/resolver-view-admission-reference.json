@@ -30,6 +30,8 @@
       "case": "S05-ADMISSION-001",
       "cancel_case": "S05-ADMISSION-002",
       "scenario": "cross-view-at-capacity",
+      "active_view": 0,
+      "excluded_view": 1,
       "tasks_at_capacity": 51,
       "queue_at_capacity": 50,
       "tasks_after_cancel": 51,
@@ -586,7 +588,7 @@
       }
     }
   ],
-  "input_sha256": "01eff19ac09e5ec420c6cd87ca9fbca58cc31a83915783e2baa49f782fbb32f8",
+  "input_sha256": "ca188c5fedacf32fedda3df641ae4a6cbbeb6877791c83ab53f714069e4541f2",
   "controls_rejected": [
     "changed the selected route at capacity",
     "removed the canceled caller route",
