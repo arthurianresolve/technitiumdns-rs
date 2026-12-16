@@ -54,8 +54,9 @@ cold unavailable peer. Its second group independently receives feed A without
 receiving feed B after restart. The Rust last-valid retention difference is
 described in the [original refresh comparison](LIST-REFRESH.md).
 The [regex replay](ADVANCED-REGEX-REFERENCE.md) covers a separate set of
-expressions and precedence cases. The full configuration-impact comparison
-and S08 redaction rerun remain open. The S04 acceptance gate remains open.
+expressions and precedence cases. The [configuration impact replay](CONFIGURATION-IMPACT.md)
+covers a group-local list exception alongside route and local-answer edits.
+The S08 redaction rerun and S04 acceptance review remain open.
 
 ```sh
 tools/reference/capture_policy_lists.sh --advanced-wire

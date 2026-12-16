@@ -51,7 +51,8 @@ discarded after the server logged an initialization error.
 [Locked inputs](cname-advanced-inputs.json) · [Paired reference](cname-advanced-reference.json)
 
 The paired captures in processes 472770 and 473161 agreed on all 20 cases.
-The first 16 also match the earlier captures. The corpus covers IPv4 and
+The rerun in 475789 and 476184 reproduced the submitted comparison. The
+first 16 also match the earlier captures. The corpus covers IPv4 and
 IPv6 clients, an overlapping client group, and separate listener address
 and port controls. It includes Core and app rules that can allow or block
 the same name. The four negative controls reject a lost peer call, a changed

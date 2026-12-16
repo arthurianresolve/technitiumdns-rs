@@ -37,7 +37,9 @@ case each have a bounded peer observation window. A fourth corpus entry has
 missing client context and stays unknown. Replacing the observed changed
 peer with the original peer causes the impact control to fail.
 
-This is S04 policy preparation for S05-FORWARD-001 and partial Q024 evidence.
+This is S04 policy preparation for S05-FORWARD-001 and the route portion of
+Q024. The [combined replay](CONFIGURATION-IMPACT.md) also exercises a list
+exception, a local answer edit, and unknown context.
 Production resolver wiring, native-authority integration, daemon activation
 of imported files, and the full Q033 transport, DNSSEC and warm-cache checks
 remain open. The file import and reload replay has its own record.

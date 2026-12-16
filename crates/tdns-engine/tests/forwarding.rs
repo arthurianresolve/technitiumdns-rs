@@ -1,22 +1,35 @@
+mod support;
+
 use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::Duration;
+use std::time::{Duration, UNIX_EPOCH};
 
-use hickory_proto::op::{Message, MessageType, OpCode, Query};
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query};
 use hickory_proto::rr::rdata::A;
+use hickory_proto::rr::rdata::opt::{EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use ipnet::IpNet;
 use serde::Deserialize;
+use tdns_engine::blocking::{
+    AdvancedFeed, AdvancedFeedKind, AdvancedGroup, AdvancedPolicy, ReportSource,
+};
+use tdns_engine::feeds::{FeedRules, ManagedFeed};
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
 use tdns_policy::forwarding::{
     AdGuardUpstreams, ForwardGroup, ForwardRule, ForwardTarget, ForwardTransport, ForwardingPolicy,
 };
+use tdns_policy::refresh::{FeedCache, Fetch, RefreshOutcome};
+use tdns_policy::selector::GroupSelector;
+use tdns_policy::{DomainZones, FeedFormat};
+use tdns_transport::feed::FeedUrl;
 use tdns_transport::{ClientRequest, Ingress, Transport};
-use tdns_wire::datagram::{Datagram, ResponseCode};
+use tdns_wire::datagram::{BlockingMode, BlockingSoa, Datagram, ResponseCode};
 use tokio::net::UdpSocket;
 use tokio::time::{Instant, timeout, timeout_at};
+
+use support::Scratch;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -508,13 +521,22 @@ fn reply(request: &Datagram, last_octet: u8) -> Datagram {
 struct QueryObservation {
     answer: Vec<u8>,
     peer: Option<SocketAddr>,
+    blocked: bool,
 }
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum FilterChange {
+    Unchanged,
+    NewlyAllowed,
+    NewlyBlocked,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Impact {
     Compared {
         route_changed: bool,
         answer_changed: bool,
+        filter_change: FilterChange,
     },
     Unknown,
 }
@@ -531,14 +553,82 @@ fn compare_queries(
             (Some(old), Some(new)) => Impact::Compared {
                 route_changed: old.peer != new.peer,
                 answer_changed: old.answer != new.answer,
+                filter_change: match (old.blocked, new.blocked) {
+                    (true, false) => FilterChange::NewlyAllowed,
+                    (false, true) => FilterChange::NewlyBlocked,
+                    _ => FilterChange::Unchanged,
+                },
             },
             _ => Impact::Unknown,
         })
         .collect()
 }
 
+#[derive(Debug, Default, Eq, PartialEq)]
+struct ImpactSummary {
+    changed: usize,
+    unchanged: usize,
+    unknown: usize,
+    route_changes: usize,
+    answer_changes: usize,
+    newly_allowed: usize,
+    newly_blocked: usize,
+}
+
+fn summarize(impacts: &[Impact]) -> ImpactSummary {
+    let mut total = ImpactSummary::default();
+    for &impact in impacts {
+        let Impact::Compared {
+            route_changed,
+            answer_changed,
+            filter_change,
+        } = impact
+        else {
+            total.unknown += 1;
+            continue;
+        };
+        total.route_changes += usize::from(route_changed);
+        total.answer_changes += usize::from(answer_changed);
+        total.newly_allowed += usize::from(filter_change == FilterChange::NewlyAllowed);
+        total.newly_blocked += usize::from(filter_change == FilterChange::NewlyBlocked);
+        if route_changed || answer_changed || filter_change != FilterChange::Unchanged {
+            total.changed += 1;
+        } else {
+            total.unchanged += 1;
+        }
+    }
+    total
+}
+
+const IMPACT_LIST_URL: &str = "https://feeds.example/impact.txt";
+const IMPACT_LIST_NAME: &str = "filter.lab.example.com";
+
+fn impact_feed(scratch: &Scratch, slot: &str, body: &[u8]) -> FeedRules {
+    let source: FeedUrl = IMPACT_LIST_URL.parse().unwrap();
+    let path = scratch.0.join(slot);
+    let format = FeedFormat::AdvancedAdblock;
+    let (mut cache, rejected) =
+        FeedCache::open_for_source(path.clone(), format, 1024, source.digest()).unwrap();
+    assert!(rejected.is_none());
+    assert_eq!(
+        cache
+            .refresh(
+                Fetch::Downloaded {
+                    bytes: body,
+                    last_modified: None
+                },
+                UNIX_EPOCH
+            )
+            .unwrap(),
+        RefreshOutcome::Published
+    );
+    ManagedFeed::open(source, path, format, 1024)
+        .unwrap()
+        .subscribe()
+}
+
 #[tokio::test]
-async fn q024_route_impact_observes_distinct_peers_when_answers_are_equal() {
+async fn q024_compares_policy_snapshots_with_independently_observed_peers() {
     timeout(Duration::from_secs(5), async {
         let first = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let second = UdpSocket::bind("127.0.0.1:0").await.unwrap();
@@ -563,56 +653,129 @@ async fn q024_route_impact_observes_distinct_peers_when_answers_are_equal() {
                 transport: ForwardTransport::Udp, endpoint: endpoint.to_string(), validate_dnssec: false,
             }]).unwrap()],
         };
-        let dispatcher = |endpoint: SocketAddr, local_address| {
-            let policy = ForwardingPolicy::new(
-                vec![("127.0.0.0/8".parse::<IpNet>().unwrap(), 0), ("127.0.0.2/32".parse().unwrap(), 1)],
+        let scratch = Scratch::new();
+        let base_feed = impact_feed(&scratch, "before", b"||filter.lab.example.com^\n");
+        let edited_feed = impact_feed(&scratch, "after", b"||filter.lab.example.com^\n@@||filter.lab.example.com^\n");
+        let networks = vec![("127.0.0.0/8".parse::<IpNet>().unwrap(), 0), ("127.0.0.2/32".parse().unwrap(), 1)];
+        let dispatcher = |endpoint: SocketAddr, local_address, affected_feed: FeedRules| {
+            let forwarding = ForwardingPolicy::new(
+                networks.clone(),
                 vec![group("changed", endpoint), group("stable", first_address)],
             ).unwrap();
+            let blocking_groups = [("changed", affected_feed), ("stable", base_feed.clone())]
+                .into_iter()
+                .map(|(name, rules)| AdvancedGroup {
+                    name: name.into(),
+                    enabled: true,
+                    reporting: true,
+                    domains: DomainZones::configured(Vec::new(), Vec::new()).unwrap(),
+                    mode: BlockingMode::NxDomain,
+                    feeds: vec![AdvancedFeed {
+                        rules,
+                        source: ReportSource::PublicUrl(IMPACT_LIST_URL.into()),
+                        kind: AdvancedFeedKind::Adblock,
+                        mode: None,
+                    }],
+                })
+                .collect();
+            let advanced = AdvancedPolicy::new(
+                GroupSelector::new(Vec::new(), networks.clone()),
+                blocking_groups,
+                BlockingSoa::new("fixture.example", 30).unwrap(),
+            );
             Dispatcher::new(LocalAnswer(local_address), UdpResolver, |ingress: Ingress| ingress.peer.ip().is_loopback(), 1232).unwrap()
-                .with_forwarding_policy(policy)
+                .with_forwarding_policy(forwarding)
+                .with_advanced_policy(advanced)
         };
         let client = IpAddr::V4(Ipv4Addr::LOCALHOST);
-        let base = dispatcher(first_address, 55);
-        let updated = dispatcher(second_address, 55);
-        let local_update = dispatcher(first_address, 56);
+        let base = dispatcher(first_address, 55, base_feed.clone());
+        let updated = dispatcher(second_address, 55, base_feed.clone());
+        let local_update = dispatcher(first_address, 56, base_feed.clone());
+        let list_update = dispatcher(first_address, 55, edited_feed);
         let name = "route.lab.example.com";
         let other_client = "127.0.0.2".parse().unwrap();
         let mut snapshots = Vec::new();
-        for (snapshot, changed_peer, local_octet) in [
-            (&base, first_address, 55),
-            (&base, first_address, 55),
-            (&updated, second_address, 55),
-            (&local_update, first_address, 56),
+        for (snapshot, changed_peer, local_octet, list_allows_client) in [
+            (&base, first_address, 55, false),
+            (&base, first_address, 55, false),
+            (&updated, second_address, 55, false),
+            (&local_update, first_address, 56, false),
+            (&list_update, first_address, 55, true),
         ] {
             let mut cases = Vec::new();
             for (client, expected) in [(client, changed_peer), (other_client, first_address)] {
                 let answer = snapshot.dispatch(request(name, client, true)).await.unwrap();
                 let (peer, queried_name) = seen.recv().await.unwrap();
                 assert_eq!((peer, queried_name.as_str()), (expected, name));
-                cases.push(Some(QueryObservation { answer, peer: Some(peer) }));
+                cases.push(Some(QueryObservation { answer, peer: Some(peer), blocked: false }));
             }
             let answer = snapshot.dispatch(request("local.lab.example.com", client, true)).await.unwrap();
             assert!(matches!(Message::from_vec(&answer).unwrap().answers[0].data, RData::A(A(address))
                 if address == Ipv4Addr::new(192, 0, 2, local_octet)));
             assert!(timeout(Duration::from_millis(50), seen.recv()).await.is_err());
-            cases.push(Some(QueryObservation { answer, peer: None }));
-            cases.push(None); // Missing client context, so there is no query observation.
+            cases.push(Some(QueryObservation { answer, peer: None, blocked: false }));
+            for (client, group, allows) in [(client, "changed", list_allows_client), (other_client, "stable", false)] {
+                let mut packet = request(IMPACT_LIST_NAME, client, true);
+                let mut query = Message::from_vec(&packet.payload).unwrap();
+                query.edns = Some(Edns::new());
+                packet.payload = query.to_vec().unwrap();
+                let answer = snapshot.dispatch(packet).await.unwrap();
+                let decoded = Message::from_vec(&answer).unwrap();
+                let blocked = decoded.metadata.response_code == ResponseCode::NXDomain;
+                assert_eq!(blocked, !allows);
+                let edns = decoded.edns.as_ref().unwrap();
+                let peer = if allows {
+                    assert!(edns.options().get(EdnsCode::Unknown(15)).is_none());
+                    let (peer, name) = seen.recv().await.unwrap();
+                    assert_eq!((peer, name.as_str()), (first_address, IMPACT_LIST_NAME));
+                    assert!(matches!(decoded.answers[0].data, RData::A(A(address))
+                        if address == Ipv4Addr::new(192, 0, 2, 19)));
+                    Some(peer)
+                } else {
+                    let report = format!("source=advanced-blocking-app; group={group}; blockListUrl={IMPACT_LIST_URL}; domain={IMPACT_LIST_NAME}");
+                    let mut ede = vec![0, 15];
+                    ede.extend_from_slice(report.as_bytes());
+                    assert_eq!(edns.options().get(EdnsCode::Unknown(15)), Some(&EdnsOption::Unknown(15, ede)));
+                    assert!(timeout(Duration::from_millis(50), seen.recv()).await.is_err());
+                    None
+                };
+                cases.push(Some(QueryObservation { answer, peer, blocked }));
+            }
+            cases.extend([None, None]); // Missing client or listener context.
             snapshots.push(cases);
         }
-        let compared = |route_changed, answer_changed| Impact::Compared { route_changed, answer_changed };
-        assert_eq!(compare_queries(&snapshots[0], &snapshots[1]), [
-            compared(false, false), compared(false, false), compared(false, false), Impact::Unknown,
-        ]);
-        let route_only = [
-            compared(true, false), compared(false, false), compared(false, false), Impact::Unknown,
-        ];
-        assert_eq!(compare_queries(&snapshots[0], &snapshots[2]), route_only);
-        assert_eq!(compare_queries(&snapshots[0], &snapshots[3]), [
-            compared(false, false), compared(false, false), compared(false, true), Impact::Unknown,
-        ]);
-        let mut suppressed = snapshots[2].clone();
-        suppressed[0].as_mut().unwrap().peer = snapshots[0][0].as_ref().unwrap().peer;
-        assert_ne!(compare_queries(&snapshots[0], &suppressed), route_only);
+        let compared = |route_changed, answer_changed, filter_change| Impact::Compared {
+            route_changed, answer_changed, filter_change,
+        };
+        let unchanged = compared(false, false, FilterChange::Unchanged);
+        let baseline = [unchanged, unchanged, unchanged, unchanged, unchanged, Impact::Unknown, Impact::Unknown];
+        let [before, replay, route_edit, local_edit, exception_edit] = snapshots.as_slice() else {
+            panic!("expected five observed snapshots");
+        };
+        let repeated = compare_queries(before, replay);
+        assert_eq!(repeated, baseline);
+        assert_eq!(summarize(&repeated), ImpactSummary {
+            unchanged: 5, unknown: 2, ..ImpactSummary::default()
+        });
+        let mut route_only = baseline;
+        route_only[0] = compared(true, false, FilterChange::Unchanged);
+        assert_eq!(compare_queries(before, route_edit), route_only);
+        let mut local_only = baseline;
+        local_only[2] = compared(false, true, FilterChange::Unchanged);
+        assert_eq!(compare_queries(before, local_edit), local_only);
+        let mut exception_only = baseline;
+        exception_only[3] = compared(true, true, FilterChange::NewlyAllowed);
+        let exception = compare_queries(before, exception_edit);
+        assert_eq!(exception, exception_only);
+        assert_eq!(summarize(&exception), ImpactSummary {
+            changed: 1, unchanged: 4, unknown: 2, route_changes: 1,
+            answer_changes: 1, newly_allowed: 1, newly_blocked: 0,
+        });
+        exception_only[3] = compared(true, true, FilterChange::NewlyBlocked);
+        assert_eq!(compare_queries(exception_edit, before), exception_only);
+        let mut suppressed = route_edit.clone();
+        suppressed[0].as_mut().unwrap().peer = before[0].as_ref().unwrap().peer;
+        assert_ne!(compare_queries(before, &suppressed), route_only);
         let denied = updated.dispatch(request(name, "192.0.2.42".parse().unwrap(), true)).await.unwrap();
         assert_eq!(Message::from_vec(&denied).unwrap().metadata.response_code, ResponseCode::Refused);
         assert!(timeout(Duration::from_millis(50), seen.recv()).await.is_err());
