@@ -104,9 +104,9 @@ within the original deadline. A local loopback test sends an incomplete TC
 reply, verifies the identical framed TCP query, and rejects upstream AD.
 Bogus and indeterminate proof cannot leave this boundary as a positive A
 answer. The route remains disabled in the daemon: this first adapter has no
-DNSSEC client reply shaping, failure cache, CD bypass or public ECS. The
-TCP fallback test is candidate-only; a pinned reference observation for
-truncated validation subqueries is still missing.
+bogus client reply mapping, failure cache, CD bypass, non-DO reply shaping or
+public ECS. The TCP fallback test is candidate-only; a pinned reference
+observation for truncated validation subqueries is still missing.
 The positive-answer boundary now retains all A records at the queried owner
 when they have one uniform secure or insecure proof. It rejects mixed proof
 and non-`NOERROR` responses; these are local structural tests, with no
@@ -127,7 +127,7 @@ potential deviation entry was removed.
 The [synthetic candidate report](resolver-spike-production-validation.json)
 reuses the signed peer topology and private root anchor from the independent
 spike. Two fresh network-namespace processes produced identical normalized
-SHA-256 `487c2c15272d07e5556f02fc728e18b76a5f925e1e506d8fc708d730b81f6cad`.
+SHA-256 `75b760d89bc08f43ed4c9d152d0638b4a2db3fd31c46e7aea836161654ec0ba2`.
 The [replay command](../../tools/resolver-spike/run.sh) rebuilds the adapter,
 checks source digests and repeats both processes. The offline evidence checker
 pins the report's five trials, typed outcomes, peer counts and flags.
@@ -139,6 +139,28 @@ pins the report's five trials, typed outcomes, peer counts and flags.
 | Wrong delegation key | bogus | 8 | 8 |
 | Insecure delegation | insecure | 9 | 7 |
 | Signed with unknown client EDNS option | secure; option absent on all peer queries | 8 | 8 |
+
+For DO-enabled clients, the adapter now rebinds the locally verified positive
+reply to the client transaction. The wire crate accepts only project-owned
+`Secure` or `Insecure` status, so it remains independent of Hickory's DNSSEC
+crypto feature. The formatter sets AD from that status, retains validated
+answer records and the peer's well-formed EDE, and discards unrelated peer
+OPT options. The candidate report contains typed client replies for the
+signed, insecure-delegation and unknown-client-option trials. The offline
+checker compares RCODE, AD, CD, DO, answer types, addresses, RRSIG metadata
+and EDE to the three pinned original cold replies; all matched. The two
+bogus trials still expose only typed `Bogus`, with no client packet. Warm
+replies, failure diagnostics, CD bypass and non-DO clients remain open.
+MC/DC remains unmeasured for the new request-admission, proof/record-admission
+and DO-enabled reply-formatting decisions. These focused tests and replay
+observations provide functional evidence, not compiler-observed condition
+pairs or release coverage credit.
+During the positive-reply boundary change, candidate runs `run.RBTkPG` and
+`run.5rP38k` under `.reference/resolver-spike/` failed on the altered-signature
+case with `InvalidResponse`: an ancillary RRSIG proof label differed from the
+bogus A proof. The corrected boundary returns `Bogus` before ancillary-proof
+checks, while rejecting unrelated records from positive replies. Run
+`run.6xCOFJ` reproduced the recorded outcomes in two isolated processes.
 
 Every observed production-adapter peer query carried RD, DO and CD and no
 public ECS. The loopback peer saw the kernel-selected `127.0.0.1` source;

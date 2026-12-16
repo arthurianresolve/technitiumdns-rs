@@ -1,11 +1,14 @@
 use std::io;
-use std::net::{IpAddr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
 
 use hickory_resolver::config::ConnectionConfig;
 use hickory_resolver::net::{DnsError, NetError};
-use hickory_resolver::proto::rr::rdata::opt::EdnsOption;
-use hickory_resolver::proto::{dnssec::TrustAnchors, rr::LowerName};
+use hickory_resolver::proto::rr::rdata::opt::{EdnsCode, EdnsOption};
+use hickory_resolver::proto::{
+    dnssec::{TrustAnchors, rdata::RRSIG},
+    rr::{LowerName, RData},
+};
 use serde::Serialize;
 use tdns_resolver::dnssec::{ValidationError, validate_forwarded_a};
 use tdns_transport::OutboundSources;
@@ -33,7 +36,91 @@ struct ProductionTrial {
     #[serde(skip_serializing_if = "Option::is_none")]
     input: Option<&'static str>,
     outcome: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    client_reply: Option<ClientReply>,
     peer_queries: Vec<PeerQuery>,
+}
+
+#[derive(Serialize)]
+struct ClientReply {
+    rcode: u16,
+    ad: bool,
+    cd: bool,
+    dnssec_ok: bool,
+    answers: Vec<u16>,
+    addresses: Vec<Ipv4Addr>,
+    signatures: Vec<Signature>,
+    ede: Vec<ExtendedError>,
+}
+
+#[derive(Serialize)]
+struct Signature {
+    type_covered: u16,
+    algorithm: u8,
+}
+
+#[derive(Serialize)]
+struct ExtendedError {
+    code: u16,
+    text: String,
+}
+
+fn client_reply(reply: Datagram, request: &Datagram) -> io::Result<ClientReply> {
+    require(
+        reply.is_answer_to(request),
+        "validated client reply lost its question or ID",
+    )?;
+    let message = hickory_resolver::proto::op::Message::from_vec(
+        &reply.encode_public().map_err(io::Error::other)?,
+    )
+    .map_err(io::Error::other)?;
+    let ede = message
+        .edns
+        .as_ref()
+        .into_iter()
+        .flat_map(|edns| edns.options().get_all(EdnsCode::Unknown(15)))
+        .map(|option| match option {
+            EdnsOption::Unknown(15, data) if data.len() >= 2 => Ok(ExtendedError {
+                code: u16::from_be_bytes([data[0], data[1]]),
+                text: std::str::from_utf8(&data[2..])
+                    .map_err(io::Error::other)?
+                    .to_owned(),
+            }),
+            _ => Err(io::Error::other("invalid validated reply EDE")),
+        })
+        .collect::<io::Result<Vec<_>>>()?;
+    Ok(ClientReply {
+        rcode: message.metadata.response_code.into(),
+        ad: message.metadata.authentic_data,
+        cd: message.metadata.checking_disabled,
+        dnssec_ok: message
+            .edns
+            .as_ref()
+            .is_some_and(|edns| edns.flags().dnssec_ok),
+        answers: message
+            .answers
+            .iter()
+            .map(|record| record.record_type().into())
+            .collect(),
+        addresses: message
+            .answers
+            .iter()
+            .filter_map(|record| match record.data {
+                RData::A(address) => Some(address.0),
+                _ => None,
+            })
+            .collect(),
+        signatures: message
+            .answers
+            .iter()
+            .filter_map(|record| record.try_borrow::<RRSIG>())
+            .map(|record| Signature {
+                type_covered: record.data().input().type_covered.into(),
+                algorithm: record.data().input().algorithm.into(),
+            })
+            .collect(),
+        ede,
+    })
 }
 
 pub async fn production_trial() -> io::Result<ProductionReport> {
@@ -106,6 +193,10 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                     .options_mut()
                     .insert(EdnsOption::Unknown(65_001, vec![1, 2, 3]));
             }
+            query_message
+                .edns
+                .get_or_insert_with(hickory_resolver::proto::op::Edns::new)
+                .set_dnssec_ok(true);
             let request = Datagram::decode(&query_message.to_vec().map_err(io::Error::other)?)
                 .map_err(io::Error::other)?;
             let sources = OutboundSources::new(Some(route.source), None)?;
@@ -117,6 +208,16 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                 Instant::now() + LOOKUP_BOUND,
             )
             .await;
+            let client_reply = answer
+                .as_ref()
+                .ok()
+                .map(|validated| {
+                    let shaped = validated
+                        .client_reply(&request, 1232)
+                        .map_err(|error| io::Error::other(format!("client reply: {error:?}")))?;
+                    client_reply(shaped, &request)
+                })
+                .transpose()?;
             sleep(QUIET_WINDOW).await;
             let outcome = match answer {
                 Ok(answer) if answer.addresses == [crate::FIRST_ANSWER] => match answer.proof {
@@ -127,7 +228,7 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                 Err(ValidationError::Bogus) => "bogus",
                 other => {
                     return Err(io::Error::other(format!(
-                        "unexpected validation outcome: {other:?}"
+                        "unexpected validation outcome for {workload}: {other:?}"
                     )));
                 }
             };
@@ -157,6 +258,7 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
                 scenario,
                 input,
                 outcome,
+                client_reply,
                 peer_queries,
             })
         }

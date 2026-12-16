@@ -513,7 +513,7 @@ print('S05 original DNSSEC validator observations match the locked case membersh
 if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),
                    compare_forwarded_validation()):
     raise ValueError('S05 forwarded validation comparison changed')
-print('S05 UDP forwarded validation differences reproduce from independent original and adapter records; candidate client replies remain unverified.')
+print('S05 UDP forwarded validation differences reproduce from independent original and earlier adapter records; that adapter did not emit client replies.')
 
 validation_edns_input = (s05 / 'resolver-validation-edns-inputs.json').read_bytes()
 validation_edns_reference = (s05 / 'resolver-validation-edns-reference.json').read_bytes()
@@ -533,7 +533,7 @@ print('S05 pinned original removed the unknown client EDNS option from all eight
 
 production_validation_path = s05 / 'resolver-spike-production-validation.json'
 production_validation_bytes = production_validation_path.read_bytes()
-if hashlib.sha256(production_validation_bytes).hexdigest() != '487c2c15272d07e5556f02fc728e18b76a5f925e1e506d8fc708d730b81f6cad':
+if hashlib.sha256(production_validation_bytes).hexdigest() != '75b760d89bc08f43ed4c9d152d0638b4a2db3fd31c46e7aea836161654ec0ba2':
     raise ValueError('S05 production validation adapter report changed')
 production_validation = json.loads(production_validation_bytes)
 if production_validation.get('case') != 'S05-FORWARD-002':
@@ -566,7 +566,17 @@ if ([row['unknown_edns'] for row in trials[-1]['peer_queries']]
         != [row['unknown_edns'] for row in edns_reference['peer']]
         or len(trials[-1]['peer_queries']) != edns_reference['reply']['peer_queries']):
     raise ValueError('S05 original and native EDNS validation peer observations differ')
-print('S05 native UDP validation adapter classified secure, insecure and two bogus chains and isolated the client EDNS option in two isolated candidate processes; client reply and cache parity remain open.')
+client_fields = ('rcode', 'ad', 'cd', 'answers', 'addresses', 'signatures', 'ede')
+for index, original in ((0, validation_report['trials'][0]['replies'][0]),
+                        (3, validation_report['trials'][3]['replies'][0]),
+                        (4, edns_reference['reply'])):
+    expected_reply = {field: original[field] for field in client_fields}
+    expected_reply['dnssec_ok'] = True
+    if not same_record(trials[index].get('client_reply'), expected_reply):
+        raise ValueError(f'S05 validated A client reply differs from pinned original: {index}')
+if any('client_reply' in trials[index] for index in (1, 2)):
+    raise ValueError('S05 bogus proof escaped into a positive client reply')
+print('S05 native UDP validation adapter matched three pinned cold positive client replies and isolated the client EDNS option; bogus replies and cache parity remain open.')
 
 signed_stale_inputs = (s05 / 'resolver-signed-stale-inputs.json').read_bytes()
 signed_stale_spec = json.loads(signed_stale_inputs)

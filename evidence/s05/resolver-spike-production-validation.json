@@ -4,6 +4,31 @@
     {
       "scenario": "signed",
       "outcome": "secure",
+      "client_reply": {
+        "rcode": 0,
+        "ad": true,
+        "cd": false,
+        "dnssec_ok": true,
+        "answers": [
+          1,
+          46
+        ],
+        "addresses": [
+          "192.0.2.1"
+        ],
+        "signatures": [
+          {
+            "type_covered": 1,
+            "algorithm": 15
+          }
+        ],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          }
+        ]
+      },
       "peer_queries": [
         {
           "listener": "127.0.0.12:8854",
@@ -262,6 +287,25 @@
     {
       "scenario": "insecure_delegation",
       "outcome": "insecure",
+      "client_reply": {
+        "rcode": 0,
+        "ad": false,
+        "cd": false,
+        "dnssec_ok": true,
+        "answers": [
+          1
+        ],
+        "addresses": [
+          "192.0.2.1"
+        ],
+        "signatures": [],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          }
+        ]
+      },
       "peer_queries": [
         {
           "listener": "127.0.0.12:8854",
@@ -359,6 +403,31 @@
       "scenario": "signed",
       "input": "client_unknown_edns",
       "outcome": "secure",
+      "client_reply": {
+        "rcode": 0,
+        "ad": true,
+        "cd": false,
+        "dnssec_ok": true,
+        "answers": [
+          1,
+          46
+        ],
+        "addresses": [
+          "192.0.2.1"
+        ],
+        "signatures": [
+          {
+            "type_covered": 1,
+            "algorithm": 15
+          }
+        ],
+        "ede": [
+          {
+            "code": 0,
+            "text": ""
+          }
+        ]
+      },
       "peer_queries": [
         {
           "listener": "127.0.0.12:8854",
