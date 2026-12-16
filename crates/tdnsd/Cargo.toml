@@ -8,8 +8,7 @@ publish = false
 
 [dependencies]
 ipnet.workspace = true
-serde.workspace = true
-serde_json.workspace = true
+tdns-config = { path = "../tdns-config" }
 tdns-engine = { path = "../tdns-engine" }
 tdns-policy = { path = "../tdns-policy" }
 tdns-transport = { path = "../tdns-transport" }
@@ -19,6 +18,8 @@ zeroize.workspace = true
 
 [dev-dependencies]
 hickory-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

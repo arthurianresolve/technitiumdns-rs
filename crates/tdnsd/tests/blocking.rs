@@ -253,6 +253,68 @@ fn configuration(peer: &Peer, feeds: &[&str], refresh: u32) -> Value {
     })
 }
 
+#[test]
+fn invalid_blocking_policy_fails_before_cache_creation_and_readiness() {
+    let scratch = Scratch::new();
+    let path = scratch.0.join("policy.json");
+    let peer = TcpListener::bind("127.0.0.1:0").unwrap();
+    peer.set_nonblocking(true).unwrap();
+    let config = json!({
+        "cache_directory": "feeds",
+        "feeds": [{"id": "core", "url": format!("http://{}/core?token=synthetic-secret", peer.local_addr().unwrap())}],
+        "advanced": {"groups": [{"name": "broken", "block_regex": ["(?=unavailable)"]}]}
+    });
+    std::fs::write(&path, serde_json::to_vec(&config).unwrap()).unwrap();
+    let mut daemon = Daemon(
+        Command::new(env!("CARGO_BIN_EXE_tdnsd"))
+            .args([
+                "--admin-listen",
+                "127.0.0.1:0",
+                "--dns-listen",
+                "127.0.0.1:0",
+                "--blocking-config",
+            ])
+            .arg(path)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let deadline = Instant::now() + Duration::from_secs(3);
+    let status = loop {
+        if let Some(status) = daemon.0.try_wait().unwrap() {
+            break status;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "invalid blocking policy did not exit"
+        );
+        thread::sleep(Duration::from_millis(10));
+    };
+    assert!(!status.success());
+    assert!(!scratch.0.join("feeds").exists());
+    assert!(matches!(peer.accept(), Err(error) if error.kind() == std::io::ErrorKind::WouldBlock));
+    let mut stdout = String::new();
+    daemon
+        .0
+        .stdout
+        .take()
+        .unwrap()
+        .read_to_string(&mut stdout)
+        .unwrap();
+    assert!(stdout.is_empty());
+    let mut stderr = String::new();
+    daemon
+        .0
+        .stderr
+        .take()
+        .unwrap()
+        .read_to_string(&mut stderr)
+        .unwrap();
+    assert!(stderr.contains("invalid or unsupported blocking regular expression"));
+    assert!(!stderr.contains("synthetic-secret"));
+}
+
 fn query(name: &str) -> Message {
     let mut packet = Message::new(600, MessageType::Query, OpCode::Query);
     packet.metadata.recursion_desired = true;

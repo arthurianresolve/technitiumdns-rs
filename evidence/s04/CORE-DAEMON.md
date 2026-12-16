@@ -27,8 +27,27 @@ review](LIST-REFRESH.md#q022-review) covers both daemon modes. The
 [Q023 review](CORE-REPORT.md#q023-review) and the [Q024 review](CONFIGURATION-IMPACT.md)
 record the other controlled S04 policy decisions.
 
+## Native configuration boundary
+
+`tdns-config` reads the existing blocking JSON with a 128 KiB limit,
+checks feed and group references, and resolves listener and network
+selection keys. Core and Advanced Blocking defaults and per-family address
+inheritance are covered by the native schema and daemon tests. The daemon
+still validates feed URLs, builds the SOA, and compiles policy domains and
+regexes before opening feed caches or starting workers. Structural errors
+are now reported before component validation, so a document with multiple
+invalid fields can surface a different first error.
+
+The invalid-regex daemon test recorded a failed start, no readiness output,
+no cache directory, and no accepted connection at its controlled loopback
+feed endpoint after the daemon exited. Its diagnostic omitted the supplied
+synthetic token. The live Q022 and Q023 tests repeat refresh, restart,
+response and source-report behavior through the new loader.
+[Schema tests](../../crates/tdns-config/tests/blocking.rs)
+
 ```sh
 python3 tools/reference/verify_evidence.py
+cargo +1.99.1 test -p tdns-config --locked --offline
 cargo +1.99.1 test -p tdnsd --test blocking --locked --offline
 cargo +1.99.1 test -p tdns-engine --test feed_refresh --locked --offline
 ```
