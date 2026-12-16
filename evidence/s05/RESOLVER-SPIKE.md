@@ -52,16 +52,41 @@ the third Hickory caller before releasing the surviving waiter's socket.
 The waiter received `192.0.2.2` and the late caller received `192.0.2.3`.
 This fits the pinned pool's creator-owned map entry. Its drop guard removes
 the entry when the creator exits, while an existing waiter can still hold
-the shared future. The resolver decision needs evidence that a worker-owned
-entry remains joinable after any one caller leaves. [Pinned pool code](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/resolver/src/name_server_pool.rs#L164-L197)
+the shared future. The worker-owned trial below exercises that gap.
+[Pinned pool code](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/resolver/src/name_server_pool.rs#L164-L197)
 
-These are adapter capability observations for Q010 and Q026. The release
-decision remains open for integrated request attribution, admission and
-waiter limits, stale refresh and late cache updates, local authority and
-conditional forwarding injection, encrypted egress, DNSSEC status and EDE.
-The solitary deadline case accounts for a late reply sent to a released
-socket. Q027 still needs a late success delivered to an active worker and
-an independently observed cache update.
+## Worker-owned lookup and admission
+
+The probe runs both adapters through the same bounded worker registry. A
+key covers the immutable view and DNS question. The probe allows one active
+worker and two total waiters. Caller deadlines and the worker budget start
+at their respective admissions. Cancelling the last waiter signals the
+worker and retains its capacity slot until its backend future is dropped.
+Completed results can outlive their registry entry. A departing waiter
+checks the reply channel's identity before changing the current entry for
+the same key. [Worker implementation](../../tools/resolver-spike/src/worker.rs)
+
+| Trial | Observed on both adapters |
+| --- | --- |
+| Late join after the initiating caller expires | The surviving waiter kept the worker active. The late caller joined it, and both received `192.0.2.2` from one DNS transaction. The original slot and both waiter slots were released on completion. |
+| Distinct work and excess waiters at capacity | A different name and a different view were refused at the worker limit. An excess same-view waiter was refused at the waiter limit. The earlier excluded view reached its own peer after the slot was released. The verifier rejected an injected occupied slot in a copy of the cleanup record. |
+| All waiters leave | The first departure left the worker active. After the last departure, both another join and independent work were refused while cleanup was pending. The port became reusable after cleanup. The rebound socket received the old reply, and the next lookup required a new peer request. |
+| Worker budget expires with caller time left | The worker expired after its 350 ms budget. A replacement for the same key started before the old waiter read its terminal error. Reading that error left the replacement and its waiter active. A worker admitted with a zero budget sent zero requests. |
+| Warm view while the worker slot is occupied | The admission check refused the warm request while the cold worker held the slot. Before and after saturation, the same backend cache entry answered the view with zero peer requests during the lookup and 50 ms quiet window. |
+
+The worker registry accounts for one backend lookup as one worker even
+when Hickory retransmits. The peer recorded two A attempts with the same
+DNS transaction ID for the held late-join trial. The mock sent one A
+attempt. The normalized report preserves both counts separately from the
+admission peaks. These results cover parts of Q025 and Q026 at the adapter
+boundary. [Worker observations](resolver-spike-observations.json#L492)
+
+The resolver decision remains open for integrated request attribution,
+the warm and local paths at capacity, stale refresh and late cache
+updates, local authority and conditional forwarding injection, encrypted
+egress, DNSSEC status and EDE. The solitary deadline cases account for a
+late reply sent to a released socket. Q027 still needs a late success
+delivered to an active worker and an independently observed cache update.
 
 ```sh
 cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml

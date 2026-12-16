@@ -489,5 +489,523 @@
       "warm_peer_requests": 0
     }
   ],
-  "warm_quiet_window_ms": 50
+  "warm_quiet_window_ms": 50,
+  "worker_owned_lookups": [
+    {
+      "all_waiters_left": {
+        "after_cleanup": {
+          "cancelled": 1,
+          "completed": 0,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 1,
+          "stopped": 0,
+          "waiters": 0,
+          "workers": 0
+        },
+        "after_first_left": {
+          "cancelled": 0,
+          "completed": 0,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 1,
+          "stopped": 0,
+          "waiters": 1,
+          "workers": 1
+        },
+        "after_retry": {
+          "cancelled": 1,
+          "completed": 1,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 2,
+          "stopped": 0,
+          "waiters": 0,
+          "workers": 0
+        },
+        "late_reply_observed_on_rebound_socket": true,
+        "old_lookup": [
+          {
+            "peer": "127.0.0.11",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "rejected_join_before_worker_cleanup": true,
+        "rejected_new_work_before_worker_cleanup": true,
+        "retry_answer": "192.0.2.2",
+        "retry_lookup": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "source_reusable_before_late_reply": true
+      },
+      "backend": "hickory",
+      "owned_join": {
+        "admitted_before_expiry": {
+          "cancelled": 0,
+          "completed": 0,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 1,
+          "stopped": 0,
+          "waiters": 2,
+          "workers": 1
+        },
+        "after_completion": {
+          "cancelled": 0,
+          "completed": 1,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 1,
+          "stopped": 0,
+          "waiters": 0,
+          "workers": 0
+        },
+        "after_creator_expired": {
+          "cancelled": 0,
+          "completed": 0,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 1,
+          "stopped": 0,
+          "waiters": 1,
+          "workers": 1
+        },
+        "after_late_join": {
+          "cancelled": 0,
+          "completed": 0,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 1,
+          "stopped": 0,
+          "waiters": 2,
+          "workers": 1
+        },
+        "creator_expired": true,
+        "held_lookup": [
+          {
+            "peer": "127.0.0.11",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "one_peer_transaction": true,
+        "original_and_late_waiter_answers": [
+          "192.0.2.2",
+          "192.0.2.2"
+        ],
+        "orphaned_slot_control_rejected": true,
+        "recovered_view_answer": "192.0.2.3",
+        "recovered_view_lookup": [
+          {
+            "peer": "127.0.0.12",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ],
+        "rejected_distinct_name": "worker_limit",
+        "rejected_distinct_view": "worker_limit",
+        "rejected_excess_waiter": "waiter_limit"
+      },
+      "waiter_limit": 2,
+      "warm_at_capacity": {
+        "cold_lookup_at_limit": [
+          {
+            "peer": "127.0.0.11",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "prime_lookup": [
+          {
+            "peer": "127.0.0.12",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.22"
+          },
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ],
+        "warm_hit_after_capacity": "192.0.2.3",
+        "warm_hit_before_capacity": "192.0.2.3",
+        "warm_peer_requests_at_capacity": 0,
+        "warm_peer_requests_when_allowed": 0,
+        "warm_view_outcome_at_capacity": "worker_limit"
+      },
+      "worker_deadline": {
+        "after_recovery": {
+          "cancelled": 0,
+          "completed": 1,
+          "expired": 1,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 2,
+          "stopped": 0,
+          "waiters": 0,
+          "workers": 0
+        },
+        "old_lookup": [
+          {
+            "peer": "127.0.0.11",
+            "question": "com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "NS",
+            "source": "127.0.0.21"
+          },
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "old_result_observed_during_new_worker": {
+          "cancelled": 0,
+          "completed": 0,
+          "expired": 1,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 2,
+          "stopped": 0,
+          "waiters": 1,
+          "workers": 1
+        },
+        "old_source_reusable": true,
+        "recovery_answer": "192.0.2.3",
+        "recovery_lookup": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "worker_budget_ms": 350,
+        "worker_expired": true
+      },
+      "worker_limit": 1
+    },
+    {
+      "all_waiters_left": {
+        "after_cleanup": {
+          "cancelled": 1,
+          "completed": 0,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 1,
+          "stopped": 0,
+          "waiters": 0,
+          "workers": 0
+        },
+        "after_first_left": {
+          "cancelled": 0,
+          "completed": 0,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 1,
+          "stopped": 0,
+          "waiters": 1,
+          "workers": 1
+        },
+        "after_retry": {
+          "cancelled": 1,
+          "completed": 1,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 2,
+          "stopped": 0,
+          "waiters": 0,
+          "workers": 0
+        },
+        "late_reply_observed_on_rebound_socket": true,
+        "old_lookup": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "rejected_join_before_worker_cleanup": true,
+        "rejected_new_work_before_worker_cleanup": true,
+        "retry_answer": "192.0.2.2",
+        "retry_lookup": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "source_reusable_before_late_reply": true
+      },
+      "backend": "mock",
+      "owned_join": {
+        "admitted_before_expiry": {
+          "cancelled": 0,
+          "completed": 0,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 1,
+          "stopped": 0,
+          "waiters": 2,
+          "workers": 1
+        },
+        "after_completion": {
+          "cancelled": 0,
+          "completed": 1,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 1,
+          "stopped": 0,
+          "waiters": 0,
+          "workers": 0
+        },
+        "after_creator_expired": {
+          "cancelled": 0,
+          "completed": 0,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 1,
+          "stopped": 0,
+          "waiters": 1,
+          "workers": 1
+        },
+        "after_late_join": {
+          "cancelled": 0,
+          "completed": 0,
+          "expired": 0,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 1,
+          "stopped": 0,
+          "waiters": 2,
+          "workers": 1
+        },
+        "creator_expired": true,
+        "held_lookup": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "one_peer_transaction": true,
+        "original_and_late_waiter_answers": [
+          "192.0.2.2",
+          "192.0.2.2"
+        ],
+        "orphaned_slot_control_rejected": true,
+        "recovered_view_answer": "192.0.2.3",
+        "recovered_view_lookup": [
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ],
+        "rejected_distinct_name": "worker_limit",
+        "rejected_distinct_view": "worker_limit",
+        "rejected_excess_waiter": "waiter_limit"
+      },
+      "waiter_limit": 2,
+      "warm_at_capacity": {
+        "cold_lookup_at_limit": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "prime_lookup": [
+          {
+            "peer": "127.0.0.12",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.22"
+          }
+        ],
+        "warm_hit_after_capacity": "192.0.2.3",
+        "warm_hit_before_capacity": "192.0.2.3",
+        "warm_peer_requests_at_capacity": 0,
+        "warm_peer_requests_when_allowed": 0,
+        "warm_view_outcome_at_capacity": "worker_limit"
+      },
+      "worker_deadline": {
+        "after_recovery": {
+          "cancelled": 0,
+          "completed": 1,
+          "expired": 1,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 2,
+          "stopped": 0,
+          "waiters": 0,
+          "workers": 0
+        },
+        "old_lookup": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "old_result_observed_during_new_worker": {
+          "cancelled": 0,
+          "completed": 0,
+          "expired": 1,
+          "peak_waiters": 2,
+          "peak_workers": 1,
+          "started": 2,
+          "stopped": 0,
+          "waiters": 1,
+          "workers": 1
+        },
+        "old_source_reusable": true,
+        "recovery_answer": "192.0.2.3",
+        "recovery_lookup": [
+          {
+            "peer": "127.0.0.11",
+            "question": "lab.example.com.",
+            "record_type": "A",
+            "source": "127.0.0.21"
+          }
+        ],
+        "worker_budget_ms": 350,
+        "worker_expired": true
+      },
+      "worker_limit": 1
+    }
+  ]
 }
