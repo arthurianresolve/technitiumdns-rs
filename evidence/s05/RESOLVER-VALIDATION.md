@@ -96,10 +96,14 @@ handle. It does not use Hickory's resolver cache. One absolute deadline and a
 64-query cap cover the initial A lookup and its validation subqueries. The
 handle uses `OutboundSources`, requires one correlated response, asks the
 controlled peer for RD, DO and CD, and ignores the peer's AD assertion.
+It retries a correlated truncated UDP response over TCP to the same peer
+within the original deadline. A local loopback test sends an incomplete TC
+reply, verifies the identical framed TCP query, and rejects upstream AD.
 Bogus and indeterminate proof cannot leave this boundary as a positive A
 answer. The route remains disabled in the daemon: this first adapter has no
-DNSSEC client reply shaping, failure cache, CD bypass, public ECS or TCP
-fallback for validation subqueries.
+DNSSEC client reply shaping, failure cache, CD bypass or public ECS. The
+TCP fallback test is candidate-only; a pinned reference observation for
+truncated validation subqueries is still missing.
 
 The [synthetic candidate report](resolver-spike-production-validation.json)
 reuses the signed peer topology and private root anchor from the independent

@@ -18,6 +18,7 @@ use hickory_proto::op::{DnsRequest, DnsRequestOptions, DnsResponse, Edns, Messag
 use hickory_proto::rr::{DNSClass, RData, RecordType};
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::Datagram;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::{Instant, timeout_at};
 
 use crate::validate_peer;
@@ -108,24 +109,64 @@ impl BoundUdpHandle {
             if size < 2 || u16::from_be_bytes([buffer[0], buffer[1]]) != query.id() {
                 continue;
             }
-            let response = Datagram::decode(&buffer[..size])
-                .map_err(|_| NetError::from("invalid DNSSEC peer response"))?;
+            let truncated_header = size >= 12 && buffer[2] & 0x82 == 0x82 && buffer[2] & 0x78 == 0;
+            let response = match Datagram::decode(&buffer[..size]) {
+                Ok(response) => response,
+                Err(_) if truncated_header => return self.exchange_tcp(&wire, &query).await,
+                Err(_) => return Err(NetError::from("invalid DNSSEC peer response")),
+            };
             if !response.is_answer_to(&query) {
                 continue;
             }
             if response.is_truncated() {
-                return Err(NetError::from("truncated DNSSEC peer response"));
+                return self.exchange_tcp(&wire, &query).await;
             }
             let mut wire_response = buffer[..size].to_vec();
             wire_response[3] &= !0x20; // Upstream AD is not local proof.
             return DnsResponse::from_buffer(wire_response).map_err(NetError::from);
         }
     }
+
+    async fn exchange_tcp(&self, wire: &[u8], query: &Datagram) -> Result<DnsResponse, NetError> {
+        let mut stream = timeout_at(
+            self.deadline,
+            self.sources.connect_tcp(self.peer, self.deadline),
+        )
+        .await
+        .map_err(|_| NetError::Timeout)??;
+        let length =
+            u16::try_from(wire.len()).map_err(|_| NetError::from("DNSSEC query too large"))?;
+        timeout_at(self.deadline, stream.write_all(&length.to_be_bytes()))
+            .await
+            .map_err(|_| NetError::Timeout)??;
+        timeout_at(self.deadline, stream.write_all(wire))
+            .await
+            .map_err(|_| NetError::Timeout)??;
+        let mut prefix = [0; 2];
+        timeout_at(self.deadline, stream.read_exact(&mut prefix))
+            .await
+            .map_err(|_| NetError::Timeout)??;
+        let size = usize::from(u16::from_be_bytes(prefix));
+        if size < 12 {
+            return Err(NetError::from("invalid DNSSEC TCP response"));
+        }
+        let mut frame = vec![0; size];
+        timeout_at(self.deadline, stream.read_exact(&mut frame))
+            .await
+            .map_err(|_| NetError::Timeout)??;
+        let response =
+            Datagram::decode(&frame).map_err(|_| NetError::from("invalid DNSSEC TCP response"))?;
+        if !response.is_answer_to(query) || response.is_truncated() {
+            return Err(NetError::from("uncorrelated DNSSEC TCP response"));
+        }
+        frame[3] &= !0x20;
+        DnsResponse::from_buffer(frame).map_err(NetError::from)
+    }
 }
 
 /// Validate one forwarding A answer against an explicit trust-anchor set.
 /// The same absolute deadline bounds the answer and every DNSKEY/DS request.
-/// This first adapter supports UDP and no public ECS; route admission remains
+/// This first adapter uses UDP with TCP retry on truncation and no public ECS; route admission remains
 /// disabled until CD/DO reply shaping and failure caching are integrated.
 pub async fn validate_forwarded_a(
     request: &Datagram,
@@ -226,7 +267,7 @@ mod tests {
 
     use hickory_proto::op::{MessageType, Query};
     use hickory_proto::rr::{Name, Record, rdata::A};
-    use tokio::net::UdpSocket;
+    use tokio::net::{TcpListener, UdpSocket};
 
     #[tokio::test]
     async fn validation_peer_flags_and_untrusted_ad_are_bounded_by_the_adapter() {
@@ -287,6 +328,69 @@ mod tests {
         peer.send_to(&reply.to_vec().unwrap(), source)
             .await
             .unwrap();
+        let response = lookup.await.unwrap().unwrap();
+        assert!(!response.metadata.authentic_data);
+        assert_eq!(response.answers[0].proof, Proof::Indeterminate);
+    }
+
+    #[tokio::test]
+    async fn truncated_validation_reply_retries_the_same_query_over_tcp() {
+        let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let tcp = TcpListener::bind(udp.local_addr().unwrap()).await.unwrap();
+        let handle = BoundUdpHandle {
+            peer: udp.local_addr().unwrap(),
+            sources: OutboundSources::default(),
+            deadline: Instant::now() + Duration::from_secs(2),
+            requests: Arc::new(AtomicUsize::new(0)),
+        };
+        let mut question = Message::query();
+        question.metadata.recursion_desired = true;
+        question.add_query(Query::query(
+            Name::from_ascii("lab.example.com.").unwrap(),
+            RecordType::A,
+        ));
+        let lookup = tokio::spawn(async move {
+            handle
+                .exchange(DnsRequest::new(question, DnsRequestOptions::default()))
+                .await
+        });
+        let mut buffer = [0; 4096];
+        let (size, source) = timeout_at(
+            Instant::now() + Duration::from_secs(2),
+            udp.recv_from(&mut buffer),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        let upstream = Message::from_vec(&buffer[..size]).unwrap();
+        let mut reply = Message::response(upstream.metadata.id, upstream.metadata.op_code);
+        reply.queries.clone_from(&upstream.queries);
+        reply.metadata.authentic_data = true;
+        reply.add_answer(Record::from_rdata(
+            upstream.queries[0].name.clone(),
+            60,
+            RData::A(A(Ipv4Addr::new(192, 0, 2, 42))),
+        ));
+        let mut partial = reply.to_vec().unwrap();
+        partial[2] |= 0x02;
+        partial.truncate(12);
+        udp.send_to(&partial, source).await.unwrap();
+
+        let (mut stream, _) = timeout_at(Instant::now() + Duration::from_secs(2), tcp.accept())
+            .await
+            .unwrap()
+            .unwrap();
+        let mut prefix = [0; 2];
+        stream.read_exact(&mut prefix).await.unwrap();
+        let mut tcp_query = vec![0; usize::from(u16::from_be_bytes(prefix))];
+        stream.read_exact(&mut tcp_query).await.unwrap();
+        assert_eq!(&tcp_query, &buffer[..size]);
+        let answer = reply.to_vec().unwrap();
+        stream
+            .write_all(&(answer.len() as u16).to_be_bytes())
+            .await
+            .unwrap();
+        stream.write_all(&answer).await.unwrap();
         let response = lookup.await.unwrap().unwrap();
         assert!(!response.metadata.authentic_data);
         assert_eq!(response.answers[0].proof, Proof::Indeterminate);
