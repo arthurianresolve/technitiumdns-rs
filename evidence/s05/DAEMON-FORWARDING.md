@@ -28,7 +28,7 @@ that waiting diagnostic.
 
 `--forwarding-config JSON_PATH` now loads a native Advanced Forwarding
 policy before readiness. Each active rule supports up to 64 concrete IP
-targets over UDP or TCP, or authenticated DoT and DoH2 targets with concrete
+targets over UDP or TCP, or authenticated DoT and HTTPS targets with concrete
 bootstrap IPs and `--forwarding-ca PEM_PATH`. Same-priority targets start concurrently;
 the first NoError, NXDOMAIN or YXDOMAIN answer wins, and unfinished peers are
 cancelled. DNSSEC validation remains disabled. Route selection
@@ -76,8 +76,9 @@ through the DNS listener. It does not complete the broader Q034 matrix.
 The [DoT route test](RESOLVER-DOT.md) uses the pinned fixture's named endpoint
 form, verifies a trusted cold exchange and warm hit, and rejects both a wrong
 certificate name and an untrusted certificate before DNS payload delivery.
-The [DoH2 route test](RESOLVER-DOH.md) verifies a synthetic HTTPS forwarder,
-one cold exchange, a private warm cache hit and certificate-name rejection.
+The [HTTPS route replays](RESOLVER-DOH.md) check the pinned HTTP/2 and
+HTTP/1.1 cold/warm outcomes and certificate-name rejection. The original's
+failure EDE remains unmatched.
 The [negative cache test](RESOLVER-NEGATIVE.md) checks cold and warm routed
 NXDOMAIN with a covering SOA and EDE 0, including zero warm peer requests.
 The [opt-in stale test](RESOLVER-PRODUCTION-STALE.md) uses

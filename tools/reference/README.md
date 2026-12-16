@@ -57,6 +57,9 @@ python3 -B -O tools/reference/verify_evidence.py
   and [the reply tests](test_compare_resolver_reply.py) cover owner, class,
   address, TTL, alias and negative authority changes. The legacy AD behaviour
   is scoped to the [observed scenarios](../../evidence/s05/RESOLVER-REPLY.md).
+  The [outbound HTTPS capture](../../evidence/s05/RESOLVER-DOH.md) checks
+  HTTP/2, HTTP/1.1 fallback, certificate-name failure, media type and redirect
+  handling with separate reference processes.
 - [Q027](test_compare_resolver_signed_stale.py) checks the pinned Hickory
   question order, flags and counts. The recorded cache age at refresh must
   reach the 10-second signature boundary in the expiry control. The original

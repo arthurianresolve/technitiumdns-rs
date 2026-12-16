@@ -90,7 +90,7 @@ async fn s05_forward_002_doh_uri_and_trust_partition_one_shared_cache() {
     };
     let base = UdpForwarder::new(peer, OutboundSources::default(), limits).unwrap();
     let ipv6_peer: SocketAddr = format!("[::1]:{}", peer.port()).parse().unwrap();
-    base.for_doh2_peer(
+    base.for_https_peer(
         ipv6_peer,
         "::1",
         &format!("https://[::1]:{}/dns-query", peer.port()),
@@ -103,13 +103,13 @@ async fn s05_forward_002_doh_uri_and_trust_partition_one_shared_cache() {
         peer.port()
     );
     let first = base
-        .for_doh2_peer(peer, "peer.lab.example.com", &first_uri, trusted.clone())
+        .for_https_peer(peer, "peer.lab.example.com", &first_uri, trusted.clone())
         .unwrap();
     let second = base
-        .for_doh2_peer(peer, "peer.lab.example.com", &second_uri, trusted)
+        .for_https_peer(peer, "peer.lab.example.com", &second_uri, trusted)
         .unwrap();
     let bad = base
-        .for_doh2_peer(peer, "peer.lab.example.com", &first_uri, untrusted)
+        .for_https_peer(peer, "peer.lab.example.com", &first_uri, untrusted)
         .unwrap();
     let namespace = Namespace {
         policy_view: 1,

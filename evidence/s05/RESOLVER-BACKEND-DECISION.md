@@ -37,11 +37,13 @@ validates canonical client prefixes and preserves public response-scope
 provenance. The [explicit peer forwarder](../../crates/tdns-resolver/src/lib.rs)
 uses that boundary and cache, and shares bounded unsigned A work across
 caller deadlines. The daemon enables a default UDP path with `--upstream-udp`
-and native UDP/TCP/DoT/DoH2 routes with `--forwarding-config`;
+and native UDP/TCP/DoT/HTTPS routes with `--forwarding-config`;
 its [process tests](DAEMON-FORWARDING.md) cover cold/warm packets, TC fallback,
 cross-transport sharing, a sole TCP disconnect and two private forwarding
-views. DoH2 forwarding has only synthetic candidate evidence; pinned-server
-transport behavior and HTTP version selection remain open. Per-forwarder
+views. [Pinned outbound HTTPS captures](RESOLVER-DOH.md) now cover HTTP/2,
+HTTP/1.1 fallback and certificate-name failure. The candidate replays both
+successful versions but still lacks the original failure EDE; broader
+transport behavior remains open. Per-forwarder
 validation, multi-target stale mode and AdGuard upstream files remain
 unimplemented. The cache now admits narrow
 SOA-backed unsigned negative answers and opt-in unsigned stale responses;

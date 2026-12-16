@@ -62,7 +62,11 @@ impl TlsTrust {
         .map_err(io::Error::other)?
         .with_root_certificates(roots)
         .with_no_client_auth();
-        config.alpn_protocols = vec![alpn.to_vec()];
+        config.alpn_protocols = if alpn == b"h2" {
+            vec![b"h2".to_vec(), b"http/1.1".to_vec()]
+        } else {
+            vec![alpn.to_vec()]
+        };
         Ok(Self {
             connector: TlsConnector::from(Arc::new(config)),
             digest: Sha256::digest(pem).into(),
@@ -95,7 +99,7 @@ impl TlsTrust {
             .await
     }
 
-    pub async fn connect_doh2(
+    pub async fn connect_doh(
         &self,
         sources: OutboundSources,
         upstream: SocketAddr,
@@ -105,7 +109,7 @@ impl TlsTrust {
         if self.alpn != b"h2" {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "trust is not for DoH2",
+                "trust is not for DoH",
             ));
         }
         let name = ServerName::try_from(name.to_owned()).map_err(|_| {
@@ -226,7 +230,12 @@ impl OutboundSources {
         let stream = self.connect_tcp(upstream, deadline).await?;
         let stream = connect_before(deadline, tls.connect(name, stream)).await?;
         let negotiated = stream.get_ref().1.alpn_protocol();
-        if negotiated != Some(alpn) && !(alpn == b"dot" && negotiated.is_none()) {
+        let accepted = if alpn == b"h2" {
+            matches!(negotiated, Some(b"h2") | Some(b"http/1.1") | None)
+        } else {
+            negotiated == Some(alpn) || negotiated.is_none()
+        };
+        if !accepted {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "unexpected upstream DNS TLS ALPN",

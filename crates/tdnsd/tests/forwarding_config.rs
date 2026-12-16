@@ -2,6 +2,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc;
 use std::thread;
@@ -15,6 +16,7 @@ use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use ipnet::IpNet;
 use rustls::pki_types::PrivateKeyDer;
+use rustls::{ServerConfig, ServerConnection, StreamOwned};
 use tdns_transport::{IngressLimits, TlsIdentity, serve_doh2, serve_dot};
 
 const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
@@ -2438,11 +2440,17 @@ fn s05_forward_002_named_tls_route_authenticates_and_keeps_warm_answer_private()
 }
 
 #[test]
-fn s05_forward_002_named_doh2_route_authenticates_and_keeps_warm_answer_private() {
+fn s05_forward_002_http2_and_wrong_name_replay_pinned_reference() {
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-doh-forwarding-reference.json"
+    ))
+    .unwrap();
+    assert_eq!(reference["trials"][0]["scenario"], "http2-valid");
+    assert_eq!(reference["trials"][2]["scenario"], "wrong-name");
     let scratch = Scratch::new();
     let ca = scratch.0.join("upstream-ca.pem");
     let config = scratch.0.join("forwarding.json");
-    let pair = rcgen::generate_simple_self_signed(vec!["peer.lab.example.com".to_owned()]).unwrap();
+    let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
     std::fs::write(
         &ca,
         format!(
@@ -2503,30 +2511,52 @@ fn s05_forward_002_named_doh2_route_authenticates_and_keeps_warm_answer_private(
         let document = serde_json::json!({
             "networkGroupMap": {"127.0.0.1/32":"one"},
             "forwarders": [{"name":"peer","forwarderProtocol":"Https","forwarderAddresses":[endpoint],"dnssecValidation":false}],
-            "groups": [{"name":"one","forwardings":[{"domains":["doh-route.example"],"forwarders":["peer"]}]}]
+            "groups": [{"name":"one","forwardings":[{"domains":["doh-forward.lab.example.com"],"forwarders":["peer"]}]}]
         });
         std::fs::write(&config, document.to_string()).unwrap();
     };
-    write_config("peer.lab.example.com");
+    write_config("localhost");
     let (mut daemon, listener) = start_with_ca(&config, None, Some(&ca));
     let client = UdpSocket::bind("127.0.0.1:0").unwrap();
     client
         .set_read_timeout(Some(Duration::from_secs(2)))
         .unwrap();
     let mut buffer = [0; 4096];
-    let mut query = Message::new(54011, MessageType::Query, OpCode::Query);
+    let mut query = Message::new(32200, MessageType::Query, OpCode::Query);
     query.metadata.recursion_desired = true;
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    query.set_edns(edns);
     query.add_query(Query::query(
-        Name::from_ascii("doh-route.example.").unwrap(),
+        Name::from_ascii("doh-forward.lab.example.com.").unwrap(),
         RecordType::A,
     ));
-    for id in [54011, 54012] {
+    for (index, expected) in reference["trials"][0]["replies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+    {
+        let id = 32200 + index as u16;
         query.metadata.id = id;
         client.send_to(&query.to_vec().unwrap(), listener).unwrap();
         let (size, _) = client.recv_from(&mut buffer).unwrap();
         let reply = Message::from_vec(&buffer[..size]).unwrap();
         assert_eq!(reply.metadata.id, id);
+        assert_eq!(reply.metadata.id, expected["id"].as_u64().unwrap() as u16);
         assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+        assert_eq!(
+            reply.metadata.authentic_data,
+            expected["ad"].as_bool().unwrap()
+        );
+        assert_eq!(
+            reply.metadata.checking_disabled,
+            expected["cd"].as_bool().unwrap()
+        );
+        assert_eq!(
+            reply.metadata.recursion_available,
+            expected["ra"].as_bool().unwrap()
+        );
         assert_eq!(
             reply.answers[0].data,
             RData::A(A("192.0.2.45".parse().unwrap()))
@@ -2537,27 +2567,218 @@ fn s05_forward_002_named_doh2_route_authenticates_and_keeps_warm_answer_private(
         Message::from_vec(&upstream).unwrap().queries[0]
             .name
             .to_string(),
-        "doh-route.example."
+        "doh-forward.lab.example.com."
     );
+    assert_eq!(Message::from_vec(&upstream).unwrap().metadata.id, 0);
     assert!(matches!(
         observed_rx.recv_timeout(Duration::from_millis(100)),
         Err(mpsc::RecvTimeoutError::Timeout)
     ));
     stop(&mut daemon);
 
-    write_config("wrong.lab.example.com");
+    write_config("wrong.localhost");
     let (mut daemon, listener) = start_with_ca(&config, None, Some(&ca));
-    query.metadata.id = 54013;
+    query.metadata.id = 32204;
     client.send_to(&query.to_vec().unwrap(), listener).unwrap();
     let (size, _) = client.recv_from(&mut buffer).unwrap();
     let reply = Message::from_vec(&buffer[..size]).unwrap();
     assert_eq!(reply.metadata.response_code, ResponseCode::ServFail);
+    assert_eq!(
+        reply.metadata.id,
+        reference["trials"][2]["replies"][0]["id"].as_u64().unwrap() as u16
+    );
     assert!(matches!(
         observed_rx.recv_timeout(Duration::from_millis(100)),
         Err(mpsc::RecvTimeoutError::Timeout)
     ));
     stop(&mut daemon);
     stop_tx.send(()).unwrap();
+    server.join().unwrap();
+}
+
+#[test]
+fn s05_forward_002_http1_fallback_replays_pinned_reference() {
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-doh-forwarding-reference.json"
+    ))
+    .unwrap();
+    let trial = &reference["trials"][1];
+    assert_eq!(trial["scenario"], "http1-valid");
+    assert_eq!(trial["http_version"], "HTTP/1.1");
+    assert_eq!(trial["peer_request_count"], 1);
+    let scratch = Scratch::new();
+    let ca = scratch.0.join("upstream-ca.pem");
+    let config = scratch.0.join("forwarding.json");
+    let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+    std::fs::write(
+        &ca,
+        format!(
+            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+            base64::engine::general_purpose::STANDARD.encode(pair.cert.der().as_ref()),
+        ),
+    )
+    .unwrap();
+    let mut tls = ServerConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_no_client_auth()
+    .with_single_cert(
+        vec![pair.cert.der().clone()],
+        PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
+    )
+    .unwrap();
+    tls.alpn_protocols = vec![b"http/1.1".to_vec()];
+    let peer = TcpListener::bind("127.0.0.1:0").unwrap();
+    let peer_address = peer.local_addr().unwrap();
+    let (observed_tx, observed_rx) = mpsc::channel();
+    let server = thread::spawn(move || {
+        let (socket, _) = peer.accept().unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        socket
+            .set_write_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let mut stream = StreamOwned::new(ServerConnection::new(Arc::new(tls)).unwrap(), socket);
+        let mut request = Vec::new();
+        let mut buffer = [0; 1024];
+        let header_end = loop {
+            let size = stream.read(&mut buffer).unwrap();
+            assert_ne!(size, 0);
+            request.extend_from_slice(&buffer[..size]);
+            assert!(request.len() < 8192);
+            if let Some(position) = request.windows(4).position(|bytes| bytes == b"\r\n\r\n") {
+                break position + 4;
+            }
+        };
+        let headers = String::from_utf8_lossy(&request[..header_end]).to_ascii_lowercase();
+        assert!(headers.starts_with("post /dns-query http/1.1\r\n"));
+        assert!(headers.contains(&format!("host: localhost:{}\r\n", peer_address.port())));
+        assert!(headers.contains("content-type: application/dns-message\r\n"));
+        assert!(headers.contains("accept: application/dns-message\r\n"));
+        let length = headers
+            .lines()
+            .find_map(|line| line.strip_prefix("content-length: "))
+            .unwrap()
+            .trim()
+            .parse::<usize>()
+            .unwrap();
+        while request.len() < header_end + length {
+            let size = stream.read(&mut buffer).unwrap();
+            assert_ne!(size, 0);
+            request.extend_from_slice(&buffer[..size]);
+        }
+        let query = Message::from_vec(&request[header_end..header_end + length]).unwrap();
+        observed_tx.send((headers, query.clone())).unwrap();
+        let mut answer = Message::new(
+            query.metadata.id,
+            MessageType::Response,
+            query.metadata.op_code,
+        );
+        answer.queries.clone_from(&query.queries);
+        answer.metadata.recursion_desired = query.metadata.recursion_desired;
+        answer.metadata.recursion_available = true;
+        answer.add_answer(Record::from_rdata(
+            query.queries[0].name.clone(),
+            60,
+            RData::A(A("192.0.2.45".parse().unwrap())),
+        ));
+        let wire = answer.to_vec().unwrap();
+        stream
+            .write_all(
+                format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/dns-message\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    wire.len()
+                )
+                .as_bytes(),
+            )
+            .unwrap();
+        stream.write_all(&wire).unwrap();
+        stream.flush().unwrap();
+        drop(stream);
+        peer.set_nonblocking(true).unwrap();
+        let quiet_until = Instant::now() + Duration::from_millis(250);
+        while Instant::now() < quiet_until {
+            match peer.accept() {
+                Ok(_) => panic!("warm DoH query opened another peer connection"),
+                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                    thread::sleep(Duration::from_millis(5));
+                }
+                Err(error) => panic!("DoH peer accept failed: {error}"),
+            }
+        }
+    });
+    let endpoint = format!(
+        "https://localhost:{}/dns-query ({peer_address})",
+        peer_address.port()
+    );
+    std::fs::write(
+        &config,
+        serde_json::json!({
+            "networkGroupMap": {"127.0.0.1/32":"one"},
+            "forwarders": [{"name":"peer","forwarderProtocol":"Https","forwarderAddresses":[endpoint],"dnssecValidation":false}],
+            "groups": [{"name":"one","forwardings":[{"domains":["doh-forward.lab.example.com"],"forwarders":["peer"]}]}]
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let (mut daemon, listener) = start_with_ca(&config, None, Some(&ca));
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut buffer = [0; 4096];
+    let mut query = Message::new(32202, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    query.set_edns(edns);
+    query.add_query(Query::query(
+        Name::from_ascii("doh-forward.lab.example.com.").unwrap(),
+        RecordType::A,
+    ));
+    for (index, expected) in trial["replies"].as_array().unwrap().iter().enumerate() {
+        query.metadata.id = 32202 + index as u16;
+        client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+        let (size, _) = client.recv_from(&mut buffer).unwrap();
+        let reply = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(reply.metadata.id, expected["id"].as_u64().unwrap() as u16);
+        assert_eq!(
+            u16::from(reply.metadata.response_code),
+            expected["rcode"].as_u64().unwrap() as u16
+        );
+        assert_eq!(
+            reply.metadata.authentic_data,
+            expected["ad"].as_bool().unwrap()
+        );
+        assert_eq!(
+            reply.metadata.checking_disabled,
+            expected["cd"].as_bool().unwrap()
+        );
+        assert_eq!(
+            reply.metadata.recursion_available,
+            expected["ra"].as_bool().unwrap()
+        );
+        assert_eq!(reply.answers.len(), 1);
+        assert_eq!(reply.answers[0].ttl, 60);
+        assert_eq!(
+            reply.answers[0].data,
+            RData::A(A("192.0.2.45".parse().unwrap()))
+        );
+    }
+    let (_, upstream) = observed_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    assert_eq!(upstream.metadata.id, 0);
+    assert_eq!(
+        upstream.queries[0].name.to_string(),
+        "doh-forward.lab.example.com."
+    );
+    assert!(matches!(
+        observed_rx.recv_timeout(Duration::from_millis(100)),
+        Err(mpsc::RecvTimeoutError::Timeout)
+    ));
+    stop(&mut daemon);
     server.join().unwrap();
 }
 

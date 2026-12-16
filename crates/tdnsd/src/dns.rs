@@ -306,7 +306,7 @@ impl ConfiguredResolver {
                             peer.tls_name.as_deref()?,
                             routes.trust.clone()?,
                         ),
-                        PeerProtocol::Doh2 => base.for_doh2_peer(
+                        PeerProtocol::Https => base.for_https_peer(
                             peer.address,
                             peer.tls_name.as_deref()?,
                             peer.doh_uri.as_deref()?,
@@ -439,7 +439,7 @@ pub(crate) fn start(
         .map(|peer| {
             let forwarder = PeerForwarder::with_protocol(
                 peer.address,
-                if matches!(peer.protocol, PeerProtocol::Tls | PeerProtocol::Doh2) {
+                if matches!(peer.protocol, PeerProtocol::Tls | PeerProtocol::Https) {
                     PeerProtocol::Udp
                 } else {
                     peer.protocol

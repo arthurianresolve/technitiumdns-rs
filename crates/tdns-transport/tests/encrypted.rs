@@ -10,16 +10,16 @@ use bytes::{Buf, Bytes};
 use http::{Request, StatusCode, header};
 use quinn::crypto::rustls::QuicClientConfig;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName};
-use rustls::{ClientConfig, RootCertStore};
+use rustls::{ClientConfig, RootCertStore, ServerConfig};
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, ListenerName, OutboundSources, QuicListener,
-    QuicProtocol, TlsIdentity, TlsTrust, Transport, exchange_doh2, serve_doh2, serve_dot,
+    QuicProtocol, TlsIdentity, TlsTrust, Transport, exchange_doh, serve_doh2, serve_dot,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::timeout;
-use tokio_rustls::TlsConnector;
+use tokio_rustls::{TlsAcceptor, TlsConnector};
 
 const WINDOW: Duration = Duration::from_secs(8);
 const DNS_TYPE: &str = "application/dns-message";
@@ -386,7 +386,7 @@ async fn doh2_outbound_authenticates_and_bounds_one_wire_exchange() {
             .parse()
             .unwrap();
         let message = query(61000);
-        let result = exchange_doh2(
+        let result = exchange_doh(
             &trusted,
             OutboundSources::default(),
             local,
@@ -412,7 +412,7 @@ async fn doh2_outbound_authenticates_and_bounds_one_wire_exchange() {
         let wrong_uri = format!("https://other.invalid:{}/dns-query", local.port())
             .parse()
             .unwrap();
-        let error = exchange_doh2(
+        let error = exchange_doh(
             &trusted,
             OutboundSources::default(),
             local,
@@ -424,7 +424,7 @@ async fn doh2_outbound_authenticates_and_bounds_one_wire_exchange() {
         .await
         .unwrap_err();
         assert_ne!(error.kind(), std::io::ErrorKind::TimedOut);
-        let error = exchange_doh2(
+        let error = exchange_doh(
             &trusted,
             OutboundSources::default(),
             local,
@@ -439,6 +439,159 @@ async fn doh2_outbound_authenticates_and_bounds_one_wire_exchange() {
         assert!(log.try_recv().is_err());
         stop.send(()).unwrap();
         listener.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn doh_outbound_uses_bounded_http1_when_h2_is_unavailable() {
+    timeout(WINDOW, async {
+        for advertise_http1 in [true, false] {
+            let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+            let mut config = ServerConfig::builder_with_provider(Arc::new(
+                rustls::crypto::aws_lc_rs::default_provider(),
+            ))
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(
+                vec![pair.cert.der().clone()],
+                PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
+            )
+            .unwrap();
+            if advertise_http1 {
+                config.alpn_protocols = vec![b"http/1.1".to_vec()];
+            }
+            let acceptor = TlsAcceptor::from(Arc::new(config));
+            let server = TcpListener::bind(loopback()).await.unwrap();
+            let local = server.local_addr().unwrap();
+            let message = query(61010);
+            let expected = message.clone();
+            let task = tokio::spawn(async move {
+                let (stream, _) = server.accept().await.unwrap();
+                let mut stream = acceptor.accept(stream).await.unwrap();
+                let mut request = Vec::new();
+                let mut chunk = [0; 1024];
+                let header_end = loop {
+                    let size = stream.read(&mut chunk).await.unwrap();
+                    assert_ne!(size, 0);
+                    request.extend_from_slice(&chunk[..size]);
+                    assert!(request.len() < 8192);
+                    if let Some(position) = request.windows(4).position(|bytes| bytes == b"\r\n\r\n") {
+                        break position + 4;
+                    }
+                };
+                while request.len() < header_end + expected.len() {
+                    let size = stream.read(&mut chunk).await.unwrap();
+                    assert_ne!(size, 0);
+                    request.extend_from_slice(&chunk[..size]);
+                }
+                let headers = String::from_utf8_lossy(&request[..header_end]).to_ascii_lowercase();
+                assert!(headers.starts_with("post /dns-query http/1.1\r\n"));
+                assert!(headers.contains(&format!("host: localhost:{}\r\n", local.port())));
+                assert!(headers.contains("content-type: application/dns-message\r\n"));
+                assert!(headers.contains(&format!("content-length: {}\r\n", expected.len())));
+                assert_eq!(&request[header_end..header_end + expected.len()], expected);
+                let reply = answer(expected);
+                let split = reply.len() / 2;
+                let mut response = b"HTTP/1.1 200 OK\r\nContent-Type: application/dns-message\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n".to_vec();
+                for part in [&reply[..split], &reply[split..]] {
+                    response.extend_from_slice(format!("{:X}\r\n", part.len()).as_bytes());
+                    response.extend_from_slice(part);
+                    response.extend_from_slice(b"\r\n");
+                }
+                response.extend_from_slice(b"0\r\n\r\n");
+                stream.write_all(&response).await.unwrap();
+                stream.shutdown().await.unwrap();
+            });
+            let pem = format!(
+                "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+                STANDARD.encode(pair.cert.der().as_ref())
+            );
+            let trusted = TlsTrust::from_doh_pem(pem.as_bytes()).unwrap();
+            let uri = format!("https://localhost:{}/dns-query", local.port())
+                .parse()
+                .unwrap();
+            let result = exchange_doh(
+                &trusted,
+                OutboundSources::default(),
+                local,
+                "localhost",
+                &uri,
+                &message,
+                tokio::time::Instant::now() + WINDOW,
+            )
+            .await
+            .unwrap();
+            assert_eq!(result, answer(message));
+            task.await.unwrap();
+        }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn doh_http1_rejects_redirect_wrong_media_and_oversized_body() {
+    timeout(WINDOW, async {
+        for response in [
+            "HTTP/1.1 302 Found\r\nLocation: https://untrusted.invalid/dns-query\r\nContent-Length: 0\r\n\r\n",
+            "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 1\r\n\r\nx",
+            "HTTP/1.1 200 OK\r\nContent-Type: application/dns-message\r\nContent-Length: 65536\r\n\r\n",
+        ] {
+            let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+            let mut config = ServerConfig::builder_with_provider(Arc::new(
+                rustls::crypto::aws_lc_rs::default_provider(),
+            ))
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(
+                vec![pair.cert.der().clone()],
+                PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
+            )
+            .unwrap();
+            config.alpn_protocols = vec![b"http/1.1".to_vec()];
+            let acceptor = TlsAcceptor::from(Arc::new(config));
+            let server = TcpListener::bind(loopback()).await.unwrap();
+            let local = server.local_addr().unwrap();
+            let task = tokio::spawn(async move {
+                let (stream, _) = server.accept().await.unwrap();
+                let mut stream = acceptor.accept(stream).await.unwrap();
+                let mut request = Vec::new();
+                let mut chunk = [0; 1024];
+                while !request.windows(4).any(|bytes| bytes == b"\r\n\r\n") {
+                    let size = stream.read(&mut chunk).await.unwrap();
+                    assert_ne!(size, 0);
+                    request.extend_from_slice(&chunk[..size]);
+                    assert!(request.len() < 8192);
+                }
+                stream.write_all(response.as_bytes()).await.unwrap();
+                stream.shutdown().await.unwrap();
+            });
+            let pem = format!(
+                "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+                STANDARD.encode(pair.cert.der().as_ref())
+            );
+            let trusted = TlsTrust::from_doh_pem(pem.as_bytes()).unwrap();
+            let uri = format!("https://localhost:{}/dns-query", local.port())
+                .parse()
+                .unwrap();
+            let error = exchange_doh(
+                &trusted,
+                OutboundSources::default(),
+                local,
+                "localhost",
+                &uri,
+                &query(61020),
+                tokio::time::Instant::now() + WINDOW,
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+            task.await.unwrap();
+        }
     })
     .await
     .unwrap();

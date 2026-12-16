@@ -2,18 +2,24 @@ use std::io;
 use std::net::SocketAddr;
 
 use bytes::Bytes;
-use http::{Method, Request, Uri, header};
+use http::{HeaderMap, Method, Request, StatusCode, Uri, header};
+use http_body_util::{BodyExt as _, Full};
+use hyper::client::conn::http1;
+use hyper_util::rt::TokioIo;
+use tokio::net::TcpStream;
 use tokio::task::JoinSet;
 use tokio::time::{Instant, timeout_at};
+use tokio_rustls::client::TlsStream;
 
 use crate::{OutboundSources, TlsTrust};
 
 const DNS_MEDIA_TYPE: &str = "application/dns-message";
 const MAX_DNS_MESSAGE: usize = u16::MAX as usize;
 
-/// Send one DNS wire message over an authenticated HTTP/2 POST exchange.
+/// Send one DNS wire message over an authenticated HTTPS POST exchange.
+/// HTTP/2 is preferred; HTTP/1.1 is used only when TLS negotiates it.
 /// Connection setup, headers and the full response share one deadline.
-pub async fn exchange_doh2(
+pub async fn exchange_doh(
     trust: &TlsTrust,
     sources: OutboundSources,
     peer: SocketAddr,
@@ -38,7 +44,20 @@ pub async fn exchange_doh2(
     {
         return Err(invalid("DoH URI differs from authenticated peer"));
     }
-    let stream = trust.connect_doh2(sources, peer, name, deadline).await?;
+    let stream = trust.connect_doh(sources, peer, name, deadline).await?;
+    if stream.get_ref().1.alpn_protocol() == Some(b"h2") {
+        exchange_h2(stream, uri, query, deadline).await
+    } else {
+        exchange_h1(stream, uri, query, deadline).await
+    }
+}
+
+async fn exchange_h2(
+    stream: TlsStream<TcpStream>,
+    uri: &Uri,
+    query: &[u8],
+    deadline: Instant,
+) -> io::Result<Vec<u8>> {
     let (mut sender, connection) = timeout_at(deadline, h2::client::handshake(stream))
         .await?
         .map_err(io::Error::other)?;
@@ -64,52 +83,119 @@ pub async fn exchange_doh2(
         let response = timeout_at(deadline, response)
             .await?
             .map_err(io::Error::other)?;
-        if !response.status().is_success()
-            || !response
-                .headers()
-                .get(header::CONTENT_TYPE)
-                .is_some_and(|value| {
-                    value
-                        .to_str()
-                        .is_ok_and(|value| value.eq_ignore_ascii_case(DNS_MEDIA_TYPE))
-                })
-            || response
-                .headers()
-                .get(header::CONTENT_ENCODING)
-                .is_some_and(|value| {
-                    value
-                        .to_str()
-                        .map_or(true, |value| !value.eq_ignore_ascii_case("identity"))
-                })
-        {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "DoH response status or media type differs",
-            ));
-        }
+        validate_response(response.status(), response.headers())?;
         let mut response_body = response.into_body();
         let mut wire = Vec::new();
         while let Some(chunk) = timeout_at(deadline, response_body.data()).await? {
             let chunk = chunk.map_err(io::Error::other)?;
-            if chunk.len() > MAX_DNS_MESSAGE - wire.len() {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "DoH DNS response exceeds 65535 bytes",
-                ));
-            }
-            wire.extend_from_slice(&chunk);
+            append_wire(&mut wire, &chunk)?;
         }
-        if wire.is_empty() {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "empty DoH DNS response",
-            ));
-        }
-        Ok(wire)
+        finish_wire(wire)
     }
     .await;
     driver.abort_all();
     result
+}
+
+async fn exchange_h1(
+    stream: TlsStream<TcpStream>,
+    uri: &Uri,
+    query: &[u8],
+    deadline: Instant,
+) -> io::Result<Vec<u8>> {
+    let (mut sender, connection) = timeout_at(
+        deadline,
+        http1::handshake::<_, Full<Bytes>>(TokioIo::new(stream)),
+    )
+    .await?
+    .map_err(io::Error::other)?;
+    let mut driver = JoinSet::new();
+    driver.spawn(connection);
+    let result = async {
+        let host = uri
+            .authority()
+            .ok_or_else(|| invalid("DoH URI has no authority"))?;
+        let request = Request::builder()
+            .method(Method::POST)
+            .uri(uri.path_and_query().map_or("/", |path| path.as_str()))
+            .header(header::HOST, host.as_str())
+            .header(header::ACCEPT, DNS_MEDIA_TYPE)
+            .header(header::CONTENT_TYPE, DNS_MEDIA_TYPE)
+            .header(header::CONTENT_LENGTH, query.len())
+            .body(Full::new(Bytes::copy_from_slice(query)))
+            .map_err(io::Error::other)?;
+        let response = timeout_at(deadline, sender.send_request(request))
+            .await?
+            .map_err(io::Error::other)?;
+        validate_response(response.status(), response.headers())?;
+        let mut body = response.into_body();
+        let mut wire = Vec::new();
+        while let Some(frame) = timeout_at(deadline, body.frame()).await? {
+            let frame = frame.map_err(io::Error::other)?;
+            if let Ok(data) = frame.into_data() {
+                append_wire(&mut wire, &data)?;
+            }
+        }
+        finish_wire(wire)
+    }
+    .await;
+    driver.abort_all();
+    result
+}
+
+fn validate_response(status: StatusCode, headers: &HeaderMap) -> io::Result<()> {
+    if !status.is_success()
+        || !headers.get(header::CONTENT_TYPE).is_some_and(|value| {
+            value
+                .to_str()
+                .is_ok_and(|value| value.eq_ignore_ascii_case(DNS_MEDIA_TYPE))
+        })
+        || headers.get(header::CONTENT_ENCODING).is_some_and(|value| {
+            value
+                .to_str()
+                .map_or(true, |value| !value.eq_ignore_ascii_case("identity"))
+        })
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "DoH response status or media type differs",
+        ));
+    }
+    if headers.get(header::CONTENT_LENGTH).is_some_and(|value| {
+        value
+            .to_str()
+            .ok()
+            .and_then(|value| value.parse::<usize>().ok())
+            .is_none_or(|length| length == 0 || length > MAX_DNS_MESSAGE)
+    }) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid DoH DNS response length",
+        ));
+    }
+    Ok(())
+}
+
+fn append_wire(wire: &mut Vec<u8>, chunk: &[u8]) -> io::Result<()> {
+    if chunk.len() > MAX_DNS_MESSAGE - wire.len() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "DoH DNS response exceeds 65535 bytes",
+        ));
+    }
+    wire.extend_from_slice(chunk);
+    Ok(())
+}
+
+fn finish_wire(wire: Vec<u8>) -> io::Result<Vec<u8>> {
+    if wire.is_empty() {
+        Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "empty DoH DNS response",
+        ))
+    } else {
+        Ok(wire)
+    }
 }
 
 fn invalid(message: &'static str) -> io::Error {

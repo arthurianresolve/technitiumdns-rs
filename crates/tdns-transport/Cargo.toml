@@ -13,7 +13,10 @@ h2.workspace = true
 h3 = { workspace = true, features = ["i-implement-a-third-party-backend-and-opt-into-breaking-changes"] }
 h3-quinn.workspace = true
 http.workspace = true
+http-body-util.workspace = true
 httpdate.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
 ipnet.workspace = true
 quinn.workspace = true
 reqwest.workspace = true

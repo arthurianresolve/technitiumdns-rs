@@ -85,7 +85,7 @@ impl Prepared {
                             Protocol::Udp => (ForwardTransport::Udp, PeerProtocol::Udp),
                             Protocol::Tcp => (ForwardTransport::Tcp, PeerProtocol::Tcp),
                             Protocol::Tls => (ForwardTransport::Tls, PeerProtocol::Tls),
-                            Protocol::Https => (ForwardTransport::Https, PeerProtocol::Doh2),
+                            Protocol::Https => (ForwardTransport::Https, PeerProtocol::Https),
                             _ => return Err(invalid("route transport is not available")),
                         };
                         for endpoint in &forwarder.addresses {
@@ -97,11 +97,11 @@ impl Prepared {
                                     let (address, name) = parse_tls_peer(endpoint)?;
                                     (address, Some(name), None)
                                 }
-                                PeerProtocol::Doh2 => {
+                                PeerProtocol::Https => {
                                     if doh_trust.is_none() {
                                         doh_trust = Some(TlsTrust::from_doh_pem(&read_ca(ca)?)?);
                                     }
-                                    let (address, name, uri) = parse_doh2_peer(endpoint)?;
+                                    let (address, name, uri) = parse_https_peer(endpoint)?;
                                     (address, Some(name), Some(uri))
                                 }
                                 _ => (parse_peer(endpoint, 53)?, None, None),
@@ -152,7 +152,7 @@ fn read_ca(ca: Option<&Path>) -> io::Result<Vec<u8>> {
     Ok(pem)
 }
 
-fn parse_doh2_peer(endpoint: &str) -> io::Result<(SocketAddr, String, String)> {
+fn parse_https_peer(endpoint: &str) -> io::Result<(SocketAddr, String, String)> {
     let (url, bootstrap) = match endpoint.split_once(" (") {
         Some((url, bootstrap)) => (
             url,
@@ -261,18 +261,18 @@ fn invalid(message: &'static str) -> io::Error {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_doh2_peer;
+    use super::parse_https_peer;
 
     #[test]
-    fn doh2_requires_https_concrete_bootstrap_and_matching_port() {
+    fn https_requires_concrete_bootstrap_and_matching_port() {
         let (peer, name, uri) =
-            parse_doh2_peer("https://doh.example:55304/dns-query (127.0.0.1)").unwrap();
+            parse_https_peer("https://doh.example:55304/dns-query (127.0.0.1)").unwrap();
         assert_eq!(peer.to_string(), "127.0.0.1:55304");
         assert_eq!(name, "doh.example");
         assert_eq!(uri, "https://doh.example:55304/dns-query");
-        let (_, _, uri) = parse_doh2_peer("https://127.0.0.1").unwrap();
+        let (_, _, uri) = parse_https_peer("https://127.0.0.1").unwrap();
         assert_eq!(uri, "https://127.0.0.1/dns-query");
-        let (peer, name, uri) = parse_doh2_peer("https://[::1]:55304/dns-query").unwrap();
+        let (peer, name, uri) = parse_https_peer("https://[::1]:55304/dns-query").unwrap();
         assert_eq!(peer.to_string(), "[::1]:55304");
         assert_eq!(name, "::1");
         assert_eq!(uri, "https://[::1]:55304/dns-query");
@@ -284,7 +284,7 @@ mod tests {
             "https://127.0.0.1?token=hidden",
             "https://127.0.0.1:0/dns-query",
         ] {
-            assert!(parse_doh2_peer(endpoint).is_err(), "accepted {endpoint}");
+            assert!(parse_https_peer(endpoint).is_err(), "accepted {endpoint}");
         }
     }
 }
