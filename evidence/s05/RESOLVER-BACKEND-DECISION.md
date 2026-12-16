@@ -54,6 +54,10 @@ The [Q031 daemon source trial](RESOLVER-DAEMON-EGRESS.md) now checks an
 operator-selected IPv4 or IPv6 source through each available resolver
 transport on isolated non-loopback peers. Runtime source changes, socket
 reuse and the S09 settings API rerun remain open.
+The [Q034 daemon ECS trial](ECS-CACHE-REVIEW.md#daemon-exact-source-packet-path)
+uses the original `/32` source maximum and frozen client inputs to observe the
+intentional exact-source cache difference on routed DNS packets. Broader
+matched ECS schedules and independent deviation review remain open.
 The current entry
 charge includes query and response wire sizes, the retained answer structure,
 fixed cache-key and scoped-entry structures, and the name bytes. Hash-table capacity, heap
