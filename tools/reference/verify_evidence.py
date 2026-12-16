@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Verify submitted synthetic observations offline; never writes expected evidence."""
-import csv
 import hashlib
 import json
 from pathlib import Path
@@ -57,6 +56,7 @@ from compare_resolver_multi_target import validate_report as validate_multi_targ
 from compare_resolver_multi_target_sharing import validate_report as validate_multi_target_sharing_report
 from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
+from compat_deviations import check as check_compat_deviations
 
 folder = ROOT / 'evidence/s00'
 verify_s00(folder)
@@ -1014,36 +1014,8 @@ verify_group(ROOT, [dot_input_path, dot_report_path],
              'S05 original outbound DoT certificate-name reference')
 print('S05 original outbound DoT selected one TLS peer request for a valid name, but zero DNS requests and EDE 0 and 13 for a wrong certificate name.')
 
-deviation_path = ROOT / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
-with deviation_path.open(newline='') as source:
-    reader = csv.DictReader(source, delimiter='\t')
-    expected_columns = ['id', 'case_id', 'field', 'pinned_reference', 'intended_rust',
-                        'reason', 'evidence', 'implementation', 'regression', 'review_status']
-    if reader.fieldnames != expected_columns:
-        raise ValueError('compatibility deviation register schema changed')
-    deviations = list(reader)
-    if any(None in row for row in deviations):
-        raise ValueError('compatibility deviation row has extra columns')
-required_deviations = {'S05-ECS-LONGEST', 'S05-ECS-EXPIRED', 'S05-ECS-EXACT',
-                       'S05-ECS-CAP-REPLY', 'S05-ECS-V6-CAP-REPLY',
-                       'S05-ECS-ZERO-UPSTREAM', 'S05-ECS-ZERO-WARM',
-                       'S05-ECS-VIEW', 'S05-SHARE-STRICT', 'S05-UDP-STALE-ID',
-                       'S05-VIEW-ATOMIC', 'S05-PEER-BROADCAST', 'S05-DOT-TRUST',
-                       'S05-NEG-ADMISSION', 'S05-STALE-REFERRAL',
-                       'S05-VAL-SIG-PROOF'}
-if not required_deviations.issubset({row['id'] for row in deviations}):
-    raise ValueError('required S05 compatibility deviation entry missing')
-if len({row['id'] for row in deviations}) != len(deviations):
-    raise ValueError('duplicate compatibility deviation ID')
-for row in deviations:
-    if any(not row[field].strip() for field in ('case_id', 'field', 'pinned_reference',
-            'intended_rust', 'reason', 'review_status')):
-        raise ValueError(f"incomplete compatibility deviation: {row['id']}")
-    for field in ('evidence', 'implementation', 'regression'):
-        paths = [item.strip() for item in row[field].split(';')]
-        if not paths or any(not item or not (ROOT / item).is_file() for item in paths):
-            raise ValueError(f"missing compatibility deviation {field}: {row['id']}")
-print('S05 improved-behavior deviations have distinct IDs and existing evidence, implementation and regression paths; integrated review remains pending.')
+count = check_compat_deviations(ROOT)
+print(f'{count} improved-behavior deviations have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():

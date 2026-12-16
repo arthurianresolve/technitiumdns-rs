@@ -1,0 +1,61 @@
+"""Check that intentional compatibility differences have traceable work items.
+
+This is a completeness check. It cannot approve a difference or prove that a
+linked Rust test exercises the stated behavior.
+"""
+
+import csv
+from pathlib import Path
+
+
+COLUMNS = [
+    'id', 'case_id', 'field', 'pinned_reference', 'intended_rust',
+    'reason', 'evidence', 'implementation', 'regression', 'review_status',
+]
+REQUIRED_S05 = frozenset({
+    'S05-ECS-LONGEST', 'S05-ECS-EXPIRED', 'S05-ECS-EXACT',
+    'S05-ECS-CAP-REPLY', 'S05-ECS-V6-CAP-REPLY',
+    'S05-ECS-ZERO-UPSTREAM', 'S05-ECS-ZERO-WARM',
+    'S05-ECS-VIEW', 'S05-SHARE-STRICT', 'S05-UDP-STALE-ID',
+    'S05-VIEW-ATOMIC', 'S05-PEER-BROADCAST', 'S05-DOT-TRUST',
+    'S05-NEG-ADMISSION', 'S05-STALE-REFERRAL',
+    'S05-VAL-SIG-PROOF',
+})
+
+
+def check(root: Path, register: Path | None = None, required: frozenset[str] = REQUIRED_S05) -> int:
+    root = root.resolve()
+    register = register or root / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
+    with register.open(newline='') as source:
+        reader = csv.DictReader(source, delimiter='\t')
+        if reader.fieldnames != COLUMNS:
+            raise ValueError('compatibility deviation register schema changed')
+        rows = list(reader)
+    if not rows or any(None in row or None in row.values() for row in rows):
+        raise ValueError('compatibility deviation row is missing or has extra columns')
+    ids = [row['id'] for row in rows]
+    if any(not identifier for identifier in ids) or len(set(ids)) != len(ids):
+        raise ValueError('missing or duplicate compatibility deviation ID')
+    if not required.issubset(ids):
+        raise ValueError('required S05 compatibility deviation entry missing')
+    for row in rows:
+        identifier = row['id']
+        if any(not row[field].strip() for field in COLUMNS):
+            raise ValueError(f'incomplete compatibility deviation: {identifier}')
+        for field in ('evidence', 'implementation', 'regression'):
+            paths = [item.strip() for item in row[field].split(';')]
+            if not paths or any(not item for item in paths):
+                raise ValueError(f'missing compatibility deviation {field}: {identifier}')
+            for item in paths:
+                path = Path(item)
+                target = (root / path).resolve()
+                if path.is_absolute() or not target.is_relative_to(root) or not target.is_file():
+                    raise ValueError(f'missing compatibility deviation {field}: {identifier}: {item}')
+                if field == 'implementation' and (path.parts[0] != 'crates' or path.suffix != '.rs'):
+                    raise ValueError(f'non-Rust compatibility deviation implementation: {identifier}: {item}')
+            if field == 'regression' and not any(
+                Path(item).parts[0] == 'crates' and Path(item).suffix == '.rs'
+                for item in paths
+            ):
+                raise ValueError(f'missing Rust compatibility deviation regression: {identifier}')
+    return len(rows)
