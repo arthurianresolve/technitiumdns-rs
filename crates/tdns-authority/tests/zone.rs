@@ -172,6 +172,90 @@ fn referral_includes_glue_but_child_authority_does_not_replace_parent_ds() {
     let apex = lookup(&both, CHILD, RecordType::NS);
     assert!(apex.metadata.authoritative);
     assert_eq!(apex.answers[0].data, RData::NS(NS(name(NS_CHILD))));
+    // S06-NS-001. The hosted child's address wins over the parent glue.
+    assert_eq!(apex.additionals, local.answers);
+    assert_eq!(apex.additionals[0].ttl, 60);
+}
+
+#[test]
+fn apex_ns_includes_only_hosted_addresses_in_the_same_snapshot() {
+    let mut second = rr(ORIGIN, "NS", "ns.example.net.");
+    second["ttl"] = json!(300);
+    let mut delegated = rr(ORIGIN, "NS", NS_CHILD);
+    delegated["ttl"] = json!(300);
+    let parent = zone(
+        ORIGIN,
+        vec![
+            second,
+            delegated,
+            rr("*.example.org.", "AAAA", "2001:db8::1"),
+            rr(CHILD, "NS", NS_CHILD),
+            rr(NS_CHILD, "A", "192.0.2.3"),
+        ],
+    );
+    let other = zone(
+        "example.net.",
+        vec![
+            rr("ns.example.net.", "A", "192.0.2.4"),
+            rr("ns.example.net.", "TXT", "unrelated"),
+        ],
+    );
+    let s = Snapshot::parse(&manifest(1, &[parent, other])).unwrap();
+    let apex = lookup(&s, ORIGIN, RecordType::NS);
+    assert_eq!(apex.answers.len(), 3);
+    assert_eq!(apex.additionals.len(), 2);
+    assert_eq!(apex.additionals[0].name, name("ns.example.org."));
+    assert_eq!(apex.additionals[0].record_type(), RecordType::AAAA);
+    assert_eq!(apex.additionals[1].name, name("ns.example.net."));
+    assert_eq!(apex.additionals[1].data, RData::A(A::new(192, 0, 2, 4)));
+    assert!(lookup(&s, ORIGIN, RecordType::SOA).additionals.is_empty());
+}
+
+#[test]
+fn apex_ns_budget_omits_whole_optional_rrsets() {
+    let mut records = Vec::new();
+    for server in ["ns", "ns2", "ns3"] {
+        let host = format!("{server}.example.org.");
+        if server != "ns" {
+            let mut ns = rr(ORIGIN, "NS", &host);
+            ns["ttl"] = json!(300);
+            records.push(ns);
+        }
+        for i in 1..=64 {
+            records.push(rr(&host, "AAAA", &format!("2001:db8::{i:x}")));
+        }
+    }
+    let s = snapshot(records);
+    let apex = lookup(&s, ORIGIN, RecordType::NS);
+    assert_eq!(apex.answers.len(), 3);
+    // Two full RRsets fit in the conservative 50,000-byte response budget.
+    assert_eq!(apex.additionals.len(), 128);
+    for server in ["ns.example.org.", "ns2.example.org."] {
+        let owner = name(server);
+        assert_eq!(
+            apex.additionals.iter().filter(|r| r.name == owner).count(),
+            64
+        );
+    }
+}
+
+#[test]
+fn non_root_apex_ds_requires_a_parent_side_delegation() {
+    // S06-DS-001. A child zone never supplies its own DS denial.
+    let child = zone(CHILD, vec![]);
+    let q = question(CHILD, RecordType::DS);
+    for zones in [vec![child.clone()], vec![zone(ORIGIN, vec![]), child]] {
+        let s = Snapshot::parse(&manifest(1, &zones)).unwrap();
+        assert!(s.answer(&q).is_none());
+    }
+    let mut root = zone(".", vec![]);
+    root["primary"] = json!("ns.root.");
+    let root = Snapshot::parse(&manifest(1, &[root])).unwrap();
+    negative(
+        lookup(&root, ".", RecordType::DS),
+        ResponseCode::NoError,
+        ".",
+    );
 }
 
 #[test]

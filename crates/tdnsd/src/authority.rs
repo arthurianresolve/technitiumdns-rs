@@ -302,16 +302,172 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::Duration;
 
-    use hickory_proto::op::{Message, MessageType, OpCode, Query, ResponseCode};
-    use hickory_proto::rr::{Name, RData, RecordType, rdata::A};
-    use tdns_engine::{Dispatcher, ForwardRoute, Resolve};
+    use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
+    use hickory_proto::rr::{Name, RData, Record, RecordType, rdata::A};
+    use tdns_engine::{Dispatcher, ForwardRoute, Resolve, SilentDrop};
+    use tdns_resolver::{Service, Setup};
     use tdns_transport::{ClientRequest, Ingress, Transport};
     use tdns_wire::datagram::Datagram;
-    use tokio::time::Instant;
+    use tokio::net::UdpSocket;
+    use tokio::time::{Instant, timeout};
 
     use super::{Authority, Snapshot};
 
     const CONTROL: &str = "outside.example.com.";
+
+    // Count at the dispatcher boundary, before the real resolver checks its cache.
+    struct ObservedService<'a> {
+        entries: &'a AtomicUsize,
+        service: Service,
+    }
+
+    impl Resolve for ObservedService<'_> {
+        async fn resolve(
+            &self,
+            request: &Datagram,
+            ingress: Ingress,
+            route: Option<ForwardRoute<'_>>,
+        ) -> Option<Datagram> {
+            self.resolve_or_drop(request, ingress, route)
+                .await
+                .ok()
+                .flatten()
+        }
+
+        async fn resolve_or_drop(
+            &self,
+            request: &Datagram,
+            ingress: Ingress,
+            route: Option<ForwardRoute<'_>>,
+        ) -> Result<Option<Datagram>, SilentDrop> {
+            self.entries.fetch_add(1, Ordering::Relaxed);
+            self.service.resolve_or_drop(request, ingress, route).await
+        }
+    }
+
+    #[tokio::test]
+    async fn q011_same_question_counts_resolver_entries_and_peer_requests() {
+        const HOST: &str = "host.lab.example.com.";
+        let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let config = serde_json::json!({"views":[{
+            "clients":"127.0.0.1/32",
+            "default":{"mode":"udp","address":peer.local_addr().unwrap(),"validate":false}
+        }]})
+        .to_string();
+        let empty = br#"{"generation":1,"locally_served_zones":true,"zones":[]}"#;
+        let primary = br#"{"generation":1,"locally_served_zones":true,"zones":[{
+            "origin":"lab.example.com.","primary":"ns.lab.example.com.","serial":100,
+            "records":[{"name":"host.lab.example.com.","type":"A","value":"192.0.2.2","ttl":60}]
+        }]}"#;
+
+        for (local, manifest) in [(false, empty.as_slice()), (true, primary.as_slice())] {
+            // A new service gives each case a cold cache. Reuse it for the second read.
+            let setup = Setup::read(config.as_bytes()).unwrap();
+            let entries = AtomicUsize::new(0);
+            let dispatcher = Dispatcher::new(
+                Authority::Static(Snapshot::parse(manifest).unwrap()),
+                ObservedService {
+                    entries: &entries,
+                    service: setup.service,
+                },
+                |ingress| {
+                    setup
+                        .clients
+                        .iter()
+                        .any(|net| net.contains(&ingress.peer.ip()))
+                },
+                1232,
+            )
+            .unwrap()
+            .with_forwarding_policy(setup.policy);
+            let exchange = async |id, owner: &str, authoritative: bool, counts: (usize, usize)| {
+                let ingress = Ingress {
+                    proxy_peer: None,
+                    listener: "127.0.0.1:53".parse().unwrap(),
+                    peer: "127.0.0.1:53001".parse().unwrap(),
+                    transport: Transport::Udp,
+                    deadline: Instant::now() + Duration::from_secs(4),
+                };
+                let mut query = Message::new(id, MessageType::Query, OpCode::Query);
+                query.metadata.recursion_desired = true;
+                let mut edns = Edns::new();
+                edns.set_max_payload(1232);
+                query.edns = Some(edns);
+                query.add_query(Query::query(
+                    Name::from_ascii(owner).unwrap(),
+                    RecordType::A,
+                ));
+                let request = ClientRequest::new(ingress, query.to_vec().unwrap());
+                let dispatch = dispatcher.dispatch(request);
+                tokio::pin!(dispatch);
+                let mut buf = [0; 4096];
+                let mut peer_requests = 0;
+                let upstream = A::new(192, 0, 2, 9);
+                let wire = loop {
+                    tokio::select! {
+                        result = &mut dispatch => break result.unwrap(),
+                        received = peer.recv_from(&mut buf) => {
+                            let (len, from) = received.unwrap();
+                            peer_requests += 1;
+                            assert!(peer_requests <= counts.1, "unexpected upstream query for {id}");
+                            assert!(from.ip().is_loopback());
+                            let mut answer = Message::from_vec(&buf[..len]).unwrap();
+                            assert_eq!(answer.metadata.message_type, MessageType::Query);
+                            assert!(answer.metadata.recursion_desired);
+                            assert_eq!(answer.queries, query.queries);
+                            answer.metadata.message_type = MessageType::Response;
+                            answer.metadata.recursion_available = true;
+                            answer.edns = None;
+                            answer.add_answer(Record::from_rdata(
+                                query.queries[0].name.clone(), 60, RData::A(upstream),
+                            ));
+                            peer.send_to(&answer.to_vec().unwrap(), from).await.unwrap();
+                        }
+                        _ = tokio::time::sleep_until(ingress.deadline) => panic!("dispatch timed out for {id}"),
+                    }
+                };
+                assert!(
+                    timeout(Duration::from_millis(100), peer.recv_from(&mut buf))
+                        .await
+                        .is_err()
+                );
+                let observed = (entries.swap(0, Ordering::Relaxed), peer_requests);
+                assert_eq!(
+                    observed, counts,
+                    "(resolver entries, peer requests) for {id}"
+                );
+                let reply = Message::from_vec(&wire).unwrap();
+                assert_eq!(reply.metadata.id, id);
+                assert_eq!(reply.metadata.message_type, MessageType::Response);
+                assert!(!reply.metadata.truncation);
+                assert_eq!(reply.queries, query.queries);
+                assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+                assert_eq!(reply.metadata.authoritative, authoritative);
+                assert!(reply.metadata.recursion_desired && reply.metadata.recursion_available);
+                assert_eq!(reply.answers.len(), 1);
+                assert_eq!(reply.answers[0].name, query.queries[0].name);
+                assert_eq!(reply.answers[0].dns_class, query.queries[0].query_class());
+                let address = if authoritative {
+                    assert_eq!(reply.answers[0].ttl, 60);
+                    A::new(192, 0, 2, 2)
+                } else {
+                    assert!((1..=60).contains(&reply.answers[0].ttl));
+                    upstream
+                };
+                assert_eq!(reply.answers[0].data, RData::A(address));
+            };
+            if local {
+                // S06-LOCAL-002. Verify the same observer still counts an unrelated miss.
+                exchange(41003, HOST, true, (0, 0)).await;
+                exchange(41004, HOST, true, (0, 0)).await;
+                exchange(41015, CONTROL, false, (1, 1)).await;
+            } else {
+                // S06-LOCAL-001. A warm cache hit enters the resolver but skips its peer.
+                exchange(41001, HOST, false, (1, 1)).await;
+                exchange(41002, HOST, false, (1, 0)).await;
+            }
+        }
+    }
 
     struct Counter<'a>(&'a AtomicUsize);
 
@@ -367,30 +523,34 @@ mod tests {
                         Message::from_vec(&dispatcher.dispatch(query).await.unwrap()).unwrap();
                     assert_eq!(reply.queries, msg.queries);
                     assert_eq!(reply.metadata.recursion_desired, rd);
-                    assert_eq!(reply.metadata.recursion_available, allowed);
                     reply
                 };
 
                 let local = dispatch("ns.lab.example.com.", RecordType::A).await;
+                assert_eq!(local.metadata.recursion_available, allowed);
                 assert!(local.metadata.authoritative);
                 assert_eq!(local.metadata.response_code, ResponseCode::NoError);
                 assert_eq!(local.answers[0].data, RData::A(A::new(192, 0, 2, 1)));
 
                 let negative = dispatch("missing.lab.example.com.", RecordType::A).await;
+                assert_eq!(negative.metadata.recursion_available, allowed);
                 assert!(negative.metadata.authoritative);
                 assert_eq!(negative.metadata.response_code, ResponseCode::NXDomain);
                 assert_eq!(negative.authorities[0].record_type(), RecordType::SOA);
 
                 let delegated = "www.child.lab.example.com.";
                 let referral = dispatch(delegated, RecordType::A).await;
+                assert_eq!(referral.metadata.recursion_available, rd && allowed);
                 assert!(!referral.metadata.authoritative && !referral.metadata.truncation);
                 assert_eq!(referral.authorities[0].record_type(), RecordType::NS);
                 let any = dispatch(delegated, RecordType::ANY).await;
+                assert_eq!(any.metadata.recursion_available, rd && allowed);
                 assert!(!any.metadata.authoritative && any.metadata.truncation);
                 assert_eq!(any.metadata.response_code, ResponseCode::NoError);
                 assert_eq!(calls.load(Ordering::Relaxed), 0);
 
                 let control = dispatch(CONTROL, RecordType::A).await;
+                assert_eq!(control.metadata.recursion_available, allowed);
                 let recurse = allowed && rd;
                 assert_eq!(calls.swap(0, Ordering::Relaxed), usize::from(recurse));
                 assert_eq!(

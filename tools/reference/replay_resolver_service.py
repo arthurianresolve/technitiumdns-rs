@@ -51,7 +51,7 @@ def forwarding_zone(origin):
 
 
 @contextlib.contextmanager
-def daemon(peer, views=None, environment=None, processes=None, zone=None, **limits):
+def daemon(peer, views=None, environment=None, processes=None, zone=None, manifest=None, **limits):
     if views is None:
         views = [dict(clients='127.0.0.1/32', default=target(peer))]
     with tempfile.TemporaryDirectory() as folder:
@@ -60,9 +60,12 @@ def daemon(peer, views=None, environment=None, processes=None, zone=None, **limi
         cmd = [sys.argv[1], '--admin-listen', '127.0.0.1:0', '--dns-listen', '127.0.0.1:0',
                '--resolver-config', str(path)]
         if zone is not None:
-            manifest = Path(folder) / 'candidate.json'
-            manifest.write_text(json.dumps(dict(generation=1, zones=[zone])))
-            cmd.extend(['--authority-config', str(manifest)])
+            require(manifest is None, 'duplicate authority configuration')
+            manifest = dict(generation=1, zones=[zone])
+        if manifest is not None:
+            candidate = Path(folder) / 'candidate.json'
+            candidate.write_text(json.dumps(manifest))
+            cmd.extend(['--authority-config', str(candidate)])
         with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, env=environment) as proc:
             try:
                 require(proc.stdout.readline().startswith('admin listening on '), 'no admin readiness')

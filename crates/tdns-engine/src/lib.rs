@@ -266,16 +266,16 @@ where
             _ => {}
         }
         let any_udp = ingress.transport == Transport::Udp && kind == RecordType::ANY;
-        let local_reply = |mut local: Datagram| {
+        let local_reply = |mut local: Datagram, available| {
             if any_udp {
                 return query.truncated_reply(
                     local.response_code(),
                     local.is_authoritative(),
-                    recursion_available,
+                    available,
                     self.udp_limit,
                 );
             }
-            local.set_recursion_available(recursion_available);
+            local.set_recursion_available(available);
             local.reconcile_edns(query, self.udp_limit);
             local
         };
@@ -294,9 +294,14 @@ where
         // A native FWD is selected before application rules. For built-in
         // special names only an explicit application rule wins over local data.
         let (native, special_route) = match decision {
-            LookupResult::Answer(local) => return Some(local_reply(local)),
+            LookupResult::Answer(local) => return Some(local_reply(local, recursion_available)),
+            LookupResult::Referral(local) => {
+                // A direct non-recursive referral does not advertise recursion.
+                let available = query.recursion_desired() && recursion_available;
+                return Some(local_reply(local, available));
+            }
             LookupResult::Special(local) => match select_policy(true) {
-                None => return Some(local_reply(local)),
+                None => return Some(local_reply(local, recursion_available)),
                 Some(route) => (None, Some(route)),
             },
             LookupResult::Forward(target) => (Some(target), None),

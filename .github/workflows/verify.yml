@@ -32,6 +32,18 @@ jobs:
               exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs python3 -Bu tools/reference/replay_resolver_service.py target/debug/tdnsd
             ' sh "$(id -u)" "$(id -g)"
           done
+      - name: Compare authority replies and upstream routes twice on isolated loopback
+        run: |
+          set -euo pipefail
+          for pass in 1 2; do
+            record=$(mktemp)
+            timeout 40 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs python3 -Bu tools/reference/replay_authority.py target/debug/tdnsd
+            ' sh "$(id -u)" "$(id -g)" > "$record"
+            python3 -B tools/reference/compare_authority.py compare "$record"
+            rm "$record"
+          done
       - name: Smoke test Linux package
         run: |
           archive=$(python3 packaging/linux/package.py)

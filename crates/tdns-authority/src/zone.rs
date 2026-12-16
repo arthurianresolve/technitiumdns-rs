@@ -15,6 +15,10 @@ pub const MAX_BYTES: usize = 8 * 1024 * 1024;
 const MAX_NAMES: usize = 65_536;
 const MAX_ALIASES: usize = 16;
 const SOA_TTL: u32 = 300;
+// Worst-case uncompressed sizes, with space outside this budget for aliases and EDNS.
+const NS_BUDGET: usize = 50_000;
+const NS_BYTES: usize = 530;
+const ADDRESS_BYTES: usize = 286;
 
 fn invalid(reason: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, reason)
@@ -175,6 +179,8 @@ pub struct Snapshot {
 #[derive(Debug)]
 pub enum LookupResult {
     Answer(Datagram),
+    /// A delegation with no local answer. Keep it distinct for recursion policy.
+    Referral(Datagram),
     /// An explicit policy route can override this built-in zone. A catch-all cannot.
     Special(Datagram),
     Forward(Arc<str>),
@@ -184,7 +190,7 @@ pub enum LookupResult {
 impl LookupResult {
     pub fn into_answer(self) -> Option<Datagram> {
         match self {
-            Self::Answer(answer) | Self::Special(answer) => Some(answer),
+            Self::Answer(answer) | Self::Referral(answer) | Self::Special(answer) => Some(answer),
             _ => None,
         }
     }
@@ -303,14 +309,12 @@ impl Snapshot {
     }
 
     fn authority(&self, name: &Name, kind: RecordType) -> Option<(&Name, &Zone)> {
-        let (mut origin, mut zone) = self.find(name)?;
-        // The parent owns DS at a child delegation, even when both zones are served.
-        if kind == RecordType::DS
-            && name == origin
-            && !name.is_root()
-            && let Some(parent) = self.find(&name.base_name())
-        {
-            (origin, zone) = parent;
+        let (origin, zone) = self.find(name)?;
+        // A child cannot assert either the presence or absence of its own DS.
+        if kind == RecordType::DS && name == origin && !name.is_root() {
+            let (parent, zone) = self.find(&name.base_name())?;
+            let cut = zone.delegation(parent, name)?;
+            return (cut[0].name == *name).then_some((parent, zone));
         }
         Some((origin, zone))
     }
@@ -450,11 +454,11 @@ impl Zone {
                 let mut referral = 0;
                 for record in records {
                     if let RData::NS(NS(target)) = &record.data {
-                        referral += 530;
+                        referral += NS_BYTES;
                         if owner.zone_of(target)
                             && let Some(addresses) = owners.get(target)
                         {
-                            referral += 286
+                            referral += ADDRESS_BYTES
                                 * addresses
                                     .iter()
                                     .filter(|r| {
@@ -464,7 +468,7 @@ impl Zone {
                         }
                     }
                 }
-                if referral > 50_000 {
+                if referral > NS_BUDGET {
                     return Err(invalid("referral exceeds size budget"));
                 }
             }
@@ -529,6 +533,40 @@ impl Zone {
 }
 
 impl Snapshot {
+    /// Look up optional NS address data in the same generation. Parent glue
+    /// below a cut is not authoritative. Never split an address RRset.
+    fn ns_addresses(&self, servers: &[Record]) -> Vec<Record> {
+        let mut remaining = NS_BUDGET - servers.len() * NS_BYTES;
+        let mut additional = Vec::new();
+        for server in servers {
+            let RData::NS(NS(target)) = &server.data else {
+                continue;
+            };
+            let Some((origin, zone)) = self.find(target) else {
+                continue;
+            };
+            if zone.delegation(origin, target).is_some() {
+                continue;
+            }
+            let Some(records) = zone.records(target) else {
+                continue;
+            };
+            for kind in [RecordType::A, RecordType::AAAA] {
+                let addresses = records.iter().filter(|r| r.record_type() == kind);
+                let bytes = addresses.clone().count() * ADDRESS_BYTES;
+                if bytes <= remaining {
+                    remaining -= bytes;
+                    additional.extend(addresses.cloned().map(|mut record| {
+                        // Wildcard synthesis uses the NS target as the owner.
+                        record.name = target.clone();
+                        record
+                    }));
+                }
+            }
+        }
+        additional
+    }
+
     /// Local responses only. Dispatchers should use lookup to distinguish an
     /// ordinary miss from a named route.
     pub fn answer(&self, request: &Datagram) -> Option<Datagram> {
@@ -590,12 +628,14 @@ impl Snapshot {
                         );
                     }
                 }
-                return LookupResult::Answer(reply(ResponseCode::NoError).with_zone_records(
-                    !answers.is_empty(),
-                    answers,
-                    servers,
-                    glue,
-                ));
+                let direct = answers.is_empty();
+                let response =
+                    reply(ResponseCode::NoError).with_zone_records(!direct, answers, servers, glue);
+                return if direct {
+                    LookupResult::Referral(response)
+                } else {
+                    LookupResult::Answer(response)
+                };
             }
             let Some(records) = zone.records(&current) else {
                 return zone.negative(request, ResponseCode::NXDomain, answers);
@@ -624,11 +664,16 @@ impl Snapshot {
             if answers.len() == before {
                 return zone.negative(request, ResponseCode::NoError, answers);
             }
+            let additional = if kind == RecordType::NS {
+                self.ns_addresses(&answers[before..])
+            } else {
+                vec![]
+            };
             return LookupResult::Answer(reply(ResponseCode::NoError).with_zone_records(
                 true,
                 answers,
                 vec![],
-                vec![],
+                additional,
             ));
         }
         LookupResult::Answer(reply(ResponseCode::ServFail))

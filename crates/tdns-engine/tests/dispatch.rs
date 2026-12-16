@@ -199,6 +199,55 @@ async fn q009_004_no_rd_or_permission_refuses() {
 }
 
 #[tokio::test]
+async fn non_recursive_referral_clears_ra_while_local_answer_keeps_it() {
+    use tdns_authority::{LookupResult, Snapshot};
+
+    struct Zones(Snapshot);
+
+    impl Lookup for Zones {
+        async fn lookup(&self, query: &Datagram, _: Ingress) -> Option<Datagram> {
+            self.0.answer(query)
+        }
+
+        async fn lookup_route(
+            &self,
+            query: &Datagram,
+            _: Ingress,
+            available: bool,
+        ) -> LookupResult {
+            self.0.lookup(query, available)
+        }
+    }
+
+    // S06-DELEG-002. Both queries come from the same recursion-eligible peer.
+    let zones = Snapshot::parse(
+        br#"{"generation":1,"zones":[{
+        "origin":"example.com.","primary":"ns.example.com.","serial":1,
+        "records":[{"name":"lab.example.com.","type":"NS","value":"ns.lab.example.com.","ttl":60}]
+    }]}"#,
+    )
+    .unwrap();
+    let log = Log::default();
+    let dispatcher = Dispatcher::new(Zones(zones), Resolver(log.clone()), |_| true, 1232).unwrap();
+    let referral = query(1, false, RecordType::A);
+    let mut local = query(2, false, RecordType::SOA);
+    local.queries[0].name = Name::from_ascii("example.com.").unwrap();
+    for (input, authoritative) in [(referral, false), (local, true)] {
+        let response = dispatcher.dispatch(request(&input)).await.unwrap();
+        let msg = Message::from_vec(&response).unwrap();
+        assert_eq!(msg.metadata.response_code, ResponseCode::NoError);
+        assert_eq!(msg.metadata.authoritative, authoritative);
+        assert_eq!(msg.metadata.recursion_available, authoritative);
+        if authoritative {
+            assert_eq!(msg.answers[0].record_type(), RecordType::SOA);
+        } else {
+            assert_eq!(msg.authorities[0].record_type(), RecordType::NS);
+        }
+    }
+    assert!(log.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
 async fn q009_interrupted_or_missing_observation_cannot_certify_refused_reply() {
     struct GatedMiss {
         entered: Arc<Notify>,

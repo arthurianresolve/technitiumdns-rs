@@ -743,3 +743,7 @@ async fn dot_reclaims_the_last_permit_after_request_timeout() {
     .await
     .unwrap();
 }
+
+#[cfg(target_os = "linux")]
+#[path = "encrypted/pressure.rs"]
+mod pressure;

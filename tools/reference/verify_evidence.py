@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from compare import compare, ROOT
+from compare_authority import verify as verify_authority
 from reviewed_evidence import verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
@@ -362,3 +363,6 @@ print('S05 original view routing and bounded cache variation agree with the pinn
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():
     raise SystemExit(1)
+
+authority_cases = verify_authority()
+print(f'S06 verified {len(authority_cases)} original observations and rejected seven comparison controls.')
