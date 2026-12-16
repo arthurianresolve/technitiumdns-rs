@@ -1,14 +1,15 @@
 //! Bounded UDP forwarding boundary for the S05 DNSSEC validator.
 //!
 //! This uses Hickory's signature and delegation verifier without its
-//! resolver cache. Cold A and classified bogus reply formatting are available;
-//! cache admission remains outside this module.
+//! resolver cache. Checked A and classified bogus results have a bounded
+//! project-owned warm cache; daemon route admission remains separate.
 
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use hickory_net::NetError;
 use hickory_net::dnssec::DnssecDnsHandle;
@@ -30,12 +31,14 @@ use tokio::time::{Instant, timeout_at};
 
 use crate::validate_peer;
 
+pub mod cache;
+
 const MAX_VALIDATION_QUERIES: usize = 64;
 type SharedValidationQueries = Arc<Mutex<HashMap<Vec<u8>, Arc<OnceCell<DnsResponse>>>>>;
 
 /// A checked positive A RRset. A bogus or indeterminate proof is never
 /// exposed as an answer by this boundary.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct ValidatedA {
     pub addresses: Vec<Ipv4Addr>,
     pub proof: Proof,
@@ -49,6 +52,16 @@ impl ValidatedA {
         request: &Datagram,
         server_limit: u16,
     ) -> Result<Datagram, ValidationError> {
+        self.client_reply_aged(request, server_limit, 0, true)
+    }
+
+    pub(crate) fn client_reply_aged(
+        &self,
+        request: &Datagram,
+        server_limit: u16,
+        age_seconds: u64,
+        retain_peer_ede: bool,
+    ) -> Result<Datagram, ValidationError> {
         let status = match self.proof {
             Proof::Secure => ValidatedDnssecStatus::Secure,
             Proof::Insecure => ValidatedDnssecStatus::Insecure,
@@ -60,10 +73,46 @@ impl ValidatedA {
             .to_vec()
             .map_err(|_| ValidationError::InvalidResponse)?;
         let mut reply = Datagram::decode(&wire).map_err(|_| ValidationError::InvalidResponse)?;
+        reply.age_resource_records(age_seconds);
+        if !retain_peer_ede {
+            reply.clear_response_ede();
+        }
         reply
             .shape_validated_a_response(request, server_limit, status)
             .map_err(|_| ValidationError::InvalidResponse)?;
         Ok(reply)
+    }
+
+    pub(crate) fn cache_ttl(&self) -> Option<u32> {
+        let record_ttl = self
+            .response
+            .answers
+            .iter()
+            .map(|record| record.ttl)
+            .min()?;
+        let ttl = if self.proof == Proof::Secure {
+            let now =
+                u32::try_from(SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs()).ok()?;
+            let signature_ttl = self
+                .response
+                .answers
+                .iter()
+                .filter(|record| record.proof == Proof::Secure)
+                .filter_map(|record| record.try_borrow::<RRSIG>())
+                .map(|record| {
+                    record
+                        .data()
+                        .input()
+                        .sig_expiration
+                        .get()
+                        .saturating_sub(now)
+                })
+                .min()?;
+            record_ttl.min(signature_ttl)
+        } else {
+            record_ttl
+        };
+        (ttl > 0).then_some(ttl)
     }
 }
 
@@ -334,30 +383,13 @@ pub async fn validate_forwarded_a(
     anchors: Arc<TrustAnchors>,
     deadline: Instant,
 ) -> Result<ValidatedA, ValidationError> {
-    if !request.is_request()
-        || !request.is_standard_query()
-        || !request.recursion_desired()
-        || request.is_signed()
-        || !matches!(
-            request.single_question(),
-            Some((_, DNSClass::IN, RecordType::A))
-        )
-        || request
-            .request_ecs()
-            .map_err(|_| ValidationError::InvalidQuery)?
-            .is_some()
-    {
-        return Err(ValidationError::InvalidQuery);
-    }
+    let question_name = checked_question_name(request)?;
     validate_peer(peer).map_err(|_| ValidationError::InvalidPeer)?;
     // This first adapter validates a root-anchored chain. Hickory's
     // `is_empty` checks root keys, so a named-only set is not sufficient.
     if anchors.is_empty() {
         return Err(ValidationError::MissingRootTrustAnchor);
     }
-    let (question_name, _, _) = request
-        .single_question()
-        .ok_or(ValidationError::InvalidQuery)?;
     // Validation subqueries carry only the checked question. Client EDNS
     // options are not authority for the private DNSSEC peer exchange.
     let mut message = Message::query();
@@ -395,6 +427,28 @@ pub async fn validate_forwarded_a(
         }
         result => result,
     }
+}
+
+fn checked_question_name(request: &Datagram) -> Result<&Name, ValidationError> {
+    if !request.is_request()
+        || !request.is_standard_query()
+        || !request.recursion_desired()
+        || request.is_signed()
+        || !matches!(
+            request.single_question(),
+            Some((_, DNSClass::IN, RecordType::A))
+        )
+        || request
+            .request_ecs()
+            .map_err(|_| ValidationError::InvalidQuery)?
+            .is_some()
+    {
+        return Err(ValidationError::InvalidQuery);
+    }
+    let (question_name, _, _) = request
+        .single_question()
+        .ok_or(ValidationError::InvalidQuery)?;
+    Ok(question_name)
 }
 
 async fn validated_rrset(
@@ -761,9 +815,12 @@ mod tests {
         secure.answers[0].proof = Proof::Secure;
         secure.answers[1].proof = Proof::Secure;
         assert_eq!(secure.answers[2].proof, Proof::Indeterminate);
+        let selected = checked_a_response(secure, &name).unwrap();
+        assert_eq!(selected.proof, Proof::Secure);
         assert_eq!(
-            checked_a_response(secure, &name).unwrap().proof,
-            Proof::Secure
+            selected.cache_ttl(),
+            None,
+            "expired signature must not be cached"
         );
 
         let mut checked = DnsResponse::from_buffer(reply.to_vec().unwrap()).unwrap();
@@ -777,6 +834,48 @@ mod tests {
         query.add_query(Query::query(name, RecordType::A));
         let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
         assert!(error.no_edns_client_reply(&request, 1232).is_none());
+    }
+
+    #[test]
+    fn secure_cache_ttl_stops_at_selected_signature_expiry() {
+        let name = Name::from_ascii("lab.example.com.").unwrap();
+        let now = u32::try_from(
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_secs(),
+        )
+        .unwrap();
+        let mut reply = Message::response(7, hickory_proto::op::OpCode::Query);
+        reply.add_query(Query::query(name.clone(), RecordType::A));
+        reply.add_answer(Record::from_rdata(
+            name.clone(),
+            60,
+            RData::A(A(Ipv4Addr::new(192, 0, 2, 1))),
+        ));
+        reply.add_answer(Record::from_rdata(
+            name.clone(),
+            60,
+            RData::DNSSEC(DNSSECRData::RRSIG(RRSIG::from_sig(
+                SigInput {
+                    type_covered: RecordType::A,
+                    algorithm: Algorithm::ED25519,
+                    num_labels: 3,
+                    original_ttl: 60,
+                    sig_expiration: SerialNumber::new(now + 20),
+                    sig_inception: SerialNumber::new(now - 60),
+                    key_tag: 0,
+                    signer_name: name.clone(),
+                },
+                vec![1],
+            ))),
+        ));
+        let mut response = DnsResponse::from_buffer(reply.to_vec().unwrap()).unwrap();
+        for answer in &mut response.answers {
+            answer.proof = Proof::Secure;
+        }
+        let checked = checked_a_response(response, &name).unwrap();
+        assert!(matches!(checked.cache_ttl(), Some(1..=20)));
     }
 
     #[tokio::test]

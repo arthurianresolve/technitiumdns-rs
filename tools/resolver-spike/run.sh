@@ -52,6 +52,12 @@ case "$#:${1:-}" in
         features=(--features validation)
         probe=(--production-validation)
         ;;
+    1:--production-cache)
+        target="$target/validation"
+        baseline="$root/evidence/s05/resolver-spike-production-cache.json"
+        features=(--features validation)
+        probe=(--production-cache)
+        ;;
     1:--stale)
         baseline="$root/evidence/s05/resolver-spike-stale.json"
         probe=(--stale)
@@ -70,7 +76,7 @@ case "$#:${1:-}" in
         features=(--features validation)
         probe=(--signed-stale)
         ;;
-    *) printf 'Usage: %s [--encrypted|--encrypted-cancel|--encrypted-reuse|--validation|--iterative-validation|--forwarded-validation|--production-validation|--stale|--signed-stale|--forwarding-views|--admission]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--encrypted|--encrypted-cancel|--encrypted-reuse|--validation|--iterative-validation|--forwarded-validation|--production-validation|--production-cache|--stale|--signed-stale|--forwarding-views|--admission]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p "$root/.reference/resolver-spike"
 record=$(mktemp -d "$root/.reference/resolver-spike/run.XXXXXX")
@@ -88,11 +94,17 @@ sha256sum "$directory/Cargo.toml" "$directory/Cargo.lock" "$directory/run.sh" "$
     "$root/evidence/s05/resolver-signed-stale-inputs.json" "$root/evidence/s05/resolver-signed-stale-reference.json" \
     "$root/evidence/s05/resolver-views-inputs.json" "$root/evidence/s05/resolver-views-reference.json" \
     "$binary" "$baseline" >"$record/sha256.txt"
-if [[ ${1:-} == --production-validation ]]; then
+if [[ ${1:-} == --production-validation || ${1:-} == --production-cache ]]; then
     sha256sum "$root/Cargo.toml" "$root/Cargo.lock" \
         "$root/crates/tdns-resolver/src/dnssec.rs" \
         "$root/crates/tdns-transport/src/egress.rs" \
         "$root/crates/tdns-wire/src/datagram.rs" >>"$record/sha256.txt"
+fi
+if [[ ${1:-} == --production-cache ]]; then
+    sha256sum "$root/crates/tdns-resolver/src/dnssec/cache.rs" \
+        "$directory/check_production_cache.py" \
+        "$root/evidence/s05/resolver-validation-reference.json" \
+        "$root/evidence/s05/resolver-production-cache-comparison.json" >>"$record/sha256.txt"
 fi
 if [[ ${1:-} == --admission ]]; then
     sha256sum "$directory/check_admission.py" \
@@ -114,5 +126,9 @@ diff -u "$record/observations-a.json" "$record/observations-b.json"
 diff -u "$baseline" "$record/observations-a.json"
 if [[ ${1:-} == --admission ]]; then
     python3 -B "$directory/check_admission.py"
+fi
+if [[ ${1:-} == --production-cache ]]; then
+    python3 -B "$directory/check_production_cache.py" >"$record/comparison.json"
+    diff -u "$root/evidence/s05/resolver-production-cache-comparison.json" "$record/comparison.json"
 fi
 printf 'Two isolated runs reproduced the recorded adapter observations.\n'

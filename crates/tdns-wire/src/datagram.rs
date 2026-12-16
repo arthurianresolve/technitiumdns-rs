@@ -372,6 +372,15 @@ impl Datagram {
             })
     }
 
+    /// A warm validated answer retains its proof and records, but the
+    /// upstream's cold diagnostic does not recur on a positive cache hit.
+    pub fn clear_response_ede(&mut self) {
+        if let Some(edns) = self.0.edns.as_mut() {
+            edns.options_mut()
+                .remove(EdnsCode::Unknown(policy::EDE_OPTION));
+        }
+    }
+
     /// Append a validated EDE payload to an EDNS client reply.
     pub fn append_response_ede(&mut self, data: &[u8]) -> Result<(), WireError> {
         if self.is_request() || data.len() < 2 || data.len() > u16::MAX as usize {

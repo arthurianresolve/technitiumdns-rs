@@ -1686,6 +1686,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "tdns-cache",
  "tdns-resolver",
  "tdns-transport",
  "tdns-wire",

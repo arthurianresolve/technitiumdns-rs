@@ -1,5 +1,6 @@
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::num::NonZeroUsize;
 use std::sync::{Arc, Mutex};
 
 use hickory_resolver::config::ConnectionConfig;
@@ -10,6 +11,8 @@ use hickory_resolver::proto::{
     rr::{LowerName, RData},
 };
 use serde::Serialize;
+use tdns_cache::{CacheLimits, Namespace};
+use tdns_resolver::dnssec::cache::ValidatingUdpForwarder;
 use tdns_resolver::dnssec::{BogusReason, ValidationError, validate_forwarded_a};
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::Datagram;
@@ -43,7 +46,7 @@ struct ProductionTrial {
     peer_queries: Vec<PeerQuery>,
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Eq, PartialEq, Serialize)]
 struct ClientReply {
     rcode: u16,
     ad: bool,
@@ -56,13 +59,13 @@ struct ClientReply {
     ede: Vec<ExtendedError>,
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Eq, PartialEq, Serialize)]
 struct Signature {
     type_covered: u16,
     algorithm: u8,
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Eq, PartialEq, Serialize)]
 struct ExtendedError {
     code: u16,
     text: String,
@@ -418,6 +421,153 @@ pub async fn production_trial() -> io::Result<ProductionReport> {
         case: "S05-FORWARD-002",
         trials,
     })
+}
+
+#[derive(Serialize)]
+pub struct ProductionCacheReport {
+    case: &'static str,
+    trials: Vec<ProductionCacheTrial>,
+}
+
+#[derive(Serialize)]
+struct ProductionCacheTrial {
+    scenario: Scenario,
+    cold: ClientReply,
+    warm: ClientReply,
+    cold_peer_queries: usize,
+    warm_peer_queries: usize,
+    cache_entries: usize,
+}
+
+/// Exercise the project-owned validation cache against the same controlled
+/// signed peer as the pinned original's cold/warm S05-FORWARD-002 capture.
+pub async fn production_cache_trial() -> io::Result<ProductionCacheReport> {
+    let mut trials = Vec::new();
+    for (scenario, workload, expected_queries, expected_ede) in [
+        (Scenario::Signed, "signed", 8, None),
+        (Scenario::AlteredSignature, "altered_signature", 8, Some(6)),
+        (Scenario::WrongDelegationKey, "wrong_delegation_key", 8, Some(9)),
+        (Scenario::InsecureDelegation, "insecure_delegation", 8, None),
+    ] {
+        let route = ROUTES[1];
+        let (ready_tx, ready_rx) = oneshot::channel();
+        let observed = Arc::new(Mutex::new(Vec::new()));
+        let queries = Arc::clone(&observed);
+        let peer = tokio::spawn(async move {
+            reference_peer::serve_at(
+                workload,
+                SocketAddr::from((route.peer, PEER_PORT)),
+                PeerMode::Forwarded,
+                None,
+                move |root| {
+                    let mut anchor = TrustAnchors::empty();
+                    anchor.insert_with_name(
+                        &root.key().to_public_key().map_err(io::Error::other)?,
+                        LowerName::from(root.signer_name()),
+                    );
+                    ready_tx
+                        .send(Arc::new(anchor))
+                        .map_err(|_| io::Error::other("cache anchor receiver left"))
+                },
+                move |entry| {
+                    queries.lock().unwrap().push(entry);
+                    Ok(())
+                },
+            )
+            .await
+        });
+        let result: io::Result<ProductionCacheTrial> = async {
+            let anchors = timeout(LOOKUP_BOUND, ready_rx)
+                .await?
+                .map_err(io::Error::other)?;
+            let forwarder = ValidatingUdpForwarder::new(
+                SocketAddr::from((route.peer, PEER_PORT)),
+                OutboundSources::new(Some(route.source), None)?,
+                anchors,
+                CacheLimits {
+                    entries: NonZeroUsize::new(8).unwrap(),
+                    bytes: NonZeroUsize::new(1_048_576).unwrap(),
+                },
+                1232,
+            )
+            .map_err(|error| io::Error::other(format!("cache setup: {error:?}")))?;
+            let mut query_message = hickory_resolver::proto::op::Message::query();
+            query_message.metadata.recursion_desired = true;
+            query_message.add_query(query());
+            query_message
+                .edns
+                .get_or_insert_with(hickory_resolver::proto::op::Edns::new)
+                .set_dnssec_ok(true);
+            let request = Datagram::decode(&query_message.to_vec().map_err(io::Error::other)?)
+                .map_err(io::Error::other)?;
+            let namespace = Namespace {
+                policy_view: 1,
+                route: 1,
+                route_generation: 1,
+                validation_policy: 1,
+                validation_generation: 1,
+                policy_generation: 1,
+            };
+            let cold = client_reply(
+                forwarder
+                    .resolve(&request, namespace, Instant::now() + LOOKUP_BOUND)
+                    .await
+                    .map_err(|error| io::Error::other(format!("cold cache reply: {error:?}")))?,
+                &request,
+            )?;
+            sleep(QUIET_WINDOW).await;
+            let cold_peer_queries = observed.lock().unwrap().len();
+            let warm = client_reply(
+                forwarder
+                    .resolve(&request, namespace, Instant::now() + LOOKUP_BOUND)
+                    .await
+                    .map_err(|error| io::Error::other(format!("warm cache reply: {error:?}")))?,
+                &request,
+            )?;
+            sleep(QUIET_WINDOW).await;
+            let warm_peer_queries = observed.lock().unwrap().len() - cold_peer_queries;
+            let cache_entries = forwarder.cache_entries().await;
+            if cold_peer_queries != expected_queries {
+                return Err(io::Error::other(format!(
+                    "{workload}: expected {expected_queries} cold peer queries, saw {cold_peer_queries}"
+                )));
+            }
+            require(warm_peer_queries == 0, "warm DNSSEC cache contacted peer")?;
+            require(cache_entries == 1, "DNSSEC cache admission failed")?;
+            require(cold.ede.first().map(|value| value.code) == Some(0), "cold peer EDE missing")?;
+            require(
+                cold.ede.get(1).map(|value| value.code) == expected_ede,
+                "cold validation EDE mismatch",
+            )?;
+            let expected_warm_ede = expected_ede.map_or_else(Vec::new, |code| vec![0, code]);
+            require(
+                warm.ede.iter().map(|value| value.code).collect::<Vec<_>>()
+                    == expected_warm_ede,
+                "warm validation EDE mismatch",
+            )?;
+            require(cold.rcode == warm.rcode && cold.ad == warm.ad && cold.answers == warm.answers,
+                "cold and warm DNSSEC result changed")?;
+            Ok(ProductionCacheTrial {
+                scenario,
+                cold,
+                warm,
+                cold_peer_queries,
+                warm_peer_queries,
+                cache_entries,
+            })
+        }
+        .await;
+        peer.abort();
+        match peer.await {
+            Err(error) if error.is_cancelled() => {}
+            other if result.is_ok() => {
+                return Err(io::Error::other(format!("cache peer exited: {other:?}")));
+            }
+            _ => {}
+        }
+        trials.push(result?);
+    }
+    Ok(ProductionCacheReport { case: "S05-FORWARD-002", trials })
 }
 
 fn forwarding_connection() -> ConnectionConfig {

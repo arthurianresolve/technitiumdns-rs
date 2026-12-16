@@ -1,0 +1,17 @@
+{
+  "case": "S05-FORWARD-002",
+  "original_sha256": "6856996970caf149f3f6e1305d9924d9d046c79256b0f7abca715a59039afed9",
+  "candidate_sha256": "252ad02e342c81d31c5e2d3d5e56ea2441d6c32c9720831a0a636bd5f3df9b9e",
+  "matched_reply_fields": 64,
+  "matched_peer_count_fields": 7,
+  "open_gaps": [
+    {
+      "scenario": "insecure_delegation",
+      "phase": "cold",
+      "field": "peer_queries",
+      "original": 7,
+      "candidate": 8
+    }
+  ],
+  "status": "partial; S05/Q033 open"
+}

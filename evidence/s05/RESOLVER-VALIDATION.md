@@ -72,8 +72,38 @@ cold chain. After the wait, the altered-signature trial sent one new A query
 (nine cumulative peer requests) and the wrong-delegation-key trial sent A
 then DNSKEY (ten cumulative requests). The client received SERVFAIL with
 EDE 0 followed by EDE 6 or 9 on each phase. This measures the default
-failure-cache transition for these two synthetic chains; a Rust warm cache,
-concurrent sharing and expiry replay remain open.
+failure-cache transition for these two synthetic chains. Rust concurrent
+sharing and expiry replay remain open.
+
+## Project-owned validating warm cache
+
+The first bounded cache for the production UDP validation boundary is in
+[`dnssec/cache.rs`](../../crates/tdns-resolver/src/dnssec/cache.rs). It stores
+locally checked positive A answers and classified bogus outcomes in a private
+`Namespace`, bounds entries and estimated retained bytes, and expires bogus
+outcomes after the pinned default ten-second failure TTL. It rebinds each
+client ID and question, ages retained record TTLs, and removes the peer's
+cold EDE 0 from positive warm answers. A secure answer is admitted only until
+the selected verified RRSIG expires, and a warm hit rechecks that wall-clock
+limit. The validating route is still not admitted to the daemon.
+
+The [synthetic candidate observation](resolver-spike-production-cache.json)
+was reproduced byte for byte in two independent loopback network namespaces.
+The [comparison](resolver-production-cache-comparison.json) reads the frozen
+original and candidate files separately: all 64 cold/warm reply fields match,
+and seven of eight phase-specific peer counts match. Secure, altered-signature,
+wrong-delegation-key and insecure warm phases each made **zero** additional
+peer requests. The insecure cold validation path made eight peer requests,
+while the original made seven. This is an open efficiency/trace gap, not an
+approved improved-behavior deviation. The tests do not establish persistent
+DS/DNSKEY reuse across expiry, same-key concurrent sharing, view route
+selection or daemon integration. Q033 and S05 remain open.
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdns-resolver dnssec::cache
+bash tools/resolver-spike/run.sh --production-cache
+python3 -B tools/resolver-spike/check_production_cache.py
+```
 
 ```sh
 bash tools/reference/capture_resolver_validation.sh --failure-expiry
