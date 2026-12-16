@@ -7,13 +7,14 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    DNSSECRData, DigestType, DnssecSigner, Message, NS, Name, OffsetDateTime, PARENT, RData,
-    Record, RecordType, Scenario, SignedZone, alter_signature, delegation, encrypted_peer, signed,
-    signed_with_ttl, zone_signer,
+    DNSClass, DNSSECRData, DigestType, DnssecSigner, Message, NS, Name, OffsetDateTime, PARENT,
+    RData, RRSIG, Record, RecordType, Scenario, SignedZone, alter_signature, delegation,
+    encrypted_peer, signed, signed_with_ttl, zone_signer,
 };
 use crate::QUESTION;
 use hickory_resolver::proto::rr::rdata::A;
 use hickory_resolver::proto::rr::rdata::opt::EdnsCode;
+use hickory_resolver::proto::dnssec::Verifier;
 
 pub(crate) const SHORT_SIGNATURE_LIFETIME: Duration = Duration::from_secs(10);
 
@@ -125,6 +126,7 @@ pub(crate) async fn serve_at(
     );
     let scenario = match workload {
         "signed"
+        | "signed_dual_signature"
         | "signed_edns_option"
         | "stale_valid"
         | "stale_bogus_early"
@@ -141,6 +143,26 @@ pub(crate) async fn serve_at(
     let child = zone_signer(QUESTION)?;
     let zone = SignedZone::with_keys(&parent, &child)?;
     let inception = OffsetDateTime::now_utc() - Duration::from_secs(60);
+    let second_signature = if workload == "signed_dual_signature" {
+        let mut records = signed(
+            &child,
+            child.signer_name(),
+            RData::A(A(crate::FIRST_ANSWER)),
+            inception + Duration::from_secs(1),
+        )?;
+        let second = records.pop().ok_or_else(|| io::Error::other("second signature missing"))?;
+        let key = child.to_dnskey();
+        for record in [&zone.leaf[1], &second] {
+            let signature = record.try_borrow::<RRSIG>()
+                .ok_or_else(|| io::Error::other("generated signature has wrong record type"))?;
+            key.verify_rrsig(child.signer_name(), DNSClass::IN,
+                             signature.data(), zone.leaf[..1].iter())
+                .map_err(io::Error::other)?;
+        }
+        Some(second)
+    } else {
+        None
+    };
     let mut stale_leaf = if stale {
         Some(StaleLeaf::new(
             &child,
@@ -244,6 +266,11 @@ pub(crate) async fn serve_at(
         } else {
             zone.respond(scenario, &message, question)?
         };
+        if name == QUESTION && kind == RecordType::A
+            && let Some(signature) = &second_signature
+        {
+            reply.add_answer(signature.clone());
+        }
         if iterative && !(kind == RecordType::NS && reply.answers.is_empty()) {
             reply.metadata.authoritative = true;
         }
