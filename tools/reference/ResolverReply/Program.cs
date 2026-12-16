@@ -12,7 +12,8 @@ using TechnitiumLibrary.Net.Dns.EDnsOptions;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 bool stale = args.Length == 6 && args[5] == "--stale";
-if ((args.Length != 5 && !stale) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+bool sharing = args.Length == 6 && args[5] == "--sharing";
+if ((args.Length != 5 && !stale && !sharing) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run via the isolated recursive reply harness");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -41,6 +42,11 @@ var assemblies = new[] { typeof(DnsServer).Assembly, typeof(DnsDatagram).Assembl
 if (stale)
 {
     await ResolverStale.CaptureAsync(spec, args[4], assemblies);
+    return;
+}
+if (sharing)
+{
+    await ResolverSharing.CaptureAsync(spec, args[4], assemblies);
     return;
 }
 

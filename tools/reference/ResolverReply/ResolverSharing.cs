@@ -1,0 +1,147 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Reflection;
+using System.Text.Json;
+using DnsServerCore;
+using DnsServerCore.Dns;
+using TechnitiumLibrary.Net.Dns;
+using TechnitiumLibrary.Net.Dns.ResourceRecords;
+
+internal static class ResolverSharing
+{
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies)
+    {
+        string name = spec.GetProperty("name").GetString()!;
+        var address = IPAddress.Parse(spec.GetProperty("address").GetString()!);
+        ushort limit = spec.GetProperty("udp_limit").GetUInt16();
+        ushort firstId = spec.GetProperty("first_id").GetUInt16();
+        int observationMs = spec.GetProperty("observation_ms").GetInt32();
+        var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
+        var endpoint = new IPEndPoint(IPAddress.Loopback, 54058);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        using var upstream = new UdpClient(new IPEndPoint(IPAddress.Parse("127.0.0.12"), 8854));
+        using var firstClient = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        using var secondClient = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        firstClient.Connect(endpoint);
+        secondClient.Connect(endpoint);
+
+        await using var log = new LogManager(true, config);
+        await using var server = new DnsServer(config, config, endpoint, log, "fixture.example");
+        server.Recursion = DnsServerRecursion.Allow;
+        server.EnableBlocking = server.EnableCachePrefetch = server.DnssecValidation = server.ServeStale = false;
+        server.ClientTimeout = spec.GetProperty("client_timeout_ms").GetInt32();
+        server.ForwarderTimeout = spec.GetProperty("forwarder_timeout_ms").GetInt32();
+        server.ForwarderRetries = 1;
+        server.UdpPayloadSize = limit;
+        server.Forwarders = [new NameServerAddress((IPEndPoint)upstream.Client.LocalEndPoint!)];
+        await server.StartAsync(true);
+
+        Console.WriteLine(JsonSerializer.Serialize(new {
+            process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+            culture = System.Globalization.CultureInfo.CurrentCulture.Name, assemblies,
+            observation_ms = observationMs,
+        }));
+
+        var first = QueryAsync(firstClient, firstId);
+        var held = await upstream.ReceiveAsync(timeout.Token);
+        var upstreamQuery = Read(held.Buffer);
+        if (!held.RemoteEndPoint.Address.Equals(IPAddress.Loopback) || upstreamQuery.IsResponse ||
+            !upstreamQuery.RecursionDesired || upstreamQuery.CheckingDisabled || upstreamQuery.DnssecOk ||
+            !upstreamQuery.Question.Single().Equals(question))
+            throw new InvalidDataException("Unexpected shared-work upstream question");
+        int peerRequestsBeforeRelease = 1;
+
+        await Task.Delay(spec.GetProperty("join_delay_ms").GetInt32(), timeout.Token);
+        if (first.IsCompleted)
+            throw new InvalidDataException("First caller completed before the second joined");
+        var second = QueryAsync(secondClient, checked((ushort)(firstId + 1)));
+        var expired = await first;
+        if (second.IsCompleted)
+            throw new InvalidDataException("Second caller completed before the upstream release");
+        bool pendingWorker = PendingWorkers() == 1;
+        peerRequestsBeforeRelease += await CountQuietPeerRequestsAsync();
+
+        var answer = new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN,
+            spec.GetProperty("ttl").GetUInt32(), new DnsARecordData(address));
+        var upstreamReply = new DnsDatagram(upstreamQuery.Identifier, true, DnsOpcode.StandardQuery,
+            false, false, upstreamQuery.RecursionDesired, true, false, false,
+            DnsResponseCode.NoError, upstreamQuery.Question, [answer], udpPayloadSize: limit);
+        byte[] responseBytes = Wire(upstreamReply);
+        await upstream.SendAsync(responseBytes, held.RemoteEndPoint, timeout.Token);
+        var completed = await second;
+        var warm = await QueryAsync(firstClient, checked((ushort)(firstId + 2)));
+        int peerRequestsAfterRelease = await CountQuietPeerRequestsAsync();
+        await server.StopAsync();
+
+        if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
+            throw new InvalidOperationException("Excluded advisory dependency loaded");
+        Console.WriteLine(JsonSerializer.Serialize(new {
+            @case = spec.GetProperty("case").GetString(), first = expired, second = completed, warm,
+            second_pending_at_first_reply = true, worker_pending_at_first_reply = pendingWorker,
+            peer = new { source = held.RemoteEndPoint.Address.ToString(),
+                query_hex = Hex(held.Buffer), response_hex = Hex(responseBytes) },
+            peer_requests_before_release = peerRequestsBeforeRelease,
+            peer_requests_after_release = peerRequestsAfterRelease,
+        }));
+
+        int PendingWorkers()
+        {
+            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            var tasks = typeof(DnsServer).GetField("_resolverTasks", privateInstance)!.GetValue(server)!;
+            return (int)tasks.GetType().GetProperty("Count")!.GetValue(tasks)!;
+        }
+
+        async Task<Exchange> QueryAsync(UdpClient client, ushort identifier)
+        {
+            var request = new DnsDatagram(identifier, false, DnsOpcode.StandardQuery,
+                false, false, true, false, false, false, DnsResponseCode.NoError, [question],
+                udpPayloadSize: limit);
+            byte[] sent = Wire(request);
+            long start = Stopwatch.GetTimestamp();
+            await client.SendAsync(sent, timeout.Token);
+            var received = await client.ReceiveAsync(timeout.Token);
+            var reply = Read(received.Buffer);
+            if (!received.RemoteEndPoint.Equals(endpoint) || !reply.IsResponse ||
+                reply.Identifier != identifier || !reply.Question.Single().Equals(question))
+                throw new InvalidDataException("Uncorrelated shared-work client reply");
+            return new Exchange(Hex(sent), Hex(received.Buffer),
+                (int)Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        }
+
+        async Task<int> CountQuietPeerRequestsAsync()
+        {
+            using var quiet = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+            quiet.CancelAfter(observationMs);
+            try
+            {
+                await upstream.ReceiveAsync(quiet.Token);
+                throw new InvalidDataException("Unexpected shared-work peer request in the quiet window");
+            }
+            catch (OperationCanceledException) when (!timeout.IsCancellationRequested && quiet.IsCancellationRequested)
+            {
+                return 0;
+            }
+        }
+    }
+
+    private static string Hex(byte[] data) => Convert.ToHexStringLower(data);
+
+    private static byte[] Wire(DnsDatagram packet)
+    {
+        using var output = new MemoryStream();
+        packet.WriteTo(output);
+        return output.ToArray();
+    }
+
+    private static DnsDatagram Read(byte[] data)
+    {
+        using var input = new MemoryStream(data);
+        var packet = DnsDatagram.ReadFrom(input);
+        if (input.Position != input.Length)
+            throw new InvalidDataException("Unconsumed shared-work packet bytes");
+        return packet;
+    }
+
+    private sealed record Exchange(string query_hex, string response_hex, int elapsed_ms);
+}
