@@ -83,9 +83,14 @@ else
 {
     foreach (var query in spec.GetProperty("queries").EnumerateArray())
     {
+        EDnsOption[]? clientOptions = trial.TryGetProperty("client_unknown_edns", out var unknown)
+            ? [new EDnsOption((EDnsOptionCode)unknown.GetProperty("code").GetUInt16(),
+                new EDnsUnknownOptionData(Convert.FromHexString(unknown.GetProperty("data_hex").GetString()!)))]
+            : null;
         var request = new DnsDatagram(id++, false, DnsOpcode.StandardQuery, false, false, true, false,
             false, query.GetProperty("cd").GetBoolean(), DnsResponseCode.NoError, [question],
-            udpPayloadSize: server.UdpPayloadSize, ednsFlags: EDnsHeaderFlags.DNSSEC_OK);
+            udpPayloadSize: server.UdpPayloadSize, ednsFlags: EDnsHeaderFlags.DNSSEC_OK,
+            options: clientOptions);
         var exchange = await ValidationExchange.QueryAsync(client, endpoint, request, timeout.Token);
         await Task.Delay(observationMs, timeout.Token);
         Console.WriteLine(JsonSerializer.Serialize(exchange.Observe(query.GetProperty("phase").GetString()!, File.ReadLines(peerTrace).Count())));
