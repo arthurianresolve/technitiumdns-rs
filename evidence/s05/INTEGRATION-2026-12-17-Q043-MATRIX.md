@@ -32,6 +32,31 @@ versus intended-Rust differences. The resolver command checked cold and
 warm ECS provenance, a rejected mismatched response and a rejected
 mismatched REFUSED fallback.
 
+## Rerun after route EDNS sharing correction
+
+The current local `dev` commit `0947b778887ac5a7c71992ffbfe0092d9402e6e8`
+changes multi-target unsigned A sharing for two client EDNS payloads at or
+above the server's UDP limit. After fetching `origin/dev` at
+`ceb61da3525b4fd688e66d8e60fa47946a991a62` and `origin/plan` at
+`d03cbadf3945341dbd0dcaab774b377c88fa23fb`, the same five locked,
+offline commands in the table above passed on Rust 1.99.1, Linux x86-64:
+
+| Check | Passed | Failed | Ignored |
+| --- | ---: | ---: | ---: |
+| `tdnsd` `s05_ecs_001` | 18 | 0 | 0 |
+| `tdns-cache` `s05_ecs_001` | 2 | 0 | 0 |
+| `tdns-engine` `ecs_reference` | 8 | 0 | 0 |
+| `tdns-resolver` `ecs_forwarding` | 10 | 0 | 0 |
+
+The build succeeded. `Cargo.lock` remained SHA-256
+`42fa1617fdf39de9dce0ec4eff29f54535db93602b05568b77bdb8389082c5d5`;
+the rebuilt default `target/debug/tdnsd` was SHA-256
+`81692b2d1a8d3b8689098318fb4be5597ae24f63a131ca7dfadaaeca59ae41ca`.
+The frozen original observations were unchanged. This rerun checks for
+regression in the existing 38-case Q043 projection. It does not supply the
+missing matched original route observation, internal daemon cache state,
+independent deviation decisions or integrated S05 acceptance.
+
 | Q043 closure control | Original observation | Current Rust replay and limit |
 | --- | --- | --- |
 | Both insertion orders and one-scope control | [Direct cache capture](resolver-ecs-reference.json) | Cache and engine tests passed both orders; a broad-first normal resolver [capture](resolver-ecs-overlap-reverse-reference.json) and daemon replay observed one retained broad entry. A normal reverse-order path cannot fill a narrow entry while the live broad answer already satisfies its query. |
