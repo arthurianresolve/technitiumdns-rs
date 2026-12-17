@@ -27,6 +27,7 @@ internal static class ResolverDohForwarding
         string scenario = trial.GetProperty("scenario").GetString()!;
         string protocol = trial.GetProperty("protocol").GetString()!;
         string host = trial.GetProperty("host").GetString()!;
+        bool bootstrap = !trial.TryGetProperty("bootstrap", out var bootstrapProperty) || bootstrapProperty.GetBoolean();
         int? age = trial.TryGetProperty("age", out var ageProperty) ? ageProperty.GetInt32() : null;
         string name = spec.GetProperty("name").GetString()!;
         ushort id = trial.GetProperty("query_id").GetUInt16();
@@ -103,7 +104,9 @@ internal static class ResolverDohForwarding
             BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null,
             [server, "doh-forwarding-capture", directory], CultureInfo.InvariantCulture)!;
         using var app = new App();
-        string endpoint = $"https://{host}:{peerEndpoint.Port}/dns-query ({peerEndpoint})";
+        string endpoint = $"https://{host}:{peerEndpoint.Port}/dns-query";
+        if (bootstrap)
+            endpoint += $" ({peerEndpoint})";
         string appConfig = JsonSerializer.Serialize(new {
             networkGroupMap = new Dictionary<string, string> { [$"{clientEndpoint.Address}/32"] = "one" },
             forwarders = new[] { new { name = "peer", forwarderProtocol = "Https",

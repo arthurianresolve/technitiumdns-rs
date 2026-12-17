@@ -57,7 +57,9 @@ def validate(header, observed, inputs, trial):
     valid = scenario != 'wrong-name'
     count = 0 if not valid else 2 if scenario == 'redirect' else 1
     expected_endpoint = (f"https://{trial['host']}:{inputs['peer'].rsplit(':', 1)[1]}"
-                         f"/dns-query ({inputs['peer']})")
+                         f"/dns-query")
+    if trial.get('bootstrap', True):
+        expected_endpoint += f" ({inputs['peer']})"
     require(header['case_id'] == inputs['case_id'] == 'S05-FORWARD-002'
             and header['scenario'] == scenario and header['protocol'] == trial['protocol']
             and header['host'] == trial['host'] and header['endpoint'] == expected_endpoint

@@ -17,8 +17,9 @@ cache and in-flight work key, along with the transport, peer and private route
 namespace. A warm answer therefore cannot cross a different endpoint or
 trust policy. The explicit trust and concrete bootstrap requirements are
 [potential compatibility deviations](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv):
-the pinned original's default trust and hostname-only admission behavior has
-not been observed. HTTP/3 forwarding, DNSSEC validation, connection reuse and
+the pinned original's default trust and general hostname-resolution behavior
+have not been observed. The isolated `localhost` hostname-only route below
+did complete. HTTP/3 forwarding, DNSSEC validation, connection reuse and
 runtime trust rotation are still capability gaps. Mixed and multi-target
 HTTPS routes have no matched verification yet. This is a candidate route,
 not an accepted Q033 or S05 result.
@@ -55,6 +56,35 @@ controls. Its inputs and normalized report have ordered group digest
 | `Age: 30` on DNS TTL 60 | One HTTP/2 POST | A TTL 60 on both queries; warm hit |
 | `Age: 70` on DNS TTL 60 | One HTTP/2 POST | A TTL 60 on both queries; warm hit |
 
+## Hostname-only loopback control
+
+The [separate input](resolver-doh-hostname-inputs.json) compares two
+`localhost` HTTPS routes on the same isolated loopback peer: one with
+`(127.0.0.1:53054)` and one without a bootstrap suffix. The
+[normalized reference](resolver-doh-hostname-reference.json) records two
+fresh captures per route in each of two invocations. Process IDs were
+2863155, 2863206, 2863253, 2863301 and 2863583, 2863631, 2863678,
+2863726. Both invocations produced the same normalized SHA-256
+`52c1ea63c30dee9443a420afa908a30513c59b312aeaec8d90071db0bd85415e`.
+
+Each of the eight original-server processes selected its configured route,
+sent one authenticated HTTP/2 POST to the local peer and returned the same
+TTL-60 A answer on cold and warm queries. The warm query made no second
+peer request in the 100 ms observation window. The runner verified all four
+loaded assembly digests against the S00/S04 records, and the comparator
+rejected a rewritten hostname route, removed peer request, changed answer,
+changed assembly digest and reused process identity. Raw captures, generated
+certificates and keys remain under ignored `.reference/`.
+
+This establishes that the pinned resolver can use a hostname-only DoH route
+when `localhost` is resolvable in the isolated environment. It does not
+establish external hostname bootstrap, recursive dependency behavior, DNS
+leakage or fallback. Rust requires a concrete address before readiness to
+avoid those unresolved states. The resulting `S05-DOH-BOOTSTRAP` difference
+still needs independent approval. Reproduce with
+`bash tools/reference/capture_resolver_views.sh --doh-hostname` and
+`python3 -B tools/reference/verify_evidence.py`.
+
 The original source requests HTTP/2 with a lower-version fallback. The Rust
 route now negotiates HTTP/2 or HTTP/1.1 on the same source-bound authenticated
 TLS stream. The frozen HTTP/1.1 and HTTP/2 daemon replays match the pinned
@@ -76,7 +106,7 @@ reserves EDE 13 for a SERVFAIL returned from cache. The candidate uses a
 fixed diagnostic without endpoint or implementation-specific exception text.
 This intentional `S05-TLS-CERT-EDE` deviation has a typed TLS-error control
 and daemon cold/warm replay but still needs independent review. The original's
-default trust anchors, unbootstrapped hostnames and other HTTP error paths
+default trust anchors, non-loopback hostname bootstrap and other HTTP error paths
 have not been compared. Q033 also requires separate transport and validation
 variation and later S06 reruns.
 
@@ -148,6 +178,7 @@ cargo +1.99.1 test --locked --offline -p tdns-transport response_age_requires_on
 cargo +1.99.1 test --locked --offline -p tdns-resolver --test doh_forwarding
 cargo +1.99.1 test --locked --offline -p tdns-wire --test datagram doh_age_saturates_ttls_in_each_dns_record_section
 cargo +1.99.1 test --locked --offline -p tdnsd --bin tdnsd forwarding::tests::https_requires_concrete_bootstrap_and_matching_port
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_forward_002_hostname_only_doh_deviation_rejects_before_readiness
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_forward_002_http
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_forward_002_doh_age_daemon_replays_pinned_reference
 ```

@@ -98,6 +98,7 @@ from compare_resolver_multi_stale_joined_disconnect import validate_reference as
 from compare_resolver_multi_target_sharing import validate_report as validate_multi_target_sharing_report
 from compare_resolver_multi_target_edns_sharing import validate_reference as validate_multi_target_edns_sharing_reference
 from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
+from compare_resolver_doh_hostname import validate_report as validate_doh_hostname_report
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
 from compare_resolver_dot_sni import validate_report as validate_dot_sni_report
 from compat_deviations import check as check_compat_deviations, check_adjudication
@@ -1374,6 +1375,17 @@ verify_group(ROOT, [doh_input_path, doh_report_path],
              '18472f3433d45d5d779867d3e7c5e80da3f4fbf926e6c644a9deca3c0b13a6a0',
              'S05 original outbound DoH version, certificate-name and Age reference')
 print('S05 original outbound HTTPS selected HTTP/2 or HTTP/1.1, accepted DNS under text/plain, followed a redirect and ignored Age 30 and 70 on a TTL-60 answer.')
+
+doh_hostname_input_path = s05 / 'resolver-doh-hostname-inputs.json'
+doh_hostname_report_path = s05 / 'resolver-doh-hostname-reference.json'
+doh_hostname_input_bytes = doh_hostname_input_path.read_bytes()
+doh_hostname_inputs = json.loads(doh_hostname_input_bytes)
+doh_hostname_report = json.loads(doh_hostname_report_path.read_bytes())
+validate_doh_hostname_report(doh_hostname_report, doh_hostname_inputs, doh_hostname_input_bytes)
+verify_group(ROOT, [doh_hostname_input_path, doh_hostname_report_path],
+             '9cb35a475dc422c442cd77d756c1d93c6d80c3ae4398189f9c33766dda73e377',
+             'S05 original loopback DoH hostname-only reference')
+print('S05 original resolved localhost without an explicit DoH bootstrap IP, made one authenticated HTTP/2 peer request and served a warm answer.')
 
 dot_input_path = s05 / 'resolver-dot-forwarding-inputs.json'
 dot_report_path = s05 / 'resolver-dot-forwarding-reference.json'

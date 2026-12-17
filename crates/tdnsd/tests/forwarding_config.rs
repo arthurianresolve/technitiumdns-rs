@@ -2626,6 +2626,84 @@ fn forwarding_config_rejects_unavailable_route_capabilities_before_readiness() {
 }
 
 #[test]
+fn s05_forward_002_hostname_only_doh_deviation_rejects_before_readiness() {
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-doh-hostname-reference.json"
+    ))
+    .unwrap();
+    let trial = &reference["trials"][1];
+    assert_eq!(trial["peer_request_count"], 1);
+    let endpoint = trial["endpoint"].as_str().unwrap();
+    assert_eq!(endpoint, "https://localhost:53054/dns-query");
+
+    let scratch = Scratch::new();
+    let ca = scratch.0.join("upstream-ca.pem");
+    let config = scratch.0.join("forwarding.json");
+    let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+    std::fs::write(
+        &ca,
+        format!(
+            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+            base64::engine::general_purpose::STANDARD.encode(pair.cert.der().as_ref()),
+        ),
+    )
+    .unwrap();
+    std::fs::write(
+        &config,
+        serde_json::json!({
+            "networkGroupMap": {"127.0.0.1/32":"one"},
+            "forwarders": [{"name":"peer","forwarderProtocol":"Https","forwarderAddresses":[endpoint],"dnssecValidation":false}],
+            "groups": [{"name":"one","forwardings":[{"domains":["doh-forward.lab.example.com"],"forwarders":["peer"]}]}]
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let mut child = Command::new(DAEMON)
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+        ])
+        .arg("--forwarding-ca")
+        .arg(&ca)
+        .arg("--forwarding-config")
+        .arg(&config)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let until = Instant::now() + Duration::from_secs(2);
+    loop {
+        if child.try_wait().unwrap().is_some() {
+            break;
+        }
+        if Instant::now() >= until {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("hostname-only DoH route unexpectedly published readiness");
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    let mut stdout = String::new();
+    child
+        .stdout
+        .take()
+        .unwrap()
+        .read_to_string(&mut stdout)
+        .unwrap();
+    assert!(stdout.is_empty(), "daemon announced readiness: {stdout}");
+    let mut stderr = String::new();
+    child
+        .stderr
+        .take()
+        .unwrap()
+        .read_to_string(&mut stderr)
+        .unwrap();
+    assert!(stderr.contains("concrete IP peer"), "{stderr}");
+}
+
+#[test]
 fn s05_forward_002_daemon_queries_every_peer_at_the_64_target_boundary() {
     let inputs: serde_json::Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-multi-cap-inputs.json"
