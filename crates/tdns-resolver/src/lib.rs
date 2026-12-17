@@ -1,8 +1,6 @@
-//! Project-owned resolver orchestration. This first S05 path forwards one
-//! explicit UDP, TCP, authenticated DoT or HTTPS query to a configured peer and caches
-//! unsigned A and SOA-backed negative replies, with opt-in unsigned stale
-//! retention. Iteration, signed stale and failure caching
-//! remain separate S05 obligations.
+//! Project-owned explicit-peer forwarding and scoped answer storage. The
+//! `native` module supplies separate iterative and routed resolution, DNSSEC
+//! validation, and bounded failure caching for the resolver-config path.
 
 use std::collections::HashMap;
 use std::fmt;

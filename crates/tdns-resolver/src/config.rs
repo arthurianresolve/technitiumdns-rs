@@ -179,6 +179,7 @@ pub(super) struct Limits {
     pub waiters: usize,
     pub entries: usize,
     pub cache_bytes: usize,
+    pub failure_secs: u32,
     pub client_ms: u64,
     pub worker_ms: u64,
     pub stale_secs: u32,
@@ -195,6 +196,7 @@ impl Default for Limits {
             waiters: 512,
             entries: 4096,
             cache_bytes: 16 * 1024 * 1024,
+            failure_secs: 1,
             client_ms: 2500,
             worker_ms: 4000,
             stale_secs: 0,
@@ -243,6 +245,7 @@ impl Setup {
             || !(1..=16384).contains(&limits.waiters)
             || !(1..=65536).contains(&limits.entries)
             || !(1024..=268435456).contains(&limits.cache_bytes)
+            || !(1..=300).contains(&limits.failure_secs)
             || !(1..=2900).contains(&limits.client_ms)
             || !(1..=30000).contains(&limits.worker_ms)
             || limits.stale_secs > 604800

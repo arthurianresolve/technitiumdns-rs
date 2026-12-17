@@ -77,7 +77,8 @@ It opts out of DNSSEC validation for this unsigned test peer.
     }
   ],
   "limits": { "workers": 64, "queue": 0, "waiters": 512, "entries": 4096,
-              "cache_bytes": 16777216, "client_ms": 2500, "worker_ms": 4000,
+              "cache_bytes": 16777216, "failure_secs": 1,
+              "client_ms": 2500, "worker_ms": 4000,
               "stale_secs": 0, "stale_wait_ms": 500,
               "prefetch_eligibility": 60, "prefetch_trigger": 0 }
 }
@@ -101,6 +102,10 @@ The cache byte limit counts encoded reply bytes. Process memory also includes
 keys, allocator overhead, transport buffers and backend state. Stale serving
 and prefetch are off by default. See the [S05 exit review](evidence/s05/EXIT.md)
 for test coverage and remaining limits before using the development build.
+Cold upstream and DNSSEC validation failures are cached for `failure_secs`
+(1–300 seconds, default 1) per route, question and checking mode. The failure
+cache retains at most 1,024 entries or the configured answer-entry limit,
+whichever is smaller. Local admission and client deadline failures are not cached.
 
 The offline TTL reader is available through
 `cargo +1.99.1 run -p tdns-testkit -- path/to/observed.jsonl`.

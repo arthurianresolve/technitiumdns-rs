@@ -149,10 +149,88 @@ async fn worker_expiry_releases_capacity_and_a_late_answer_cannot_repopulate_the
     assert!(matches!(a.await.unwrap(), Err(Failure::Upstream)));
     wait_for(&pool, 0, 0).await;
     release(&socket, old).await;
+    assert!(matches!(
+        ask(&pool, "expired.example.").await.unwrap(),
+        Err(Failure::Upstream)
+    ));
+    assert!(socket.try_recv_from(&mut [0; 512]).is_err());
+    pool.state
+        .lock()
+        .unwrap()
+        .failures
+        .get_mut(&key("expired.example."))
+        .unwrap()
+        .expires_at = Instant::now();
     let b = ask(&pool, "expired.example.");
     release(&socket, held(&socket).await).await;
     assert!(b.await.unwrap().is_ok());
     wait_for(&pool, 0, 0).await;
+    assert!(pool.state.lock().unwrap().failures.is_empty());
+}
+
+#[tokio::test]
+async fn cold_failure_suppresses_repeat_peer_work_without_poisoning_another_name() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let pool = test_pool(&socket, 0, 1, 250);
+    let failed = ask(&pool, "failed.example.");
+    let old = held(&socket).await;
+    assert!(matches!(failed.await.unwrap(), Err(Failure::Upstream)));
+    wait_for(&pool, 0, 0).await;
+
+    assert!(matches!(
+        ask(&pool, "failed.example.").await.unwrap(),
+        Err(Failure::Upstream)
+    ));
+    assert!(
+        timeout(Duration::from_millis(50), held(&socket))
+            .await
+            .is_err()
+    );
+
+    let other = ask(&pool, "other.example.");
+    let request = held(&socket).await;
+    assert_eq!(request.0.queries, [key("other.example.").query]);
+    release(&socket, request).await;
+    assert!(other.await.unwrap().is_ok());
+    release(&socket, old).await;
+}
+
+#[test]
+fn failure_cache_is_bounded_and_separates_checking_modes() {
+    let mut state = State::default();
+    let limits = Limits {
+        entries: 2,
+        ..Limits::default()
+    };
+    let checked = key("first.example.");
+    let mut unchecked = checked.clone();
+    unchecked.unchecked = true;
+    state.publish(&checked, &Err(Failure::Bogus), limits);
+    assert_eq!(
+        state.failure(&checked, Instant::now()),
+        Some(Failure::Bogus)
+    );
+    assert_eq!(state.failure(&unchecked, Instant::now()), None);
+
+    let second = key("second.example.");
+    let third = key("third.example.");
+    state.publish(&second, &Err(Failure::Upstream), limits);
+    state.publish(&third, &Err(Failure::Upstream), limits);
+    assert_eq!(state.failures.len(), 2);
+    assert_eq!(state.failure_order.len(), 2);
+    assert_eq!(state.failure(&checked, Instant::now()), None);
+    assert_eq!(
+        state.failure(&second, Instant::now()),
+        Some(Failure::Upstream)
+    );
+    assert_eq!(
+        state.failure(&third, Instant::now()),
+        Some(Failure::Upstream)
+    );
+
+    state.failures.get_mut(&second).unwrap().expires_at = Instant::now();
+    assert_eq!(state.failure(&second, Instant::now()), None);
+    assert_eq!(state.failure_order.len(), 1);
 }
 
 #[test]
@@ -165,6 +243,8 @@ fn rejects_empty_or_ambiguous_routes_and_invalid_limits() {
         json!({"views":[view],"limits":{"workers":0}}),
         json!({"views":[view],"limits":{"waiters":0}}),
         json!({"views":[view],"limits":{"entries":0}}),
+        json!({"views":[view],"limits":{"failure_secs":0}}),
+        json!({"views":[view],"limits":{"failure_secs":301}}),
         json!({"views":[view],"limits":{"unknown":true}}),
         json!({"views":[{"clients":"127.0.0.1/32","default":{"mode":"tls","address":"127.0.0.1:853","validate":true}}]}),
     ] {

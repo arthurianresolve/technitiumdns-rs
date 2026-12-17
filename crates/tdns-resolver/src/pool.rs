@@ -30,6 +30,11 @@ struct Cached {
     retry: Option<Instant>,
 }
 
+struct Failed {
+    reason: Failure,
+    expires_at: Instant,
+}
+
 impl Cached {
     fn fresh(&self) -> bool {
         self.answer.received.elapsed().as_secs() < u64::from(self.answer.ttl)
@@ -59,10 +64,46 @@ struct State {
     flights: HashMap<Key, Flight>,
     cache: HashMap<Key, Cached>,
     order: VecDeque<Key>,
+    failures: HashMap<Key, Failed>,
+    failure_order: VecDeque<Key>,
     bytes: usize,
 }
 
 impl State {
+    fn remove_failure(&mut self, key: &Key) {
+        if self.failures.remove(key).is_some() {
+            self.failure_order.retain(|candidate| candidate != key);
+        }
+    }
+
+    fn failure(&mut self, key: &Key, now: Instant) -> Option<Failure> {
+        let failed = self.failures.get(key)?;
+        if now < failed.expires_at {
+            return Some(failed.reason);
+        }
+        self.remove_failure(key);
+        None
+    }
+
+    fn remember_failure(&mut self, key: &Key, reason: Failure, limits: Limits) {
+        self.remove_failure(key);
+        // Failure traffic must not evict live answers or grow without bound.
+        let capacity = limits.entries.clamp(1, 1024);
+        while self.failures.len() >= capacity {
+            if let Some(oldest) = self.failure_order.pop_front() {
+                self.failures.remove(&oldest);
+            }
+        }
+        self.failure_order.push_back(key.clone());
+        self.failures.insert(
+            key.clone(),
+            Failed {
+                reason,
+                expires_at: Instant::now() + Duration::from_secs(u64::from(limits.failure_secs)),
+            },
+        );
+    }
+
     fn remove(&mut self, key: &Key) {
         if let Some(old) = self.cache.remove(key) {
             self.bytes -= old.answer.bytes;
@@ -73,6 +114,7 @@ impl State {
     fn publish(&mut self, key: &Key, result: &ResultRow, limits: Limits) {
         match result {
             Ok(answer) => {
+                self.remove_failure(key);
                 self.remove(key);
                 if answer.ttl == 0 || answer.bytes > limits.cache_bytes {
                     return;
@@ -97,12 +139,18 @@ impl State {
                     },
                 );
             }
-            Err(Failure::Bogus) => self.remove(key),
-            Err(_) => {
+            Err(Failure::Bogus) => {
+                self.remove(key);
+                self.remember_failure(key, Failure::Bogus, limits);
+            }
+            Err(Failure::Upstream) => {
                 if let Some(entry) = self.cache.get_mut(key) {
                     entry.retry = Some(Instant::now() + Duration::from_secs(10));
+                } else {
+                    self.remember_failure(key, Failure::Upstream, limits);
                 }
             }
+            Err(Failure::Busy | Failure::Deadline) => {}
         }
     }
 }
@@ -240,6 +288,9 @@ impl Pool {
                 .is_some_and(|entry| !entry.eligible(limits))
             {
                 state.remove(&key);
+            }
+            if let Some(reason) = state.failure(&key, Instant::now()) {
+                return Err(reason);
             }
             let stale = state.cache.get(&key);
             if let Some(entry) = stale {
