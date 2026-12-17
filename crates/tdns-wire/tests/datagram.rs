@@ -890,18 +890,28 @@ fn q021_prepares_exact_payload_sizes_and_edns_boundaries() {
 }
 
 #[test]
-fn bounded_mutations_do_not_panic_the_decoder() {
+fn s02_wire_malformed_001_bounded_mutations_do_not_panic_the_decoder() {
     let seeds = [
         fixture_soa("probe", true).response,
         fixture_soa("probe", false).response,
         exact_size_txt(513, Some(400)),
     ];
     for packet in seeds {
+        assert!(Datagram::decode(&packet).is_ok());
         for index in 0..packet.len() {
             for mask in [0x01, 0x80, 0xff] {
                 let mut mutated = packet.clone();
                 mutated[index] ^= mask;
                 let _ = Datagram::decode(&mutated);
+            }
+            let mut deleted = packet.clone();
+            deleted.remove(index);
+            let _ = Datagram::decode(&deleted);
+
+            for byte in [0, 0xc0, 0xff] {
+                let mut inserted = packet.clone();
+                inserted.insert(index, byte);
+                let _ = Datagram::decode(&inserted);
             }
         }
     }
