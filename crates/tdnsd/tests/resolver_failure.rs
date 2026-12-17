@@ -1,0 +1,205 @@
+//! S05-FAILURE-001: observe cold failure caching through the daemon route.
+#![cfg(unix)]
+
+use std::fs;
+use std::io::{BufRead, BufReader, ErrorKind};
+use std::net::{SocketAddr, UdpSocket};
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc;
+use std::thread;
+use std::time::Duration;
+
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
+use hickory_proto::rr::rdata::opt::EdnsCode;
+use hickory_proto::rr::{Name, RData, Record, RecordType, rdata::A};
+use serde_json::json;
+
+struct Daemon {
+    process: Child,
+    directory: PathBuf,
+}
+
+impl Drop for Daemon {
+    fn drop(&mut self) {
+        let _ = self.process.kill();
+        let _ = self.process.wait();
+        let _ = fs::remove_dir_all(&self.directory);
+    }
+}
+
+fn start(peer: SocketAddr) -> (Daemon, SocketAddr) {
+    let directory = std::env::temp_dir().join(format!(
+        "tdns-resolver-failure-{}-{}",
+        std::process::id(),
+        peer.port()
+    ));
+    fs::create_dir(&directory).unwrap();
+    let config = json!({
+        "views": [{"clients":"127.0.0.1/32", "default":{
+            "mode":"udp", "address":peer.to_string(), "validate":false
+        }}],
+        "limits":{"workers":1,"queue":0,"waiters":2,"worker_ms":250,
+                  "client_ms":1000,"failure_secs":1}
+    });
+    let path = directory.join("resolver.json");
+    fs::write(&path, config.to_string()).unwrap();
+    let mut process = Command::new(env!("CARGO_BIN_EXE_tdnsd"))
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+        ])
+        .arg("--resolver-config")
+        .arg(path)
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let output = process.stdout.take().unwrap();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let ready = BufReader::new(output)
+            .lines()
+            .map_while(Result::ok)
+            .find_map(|line| line.strip_prefix("DNS listening on ").map(str::to_owned));
+        let _ = sender.send(ready);
+    });
+    let listener = receiver
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap()
+        .unwrap()
+        .parse()
+        .unwrap();
+    (Daemon { process, directory }, listener)
+}
+
+fn query(id: u16, name: &str) -> Message {
+    let mut message = Message::new(id, MessageType::Query, OpCode::Query);
+    message.metadata.recursion_desired = true;
+    message.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    message.set_edns(edns);
+    message
+}
+
+fn assert_upstream_failure(reply: &Message, id: u16, name: &str) {
+    assert_eq!(reply.metadata.id, id);
+    assert_eq!(reply.queries, query(id, name).queries);
+    assert_eq!(reply.metadata.response_code, ResponseCode::ServFail);
+    assert!(reply.metadata.recursion_desired);
+    assert!(reply.metadata.recursion_available);
+    assert!(reply.answers.is_empty());
+    assert!(
+        reply
+            .edns
+            .as_ref()
+            .and_then(|edns| edns.options().get(EdnsCode::Unknown(15)))
+            .is_none(),
+        "worker failure must not be reported as a client-wait timeout"
+    );
+}
+
+fn receive(socket: &UdpSocket, source: SocketAddr) -> Message {
+    let mut bytes = [0; 4096];
+    let (size, actual) = socket.recv_from(&mut bytes).unwrap();
+    assert_eq!(actual, source);
+    Message::from_vec(&bytes[..size]).unwrap()
+}
+
+fn answer(peer: &UdpSocket, request: &Message, client: SocketAddr) {
+    let mut response = Message::new(
+        request.metadata.id,
+        MessageType::Response,
+        request.metadata.op_code,
+    );
+    response.queries.clone_from(&request.queries);
+    response.add_answer(Record::from_rdata(
+        request.queries[0].name.clone(),
+        60,
+        RData::A(A::new(192, 0, 2, 9)),
+    ));
+    peer.send_to(&response.to_vec().unwrap(), client).unwrap();
+}
+
+fn no_peer_packet(peer: &UdpSocket) {
+    let mut bytes = [0; 4096];
+    assert!(matches!(
+        peer.recv_from(&mut bytes),
+        Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut)
+    ));
+}
+
+#[test]
+fn s05_failure_001_daemon_suppresses_cold_failure_and_recovers_after_expiry() {
+    const FAILED: &str = "failed.lab.example.com.";
+    const OTHER: &str = "other.lab.example.com.";
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let (daemon, listener) = start(peer.local_addr().unwrap());
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+
+    client
+        .send_to(&query(1001, FAILED).to_vec().unwrap(), listener)
+        .unwrap();
+    let mut bytes = [0; 4096];
+    let (size, _) = peer.recv_from(&mut bytes).unwrap();
+    assert_eq!(
+        Message::from_vec(&bytes[..size]).unwrap().queries,
+        query(1001, FAILED).queries
+    );
+    let failed = receive(&client, listener);
+    assert_upstream_failure(&failed, 1001, FAILED);
+
+    client
+        .send_to(&query(1002, FAILED).to_vec().unwrap(), listener)
+        .unwrap();
+    let cached = receive(&client, listener);
+    assert_upstream_failure(&cached, 1002, FAILED);
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    no_peer_packet(&peer);
+
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    client
+        .send_to(&query(1003, OTHER).to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, source) = peer.recv_from(&mut bytes).unwrap();
+    let other = Message::from_vec(&bytes[..size]).unwrap();
+    assert_eq!(other.queries, query(1003, OTHER).queries);
+    answer(&peer, &other, source);
+    let other_reply = receive(&client, listener);
+    assert_eq!(other_reply.metadata.id, 1003);
+    assert_eq!(other_reply.queries, query(1003, OTHER).queries);
+    assert_eq!(other_reply.metadata.response_code, ResponseCode::NoError);
+
+    thread::sleep(Duration::from_millis(1050));
+    client
+        .send_to(&query(1004, FAILED).to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, source) = peer.recv_from(&mut bytes).unwrap();
+    let recovered = Message::from_vec(&bytes[..size]).unwrap();
+    assert_eq!(recovered.queries, query(1004, FAILED).queries);
+    answer(&peer, &recovered, source);
+    let fresh = receive(&client, listener);
+    assert_eq!(fresh.metadata.id, 1004);
+    assert_eq!(fresh.queries, query(1004, FAILED).queries);
+    assert_eq!(fresh.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(fresh.answers[0].data, RData::A(A::new(192, 0, 2, 9)));
+
+    client
+        .send_to(&query(1005, FAILED).to_vec().unwrap(), listener)
+        .unwrap();
+    let warm = receive(&client, listener);
+    assert_eq!(warm.metadata.id, 1005);
+    assert_eq!(warm.queries, query(1005, FAILED).queries);
+    assert_eq!(warm.answers[0].data, fresh.answers[0].data);
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    no_peer_packet(&peer);
+    drop(daemon);
+}

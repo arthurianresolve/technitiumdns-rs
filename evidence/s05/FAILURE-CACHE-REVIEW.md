@@ -43,12 +43,27 @@ test because it expected an immediate retry. That test now checks the cached
 failure, expires its deadline explicitly, then confirms fresh peer work and
 successful recovery. Nine native pool tests passed after that correction.
 
-The loopback test observes a controlled peer and a measured zero repeat
-packet within 50 ms; it is not an end-to-end daemon or pinned-reference
-comparison. Before S05 acceptance, repeat this case through the daemon with
-independent peer counts and a positive observer control, capture the pinned
-original twice, test validation failure and stale recovery, and review any
-intentional difference. Production performance acceptance remains separate.
+The pool loopback test observes a controlled peer and a measured zero repeat
+packet within 50 ms. It is not a pinned-reference comparison.
+
+## Integrated daemon observation
+
+[`resolver_failure.rs`](../../crates/tdnsd/tests/resolver_failure.rs) starts a
+fresh daemon with `--resolver-config`, a synthetic UDP peer and an EDNS client.
+With `worker_ms=250`, `client_ms=1000` and `failure_secs=1`, the first request
+sent one peer question, received no peer response and returned SERVFAIL with
+RD/RA and no EDE. A new-ID repeat returned the same category with **zero**
+additional peer packets in a bounded 100 ms window. A different name then
+reached the peer and returned a controlled A answer, providing a positive
+observer control. After 1,050 ms the failed name reached the peer again and
+returned A; a warm repeat returned A with zero new peer packets. Every client
+reply was checked for ID, question and source. The exact final test passed in
+two separate `cargo test` invocations, each with a fresh daemon process.
+
+This establishes candidate daemon behavior, not pinned-original behavior.
+Before S05 acceptance, capture the pinned original twice on matched inputs,
+test checked DNSSEC failure and stale recovery through the daemon, and review
+any intentional difference. Production performance acceptance remains separate.
 
 ## Candidate checks
 
@@ -73,3 +88,15 @@ and workspace Clippy. The API checker reported 287 pairs and one fallback;
 its upstream and client source comparisons were skipped. The offline evidence
 verifier passed 204 tests and explicitly does not prove a new independent
 reference capture. Existing ignored specialist tests remain outside this run.
+
+The later integrated daemon check passed twice with the default build and
+once with DNSCrypt enabled:
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdnsd --test resolver_failure
+cargo +1.99.1 test --locked --offline -p tdnsd --features dnscrypt --test resolver_failure
+```
+
+The DNSCrypt-enabled invocation also passed once. Workspace all-targets
+Clippy with `-D warnings`, formatting and `git diff --check` passed after the
+daemon test was added.
