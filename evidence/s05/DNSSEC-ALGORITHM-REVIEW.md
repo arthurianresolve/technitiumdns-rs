@@ -1,7 +1,8 @@
-# Ed25519 and P-384 algorithm review
+# Signature algorithm transition review
 
 17 December 2026. This review answers whether the Rust port should replace
-Ed25519 with ECDSA P-384 in response to a supplied NIST deprecation schedule.
+Ed25519 with another NIST-approved signature algorithm in response to the
+supplied [deprecation schedule](https://referencesource.org/nist-cryptographic-algorithm-deprecation-schedule/).
 It makes no production signing change or S05/S06 acceptance claim.
 
 ## Decision and sources
@@ -23,12 +24,35 @@ It makes no production signing change or S05/S06 acceptance claim.
   default.
 - [FIPS 186-5](https://csrc.nist.gov/pubs/fips/186-5/final) includes EdDSA.
   [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) schedules both
-  EdDSA and ECDSA for deprecation after 2030 and disallowance after 2035
-  under NIST standards and guidance. P-384 is therefore not a post-quantum
-  replacement for Ed25519. The dates do not themselves alter the DNSSEC or
-  DNSCrypt wire protocols. Revisit algorithm agility and an interoperable
-  post-quantum profile during S10/S15; do not infer FIPS module validation
-  from a Rust algorithm implementation.
+  EdDSA, ECDSA and RSA signatures for deprecation after 2030 and disallowance
+  after 2035 under NIST standards and guidance. P-384, Ed448 and RSA are
+  therefore not post-quantum replacements for Ed25519. The dates do not
+  themselves alter the DNSSEC or DNSCrypt wire protocols.
+
+## Approved post-quantum candidates
+
+[NIST IR 8547, Table 3](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf)
+identifies ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) as post-quantum
+signature families. ML-KEM (FIPS 203) is for key establishment, not a
+certificate or DNSSEC signature. An algorithm's NIST approval does not imply
+that this Rust implementation runs in a FIPS-validated module.
+
+The [IANA DNSSEC algorithm registry](https://www.iana.org/assignments/dns-sec-alg-numbers)
+assigns algorithm 18 to ML-DSA-44, with MAY statuses and an Internet-Draft
+reference as of 17 December 2026. This supplies a candidate for S10/S15
+interoperability work, not a reason to remove Ed25519 validation or select an
+authoritative signing default now. Before production use, measure DNSKEY,
+RRSIG and denial-response sizes, UDP truncation and TCP retry, validator and
+parent-zone support, key rollover, and mixed-algorithm chains against
+independent peers. SLH-DSA has no assigned DNSSEC algorithm in that registry.
+
+DNSCrypt v2 fixes the provider key and certificate signature to Ed25519.
+Its proposed post-quantum key-exchange profile still signs certificates with
+Ed25519, so it does not supply post-quantum provider authentication. A
+replacement needs an interoperable protocol profile and independently tested
+provider-key distribution; changing the certificate bytes locally would
+break existing clients. Revisit that protocol separately from DNSSEC in
+S10/S15, while retaining the current opt-in classical transport.
 
 ## Candidate-only evidence
 
