@@ -1,5 +1,8 @@
 # S05/S06 merged-candidate integration rerun, 17 December 2026
 
+Historical candidate record. The [later integrated rerun](INTEGRATION-2026-12-17-5717A02.md)
+tests the signed-negative fix and backend reconciliation on current `dev`.
+
 This is a current-candidate functional rerun, not a new original-server
 capture or an acceptance decision. The clean local `dev` candidate was
 `220a9d76e93f7333f150bb301f67a86720a1c7a6`, including the chronological
