@@ -25,6 +25,8 @@ use tokio::task::JoinSet;
 use tokio::time::{Instant, sleep_until, timeout_at};
 
 pub mod dnssec;
+pub mod native;
+pub use native::{ForwarderNames, Service, Setup};
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 struct QuestionKey {

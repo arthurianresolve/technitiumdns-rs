@@ -1,0 +1,17 @@
+size,compressed,empty,case,calls,requested,peak_live,retained
+4096,false,false,valid,9,141218,107609,0
+4096,false,false,truncated,8,141209,107609,0
+4096,false,true,valid,8,141218,107608,0
+4096,false,true,truncated,7,141208,107608,0
+4096,true,false,valid,9,141215,107609,0
+4096,true,false,truncated,8,141209,107609,0
+4096,true,true,valid,8,141215,107608,0
+4096,true,true,truncated,7,141208,107608,0
+65535,false,false,valid,13,2291615,1720409,0
+65535,false,false,truncated,12,2291609,1720409,0
+65535,false,true,valid,12,2291615,1720408,0
+65535,false,true,truncated,11,2291608,1720408,0
+65535,true,false,valid,13,2291614,1720409,0
+65535,true,false,truncated,12,2291609,1720409,0
+65535,true,true,valid,12,2291614,1720408,0
+65535,true,true,truncated,11,2291608,1720408,0

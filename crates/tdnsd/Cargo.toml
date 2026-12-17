@@ -9,6 +9,7 @@ publish = false
 [dependencies]
 http.workspace = true
 ipnet.workspace = true
+tdns-authority = { path = "../tdns-authority" }
 tdns-cache = { path = "../tdns-cache" }
 tdns-config = { path = "../tdns-config" }
 tdns-engine = { path = "../tdns-engine" }

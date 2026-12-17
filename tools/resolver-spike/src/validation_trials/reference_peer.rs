@@ -18,13 +18,22 @@ use hickory_resolver::proto::rr::rdata::opt::EdnsCode;
 
 pub(crate) const SHORT_SIGNATURE_LIFETIME: Duration = Duration::from_secs(10);
 
-#[derive(Clone, Copy)]
 pub(crate) enum PeerMode {
     ReferenceCapture,
+    Encrypted(encrypted_peer::Transport),
     Forwarded,
+    Paired(std::sync::Arc<tokio::sync::Barrier>),
     Iterative,
     Delegated,
+    OriginalIterative,
+    ClientIterative,
 }
+
+const ORIGINAL_CHILDREN: [Ipv4Addr; 3] = [
+    Ipv4Addr::new(192, 0, 2, 13),
+    Ipv4Addr::new(192, 0, 2, 14),
+    Ipv4Addr::new(192, 0, 2, 15),
+];
 
 pub(super) const CHILDREN: [Ipv4Addr; 3] = [
     Ipv4Addr::new(127, 0, 0, 13),
@@ -54,6 +63,56 @@ async fn receive<'a>(
             Err(error) => return Err(error),
         }
     }
+}
+
+/// Reference-only authoritative tree in a network namespace with no non-loopback interfaces.
+pub async fn serve_iterative(workload: &str, anchor: &Path) -> io::Result<()> {
+    serve_at(
+        workload,
+        SocketAddr::from((Ipv4Addr::new(192, 0, 2, 12), 53)),
+        PeerMode::OriginalIterative,
+        None,
+        |root| write_anchor(root, anchor),
+        |observation| {
+            let mut output = io::stdout().lock();
+            serde_json::to_writer(&mut output, &observation)?;
+            writeln!(output)?;
+            output.flush()
+        },
+    )
+    .await
+}
+
+pub async fn daemon_peer(mode: &str, workload: &str, folder: &str) -> io::Result<()> {
+    use hickory_resolver::proto::dnssec::PublicKey;
+
+    let dir = Path::new(folder);
+    let (port, mode) = match mode {
+        "iterative" => (53, PeerMode::ClientIterative),
+        "validation" => (8854, PeerMode::Forwarded),
+        "tls" => (8854, PeerMode::Encrypted(encrypted_peer::Transport::Dot)),
+        "https" => (8854, PeerMode::Encrypted(encrypted_peer::Transport::Doh2)),
+        _ => return Err(io::Error::other("unknown peer topology")),
+    };
+    serve_at(
+        workload,
+        SocketAddr::from((Ipv4Addr::new(127, 0, 0, 12), port)),
+        mode,
+        Some(dir),
+        |root| {
+            let public = root.key().to_public_key().map_err(io::Error::other)?;
+            write_anchor(root, &dir.join("root-anchors.xml"))?;
+            std::fs::write(dir.join("key.tmp"), public.public_bytes())?;
+            std::fs::rename(dir.join("key.tmp"), dir.join("key"))
+        },
+        |entry| {
+            let mut output = io::stdout().lock();
+            serde_json::to_writer(&mut output, &entry)?;
+            writeln!(output)?;
+            output.flush()
+        },
+    )
+    .await
 }
 
 pub async fn serve(workload: &str, anchor: &Path, coordination: Option<&Path>) -> io::Result<()> {
@@ -119,7 +178,16 @@ pub(crate) async fn serve_at(
     ready: impl FnOnce(&DnssecSigner) -> io::Result<()>,
     mut observe: impl FnMut(PeerQuery) -> io::Result<()>,
 ) -> io::Result<()> {
-    let iterative = matches!(mode, PeerMode::Iterative | PeerMode::Delegated);
+    let client_tree = matches!(
+        mode,
+        PeerMode::OriginalIterative | PeerMode::ClientIterative
+    );
+    let iterative = client_tree || matches!(mode, PeerMode::Iterative | PeerMode::Delegated);
+    let child_peers = if matches!(mode, PeerMode::OriginalIterative) {
+        ORIGINAL_CHILDREN
+    } else {
+        CHILDREN
+    };
     let stale = matches!(
         workload,
         "stale_valid" | "stale_bogus_early" | "stale_bogus_late" | "stale_signature_expiry"
@@ -140,7 +208,28 @@ pub(crate) async fn serve_at(
     let root = zone_signer(".")?;
     let com = zone_signer("com.")?;
     let parent = zone_signer(PARENT)?;
-    let child = zone_signer(QUESTION)?;
+    let child = if matches!(workload, "mixed" | "mixed_bogus") {
+        use hickory_resolver::proto::dnssec::{
+            Algorithm, SigningKey, crypto::EcdsaSigningKey, rdata::DNSKEY,
+        };
+        let algorithm = Algorithm::ECDSAP256SHA256;
+        let key = EcdsaSigningKey::generate_pkcs8(algorithm).map_err(io::Error::other)?;
+        let key = EcdsaSigningKey::from_pkcs8(&key, algorithm).map_err(io::Error::other)?;
+        let public = key.to_public_key().map_err(io::Error::other)?;
+        DnssecSigner::new(
+            DNSKEY::from_key(&public),
+            Box::new(key),
+            Name::from_ascii(QUESTION).map_err(io::Error::other)?,
+            Duration::from_secs(3600),
+        )
+    } else {
+        zone_signer(QUESTION)?
+    };
+    let scenario = if workload == "mixed_bogus" {
+        Scenario::AlteredSignature
+    } else {
+        scenario
+    };
     let zone = SignedZone::with_keys(&parent, &child)?;
     let inception = OffsetDateTime::now_utc() - Duration::from_secs(60);
     let second_signature = if workload == "signed_dual_signature" {
@@ -196,12 +285,61 @@ pub(crate) async fn serve_at(
     let com_ds = delegation(&root, &com, inception)?;
     let parent_ds = delegation(&com, &parent, inception)?;
 
+    if let PeerMode::Encrypted(transport) = mode {
+        use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+        use std::sync::{Arc, Mutex};
+        let folder = coordination.ok_or_else(|| io::Error::other("missing fixture directory"))?;
+        let listener = tokio::net::TcpListener::bind(address).await?;
+        let certificate = CertificateDer::from(std::fs::read(folder.join("cert.der"))?);
+        let private = PrivateKeyDer::try_from(std::fs::read(folder.join("key.der"))?)
+            .map_err(io::Error::other)?;
+        let provider = rustls::crypto::aws_lc_rs::default_provider();
+        let mut tls = rustls::ServerConfig::builder_with_provider(Arc::new(provider))
+            .with_safe_default_protocol_versions()
+            .map_err(io::Error::other)?
+            .with_no_client_auth()
+            .with_single_cert(vec![certificate], private)
+            .map_err(io::Error::other)?;
+        tls.alpn_protocols = vec![transport.alpn()];
+        let trace = Arc::new(Mutex::new(encrypted_peer::Trace::default()));
+        let log = trace.clone();
+        let respond: encrypted_peer::Responder = Arc::new(move |message, question| {
+            let state = log.lock().unwrap();
+            let event = state
+                .queries
+                .last()
+                .ok_or_else(|| io::Error::other("missing TLS request"))?;
+            let mut output = io::stdout().lock();
+            let record = serde_json::json!({
+                "transport":event.transport, "source":event.source, "sni":event.sni,
+                "connection":event.connection, "type":u16::from(question.query_type()),
+                "cd":message.metadata.checking_disabled, "do":event.dnssec_ok,
+                "listener":event.listener, "alpn":event.alpn
+            });
+            writeln!(output, "{record}")?;
+            output.flush()?;
+            let records = match (question.name().to_ascii().as_str(), question.query_type()) {
+                (".", RecordType::DNSKEY) => &root_key,
+                ("com.", RecordType::DNSKEY) => &com_key,
+                ("com.", RecordType::DS) => &com_ds,
+                (PARENT, RecordType::DS) => &parent_ds,
+                _ => return zone.respond(scenario, message, question),
+            };
+            let mut reply = encrypted_peer::response(message, question);
+            reply.add_answers(records.iter().cloned());
+            Ok(reply)
+        });
+        ready(&root)?;
+        return encrypted_peer::serve_with_gate(&listener, tls, transport, &trace, respond, None)
+            .await;
+    }
+
     let root_socket = tokio::net::UdpSocket::bind(address).await?;
-    let children = if matches!(mode, PeerMode::Delegated) {
+    let children = if client_tree || matches!(mode, PeerMode::Delegated) {
         Some([
-            tokio::net::UdpSocket::bind((CHILDREN[0], 53)).await?,
-            tokio::net::UdpSocket::bind((CHILDREN[1], 53)).await?,
-            tokio::net::UdpSocket::bind((CHILDREN[2], 53)).await?,
+            tokio::net::UdpSocket::bind((child_peers[0], 53)).await?,
+            tokio::net::UdpSocket::bind((child_peers[1], 53)).await?,
+            tokio::net::UdpSocket::bind((child_peers[2], 53)).await?,
         ])
     } else {
         None
@@ -226,13 +364,85 @@ pub(crate) async fn serve_at(
             _ => None,
         };
         let mut leaf_phase = None;
-        let mut reply = if iterative
+        // An original iterative lookup may ask the full name at each delegation
+        // instead of using Hickory's NS minimisation. Never answer a leaf A from
+        // the root, com or example.com authority.
+        if client_tree {
+            let required = match (name.as_str(), kind) {
+                (".", RecordType::DNSKEY) | ("com.", RecordType::DS) => Some(address.ip()),
+                ("com.", RecordType::DNSKEY) | (PARENT, RecordType::DS) => {
+                    Some(IpAddr::V4(child_peers[0]))
+                }
+                (PARENT, RecordType::DNSKEY) | (QUESTION, RecordType::DS) => {
+                    Some(IpAddr::V4(child_peers[1]))
+                }
+                (QUESTION, RecordType::DNSKEY) => Some(IpAddr::V4(child_peers[2])),
+                _ => None,
+            };
+            if let Some(required) = required
+                && receiver != required
+            {
+                return Err(io::Error::other(format!(
+                    "delegation data for {name} {kind:?} went to {receiver}, not {required}"
+                )));
+            }
+        }
+        let requested_do = message
+            .edns
+            .as_ref()
+            .is_some_and(|edns| edns.flags().dnssec_ok);
+        let is_cut = client_tree
+            && matches!(kind, RecordType::A | RecordType::NS)
+            && name != "."
+            && receiver != child_peers[2];
+        let mut reply = if is_cut {
+            let (cut, next, proof) = if receiver == address.ip() {
+                ("com.", child_peers[0], com_ds.as_slice())
+            } else if receiver == child_peers[0] {
+                (PARENT, child_peers[1], parent_ds.as_slice())
+            } else {
+                let proof = match scenario {
+                    Scenario::InsecureDelegation => &zone.insecure[2..],
+                    Scenario::WrongDelegationKey => zone.wrong_ds.as_slice(),
+                    _ => zone.ds.as_slice(),
+                };
+                (QUESTION, child_peers[2], proof)
+            };
+            if name != cut && !name.ends_with(&format!(".{cut}")) {
+                return Err(io::Error::other(format!(
+                    "unexpected referral for {question} at {receiver}"
+                )));
+            }
+            let mut reply = referral(&message, question, cut, next.into())?;
+            if requested_do {
+                reply.add_authorities(proof.iter().cloned());
+            }
+            reply
+        } else if client_tree && kind == RecordType::NS && name == "." && receiver == address.ip() {
+            let mut reply = encrypted_peer::response(&message, question);
+            let host = Name::from_ascii("a.root.test.").map_err(io::Error::other)?;
+            let ns = RData::NS(NS(host.clone()));
+            if requested_do {
+                reply.add_answers(signed(&root, &Name::root(), ns, inception)?);
+            } else {
+                reply.add_answer(Record::from_rdata(Name::root(), 60, ns));
+            }
+            reply.add_additional(Record::from_rdata(
+                host,
+                60,
+                RData::A(A(match address.ip() {
+                    IpAddr::V4(ip) => ip,
+                    _ => return Err(io::Error::other("expected IPv4 root")),
+                })),
+            ));
+            reply
+        } else if iterative
             && kind == RecordType::NS
             && matches!(name.as_str(), "com." | PARENT | QUESTION)
         {
             if children.is_none() {
                 referral(&message, question, &name, address.ip())?
-            } else if receiver == CHILDREN[2] && name == QUESTION {
+            } else if receiver == child_peers[2] && name == QUESTION {
                 // For an unsigned child Hickory asks the child itself for its apex NS.
                 let mut reply = encrypted_peer::response(&message, question);
                 let server = Name::from_ascii(format!("ns.{name}")).map_err(io::Error::other)?;
@@ -244,9 +454,9 @@ pub(crate) async fn serve_at(
                 reply
             } else {
                 let next = match name.as_str() {
-                    "com." => CHILDREN[0],
-                    PARENT => CHILDREN[1],
-                    _ => CHILDREN[2],
+                    "com." => child_peers[0],
+                    PARENT => child_peers[1],
+                    _ => child_peers[2],
                 };
                 referral(&message, question, &name, next.into())?
             }
@@ -270,6 +480,34 @@ pub(crate) async fn serve_at(
             let mut reply = encrypted_peer::response(&message, question);
             reply.add_answers(records.iter().cloned());
             reply
+        } else if name == QUESTION
+            && kind == RecordType::A
+            && matches!(workload, "nodata" | "bad_denial")
+        {
+            use super::{NSEC, SOA};
+            let apex = child.signer_name();
+            let ns = Name::from_ascii("ns.lab.example.com.").map_err(io::Error::other)?;
+            let mail = Name::from_ascii("hostmaster.lab.example.com.").map_err(io::Error::other)?;
+            let soa = RData::SOA(SOA::new(ns.clone(), mail, 1, 60, 60, 600, 60));
+            let proof = RData::DNSSEC(DNSSECRData::NSEC(NSEC::new(
+                ns,
+                [
+                    RecordType::NS,
+                    RecordType::SOA,
+                    RecordType::RRSIG,
+                    RecordType::NSEC,
+                    RecordType::DNSKEY,
+                ],
+            )));
+            let mut denial = signed(&child, apex, proof, inception)?;
+            if workload == "bad_denial" {
+                alter_signature(&mut denial)?;
+            }
+            let mut reply = encrypted_peer::response(&message, question);
+            reply.metadata.authoritative = true;
+            reply.add_authorities(signed(&child, apex, soa, inception)?);
+            reply.add_authorities(denial);
+            reply
         } else {
             zone.respond(scenario, &message, question)?
         };
@@ -284,11 +522,12 @@ pub(crate) async fn serve_at(
         }
         if children.is_some() {
             reply.metadata.recursion_available = false;
-            reply.metadata.recursion_desired = false;
+            reply.metadata.recursion_desired = client_tree && message.metadata.recursion_desired;
         }
         observe(PeerQuery {
             receiver,
-            listener: matches!(mode, PeerMode::Forwarded).then_some(listener),
+            listener: (client_tree || matches!(mode, PeerMode::Forwarded | PeerMode::Paired(_)))
+                .then_some(listener),
             name,
             kind: u16::from(kind),
             source: from.ip(),
@@ -312,6 +551,13 @@ pub(crate) async fn serve_at(
             cd: message.metadata.checking_disabled,
             leaf: leaf_phase,
         })?;
+        // Do not release either cold answer until both independent listeners
+        // have recorded the A request. A wrongly coalesced lookup times out.
+        if let PeerMode::Paired(barrier) = &mode
+            && kind == RecordType::A
+        {
+            barrier.wait().await;
+        }
         if leaf_phase == Some("refresh")
             && let Some(leaf) = &stale_leaf
         {

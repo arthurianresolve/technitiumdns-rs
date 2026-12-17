@@ -2,7 +2,7 @@
 
 Rust-native reimplementation project for Technitium DNS Server.
 
-The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S04 have scoped acceptance records, including the [S04 follow-up](evidence/s04/REVIEW-02.md). The [S05 resolver trial](evidence/s05/RESOLVER-SPIKE.md) is in progress. The project targets Rust 2024 with MSRV 1.99.1.
+The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S06 have scoped acceptance records. The [S06 review](evidence/s06/EXIT.md) covers native authority, forwarding and the remaining compatibility differences. [S07](technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery) is open for authenticated updates and transfers. The project targets Rust 2024 with MSRV 1.99.1.
 
 The [S00 review](evidence/s00/review-2026-12-15/ACCEPTANCE.md) freezes the
 reference TTL observations. The Rust workspace builds on Linux with
@@ -10,8 +10,93 @@ reference TTL observations. The Rust workspace builds on Linux with
 `cargo +1.99.1 test --workspace --locked`. The current daemon exposes a local
 readiness endpoint. Run `cargo +1.99.1 run -p tdnsd -- --admin-listen 127.0.0.1:0`
 to start it on a disposable port. Add `--dns-listen 127.0.0.1:0` to enable a
-loopback DNS listener on UDP and TCP. The daemon currently serves in policy-only
-mode when blocking is configured. Other ordinary queries return REFUSED.
+loopback DNS listener on UDP and TCP. Recursion starts disabled. Local zones and blocking
+policies can still answer locally. Other ordinary queries return REFUSED
+until a resolver is configured.
+
+To serve a small unsigned primary zone, save this as `zones.json` and add
+`--authority-config zones.json` to a DNS listener. A matching primary zone answers before
+recursive policy and cache lookup. Its NXDOMAIN also ends the lookup.
+
+```json
+{
+  "generation": 1,
+  "zones": [{
+    "origin": "lab.example.com.",
+    "primary": "ns.lab.example.com.",
+    "serial": 1,
+    "records": [
+      {"name": "ns.lab.example.com.", "type": "A", "value": "192.0.2.1", "ttl": 60},
+      {"name": "www.lab.example.com.", "type": "A", "value": "192.0.2.2", "ttl": 60}
+    ]
+  }]
+}
+```
+
+With only the input file the zone stays fixed until restart. Add
+`--authority-state ./zone-state` to persist accepted generations in a dedicated
+local directory. Replace the input file atomically and send SIGHUP to reload.
+Increase the generation for each change and advance the SOA serial of every
+changed zone. **Omitted zones are removed.** For recovery, start with the state
+directory alone. Read the [format, limits and recovery rules](evidence/s06/AUTHORITY.md#operator-contract)
+before enabling persistence.
+
+Before upgrading a deployment that uses `catalogue`, check both the input
+and the committed manifest. A catalogue identifier that matches any served
+origin now fails validation, including during recovery. Follow the
+[catalogue upgrade check](evidence/s06/AUTHORITY.md#catalogue-upgrade-check)
+if the names overlap.
+
+For a native forwarding zone, replace `primary` with `"forwarder": "branch"`
+and define a target named `branch` in each resolver view. A local RRset wins.
+Missing names and types use that view's target after recursion and blocking
+checks. Rust requires both RD and recursion permission for native forwarding.
+For a delegated child it returns the NS referral and available glue even to a
+permitted recursive client. See the [compatibility differences](evidence/s06/EXIT.md#referral-and-permission-differences)
+and [paired example and reload rules](evidence/s06/AUTHORITY.md#native-forwarder-zones).
+
+To opt into local service for special names such as `localhost.` and private
+reverse zones, set `"locally_served_zones": true` beside `generation`.
+This setting applies to eligible recursive queries and defaults to false.
+
+For opt-in resolution, add `--resolver-config resolver.json` with at least one DNS
+listener. This example requires a synthetic upstream listening on loopback.
+It opts out of DNSSEC validation for this unsigned test peer.
+
+```json
+{
+  "views": [
+    {
+      "clients": "127.0.0.1/32",
+      "default": { "mode": "udp", "address": "127.0.0.1:8854", "validate": false }
+    }
+  ],
+  "limits": { "workers": 64, "queue": 0, "waiters": 512, "entries": 4096,
+              "cache_bytes": 16777216, "client_ms": 2500, "worker_ms": 4000,
+              "stale_secs": 0, "stale_wait_ms": 500,
+              "prefetch_eligibility": 60, "prefetch_trigger": 0 }
+}
+```
+
+The example shows the default limits. Select the most specific client prefix.
+With blocking enabled a client must be allowed by both configurations. Each
+view has an independent default route. Add `rules` to a view as a list of
+objects with `domains` and `target`. The latter has the same fields as a
+forwarding default. Exact names, suffixes and wildcards follow the existing
+forwarding policy. Each route and validation mode has its own cache identity.
+
+Use `udp`, `tcp`, `tls` or `https` with a literal socket address. Encrypted
+targets also require `tls_name` for platform certificate verification. HTTPS
+uses HTTP/2 at `/dns-query`. An iterative default requires `"mode":"iterative"`
+and a nonempty `roots` list of literal IPs in place of `address`. Supply
+`validate` explicitly on every target. An optional `source` selects the local
+IP. The tested DoT connector verifies the certificate name without sending SNI. Use an endpoint that does not depend on SNI. Reload by restarting the daemon. The cache is in memory only.
+
+The cache byte limit counts encoded reply bytes. Process memory also includes
+keys, allocator overhead, transport buffers and backend state. Stale serving
+and prefetch are off by default. See the [S05 exit review](evidence/s05/EXIT.md)
+for test coverage and remaining limits before using the development build.
+
 The offline TTL reader is available through
 `cargo +1.99.1 run -p tdns-testkit -- path/to/observed.jsonl`.
 
@@ -145,7 +230,7 @@ See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour
 
 Use the [decision coverage plan](technitiumdns-rs/Technitium-Rust-Decision-Coverage.md) and [source-linked test areas](technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv) to design tests. The [S03 exit review](evidence/s03/EXIT.md) tracks the measured paths and remaining coverage gaps.
 
-Revision 0.7 adds [ten operational resilience cases](technitiumdns-rs/Technitium-Rust-Operational-Resilience.md) for Q029–Q033. Use them to test listener rollback, cluster recovery, outbound address changes, DHCP reservations and conditional forwarding.
+The plan includes [ten operational resilience cases](technitiumdns-rs/Technitium-Rust-Operational-Resilience.md) for Q029–Q033. Use them to test listener rollback, cluster recovery, outbound address changes, DHCP reservations and conditional forwarding.
 
 The [16 DNS policy and resolver cases](technitiumdns-rs/Technitium-Rust-DNS-Checks.md) for Q021–Q028 cover packet sizing, list updates, policy explanations, configuration changes, overload, shared requests, stale cache recovery and blocked-answer attribution. The operator preview is optional.
 

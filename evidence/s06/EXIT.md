@@ -1,0 +1,218 @@
+# S06 functional review
+
+**Accepted on 17 December 2026 for native primary zones, forwarding zones,
+local special names, catalogue membership and direct referrals in the
+[documented subset](AUTHORITY.md).** A client that needs recursive completion
+of a delegated child must still follow the referral itself. The six permission
+differences and two direct referrals below are explicit limits on compatibility.
+This decision supersedes the earlier open integration status. It grants no
+pilot, production or release approval.
+
+Codex reviewed the sources, two independent original runs per fixture, the
+Rust replays and their failure controls. Separate Codex reviews checked
+the routing and admission data, independently decoded DNS traffic with
+dnspython 2.9.2 and reconciled all eight referral differences. The
+[previous resolver review](../s05/EXIT.md) and
+[policy review](../s04/REVIEW-02.md) remain prerequisites.
+
+## Exit criteria
+
+| Obligation | Result and boundary |
+|---|---|
+| Local authority, special names, wildcard, NXDOMAIN, NODATA and referral | [Q011 revision 2](REPLAY.md#q011-review) matched all 21 client and peer observations twice. A cold external control reached the resolver. A complete native answer bypassed it after the cache reset. See the separate RD and permission matrix below. |
+| Zone files, metadata and catalogue ownership | [Q034 revision 2](ZONES.md#q034-publication-and-ownership) checked 19 original lifecycle states, 13 Rust store observations and 10 daemon snapshots. Failed validation and conflicting ownership left the live generation intact. Recovery and directory sync follow the documented rules. Rust rejects direct takeover of an independent zone. Explicit enrolment in the original is a different operation. |
+| Delegation and opaque records | [Q035 revision 2](ZONES.md#q035-legacy-delegation) covered seven phases, 126 UDP replies and corresponding Rust TCP replies per pass. The native manifest and its RR data survived export, import and restart. This covers the supported manifest format and unsigned legacy referrals. |
+| Bounded decode and transport | [Q036 and Q037 revision 2](LIMITS.md) cover eight original layouts, 22 work traces, 16 allocation cases and the encrypted listener experiments. The decoder replay ran twice on this candidate. The earlier opt-in allocation and pressure measurements remain scoped to their recorded build. No production Rust code changed in this integration commit. |
+| Recursion, view and route selection | Q009, Q010, Q024 and Q033 revision 2 reruns are below. Native authority and resolver backends ran together. The original signed validation differences from S05 remain visible. |
+| Capacity and publication | Q025 revision 2 matched all eight client outcomes twice. A separate Rust test observed the live work map and permits while a second generation was published. |
+
+## Q024 and Q033 routing
+
+The [routing comparison](native-routes-reference.json) used seven UDP peers
+returning the same A record at TTL 60. Query 44000 first reached the otherwise
+unused server fallback. IDs 44001–44160 crossed two rule orders, five zone
+configurations, two client groups, four names and cold and warm reads.
+The clients were in overlapping /8 and /32 groups. The original cleared the
+cache between clients. Rust used separate backends per view.
+
+**All 161 client packets and peer choices matched per run.** The comparator
+checks the client ID and question, then compares every other response byte
+by digest. Each stored cold row represents its immediate warm repeat only
+after the response body matches and all monitored peers stay silent for
+100 ms. The setup row has no repeat. Random upstream IDs are checked for
+request/reply correlation before omission.
+
+Each pass observed 73 upstream requests. The fallback saw one, the broad
+catch-all 12, wildcard two, exact two, narrow group 16, native target 28
+and replacement target 12. The original recorded 145 resolver entries,
+64 application decisions and 16 complete local replies. Rust wire captures
+measure peer traffic. Separate [dispatcher counters](../../crates/tdnsd/src/authority.rs)
+measure bypass. No dispatch count is inferred from silence.
+
+The [original probe](../../tools/reference/NativeRoutes/Program.cs) checks
+the actual application target and client prefix. The selected rule is
+cross-checked against the same group. The [server order](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3921-L3974)
+gives a complete local answer or native forwarder priority over the app.
+Both declaration orders produced the same decisions.
+
+### Single edits
+
+Each row counts eight evaluated client/name combinations. Two extra
+contexts with a missing client or listener stay unknown. A response change
+includes flags. A decision counts once even if both peer and reply change.
+
+| S04-IMPACT-001/002 comparison | Changed | Unchanged | Unknown | Different peer | Different reply |
+|---|---:|---:|---:|---:|---:|
+| Unchanged replay or reversed rule order | 0 | 8 | 2 | 0 | 0 |
+| Replace only the native target | 6 | 2 | 2 | 6 | 0 |
+| Add one complete local answer | 2 | 6 | 2 | 2 | 2 |
+| Edit only its A address | 2 | 6 | 2 | 0 | 2 |
+
+Adding the local answer set AA without changing A data. Changing just the
+route preserved every response body. There were no filter changes or new
+allows or blocks. [S04](../s04/CONFIGURATION-IMPACT.md) covers the list edit.
+The [daemon reload test](../../crates/tdnsd/tests/authority/forwarder_zone.rs)
+also exercised idempotent publication, target replacement, local edits, a
+rejected partial binding and restart. The earlier in-flight response did
+not replace the new route's cached answer.
+
+### View isolation and signed forwarding
+
+The [native overlays](../../tools/reference/replay_authority_forwarding.py)
+repeated S03-RECURSE-001 through 004 with four external and four primary
+queries. Only the permitted recursive miss reached the peer. S05-VIEW-001/002
+held both view-specific peers concurrently, reversed order with equal and
+different answers, and observed all eight cold requests and no warm peer
+requests. The swapped-peer control failed even for equal data. These are
+Rust functional reruns. The [S05 original app comparison](../s05/RESOLVER-VIEWS.md)
+used different view machinery and retains its own warm-cache results.
+
+S05-FORWARD-001 also checked selection, source, certificate name failure
+and fallback silence. For S05-FORWARD-002, two [signed daemon runs](../../tools/reference/replay_daemon_dnssec.py)
+each exercised 33 scenarios. Ten used native forwarders across DoT and
+DoH/2. Each had four full DNSSEC projections and one narrower plain query
+check. The latter covers ID, response code, clear AD, no OPT and peer
+silence. The native insecure-delegation case still used nine cold peer
+queries against seven in the original. The other native counts agreed.
+[S05](../s05/EXIT.md#q033-forwarding-and-validation) retains the provider
+and validation limits. The private fixture roots remain outside normal builds.
+
+## Q025 admission
+
+The [paired sequence](native-admission-reference.json) covers
+S05-ADMISSION-001/002. IDs 45001–45008 produced seven replies and one
+bounded UDP omission, with three upstream requests per run.
+
+- A priming request populated the cache. A held UDP miss and eligible TCP
+  request shared one upstream answer and received their own IDs.
+- The warm answer and local UDP and TCP answers succeeded before release.
+  The original recorded no recursive dispatch for either local answer.
+- An unrelated UDP request received no response during the 100 ms hold
+  check or the subsequent release and retry checks. The original separately
+  returned no result for direct dispatch 45009. A fresh request for the
+  excluded name succeeded after release.
+
+The [original](../../tools/reference/NativeAdmission/Program.cs) ran with
+one processor, one held key and 50 queued marker callbacks. All 50 drained.
+The [Rust daemon](../../crates/tdnsd/tests/authority/admission.rs) used one
+worker, zero queue and two waiters. Matching outcomes do not imply equal
+capacity. Pending client IDs are socket observations.
+
+The separate [pool test](../../crates/tdns-resolver/src/pool/tests/native_admission.rs)
+observed one worker, one queued key and four occupied waiter permits.
+With a spare waiter but no new work slots, the other view and an unrelated
+name were excluded. A same-view caller joined, then an extra waiter was
+excluded. Warm and authoritative answers remained available. Publishing
+generation 2 changed the A address in both views without another resolver
+entry. Cancelling one waiter restored its slot. All work drained and both
+previously excluded requests succeeded on retry.
+
+## Referral and permission differences
+
+**S06-REFERRAL-001 matched 24 of 32 original outcomes.** The
+[reference](referral-reference.json) crosses two clients, RD clear or set,
+local, external, child and native-forwarder names, each queried twice.
+The [comparison](../../tools/reference/compare_referral.py) checks all
+sections, observed peers and the exact Rust result for each exception.
+A return to original behaviour on any exception requires review.
+
+| IDs | Pinned Technitium | Accepted Rust result for this scope |
+|---|---|---|
+| 46007–08 | Native forwarder answered with RD clear | REFUSED, flags 8085, no peer |
+| 46023–24 | Native forwarder answered with RD clear and recursion denied | REFUSED, flags 8005, no peer |
+| 46031–32 | Native forwarder answered with RD set and recursion denied | REFUSED, flags 8105, no peer |
+| 46013–14 | Permitted RD query followed the child NS, then reused the cached A answer | Direct NS referral with glue, flags 8180, no peer |
+
+The [original branches](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3874-L3888)
+treat native forwarding and child recursion differently. The
+[Rust dispatcher](../../crates/tdns-engine/src/lib.rs) requires RD and
+recursion permission before forwarding. Retain that policy. It also
+returns the direct referral to an eligible client. Recursive child completion
+is a compatibility gap. Sending that name to the general forwarder would
+change the selected peer. Following arbitrary glue would add destinations
+outside the configured resolver bindings. A future implementation needs
+explicit delegation routing, view isolation, DNSSEC and peer controls.
+The child socket answered a separate correlated query before the Rust run.
+
+## Reproduction and handoff
+
+The [tested commit](https://github.com/arthurianresolve/technitiumdns-rs/commit/f4fb8c83ac7f2d24c8e57bb7d2fa064eaa96a6d1)
+used Rust 1.99.1, edition 2024, x86_64-unknown-linux-gnu, default features
+and a separate resolver `fixture-roots` build for signed tests.
+Cargo.lock SHA-256 is `3184f3b41bbdebb891e2ee4016b08d75f2f0950e1c797d9818416bbaa11bccc1`.
+The only lock change adds the existing authority crate to resolver tests.
+The digest of the eight S06 evidence files with the command below is
+`036612f56da6b2479fcfc4fccc078df4525af25fc25ffde3c1fb3f42c4b3b086`.
+
+```sh
+(cd evidence/s06 && export LC_ALL=C && sha256sum *.json *.txt *.csv | sha256sum)
+cargo +1.99.1 fmt --all -- --check
+cargo +1.99.1 build --workspace --locked --offline
+cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings
+cargo +1.99.1 test --workspace --locked --offline
+python3 -B tools/check_api_plan.py
+python3 -B tools/reference/verify_evidence.py
+```
+
+Local results were 233 Rust tests passed, 11 opt-in tests ignored and
+106 Python tests passed. Controls reject lost peer attribution, wrong
+permission results, missing glue, lost dispatch, duplicate work and
+incomplete cleanup. Run the following in a fresh loopback-only Linux
+namespace with cached dependencies, OpenSSL and UDP port 53 available
+on the synthetic child address. The [Verify workflow](../../.github/workflows/verify.yml)
+also runs the [Q011 comparison](REPLAY.md#reproduce). The
+[resolver workflow](../../.github/workflows/resolver-spike.yml) owns the signed matrix.
+
+```sh
+bash tools/reference/replay_native.sh
+bash tools/reference/replay_zones.sh
+bash tools/reference/replay_decode.sh
+```
+
+Only for original recapture, use the [S00 pins](../s00/review-2026-12-15/reproduction.json)
+and development SDK 10.0.405 with runtime 10.0.16. The reviewed JSON files
+pin the harness sources and assemblies, including AdvancedForwardingApp
+for the route comparison. Each capture requires two different processes.
+The local runner brought up loopback with an equivalent interface ioctl
+inside each fresh namespace because netlink was unavailable. The normalized
+outputs from all three fresh pairs reproduced the frozen files exactly.
+
+```sh
+bash tools/reference/capture_authority.sh routes
+bash tools/reference/capture_authority.sh referral
+bash tools/reference/capture_authority.sh admission
+```
+
+**MC/DC remains unmeasured** for both builds. The [decision scope](../../technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv)
+covers recursion, admission, forwarding, referral, publication, delegation,
+decoding and encrypted transport. These functional observations establish
+no independence pairs. Reopen affected comparisons when pins, limits,
+handlers, route bindings, corpus or observation rules change.
+
+[S07](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery)
+starts with Q038 authenticated changes, prerequisite checks and restart state,
+then transfer recovery and Q039 refresh scheduling. Repeat Q021, Q034–Q035
+and Q037 on the new paths. S10 owns signing, S13 secondary catalogue
+replication and S15 sustained load and release coverage. Resolver and
+authority owners must address child recursion and remote CNAME completion
+before claiming either capability. Both remain outside the accepted subset.

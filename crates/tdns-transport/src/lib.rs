@@ -4,6 +4,8 @@ mod doh;
 mod doh3;
 mod doh_client;
 mod doq;
+#[cfg(test)]
+mod early_data;
 mod egress;
 pub mod feed;
 mod ingress;

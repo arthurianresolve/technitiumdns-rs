@@ -9,7 +9,7 @@ use h3::{error::Code, frame::FrameStream, server::RequestResolver, stream::BufRe
 use http::StatusCode;
 use quinn::{Connection, VarInt};
 use tokio::task::JoinSet;
-use tokio::time::timeout;
+use tokio::time::{timeout, timeout_at};
 
 use crate::doh::{
     MAX_STREAMS, WireBody, dns_reply, dns_request, dns_response, listener_name, max_headers,
@@ -147,9 +147,10 @@ async fn handle_request<F, Reply>(
         Ok(Err(status)) => Err(status),
         Err(_) => Err(StatusCode::REQUEST_TIMEOUT),
     };
+    let deadline = response.as_ref().ok().map(|(_, deadline)| *deadline);
     let writing = async {
         match response {
-            Ok(bytes) => {
+            Ok((bytes, _)) => {
                 stream
                     .send_response(dns_response(StatusCode::OK, bytes.len()))
                     .await?;
@@ -161,7 +162,12 @@ async fn handle_request<F, Reply>(
         }
         stream.finish().await
     };
-    if timeout(limits.frame_timeout, writing).await.is_err() {
+    let expired = match deadline {
+        Some(deadline) => timeout_at(deadline, writing).await.is_err(),
+        // HTTP errors carry no DNS reply and can precede dispatch.
+        None => timeout(limits.frame_timeout, writing).await.is_err(),
+    };
+    if expired {
         stream.stop_stream(Code::H3_REQUEST_CANCELLED);
     }
 }

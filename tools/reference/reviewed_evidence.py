@@ -311,6 +311,9 @@ def verify_s05_summaries(root):
     check_resolver_egress(json.loads(egress.read_bytes()))
     verify_group(root, [egress], '411fa61c3103f7ff5b212e31a03ff555df883429390bba0010aa95df478e4fc0',
                  'S05 recorded resolver egress adapter observations')
+    original = [folder / f'resolver-iterative-{kind}.json' for kind in ('inputs', 'reference')]
+    verify_group(root, original, 'c07a30c3f2c6418f45503655f6882d7933b48e086ef6b5cb2021b4c27a99d876',
+                 'S05 original iterative resolver captures')
     iterative = folder / 'resolver-spike-iterative-validation.json'
     check_iterative_validation(json.loads(iterative.read_bytes()))
     verify_group(root, [iterative], 'edc4d87f8152a3b0db38d6b523f10976d63d947561c6ce7c244e429b8e15049a',

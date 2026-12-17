@@ -1,0 +1,19 @@
+[package]
+name = "tdns-decode-alloc"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.99.1"
+license = "GPL-3.0-or-later"
+publish = false
+
+# A global allocation counter belongs only in this isolated executable.
+[workspace]
+
+[dependencies]
+allocation-counter = "=0.8.1"
+tdns-wire = { path = "../../crates/tdns-wire" }
+# Keep the codec feature set aligned with the workspace daemon.
+hickory-proto = { version = "=0.26.4", default-features = false, features = ["std", "access-control", "dnssec-aws-lc-rs"] }
+
+[lints.rust]
+unsafe_code = "forbid"

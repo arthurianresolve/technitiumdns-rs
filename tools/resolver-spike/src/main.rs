@@ -197,6 +197,33 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Ok(());
         }
         #[cfg(feature = "validation")]
+        Some("--daemon-peer") => {
+            let args: Vec<_> = std::env::args().skip(3).collect();
+            let [mode, scenario, folder] = args.as_slice() else {
+                return Err(io::Error::other("expected mode, scenario and folder").into());
+            };
+            validation_trials::reference_peer::daemon_peer(mode, scenario, folder).await?;
+            return Ok(());
+        }
+        #[cfg(feature = "validation")]
+        Some("--reference-iterative-peer") => {
+            let mut args = std::env::args().skip(3);
+            let (Some(scenario), Some(anchor)) = (args.next(), args.next()) else {
+                return Err(
+                    io::Error::other("iterative peer requires a scenario and anchor").into(),
+                );
+            };
+            if args.next().is_some() {
+                return Err(io::Error::other("unexpected iterative peer argument").into());
+            }
+            validation_trials::reference_peer::serve_iterative(
+                &scenario,
+                std::path::Path::new(&anchor),
+            )
+            .await?;
+            return Ok(());
+        }
+        #[cfg(feature = "validation")]
         Some("--reference-peer") => {
             let mut args = std::env::args().skip(3);
             let (Some(scenario), Some(anchor)) = (args.next(), args.next()) else {
@@ -214,6 +241,30 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 coordination.as_deref().map(std::path::Path::new),
             )
             .await?;
+            return Ok(());
+        }
+        #[cfg(feature = "validation")]
+        Some("--prefetch") => {
+            println!(
+                "{}",
+                serde_json::to_string(&validation_trials::sharing::prefetch_replay().await?)?
+            );
+            return Ok(());
+        }
+        #[cfg(feature = "validation")]
+        Some("--sharing-clients") => {
+            println!(
+                "{}",
+                serde_json::to_string(&validation_trials::sharing::run().await?)?
+            );
+            return Ok(());
+        }
+        #[cfg(feature = "validation")]
+        Some("--client-validation") => {
+            println!(
+                "{}",
+                serde_json::to_string(&validation_trials::client::run().await?)?
+            );
             return Ok(());
         }
         #[cfg(feature = "validation")]

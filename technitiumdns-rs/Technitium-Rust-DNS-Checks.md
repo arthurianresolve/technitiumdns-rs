@@ -5,6 +5,8 @@
 
 Use these 17 cases to compare the Rust port with the pinned Technitium server and library. Other projects supply test ideas only. The cases add no service, crate, CI dependency or management endpoint.
 
+The [S06 review](../evidence/s06/EXIT.md) records the native reruns for [Q024](../evidence/s06/EXIT.md#single-edits) and [Q025](../evidence/s06/EXIT.md#q025-admission). For S06 repeat Q021 alongside [bounded name decoding](Technitium-Rust-Authority-Checks.md#q036-bounded-wire-decoding). Retain separate evidence for serialization size and decoding work. Repeat Q024 and Q025 during [zone publication](Technitium-Rust-Authority-Checks.md#q034-zone-publication). Include the native answer while a distinct miss consumes the last worker.
+
 ## How to run the cases
 
 - Use two isolated reference instances, disposable peers and independent observers. Restore initial state between variants. Record the input, case and variant IDs, build, policy and route generations, clock, observer window and peer counts. Repeat the reference capture before freezing the reviewed expectations. Follow the [evidence rules](Technitium-Rust-Architecture.md#evidence-for-each-assertion).
@@ -100,6 +102,8 @@ For the second-view control, also send identical public ECS from clients in two 
 **Control.** Exchange cold and warm origin labels or remove a recursive increment while retaining the total blocked count. Reject both.
 
 ## Performance and release replay
+
+Use [Q042](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration) to compare transport candidates. Preserve the S05 workload as a regression check. Separate cost per client answer from cost per upstream transaction, including the [reviewed DNSSEC request-count differences](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s05/EXIT.md#L106-L117).
 
 At S05 record operating limits and repeat Q025–Q027 at S15 using the [benchmark protocol](Technitium-Rust-Architecture.md#7-independent-quality-and-release-checks). Separate baseline, saturation and recovery windows. Compare a fixed number of identical questions with the same number of distinct names, then mix in cached and local queries. Record active, queued and waiting peaks, peer attempts, errors, loss, tail latency, memory high-water mark and time to return to the agreed baseline. Include zero-load cleanup and a successful post-load lookup.
 

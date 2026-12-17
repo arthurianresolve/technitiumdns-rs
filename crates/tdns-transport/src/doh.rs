@@ -2,6 +2,7 @@ use std::future::{Future, poll_fn};
 use std::io;
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Duration;
 
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use bytes::Bytes;
@@ -10,7 +11,7 @@ use h2::server::{Builder, SendResponse};
 use http::{Method, Request, Response, StatusCode, Uri, header};
 use tokio::net::TcpListener;
 use tokio::task::JoinSet;
-use tokio::time::{timeout, timeout_at};
+use tokio::time::{Instant, timeout, timeout_at};
 use tokio_rustls::{TlsAcceptor, server::TlsStream};
 
 use crate::ingress::{
@@ -54,7 +55,7 @@ where
     .await
 }
 
-async fn serve_h2<F, Reply>(
+pub(crate) async fn serve_h2<F, Reply>(
     stream: TlsStream<tokio::net::TcpStream>,
     peer: SocketAddr,
     listener: SocketAddr,
@@ -228,6 +229,16 @@ pub(crate) fn dns_response(status: StatusCode, length: usize) -> Response<()> {
         .expect("constant HTTP response headers and a numeric content length")
 }
 
+// A response frame can use only the remaining request budget.
+fn write_deadline(now: Instant, deadline: Instant, frame: Duration) -> Result<Instant, StatusCode> {
+    if now >= deadline {
+        return Err(StatusCode::GATEWAY_TIMEOUT);
+    }
+    Ok(now
+        .checked_add(frame)
+        .map_or(deadline, |end| deadline.min(end)))
+}
+
 pub(crate) async fn dns_reply<F, Reply>(
     payload: Vec<u8>,
     peer: SocketAddr,
@@ -236,7 +247,7 @@ pub(crate) async fn dns_reply<F, Reply>(
     transport: Transport,
     limits: IngressLimits,
     handler: &F,
-) -> Result<Vec<u8>, StatusCode>
+) -> Result<(Vec<u8>, Instant), StatusCode>
 where
     F: Fn(ClientRequest) -> Reply,
     Reply: Future<Output = Option<Vec<u8>>>,
@@ -254,9 +265,27 @@ where
     let mut request = ClientRequest::new(ingress, payload);
     request.listener_name = listener_name;
     match timeout_at(deadline, handler(request)).await {
-        Ok(Some(bytes)) if (DNS_HEADER..=usize::from(u16::MAX)).contains(&bytes.len()) => Ok(bytes),
+        Ok(Some(bytes)) if (DNS_HEADER..=usize::from(u16::MAX)).contains(&bytes.len()) => {
+            let until = write_deadline(Instant::now(), deadline, limits.frame_timeout)?;
+            Ok((bytes, until))
+        }
         Ok(_) => Err(StatusCode::SERVICE_UNAVAILABLE),
         Err(_) => Err(StatusCode::GATEWAY_TIMEOUT),
+    }
+}
+
+async fn write_h2(stream: &mut h2::SendStream<Bytes>, mut bytes: Bytes) {
+    // send_data can queue a whole response without any flow control credit.
+    // Reserve once and submit only the capacity granted on each wakeup.
+    stream.reserve_capacity(bytes.len());
+    while !bytes.is_empty() {
+        let Some(Ok(credit)) = poll_fn(|cx| stream.poll_capacity(cx)).await else {
+            return;
+        };
+        let chunk = bytes.split_to(credit.min(bytes.len()));
+        if stream.send_data(chunk, bytes.is_empty()).is_err() {
+            return;
+        }
     }
 }
 
@@ -283,15 +312,103 @@ async fn handle_h2<F, Reply>(
         Err(_) => Err(StatusCode::REQUEST_TIMEOUT),
     };
     match response {
-        Ok(bytes) => {
+        Ok((bytes, deadline)) => {
             if let Ok(mut stream) =
                 respond.send_response(dns_response(StatusCode::OK, bytes.len()), false)
+                && timeout_at(deadline, write_h2(&mut stream, Bytes::from(bytes)))
+                    .await
+                    .is_err()
             {
-                let _ = stream.send_data(Bytes::from(bytes), true);
+                stream.send_reset(h2::Reason::CANCEL);
             }
         }
         Err(status) => {
             let _ = respond.send_response(dns_response(status, 0), true);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn doh_frame_budget_cannot_extend_a_request_deadline() {
+        let start = Instant::now();
+        let frame = Duration::from_secs(2);
+        let deadline = start + Duration::from_secs(3);
+        assert_eq!(write_deadline(start, deadline, frame), Ok(start + frame));
+        assert_eq!(write_deadline(start + frame, deadline, frame), Ok(deadline));
+        assert_eq!(
+            write_deadline(deadline, deadline, frame),
+            Err(StatusCode::GATEWAY_TIMEOUT)
+        );
+    }
+
+    // S03-EARLY-002. Limit the client stream to one quarter of a reply.
+    // The second request only progresses when the client returns credit.
+    #[tokio::test]
+    async fn h2_stalled_response_expires_and_another_stream_can_finish() {
+        let limits = IngressLimits {
+            frame_timeout: Duration::from_secs(5),
+            request_timeout: Duration::from_millis(200),
+            ..IngressLimits::default()
+        };
+        let addr = ([127, 0, 0, 1], 443).into();
+        let reply = Arc::new(|_: ClientRequest| std::future::ready(Some(vec![0x42; 4096])));
+        let (client, server) = tokio::io::duplex(16 * 1024);
+        let mut tasks = JoinSet::new();
+        tasks.spawn(async move {
+            let mut connection = h2::server::handshake(server).await.unwrap();
+            let mut streams = JoinSet::new();
+            while let Some(incoming) = connection.accept().await {
+                let (request, respond) = incoming.unwrap();
+                streams.spawn(handle_h2(
+                    request,
+                    respond,
+                    addr,
+                    addr,
+                    limits,
+                    Arc::clone(&reply),
+                ));
+            }
+        });
+        let (mut client, connection) = h2::client::Builder::new()
+            .initial_window_size(1024)
+            .handshake::<_, Bytes>(client)
+            .await
+            .unwrap();
+        tasks.spawn(async move { connection.await.unwrap() });
+        timeout(Duration::from_secs(2), async {
+            for stalled in [true, false] {
+                client = client.ready().await.unwrap();
+                let request = Request::get("https://localhost/dns-query?dns=AAAAAAAAAAAAAAAA")
+                    .body(())
+                    .unwrap();
+                let sent = Instant::now();
+                let (response, _) = client.send_request(request, true).unwrap();
+                let response = response.await.unwrap();
+                assert_eq!(response.status(), StatusCode::OK);
+                let mut body = response.into_body();
+                let first = body.data().await.unwrap().unwrap();
+                assert_eq!(first.len(), 1024);
+                if stalled {
+                    let reset = body.data().await.unwrap().unwrap_err();
+                    assert_eq!(reset.reason(), Some(h2::Reason::CANCEL));
+                    assert!(sent.elapsed() >= limits.request_timeout);
+                    continue;
+                }
+                let mut bytes = first.to_vec();
+                body.flow_control().release_capacity(first.len()).unwrap();
+                while let Some(chunk) = body.data().await {
+                    let chunk = chunk.unwrap();
+                    bytes.extend_from_slice(&chunk);
+                    body.flow_control().release_capacity(chunk.len()).unwrap();
+                }
+                assert_eq!(bytes, vec![0x42; 4096]);
+            }
+        })
+        .await
+        .expect("stalled stream outlived its request budget");
     }
 }

@@ -6,10 +6,18 @@ from pathlib import Path
 import tempfile
 import unittest
 from compare import compare, ROOT
+from compare_authority import verify as verify_authority
+from compare_decode import verify as verify_decode
+from compare_native_admission import verify as verify_native_admission
+from compare_native_routes import verify as verify_native_routes
+from compare_referral import verify as verify_referral
+from verify_encrypted import verify as verify_encrypted
+from compare_zones import verify as verify_zones
 from reviewed_evidence import verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
+from compare_resolver_iterative import verify_report as verify_iterative_report
 from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
 from compare_resolver_disconnect import (CONTROLS as RESOLVER_DISCONNECT_CONTROLS,
@@ -1059,3 +1067,22 @@ print(f'{count} improved-behavior deviations have traceable evidence, Rust imple
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():
     raise SystemExit(1)
+
+authority_cases = verify_authority()
+print(f'S06 verified {len(authority_cases)} original observations and rejected seven comparison controls.')
+
+zone_cases = verify_zones()
+print(f"S06 verified {len(zone_cases['publication'])} publication states and "
+      f"{len(zone_cases['delegation'])} delegation phases against the pinned capture.")
+
+decode_cases = verify_decode()
+print(f"S06 verified {len(decode_cases)} original decoder layouts and 16 allocation measurements.")
+
+verify_encrypted()
+print("S06 verified 40 handshake observations and eight short encrypted listener runs.")
+
+native = verify_native_routes()
+admission = verify_native_admission()
+referrals = verify_referral()
+print(f"S06 verified the fallback control and {len(native['pairs']) - 1} cold/warm pairs, "
+      f"{len(admission['steps'])} admission outcomes and {len(referrals)} referral observations.")

@@ -1,0 +1,48 @@
+S03-EARLY-001 Doq identity=issuer limit=4294967295 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doq identity=issuer limit=4294967295 offered=true accepted=true before_followup=1 followup=1
+S03-EARLY-001 Doq identity=issuer limit=0 offered=true accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doq identity=issuer limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doq identity=rotated limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh3 identity=issuer limit=4294967295 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh3 identity=issuer limit=4294967295 offered=true accepted=true before_followup=1 followup=1
+S03-EARLY-001 Doh3 identity=issuer limit=0 offered=true accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh3 identity=issuer limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh3 identity=rotated limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Dot kind=Full limit=4096 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Dot kind=Resumed limit=4096 offered=true accepted=true before_followup=0 followup=1
+S03-EARLY-001 Dot kind=Resumed limit=0 offered=true accepted=false before_followup=0 followup=1
+S03-EARLY-001 Dot kind=Resumed limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Dot kind=Full limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh2 kind=Full limit=4096 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh2 kind=Resumed limit=4096 offered=true accepted=true before_followup=0 followup=1
+S03-EARLY-001 Doh2 kind=Resumed limit=0 offered=true accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh2 kind=Resumed limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh2 kind=Full limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-002 Dot cycles=24 pending=24 released=24 expired=24 peak_pending=1 max_hold_us=220192 large=1056 replies=24 stalled=0 peak_stalled=0 server_resets=0 drained=0 reused=0 max_reset_lag_us=0 sampled_tasks=2 remaining_tasks=0 max_drop_us=209604 max_cycle_ms=449 shutdown_us=288 elapsed_ms=10190 cpu_ms=310 hz=100 baseline_kib=3652 peak_kib=7348 settled_kib=7348
+S03-EARLY-002 Doh2 cycles=24 pending=24 released=24 expired=0 peak_pending=1 max_hold_us=153460 large=24 replies=24 stalled=768 peak_stalled=16 server_resets=768 drained=768 reused=384 max_reset_lag_us=16870 sampled_tasks=19 remaining_tasks=0 max_drop_us=55197 max_cycle_ms=661 shutdown_us=49 elapsed_ms=14817 cpu_ms=360 hz=100 baseline_kib=3716 peak_kib=8988 settled_kib=8988
+S03-EARLY-002 Doq cycles=24 pending=24 released=24 expired=0 peak_pending=1 max_hold_us=152232 large=24 replies=24 stalled=768 peak_stalled=16 server_resets=768 drained=768 reused=384 max_reset_lag_us=8375 sampled_tasks=23 remaining_tasks=0 max_drop_us=240 max_cycle_ms=805 shutdown_us=145 elapsed_ms=18939 cpu_ms=320 hz=100 baseline_kib=3588 peak_kib=9552 settled_kib=9552
+S03-EARLY-002 Doh3 cycles=24 pending=24 released=24 expired=0 peak_pending=1 max_hold_us=154693 large=24 replies=24 stalled=768 peak_stalled=16 server_resets=768 drained=768 reused=384 max_reset_lag_us=28638 sampled_tasks=23 remaining_tasks=0 max_drop_us=162 max_cycle_ms=786 shutdown_us=192 elapsed_ms=18278 cpu_ms=380 hz=100 baseline_kib=3652 peak_kib=9780 settled_kib=9780
+S03-EARLY-001 Doq identity=issuer limit=4294967295 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doq identity=issuer limit=4294967295 offered=true accepted=true before_followup=1 followup=1
+S03-EARLY-001 Doq identity=issuer limit=0 offered=true accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doq identity=issuer limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doq identity=rotated limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh3 identity=issuer limit=4294967295 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh3 identity=issuer limit=4294967295 offered=true accepted=true before_followup=1 followup=1
+S03-EARLY-001 Doh3 identity=issuer limit=0 offered=true accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh3 identity=issuer limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh3 identity=rotated limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Dot kind=Full limit=4096 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Dot kind=Resumed limit=4096 offered=true accepted=true before_followup=0 followup=1
+S03-EARLY-001 Dot kind=Resumed limit=0 offered=true accepted=false before_followup=0 followup=1
+S03-EARLY-001 Dot kind=Resumed limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Dot kind=Full limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh2 kind=Full limit=4096 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh2 kind=Resumed limit=4096 offered=true accepted=true before_followup=0 followup=1
+S03-EARLY-001 Doh2 kind=Resumed limit=0 offered=true accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh2 kind=Resumed limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-001 Doh2 kind=Full limit=0 offered=false accepted=false before_followup=0 followup=1
+S03-EARLY-002 Dot cycles=24 pending=24 released=24 expired=24 peak_pending=1 max_hold_us=222134 large=1056 replies=24 stalled=0 peak_stalled=0 server_resets=0 drained=0 reused=0 max_reset_lag_us=0 sampled_tasks=2 remaining_tasks=0 max_drop_us=201709 max_cycle_ms=457 shutdown_us=112 elapsed_ms=10123 cpu_ms=220 hz=100 baseline_kib=3648 peak_kib=7600 settled_kib=7600
+S03-EARLY-002 Doh2 cycles=24 pending=24 released=24 expired=0 peak_pending=1 max_hold_us=154861 large=24 replies=24 stalled=768 peak_stalled=16 server_resets=768 drained=768 reused=384 max_reset_lag_us=22546 sampled_tasks=19 remaining_tasks=0 max_drop_us=47903 max_cycle_ms=640 shutdown_us=46 elapsed_ms=14780 cpu_ms=300 hz=100 baseline_kib=3652 peak_kib=8976 settled_kib=8976
+S03-EARLY-002 Doq cycles=24 pending=24 released=24 expired=0 peak_pending=1 max_hold_us=154267 large=24 replies=24 stalled=768 peak_stalled=16 server_resets=768 drained=768 reused=384 max_reset_lag_us=23606 sampled_tasks=22 remaining_tasks=0 max_drop_us=419 max_cycle_ms=869 shutdown_us=251 elapsed_ms=19078 cpu_ms=440 hz=100 baseline_kib=3588 peak_kib=9528 settled_kib=9528
+S03-EARLY-002 Doh3 cycles=24 pending=24 released=24 expired=0 peak_pending=1 max_hold_us=153259 large=24 replies=24 stalled=768 peak_stalled=16 server_resets=768 drained=768 reused=384 max_reset_lag_us=19969 sampled_tasks=23 remaining_tasks=0 max_drop_us=1098 max_cycle_ms=809 shutdown_us=272 elapsed_ms=18419 cpu_ms=460 hz=100 baseline_kib=3460 peak_kib=9508 settled_kib=9508

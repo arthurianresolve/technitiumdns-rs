@@ -1016,3 +1016,58 @@ async fn doh3_stop_sending_cancels_an_active_lookup_and_connection_stays_usable(
     .await
     .unwrap();
 }
+
+// S03-EARLY-002. The sole permit cannot be reused until the first task exits.
+// Keep the first client open and the handler pending through the deadline.
+#[tokio::test]
+async fn dot_reclaims_the_last_permit_after_request_timeout() {
+    timeout(WINDOW, async {
+        let (identity, cert) = certificate();
+        let server = TcpListener::bind(loopback()).await.unwrap();
+        let local = server.local_addr().unwrap();
+        let (stop, wait) = oneshot::channel();
+        let observer = Arc::new(PendingLookup::default());
+        let handler = observer.clone();
+        let limits = IngressLimits {
+            slots: std::num::NonZeroUsize::MIN,
+            slots_per_peer: std::num::NonZeroUsize::MIN,
+            request_timeout: Duration::from_millis(250),
+            ..IngressLimits::default()
+        };
+        let listener = tokio::spawn(async move {
+            serve_dot(
+                server,
+                &identity,
+                limits,
+                move |request| handler.clone().dispatch(request),
+                async {
+                    let _ = wait.await;
+                },
+            )
+            .await
+            .unwrap();
+        });
+        let config = client_config(cert, b"dot");
+        let mut stalled = tls_client(config.clone(), local).await.unwrap();
+        stalled
+            .write_all(&dns_frame(&pending_query()))
+            .await
+            .unwrap();
+        observer.entered.notified().await;
+        observer.cancelled.notified().await;
+        let mut fresh = tls_client(config, local).await.unwrap();
+        fresh.write_all(&dns_frame(&query(2))).await.unwrap();
+        let expected = dns_frame(&answer(query(2)));
+        let mut result = vec![0; expected.len()];
+        fresh.read_exact(&mut result).await.unwrap();
+        assert_eq!(result, expected);
+        stop.send(()).unwrap();
+        listener.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+#[cfg(target_os = "linux")]
+#[path = "encrypted/pressure.rs"]
+mod pressure;

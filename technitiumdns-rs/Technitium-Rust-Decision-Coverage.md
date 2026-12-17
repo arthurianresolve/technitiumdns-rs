@@ -2,6 +2,8 @@
 
 [Architecture and gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [TTL inputs](Technitium-Rust-TTL-Inputs.jsonl)
 
+Use the [S05 functional review](../evidence/s05/EXIT.md) to identify regression inputs. Map the [worker pool](../crates/tdns-resolver/src/pool.rs) to admission, sharing and stale decisions. Trace view selection and validation through the [backend](../crates/tdns-resolver/src/backend.rs) and [reply construction](../crates/tdns-resolver/src/reply.rs). Include the direction of CD cache reuse, rejected refresh retention and final signature lifetime checks. A passing packet replay supplies no independence pair by itself.
+
 **Release MC/DC remains unmeasured.** The [S02 formatter and legacy review](../evidence/s02/ACCEPTANCE.md), [S03 dispatcher and UDP observations](../evidence/s03/DECISIONS.md) and [S04 functional review](../evidence/s04/EXIT.md) record individual builds and their limits. The release inventory and denominator are incomplete. During [S05](../evidence/s05/RESOLVER-SPIKE.md) track cache, worker and validation decisions separately from successful fixture replay.
 
 Modified condition/decision coverage (MC/DC) asks whether each condition can independently change the result of its decision. Target **100% of in-scope, project-owned critical condition occurrences** for each declared release configuration. Report behavioural parity, standards conformance, structural coverage and performance separately. A pair alone says nothing about whether the resulting DNS answer was correct.
@@ -57,6 +59,24 @@ Map the [operational cases](Technitium-Rust-Operational-Resilience.md) to actual
 | `S05-FORWARD` | Exact and wildcard matches, local authority, selected transport, per-forwarder validation and extended error reporting |
 
 For Q032, hold a named reservation and lease constant and vary only the forced-removal input at the decision boundary. A release followed by deletion may also change reservation state. Use fresh snapshots and record the actual inputs. For Q030, two different interruption times demonstrate recovery paths. They cannot by themselves show the independent effect of a Boolean condition.
+
+### Authority and transport decisions
+
+For [Q034–Q042](Technitium-Rust-Authority-Checks.md), the [source links](Technitium-Rust-Decision-Scope.tsv) identify the nearest Technitium operation. Rust policies such as retained-key recovery and backend selection need their own requirements. The C# entry points do not establish those policies. Use the actual compiled Rust guards to decide which conditions can form pairs.
+
+| Area | Hold fixed and vary independently |
+|---|---|
+| Q034 · `S06-PUBLISH` | Hold generation and owner fixed while changing validation or durable acknowledgement. Separately change owner on catalogue removal. |
+| Q035 · `S06-DELEG` | Hold the zone fixed. Separate record preservation, feature state, client signal and presence of an actual delegation. |
+| Q036 · `S02-DECODE` | At the adapter boundary vary available input, remaining work and fallback eligibility. Keep third-party decoder decisions outside the project count. |
+| Q037 · `S03-EARLY` | Separate handshake completion, stream admission, deadline and cancellation. A configuration constant alone supplies no pair. |
+| Q038 · `S07-UPDATE` and `S07-XFR` | Distinguish authenticated identity, zone permission, prerequisite, transfer continuity and permission to retry. |
+| Q039 · `S07-REFRESH` and `S10-ROLLOVER` | Review validity deadlines and bounds separately from the statistical distribution of due times. |
+| Q040 · `S05-VALIDATION` | Vary the proof verdict at the adapter with checking intent fixed. Check cache selection, AD and failure classification independently. |
+| Q041 · `S10-RECOVERY` | Separate permission to restore from permission to activate. Test expiry, compromise and remaining references to the key. |
+| Q042 · `S15-IO` | Review admission, backend selection, readiness and fallback in each supported build. Preserve existing critical policy and identity decisions on every path. |
+
+A timing change, packet count or successful restore cannot establish which condition controlled a branch. Keep performance evidence separate. Where features are compiled separately, never combine observations from different builds into a pair.
 
 ## Evidence for one pair
 

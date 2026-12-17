@@ -3,6 +3,15 @@
 version = 4
 
 [[package]]
+name = "aho-corasick"
+version = "1.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c982642fa9e8606056828ee9a8505737230110bb1099153c79efe865c59d12ba"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "android_system_properties"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -539,6 +548,7 @@ dependencies = [
  "rand",
  "rustls",
  "rustls-pki-types",
+ "rustls-platform-verifier",
  "thiserror",
  "time",
  "tinyvec",
@@ -1276,6 +1286,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "regex"
+version = "1.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857"
+dependencies = [
+ "aho-corasick",
+ "memchr",
+ "regex-automata",
+ "regex-syntax",
+]
+
+[[package]]
+name = "regex-automata"
+version = "0.4.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41d60ef07df457506a0a1a2073112eb4aae5733dbd2813c3da77d1b0fd441158"
+dependencies = [
+ "aho-corasick",
+ "memchr",
+ "regex-syntax",
+]
+
+[[package]]
+name = "regex-syntax"
+version = "0.8.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
 name = "reqwest"
 version = "0.13.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1653,6 +1692,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7b2093cf4c8eb1e67749a6762251bc9cd836b6fc171623bd0a9d324d37af2417"
 
 [[package]]
+name = "tdns-authority"
+version = "0.1.0"
+dependencies = [
+ "hickory-proto",
+ "serde",
+ "serde_json",
+ "tdns-wire",
+]
+
+[[package]]
 name = "tdns-cache"
 version = "0.1.0"
 dependencies = [
@@ -1660,14 +1709,53 @@ dependencies = [
 ]
 
 [[package]]
+name = "tdns-config"
+version = "0.1.0"
+dependencies = [
+ "ipnet",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "tdns-engine"
+version = "0.1.0"
+dependencies = [
+ "tdns-authority",
+ "tdns-cache",
+ "tdns-policy",
+ "tdns-transport",
+ "tdns-wire",
+ "tokio",
+]
+
+[[package]]
+name = "tdns-policy"
+version = "0.1.0"
+dependencies = [
+ "idna",
+ "ipnet",
+ "regex",
+ "sha2",
+ "tdns-config",
+ "url",
+]
+
+[[package]]
 name = "tdns-resolver"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "hickory-net",
  "hickory-proto",
+ "hickory-resolver",
  "http",
  "ipnet",
+ "serde",
+ "serde_json",
  "tdns-cache",
+ "tdns-engine",
+ "tdns-policy",
  "tdns-transport",
  "tdns-wire",
  "tokio",
@@ -1678,6 +1766,7 @@ name = "tdns-resolver-spike"
 version = "0.0.0"
 dependencies = [
  "bytes",
+ "futures-util",
  "h2",
  "hickory-resolver",
  "http",
@@ -1687,6 +1776,8 @@ dependencies = [
  "serde",
  "serde_json",
  "tdns-cache",
+ "tdns-engine",
+ "tdns-policy",
  "tdns-resolver",
  "tdns-transport",
  "tdns-wire",

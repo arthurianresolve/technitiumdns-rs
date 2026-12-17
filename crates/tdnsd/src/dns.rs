@@ -565,6 +565,61 @@ pub(crate) fn start(
     Ok(())
 }
 
+pub(crate) fn start_native(
+    listeners: Vec<Listener>,
+    services: &mut JoinSet<io::Result<()>>,
+    stop: watch::Receiver<bool>,
+    policy: Option<ActivePolicy>,
+    ingress_limits: IngressLimits,
+    resolver: Option<tdns_resolver::Setup>,
+    authority: crate::authority::Authority,
+) -> io::Result<()> {
+    let (blocking_clients, core, advanced) = match policy {
+        Some(policy) => (Some(policy.clients), policy.core, policy.advanced),
+        None => (None, None, None),
+    };
+    let (clients, forwarding, service) = match resolver {
+        Some(setup) => (Some(setup.clients), Some(setup.policy), Some(setup.service)),
+        None => (None, None, None),
+    };
+    let dispatcher = Dispatcher::new(
+        authority,
+        service,
+        move |ingress: Ingress| {
+            let ip = ingress.peer.ip().to_canonical();
+            let admitted =
+                |networks: &Vec<ipnet::IpNet>| networks.iter().any(|net| net.contains(&ip));
+            match &clients {
+                Some(allowed) => {
+                    admitted(allowed) && blocking_clients.as_ref().is_none_or(admitted)
+                }
+                None => blocking_clients.as_ref().is_some_and(admitted),
+            }
+        },
+        CLIENT_UDP_PAYLOAD,
+    )?;
+    let dispatcher = match forwarding {
+        Some(policy) => dispatcher.with_forwarding_policy(policy),
+        None => dispatcher.without_resolver(),
+    };
+    let dispatcher = match core {
+        Some(blocking) => dispatcher.with_core_feed_policy(blocking),
+        None => dispatcher,
+    };
+    let dispatcher = Arc::new(match advanced {
+        Some(blocking) => dispatcher.with_advanced_policy(blocking),
+        None => dispatcher,
+    });
+    let handler = move |request| {
+        let dispatcher = Arc::clone(&dispatcher);
+        async move { dispatcher.dispatch(request).await }
+    };
+    for listener in listeners {
+        listener.spawn(services, handler.clone(), stop.clone(), ingress_limits);
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

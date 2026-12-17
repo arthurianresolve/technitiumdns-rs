@@ -35,6 +35,27 @@ case "$#:${1:-}" in
         features=(--features validation)
         probe=(--validation)
         ;;
+    1:--prefetch)
+        target="$target/validation"
+        baseline="$root/evidence/s05/resolver-prefetch-reference.json"
+        features=(--features validation)
+        probe=(--prefetch)
+        compare_clients=compare_resolver_prefetch.py
+        ;;
+    1:--sharing-clients)
+        target="$target/validation"
+        baseline="$root/evidence/s05/resolver-sharing-reference.json"
+        features=(--features validation)
+        probe=(--sharing-clients)
+        compare_clients=compare_sharing_clients.py
+        ;;
+    1:--client-validation)
+        target="$target/validation"
+        baseline="$root/evidence/s05/resolver-iterative-reference.json"
+        features=(--features validation)
+        probe=(--client-validation)
+        compare_clients=compare_resolver_clients.py
+        ;;
     1:--iterative-validation)
         target="$target/validation"
         baseline="$root/evidence/s05/resolver-spike-iterative-validation.json"
@@ -134,6 +155,13 @@ for trial in a b; do
         sh "$binary" "$outer_ns" "${probe[@]}" "${coordination[@]}" >"$record/observations-$trial.json" 2>"$record/run-$trial.stderr"
 done
 sha256sum --status --check "$record/sha256.txt"
+if [[ -n ${compare_clients:-} ]]; then
+    # Fresh keys produce different signatures. Decode each wire run independently.
+    for trial in a b; do
+        python3 -B "$root/tools/reference/$compare_clients" "$record/observations-$trial.json"
+    done
+    exit 0
+fi
 diff -u "$record/observations-a.json" "$record/observations-b.json"
 diff -u "$baseline" "$record/observations-a.json"
 if [[ ${1:-} == --admission ]]; then

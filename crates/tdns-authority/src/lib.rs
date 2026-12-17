@@ -1,3 +1,10 @@
+mod special;
+mod store;
+mod zone;
+
+pub use store::Store;
+pub use zone::{LookupResult, MAX_BYTES, Snapshot, valid_forwarder_name};
+
 use std::collections::BTreeMap;
 use std::fmt;
 

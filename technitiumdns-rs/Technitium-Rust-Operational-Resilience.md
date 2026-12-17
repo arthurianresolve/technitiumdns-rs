@@ -1,10 +1,14 @@
 # Operational resilience checks
 
-**Revision 0.8 · Q029–Q033** · The [Q031 transport review](../evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
+**Revision 0.10 · Q029–Q033** · The [Q031 transport review](../evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
+
+The [S05 review](../evidence/s05/EXIT.md) records IPv4 and IPv6 source removal and recovery, encrypted connection reuse, rule precedence and original DoT and DoH comparisons. The [Q033 native rerun](../evidence/s06/EXIT.md#view-isolation-and-signed-forwarding) covers the S06 forwarding scope. Repeat Q031 through settings activation in S09.
 
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [API matrix](Technitium-Rust-API-Contracts.tsv)
 
 The operator needs to know which settings are active, which survive restart and what a client actually receives. Record all three independently. The linked pfSense and OPNsense guides suggest scenarios. Establish the compatibility baseline with the pinned Technitium server and library.
+
+During Q030 promotion repeat the [catalogue ownership check](Technitium-Rust-Authority-Checks.md#q034-zone-publication) on the secondary. During Q031 and Q033 reruns, preserve the original source and peer observations. Run [independent DNSSEC diagnostics](Technitium-Rust-Authority-Checks.md#q040-independent-dnssec-checks) on clean instances so extra queries cannot warm the measured cache. In S14 pair Q029 rollback and Q030 checkpoint recovery with the [key restore checks](Technitium-Rust-Authority-Checks.md#q041-signing-key-recovery).
 
 ## Test environment and evidence
 

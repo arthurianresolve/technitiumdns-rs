@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use hickory_resolver::proto::op::Query;
+use hickory_resolver::proto::rr::Name;
 use serde::Serialize;
 use tokio::sync::{Semaphore, oneshot, watch};
 use tokio::time::{Instant, timeout_at};
@@ -81,17 +82,25 @@ struct Flight {
     retain_refresh: bool,
 }
 
+struct Prefetch {
+    zone: Name,
+    eligibility: u32,
+    trigger: u32,
+}
+
 #[derive(Default)]
 struct State {
     work: HashMap<Key, Flight>,
     counts: Counts,
     cache: Option<Cache>,
+    prefetch: HashMap<usize, Prefetch>,
 }
 
 pub struct Workers {
     adapters: Vec<Arc<Adapter>>,
     limits: Limits,
     permits: Arc<Semaphore>,
+    retain_fills: bool,
     state: Arc<Mutex<State>>,
 }
 
@@ -101,11 +110,47 @@ impl Workers {
             adapters,
             permits: Arc::new(Semaphore::new(limits.workers)),
             limits,
+            retain_fills: false,
             state: Arc::new(Mutex::new(State {
                 cache,
                 ..State::default()
             })),
         }
+    }
+
+    /// The caller can leave a cacheable miss while its bounded owner completes.
+    /// Queued callers and direct non-cacheable lookups still release normally.
+    #[cfg(feature = "validation")]
+    pub fn retain_cache_fills(mut self) -> Self {
+        self.retain_fills = true;
+        self
+    }
+
+    #[cfg(feature = "validation")]
+    pub fn set_prefetch(
+        &self,
+        view: usize,
+        zone: Name,
+        eligibility: u32,
+        trigger: u32,
+    ) -> io::Result<()> {
+        if view >= self.adapters.len() || eligibility < 2 {
+            return Err(io::Error::other("invalid prefetch view or eligibility"));
+        }
+        let mut state = self.state.lock().unwrap();
+        if trigger == 0 {
+            state.prefetch.remove(&view);
+        } else {
+            state.prefetch.insert(
+                view,
+                Prefetch {
+                    zone,
+                    eligibility,
+                    trigger,
+                },
+            );
+        }
+        Ok(())
     }
 
     pub fn admit(&self, view: usize, query: Query, deadline: Instant) -> Result<Ticket, Failure> {
@@ -121,7 +166,21 @@ impl Workers {
             let mut state = self.state.lock().unwrap();
             self.check_caller(view, deadline)?;
             match state.cache.as_mut().and_then(|cache| cache.read(&key)) {
-                Some(Hit::Fresh(reply)) => return Ok(reply),
+                Some(Hit::Fresh(mut reply)) => {
+                    // The view, cache and flight are checked under one registry lock.
+                    // A fresh hit never waits or consumes a caller slot, even at capacity.
+                    if let Some(policy) = state.prefetch.get(&view)
+                        && reply.ttl <= policy.trigger
+                        && policy.zone.zone_of(key.query.name())
+                        && state
+                            .cache
+                            .as_ref()
+                            .is_some_and(|cache| cache.may_prefetch(&key, policy.eligibility))
+                    {
+                        reply.refresh = Some(self.retain_refresh(&mut state, key));
+                    }
+                    return Ok(reply);
+                }
                 Some(Hit::Stale {
                     mut reply,
                     in_backoff,
@@ -149,7 +208,16 @@ impl Workers {
                         return Ok(reply);
                     }
                 }
-                None => (self.attach(&mut state, key, deadline)?, None),
+                None => {
+                    let ticket = self.attach(&mut state, key, deadline)?;
+                    if self.retain_fills
+                        && state.cache.is_some()
+                        && let Some(flight) = state.work.get_mut(&ticket.key)
+                    {
+                        flight.retain_refresh = true;
+                    }
+                    (ticket, None)
+                }
             }
         };
         match stale_wait {
@@ -468,7 +536,7 @@ mod tests {
 
     use hickory_resolver::proto::{
         op::ResponseCode,
-        rr::{Name, Record, RecordType, rdata::SOA},
+        rr::{Record, RecordType, rdata::SOA},
     };
 
     use super::*;
@@ -492,6 +560,13 @@ mod tests {
         };
         cache.publish(&first, &mut positive).unwrap();
         cache.publish(&second, &mut positive).unwrap();
+        assert!(cache.may_prefetch(&first, 60));
+        assert!(!cache.may_prefetch(&first, 61));
+        cache.refresh_failed(&first);
+        assert!(!cache.may_prefetch(&first, 60));
+        assert!(cache.may_prefetch(&second, 60));
+        clock.advance(10);
+        assert!(cache.may_prefetch(&first, 60));
 
         let authority = Record::from_rdata(
             Name::from_ascii("example.").unwrap(),
@@ -508,6 +583,7 @@ mod tests {
             ttl: 2,
         };
         cache.publish(&first, &mut negative).unwrap();
+        assert!(!cache.may_prefetch(&first, 2));
         assert!(
             matches!(cache.read(&first), Some(Hit::Fresh(reply)) if reply.data == negative.data)
         );

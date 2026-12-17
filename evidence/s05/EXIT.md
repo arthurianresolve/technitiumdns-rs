@@ -1,0 +1,184 @@
+# S05 functional review
+
+Codex reviewed the Linux daemon and its isolated resolver tests on 16 December 2026.
+**S05 accepted for the tested functional scope.** S06 is the next gate.
+This record follows the [S04 review](../s04/REVIEW-02.md) and supersedes the
+open items in the [initial integration review](RESOLVER-SERVICE.md) for the
+cases below. The [component decision](RESOLVER-CLIENTS.md) stands. Use
+Hickory 0.26.4 Recursor and Resolver with the workspace adapter. Keep the
+mock, synthetic authorities, test keys and .NET tools outside the runtime.
+
+## Reviewed build
+
+- [Candidate](https://github.com/arthurianresolve/technitiumdns-rs/commit/db98a32679d0b208f41ef07e49511c954e284c37) on Linux x86-64, Rust 1.99.1, edition 2024. [Verify](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49906113073) exercises the ordinary workspace and package. [Resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49906113106) also runs the validation peer and a separate daemon build with the resolver's `fixture-roots` feature.
+- The [S00 pins](../s00/review-2026-12-15/reproduction.json) identify the original server and library. The ten S05 input and reference pairs have digest `f6b9aa1bd96758d2491a565197c5c89bfd27d8922ce9511088e88c9839efd872` using the command below. The captures stay independent of the daemon.
+- Workspace lock SHA-256 `50384a2f690a127c534a0757060836367e81906daddd26c7224d7e404a63c6de`. The standalone trial lock is `f6bc4c92f57e610722f7c99ed3741e437a03eda326cfb1afecaace48c1ea6932`.
+
+## Q025 admission
+
+**Revision 2, S05-ADMISSION-001 and 002.** The [original](resolver-admission-reference.json)
+accepted 50 queued callbacks with one worker held. At saturation an independent
+miss produced no UDP response. A warm lookup still succeeded and an eligible
+second client received its own ID. The [daemon](../../tools/reference/replay_resolver_service.py)
+repeats these observations across UDP and TCP. It defaults to zero queued
+tasks. Retain the explicit queue limit and count queue time against the worker
+deadline. This choice bounds queueing. It makes no claim of equal throughput.
+
+The [pool tests](../../crates/tdns-resolver/src/pool/tests.rs) reach one running
+lookup, one queued key and three waiters. The independent waiter test reaches
+two waiters on one key. After cancellation and release the map and waiter
+counts return to zero. A second view cannot join the held lookup. A controlled
+local A answer still bypasses the saturated service, and an excluded lookup
+succeeds after release. Repeat with native authority in S06.
+
+The [first pressure run](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49901318452)
+used a 16-entry cache, one worker and two waiter permits. Each pass completed
+2,048 sequential distinct cold lookups, forced eviction and exercised 256
+additional requests while holding eight successive misses. The post-load
+lookup succeeded in both passes. Linux reported baseline, final and high-water
+resident memory of 19,252 / 19,508 / 19,508 KiB and 19,604 / 19,956 / 19,956 KiB.
+These describe that build and workload only. Use S15 for sustained production
+sizing and latency budgets.
+
+## Q026 shared work
+
+**Revision 2, S05-SHARING-001 and 002.** The [original](RESOLVER-SHARING.md)
+and daemon preserve a bounded fill across caller timeout and TCP departure.
+The earlier caller gets the waiting diagnostic. The later one can still get
+the answer. The combined daemon test staggers requests by 400 ms and checks
+each 1,000 ms budget independently. After both expire a late answer warms
+the cache. A new name gets its own worker. Cancelling a waiter releases its
+permit while the worker remains bounded. A response arriving after worker
+expiry cannot repopulate the entry. A close at the client does not timestamp
+the server's FIN observation.
+
+When both clients encounter stale data, the first wait expires before release.
+The later caller receives the replacement and the next read sees the same
+generation. This combines the [stale](resolver-stale-reference.json) and
+[sharing](resolver-sharing-reference.json) observations as a Rust integration
+control. It is not a new original capture.
+
+## Q027 stale service
+
+**Revision 3, S05-STALE-001 and 002.** The eight [unsigned scenarios](RESOLVER-STALE.md)
+cover positive and negative data, stale absence, expiry, early failure and
+replacement. The [signed scenarios](RESOLVER-SIGNED-STALE.md) cover a valid
+replacement and a bogus refresh before or after the wait. The daemon checks
+four replies per scenario, signature generation, AD, CD, TTL and EDE. A
+failed refresh retains the authenticated address with a separate retry timer.
+Only a securely validated single-owner A RRset with a covering signature is
+eligible for authenticated stale service. The expiry control waits past the
+short signature lifetime within the stale window and requires the fresh
+replacement. Never serve a signature outside its validity interval.
+
+The daemon observes eight prime requests and two refresh requests, one A
+and one DNSKEY, versus eight and one in the original. Retain independent
+validation of the refresh and account for that query in upstream work.
+The [standalone trial](resolver-spike-signed-stale.json) also observes internal
+publication and retry deadlines. The daemon observes generations on the wire.
+Prefetch coalesces eligible refreshes. The unsigned alias test ages the CNAME
+and target separately and evicts the chain at the shorter lifetime.
+
+## Q033 forwarding and validation
+
+**Revision 2, S05-FORWARD-001 and 002.** In both declaration orders the
+catch-all serves the apex, the wildcard serves a sibling and the exact rule
+serves the named host. The second group uses its own peer. Identical replies
+cannot substitute for observing the selected peer, source and warm silence.
+
+The [pinned server run](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49904397418/job/153800070212)
+started two independent processes per scenario and transport. All 15 client
+observations per transport matched the [UDP reference](resolver-validation-reference.json)
+on DoT and DoH in both passes. Each request used a private fixture CA and
+a signed synthetic chain. The [capture](../../tools/reference/capture_encrypted_forwarding.py)
+checks the loaded assembly identities in the .NET runner, peer transport,
+DO/CD intent, count and the normalized reply. The ordinary CI replay needs
+no .NET installation.
+
+The [daemon matrix](../../tools/reference/replay_daemon_dnssec.py) checks 23
+rows twice. Each row compares cold, warm and checking-disabled (CD) replies
+to the original, repeats the checked read after CD and sends a plain query.
+The plain check covers ID, response code, clear AD, no OPT and warm silence.
+Only the DO requests compare the complete normalized DNSSEC projection.
+The [four-authority reference](resolver-iterative-reference.json) uses isolated
+addresses. The daemon maps the four roles onto loopback peers.
+
+| Cases | Client result | Daemon / original cold peer requests |
+| --- | --- | --- |
+| Valid signed chain | Authenticated address and signature | Iterative 11 / 9, forwarded 8 / 8 |
+| Altered signature or mismatched DS | Checked SERVFAIL with EDE 6 or 9 alongside the peer EDE. CD can inspect the RRset without AD. The next checked read still fails. | Iterative 11 / 9, forwarded 8 / 8 |
+| Authenticated denial of the child DS | Address without AD | Iterative 12 / 8, forwarded 9 / 7 |
+| Validation disabled | No AD. No iterative signature. Forwarding with DO retains EDE 33. | Iterative 4 / 5, forwarded 1 / 1 |
+
+Accept the counted differences for this workload. Hickory minimises with
+NS queries and checks delegation data separately. Extra work consumes the
+same deadline. The [adapter review](RESOLVER-CLIENTS.md) explains why the
+wrapper retains bounded diagnostics. Only the validator can classify the proof as bogus. A DS comparison refines the diagnostic. The failure
+cache is capped at five seconds. Unchecked fills cannot populate checked keys.
+
+The independent mixed-algorithm controls use Ed25519 parents and a P-256
+leaf. Corrupting the leaf or the signed NSEC denial must cause SERVFAIL.
+Valid NODATA returns an SOA. This check covers disposition, not preservation
+of all denial records or AD on authenticated negative replies. No equivalence
+claim applies to untested key algorithms, arbitrary alias graphs or every
+extended error.
+
+## Integration reruns and discrepancies
+
+- The [first integrated run](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49905047099)
+  rebuilt the peer with default features during the egress test. The signed
+  replay could not start. The workflow now rebuilds with validation enabled
+  immediately before replay. The daemon and reference data are unchanged.
+- Q009 and Q010. RD-clear and unauthorized requests receive REFUSED without
+  peer work. Overlapping cold lookups in two views exercise equal and
+  distinct answers in both orders. Warm requests are isolated.
+- Q031. [Source replay](../../tools/reference/daemon_egress.sh) checks fresh
+  UDP, TCP and authenticated TLS over both IP families. Established streams
+  are reused before removal. Fresh attempts with the removed address fail
+  without fallback. Restoring it recovers the explicit source. A configuration
+  change requires restart. The [S03 comparison](../s03/EGRESS-PAIRED.md)
+  covers switching preferences with an existing connection. No claim is made
+  that an established connection survives removal of its local address.
+- [First candidate](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49902256924)
+  returned an extra RRSIG with iterative validation disabled.
+  [Second candidate](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49902774773)
+  exposed a bogus proof returned as a successful lookup without the paired
+  diagnostic. The [corrected branch run](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49904397418)
+  and the reviewed build exercise both assertions.
+- The [transport observer](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49903321383)
+  assumed SNI on DoT. This conflicts with [observed Hickory behaviour](RESOLVER-SPIKE.md#encrypted-forwarding-transport).
+  The [next observer](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49903919384)
+  applied a TLS field to an iterative event. The corrected observer distinguishes
+  the two transports. The daemon's DoT peer observes no SNI or ALPN, DoH
+  observes the configured name and h2. Keep the certificate mismatch control.
+  Exclude SNI-dependent DoT endpoints from the verified scope.
+
+## Reproduction and handoff
+
+Run from the repository root on Linux. Use the exact namespace setup and
+unprivileged replay steps in [Verify](../../.github/workflows/verify.yml) and
+[Resolver trial](../../.github/workflows/resolver-spike.yml). The signed fixture
+feature is only for the loopback integration binary. Never package that binary.
+
+```sh
+git ls-files 'evidence/s05/resolver-*-inputs.json' 'evidence/s05/resolver-*-reference.json' | LC_ALL=C sort | xargs sha256sum | sha256sum
+sha256sum Cargo.lock tools/resolver-spike/Cargo.lock
+cargo +1.99.1 build --workspace --locked
+cargo +1.99.1 test --workspace --locked --offline
+python3 -B tools/reference/verify_evidence.py
+```
+
+For a separate original capture in a clean checkout, run these commands.
+
+```sh
+cargo +1.99.1 build --locked --manifest-path tools/resolver-spike/Cargo.toml --features validation --target-dir target
+bash tools/reference/bootstrap.sh
+bash tools/reference/capture_encrypted_forwarding.sh
+```
+
+The S06 implementer must repeat local dispatch, view, admission and forwarding
+cases with real authority and native forwarder zones. S09 owns settings
+activation and source changes. S15 owns performance, independent standards
+checks and release MC/DC. No decision coverage percentage, release approval
+or pilot readiness follows from these results. Reopen affected cases when
+the upstream, adapter, transport, limits, clock, fixtures or comparators change.

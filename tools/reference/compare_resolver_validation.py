@@ -35,7 +35,7 @@ def peer_matches(peer, trial, inputs):
                 and row['do'] is row['cd'] is trial['validation'] for row in peer), 'unexpected DNSSEC peer request metadata')
 
 
-def packet(row, query, offset, inputs, *, allowed_addresses=None):
+def packet(row, query, offset, inputs, *, allowed_addresses=None, reply_do=True):
     ident = inputs['first_id'] + offset
     require(row['phase'] == query['phase'] and row['id'] == ident, 'unexpected resolver validation phase or identifier')
     question = b''.join(bytes([len(label)]) + label.encode('ascii') for label in inputs['name'].split('.'))
@@ -52,10 +52,11 @@ def packet(row, query, offset, inputs, *, allowed_addresses=None):
     require(flags & 0xFFC0 == 0x8180 and flags & 0xF == row['rcode']
             and bool(flags & 0x20) is row['ad'] and bool(flags & 0x10) is row['cd'] is query['cd'],
             'resolver validation header observation differs from the wire')
-    require(not authority and len(additional) == 1 and additional[0][:2] == (41, 0x8000),
+    opt_flags = 0x8000 if reply_do else 0
+    require(not authority and len(additional) == 1 and additional[0][:2] == (41, opt_flags),
             'unexpected resolver validation authority or OPT')
     opt_data = additional[0][2]
-    require(wire[-len(opt_data) - 11:] == struct.pack('!BHHIH', 0, 41, inputs['udp_limit'], 0x8000, len(opt_data)) + opt_data,
+    require(wire[-len(opt_data) - 11:] == struct.pack('!BHHIH', 0, 41, inputs['udp_limit'], opt_flags, len(opt_data)) + opt_data,
             'resolver validation OPT header differs')
     _, ede = report_text((), additional)
     require(ede == row['ede'], 'resolver validation EDE observation differs from the wire')
@@ -73,9 +74,12 @@ def packet(row, query, offset, inputs, *, allowed_addresses=None):
             covered, algorithm = struct.unpack_from('!HB', body)
             require((covered, algorithm) == (1, 15), 'unexpected resolver validation RRSIG metadata')
             signatures.append({'type_covered': covered, 'algorithm': algorithm})
-    return {key: row[key] for key in ('id', 'phase', 'rcode', 'ad', 'cd', 'answers', 'ede', 'peer_queries')} | {
-        'addresses': addresses, 'signatures': signatures, 'dnssec_ok': True,
+    result = {key: row[key] for key in ('id', 'phase', 'rcode', 'ad', 'cd', 'answers', 'ede', 'peer_queries')} | {
+        'addresses': addresses, 'signatures': signatures,
     }
+    if not inputs.get('iterative'):
+        result['dnssec_ok'] = reply_do
+    return result
 
 
 def same_record(actual, expected):
@@ -107,13 +111,16 @@ def expected_reply(trial, query, offset, inputs, peer_count):
     answers = [] if failure else [1]
     if signed:
         answers.append(46)
-    return {
+    result = {
         'id': inputs['first_id'] + offset, 'phase': query['phase'], 'cd': cd, 'ad': secure,
         'rcode': 2 if failure else 0, 'answers': answers,
         'addresses': [] if failure else [inputs['address']],
         'signatures': [{'type_covered': 1, 'algorithm': 15}] if signed else [],
-        'ede': ede, 'peer_queries': peer_count, 'dnssec_ok': True,
+        'ede': ede, 'peer_queries': peer_count,
     }
+    if not inputs.get('iterative'):
+        result['dnssec_ok'] = True
+    return result
 
 
 def validate_trials(trials, inputs):
@@ -136,7 +143,7 @@ def validate_trials(trials, inputs):
                     f"validation verdict differs: {expected['scenario']} validation={expected['validation']} {query['phase']}")
 
 
-def compare(first, second, inputs):
+def compare(first, second, inputs, *, validator=validate_trials):
     runs = []
     processes = set()
     provenance = None
@@ -153,17 +160,18 @@ def compare(first, second, inputs):
             require(observed == provenance and observed['culture'] == 'en-US'
                     and observed['observation_ms'] == inputs['observation_ms'], 'resolver validation provenance drift')
             require(len(rows) == len(inputs['queries']), 'missing or unexpected resolver validation DNS packet')
-            replies = [packet(row, query, offset, inputs)
+            replies = [packet(row, query, offset, inputs,
+                              reply_do=not inputs.get('iterative') or header['validation'])
                        for offset, (row, query) in enumerate(zip(rows, inputs['queries'], strict=True))]
             trials.append({'scenario': header['scenario'], 'validation': header['validation'],
                            'replies': replies, 'peer': peer})
-        validate_trials(trials, inputs)
+        validator(trials, inputs)
         runs.append(trials)
     require(runs[0] == runs[1], 'original resolver validation observations differ')
     return {'provenance': provenance, 'trials': runs[0]}
 
 
-def negative_controls(first, second, inputs):
+def negative_controls(first, second, inputs, *, validator=validate_trials):
     bad_ad = copy.deepcopy(second)
     row = bad_ad[0][0][1][0]
     wire = bytearray.fromhex(row['response_hex'])
@@ -176,7 +184,7 @@ def negative_controls(first, second, inputs):
     for label, fault, message in zip(CONTROLS, (bad_ad, bad_ede, bad_peer, first),
             ('header observation differs', 'EDE observation differs', 'peer question sequence', 'independent processes'), strict=True):
         try:
-            compare(first, fault, inputs)
+            compare(first, fault, inputs, validator=validator)
         except ValueError as error:
             require(message in str(error), f'control failed for the wrong reason: {error}')
         else:

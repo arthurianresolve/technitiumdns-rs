@@ -1,3 +1,4 @@
+mod authority;
 mod blocking;
 mod dns;
 mod forwarding;
@@ -26,12 +27,16 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--serve-stale-seconds 10..604800] [--outbound-v4 IPV4] [--outbound-v6 IPV6]\n\
     [--ecs-max-v4 0..32] [--ecs-max-v6 0..128]\n\
     [--resolver-active 1..64] [--resolver-waiters 1..256] [--dns-request-timeout-ms 100..60000]\n\
-    [--dns-slots-per-peer 1..128]";
+    [--dns-slots-per-peer 1..128]
+    [--resolver-config JSON_PATH] [--authority-config JSON_PATH] [--authority-state DIR]";
 
 struct Args {
     admin: Config,
     dns: dns::Config,
     blocking: Option<PathBuf>,
+    resolver: Option<PathBuf>,
+    authority: Option<PathBuf>,
+    state: Option<PathBuf>,
     forwarding: Option<PathBuf>,
     forwarding_ca: Option<PathBuf>,
     stale_window: Option<u64>,
@@ -47,6 +52,9 @@ struct Args {
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
     let mut admin = None;
     let mut blocking = None;
+    let mut resolver = None;
+    let mut authority = None;
+    let mut state = None;
     let mut forwarding = None;
     let mut forwarding_ca = None;
     let mut stale_window = None;
@@ -96,6 +104,15 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             }
             "--tls-key" if dns.private_key.is_none() => {
                 dns.private_key = Some(args.next().ok_or(USAGE)?.into());
+            }
+            "--authority-config" if authority.is_none() => {
+                authority = Some(args.next().ok_or(USAGE)?.into());
+            }
+            "--authority-state" if state.is_none() => {
+                state = Some(args.next().ok_or(USAGE)?.into());
+            }
+            "--resolver-config" if resolver.is_none() => {
+                resolver = Some(args.next().ok_or(USAGE)?.into());
             }
             "--blocking-config" if blocking.is_none() => {
                 blocking = Some(args.next().ok_or(USAGE)?.into());
@@ -184,6 +201,23 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     if forwarding_ca.is_some() && forwarding.is_none() {
         return Err("--forwarding-ca requires --forwarding-config".into());
     }
+    let native_mode = resolver.is_some() || authority.is_some() || state.is_some();
+    if native_mode
+        && (forwarding.is_some()
+            || dns.upstream_udp.is_some()
+            || forwarding_ca.is_some()
+            || stale_window.is_some()
+            || outbound_v4.is_some()
+            || outbound_v6.is_some()
+            || ecs_max_v4.is_some()
+            || ecs_max_v6.is_some()
+            || resolver_active.is_some()
+            || resolver_waiters.is_some())
+    {
+        return Err(
+            "native resolver/authority configuration cannot use legacy resolver flags".into(),
+        );
+    }
     if stale_window.is_some() && dns.upstream_udp.is_none() && forwarding.is_none() {
         return Err("--serve-stale-seconds requires a resolver peer".into());
     }
@@ -193,7 +227,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     {
         return Err("outbound source selection requires a resolver peer".into());
     }
-    if (resolver_active.is_some() || resolver_waiters.is_some())
+    if !native_mode
+        && (resolver_active.is_some() || resolver_waiters.is_some())
         && dns.upstream_udp.is_none()
         && forwarding.is_none()
     {
@@ -218,6 +253,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         admin: admin.unwrap_or_default(),
         dns,
         blocking,
+        resolver,
+        authority,
+        state,
         forwarding,
         forwarding_ca,
         stale_window,
@@ -288,6 +326,8 @@ async fn run(config: Args) -> io::Result<()> {
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut terminate = signal(SignalKind::terminate())?;
     let admin = TcpListener::bind(config.admin.admin_addr()).await?;
+    let native_mode =
+        config.resolver.is_some() || config.authority.is_some() || config.state.is_some();
     let upstream_udp = config.dns.upstream_udp;
     let ingress_limits = IngressLimits {
         request_timeout: config.dns_request_timeout,
@@ -295,6 +335,17 @@ async fn run(config: Args) -> io::Result<()> {
         ..IngressLimits::default()
     };
     let listeners = config.dns.bind(ingress_limits).await?;
+    let native_setup = if let Some(path) = config.resolver {
+        if listeners.is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "resolver configuration requires a DNS listener",
+            ));
+        }
+        Some(tdns_resolver::Setup::read(std::fs::File::open(path)?)?)
+    } else {
+        None
+    };
     let blocking = config
         .blocking
         .map(|path| {
@@ -326,25 +377,52 @@ async fn run(config: Args) -> io::Result<()> {
     }
     let (stop, watch) = watch::channel(false);
     let mut services = JoinSet::new();
+    let native_authority = if native_mode {
+        Some(authority::load(
+            config.authority,
+            config.state,
+            !listeners.is_empty(),
+            &mut services,
+            watch.clone(),
+            native_setup
+                .as_ref()
+                .map(|setup| setup.forwarder_names.clone())
+                .unwrap_or_default(),
+        )?)
+    } else {
+        None
+    };
     services.spawn(serve(admin, wait_for_shutdown(watch.clone())));
     let policy = blocking.map(|service| service.start(&mut services, watch.clone()));
-    dns::start(
-        listeners,
-        &mut services,
-        watch,
-        policy,
-        ingress_limits,
-        dns::ResolverConfig {
-            forwarding,
-            upstream_udp,
-            stale_window: config.stale_window,
-            outbound_sources: config.outbound_sources,
-            ecs_max_v4: config.ecs_max_v4,
-            ecs_max_v6: config.ecs_max_v6,
-            active: config.resolver_active,
-            waiters: config.resolver_waiters,
-        },
-    )?;
+    if let Some(authority) = native_authority {
+        dns::start_native(
+            listeners,
+            &mut services,
+            watch,
+            policy,
+            ingress_limits,
+            native_setup,
+            authority,
+        )?;
+    } else {
+        dns::start(
+            listeners,
+            &mut services,
+            watch,
+            policy,
+            ingress_limits,
+            dns::ResolverConfig {
+                forwarding,
+                upstream_udp,
+                stale_window: config.stale_window,
+                outbound_sources: config.outbound_sources,
+                ecs_max_v4: config.ecs_max_v4,
+                ecs_max_v6: config.ecs_max_v6,
+                active: config.resolver_active,
+                waiters: config.resolver_waiters,
+            },
+        )?;
+    }
     io::stdout().lock().write_all(&readiness)?;
     let first = tokio::select! {
         _ = interrupt.recv() => Ok(()),

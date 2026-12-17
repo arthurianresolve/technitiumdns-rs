@@ -12,6 +12,7 @@ use tdns_wire::datagram::{DNSClass, Datagram, RecordType, ResponseCode};
 
 use crate::blocking::{AdvancedPolicy, CoreFeedPolicy, Decision, PolicyQuery};
 
+pub use tdns_authority::{LookupResult, valid_forwarder_name};
 pub use tdns_policy::forwarding::ForwardRoute;
 
 pub trait Lookup: Send + Sync {
@@ -21,6 +22,20 @@ pub trait Lookup: Send + Sync {
         ingress: Ingress,
     ) -> impl Future<Output = Option<Datagram>> + Send;
 
+    /// A native forwarder and a local response must use the same snapshot.
+    fn lookup_route(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        _recursion_available: bool,
+    ) -> impl Future<Output = LookupResult> + Send {
+        async move {
+            self.lookup(request, ingress)
+                .await
+                .map_or(LookupResult::Miss, LookupResult::Answer)
+        }
+    }
+
     /// Identify locally served names even when the lookup has no complete answer.
     fn serves_zone(&self, _request: &Datagram, _ingress: Ingress) -> bool {
         false
@@ -29,6 +44,12 @@ pub trait Lookup: Send + Sync {
 
 /// Resolves through the selected route or the configured default path.
 pub trait Resolve: Send + Sync {
+    /// Select only within the admitted client view. A missing named route
+    /// must never fall back to another view or to the default resolver.
+    fn zone_route(&self, _ingress: Ingress, _name: &str) -> Option<ForwardRoute<'_>> {
+        None
+    }
+
     fn resolve(
         &self,
         request: &Datagram,
@@ -36,8 +57,17 @@ pub trait Resolve: Send + Sync {
         route: Option<ForwardRoute<'_>>,
     ) -> impl Future<Output = Option<Datagram>> + Send;
 
-    /// Keep a deliberate capacity drop distinct from a resolver failure.
-    /// Existing adapters that return `None` continue to produce SERVFAIL.
+    /// An admitted query with no usable answer gets SERVFAIL. An overloaded
+    /// resolver can explicitly suppress a reply before postprocessing.
+    fn resolve_or_drop(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        route: Option<ForwardRoute<'_>>,
+    ) -> impl Future<Output = Result<Option<Datagram>, SilentDrop>> + Send {
+        async move { Ok(self.resolve(request, ingress, route).await) }
+    }
+
     fn resolve_outcome(
         &self,
         request: &Datagram,
@@ -45,9 +75,11 @@ pub trait Resolve: Send + Sync {
         route: Option<ForwardRoute<'_>>,
     ) -> impl Future<Output = ResolveOutcome> + Send {
         async move {
-            self.resolve(request, ingress, route)
-                .await
-                .map_or(ResolveOutcome::Failure, ResolveOutcome::Answer)
+            match self.resolve_or_drop(request, ingress, route).await {
+                Ok(Some(answer)) => ResolveOutcome::Answer(answer),
+                Ok(None) => ResolveOutcome::Failure,
+                Err(_) => ResolveOutcome::Drop,
+            }
         }
     }
 }
@@ -57,6 +89,35 @@ pub enum ResolveOutcome {
     Failure,
     Drop,
     ClientWaitTimedOut,
+}
+
+#[derive(Debug)]
+pub struct SilentDrop;
+
+impl<R: Resolve> Resolve for Option<R> {
+    fn zone_route(&self, ingress: Ingress, name: &str) -> Option<ForwardRoute<'_>> {
+        self.as_ref()?.zone_route(ingress, name)
+    }
+
+    async fn resolve(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        route: Option<ForwardRoute<'_>>,
+    ) -> Option<Datagram> {
+        self.as_ref()?.resolve(request, ingress, route).await
+    }
+    async fn resolve_or_drop(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        route: Option<ForwardRoute<'_>>,
+    ) -> Result<Option<Datagram>, SilentDrop> {
+        match self {
+            Some(resolver) => resolver.resolve_or_drop(request, ingress, route).await,
+            None => Ok(None),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -203,44 +264,74 @@ where
         allowed: bool,
         recursion_available: bool,
     ) -> Option<Datagram> {
-        let error = |code| query.reply(code, recursion_available, self.udp_limit);
+        let error = |code| Some(query.reply(code, recursion_available, self.udp_limit));
         if !query.is_standard_query() {
-            return Some(error(ResponseCode::NotImp));
+            return error(ResponseCode::NotImp);
         }
         let Some((name, class, kind)) = query.single_question() else {
-            return Some(error(ResponseCode::FormErr));
+            return error(ResponseCode::FormErr);
         };
         if class != DNSClass::IN {
-            return Some(error(ResponseCode::Refused));
+            return error(ResponseCode::Refused);
         }
         // Transfers and private policy types have no ordinary-query route.
         match kind {
             RecordType::AXFR if ingress.transport == Transport::Udp => {
                 return Some(query.reply(ResponseCode::FormErr, false, self.udp_limit));
             }
-            RecordType::AXFR | RecordType::IXFR => return Some(error(ResponseCode::NotImp)),
+            RecordType::AXFR | RecordType::IXFR => return error(ResponseCode::NotImp),
             RecordType::RRSIG | RecordType::Unknown(65_281..=65_284) => {
-                return Some(error(ResponseCode::Refused));
+                return error(ResponseCode::Refused);
             }
             RecordType::OPT | RecordType::TSIG | RecordType::Unknown(128) => {
-                return Some(error(ResponseCode::FormErr));
+                return error(ResponseCode::FormErr);
             }
             _ => {}
         }
         let any_udp = ingress.transport == Transport::Udp && kind == RecordType::ANY;
-        if let Some(local) = self.authority.lookup(query, ingress).await {
+        let local_reply = |mut local: Datagram, available| {
             if any_udp {
-                return Some(query.truncated_reply(
+                return query.truncated_reply(
                     local.response_code(),
-                    true,
-                    recursion_available,
+                    local.is_authoritative(),
+                    available,
                     self.udp_limit,
-                ));
+                );
             }
-            return Some(local);
-        }
+            local.set_recursion_available(available);
+            local.reconcile_edns(query, self.udp_limit);
+            local
+        };
+        let select_policy = |special| {
+            self.forwarding.as_ref().and_then(|policy| {
+                let labels: Vec<_> = name.iter().collect();
+                policy.select(ingress.peer.ip().to_canonical(), &labels, || {
+                    special || self.authority.serves_zone(query, ingress)
+                })
+            })
+        };
+        let decision = self
+            .authority
+            .lookup_route(query, ingress, recursion_available)
+            .await;
+        // A native FWD is selected before application rules. For built-in
+        // special names only an explicit application rule wins over local data.
+        let (native, special_route) = match decision {
+            LookupResult::Answer(local) => return Some(local_reply(local, recursion_available)),
+            LookupResult::Referral(local) => {
+                // A direct non-recursive referral does not advertise recursion.
+                let available = query.recursion_desired() && recursion_available;
+                return Some(local_reply(local, available));
+            }
+            LookupResult::Special(local) => match select_policy(true) {
+                None => return Some(local_reply(local, recursion_available)),
+                Some(route) => (None, Some(route)),
+            },
+            LookupResult::Forward(target) => (Some(target), None),
+            LookupResult::Miss => (None, None),
+        };
         if !query.recursion_desired() || !allowed {
-            return Some(error(ResponseCode::Refused));
+            return error(ResponseCode::Refused);
         }
         if any_udp {
             return Some(query.truncated_reply(
@@ -260,17 +351,19 @@ where
             false
         };
         if !self.has_resolver {
-            return Some(error(ResponseCode::Refused));
+            return error(ResponseCode::Refused);
         }
-        let route = self.forwarding.as_ref().and_then(|policy| {
-            let labels: Vec<_> = name.iter().collect();
-            policy.select(ingress.peer.ip(), &labels, || {
-                self.authority.serves_zone(query, ingress)
-            })
-        });
+        let route = if let Some(target) = native {
+            let Some(route) = self.resolver.zone_route(ingress, &target) else {
+                return error(ResponseCode::ServFail);
+            };
+            Some(route)
+        } else {
+            special_route.or_else(|| select_policy(false))
+        };
         let resolved = match self.resolver.resolve_outcome(query, ingress, route).await {
             ResolveOutcome::Answer(reply) => reply,
-            ResolveOutcome::Failure => return Some(error(ResponseCode::ServFail)),
+            ResolveOutcome::Failure => return error(ResponseCode::ServFail),
             ResolveOutcome::Drop => return None,
             ResolveOutcome::ClientWaitTimedOut => {
                 return Some(query.reply_with_ede(

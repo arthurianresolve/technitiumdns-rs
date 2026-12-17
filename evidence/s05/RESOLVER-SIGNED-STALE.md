@@ -1,5 +1,7 @@
 # Original resolver signed stale refresh
 
+> Historical observations. The [S05 exit review](EXIT.md) records the subsequent daemon results and remaining limits.
+
 For `S05-STALE-001` and `S05-STALE-002` (Q027), a development-only Technitium
 server used its UDP conditional forwarder and DNSSEC validator in a private
 loopback namespace. The synthetic peer used one Ed25519 chain for both the

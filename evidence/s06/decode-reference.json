@@ -1,0 +1,315 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "assemblies": [
+      {
+        "assembly": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "digest": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "assembly": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "digest": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "assembly": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "digest": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "harness_sha256": {
+      "Program.cs": "106592fe636558579e3adc6fccdd5bea96b34f57ce48fa59dcf6deb9296336a7",
+      "Decode.csproj": "70fcd2646e51fd7e672411e2497b8d70aa63016ddc9f1d3216cfb7d903774e3d",
+      "packages.lock.json": "a29c6aa8cfb81874ff8bb78dc369d7416f28c9b8cc47e99592bfc019b20c41eb"
+    }
+  },
+  "runs": 2,
+  "cases": [
+    {
+      "case_id": "S02-DECODE-001",
+      "id": 43001,
+      "boundary": false,
+      "empty": false,
+      "compressed": false,
+      "consumed": 147,
+      "question": "lab.example.com.",
+      "rrs": [
+        {
+          "offset": 33,
+          "owner": "lab.example.com.",
+          "type": 2,
+          "class": 1,
+          "ttl": 300,
+          "data": "ns.lab.example.com."
+        },
+        {
+          "offset": 80,
+          "owner": "ns.lab.example.com.",
+          "type": 65003,
+          "class": 1,
+          "ttl": 60,
+          "data": "010203"
+        },
+        {
+          "offset": 113,
+          "owner": "ns.lab.example.com.",
+          "type": 1,
+          "class": 1,
+          "ttl": 90,
+          "data": "192.0.2.17"
+        }
+      ],
+      "input_sha256": "271ddc732e110989f442de3b9004a95d2a2510ec09291eefa51f415afdb40f74"
+    },
+    {
+      "case_id": "S02-DECODE-001",
+      "id": 43002,
+      "boundary": false,
+      "empty": false,
+      "compressed": true,
+      "consumed": 81,
+      "question": "lab.example.com.",
+      "rrs": [
+        {
+          "offset": 33,
+          "owner": "lab.example.com.",
+          "type": 2,
+          "class": 1,
+          "ttl": 300,
+          "data": "ns.lab.example.com."
+        },
+        {
+          "offset": 50,
+          "owner": "ns.lab.example.com.",
+          "type": 65003,
+          "class": 1,
+          "ttl": 60,
+          "data": "010203"
+        },
+        {
+          "offset": 65,
+          "owner": "ns.lab.example.com.",
+          "type": 1,
+          "class": 1,
+          "ttl": 90,
+          "data": "192.0.2.17"
+        }
+      ],
+      "input_sha256": "00c4cc1caa83c1af3a34ad13aaa9bd10e0f86876433a683bcb56ecaf227c139c"
+    },
+    {
+      "case_id": "S02-DECODE-001",
+      "id": 43003,
+      "boundary": false,
+      "empty": true,
+      "compressed": false,
+      "consumed": 144,
+      "question": "lab.example.com.",
+      "rrs": [
+        {
+          "offset": 33,
+          "owner": "lab.example.com.",
+          "type": 2,
+          "class": 1,
+          "ttl": 300,
+          "data": "ns.lab.example.com."
+        },
+        {
+          "offset": 80,
+          "owner": "ns.lab.example.com.",
+          "type": 65003,
+          "class": 1,
+          "ttl": 60,
+          "data": ""
+        },
+        {
+          "offset": 110,
+          "owner": "ns.lab.example.com.",
+          "type": 1,
+          "class": 1,
+          "ttl": 90,
+          "data": "192.0.2.17"
+        }
+      ],
+      "input_sha256": "abdb5fa5a6daa7b5e38f92a030241e3b8028c9612e2d1f6552ac64e31932b97d"
+    },
+    {
+      "case_id": "S02-DECODE-001",
+      "id": 43004,
+      "boundary": false,
+      "empty": true,
+      "compressed": true,
+      "consumed": 78,
+      "question": "lab.example.com.",
+      "rrs": [
+        {
+          "offset": 33,
+          "owner": "lab.example.com.",
+          "type": 2,
+          "class": 1,
+          "ttl": 300,
+          "data": "ns.lab.example.com."
+        },
+        {
+          "offset": 50,
+          "owner": "ns.lab.example.com.",
+          "type": 65003,
+          "class": 1,
+          "ttl": 60,
+          "data": ""
+        },
+        {
+          "offset": 62,
+          "owner": "ns.lab.example.com.",
+          "type": 1,
+          "class": 1,
+          "ttl": 90,
+          "data": "192.0.2.17"
+        }
+      ],
+      "input_sha256": "0dded579037a41f4d19b424abd24f9e3eb46fa44f9ee435b7c14c46e15eaf596"
+    },
+    {
+      "case_id": "S02-DECODE-001",
+      "id": 43005,
+      "boundary": true,
+      "empty": false,
+      "compressed": false,
+      "consumed": 852,
+      "question": "lab.example.com.",
+      "rrs": [
+        {
+          "offset": 33,
+          "owner": "lab.example.com.",
+          "type": 2,
+          "class": 1,
+          "ttl": 300,
+          "data": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddd.lab.example.com."
+        },
+        {
+          "offset": 315,
+          "owner": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddd.lab.example.com.",
+          "type": 65003,
+          "class": 1,
+          "ttl": 60,
+          "data": "010203"
+        },
+        {
+          "offset": 583,
+          "owner": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddd.lab.example.com.",
+          "type": 1,
+          "class": 1,
+          "ttl": 90,
+          "data": "192.0.2.17"
+        }
+      ],
+      "input_sha256": "b0e2ce34dc2dd90a517f850b65c4502570f78736308f2c5e2ecf645e10dd5802"
+    },
+    {
+      "case_id": "S02-DECODE-001",
+      "id": 43006,
+      "boundary": true,
+      "empty": false,
+      "compressed": true,
+      "consumed": 316,
+      "question": "lab.example.com.",
+      "rrs": [
+        {
+          "offset": 33,
+          "owner": "lab.example.com.",
+          "type": 2,
+          "class": 1,
+          "ttl": 300,
+          "data": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddd.lab.example.com."
+        },
+        {
+          "offset": 285,
+          "owner": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddd.lab.example.com.",
+          "type": 65003,
+          "class": 1,
+          "ttl": 60,
+          "data": "010203"
+        },
+        {
+          "offset": 300,
+          "owner": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddd.lab.example.com.",
+          "type": 1,
+          "class": 1,
+          "ttl": 90,
+          "data": "192.0.2.17"
+        }
+      ],
+      "input_sha256": "c536d0799655dab6608c8c0296e7e29b60b96c6d7062e1d1281c6b5fbbeb78a7"
+    },
+    {
+      "case_id": "S02-DECODE-001",
+      "id": 43007,
+      "boundary": true,
+      "empty": true,
+      "compressed": false,
+      "consumed": 849,
+      "question": "lab.example.com.",
+      "rrs": [
+        {
+          "offset": 33,
+          "owner": "lab.example.com.",
+          "type": 2,
+          "class": 1,
+          "ttl": 300,
+          "data": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddd.lab.example.com."
+        },
+        {
+          "offset": 315,
+          "owner": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddd.lab.example.com.",
+          "type": 65003,
+          "class": 1,
+          "ttl": 60,
+          "data": ""
+        },
+        {
+          "offset": 580,
+          "owner": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddd.lab.example.com.",
+          "type": 1,
+          "class": 1,
+          "ttl": 90,
+          "data": "192.0.2.17"
+        }
+      ],
+      "input_sha256": "def7bd558c6eb4ae51d539c900bffcadace23d8774a6dd388ce200d53e8a8d2a"
+    },
+    {
+      "case_id": "S02-DECODE-001",
+      "id": 43008,
+      "boundary": true,
+      "empty": true,
+      "compressed": true,
+      "consumed": 313,
+      "question": "lab.example.com.",
+      "rrs": [
+        {
+          "offset": 33,
+          "owner": "lab.example.com.",
+          "type": 2,
+          "class": 1,
+          "ttl": 300,
+          "data": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddd.lab.example.com."
+        },
+        {
+          "offset": 285,
+          "owner": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddd.lab.example.com.",
+          "type": 65003,
+          "class": 1,
+          "ttl": 60,
+          "data": ""
+        },
+        {
+          "offset": 297,
+          "owner": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddd.lab.example.com.",
+          "type": 1,
+          "class": 1,
+          "ttl": 90,
+          "data": "192.0.2.17"
+        }
+      ],
+      "input_sha256": "a5fc72a1d081c0204bbd9e3b7bca738445ee6312872cf245aaea01f54a6f359a"
+    }
+  ]
+}

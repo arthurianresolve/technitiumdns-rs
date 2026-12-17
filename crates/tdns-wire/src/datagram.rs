@@ -117,18 +117,26 @@ impl fmt::Debug for Datagram {
 impl Datagram {
     /// Decode exactly one DNS payload, without TCP framing.
     pub fn decode(bytes: &[u8]) -> Result<Self, WireError> {
+        Self::decode_with_budget(bytes, MAX_POINTER_WORK)
+    }
+
+    fn decode_with_budget(bytes: &[u8], limit: usize) -> Result<Self, WireError> {
         if bytes.len() > MAX_DNS_PAYLOAD {
             return Err(WireError::Oversized);
         }
         let mut decoder = BinDecoder::new(bytes);
-        let message = match Message::read(&mut decoder) {
-            Err(DecodeError::InvalidEmptyRecord) => {
-                decoder = BinDecoder::new(bytes);
-                read_with_empty_opaque_records(&mut decoder)
-            }
-            result => result,
+        let header = Header::read(&mut decoder).map_err(|_| WireError::InvalidMessage)?;
+        #[cfg(test)]
+        measure::note(|w| w.consumed += decoder.index());
+        if !within_decode_budget(bytes, &header, limit) {
+            return Err(WireError::InvalidMessage);
         }
-        .map_err(|_| WireError::InvalidMessage)?;
+        #[cfg(test)]
+        let start = decoder.index();
+        let sections = read_sections(&mut decoder, header);
+        #[cfg(test)]
+        measure::note(|w| w.consumed += decoder.index() - start);
+        let message = sections.map_err(|_| WireError::InvalidMessage)?;
         if !decoder.is_empty() {
             return Err(WireError::TrailingBytes);
         }
@@ -415,6 +423,29 @@ impl Datagram {
             };
             options.remove(index);
         }
+    }
+
+    /// Populate a reply without changing the question or negotiated EDNS metadata.
+    pub fn with_zone_records(
+        mut self,
+        authoritative: bool,
+        answers: Vec<Record>,
+        authorities: Vec<Record>,
+        additionals: Vec<Record>,
+    ) -> Self {
+        self.0.metadata.authoritative = authoritative;
+        self.0.answers = answers;
+        self.0.authorities = authorities;
+        self.0.additionals = additionals;
+        self
+    }
+
+    pub fn is_authoritative(&self) -> bool {
+        self.0.metadata.authoritative
+    }
+
+    pub fn set_recursion_available(&mut self, value: bool) {
+        self.0.metadata.recursion_available = value;
     }
 
     /// Match OPT presence to the client's EDNS negotiation before sending a reply.
@@ -1038,14 +1069,69 @@ fn response_edns(server_limit: u16) -> Edns {
     edns
 }
 
-// Hickory 0.26.4 rejects every empty non-OPT record outside UPDATE. RFC 3597
-// allows opaque RDATA of length zero. Reuse its section reader and allow
-// those placeholders only for unknown types, retaining the actual opcode.
-fn read_with_empty_opaque_records(decoder: &mut BinDecoder<'_>) -> Result<Message, DecodeError> {
+// S02-DECODE-002. Limit total compression work before allocating any sections.
+// A question needs at least a root and four bytes, a record a root and ten.
+// Hickory 0.26.4 reads at most three names per RR (owner and two SOA names)
+// and limits each expanded name to 255 wire bytes. Recheck on codec changes.
+const MAX_POINTER_WORK: usize = 4 * 1024 * 1024;
+
+fn within_decode_budget(bytes: &[u8], header: &Header, limit: usize) -> bool {
+    let counts = &header.counts;
+    let questions = usize::from(counts.queries);
+    let records = usize::from(counts.answers)
+        + usize::from(counts.authorities)
+        + usize::from(counts.additionals);
+    if 12 + questions * 5 + records * 11 > bytes.len() {
+        return false;
+    }
+
+    // Each pointer target is a strictly earlier 14-bit offset. The cheap bound
+    // covers small messages without a second scan.
+    let names = questions + 3 * records;
+    let upper_bound = names * bytes.len().min(1 << 14);
+    if upper_bound <= limit {
+        #[cfg(test)]
+        measure::note(|w| w.pointer_bound += upper_bound);
+        return true;
+    }
+
+    // A chain's target..pointer spans are disjoint: Hickory requires the
+    // referenced name to precede the referring name without overlap. Greedily
+    // selecting the earliest finishing spans bounds the length of any chain.
+    // Count possible spans, never follow them. This is conservative because
+    // unrelated fields can resemble offsets. Opaque RDATA remains untouched.
+    let mut end = 0;
+    let mut hops = 0;
+    for (offset, pair) in bytes.windows(2).enumerate() {
+        #[cfg(test)]
+        measure::note(|w| w.scanned_pairs += 1);
+        if pair[0] & 0xc0 != 0xc0 {
+            continue;
+        }
+        let target = usize::from(u16::from_be_bytes([pair[0], pair[1]]) & 0x3fff);
+        if target >= end && target < offset {
+            end = offset;
+            hops += 1;
+            #[cfg(test)]
+            measure::note(|w| w.pointer_bound += names);
+            if hops * names > limit {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+// Read each section once, including RFC 3597 empty opaque records. Hickory's
+// UPDATE mode permits zero-length placeholders, so check them against the
+// original opcode below. This avoids restarting the decoder on an empty RR.
+fn read_sections(decoder: &mut BinDecoder<'_>, header: Header) -> Result<Message, DecodeError> {
+    #[cfg(test)]
+    measure::note(|w| w.passes += 1);
     let Header {
         mut metadata,
         counts,
-    } = Header::read(decoder)?;
+    } = header;
     let mut queries = Vec::with_capacity(usize::from(counts.queries.min(8)));
     for _ in 0..counts.queries {
         queries.push(Query::read(decoder)?);
@@ -1069,10 +1155,16 @@ fn read_with_empty_opaque_records(decoder: &mut BinDecoder<'_>) -> Result<Messag
         .chain(&mut authorities)
         .chain(&mut additionals)
     {
-        if let RData::Update0(code) = record.data {
+        #[cfg(test)]
+        measure::note(|w| w.records_checked += 1);
+        if metadata.op_code != OpCode::Update
+            && let RData::Update0(code) = record.data
+        {
             if !matches!(code, RecordType::Unknown(_)) {
                 return Err(DecodeError::InvalidEmptyRecord);
             }
+            #[cfg(test)]
+            measure::note(|w| w.empty_conversions += 1);
             record.data = RData::Unknown {
                 code,
                 rdata: NULL::new(),
@@ -1100,3 +1192,6 @@ pub(crate) fn opaque_rdata(data: &RData) -> Option<(u16, &[u8])> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod measure;

@@ -430,3 +430,17 @@ bash tools/reference/capture_resolver_reply.sh --stale-sharing-ineligible
 python3 tools/reference/verify_evidence.py
 cargo +1.99.1 test -p tdnsd --test resolver_encrypted_sharing --locked --offline
 ```
+
+## Dispatched client replay
+
+The [Rust replay](../../tools/resolver-spike/src/validation_trials/sharing.rs) uses the workspace TCP and UDP listeners on the same address, the production dispatcher, a single forwarding worker with two waiter slots and a separate two-entry cache. The test clock does not advance between publication and the immediate warm read. The ingress deadline leaves time to encode the resolver's timeout reply. Each caller has its own one-second resolver budget. A retained fill still occupies its worker slot and remains subject to the four-second worker deadline. Direct lookup cancellation and the default worker behaviour stay unchanged.
+
+Setting the high-level attempt count to one [still yielded three datagrams](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49789850849) during each held exchange. The [pinned UDP stream](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/net/src/udp/udp_client_stream.rs#L77-L96) has its own retransmission interval. The test route now sets that interval to its worker budget. No other route receives this override.
+
+The [corrected run](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49790219293) compares the replies to the original records with an [independent decoder](../../tools/reference/compare_sharing_clients.py). In both cases the peer received one question before release and zero additional requests through the final quiet window. The UDP case reached two waiters. After the first caller received SERVFAIL and EDE 0, the other client still held its slot. It received the released answer before its deadline. The TCP case reached one waiter. After the client closed and the resolver deadline elapsed, the worker was still present with zero waiters. Both workers completed, released their slots and populated the cache. The next UDP lookup returned the replacement address with TTL 60.
+
+This tests a client-side close. It does not timestamp the server's receipt of FIN. Q026 still needs the combined stale and staggered-deadline variants and independent cancellation and recovery checks on the integrated path. The earlier cancellation-only experiment remains useful for callers that do not opt into cache filling.
+
+```sh
+bash tools/resolver-spike/run.sh --sharing-clients
+```

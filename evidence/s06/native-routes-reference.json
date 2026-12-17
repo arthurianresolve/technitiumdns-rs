@@ -1,0 +1,1398 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "quiet_ms": 100,
+    "assemblies": [
+      {
+        "assembly": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "digest": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "assembly": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "digest": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "assembly": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "digest": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "assembly": "AdvancedForwardingApp, Version=5.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "digest": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      }
+    ],
+    "harness_sha256": {
+      "Program.cs": "419edf4dda028bb4ac591a35bf91d70640a53ca47a054f5ee0612441ac4abbf1",
+      "NativeRoutes.csproj": "29e185165313315259a72877a6656a51da3d3e60cb87f33c0b691332b2628ec6",
+      "packages.lock.json": "a29c6aa8cfb81874ff8bb78dc369d7416f28c9b8cc47e99592bfc019b20c41eb"
+    }
+  },
+  "runs": 2,
+  "cases": {
+    "pairs": [
+      {
+        "id": 44000,
+        "order": "setup",
+        "mode": "fallback",
+        "client": "127.0.0.1",
+        "name": "probe.example.com",
+        "peer": "fallback",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "a41e5b144ce76645d5a153a0661efcc159e14b6177f8d4bb066027e1ca7f4712",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44001,
+        "order": "wild-first",
+        "mode": "control",
+        "client": "127.0.0.1",
+        "name": "outside.example.com",
+        "peer": "catchall",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "catchall",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44003,
+        "order": "wild-first",
+        "mode": "control",
+        "client": "127.0.0.1",
+        "name": "lab.example.com",
+        "peer": "catchall",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "catchall",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44005,
+        "order": "wild-first",
+        "mode": "control",
+        "client": "127.0.0.1",
+        "name": "y.lab.example.com",
+        "peer": "wildcard",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [
+          {
+            "rule": "*.lab.example.com",
+            "peer": "wildcard",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44007,
+        "order": "wild-first",
+        "mode": "control",
+        "client": "127.0.0.1",
+        "name": "x.lab.example.com",
+        "peer": "exact",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "63f006b78b0663185f3b0066ec1b3fa2cc7892ac9638ab71dcda871d15a59f9b",
+        "app": [
+          {
+            "rule": "x.lab.example.com",
+            "peer": "exact",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44009,
+        "order": "wild-first",
+        "mode": "control",
+        "client": "127.0.0.2",
+        "name": "outside.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44011,
+        "order": "wild-first",
+        "mode": "control",
+        "client": "127.0.0.2",
+        "name": "lab.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44013,
+        "order": "wild-first",
+        "mode": "control",
+        "client": "127.0.0.2",
+        "name": "y.lab.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44015,
+        "order": "wild-first",
+        "mode": "control",
+        "client": "127.0.0.2",
+        "name": "x.lab.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "63f006b78b0663185f3b0066ec1b3fa2cc7892ac9638ab71dcda871d15a59f9b",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44017,
+        "order": "wild-first",
+        "mode": "native",
+        "client": "127.0.0.1",
+        "name": "outside.example.com",
+        "peer": "catchall",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "catchall",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44019,
+        "order": "wild-first",
+        "mode": "native",
+        "client": "127.0.0.1",
+        "name": "lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44021,
+        "order": "wild-first",
+        "mode": "native",
+        "client": "127.0.0.1",
+        "name": "y.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44023,
+        "order": "wild-first",
+        "mode": "native",
+        "client": "127.0.0.1",
+        "name": "x.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "63f006b78b0663185f3b0066ec1b3fa2cc7892ac9638ab71dcda871d15a59f9b",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44025,
+        "order": "wild-first",
+        "mode": "native",
+        "client": "127.0.0.2",
+        "name": "outside.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44027,
+        "order": "wild-first",
+        "mode": "native",
+        "client": "127.0.0.2",
+        "name": "lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44029,
+        "order": "wild-first",
+        "mode": "native",
+        "client": "127.0.0.2",
+        "name": "y.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44031,
+        "order": "wild-first",
+        "mode": "native",
+        "client": "127.0.0.2",
+        "name": "x.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "63f006b78b0663185f3b0066ec1b3fa2cc7892ac9638ab71dcda871d15a59f9b",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44033,
+        "order": "wild-first",
+        "mode": "rerouted",
+        "client": "127.0.0.1",
+        "name": "outside.example.com",
+        "peer": "catchall",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "catchall",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44035,
+        "order": "wild-first",
+        "mode": "rerouted",
+        "client": "127.0.0.1",
+        "name": "lab.example.com",
+        "peer": "alternate",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44037,
+        "order": "wild-first",
+        "mode": "rerouted",
+        "client": "127.0.0.1",
+        "name": "y.lab.example.com",
+        "peer": "alternate",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44039,
+        "order": "wild-first",
+        "mode": "rerouted",
+        "client": "127.0.0.1",
+        "name": "x.lab.example.com",
+        "peer": "alternate",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "63f006b78b0663185f3b0066ec1b3fa2cc7892ac9638ab71dcda871d15a59f9b",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44041,
+        "order": "wild-first",
+        "mode": "rerouted",
+        "client": "127.0.0.2",
+        "name": "outside.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44043,
+        "order": "wild-first",
+        "mode": "rerouted",
+        "client": "127.0.0.2",
+        "name": "lab.example.com",
+        "peer": "alternate",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44045,
+        "order": "wild-first",
+        "mode": "rerouted",
+        "client": "127.0.0.2",
+        "name": "y.lab.example.com",
+        "peer": "alternate",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44047,
+        "order": "wild-first",
+        "mode": "rerouted",
+        "client": "127.0.0.2",
+        "name": "x.lab.example.com",
+        "peer": "alternate",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "63f006b78b0663185f3b0066ec1b3fa2cc7892ac9638ab71dcda871d15a59f9b",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44049,
+        "order": "wild-first",
+        "mode": "local",
+        "client": "127.0.0.1",
+        "name": "outside.example.com",
+        "peer": "catchall",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "catchall",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44051,
+        "order": "wild-first",
+        "mode": "local",
+        "client": "127.0.0.1",
+        "name": "lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44053,
+        "order": "wild-first",
+        "mode": "local",
+        "client": "127.0.0.1",
+        "name": "y.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44055,
+        "order": "wild-first",
+        "mode": "local",
+        "client": "127.0.0.1",
+        "name": "x.lab.example.com",
+        "peer": null,
+        "flags": "8580",
+        "address": "192.0.2.2",
+        "reply_sha256": "1a40d46e970f277d1be4642bcdcfb1736f868653d79c1578185d22762a1a915c",
+        "app": [],
+        "dispatch": 0,
+        "cached": null
+      },
+      {
+        "id": 44057,
+        "order": "wild-first",
+        "mode": "local",
+        "client": "127.0.0.2",
+        "name": "outside.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44059,
+        "order": "wild-first",
+        "mode": "local",
+        "client": "127.0.0.2",
+        "name": "lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44061,
+        "order": "wild-first",
+        "mode": "local",
+        "client": "127.0.0.2",
+        "name": "y.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44063,
+        "order": "wild-first",
+        "mode": "local",
+        "client": "127.0.0.2",
+        "name": "x.lab.example.com",
+        "peer": null,
+        "flags": "8580",
+        "address": "192.0.2.2",
+        "reply_sha256": "1a40d46e970f277d1be4642bcdcfb1736f868653d79c1578185d22762a1a915c",
+        "app": [],
+        "dispatch": 0,
+        "cached": null
+      },
+      {
+        "id": 44065,
+        "order": "wild-first",
+        "mode": "edited",
+        "client": "127.0.0.1",
+        "name": "outside.example.com",
+        "peer": "catchall",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "catchall",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44067,
+        "order": "wild-first",
+        "mode": "edited",
+        "client": "127.0.0.1",
+        "name": "lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44069,
+        "order": "wild-first",
+        "mode": "edited",
+        "client": "127.0.0.1",
+        "name": "y.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44071,
+        "order": "wild-first",
+        "mode": "edited",
+        "client": "127.0.0.1",
+        "name": "x.lab.example.com",
+        "peer": null,
+        "flags": "8580",
+        "address": "192.0.2.3",
+        "reply_sha256": "aa57747306492915934fe7a02c37f22bf035e5ed0e2d0f8318c2376841bec605",
+        "app": [],
+        "dispatch": 0,
+        "cached": null
+      },
+      {
+        "id": 44073,
+        "order": "wild-first",
+        "mode": "edited",
+        "client": "127.0.0.2",
+        "name": "outside.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44075,
+        "order": "wild-first",
+        "mode": "edited",
+        "client": "127.0.0.2",
+        "name": "lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44077,
+        "order": "wild-first",
+        "mode": "edited",
+        "client": "127.0.0.2",
+        "name": "y.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44079,
+        "order": "wild-first",
+        "mode": "edited",
+        "client": "127.0.0.2",
+        "name": "x.lab.example.com",
+        "peer": null,
+        "flags": "8580",
+        "address": "192.0.2.3",
+        "reply_sha256": "aa57747306492915934fe7a02c37f22bf035e5ed0e2d0f8318c2376841bec605",
+        "app": [],
+        "dispatch": 0,
+        "cached": null
+      },
+      {
+        "id": 44081,
+        "order": "exact-first",
+        "mode": "control",
+        "client": "127.0.0.1",
+        "name": "outside.example.com",
+        "peer": "catchall",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "catchall",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44083,
+        "order": "exact-first",
+        "mode": "control",
+        "client": "127.0.0.1",
+        "name": "lab.example.com",
+        "peer": "catchall",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "catchall",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44085,
+        "order": "exact-first",
+        "mode": "control",
+        "client": "127.0.0.1",
+        "name": "y.lab.example.com",
+        "peer": "wildcard",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [
+          {
+            "rule": "*.lab.example.com",
+            "peer": "wildcard",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44087,
+        "order": "exact-first",
+        "mode": "control",
+        "client": "127.0.0.1",
+        "name": "x.lab.example.com",
+        "peer": "exact",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "63f006b78b0663185f3b0066ec1b3fa2cc7892ac9638ab71dcda871d15a59f9b",
+        "app": [
+          {
+            "rule": "x.lab.example.com",
+            "peer": "exact",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44089,
+        "order": "exact-first",
+        "mode": "control",
+        "client": "127.0.0.2",
+        "name": "outside.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44091,
+        "order": "exact-first",
+        "mode": "control",
+        "client": "127.0.0.2",
+        "name": "lab.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44093,
+        "order": "exact-first",
+        "mode": "control",
+        "client": "127.0.0.2",
+        "name": "y.lab.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44095,
+        "order": "exact-first",
+        "mode": "control",
+        "client": "127.0.0.2",
+        "name": "x.lab.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "63f006b78b0663185f3b0066ec1b3fa2cc7892ac9638ab71dcda871d15a59f9b",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44097,
+        "order": "exact-first",
+        "mode": "native",
+        "client": "127.0.0.1",
+        "name": "outside.example.com",
+        "peer": "catchall",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "catchall",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44099,
+        "order": "exact-first",
+        "mode": "native",
+        "client": "127.0.0.1",
+        "name": "lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44101,
+        "order": "exact-first",
+        "mode": "native",
+        "client": "127.0.0.1",
+        "name": "y.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44103,
+        "order": "exact-first",
+        "mode": "native",
+        "client": "127.0.0.1",
+        "name": "x.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "63f006b78b0663185f3b0066ec1b3fa2cc7892ac9638ab71dcda871d15a59f9b",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44105,
+        "order": "exact-first",
+        "mode": "native",
+        "client": "127.0.0.2",
+        "name": "outside.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44107,
+        "order": "exact-first",
+        "mode": "native",
+        "client": "127.0.0.2",
+        "name": "lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44109,
+        "order": "exact-first",
+        "mode": "native",
+        "client": "127.0.0.2",
+        "name": "y.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44111,
+        "order": "exact-first",
+        "mode": "native",
+        "client": "127.0.0.2",
+        "name": "x.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "63f006b78b0663185f3b0066ec1b3fa2cc7892ac9638ab71dcda871d15a59f9b",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44113,
+        "order": "exact-first",
+        "mode": "rerouted",
+        "client": "127.0.0.1",
+        "name": "outside.example.com",
+        "peer": "catchall",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "catchall",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44115,
+        "order": "exact-first",
+        "mode": "rerouted",
+        "client": "127.0.0.1",
+        "name": "lab.example.com",
+        "peer": "alternate",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44117,
+        "order": "exact-first",
+        "mode": "rerouted",
+        "client": "127.0.0.1",
+        "name": "y.lab.example.com",
+        "peer": "alternate",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44119,
+        "order": "exact-first",
+        "mode": "rerouted",
+        "client": "127.0.0.1",
+        "name": "x.lab.example.com",
+        "peer": "alternate",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "63f006b78b0663185f3b0066ec1b3fa2cc7892ac9638ab71dcda871d15a59f9b",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44121,
+        "order": "exact-first",
+        "mode": "rerouted",
+        "client": "127.0.0.2",
+        "name": "outside.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44123,
+        "order": "exact-first",
+        "mode": "rerouted",
+        "client": "127.0.0.2",
+        "name": "lab.example.com",
+        "peer": "alternate",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44125,
+        "order": "exact-first",
+        "mode": "rerouted",
+        "client": "127.0.0.2",
+        "name": "y.lab.example.com",
+        "peer": "alternate",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44127,
+        "order": "exact-first",
+        "mode": "rerouted",
+        "client": "127.0.0.2",
+        "name": "x.lab.example.com",
+        "peer": "alternate",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "63f006b78b0663185f3b0066ec1b3fa2cc7892ac9638ab71dcda871d15a59f9b",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44129,
+        "order": "exact-first",
+        "mode": "local",
+        "client": "127.0.0.1",
+        "name": "outside.example.com",
+        "peer": "catchall",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "catchall",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44131,
+        "order": "exact-first",
+        "mode": "local",
+        "client": "127.0.0.1",
+        "name": "lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44133,
+        "order": "exact-first",
+        "mode": "local",
+        "client": "127.0.0.1",
+        "name": "y.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44135,
+        "order": "exact-first",
+        "mode": "local",
+        "client": "127.0.0.1",
+        "name": "x.lab.example.com",
+        "peer": null,
+        "flags": "8580",
+        "address": "192.0.2.2",
+        "reply_sha256": "1a40d46e970f277d1be4642bcdcfb1736f868653d79c1578185d22762a1a915c",
+        "app": [],
+        "dispatch": 0,
+        "cached": null
+      },
+      {
+        "id": 44137,
+        "order": "exact-first",
+        "mode": "local",
+        "client": "127.0.0.2",
+        "name": "outside.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44139,
+        "order": "exact-first",
+        "mode": "local",
+        "client": "127.0.0.2",
+        "name": "lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44141,
+        "order": "exact-first",
+        "mode": "local",
+        "client": "127.0.0.2",
+        "name": "y.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44143,
+        "order": "exact-first",
+        "mode": "local",
+        "client": "127.0.0.2",
+        "name": "x.lab.example.com",
+        "peer": null,
+        "flags": "8580",
+        "address": "192.0.2.2",
+        "reply_sha256": "1a40d46e970f277d1be4642bcdcfb1736f868653d79c1578185d22762a1a915c",
+        "app": [],
+        "dispatch": 0,
+        "cached": null
+      },
+      {
+        "id": 44145,
+        "order": "exact-first",
+        "mode": "edited",
+        "client": "127.0.0.1",
+        "name": "outside.example.com",
+        "peer": "catchall",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "catchall",
+            "shadow": "127.0.0.0/8"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44147,
+        "order": "exact-first",
+        "mode": "edited",
+        "client": "127.0.0.1",
+        "name": "lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44149,
+        "order": "exact-first",
+        "mode": "edited",
+        "client": "127.0.0.1",
+        "name": "y.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44151,
+        "order": "exact-first",
+        "mode": "edited",
+        "client": "127.0.0.1",
+        "name": "x.lab.example.com",
+        "peer": null,
+        "flags": "8580",
+        "address": "192.0.2.3",
+        "reply_sha256": "aa57747306492915934fe7a02c37f22bf035e5ed0e2d0f8318c2376841bec605",
+        "app": [],
+        "dispatch": 0,
+        "cached": null
+      },
+      {
+        "id": 44153,
+        "order": "exact-first",
+        "mode": "edited",
+        "client": "127.0.0.2",
+        "name": "outside.example.com",
+        "peer": "default",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "b957b42483cd38c113bd38dd60eeb6878dbe5391db0f19bc41a4bf98c15fab39",
+        "app": [
+          {
+            "rule": "*",
+            "peer": "default",
+            "shadow": "127.0.0.2/32"
+          }
+        ],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44155,
+        "order": "exact-first",
+        "mode": "edited",
+        "client": "127.0.0.2",
+        "name": "lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "d63c4bbebf6ef461d66ecb7e443c5a1118cd041c25d73c424e44f72e9ad78b1c",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44157,
+        "order": "exact-first",
+        "mode": "edited",
+        "client": "127.0.0.2",
+        "name": "y.lab.example.com",
+        "peer": "native",
+        "flags": "8180",
+        "address": "192.0.2.2",
+        "reply_sha256": "92e946a5e15a46fbd5aeac46c11d6a20c7cec0f209a9b754dfb6d9e211cfac00",
+        "app": [],
+        "dispatch": 1,
+        "cached": "192.0.2.2"
+      },
+      {
+        "id": 44159,
+        "order": "exact-first",
+        "mode": "edited",
+        "client": "127.0.0.2",
+        "name": "x.lab.example.com",
+        "peer": null,
+        "flags": "8580",
+        "address": "192.0.2.3",
+        "reply_sha256": "aa57747306492915934fe7a02c37f22bf035e5ed0e2d0f8318c2376841bec605",
+        "app": [],
+        "dispatch": 0,
+        "cached": null
+      }
+    ],
+    "impact": {
+      "order_reversal": {
+        "changed": 0,
+        "unchanged": 8,
+        "unknown": 2,
+        "route": 0,
+        "answer": 0,
+        "newly_allowed": 0,
+        "newly_blocked": 0
+      },
+      "native to rerouted": {
+        "changed": 6,
+        "unchanged": 2,
+        "unknown": 2,
+        "route": 6,
+        "answer": 0,
+        "newly_allowed": 0,
+        "newly_blocked": 0
+      },
+      "native to local": {
+        "changed": 2,
+        "unchanged": 6,
+        "unknown": 2,
+        "route": 2,
+        "answer": 2,
+        "newly_allowed": 0,
+        "newly_blocked": 0
+      },
+      "local to edited": {
+        "changed": 2,
+        "unchanged": 6,
+        "unknown": 2,
+        "route": 0,
+        "answer": 2,
+        "newly_allowed": 0,
+        "newly_blocked": 0
+      }
+    }
+  }
+}

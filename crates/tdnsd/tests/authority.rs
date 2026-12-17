@@ -1,0 +1,402 @@
+//! S06. Exercise the daemon with a reachable, fully controlled UDP forwarder.
+#![cfg(unix)]
+
+use std::fs;
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
+use std::net::{SocketAddr, TcpStream, UdpSocket};
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc;
+use std::thread;
+use std::time::Duration;
+
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
+use hickory_proto::rr::{Name, RData, Record, RecordType, rdata::A};
+use serde_json::json;
+
+const WAIT: Duration = Duration::from_secs(4);
+const WWW: &str = "www.lab.example.com.";
+const UPSTREAM: A = A::new(192, 0, 2, 99);
+const LOCAL: A = A::new(192, 0, 2, 2);
+
+struct Fixture {
+    dir: PathBuf,
+    peer: UdpSocket,
+}
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.dir);
+    }
+}
+
+struct Daemon {
+    child: Child,
+    addr: SocketAddr,
+    events: mpsc::Receiver<String>,
+}
+
+impl Drop for Daemon {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+impl Fixture {
+    fn new() -> Self {
+        let peer = socket();
+        let addr = peer.local_addr().unwrap();
+        let dir = (0u32..)
+            .find_map(|i| {
+                let path =
+                    std::env::temp_dir().join(format!("tdns-authority-{}-{i}", std::process::id()));
+                match fs::create_dir(&path) {
+                    Ok(()) => Some(path),
+                    Err(e) if e.kind() == ErrorKind::AlreadyExists => None,
+                    Err(e) => panic!("create test directory: {e}"),
+                }
+            })
+            .unwrap();
+        let fixture = Self { dir, peer };
+        fs::create_dir(fixture.dir.join("state")).unwrap();
+        let resolver = json!({
+            "views": [{"clients":"127.0.0.1/32", "default":{
+                "mode":"udp", "address":addr.to_string(), "source":"127.0.0.1", "validate":false
+            }}],
+            "limits":{"workers":1,"queue":0,"waiters":2}
+        });
+        fs::write(fixture.dir.join("resolver.json"), resolver.to_string()).unwrap();
+        fixture
+    }
+
+    fn candidate(&self, generation: u64, origin: &str, address: &str) {
+        let ns = format!("ns.{origin}");
+        let config = json!({"generation":generation, "zones":[{
+            "origin":origin, "serial":generation, "primary":ns, "records":[
+                {"name":ns,"type":"A","value":"192.0.2.1","ttl":60},
+                {"name":format!("www.{origin}"),"type":"A","value":address,"ttl":60}
+            ]
+        }]});
+        fs::write(self.dir.join("candidate.json"), config.to_string()).unwrap();
+    }
+
+    fn start(&self, load_candidate: bool) -> Daemon {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_tdnsd"));
+        cmd.args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--resolver-config",
+        ])
+        .arg(self.dir.join("resolver.json"))
+        .arg("--authority-state")
+        .arg(self.dir.join("state"));
+        if load_candidate {
+            cmd.arg("--authority-config")
+                .arg(self.dir.join("candidate.json"));
+        }
+        let mut child = cmd
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let out = child.stdout.take().unwrap();
+        let err = child.stderr.take().unwrap();
+        let (ready, rx) = mpsc::channel();
+        let (tx, events) = mpsc::channel();
+        thread::spawn(move || {
+            for line in BufReader::new(err).lines().map_while(Result::ok) {
+                eprintln!("{line}");
+                if line.starts_with("tdnsd: authority ") {
+                    let _ = tx.send(line);
+                }
+            }
+        });
+        thread::spawn(move || {
+            for line in BufReader::new(out).lines().map_while(Result::ok) {
+                if let Some(addr) = line.strip_prefix("DNS listening on ") {
+                    let _ = ready.send(addr.parse::<SocketAddr>().unwrap());
+                    break;
+                }
+            }
+        });
+        let addr = rx.recv_timeout(WAIT).unwrap_or_else(|e| {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("DNS startup: {e}");
+        });
+        assert!(addr.ip().is_loopback());
+        Daemon {
+            child,
+            addr,
+            events,
+        }
+    }
+}
+
+impl Daemon {
+    fn reload(&self, expected: &str) {
+        assert!(
+            Command::new("kill")
+                .args(["-HUP", &self.child.id().to_string()])
+                .status()
+                .unwrap()
+                .success()
+        );
+        let line = self.events.recv_timeout(WAIT).unwrap();
+        assert!(
+            line.starts_with(expected),
+            "unexpected reload event: {line}"
+        );
+    }
+
+    fn send(&self, id: u16, name: &str) -> UdpSocket {
+        self.send_query(&query(id, name))
+    }
+
+    fn send_query(&self, msg: &Message) -> UdpSocket {
+        let client = socket();
+        client.connect(self.addr).unwrap();
+        client.send(&msg.to_vec().unwrap()).unwrap();
+        client
+    }
+
+    fn tcp(&self, id: u16, name: &str) -> Message {
+        self.tcp_query(&query(id, name))
+    }
+
+    fn tcp_query(&self, msg: &Message) -> Message {
+        let mut client = TcpStream::connect_timeout(&self.addr, WAIT).unwrap();
+        client.set_read_timeout(Some(WAIT)).unwrap();
+        let wire = msg.to_vec().unwrap();
+        client
+            .write_all(&u16::try_from(wire.len()).unwrap().to_be_bytes())
+            .unwrap();
+        client.write_all(&wire).unwrap();
+        let mut len = [0; 2];
+        client.read_exact(&mut len).unwrap();
+        let mut body = vec![0; usize::from(u16::from_be_bytes(len))];
+        client.read_exact(&mut body).unwrap();
+        Message::from_vec(&body).unwrap()
+    }
+}
+
+fn socket() -> UdpSocket {
+    let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+    socket.set_read_timeout(Some(WAIT)).unwrap();
+    socket
+}
+
+fn query(id: u16, name: &str) -> Message {
+    let mut msg = Message::new(id, MessageType::Query, OpCode::Query);
+    msg.metadata.recursion_desired = true;
+    msg.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
+    msg.edns = Some(Edns::new());
+    msg
+}
+
+fn receive(socket: &UdpSocket) -> (Message, SocketAddr) {
+    let mut buf = [0; 4096];
+    let (len, from) = socket.recv_from(&mut buf).unwrap();
+    (Message::from_vec(&buf[..len]).unwrap(), from)
+}
+
+fn hold(peer: &UdpSocket, name: &str) -> (Message, SocketAddr) {
+    let (request, source) = receive(peer);
+    assert!(source.ip().is_loopback());
+    assert_eq!(request.metadata.message_type, MessageType::Query);
+    assert!(request.metadata.recursion_desired);
+    assert_eq!(request.queries, query(0, name).queries);
+    (request, source)
+}
+
+fn release(peer: &UdpSocket, (mut msg, source): (Message, SocketAddr)) {
+    msg.metadata.message_type = MessageType::Response;
+    msg.metadata.recursion_available = true;
+    msg.add_answer(Record::from_rdata(
+        msg.queries[0].name.clone(),
+        60,
+        RData::A(UPSTREAM),
+    ));
+    peer.send_to(&msg.to_vec().unwrap(), source).unwrap();
+}
+
+fn quiet(socket: &UdpSocket) {
+    socket
+        .set_read_timeout(Some(Duration::from_millis(75)))
+        .unwrap();
+    let err = socket.recv_from(&mut [0; 4096]).unwrap_err();
+    assert!(
+        matches!(err.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock),
+        "{err}"
+    );
+    socket.set_read_timeout(Some(WAIT)).unwrap();
+}
+
+fn check(msg: Message, id: u16, name: &str, aa: bool, address: A) {
+    assert_eq!(msg.metadata.id, id);
+    assert_eq!(msg.metadata.message_type, MessageType::Response);
+    assert_eq!(msg.metadata.response_code, ResponseCode::NoError);
+    assert!(msg.metadata.recursion_desired && msg.metadata.recursion_available);
+    assert!(!msg.metadata.truncation);
+    assert_eq!(msg.metadata.authoritative, aa);
+    assert_eq!(msg.queries, query(id, name).queries);
+    assert_eq!(msg.answers.len(), 1);
+    let answer = &msg.answers[0];
+    assert_eq!(answer.name, msg.queries[0].name);
+    assert_eq!(answer.data, RData::A(address));
+    if aa {
+        assert_eq!(answer.ttl, 60);
+    }
+}
+
+#[test]
+fn q011_local_answer_overrides_warm_recursion_and_survives_saturation() {
+    let f = Fixture::new();
+    f.candidate(1, "other.example.com.", "192.0.2.3");
+    let server = f.start(true);
+    let cold = server.send(1, WWW);
+    release(&f.peer, hold(&f.peer, WWW));
+    check(receive(&cold).0, 1, WWW, false, UPSTREAM);
+    check(receive(&server.send(2, WWW)).0, 2, WWW, false, UPSTREAM);
+    quiet(&f.peer);
+
+    f.candidate(2, "lab.example.com.", "192.0.2.2");
+    server.reload("tdnsd: authority published 2");
+    check(receive(&server.send(3, WWW)).0, 3, WWW, true, LOCAL);
+    quiet(&f.peer);
+    drop(server);
+
+    // Empty resolver cache, same wire query as the original cold miss.
+    let server = f.start(false);
+    check(receive(&server.send(1, WWW)).0, 1, WWW, true, LOCAL);
+    quiet(&f.peer);
+
+    // Occupy the sole worker and observe an unrelated miss dropped. A different
+    // local owner must still be served before the held upstream is released.
+    let busy = "active.example.com.";
+    let other = "independent.example.com.";
+    let leader = server.send(4, busy);
+    let held = hold(&f.peer, busy);
+    let dropped = server.send(5, other);
+    quiet(&dropped);
+    let ns = "ns.lab.example.com.";
+    check(server.tcp(6, ns), 6, ns, true, A::new(192, 0, 2, 1));
+    quiet(&f.peer);
+    quiet(&leader);
+    release(&f.peer, held);
+    check(receive(&leader).0, 4, busy, false, UPSTREAM);
+    let retry = server.send(7, other);
+    release(&f.peer, hold(&f.peer, other));
+    check(receive(&retry).0, 7, other, false, UPSTREAM);
+    quiet(&dropped);
+    quiet(&f.peer);
+}
+
+#[test]
+fn q034_rejected_candidate_preserves_live_and_persisted_generation() {
+    let f = Fixture::new();
+    f.candidate(1, "lab.example.com.", "192.0.2.1");
+    let server = f.start(true);
+    check(server.tcp(10, WWW), 10, WWW, true, A::new(192, 0, 2, 1));
+    f.candidate(2, "lab.example.com.", "192.0.2.2");
+    server.reload("tdnsd: authority published 2");
+    check(receive(&server.send(11, WWW)).0, 11, WWW, true, LOCAL);
+    f.candidate(3, "lab.example.com.", "invalid-address");
+    server.reload("tdnsd: authority reload failed:");
+    check(server.tcp(12, WWW), 12, WWW, true, LOCAL);
+    drop(server);
+
+    let recovered = f.start(false);
+    check(receive(&recovered.send(13, WWW)).0, 13, WWW, true, LOCAL);
+    quiet(&f.peer);
+}
+
+#[test]
+fn q038_ordinary_listener_cannot_change_published_data() {
+    // The S06 primary is read-only on the wire. This is a boundary check,
+    // not evidence of S07 authenticated update support.
+    let f = Fixture::new();
+    f.candidate(1, "lab.example.com.", "192.0.2.2");
+    let server = f.start(true);
+    let path = f.dir.join("state/authority.json");
+    let before = fs::read(&path).unwrap();
+    let mut update = Message::new(21, MessageType::Query, OpCode::Update);
+    update.add_query(Query::query(
+        Name::from_ascii("lab.example.com.").unwrap(),
+        RecordType::SOA,
+    ));
+    update.authorities.push(Record::from_rdata(
+        Name::from_ascii(WWW).unwrap(),
+        5,
+        RData::A(UPSTREAM),
+    ));
+    let client = socket();
+    client.connect(server.addr).unwrap();
+    client.send(&update.to_vec().unwrap()).unwrap();
+    let result = receive(&client).0;
+    assert_eq!(result.metadata.id, 21);
+    assert_eq!(result.metadata.response_code, ResponseCode::NotImp);
+    assert!(result.answers.is_empty());
+    check(server.tcp(22, WWW), 22, WWW, true, LOCAL);
+    drop(server);
+    assert_eq!(fs::read(path).unwrap(), before);
+    let recovered = f.start(false);
+    check(recovered.tcp(23, WWW), 23, WWW, true, LOCAL);
+    quiet(&f.peer);
+}
+
+#[test]
+fn startup_requires_listener_valid_state_and_separate_input() {
+    let f = Fixture::new();
+    f.candidate(1, "lab.example.com.", "192.0.2.2");
+    let state = f.dir.join("state");
+    let candidate = f.dir.join("candidate.json");
+    let inside = state.join("candidate.json");
+    fs::copy(&candidate, &inside).unwrap();
+    let reject = |listening: bool, source: Option<&std::path::Path>, reason: &str| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_tdnsd"));
+        cmd.args(["--admin-listen", "127.0.0.1:0"])
+            .arg("--authority-state")
+            .arg(&state);
+        if listening {
+            cmd.args(["--dns-listen", "127.0.0.1:0"]);
+        }
+        if let Some(path) = source {
+            cmd.arg("--authority-config").arg(path);
+        }
+        let mut child = cmd
+            .stderr(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let start = std::time::Instant::now();
+        while child.try_wait().unwrap().is_none() {
+            if start.elapsed() >= WAIT {
+                let _ = child.kill();
+                let _ = child.wait();
+                panic!("unexpected startup success");
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        let output = child.wait_with_output().unwrap();
+        assert!(!output.status.success());
+        let err = String::from_utf8_lossy(&output.stderr);
+        assert!(err.contains(reason), "{err}");
+    };
+    reject(false, Some(&candidate), "requires a DNS listener");
+    reject(true, None, "no committed generation");
+    reject(true, Some(&inside), "outside the state directory");
+    assert!(!state.join("authority.json").exists());
+}
+
+#[path = "authority/admission.rs"]
+mod admission;
+#[path = "authority/delegation.rs"]
+mod delegation;
+#[path = "authority/forwarder_zone.rs"]
+mod forwarder_zone;
+#[path = "authority/publication.rs"]
+mod publication;

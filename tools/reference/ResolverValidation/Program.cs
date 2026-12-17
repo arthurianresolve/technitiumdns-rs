@@ -22,6 +22,7 @@ using var manifest = JsonDocument.Parse(File.ReadAllText(args[1]));
 using var commonReference = JsonDocument.Parse(File.ReadAllText(args[2]));
 using var inputs = JsonDocument.Parse(File.ReadAllText(args[3]));
 var spec = inputs.RootElement;
+bool iterative = spec.TryGetProperty("iterative", out var iteration) && iteration.GetBoolean();
 var trial = spec.GetProperty("trials")[int.Parse(args[4], CultureInfo.InvariantCulture)];
 string scenario = trial.GetProperty("scenario").GetString()!;
 bool validation = trial.GetProperty("validation").GetBoolean();
@@ -47,6 +48,9 @@ var assemblies = types.Select(assembly =>
     return new { identity = assembly.FullName, sha256 };
 }).ToArray();
 
+// Only the isolated iterative fixture supplies a synthetic named.root.
+if (iterative)
+    await DnsClient.ReloadRootHintsAsync();
 DnsClient.ReloadRootTrustAnchors();
 int plannedDelayMs = 0;
 if (spec.TryGetProperty("queries", out var plannedQueries))
@@ -70,13 +74,19 @@ server.Recursion = DnsServerRecursion.Allow;
 server.EnableBlocking = server.EnableCachePrefetch = server.ServeStale = false;
 server.ForwarderRetries = 1;
 server.ForwarderTimeout = 1000;
-server.DnssecValidation = true;
+server.DnssecValidation = !iterative || validation;
 server.UdpPayloadSize = spec.GetProperty("udp_limit").GetUInt16();
 bool stale = trial.TryGetProperty("release", out _);
 if (stale)
     ResolverSignedStale.Configure(server, spec);
 await server.StartAsync(true);
-if (server.AuthZoneManager.CreateForwarderZone(spec.GetProperty("zone").GetString()!, DnsTransportProtocol.Udp,
+var protocol = spec.TryGetProperty("transport", out var transport) ? transport.GetString() switch
+{
+    "tls" => DnsTransportProtocol.Tls,
+    "https" => DnsTransportProtocol.Https,
+    _ => throw new InvalidDataException("Unknown validation fixture transport")
+} : DnsTransportProtocol.Udp;
+if (!iterative && server.AuthZoneManager.CreateForwarderZone(spec.GetProperty("zone").GetString()!, protocol,
         spec.GetProperty("peer").GetString()!, validation, DnsForwarderRecordProxyType.NoProxy, null!, 0, null!, null!, null!) is null)
     throw new InvalidOperationException("Unable to create the isolated conditional forwarder");
 
