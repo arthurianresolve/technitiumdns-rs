@@ -73,6 +73,10 @@ from compare_resolver_failure import (
     CONTROLS as COLD_FAILURE_CONTROLS,
     validate_report as validate_cold_failure_report,
 )
+from compare_resolver_timeout import (
+    CONTROLS as COLD_TIMEOUT_CONTROLS,
+    validate_report as validate_cold_timeout_report,
+)
 from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
 from compare_resolver_view_admission import validate_report as validate_view_admission_report
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
@@ -573,6 +577,25 @@ if (cold_failure['input_sha256'] != hashlib.sha256(cold_failure_inputs).hexdiges
     raise ValueError('S05 cold-failure provenance or controls changed')
 validate_cold_failure_report(cold_failure, json.loads(cold_failure_inputs))
 print('S05 original cold SERVFAIL was cached until expiry with matching peer and client observations.')
+cold_timeout_inputs = (s05 / 'resolver-timeout-inputs.json').read_bytes()
+cold_timeout_reference = (s05 / 'resolver-timeout-reference.json').read_bytes()
+if (hashlib.sha256(cold_timeout_inputs).hexdigest() != 'd172ebfbd3c98e6d57ac42e349890890dda9676a46bb04a42c07471f92072a0d'
+        or hashlib.sha256(cold_timeout_reference).hexdigest() != 'cc3c8e8bc65d10ca614d170566c6751e7350a0650b213303dec3b2323bd1cb88'):
+    raise ValueError('S05 cold-timeout frozen input or report digest changed')
+cold_timeout = json.loads(cold_timeout_reference)
+timeout_provenance = cold_timeout['provenance']
+if (cold_timeout['input_sha256'] != hashlib.sha256(cold_timeout_inputs).hexdigest()
+        or timeout_provenance['culture'] != 'en-US'
+        or timeout_provenance['client_timeout_ms'] != 2900
+        or timeout_provenance['forwarder_timeout_ms'] != 1000
+        or timeout_provenance['forwarder_retries'] != 1
+        or timeout_provenance['quiet_window_ms'] != 100
+        or cold_timeout['controls_rejected'] != list(COLD_TIMEOUT_CONTROLS)
+        or {row['identity'].split(', ', 1)[0]: row['sha256']
+            for row in timeout_provenance['assemblies']} != expected):
+    raise ValueError('S05 cold-timeout provenance or controls changed')
+validate_cold_timeout_report(cold_timeout, json.loads(cold_timeout_inputs))
+print('S05 original cold timeout retried once without EDNS, cached EDE 22 and 13, and recovered after expiry.')
 if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),
                    compare_forwarded_validation()):
     raise ValueError('S05 forwarded validation comparison changed')
