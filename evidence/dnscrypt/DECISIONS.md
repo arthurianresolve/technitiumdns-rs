@@ -1,0 +1,17 @@
+# DNSCrypt decision reconciliation
+
+Scope is Linux x86_64 Rust 1.99.1, classical DNSCrypt enabled and private roots disabled. Source sites refer to the unchanged production code in 08524f4. Use the symbol, path, line, ordered operands, invocations and paths in [decisions.json](decisions.json) with the [review](REVIEW.md#decision-evidence). A site ID is the section and site name under DC-TRACE-2. An unnumbered invocation means the first. The default daemon omits this feature. Shared decision obligations remain per build.
+
+| Requirement | Production site | Evidence and remaining work |
+|---|---|---|
+| S03-DC-001/002 | tdns-dnscrypt lib.rs, Certificate::read, validate_key and Shared | Separate signature error propagation and suite pattern arms from the Boolean suite check. Validate the coupled zero and torsion checks. Review the post-validation identity check, which has no observed true path for a valid prime-order key. |
+| S03-DC-003 | server.rs, State::admit, Server::retain_keys and retire_at | Captured both capacity comparisons and retention operands. The chained pop patterns follow positive lengths and cannot return None under the held mutable borrow. Review this constraint and the per-entry expiry filters. Replay and admission are stateful. |
+| S03-DC-004/005 | server.rs, legacy_discovery, receive_at and Reply::encrypt | Truncated input cannot supply the skipped fields. Review the fallback parse, pattern selection, cached key match, random extension loop and error propagation. Both budget paths, truncation and packet checks have runtime observations. |
+| S04-DC-001 | stamp.rs and forwarding configuration | Reconcile nested label and byte predicates with their enclosing iterators. Review default port parsing and forwarding import transaction boundaries. |
+| S05-DC-001/002 | client.rs, session and exchange | Real loopback cases exercise cold, warm, due, expired and older-certificate paths. The optional-session pattern, live clock, map_or error path, timeout match and second validity read require separate review. Individual predicate toggles cannot establish independence of the whole let chain. |
+| S05-DC-002 | resolver backend, cache, reply, policy and shared ingress | Map route validation, source choice, view isolation, DNSSEC verdict, reply flags, admission and retry to the compiled daemon. The signed functional matrix does not supply these pairs. |
+| S09-DC-001 | tdnsd crypt_admin.rs, Access::load and respond | Resolve file metadata coupling and changing iterators. Reconcile header predicates and nested Boolean expressions. Review HTTP parser patterns, role dispatch, channel completion and shutdown outcomes. |
+| S14-DC-001 | tdnsd main.rs, dns.rs, lifecycle.rs and offline key utility | Review configuration tuple admission, signal and operator selection, read errors, replacement result, publication and expiry. Offline key command patterns and seed length are a separate binary. |
+| S15-DC-001 | shared transport ingress.rs | Review the full-slot yield, task return, second admission check and teardown per listener. Load tests do not establish which condition controlled a branch. |
+
+Before granting credit, reconcile source and compiled sites in both directions. Address singleton, match, asynchronous, macro, generic and error propagation cases explicitly. Retain independent review of fixed-input proofs and infeasible paths. Rebuild stale sections after changes and review the release denominator before computing a percentage. No risk decision or waiver is recorded.

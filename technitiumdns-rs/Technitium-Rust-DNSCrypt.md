@@ -90,12 +90,12 @@ Use the [pinned classical protocol vectors](https://github.com/DNSCrypt/dnscrypt
 | S03-DC-004 | Encrypted UDP answer fits its request. TC retains ID and question. TCP retry stays encrypted | Passed the packet budget test and [Q021 signed truncation](../evidence/dnscrypt/REVIEW.md#functional-results) twice |
 | S04-DC-001 | DNSCrypt stamps round-trip. Invalid reload retains prior rules and validation | stamp_round_trip_and_bounds and dnscrypt_stamp_import_is_atomic |
 | S05-DC-001 | Reject mixed endpoints. Failed discovery exposes only the provider question | dnscrypt_route_requires_one_pinned_endpoint and failed_discovery_sends_only_the_provider_question |
-| S05-DC-002 | AdGuard UDP and TCP clients receive the fixture A record through tdnsd. Both upstream suites use the configured source and retry TC via TCP | [IPv4, IPv6 and signed view matrix](../evidence/dnscrypt/REVIEW.md#functional-results) passed twice. Track source removal [separately](../evidence/dnscrypt/REVIEW.md#q031-namespace-replay) |
+| S05-DC-002 | AdGuard UDP and TCP clients receive the fixture A record through tdnsd. Both upstream suites use the configured source and retry TC via TCP | [IPv4, IPv6 and signed view matrix](../evidence/dnscrypt/REVIEW.md#functional-results) passed twice. [Source removal and restoration](../evidence/dnscrypt/REVIEW.md#q031-namespace-replay) passed twice on GitHub |
 | S09-DC-001 | Restrict configuration, export only public stamp material and audit key changes | Passed loopback HTTP and script tests for [local management](#local-management). S09 account integration remains separate |
 | S14-DC-001 | Invalid replacement retains serial 1. Valid overlap publishes serial 2 without restart | Passed real expiry, restart, withdrawal, restoration and deterministic clock steps. See admin.py and dnscrypt_clock_steps_and_withdrawal |
 | S15-DC-001 | Compare cold and warm latency, CPU, RSS, replay eviction and saturation with the same listener limits | [Three trials per path](../evidence/dnscrypt/REVIEW.md#s15-dc-001-transport-measurements) and bounded replay eviction complete. Matched-load release approval remains open |
 
-For MC/DC, start with the [observed pairs and outstanding sites](../evidence/dnscrypt/REVIEW.md#decision-evidence). Inventory actual condition occurrences in certificate selection, key admission, reply binding, retry and reload decisions. Retain unmatched decisions and record each independent pair with input, outcome and source revision. Unit test counts do not measure decision coverage.
+For MC/DC, reproduce [DC-TRACE-2](../evidence/dnscrypt/REVIEW.md#decision-evidence) and reconcile the [open decisions](../evidence/dnscrypt/DECISIONS.md). Inventory actual condition occurrences in certificate selection, key admission, reply binding, retry and reload decisions. Retain unmatched decisions and record each independent pair with input, outcome and source revision. Unit test counts do not measure decision coverage.
 
 ### Reproduce
 
@@ -146,7 +146,7 @@ for pass in 1 2; do
   timeout 40 python3 -B "$tools/interop.py" "$bins" "$tmp/peer"
   timeout 65 python3 -B "$tools/chain.py" "$bins"
 done
-python3 -B tools/decision-coverage/dnscrypt.py --release --check
+CARGO_TARGET_DIR="$tmp/observer" python3 -B tools/decision-coverage/dnscrypt.py --release --check
 python3 -B "$tools/benchmark.py" "$bins" "$tmp/reference" > "$tmp/runs.jsonl"
 python3 -B "$tools/report.py" < "$tmp/runs.jsonl"
 ```
