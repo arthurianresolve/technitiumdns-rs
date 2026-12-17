@@ -1,0 +1,99 @@
+# Optional DNSCrypt v2 transport
+
+This is a Rust-specific extension to the [architecture](Technitium-Rust-Architecture.md). It has a separate verification track. S03–S06 acceptance records cover their original scope. S07 remains open. The DNSCrypt extension has no release acceptance record.
+
+## Build and configuration
+
+Build the Linux daemon and offline utility with Rust 1.99.1 from the workspace root.
+
+```sh
+cargo build --release --locked -p tdnsd -p tdns-dnscrypt --features tdnsd/dnscrypt
+```
+
+A default build of tdnsd excludes the DNSCrypt client, listener and crypto dependencies. A workspace build also builds the independent protocol crate and key tool. The Rust production path uses crypto_box for both box constructions, curve25519-dalek for public key checks and ed25519-dalek for certificate signing and verification. It reuses getrandom, zeroize, base64, Hickory and Tokio. The independent AdGuard peer is an optional development tool.
+
+### Forwarding
+
+Use a DNSCrypt stamp from a trusted source. The stamp pins a provider verification key, a provider name and a numeric endpoint. Its properties do not set DNSSEC policy. A minimal resolver JSON file looks like this after replacing the placeholder.
+
+```json
+{
+  "views": [{
+    "clients": "127.0.0.1/32",
+    "default": {
+      "mode": "dnscrypt",
+      "stamp": "sdns://REPLACE_WITH_DNSCRYPT_STAMP",
+      "validate": true
+    }
+  }]
+}
+```
+
+Pass the file to tdnsd with `--resolver-config resolver.json` and configure a listener. The same target works for conditional routes and named forwarders. An optional source IP must match the stamp address family. Omit address, roots and tls_name. The AdGuard file importer recognises DNSCrypt stamps and preserves DNSSEC settings. Importing policy data does not instantiate a daemon backend. Other stamp types and relay chains are outside this implementation.
+
+The client sends a provider TXT request before encrypting application traffic. It verifies the signature and validity interval, prefers XChaCha20-Poly1305, then compares serials within the selected suite. XSalsa20-Poly1305 is supported for interoperability. Discovery and application exchanges share a deadline. An authenticated truncated UDP answer triggers a new encrypted TCP query with a fresh nonce. Only discovery can use plaintext. The resolver keeps its existing cache partition and validation pipeline.
+
+### Listeners and rotation
+
+The following example generates disposable material for a loopback listener. In production keep the provider seed on the issuing host and distribute only the public stamp and protected resolver bundle. Never commit generated files.
+
+```sh
+umask 077
+key=target/release/tdns-dnscrypt-key
+dir=$(mktemp -d)
+"$key" init "$dir/provider.seed"
+stamp=$("$key" stamp "$dir/provider.seed" 127.0.0.1:5443 2.dnscrypt-cert.example)
+now=$(date +%s)
+"$key" issue "$dir/provider.seed" "$dir/current" 1 "$now" "$((now+86400))"
+"$key" issue "$dir/provider.seed" "$dir/next" 2 "$((now+75600))" "$((now+162000))"
+cat "$dir/current" "$dir/next" > "$dir/bundle"
+target/release/tdnsd --dnscrypt-listen 127.0.0.1:5443 \
+  --dnscrypt-stamp "$stamp" --dnscrypt-bundle "$dir/bundle" \
+  --resolver-config resolver.json
+```
+
+The example requires a configured resolver.json. The listener supports authority-only operation by omitting the resolver option and supplying the normal authority configuration. Public and bound addresses can differ under NAT.
+
+Each bundle record consists of a 124-byte signed certificate followed by its 32-byte resolver secret. Concatenate up to eight records. Issue fresh keys with increasing serials and overlapping UTC validity periods, each at most 86,400 seconds. The highest currently valid serial per suite is advertised. Clients with an older valid certificate can still use it while it remains in the bundle.
+
+Replace the file atomically and send SIGUSR2 to the running daemon. SIGHUP remains dedicated to authority reload. A rejected update leaves the last loaded bundle active. Retain all unexpired records unless deliberately withdrawing a key. Removing a record withdraws it immediately for new requests. A timer prunes expired records and cached shared keys. Remove expired material from disk separately. Monitor the schedule and provision successors before the last certificate expires. The service does not issue its own certificates. With no valid certificate the DNSCrypt listener stops answering until a valid reload.
+
+## Verification plan
+
+Use the [pinned classical protocol vectors](https://github.com/DNSCrypt/dnscrypt-protocol/blob/6f7f1bd73176083fd8e85dabfa75d90fcfd8a8aa/draft-denis-dprive-dnscrypt.md) and independent peers. Track compatibility observations separately from pinned Technitium results. A signed zero query identifier from AdGuard's library is accepted on direct client connections. Local bundles reject identifiers starting with seven zero bytes. There is no relay, post-quantum profile or automatic provider-key rollover.
+
+| Case | Expected observation | Evidence or open gate |
+|---|---|---|
+| S03-DC-001 | Signed certificate, known query ciphertext and decrypted answer agree with the published vector | published_classical_packets |
+| S03-DC-002 | Wrong provider, changed signature, invalid interval, mismatched key, duplicate entry, bad padding and invalid public key are rejected | bundle_authenticity_and_validity and invalid_key_and_padding_are_rejected |
+| S03-DC-003 | Allow an older valid key during overlap. Drop replays across UDP, TCP and reload. Bound keys to 512 and recent nonces to 8192 per listener | overlap_and_replay_survive_replacement and bounded_state_evicts_oldest_entries. Replay history is finite and process-local |
+| S03-DC-004 | Encrypted UDP answer fits its request. TC retains ID and question. TCP retry stays encrypted | authenticated_udp_truncation_and_response_binding and independent peer. Repeat Q021 with signed records |
+| S04-DC-001 | DNSCrypt stamps round-trip. Invalid reload retains prior rules and validation | stamp_round_trip_and_bounds and dnscrypt_stamp_import_is_atomic |
+| S05-DC-001 | Reject mixed endpoints. Failed discovery exposes only the provider question | dnscrypt_route_requires_one_pinned_endpoint and failed_discovery_sends_only_the_provider_question |
+| S05-DC-002 | AdGuard UDP and TCP clients receive the fixture A record through tdnsd. Both upstream suites use the configured source and retry TC via TCP | Independent peer below. Repeat Q031 over IPv6 and Q033 with signed good, bogus, CD and per-view routes before release |
+| S09-DC-001 | Restrict configuration, export only public stamp material and audit key changes | Planned with S09. CLI only today |
+| S14-DC-001 | Invalid replacement retains serial 1. Valid overlap publishes serial 2 without restart | Independent peer below. Still require real-time expiry, restart, withdrawal and clock-change trials |
+| S15-DC-001 | Compare cold and warm latency, CPU, RSS, replay eviction and saturation with the same listener limits | Open. Compare dnscrypt-proxy, Unbound and dnsdist separately. Consider sharding only with measured contention |
+
+For MC/DC, inventory actual condition occurrences in certificate selection, key admission, reply binding, retry and reload decisions. Retain unmatched decisions and record each independent pair with input, outcome and source revision. Unit test counts do not measure decision coverage.
+
+### Reproduce
+
+```sh
+cargo test --locked --workspace
+cargo test --locked --workspace --features tdnsd/dnscrypt
+cargo clippy --locked --workspace --all-targets --features tdnsd/dnscrypt -- -D warnings
+cargo build --locked --workspace --features tdnsd/dnscrypt
+```
+
+For independent interoperability, use Go 1.27.5 to compile the pinned development peer and Python 3 on Linux. Run inside a loopback test environment. Override the target path if CARGO_TARGET_DIR is set.
+
+```sh
+tmp=$(mktemp -d)
+(cd tools/transport/dnscrypt && go build -mod=readonly -o "$tmp/peer" .)
+for pass in 1 2; do
+  timeout 40 python3 tools/transport/dnscrypt/interop.py "${CARGO_TARGET_DIR:-target}/debug" "$tmp/peer" || exit 1
+done
+```
+
+The peer uses AdGuardTeam/dnscrypt v0.0.3. It answers UDP with TC and TCP with 192.0.2.9. The runner checks the source 127.0.0.2, both transports, serial transitions and answer contents. It disables local validation for these synthetic unsigned answers. Keep independent peer logs free of generated secrets.

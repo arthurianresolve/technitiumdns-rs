@@ -20,6 +20,12 @@ use crate::wait_for_shutdown;
 
 #[derive(Default)]
 pub(crate) struct Config {
+    #[cfg(feature = "dnscrypt")]
+    pub(crate) crypt: Option<SocketAddr>,
+    #[cfg(feature = "dnscrypt")]
+    pub(crate) stamp: Option<tdns_dnscrypt::Stamp>,
+    #[cfg(feature = "dnscrypt")]
+    pub(crate) bundle: Option<PathBuf>,
     pub(crate) dns: Option<SocketAddr>,
     pub(crate) dot: Option<SocketAddr>,
     pub(crate) doh2: Option<SocketAddr>,
@@ -34,6 +40,12 @@ pub(crate) struct Config {
 
 impl Config {
     pub(crate) fn validate(&self) -> Result<(), &'static str> {
+        #[cfg(feature = "dnscrypt")]
+        if self.crypt.is_some() != self.stamp.is_some()
+            || self.crypt.is_some() != self.bundle.is_some()
+        {
+            return Err("DNSCrypt requires listener, stamp and key bundle");
+        }
         let encrypted = [self.dot, self.doh2, self.doh3, self.doq]
             .iter()
             .any(Option::is_some);
@@ -50,6 +62,14 @@ impl Config {
 
     pub(crate) async fn bind(self) -> io::Result<Vec<Listener>> {
         let mut listeners = Vec::new();
+        #[cfg(feature = "dnscrypt")]
+        if let (Some(addr), Some(stamp), Some(path)) = (self.crypt, self.stamp, self.bundle) {
+            let server = Arc::new(tdns_dnscrypt::Server::new(stamp, &read_bundle(&path)?)?);
+            let reload =
+                tokio::signal::unix::signal(tokio::signal::unix::SignalKind::user_defined2())?;
+            let (tcp, udp) = bind_dns(addr).await?;
+            listeners.push(Listener::Crypt(tcp, udp, server, path, reload));
+        }
         if let Some(addr) = self.dns {
             let (tcp, udp) = bind_dns(addr).await?;
             listeners.push(Listener::Dns(tcp, udp));
@@ -97,6 +117,16 @@ impl Config {
     }
 }
 
+#[cfg(feature = "dnscrypt")]
+fn read_bundle(path: &std::path::Path) -> io::Result<Zeroizing<Vec<u8>>> {
+    const LIMIT: usize = 8 * 156;
+    let mut bytes = Zeroizing::new(Vec::with_capacity(LIMIT + 1));
+    std::fs::File::open(path)?
+        .take((LIMIT + 1) as u64)
+        .read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
 fn read_pem(path: PathBuf, kind: &str) -> io::Result<Zeroizing<Vec<u8>>> {
     const LIMIT: u64 = 1024 * 1024;
     let file = std::fs::File::open(&path)
@@ -113,6 +143,14 @@ fn read_pem(path: PathBuf, kind: &str) -> io::Result<Zeroizing<Vec<u8>>> {
 }
 
 pub(crate) enum Listener {
+    #[cfg(feature = "dnscrypt")]
+    Crypt(
+        TcpListener,
+        UdpSocket,
+        Arc<tdns_dnscrypt::Server>,
+        PathBuf,
+        tokio::signal::unix::Signal,
+    ),
     Dns(TcpListener, UdpSocket),
     Dot(TcpListener, Arc<TlsIdentity>),
     Doh2(TcpListener, Arc<TlsIdentity>),
@@ -124,6 +162,8 @@ pub(crate) enum Listener {
 impl Listener {
     pub(crate) fn announce(&self, mut out: impl Write) -> io::Result<()> {
         let (name, addr) = match self {
+            #[cfg(feature = "dnscrypt")]
+            Self::Crypt(tcp, ..) => ("DNSCrypt", tcp.local_addr()?),
             Self::Dns(tcp, _) => ("DNS", tcp.local_addr()?),
             Self::Dot(tcp, _) => ("DoT", tcp.local_addr()?),
             Self::Doh2(tcp, _) => ("DoH2", tcp.local_addr()?),
@@ -145,6 +185,76 @@ impl Listener {
     {
         let limits = IngressLimits::default();
         match self {
+            #[cfg(feature = "dnscrypt")]
+            Self::Crypt(tcp, udp, server, path, mut reload) => {
+                let (active, keys) = watch::channel(server);
+                let mut shutdown = stop.clone();
+                services.spawn(async move {
+                    let mut expiry=tokio::time::interval(std::time::Duration::from_secs(1));
+                    expiry.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+                    loop {
+                        tokio::select! {
+                            _ = expiry.tick() => {
+                                let retired = active.borrow().retire_expired()?;
+                                if let Some(next) = retired {
+                                    eprintln!("DNSCrypt certificate expired, latest remaining expiry {}",next.latest_expiry());
+                                    active.send_replace(Arc::new(next));
+                                }
+                                continue;
+                            }
+                            _ = shutdown.changed() => return Ok(()),
+                            Some(()) = reload.recv() => {}
+                        }
+                        let current = active.borrow().clone();
+                        let path = path.clone();
+                        let result = tokio::task::spawn_blocking(move || {
+                            current.replacement(&read_bundle(&path)?)
+                        })
+                        .await
+                        .map_err(io::Error::other)?;
+                        match result {
+                            Ok(next) => {
+                                eprintln!(
+                                    "DNSCrypt bundle reloaded, latest expiry {}",
+                                    next.latest_expiry()
+                                );
+                                active.send_replace(Arc::new(next));
+                            }
+                            Err(error) => eprintln!(
+                                "DNSCrypt reload rejected, keeping previous bundle: {error}"
+                            ),
+                        }
+                    }
+                });
+                let handle = move |mut req: ClientRequest| {
+                    let server = keys.borrow().clone();
+                    let handler = handler.clone();
+                    async move {
+                        use tdns_dnscrypt::Request;
+                        use tdns_transport::Transport;
+                        let tcp = req.ingress.transport == Transport::Tcp;
+                        match server.receive(&req.payload, tcp).ok()? {
+                            Request::Certificate(bytes) => Some(bytes),
+                            Request::Query(plain, reply) => {
+                                req.payload = plain;
+                                req.ingress.transport = if tcp {
+                                    Transport::DnsCryptTcp
+                                } else {
+                                    Transport::DnsCryptUdp
+                                };
+                                reply.encrypt(&handler(req).await?).ok()
+                            }
+                        }
+                    }
+                };
+                services.spawn(serve_tcp(
+                    tcp,
+                    limits,
+                    handle.clone(),
+                    wait_for_shutdown(stop.clone()),
+                ));
+                services.spawn(serve_udp(udp, limits, handle, wait_for_shutdown(stop)));
+            }
             Self::Dns(tcp, udp) => {
                 services.spawn(serve_tcp(
                     tcp,

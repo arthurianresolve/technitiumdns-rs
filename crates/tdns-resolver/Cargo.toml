@@ -8,8 +8,10 @@ publish = false
 
 [features]
 fixture-roots = []
+dnscrypt = ["dep:tdns-dnscrypt", "tdns-policy/dnscrypt"]
 
 [dependencies]
+tdns-dnscrypt = { path = "../tdns-dnscrypt", optional = true }
 futures-util.workspace = true
 hickory-resolver.workspace = true
 ipnet.workspace = true

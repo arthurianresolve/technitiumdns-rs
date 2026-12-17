@@ -253,7 +253,9 @@ where
         }
         // Transfers and private policy types have no ordinary-query route.
         match kind {
-            RecordType::AXFR if ingress.transport == Transport::Udp => {
+            RecordType::AXFR
+                if matches!(ingress.transport, Transport::Udp | Transport::DnsCryptUdp) =>
+            {
                 return Some(query.reply(ResponseCode::FormErr, false, self.udp_limit));
             }
             RecordType::AXFR | RecordType::IXFR => return error(ResponseCode::NotImp),
@@ -265,7 +267,8 @@ where
             }
             _ => {}
         }
-        let any_udp = ingress.transport == Transport::Udp && kind == RecordType::ANY;
+        let any_udp = matches!(ingress.transport, Transport::Udp | Transport::DnsCryptUdp)
+            && kind == RecordType::ANY;
         let local_reply = |mut local: Datagram, available| {
             if any_udp {
                 return query.truncated_reply(
@@ -417,8 +420,11 @@ where
         }
         answer.reconcile_edns(query, self.udp_limit);
         match transport {
-            Transport::Udp => answer.encode_public_udp(query, self.udp_limit),
+            Transport::Udp | Transport::DnsCryptUdp => {
+                answer.encode_public_udp(query, self.udp_limit)
+            }
             Transport::Tcp
+            | Transport::DnsCryptTcp
             | Transport::Dot
             | Transport::Doh2
             | Transport::Doh3

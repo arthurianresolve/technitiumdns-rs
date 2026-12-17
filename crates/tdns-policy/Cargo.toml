@@ -6,7 +6,11 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
+[features]
+dnscrypt = ["dep:tdns-dnscrypt"]
+
 [dependencies]
+tdns-dnscrypt = { path = "../tdns-dnscrypt", optional = true }
 idna.workspace = true
 ipnet.workspace = true
 regex.workspace = true

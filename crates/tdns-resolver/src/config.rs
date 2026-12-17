@@ -65,6 +65,8 @@ struct Rule {
 #[serde(deny_unknown_fields)]
 pub(super) struct Target {
     pub mode: Mode,
+    #[cfg(feature = "dnscrypt")]
+    pub stamp: Option<String>,
     pub validate: bool,
     pub address: Option<SocketAddr>,
     pub source: Option<IpAddr>,
@@ -78,6 +80,8 @@ pub(super) struct Target {
 #[derive(Clone, Copy, PartialEq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(super) enum Mode {
+    #[cfg(feature = "dnscrypt")]
+    DnsCrypt,
     Iterative,
     Udp,
     Tcp,
@@ -88,6 +92,8 @@ pub(super) enum Mode {
 impl Mode {
     fn transport(self) -> io::Result<ForwardTransport> {
         Ok(match self {
+            #[cfg(feature = "dnscrypt")]
+            Self::DnsCrypt => ForwardTransport::DnsCrypt,
             Self::Udp => ForwardTransport::Udp,
             Self::Tcp => ForwardTransport::Tcp,
             Self::Tls => ForwardTransport::Tls,
@@ -295,4 +301,25 @@ mod tests {
             .is_err()
         );
     }
+}
+
+#[cfg(feature = "dnscrypt")]
+#[test]
+fn dnscrypt_route_requires_one_pinned_endpoint() {
+    use serde_json::json;
+    let stamp = "sdns://AQAAAAAAAAAACTE5Mi4wLjIuMSDXWpgBgrEKt9VL_tPJZAc6DuFy89qmIyWvAhpo9wdRGgkyLmV4YW1wbGU";
+    let read = |target| {
+        Setup::read(
+            json!({"views":[{"clients":"127.0.0.1/32","default":target}]})
+                .to_string()
+                .as_bytes(),
+        )
+    };
+    let mut target = json!({"mode":"dnscrypt","validate":true,"stamp":stamp});
+    assert!(read(target.clone()).is_ok());
+    target["address"] = json!("127.0.0.1:53");
+    assert!(read(target.clone()).is_err());
+    target["mode"] = json!("udp");
+    assert!(read(target).is_err());
+    assert!(read(json!({"mode":"dnscrypt","validate":false})).is_err());
 }

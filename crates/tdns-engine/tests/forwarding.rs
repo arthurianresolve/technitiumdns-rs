@@ -145,6 +145,7 @@ enum Protocol {
     Https,
     Quic,
     Https3,
+    DnsCrypt,
 }
 
 impl From<ForwardTransport> for Protocol {
@@ -156,6 +157,7 @@ impl From<ForwardTransport> for Protocol {
             ForwardTransport::Https => Self::Https,
             ForwardTransport::Quic => Self::Quic,
             ForwardTransport::Https3 => Self::Https3,
+            ForwardTransport::DnsCrypt => Self::DnsCrypt,
         }
     }
 }
