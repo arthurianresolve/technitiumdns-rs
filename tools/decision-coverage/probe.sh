@@ -22,5 +22,5 @@ while read -r decision a b c expected _hand_path; do
   "$probe_llvm/llvm-cov" show "$probe_out/probe" -instr-profile="$probe_out/$case_id.profdata" \
     -show-mcdc tools/decision-coverage/probe.rs > "$probe_out/$case_id.txt"
 done < tools/decision-coverage/cases.tsv
-python3 tools/decision-coverage/inspect.py "$probe_out"
+python3 tools/decision-coverage/inspect_report.py "$probe_out"
 printf '%s\n' "$probe_out"
