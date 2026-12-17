@@ -189,7 +189,7 @@ The libraries below are candidates for evaluation. Each selected version and fea
 |---|---|---|
 | hickory-proto | high-priority candidate for standard DNS wire/model and DNSSEC record primitives | Numeric private RR differences, compression, TSIG, unknown data, ECS/EDE, record/zone parser differential tests |
 | hickory-net | candidate for upstream transports with controlled features | proxy protocol, SOCKS/HTTP proxy routing, source bind, interface, connection reuse, retry, TLS/QUIC/H3 semantics |
-| hickory-resolver with recursor feature | **conditional** candidate for iterative/forwarding engine | source injection/cache/delegation contracts, view isolation, DNSSEC validation, NTA/anchors, RFC9520, QNAME minimization, resolver work bounds and traceability |
+| hickory-resolver with recursor feature | selected route-local iterative and upstream engine inside project-owned S05 orchestration | source injection/cache/delegation contracts, view isolation, DNSSEC validation, NTA/anchors, RFC9520, QNAME minimization, resolver work bounds and traceability |
 | hickory-server | use as reference/test peer and potential focused components | architecture mismatch for zone types, app orchestration, API, cache/policy; no whole-server dependency by default |
 | Tokio/rustls/quinn/h2/h3 | runtime and network candidates already visible in Hickory manifests | use minimal unified feature set; platform/build/security and interop tests |
 | aws-lc-rs (Hickory main) and crypto-provider candidates | reviewed cryptographic provider, no new cryptographic primitives | selected stable crate/provider algorithm coverage, MSRV, build/licensing review, side-channel and key-lifecycle assurance |
