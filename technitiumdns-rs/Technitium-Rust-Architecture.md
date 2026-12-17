@@ -2,7 +2,7 @@
 
 **Revision 0.10** · 17 December 2026 · [Development snapshot `f30240f`](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/README.md) · [Tested S05 build `db98a32`](../evidence/s05/EXIT.md#reviewed-build)
 
-S00 through S06 have acceptance records for the scopes in [section 5](#5-implementation-slices-and-release-gates). S07 is open. Start with the [S06 handoff](../evidence/s06/EXIT.md#reproduction-and-handoff) and the [behaviour questions](Technitium-Rust-Behaviour-Questions.tsv). Follow [section 6](#6-behavioural-verification) for replay and the [decision coverage plan](Technitium-Rust-Decision-Coverage.md) for structural evidence.
+S00 through S06 have acceptance records for their earlier tested scopes in [section 5](#5-implementation-slices-and-release-gates). Later resolver and authority integration has reopened S05 and S06; Q043 remains open. S07 is planned after those integrated gates. Start with the [S06 handoff](../evidence/s06/EXIT.md#reproduction-and-handoff) and the [behaviour questions](Technitium-Rust-Behaviour-Questions.tsv). Follow [section 6](#6-behavioural-verification) for replay and the [decision coverage plan](Technitium-Rust-Decision-Coverage.md) for structural evidence.
 
 The [source audit](Technitium-Rust-Source-Audit.md), [file ledger](Technitium-Rust-File-Audit.tsv), [API inventory](Technitium-Rust-API-Route-Inventory.tsv) and [RFC inventory](Technitium-Rust-RFC-Inventory.tsv) describe the audited snapshots. Keep those historical records separate from implementation results.
 

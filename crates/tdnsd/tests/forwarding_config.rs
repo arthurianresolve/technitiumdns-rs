@@ -936,6 +936,139 @@ fn s05_ecs_001_daemon_zero_source_entry_only_answers_zero_source_clients() {
 }
 
 #[test]
+fn s05_ecs_001_daemon_keeps_zero_source_and_global_entries_distinct() {
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-zero-coexist-wire-reference.json"
+    ))
+    .unwrap();
+    let rows = reference["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 8);
+    assert_eq!(rows[0]["peer_requests"], 1);
+    assert_eq!(rows[1]["peer_requests"], 0);
+
+    let scratch = Scratch::new();
+    let config = scratch.0.join("ecs-zero-coexist-forwarding.json");
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.31/32":"one"},
+        "forwarders": [{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":[peer.local_addr().unwrap().to_string()],"dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{"domains":["ecs-zero-coexist.lab.example.com"],"forwarders":["peer"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) = start_with_options(&config, None, None, &["--ecs-max-v4", "32"]);
+    let client = UdpSocket::bind("127.0.0.31:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut buffer = [0; 4096];
+    for (index, expected_answer, expected_scope) in [
+        (0, "192.0.2.10", 32),
+        (1, "192.0.2.20", 0),
+        (2, "192.0.2.20", 0),
+        (3, "192.0.2.20", 0),
+    ] {
+        let row = &rows[index];
+        let query_hex = row["query_hex"].as_str().unwrap();
+        let query = (0..query_hex.len())
+            .step_by(2)
+            .map(|offset| u8::from_str_radix(&query_hex[offset..offset + 2], 16).unwrap())
+            .collect::<Vec<_>>();
+        client.send_to(&query, listener).unwrap();
+        if index < 2 {
+            let (size, origin) = peer.recv_from(&mut buffer).unwrap();
+            let upstream = Message::from_vec(&buffer[..size]).unwrap();
+            let Some(EdnsOption::Subnet(subnet)) = upstream
+                .edns
+                .as_ref()
+                .unwrap()
+                .options()
+                .get(EdnsCode::Subnet)
+            else {
+                panic!("candidate omitted the client ECS at its controlled peer")
+            };
+            let source = if index == 0 { 0 } else { 24 };
+            let address = if index == 0 {
+                "0.0.0.0"
+            } else {
+                "198.51.100.0"
+            };
+            assert_eq!(subnet.addr(), address.parse::<IpAddr>().unwrap());
+            assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (source, 0));
+            let mut answer = Message::new(
+                upstream.metadata.id,
+                MessageType::Response,
+                upstream.metadata.op_code,
+            );
+            answer.queries.clone_from(&upstream.queries);
+            answer.metadata.recursion_desired = upstream.metadata.recursion_desired;
+            answer.metadata.recursion_available = true;
+            answer.add_answer(Record::from_rdata(
+                upstream.queries[0].name.clone(),
+                120,
+                RData::A(A(expected_answer.parse().unwrap())),
+            ));
+            let mut edns = Edns::new();
+            edns.set_max_payload(1232);
+            edns.options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(
+                    subnet.addr(),
+                    source,
+                    expected_scope,
+                )));
+            answer.set_edns(edns);
+            peer.send_to(&answer.to_vec().unwrap(), origin).unwrap();
+        }
+        let (size, _) = client.recv_from(&mut buffer).unwrap();
+        let response = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(
+            response.metadata.id,
+            row["query_id"].as_u64().unwrap() as u16
+        );
+        assert_eq!(response.metadata.response_code, ResponseCode::NoError);
+        assert_eq!(response.answers.len(), 1);
+        assert_eq!(
+            response.answers[0].data,
+            RData::A(A(expected_answer.parse().unwrap()))
+        );
+        assert!(response.answers[0].ttl > 0 && response.answers[0].ttl <= 120);
+        let Some(EdnsOption::Subnet(subnet)) = response
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .get(EdnsCode::Subnet)
+        else {
+            panic!("candidate client response omitted ECS")
+        };
+        assert_eq!(
+            subnet.addr(),
+            row["query_address"]
+                .as_str()
+                .unwrap()
+                .parse::<IpAddr>()
+                .unwrap()
+        );
+        assert_eq!(
+            subnet.source_prefix(),
+            row["query_source"].as_u64().unwrap() as u8
+        );
+        assert_eq!(subnet.scope_prefix(), expected_scope);
+        if index >= 2 {
+            peer.set_read_timeout(Some(Duration::from_millis(50)))
+                .unwrap();
+            assert!(matches!(
+                peer.recv_from(&mut buffer),
+                Err(error)
+                    if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+            ));
+            peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        }
+    }
+    stop(&mut daemon);
+}
+
+#[test]
 fn s05_ecs_001_daemon_replays_pinned_refused_fallback() {
     let inputs: serde_json::Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-refused-inputs.json"
