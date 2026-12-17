@@ -84,12 +84,25 @@ object before;
             ? new[] { new DnsResourceRecord(missingName, DnsResourceRecordType.ANY,
                 DnsClass.ANY, 0, new DnsUnknownRecordData([])) }
             : [];
+        string operation = step.TryGetProperty("operation", out var operationValue)
+            ? operationValue.GetString()! : "add";
+        uint ttl = step.TryGetProperty("ttl", out var ttlValue) ? ttlValue.GetUInt32() : 60;
+        var address = new DnsARecordData(IPAddress.Parse(input.GetProperty("added_address").GetString()!));
+        DnsResourceRecord[] changes = operation switch {
+            "add" => [new DnsResourceRecord(addedName, DnsResourceRecordType.A, DnsClass.IN,
+                ttl, address)],
+            "replace-ttl" => [
+                new DnsResourceRecord(addedName, DnsResourceRecordType.A, DnsClass.NONE,
+                    0, address),
+                new DnsResourceRecord(addedName, DnsResourceRecordType.A, DnsClass.IN,
+                    ttl, address),
+            ],
+            _ => throw new ArgumentException("Unknown UPDATE capture operation"),
+        };
         var update = new DnsDatagram(id, false, DnsOpcode.Update, false, false, false,
             false, false, false, DnsResponseCode.NoError,
             [new DnsQuestionRecord(zoneName, DnsResourceRecordType.SOA, DnsClass.IN)],
-            prerequisite,
-            [new DnsResourceRecord(addedName, DnsResourceRecordType.A, DnsClass.IN, 60,
-                new DnsARecordData(IPAddress.Parse(input.GetProperty("added_address").GetString()!)))]);
+            prerequisite, changes);
         byte[] requestWire = Wire(update);
         await client.SendAsync(requestWire, timeout.Token);
         var packet = await client.ReceiveAsync(timeout.Token);
@@ -100,7 +113,7 @@ object before;
         var probe = await Probe(checked((ushort)(firstId + 100 + index)), client, addedName, timeout.Token);
         observations.Add(new {
             id = step.GetProperty("id").GetString(), policy = step.GetProperty("policy").GetString(),
-            prerequisite = step.GetProperty("prerequisite").GetString(),
+            prerequisite = step.GetProperty("prerequisite").GetString(), operation,
             update_query_hex = Convert.ToHexStringLower(requestWire),
             update_reply_hex = Convert.ToHexStringLower(packet.Buffer),
             update_rcode = response.RCODE.ToString(),
@@ -122,7 +135,8 @@ object restartProbe;
     server.AuthZoneManager.LoadAllZoneFiles();
     await server.StartAsync(true);
     afterRestart = Snapshot(server.AuthZoneManager);
-    restartProbe = await Probe(checked((ushort)(firstId + 104)), client, addedName, timeout.Token);
+    restartProbe = await Probe(checked((ushort)(firstId + 100 + observations.Count)),
+        client, addedName, timeout.Token);
     await server.StopAsync();
 }
 
@@ -168,7 +182,9 @@ async Task<object> Probe(ushort id, UdpClient socket, string name, CancellationT
     return new { query_id = id, response_hex = Convert.ToHexStringLower(packet.Buffer),
         rcode = response.RCODE.ToString(),
         addresses = response.Answer.Where(record => record.Type == DnsResourceRecordType.A)
-            .Select(record => ((DnsARecordData)record.RDATA).Address.ToString()).ToArray() };
+            .Select(record => ((DnsARecordData)record.RDATA).Address.ToString()).ToArray(),
+        ttls = response.Answer.Where(record => record.Type == DnsResourceRecordType.A)
+            .Select(record => record.TTL).ToArray() };
 }
 
 static byte[] Wire(DnsDatagram datagram)

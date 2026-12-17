@@ -1,19 +1,24 @@
 # S07-UPDATE-001: original UPDATE permission and prerequisite sequence
 
 This is preparatory original-server evidence for Q038, not S07 acceptance. The
-tested Rust candidate remains at `9855b62e84747fce1268a4c45584c2e94c13f45d`;
-no Rust UPDATE path was implemented. S05/S06 integrated acceptance remains open.
+first four observations were captured from local `dev` at `9855b62`; the
+TTL-only extension was captured from local `dev` at `73287d1`. No Rust UPDATE
+path was implemented. S05/S06 integrated acceptance remains open.
 
 The [synthetic inputs](update-permission-inputs.json) create one primary zone
 with an existing A record and SOA serial 100. A loopback-only original server
-process sends four UPDATE packets through its real UDP listener, probes the
+process sends six UPDATE packets through its real UDP listener, probes the
 added name after each packet, saves the zone and restarts the server. Two fresh
 network namespaces and two distinct .NET processes yielded identical exact
 wire packets and typed state. The [normalized reference](update-permission-reference.json)
 retains the exact requests, replies and probe responses, journal entries,
 RRsets, policy and serial before and after restart. The comparator checks the
 pinned source manifest, three actual loaded assembly SHA-256 digests, culture,
-runtime and process independence. Raw logs and zone files remain under ignored
+runtime and process independence. The successful paired run is retained under
+ignored `.reference/update-permission-runs/run.rWGIDh/` (processes `2207348`
+and `2207412`); its normalized SHA-256 is
+`81f9c6d65db4863531639db3e3cd88568abcf70741cc45a57b4c7a0f14596334`.
+Raw logs and zone files remain under ignored
 `.reference/update-permission-runs/`.
 
 | Step | Policy | Missing-name prerequisite | UPDATE RCODE | SOA serial | Added A | Journal entries |
@@ -23,7 +28,9 @@ runtime and process independence. Raw logs and zone files remain under ignored
 | denied-missing-prerequisite | Deny | yes | NXDOMAIN | 100 | absent | 5 |
 | allowed-missing-prerequisite | Allow | yes | NXDOMAIN | 100 | absent | 5 |
 | allowed-add | Allow | no | NOERROR | 101 | `192.0.2.10`, TTL 60 | 8 |
-| Restart | Allow | — | positive A probe | 101 | `192.0.2.10`, TTL 60 | 8 |
+| denied-ttl-only | Deny | no | REFUSED | 101 | `192.0.2.10`, TTL 60 | 8 |
+| allowed-ttl-only | Allow | no | NOERROR | 103 | `192.0.2.10`, TTL 90 | 14 |
+| Restart | Allow | — | positive A probe | 103 | `192.0.2.10`, TTL 90 | 14 |
 
 The denied missing-name prerequisite returns NXDOMAIN even though updates are
 denied. The pinned source checks prerequisites before
@@ -32,6 +39,19 @@ the packet capture confirms that order. This may disclose name existence to a
 client without UPDATE permission. Any later Rust choice to authorise before
 evaluating prerequisites must be recorded as a separately reviewed privacy
 deviation, with regression cases for permitted and denied clients.
+
+The TTL-only operation is a single RFC 2136 UPDATE with class NONE deleting
+the existing A RDATA followed by class IN adding the same RDATA at TTL 90.
+The permitted packet changed the served TTL from 60 to 90 and advanced the
+SOA serial **twice**, from 101 to 103. Its journal grew by six entries and
+records intermediate SOA serial 102. The denied packet changed neither
+serial, RRset nor journal. Both process captures and the post-restart probe
+agree. A Rust implementation that advances once per atomic UPDATE would be a
+compatibility difference; decide that with downstream IXFR and notification
+evidence before implementing S07. The two new observations extend the
+previous four-step capture in local commit `d94f15e`:
+after omitting the new `operation` and typed probe TTL fields, the original
+four step objects and initial state are byte-for-byte equal to the old report.
 
 Reproduce on a host with the S00 pinned source and isolated .NET 10 reference
 build already installed:
@@ -43,14 +63,19 @@ python3 -B -m unittest discover -s tools/reference -p 'test_compare_update_permi
 python3 -B tools/reference/verify_evidence.py
 ```
 
-The paired comparator rejected seven mutation controls: changed denied reply,
+The paired comparator rejected twelve mutation controls: changed denied reply,
 removed prerequisite, changed denied serial, changed denied journal, lost
-restart record, wrong loaded assembly digest and reused process identity. An
+restart record, changed TTL-only query RDATA, changed denied TTL, lost one
+serial increment, changed intermediate journal serial, changed probe TTL,
+wrong loaded assembly digest and reused process identity. An
 earlier harness run failed while saving because its empty zone-file directory
 had not been initialised; that failed run is retained under ignored
 `.reference/update-permission-probe/` and was corrected by loading the empty
-zone store before first startup.
+zone store before first startup. The first six-step run under
+`.reference/update-permission-runs/run.rsz41i/` exited at the old four-step
+comparator; both raw process captures were complete and passed the updated
+comparator. The later paired run passed directly.
 
 Q038 remains **open**. This capture has no TSIG, authenticated key-to-zone
-binding, TTL-only update, notification, transfer or downstream consumer. S07
+binding, notification, transfer or downstream consumer. S07
 production implementation must await the integrated S05/S06 gates.

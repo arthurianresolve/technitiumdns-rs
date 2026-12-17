@@ -15,10 +15,12 @@ INPUT = ROOT / 'evidence/s07/update-permission-inputs.json'
 FROZEN = ROOT / 'evidence/s07/update-permission-reference.json'
 HARNESS = ROOT / 'tools/reference/UpdatePermission'
 STEPS = (
-    ('denied-add', 'Deny', 'none', 'Refused', 5, 100),
-    ('denied-missing-prerequisite', 'Deny', 'missing-name', 'NxDomain', 5, 100),
-    ('allowed-missing-prerequisite', 'Allow', 'missing-name', 'NxDomain', 5, 100),
-    ('allowed-add', 'Allow', 'none', 'NoError', 8, 101),
+    ('denied-add', 'Deny', 'none', 'add', 60, 'Refused', 5, 100, None),
+    ('denied-missing-prerequisite', 'Deny', 'missing-name', 'add', 60, 'NxDomain', 5, 100, None),
+    ('allowed-missing-prerequisite', 'Allow', 'missing-name', 'add', 60, 'NxDomain', 5, 100, None),
+    ('allowed-add', 'Allow', 'none', 'add', 60, 'NoError', 8, 101, 60),
+    ('denied-ttl-only', 'Deny', 'none', 'replace-ttl', 90, 'Refused', 8, 101, 60),
+    ('allowed-ttl-only', 'Allow', 'none', 'replace-ttl', 90, 'NoError', 14, 103, 90),
 )
 RCODES = {'NoError': 0, 'NxDomain': 3, 'Refused': 5}
 
@@ -54,13 +56,18 @@ def child_wire(name, zone):
 def expected_update_wire(input, step, ident):
     zone = input['zone']
     prereq = step['prerequisite'] == 'missing-name'
-    header = struct.pack('!6H', ident, 0x2800, 1, int(prereq), 1, 0)
+    replace = step.get('operation') == 'replace-ttl'
+    header = struct.pack('!6H', ident, 0x2800, 1, int(prereq), 1 + int(replace), 0)
     question = name_wire(zone) + struct.pack('!HH', 6, 1)
     prerequisite = (child_wire(input['missing'], zone) + struct.pack('!HHIH', 255, 255, 0, 0)
                     if prereq else b'')
-    add = (child_wire(input['added'], zone) + struct.pack('!HHIH', 1, 1, 60, 4) +
-           ipaddress.IPv4Address(input['added_address']).packed)
-    return header + question + prerequisite + add
+    address = ipaddress.IPv4Address(input['added_address']).packed
+    first_owner = len(header) + len(question) + len(prerequisite)
+    delete = (child_wire(input['added'], zone) + struct.pack('!HHIH', 1, 254, 0, 4) + address
+              if replace else b'')
+    owner = struct.pack('!H', 0xC000 | first_owner) if replace else child_wire(input['added'], zone)
+    add = owner + struct.pack('!HHIH', 1, 1, step.get('ttl', 60), 4) + address
+    return header + question + prerequisite + delete + add
 
 
 def check_question(wire, name, kind):
@@ -69,39 +76,42 @@ def check_question(wire, name, kind):
             'UPDATE question drift')
 
 
-def check_snapshot(state, input, policy, serial, history):
+def check_snapshot(state, input, policy, serial, history, added_ttl):
     require(state['policy'] == policy and state['serial'] == serial, 'UPDATE state policy or serial drift')
     require(state['existing'] == [dict(ttl=60, address=input['existing_address'])],
             'UPDATE existing RRset changed')
-    require(state['added'] == ([dict(ttl=60, address=input['added_address'])] if serial == 101 else []),
+    require(state['added'] == ([dict(ttl=added_ttl, address=input['added_address'])]
+                               if added_ttl is not None else []),
             'UPDATE added RRset drift')
     require(len(state['history']) == history, 'UPDATE journal length drift')
     tail = state['history'][-1]
-    if serial == 101:
-        require(tail == dict(name=input['added'], type='A', ttl=60,
+    if added_ttl is not None:
+        require(tail == dict(name=input['added'], type='A', ttl=added_ttl,
                              data=input['added_address']), 'UPDATE journal tail drift')
     else:
         require(tail['type'] == 'SOA' and ' 100 ' in tail['data'],
                 'UPDATE journal tail drift')
 
 
-def check_probe(probe, input, ident, serial):
+def check_probe(probe, input, ident, added_ttl):
+    positive = added_ttl is not None
     require(probe['query_id'] == ident and probe['rcode'] ==
-            ('NoError' if serial == 101 else 'NxDomain'), 'UPDATE probe typed result drift')
-    require(probe['addresses'] == ([input['added_address']] if serial == 101 else []),
+            ('NoError' if positive else 'NxDomain'), 'UPDATE probe typed result drift')
+    require(probe['addresses'] == ([input['added_address']] if positive else []),
             'UPDATE probe addresses drift')
+    require(probe['ttls'] == ([added_ttl] if positive else []), 'UPDATE probe typed TTL drift')
     wire = bytes.fromhex(probe['response_hex'])
     require(struct.unpack_from('!6H', wire) ==
-            (ident, 0x8400 if serial == 101 else 0x8403, 1, int(serial == 101),
-             int(serial == 100), 0), 'UPDATE probe header drift')
+            (ident, 0x8400 if positive else 0x8403, 1, int(positive),
+             int(not positive), 0), 'UPDATE probe header drift')
     check_question(wire, input['added'], 1)
     answer, authority, additional = record_sections(wire)
     require(not additional, 'UPDATE probe unexpected additional record')
-    if serial == 101:
+    if positive:
         require(not authority and len(answer) == 1 and
                 (answer[0].owner, answer[0].kind, answer[0].dns_class, answer[0].ttl,
                  answer[0].data) ==
-                (input['added'], 1, 1, 60, ipaddress.IPv4Address(input['added_address']).packed),
+                (input['added'], 1, 1, added_ttl, ipaddress.IPv4Address(input['added_address']).packed),
                 'UPDATE probe positive wire drift')
     else:
         require(not answer and len(authority) == 1 and
@@ -120,17 +130,20 @@ def check_probe(probe, input, ident, serial):
 def check_observation(row, input):
     require(row['case_id'] == input['case'] == 'S07-UPDATE-001', 'UPDATE case drift')
     before = row['before']
-    check_snapshot(before, input, 'Deny', 100, 5)
+    check_snapshot(before, input, 'Deny', 100, 5, None)
     require(len(row['observations']) == len(STEPS) == len(input['steps']),
             'UPDATE step count drift')
     previous_history = before['history']
     for index, (observed, step, expected) in enumerate(zip(row['observations'], input['steps'],
                                                             STEPS, strict=True)):
-        label, policy, prerequisite, rcode, history, serial = expected
-        require(step == dict(id=label, policy=policy, prerequisite=prerequisite),
+        label, policy, prerequisite, operation, ttl, rcode, history, serial, added_ttl = expected
+        expected_step = dict(id=label, policy=policy, prerequisite=prerequisite)
+        if operation == 'replace-ttl':
+            expected_step.update(operation=operation, ttl=ttl)
+        require(step == expected_step,
                 'UPDATE input step drift')
-        require((observed['id'], observed['policy'], observed['prerequisite'],
-                 observed['update_rcode']) == (label, policy, prerequisite, rcode),
+        require((observed['id'], observed['policy'], observed['prerequisite'], observed['operation'],
+                 observed['update_rcode']) == (label, policy, prerequisite, operation, rcode),
                 'UPDATE typed reply drift')
         ident = input['first_id'] + index
         require(bytes.fromhex(observed['update_query_hex']) == expected_update_wire(input, step, ident),
@@ -139,15 +152,21 @@ def check_observation(row, input):
         require(reply == (struct.pack('!6H', ident, 0xa800 | RCODES[rcode], 1, 0, 0, 0) +
                           name_wire(input['zone']) + struct.pack('!HH', 6, 1)),
                 'UPDATE reply wire drift')
-        check_snapshot(observed['state'], input, policy, serial, history)
-        if serial == 100:
+        check_snapshot(observed['state'], input, policy, serial, history, added_ttl)
+        if rcode != 'NoError':
             require(observed['state']['history'] == previous_history,
                     'denied or unmet UPDATE changed journal')
         previous_history = observed['state']['history']
-        check_probe(observed['probe'], input, ident + 100, serial)
+        check_probe(observed['probe'], input, ident + 100, added_ttl)
+    tail = row['observations'][-1]['state']['history'][8:]
+    require([item['type'] for item in tail] == ['SOA', 'A', 'SOA', 'SOA', 'SOA', 'A'] and
+            [int(item['data'].split()[2]) for item in tail if item['type'] == 'SOA'] ==
+            [101, 102, 102, 103] and
+            [item['ttl'] for item in tail if item['type'] == 'A'] == [60, 90],
+            'UPDATE TTL-only journal sequence drift')
     require(row['after_restart'] == row['observations'][-1]['state'],
             'UPDATE restart state drift')
-    check_probe(row['restart_probe'], input, input['first_id'] + 104, 101)
+    check_probe(row['restart_probe'], input, input['first_id'] + 100 + len(STEPS), 90)
 
 
 def read_capture(path):
@@ -195,4 +214,4 @@ if __name__ == '__main__':
         print(f'Paired UPDATE observations written to {out}')
     else:
         verify()
-        print('Four original UPDATE replies, state transitions and restart observations verified.')
+        print('Six original UPDATE replies, state transitions and restart observations verified.')

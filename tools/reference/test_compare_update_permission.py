@@ -48,6 +48,39 @@ class UpdatePermissionControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'restart state'):
             check_observation(row, self.inputs)
 
+    def test_ttl_only_second_record_changes(self):
+        row = self.changed()
+        wire = bytearray.fromhex(row['observations'][5]['update_query_hex'])
+        wire[-1] ^= 1
+        row['observations'][5]['update_query_hex'] = wire.hex()
+        with self.assertRaisesRegex(ValueError, 'query wire'):
+            check_observation(row, self.inputs)
+
+    def test_denied_ttl_only_changed_rrset(self):
+        row = self.changed()
+        row['observations'][4]['state']['added'][0]['ttl'] = 90
+        with self.assertRaisesRegex(ValueError, 'added RRset'):
+            check_observation(row, self.inputs)
+
+    def test_permitted_ttl_only_loses_serial_increment(self):
+        row = self.changed()
+        row['observations'][5]['state']['serial'] = 102
+        with self.assertRaisesRegex(ValueError, 'state policy or serial'):
+            check_observation(row, self.inputs)
+
+    def test_permitted_ttl_only_changes_intermediate_journal_serial(self):
+        row = self.changed()
+        row['observations'][5]['state']['history'][-2]['data'] = (
+            row['observations'][5]['state']['history'][-2]['data'].replace(' 103 ', ' 102 '))
+        with self.assertRaisesRegex(ValueError, 'journal sequence'):
+            check_observation(row, self.inputs)
+
+    def test_ttl_only_probe_typed_ttl_changes(self):
+        row = self.changed()
+        row['observations'][5]['probe']['ttls'] = [60]
+        with self.assertRaisesRegex(ValueError, 'typed TTL'):
+            check_observation(row, self.inputs)
+
     def test_loaded_assembly_digest_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)

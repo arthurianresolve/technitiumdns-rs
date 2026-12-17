@@ -13,6 +13,8 @@
     {"id":"denied-add", "policy":"Deny", "prerequisite":"none"},
     {"id":"denied-missing-prerequisite", "policy":"Deny", "prerequisite":"missing-name"},
     {"id":"allowed-missing-prerequisite", "policy":"Allow", "prerequisite":"missing-name"},
-    {"id":"allowed-add", "policy":"Allow", "prerequisite":"none"}
+    {"id":"allowed-add", "policy":"Allow", "prerequisite":"none"},
+    {"id":"denied-ttl-only", "policy":"Deny", "prerequisite":"none", "operation":"replace-ttl", "ttl":90},
+    {"id":"allowed-ttl-only", "policy":"Allow", "prerequisite":"none", "operation":"replace-ttl", "ttl":90}
   ]
 }
