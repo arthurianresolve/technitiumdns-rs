@@ -28,15 +28,19 @@
       "ledger_blobs_verified": 576
     },
     "harness_sha256": {
-      "Program.cs": "2476df348d3165826b2a65a653298c18be278efab18d4a8a704d1a42104f5f2d",
+      "Program.cs": "64114e44c1aa866e39943297459d5ac7bbbd722b69ee58fc52015c3eb8663070",
       "ZoneTransfer.csproj": "70fcd2646e51fd7e672411e2497b8d70aa63016ddc9f1d3216cfb7d903774e3d"
     }
   },
-  "input_sha256": "a628cce0144132a61b7eef5596e8b5555e74e9524ff7bdc538a402328f3430bb",
+  "input_sha256": "ab3afda337fddcc304d49dd66317bcc2ca2bdf1d07638b40a5518a6354e6bbc6",
   "runs": 2,
   "processes": [
-    2264799,
-    2264868
+    2269415,
+    2269543
+  ],
+  "network_namespaces": [
+    "net:[4026532642]",
+    "net:[4026532697]"
   ],
   "observation": {
     "runtime": "10.0.16",
@@ -385,6 +389,205 @@
           }
         ]
       }
-    ]
-  }
+    ],
+    "auth_observations": [
+      {
+        "id": "unsigned-tsig-required",
+        "query_hex": "f23700000001000000000000087472616e73666572076578616d706c6503636f6d0000fc0001",
+        "reply_hex": "f23780050001000000000000087472616e73666572076578616d706c6503636f6d0000fc0001",
+        "rcode": "Refused",
+        "answers": []
+      },
+      {
+        "id": "unlisted-signed-key",
+        "query_hex": "<exact signed wire in signed_runs>",
+        "reply_hex": "<exact signed wire in signed_runs>",
+        "rcode": "Refused",
+        "answers": []
+      },
+      {
+        "id": "listed-signed-key",
+        "query_hex": "<exact signed wire in signed_runs>",
+        "reply_hex": "<exact signed wire in signed_runs>",
+        "rcode": "NoError",
+        "answers": [
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 101 14400 3600 604800 300"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "NS",
+            "ttl": 14400,
+            "data": "ns.transfer.example.com."
+          },
+          {
+            "name": "added.transfer.example.com",
+            "type": "A",
+            "ttl": 60,
+            "data": "192.0.2.10"
+          },
+          {
+            "name": "host.transfer.example.com",
+            "type": "A",
+            "ttl": 60,
+            "data": "192.0.2.2"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 101 14400 3600 604800 300"
+          }
+        ]
+      },
+      {
+        "id": "zone-deny-with-tsig",
+        "query_hex": "f23a00000001000000000000087472616e73666572076578616d706c6503636f6d0000fc0001",
+        "reply_hex": "f23a80050001000000000000087472616e73666572076578616d706c6503636f6d0000fc0001",
+        "rcode": "Refused",
+        "answers": []
+      },
+      {
+        "id": "global-allowlist-bypass",
+        "query_hex": "f23b00000001000000000000087472616e73666572076578616d706c6503636f6d0000fc0001",
+        "reply_hex": "f23b84000001000500000000087472616e73666572076578616d706c6503636f6d0000fc0001c00c000600010000012c0026026e73c00c0a686f73746d6173746572c00c000000650000384000000e1000093a800000012cc00c00020001000038400002c032056164646564c00c000100010000003c0004c000020a04686f7374c00c000100010000003c0004c0000202c00c000600010000012c0018c032c037000000650000384000000e1000093a800000012c",
+        "rcode": "NoError",
+        "answers": [
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 101 14400 3600 604800 300"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "NS",
+            "ttl": 14400,
+            "data": "ns.transfer.example.com."
+          },
+          {
+            "name": "added.transfer.example.com",
+            "type": "A",
+            "ttl": 60,
+            "data": "192.0.2.10"
+          },
+          {
+            "name": "host.transfer.example.com",
+            "type": "A",
+            "ttl": 60,
+            "data": "192.0.2.2"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 101 14400 3600 604800 300"
+          }
+        ]
+      }
+    ],
+    "after_auth": {
+      "serial": 101,
+      "policy": "Deny",
+      "existing": [
+        "192.0.2.2"
+      ],
+      "added": [
+        "192.0.2.10"
+      ],
+      "history": [
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.transfer.example.com. hostadmin.transfer.example.com. 1 900 300 604800 900"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.transfer.example.com. hostadmin.transfer.example.com. 2 900 300 604800 900"
+        },
+        {
+          "name": "host.transfer.example.com",
+          "type": "A",
+          "ttl": 60,
+          "data": "192.0.2.2"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.transfer.example.com. hostadmin.transfer.example.com. 2 900 300 604800 900"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 101 14400 3600 604800 300"
+        },
+        {
+          "name": "added.transfer.example.com",
+          "type": "A",
+          "ttl": 60,
+          "data": "192.0.2.10"
+        }
+      ]
+    },
+    "auth_policy": {
+      "allowed_keys": [
+        "fixture-key.transfer.example.com"
+      ],
+      "global_networks": [
+        "127.0.0.0/8"
+      ]
+    }
+  },
+  "signed_runs": [
+    {
+      "process": 2269415,
+      "packets": [
+        {
+          "id": "unlisted-signed-key",
+          "query_hex": "f23800000001000000000001087472616e73666572076578616d706c6503636f6d0000fc0001096f746865722d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b23894d012c0020c1bbd50e14863e610a03d26e5e08356fd0a098b3a35894c344bda29021adfc82f23800000000",
+          "reply_hex": "f23880050001000000000001087472616e73666572076578616d706c6503636f6d0000fc0001096f746865722d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b23894d012c002026ed0df5c7c8eabb7aba49b01af5d397904b51ab5d0f428dc8be1211512c6fb0f23800000000"
+        },
+        {
+          "id": "listed-signed-key",
+          "query_hex": "f23900000001000000000001087472616e73666572076578616d706c6503636f6d0000fc00010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b23894d012c00201b404ad1c03114ed0e16f016e96eab8b51a8cd2ea2962d016ca04f742ba64d07f23900000000",
+          "reply_hex": "f23984000001000500000001087472616e73666572076578616d706c6503636f6d0000fc0001c00c000600010000012c0026026e73c00c0a686f73746d6173746572c00c000000650000384000000e1000093a800000012cc00c00020001000038400002c032056164646564c00c000100010000003c0004c000020a04686f7374c00c000100010000003c0004c0000202c00c000600010000012c0018c032c037000000650000384000000e1000093a800000012c0b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b23894d012c00206dcb3fb59bf126dc48e8eca7fe52efdfe8d9433950a097d43cc0134506ee1caef23900000000"
+        }
+      ]
+    },
+    {
+      "process": 2269543,
+      "packets": [
+        {
+          "id": "unlisted-signed-key",
+          "query_hex": "f23800000001000000000001087472616e73666572076578616d706c6503636f6d0000fc0001096f746865722d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b238950012c00205173fb8921e73237981a7fea0408ecbb97871c78284e9b204c4729f2d97d14b4f23800000000",
+          "reply_hex": "f23880050001000000000001087472616e73666572076578616d706c6503636f6d0000fc0001096f746865722d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b238950012c00200094c1ada6598208a829d72b5f5ddd5a6409e6e7a976be7994a29daec4e01e8af23800000000"
+        },
+        {
+          "id": "listed-signed-key",
+          "query_hex": "f23900000001000000000001087472616e73666572076578616d706c6503636f6d0000fc00010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b238950012c0020ce74d65a28ea94f481ec08a391595296619eb47977e15efabdd743773c721ae2f23900000000",
+          "reply_hex": "f23984000001000500000001087472616e73666572076578616d706c6503636f6d0000fc0001c00c000600010000012c0026026e73c00c0a686f73746d6173746572c00c000000650000384000000e1000093a800000012cc00c00020001000038400002c032056164646564c00c000100010000003c0004c000020a04686f7374c00c000100010000003c0004c0000202c00c000600010000012c0018c032c037000000650000384000000e1000093a800000012c0b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b238950012c0020e7d3d379de7664349f742fbb10fd736357256ca5122469738e9abe9e6bf7adbef23900000000"
+        }
+      ]
+    }
+  ]
 }

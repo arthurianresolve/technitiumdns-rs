@@ -3,12 +3,15 @@
 import argparse
 import copy
 import hashlib
+import hmac
 import json
 from pathlib import Path
+import re
 import struct
 
 from compare_policy_lists import require
-from policy_report_wire import read_name
+from compare_update_permission import signed_parts
+from policy_report_wire import read_name, record_sections
 
 ROOT = Path(__file__).resolve().parents[2]
 INPUT = ROOT / 'evidence/s07/zone-transfer-inputs.json'
@@ -19,10 +22,25 @@ LABELS = ('denied-axfr', 'allowed-axfr', 'equal-ixfr', 'missing-history-ixfr',
 TYPES = (252, 252, 251, 251, 251, 251, 251)
 RCODES = ('Refused', 'NoError', 'NoError', 'NoError', 'FormatError', 'NoError', 'NoError')
 WIRE_RCODE = {'NoError': 0, 'FormatError': 1, 'Refused': 5}
+AUTH_LABELS = ('unsigned-tsig-required', 'unlisted-signed-key',
+               'listed-signed-key', 'zone-deny-with-tsig', 'global-allowlist-bypass')
+AUTH_RCODES = ('Refused', 'Refused', 'NoError', 'Refused', 'NoError')
+SIGNED_MARKER = '<exact signed wire in signed_runs>'
+BASELINE_SHA256 = '989f6e7c77c13f50c7f6049c8b61fe5dea6005fbbfa1ee8e087279d10a25a7bd'
 
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def flip_tsig_mac(packet_hex):
+    wire = bytearray.fromhex(packet_hex)
+    _, _, additional = record_sections(wire)
+    require(len(additional) == 1 and additional[0].kind == 250,
+            'signed transfer control has no TSIG')
+    _, offset = read_name(wire, additional[0].offset)
+    wire[offset + 10] ^= 1
+    return wire.hex()
 
 
 def provenance():
@@ -101,6 +119,67 @@ def validate(row, input):
                     input['added_address'] in item['data'] for item in transfer),
                 'journal IXFR or restart transfer missing committed change')
     require(answers[5] == answers[6], 'IXFR changed after restart')
+    baseline = {key: value for key, value in row.items()
+                if key not in ('auth_observations', 'after_auth', 'auth_policy')}
+    require(hashlib.sha256(json.dumps(baseline, sort_keys=True,
+                                    separators=(',', ':')).encode()).hexdigest() == BASELINE_SHA256,
+            'original seven-case transfer baseline changed')
+    validate_auth(row, input)
+
+
+def validate_auth(row, input):
+    auth = row['auth_observations']
+    require(len(auth) == len(AUTH_LABELS) and
+            tuple(item['id'] for item in auth) == AUTH_LABELS and
+            tuple(item['rcode'] for item in auth) == AUTH_RCODES,
+            'transfer authentication case or RCODE drift')
+    state = row['after_auth']
+    previous = row['after_restart']
+    require(state == dict(previous, policy='Deny') and
+            row['auth_policy'] == dict(allowed_keys=[input['listed_key']],
+                                       global_networks=[input['global_allow_network']]),
+            'transfer authentication policy changed primary state')
+    baseline_query = bytes.fromhex(row['observations'][1]['query_hex'])[2:]
+    refused_reply = bytes.fromhex(row['observations'][0]['reply_hex'])[2:]
+    for index in (0, 3, 4):
+        observed = auth[index]
+        query = bytes.fromhex(observed['query_hex'])
+        reply = bytes.fromhex(observed['reply_hex'])
+        require(struct.unpack_from('!H', query)[0] == input['first_id'] + 7 + index and
+                struct.unpack_from('!H', reply)[0] == input['first_id'] + 7 + index and
+                query[2:] == baseline_query and
+                len(observed['answers']) == struct.unpack_from('!H', reply, 6)[0] and
+                reply[3] & 15 == WIRE_RCODE[observed['rcode']],
+                'unsigned transfer authentication packet drift')
+    require(all(not auth[index]['answers'] and auth[index]['reply_hex'][4:] == refused_reply.hex()
+                for index in (0, 3)),
+            'unsigned TSIG-required or denied-zone transfer was not refused')
+    require(len(auth[4]['answers']) == 5 and
+            auth[4]['answers'][0]['type'] == auth[4]['answers'][-1]['type'] == 'SOA' and
+            any(item['name'] == input['added'] and item['type'] == 'A'
+                for item in auth[4]['answers']), 'global allow-list did not bypass zone policy')
+    for index, key_name, material in (
+        (1, input['other_key'], bytes.fromhex(input['other_key_material_hex'])),
+        (2, input['listed_key'], bytes.fromhex(input['listed_key_material_hex'])),
+    ):
+        observed = auth[index]
+        ident = input['first_id'] + 7 + index
+        query, request_fields, request_time, request_mac, answers, authority = signed_parts(
+            bytes.fromhex(observed['query_hex']), key_name, ident)
+        require(query[2:] == baseline_query and not answers and not authority and
+                hmac.compare_digest(request_mac,
+                                    hmac.digest(material, query + request_fields, 'sha256')),
+                'signed transfer request MAC or content drift')
+        reply, response_fields, response_time, response_mac, answer, authority = signed_parts(
+            bytes.fromhex(observed['reply_hex']), key_name, ident)
+        target = refused_reply if index == 1 else bytes.fromhex(auth[4]['reply_hex'])[2:]
+        require(reply[2:] == target and not authority and len(answer) == len(observed['answers']) and
+                abs(response_time - request_time) <= 300 and
+                hmac.compare_digest(response_mac, hmac.digest(material,
+                    struct.pack('!H', len(request_mac)) + request_mac + reply + response_fields,
+                    'sha256')), 'signed transfer response MAC or content drift')
+    require(not auth[1]['answers'] and auth[2]['answers'] == auth[4]['answers'],
+            'signed transfer authorization did not select the expected records')
 
 
 def paired(directory):
@@ -108,20 +187,37 @@ def paired(directory):
     expected = provenance()
     rows = []
     pids = []
+    namespaces = []
+    signed_runs = []
     for label in ('a', 'b'):
         lines = (directory / f'reference-{label}.jsonl').read_text().splitlines()
         require(len(lines) == 1, 'one transfer result required per process')
         row = json.loads(lines[0])
         pids.append(row.pop('process'))
+        namespaces.append(row.pop('network_namespace'))
         require(row['runtime'] == expected['runtime'] and row['culture'] == expected['culture'] and
                 row['assemblies'] == expected['assemblies'], 'transfer assembly or runtime drift')
         validate(row, input)
+        packets = []
+        for index in (1, 2):
+            signed = row['auth_observations'][index]
+            packets.append(dict(id=signed['id'], query_hex=signed['query_hex'],
+                                reply_hex=signed['reply_hex']))
+            signed['query_hex'] = signed['reply_hex'] = SIGNED_MARKER
+        signed_runs.append(dict(process=pids[-1], packets=packets))
         rows.append(row)
     require(all(type(pid) is int and pid > 0 for pid in pids) and
             len(set(pids)) == 2, 'transfer processes are not independent')
+    require(len(set(namespaces)) == 2 and all(
+        isinstance(ns, str) and re.fullmatch(r'net:\[\d+\]', ns) for ns in namespaces),
+        'transfer network namespaces are not independent')
+    require(any(a['query_hex'] != b['query_hex'] for a, b in zip(
+        signed_runs[0]['packets'], signed_runs[1]['packets'], strict=True)),
+        'paired signed transfer timestamps did not differ')
     require(rows[0] == rows[1], 'paired transfer observations differ')
     return dict(provenance=expected, input_sha256=sha(INPUT), runs=2,
-                processes=pids, observation=rows[0])
+                processes=pids, network_namespaces=namespaces,
+                observation=rows[0], signed_runs=signed_runs)
 
 
 def controls(report, input):
@@ -132,6 +228,14 @@ def controls(report, input):
         lambda r: r['observation']['observations'][1].update(reply_hex='00'),
         lambda r: r['observation']['observations'][2].update(query_hex='00'),
         lambda r: r['provenance']['assemblies'][0].update(sha256='0' * 64),
+        lambda r: r['observation']['auth_observations'][0].update(rcode='NoError'),
+        lambda r: r['observation']['auth_policy'].update(allowed_keys=[]),
+        lambda r: r['signed_runs'][0]['packets'][0].update(query_hex='00'),
+        lambda r: r['signed_runs'][0]['packets'][0].update(query_hex=flip_tsig_mac(
+            r['signed_runs'][0]['packets'][0]['query_hex'])),
+        lambda r: r['signed_runs'][1]['packets'][1].update(reply_hex=flip_tsig_mac(
+            r['signed_runs'][1]['packets'][1]['reply_hex'])),
+        lambda r: r['observation']['auth_observations'][4].update(rcode='Refused'),
     ):
         trial = copy.deepcopy(report)
         mutate(trial)
@@ -144,9 +248,25 @@ def controls(report, input):
 
 def check_report(report, input):
     require(report['provenance'] == provenance() and report['input_sha256'] == sha(INPUT) and
-            report['runs'] == 2 and len(set(report['processes'])) == 2,
+            report['runs'] == 2 and len(set(report['processes'])) == 2 and
+            len(set(report['network_namespaces'])) == 2 and all(
+                isinstance(ns, str) and re.fullmatch(r'net:\[\d+\]', ns)
+                for ns in report['network_namespaces']) and
+            [run['process'] for run in report['signed_runs']] == report['processes'] and
+            any(a['query_hex'] != b['query_hex'] for a, b in zip(
+                report['signed_runs'][0]['packets'], report['signed_runs'][1]['packets'], strict=True)),
             'transfer frozen provenance drift')
-    validate(report['observation'], input)
+    for run in report['signed_runs']:
+        row = copy.deepcopy(report['observation'])
+        require([item['id'] for item in run['packets']] == list(AUTH_LABELS[1:3]),
+                'signed transfer packet inventory drift')
+        for index, packet in zip((1, 2), run['packets'], strict=True):
+            observed = row['auth_observations'][index]
+            require(observed['query_hex'] == observed['reply_hex'] == SIGNED_MARKER,
+                    'signed transfer wire marker drift')
+            observed['query_hex'] = packet['query_hex']
+            observed['reply_hex'] = packet['reply_hex']
+        validate(row, input)
 
 
 if __name__ == '__main__':
@@ -162,10 +282,10 @@ if __name__ == '__main__':
             json.dump(report, file, indent=2)
             file.write('\n')
         controls(report, json.loads(INPUT.read_bytes()))
-        print(f'Paired transfer observations and six controls passed; review {output}')
+        print(f'Paired transfer observations and twelve controls passed; review {output}')
     else:
         report = json.loads(FROZEN.read_bytes())
         input = json.loads(INPUT.read_bytes())
         check_report(report, input)
         controls(report, input)
-        print('Frozen transfer observation and six controls passed')
+        print('Frozen transfer observation and twelve controls passed')

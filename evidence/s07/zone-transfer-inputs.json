@@ -8,5 +8,10 @@
   "initial_serial": 100,
   "missing_history_serial": 99,
   "initial_address": "192.0.2.2",
-  "added_address": "192.0.2.10"
+  "added_address": "192.0.2.10",
+  "listed_key": "fixture-key.transfer.example.com",
+  "listed_key_material_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+  "other_key": "other-key.transfer.example.com",
+  "other_key_material_hex": "0101010101010101010101010101010101010101010101010101010101010101",
+  "global_allow_network": "127.0.0.0/8"
 }

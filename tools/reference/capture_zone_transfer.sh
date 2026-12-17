@@ -41,15 +41,38 @@ test ! -e "$record/bin/Microsoft.Bcl.Cryptography.dll"
 
 outer=$(readlink /proc/self/ns/net)
 inputs="$root/evidence/s07/zone-transfer-inputs.json"
-for capture in a b; do
+ready="$record/first-namespace-ready"
+release="$record/release-first-namespace"
+trap 'touch "$release"' EXIT
+capture_one() {
+    local capture=$1
     mkdir "$record/config-$capture"
+    CAPTURE_HOLD="$capture" CAPTURE_READY="$ready" CAPTURE_RELEASE="$release" \
     timeout 65 unshare --user --map-root-user --net -- sh -ec '
         ip link set lo up
-        exec "$@"
+        "$@"
+        if test "$CAPTURE_HOLD" = a; then
+            : > "$CAPTURE_READY"
+            while test ! -e "$CAPTURE_RELEASE"; do sleep 0.05; done
+        fi
     ' zone-transfer "$dotnet" "$record/bin/ZoneTransfer.dll" \
         "$record/config-$capture" "$outer" "$manifest" "$inputs" \
         >"$record/reference-$capture.jsonl" 2>"$record/reference-$capture.stderr"
+}
+capture_one a &
+first_capture=$!
+while test ! -e "$ready"; do
+    if ! kill -0 "$first_capture" 2>/dev/null; then
+        wait "$first_capture"
+        exit 1
+    fi
+    sleep 0.05
 done
+sleep 2
+capture_one b
+touch "$release"
+wait "$first_capture"
+trap - EXIT
 python3 -B tools/reference/compare_zone_transfer.py capture "$record"
 
 # The .NET runner must reject a false expected digest before serving a packet.

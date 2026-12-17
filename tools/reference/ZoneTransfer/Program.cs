@@ -12,6 +12,7 @@ using DnsServerCore.Dns.ZoneManagers;
 using DnsServerCore.Dns.Zones;
 using TechnitiumLibrary.Net.Dns;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
+using TechnitiumLibrary.Net;
 
 if (args.Length != 4 || !OperatingSystem.IsLinux() ||
     new FileInfo("/proc/self/ns/net").LinkTarget == args[1] ||
@@ -50,9 +51,12 @@ var endpoint = IPEndPoint.Parse(input.GetProperty("server").GetString()!);
 ushort firstId = input.GetProperty("first_id").GetUInt16();
 uint initialSerial = input.GetProperty("initial_serial").GetUInt32();
 var observations = new List<object>();
+var authObservations = new List<object>();
 object before;
 object afterChange;
 object afterRestart;
+object afterAuth;
+object authPolicy;
 
 {
     await using var log = new LogManager(true, args[0]);
@@ -88,6 +92,36 @@ object afterRestart;
     await server.StartAsync(true);
     afterRestart = Snapshot(server.AuthZoneManager);
     observations.Add(await Exchange("restart-ixfr", DnsResourceRecordType.IXFR, initialSerial));
+    var listedKeyName = input.GetProperty("listed_key").GetString()!;
+    var otherKeyName = input.GetProperty("other_key").GetString()!;
+    var listedKey = new TsigKey(listedKeyName,
+        Convert.ToBase64String(Convert.FromHexString(input.GetProperty("listed_key_material_hex").GetString()!)),
+        TsigAlgorithm.HMAC_SHA256);
+    var otherKey = new TsigKey(otherKeyName,
+        Convert.ToBase64String(Convert.FromHexString(input.GetProperty("other_key_material_hex").GetString()!)),
+        TsigAlgorithm.HMAC_SHA256);
+    server.TsigKeys = new Dictionary<string, TsigKey>(StringComparer.OrdinalIgnoreCase) {
+        [listedKeyName] = listedKey,
+        [otherKeyName] = otherKey,
+    };
+    var zone = server.AuthZoneManager.GetAuthZoneInfo(zoneName) ??
+        throw new InvalidDataException("restarted transfer zone disappeared");
+    zone.ZoneTransferTsigKeyNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { listedKeyName };
+    authObservations.Add(await Exchange("unsigned-tsig-required", DnsResourceRecordType.AXFR));
+    authObservations.Add(await Exchange("unlisted-signed-key", DnsResourceRecordType.AXFR,
+        signingKey: otherKey));
+    authObservations.Add(await Exchange("listed-signed-key", DnsResourceRecordType.AXFR,
+        signingKey: listedKey));
+    zone.ZoneTransfer = AuthZoneTransfer.Deny;
+    authObservations.Add(await Exchange("zone-deny-with-tsig", DnsResourceRecordType.AXFR));
+    server.ZoneTransferAllowedNetworks = [NetworkAddress.Parse(
+        input.GetProperty("global_allow_network").GetString()!)];
+    authObservations.Add(await Exchange("global-allowlist-bypass", DnsResourceRecordType.AXFR));
+    afterAuth = Snapshot(server.AuthZoneManager);
+    authPolicy = new {
+        allowed_keys = zone.ZoneTransferTsigKeyNames.Order(StringComparer.Ordinal).ToArray(),
+        global_networks = server.ZoneTransferAllowedNetworks.Select(network => network.ToString()).ToArray(),
+    };
     await server.StopAsync();
 }
 
@@ -96,9 +130,11 @@ if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly =>
     throw new InvalidOperationException("Excluded advisory dependency loaded");
 Console.WriteLine(JsonSerializer.Serialize(new {
     process = Environment.ProcessId, runtime = Environment.Version.ToString(),
-    culture = CultureInfo.CurrentCulture.Name, assemblies,
+    culture = CultureInfo.CurrentCulture.Name,
+    network_namespace = new FileInfo("/proc/self/ns/net").LinkTarget, assemblies,
     case_id = input.GetProperty("case").GetString(), before, after_change = afterChange,
-    after_restart = afterRestart, observations,
+    after_restart = afterRestart, observations, auth_observations = authObservations,
+    after_auth = afterAuth, auth_policy = authPolicy,
 }));
 
 DnsServer NewServer(LogManager log)
@@ -136,15 +172,17 @@ object Snapshot(AuthZoneManager manager)
     };
 }
 
-async Task<object> Exchange(string label, DnsResourceRecordType type, uint? serial = null)
+async Task<object> Exchange(string label, DnsResourceRecordType type, uint? serial = null,
+    TsigKey? signingKey = null)
 {
-    ushort id = checked((ushort)(firstId + observations.Count));
+    ushort id = checked((ushort)(firstId + observations.Count + authObservations.Count));
     DnsResourceRecord[] authority = serial.HasValue ? [Soa(serial.Value)] : [];
     var request = new DnsDatagram(id, false, DnsOpcode.StandardQuery, false, false, false,
         false, false, false, DnsResponseCode.NoError,
         [new DnsQuestionRecord(zoneName, type, DnsClass.IN)], [], authority, []);
+    var sent = signingKey is null ? request : request.SignRequest(signingKey, 300);
     using var payload = new MemoryStream();
-    request.WriteTo(payload);
+    sent.WriteTo(payload);
     byte[] query = payload.ToArray();
     using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
     using var tcp = new TcpClient();
@@ -163,6 +201,16 @@ async Task<object> Exchange(string label, DnsResourceRecordType type, uint? seri
         !answer.IsResponse || answer.Question.Count != 1 ||
         answer.Question[0].Type != type)
         throw new InvalidDataException("transfer reply is not correlated");
+    if (signingKey is not null)
+    {
+        bool verified = answer.VerifySignedResponse(sent, signingKey, out _, out bool requestFailed,
+            out DnsResponseCode signedRcode, out DnsTsigError signedError, out string errorMessage);
+        if (!verified || requestFailed || signedRcode != DnsResponseCode.NoError ||
+            signedError != DnsTsigError.NoError)
+            throw new InvalidDataException($"signed transfer {label} failed verification: " +
+                $"verified={verified}, signed={answer.IsSigned}, requestFailed={requestFailed}, " +
+                $"rcode={answer.RCODE}, signedRcode={signedRcode}, tsig={signedError}, reason={errorMessage}");
+    }
     return new {
         id = label, query_hex = Convert.ToHexStringLower(query),
         reply_hex = Convert.ToHexStringLower(reply),
