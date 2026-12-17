@@ -7,7 +7,7 @@ local special names, catalogue membership and direct referrals in the
 The six stricter forwarding decisions remain in both configurations.
 This decision supersedes the earlier open integration status. It grants no
 pilot, production or release approval. The [later integrated candidate rerun
-at `9966a22`](../s05/INTEGRATION-2026-12-17-9966A22.md) leaves S05/S06
+at `dbb545c`](../s05/INTEGRATION-2026-12-17-DBB545C.md) leaves S05/S06
 integrated acceptance open.
 
 Codex reviewed the sources, two independent original runs per fixture, the
