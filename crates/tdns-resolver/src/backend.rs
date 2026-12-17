@@ -5,9 +5,15 @@ use super::{
     reply::{Answer, Failure},
 };
 use futures_util::{Stream, TryStreamExt};
+use hickory_net::{
+    DnsMultiplexer,
+    runtime::{RuntimeProvider, Spawn},
+    tls::tls_client_connect_with_bind_addr,
+    xfer::DnsExchange,
+};
 use hickory_resolver::{
     ConnectionProvider, PoolContext, Resolver,
-    config::{ConnectionConfig, NameServerConfig, ResolveHosts, ResolverConfig},
+    config::{ConnectionConfig, NameServerConfig, ProtocolConfig, ResolveHosts, ResolverConfig},
     net::{DnsError, DnsHandle, NetError, runtime::TokioRuntimeProvider},
     proto::{
         op::{DnsRequest, DnsResponse, Message, OpCode, ResponseCode},
@@ -15,6 +21,7 @@ use hickory_resolver::{
     },
     recursor::{DnssecConfig, DnssecPolicy, Recursor, RecursorError, RecursorOptions},
 };
+use rustls::pki_types::ServerName;
 use std::{
     io,
     net::{IpAddr, SocketAddr},
@@ -117,6 +124,39 @@ impl ConnectionProvider for Provider {
                 settings: self.clone(),
             };
             return Ok(Box::pin(async move { Ok(conn) }));
+        }
+        if let ProtocolConfig::Tls { server_name } = &config.protocol {
+            // Hickory's stock DoT exchange clears SNI even for a named peer.
+            let server_name = ServerName::try_from(server_name.to_string())
+                .map_err(|_| NetError::from("invalid DNS-over-TLS server name"))?;
+            let remote = SocketAddr::new(ip, config.port);
+            let mut tls = context.tls.clone();
+            tls.enable_sni = true;
+            let (stream, sender) = tls_client_connect_with_bind_addr(
+                remote,
+                config.bind_addr,
+                server_name,
+                Arc::new(tls),
+                self.runtime.clone(),
+            );
+            let timeout = context.options.timeout;
+            let max_active_requests = context.options.max_active_requests;
+            let runtime = self.runtime.clone();
+            let settings = self.clone();
+            return Ok(Box::pin(async move {
+                let connected = tokio::time::timeout(timeout, stream)
+                    .await
+                    .map_err(|_| NetError::Timeout)??;
+                let stream = DnsMultiplexer::new(connected, sender)
+                    .with_timeout(timeout)
+                    .with_max_active_requests(max_active_requests);
+                let (inner, background) = DnsExchange::<TokioRuntimeProvider>::from_stream(stream);
+                runtime.create_handle().spawn_bg(background);
+                Ok(Connection {
+                    inner: Channel::Standard(inner),
+                    settings,
+                })
+            }));
         }
         let inner = self.runtime.new_connection(ip, &config, context)?;
         let settings = self.clone();

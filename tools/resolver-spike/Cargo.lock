@@ -1751,6 +1751,7 @@ dependencies = [
  "hickory-resolver",
  "http",
  "ipnet",
+ "rustls",
  "serde",
  "serde_json",
  "tdns-cache",

@@ -56,6 +56,18 @@ pub(crate) enum PeerMode {
     ClientIterative,
 }
 
+#[derive(Debug)]
+struct NamedCertificate(std::sync::Arc<rustls::sign::CertifiedKey>);
+
+impl rustls::server::ResolvesServerCert for NamedCertificate {
+    fn resolve(
+        &self,
+        hello: rustls::server::ClientHello<'_>,
+    ) -> Option<std::sync::Arc<rustls::sign::CertifiedKey>> {
+        (hello.server_name() == Some(encrypted_peer::HOST)).then(|| self.0.clone())
+    }
+}
+
 const ORIGINAL_CHILDREN: [Ipv4Addr; 3] = [
     Ipv4Addr::new(192, 0, 2, 13),
     Ipv4Addr::new(192, 0, 2, 14),
@@ -348,13 +360,14 @@ pub(crate) async fn serve_at(
         let certificate = CertificateDer::from(std::fs::read(folder.join("cert.der"))?);
         let private = PrivateKeyDer::try_from(std::fs::read(folder.join("key.der"))?)
             .map_err(io::Error::other)?;
-        let provider = rustls::crypto::aws_lc_rs::default_provider();
-        let mut tls = rustls::ServerConfig::builder_with_provider(Arc::new(provider))
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        let key = rustls::sign::CertifiedKey::from_der(vec![certificate], private, &provider)
+            .map_err(io::Error::other)?;
+        let mut tls = rustls::ServerConfig::builder_with_provider(provider)
             .with_safe_default_protocol_versions()
             .map_err(io::Error::other)?
             .with_no_client_auth()
-            .with_single_cert(vec![certificate], private)
-            .map_err(io::Error::other)?;
+            .with_cert_resolver(Arc::new(NamedCertificate(Arc::new(key))));
         tls.alpn_protocols = vec![transport.alpn()];
         let trace = Arc::new(Mutex::new(encrypted_peer::Trace::default()));
         let log = trace.clone();

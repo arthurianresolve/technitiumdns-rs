@@ -132,8 +132,7 @@ def compare_mode(mode, native=False):
                                 and all(not x['rd'] for x in cold), 'incomplete iterative delegation')
                     if mode in ('tls', 'https'):
                         transport = 'dot' if mode == 'tls' else 'doh2'
-                        # Hickory 0.26.4 DoT authenticates the name without sending SNI.
-                        expected = (None, None) if mode == 'tls' else ('peer.lab.example.com', 'h2')
+                        expected = ('peer.lab.example.com', None if mode == 'tls' else 'h2')
                         require(all(x['transport'] == transport and (x['sni'], x['alpn']) == expected
                                     and x['listener'] == '127.0.0.12:8854' and x['do'] == x['cd'] == validate
                                     for x in cold), f'encrypted flags or route differ {cold}')
