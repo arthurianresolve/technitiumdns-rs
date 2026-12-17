@@ -1,27 +1,31 @@
-# S07-UPDATE-001: original UPDATE permission, prerequisite and TSIG rejection sequence
+# S07-UPDATE-001: original UPDATE permission, prerequisite and TSIG sequence
 
 This is preparatory original-server evidence for Q038, not S07 acceptance. The
 first four observations were captured from local `dev` at `9855b62`; the
 TTL-only extension was captured from local `dev` at `73287d1`; the unsigned
 TSIG-policy extension was captured from local `dev` at `0f46a15`; and the
-invalid-TSIG extension was captured from local `dev` at `dc68e40`. No Rust
-UPDATE path was implemented. S05/S06 integrated acceptance remains open.
+invalid-TSIG extension was captured from local `dev` at `dc68e40`. The valid
+signed extension was captured from local `dev` at `1707728`. No Rust UPDATE
+path was implemented. S05/S06 integrated acceptance remains open.
 
 The [synthetic inputs](update-permission-inputs.json) create one primary zone
 with an existing A record and SOA serial 100. A loopback-only original server
-process sends nine UPDATE packets through its real UDP listener, probes the
+process sends ten UPDATE packets through its real UDP listener, probes the
 added name after each packet, saves the zone and restarts the server. Each of
 two paired runs used fresh network namespaces and distinct .NET processes.
-All four processes yielded identical exact wire packets and typed state. The
+All four processes agreed on the typed state and first nine exact wire pairs.
+The final signed request and response carry process-specific time and MAC
+values; both exact pairs from the frozen capture remain in `signed_runs`. The
 [normalized reference](update-permission-reference.json)
 retains the exact requests, replies and probe responses, journal entries,
 RRsets, policy and serial before and after restart. The comparator checks the
 pinned source manifest, three actual loaded assembly SHA-256 digests, culture,
 runtime and process independence. The paired runs are retained under
-ignored `.reference/update-permission-runs/run.pf7h9r/` (processes `2213962`
-and `2214023`) and `run.Uijocv/` (processes `2214282` and `2214345`). Both
-normalized reports have SHA-256
-`25e139369bd5538bcee3e3cd96c80cde2b96bcaafc7f817771bacacf010898e5`.
+ignored `.reference/update-permission-runs/run.646U3b/` (processes `2217748`
+and `2217814`) and `run.l6OhhS/` (processes `2218195` and `2218260`). The
+normalized observations and provenance match across both pairs. The frozen
+second report has SHA-256
+`1233056d3a6e020ef68b900841fbc733568ebcd9b701997a2995855cd1d2798c`.
 Raw logs and zone files remain under ignored
 `.reference/update-permission-runs/`.
 
@@ -37,7 +41,8 @@ Raw logs and zone files remain under ignored
 | unsigned-tsig-required | Allow + TSIG policy | no | REFUSED | 103 | `192.0.2.10`, TTL 90 | 14 |
 | unknown-tsig-key | Allow + TSIG policy | no | NOTAUTH, BADKEY | 103 | `192.0.2.10`, TTL 90 | 14 |
 | bad-tsig-mac | Allow + TSIG policy | no | NOTAUTH, BADSIG | 103 | `192.0.2.10`, TTL 90 | 14 |
-| Restart | Allow | — | positive A probe | 103 | `192.0.2.10`, TTL 90 | 14 |
+| valid-tsig-ttl-only | Allow + TSIG policy | no | NOERROR, signed | 105 | `192.0.2.10`, TTL 120 | 20 |
+| Restart | Allow | — | positive A probe | 105 | `192.0.2.10`, TTL 120 | 20 |
 
 The denied missing-name prerequisite returns NXDOMAIN even though updates are
 denied. The pinned source checks prerequisites before
@@ -62,11 +67,12 @@ four step objects and initial state are byte-for-byte equal to the old report.
 
 For the seventh step, the zone still permits UPDATE from the loopback client
 but requires a named TSIG key for the added A owner and type. The unsigned
-request contains no TSIG record. A test key is generated in memory for the
-subsequent invalid-MAC control; its secret is absent from committed evidence.
+request contains no TSIG record. The server uses a deliberately public,
+all-zero synthetic HMAC key for the later signed control. No confidential key
+or deployment configuration appears in the committed evidence.
 The request repeats the preceding permitted delete-and-add operation with TTL
-90, differing only in its DNS ID and the installed security policy. The original returns
-REFUSED with no TSIG response record; serial 103, the served RRset and the
+90, differing only in its DNS ID and the installed security policy. The
+original returns REFUSED with no TSIG response record; serial 103, the served RRset and the
 14-entry journal remain fixed. The policy key, A owner and allowed type
 survive restart, and the post-restart probe still returns the TTL-90 A. This
 isolates an unsigned request's policy denial. After omitting the
@@ -85,6 +91,19 @@ All seven preceding observations match the previous frozen report after the
 new `signature` and `tsig_error` fields are omitted. These invalid-signature
 cases do not prove successful authentication or signed response verification.
 
+The tenth request uses the configured key and HMAC-SHA256 with a current
+timestamp and a five-minute fudge. The original verified it, returned a
+signed NOERROR response, changed the served TTL from 90 to 120 and advanced
+the SOA serial twice, from 103 to 105. The journal added six records,
+including intermediate serial 104. After restart the policy binding, serial,
+RRset and TTL-120 response remain. The C# runner verifies the signed response;
+the Python comparator independently reconstructs the unsigned DNS messages
+and verifies both HMACs using the public test vector. The frozen report keeps
+both exact signed packet pairs and checks their process identities. A changed
+request MAC, response MAC or resulting serial is rejected by separate controls.
+The nine earlier observations are byte-identical to their prior frozen fields.
+The test vector is public and unsuitable for deployment.
+
 Reproduce on a host with the S00 pinned source and isolated .NET 10 reference
 build already installed:
 
@@ -95,13 +114,33 @@ python3 -B -m unittest discover -s tools/reference -p 'test_compare_update_permi
 python3 -B tools/reference/verify_evidence.py
 ```
 
-The paired comparator rejected seventeen mutation controls: changed denied reply,
+A fresh capture has new process IDs, signing times and MACs. To compare its
+stable observation with the frozen report, use the directory printed by the
+capture script:
+
+```sh
+record_dir=$(ls -td .reference/update-permission-runs/run.* | head -n 1)
+python3 - "$record_dir/review.json" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+fresh = json.loads(Path(sys.argv[1]).read_text())
+frozen = json.loads(Path('evidence/s07/update-permission-reference.json').read_text())
+assert fresh['observation'] == frozen['observation']
+assert fresh['provenance'] == frozen['provenance']
+print('stable UPDATE observation and provenance match')
+PY
+```
+
+The paired comparator rejected twenty mutation controls: changed denied reply,
 removed prerequisite, changed denied serial, changed denied journal, lost
 restart record, changed TTL-only query RDATA, changed denied TTL, lost one
 serial increment, changed intermediate journal serial, changed probe TTL,
 removed TSIG policy key, changed allowed record type, mutated denied journal,
-changed BADKEY reply, changed invalid MAC request, wrong loaded assembly digest
-and reused process identity. The first 15-control run caught the changed
+changed BADKEY reply, changed invalid MAC request, changed valid request MAC,
+changed valid response MAC, lost signed serial increment, wrong loaded assembly
+digest and reused process identity. The first 15-control run caught the changed
 intermediate serial at the new denied-step journal
 equality check, before the test's expected sequence check. The corrected
 mutation changes the same retained history in the permitted, denied and
@@ -115,8 +154,10 @@ comparator; both raw process captures were complete and passed the updated
 comparator. The first nine-step run under
 `.reference/update-permission-runs/run.pf7h9r/` exited at the old seven-step
 comparator; its complete raw captures passed the extended comparator. The
-later paired run passed directly.
+first ten-step run under `.reference/update-permission-runs/run.646U3b/`
+exited at the old nine-step comparator; its complete raw captures passed the
+extended comparator. The later paired run passed directly.
 
-Q038 remains **open**. This capture has no valid signed TSIG request, authenticated
-key-to-zone binding, notification, transfer or downstream consumer. S07
-production implementation must await the integrated S05/S06 gates.
+Q038 remains **open**. Cross-key, disallowed owner/type, post-restart signed
+updates, notification, transfer and downstream consumer outcomes are missing.
+S07 production implementation must await the integrated S05/S06 gates.

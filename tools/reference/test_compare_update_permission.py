@@ -118,6 +118,28 @@ class UpdatePermissionControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'query wire'):
             check_observation(row, self.inputs)
 
+    def test_valid_tsig_request_mac_changes(self):
+        row = self.changed()
+        wire = bytearray.fromhex(row['observations'][9]['update_query_hex'])
+        wire[-7] ^= 1
+        row['observations'][9]['update_query_hex'] = wire.hex()
+        with self.assertRaisesRegex(ValueError, 'request MAC mismatch'):
+            check_observation(row, self.inputs)
+
+    def test_valid_tsig_response_mac_changes(self):
+        row = self.changed()
+        wire = bytearray.fromhex(row['observations'][9]['update_reply_hex'])
+        wire[-7] ^= 1
+        row['observations'][9]['update_reply_hex'] = wire.hex()
+        with self.assertRaisesRegex(ValueError, 'response MAC mismatch'):
+            check_observation(row, self.inputs)
+
+    def test_valid_tsig_update_loses_serial_increment(self):
+        row = self.changed()
+        row['observations'][9]['state']['serial'] = 104
+        with self.assertRaisesRegex(ValueError, 'state policy or serial'):
+            check_observation(row, self.inputs)
+
     def test_loaded_assembly_digest_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)

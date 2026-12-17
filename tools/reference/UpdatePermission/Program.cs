@@ -64,7 +64,8 @@ object before;
     await server.StartAsync(true);
     string keyName = "fixture-key." + zoneName;
     server.TsigKeys = new Dictionary<string, TsigKey>(StringComparer.OrdinalIgnoreCase) {
-        [keyName] = new TsigKey(keyName, TsigAlgorithm.HMAC_SHA256),
+        [keyName] = new TsigKey(keyName, Convert.ToBase64String(new byte[32]),
+            TsigAlgorithm.HMAC_SHA256),
     };
     var manager = server.AuthZoneManager;
     var zone = manager.CreatePrimaryZone(zoneName, false) ??
@@ -121,12 +122,15 @@ object before;
             "none" => [],
             "unknown-key" => [InvalidTsig("unknown-key." + zoneName, id)],
             "bad-mac" => [InvalidTsig(keyName, id)],
+            "valid" => [],
             _ => throw new ArgumentException("Unknown UPDATE capture signature"),
         };
-        var update = new DnsDatagram(id, false, DnsOpcode.Update, false, false, false,
+        var unsignedUpdate = new DnsDatagram(id, false, DnsOpcode.Update, false, false, false,
             false, false, false, DnsResponseCode.NoError,
             [new DnsQuestionRecord(zoneName, DnsResourceRecordType.SOA, DnsClass.IN)],
             prerequisite, changes, authentication);
+        var update = signature == "valid"
+            ? unsignedUpdate.SignRequest(server.TsigKeys[keyName], 300) : unsignedUpdate;
         byte[] requestWire = Wire(update);
         await client.SendAsync(requestWire, timeout.Token);
         var packet = await client.ReceiveAsync(timeout.Token);
@@ -134,6 +138,12 @@ object before;
         if (!packet.RemoteEndPoint.Equals(serverEndpoint) || response.Identifier != id ||
             !response.IsResponse || response.OPCODE != DnsOpcode.Update)
             throw new InvalidDataException("UPDATE reply is not correlated");
+        if (signature == "valid" &&
+            (!response.VerifySignedResponse(update, server.TsigKeys[keyName], out _,
+                out bool requestFailed, out DnsResponseCode signedRcode,
+                out DnsTsigError signedError, out _) || requestFailed ||
+             signedRcode != DnsResponseCode.NoError || signedError != DnsTsigError.NoError))
+            throw new InvalidDataException("UPDATE signed response failed verification");
         var probe = await Probe(checked((ushort)(firstId + 100 + index)), client, addedName, timeout.Token);
         observations.Add(new {
             id = step.GetProperty("id").GetString(), policy = step.GetProperty("policy").GetString(),
