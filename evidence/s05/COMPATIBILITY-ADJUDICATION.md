@@ -10,7 +10,7 @@ decision. They are **not independent approval**. The architecture requires
 both an integrated candidate comparison and independent review before a
 deviation leaves pending status. Approved differences: **zero**. Do not treat
 an intentionally stricter result as a compatibility match.
-The [current `dbb545c` rerun](INTEGRATION-2026-12-17-DBB545C.md) exercises the
+The [current `b3ddcdb` rerun](INTEGRATION-2026-12-17-B3DDCDB.md) exercises the
 available integrated controls; it does not fill the unmatched Q043 matrix or
 replace a reviewer decision for any of the 39 rows.
 
