@@ -79,3 +79,31 @@ is an independent DNSSEC validation or an original-server comparison.
 This is a candidate review, not S05 acceptance. The broad integrated rerun
 at `188c501` predates these two edits, so a current candidate rerun is still
 needed before the slice can advance.
+
+## Candidate verification
+
+Code and test commit: `67ddf8c3b7604d2235a864b7da62a6c3f24bdd09`,
+based on `935a0e9`; the code commit worktree was clean before this evidence
+update. `rustc +1.99.1 --version` reported
+`rustc 1.99.1 (58cf8f9c3 2026-10-13)`. `Cargo.lock` SHA-256 was
+`a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934`.
+The frozen signed-stale reference SHA-256 remained
+`653101f7f26b012959c000a06492f40f5c61d68a24366f7b6e00993c0a24d9c4`;
+the daemon replay script SHA-256 was
+`1ca3b153d6379cc8acf3c45f722118c18389aed45370d87ce9f1fb989da28a91`.
+
+| Command | Observed result |
+| --- | --- |
+| `cargo +1.99.1 fmt --all -- --check` | Passed. |
+| `cargo +1.99.1 build --workspace --locked` | Passed. |
+| `cargo +1.99.1 test --workspace --locked` | Passed; specialist tests marked ignored by the suite were not run. |
+| `cargo +1.99.1 clippy --workspace --all-targets --locked -- -D warnings` | Passed. |
+| `cargo +1.99.1 test -p tdns-resolver --features dnscrypt --locked` and matching all-target Clippy | Passed; 33 resolver unit tests passed with the feature. |
+| `python3 -B tools/reference/verify_evidence.py` | Passed 204 evidence tests and both new register/adjudication rows; grants no approval. |
+| `python3 -B tools/check_api_plan.py` | Passed 287 plan pairs; upstream/client source comparisons were not requested. |
+| Two independent `unshare --user --map-root-user --net` processes running `replay_daemon_dnssec.py` against fixture-roots `tdnsd` and the pinned resolver spike | Both exited zero. Each matched 33 client paths and the existing signed A stale schedules; 20 peer counts matched and 13 differed as previously recorded. Each emitted 16 signed-stale phase lines. The synthetic TLS peers printed close-notify EOF messages; these did not fail the replay. |
+
+The two new unit regressions passed on the default and optional resolver
+feature builds. They do not measure original AAAA behavior, a nondefault
+original retry schedule, or daemon AAAA stale behavior. Q027 therefore remains
+open, and this result does not advance S07.
