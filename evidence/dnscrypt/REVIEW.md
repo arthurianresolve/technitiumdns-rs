@@ -105,6 +105,15 @@ The protocol executable digest is unchanged. The updated record remains
 provenance evidence, with no new MC/DC credit. CI for this source revision is
 pending.
 
+The subsequent S05 signed-AAAA and retry-limit code commit `67ddf8c` again
+made both broad source-input digests stale. The freshness preflight rejected
+them before replay. A full Rust 1.99.1 release-profile capture followed by a
+separate disposable `--release --check` reproduced both decision reports.
+The 57 protocol and 18 management site maps and both event digests stayed
+identical. Only the two input digests and the management instrumented/plain
+executable digests changed; the protocol executables did not. This refresh
+adds no MC/DC credit. CI for the final committed source remains to be checked.
+
 | Cases | What stays fixed when a later operand is skipped |
 |---|---|
 | endpoint, label, character, stamp-prefix | Address cases preserve a valid name. Name length and prefix cases preserve legal labels. Empty and edge-hyphen cases use the second label. The short binary stamp retains the protocol byte. |

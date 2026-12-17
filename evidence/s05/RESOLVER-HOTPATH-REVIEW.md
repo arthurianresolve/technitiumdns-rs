@@ -102,6 +102,7 @@ the daemon replay script SHA-256 was
 | `python3 -B tools/reference/verify_evidence.py` | Passed 204 evidence tests and both new register/adjudication rows; grants no approval. |
 | `python3 -B tools/check_api_plan.py` | Passed 287 plan pairs; upstream/client source comparisons were not requested. |
 | Two independent `unshare --user --map-root-user --net` processes running `replay_daemon_dnssec.py` against fixture-roots `tdnsd` and the pinned resolver spike | Both exited zero. Each matched 33 client paths and the existing signed A stale schedules; 20 peer counts matched and 13 differed as previously recorded. Each emitted 16 signed-stale phase lines. The synthetic TLS peers printed close-notify EOF messages; these did not fail the replay. |
+| `python3 -B tools/decision-coverage/dnscrypt.py --freshness` | Initially rejected both stale source-input digests after the resolver change. After a full `--release` capture and separate disposable `--release --check`, it passed. The 57 protocol and 18 admin site maps and event digests did not change; only source and linked admin executable digests changed. No MC/DC credit was added. |
 
 The two new unit regressions passed on the default and optional resolver
 feature builds. They do not measure original AAAA behavior, a nondefault
