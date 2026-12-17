@@ -18,7 +18,7 @@ TechnitiumLibrary.Net 15.2.1.0 SHA-256
 `222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f`,
 and DnsServerCore.ApplicationCommon 10.2.0.0 SHA-256
 `414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc`.
-The two `en-US` reference processes, 2269415 and 2269543, ran in distinct
+The two `en-US` reference processes, 2272923 and 2273061, ran in distinct
 fresh loopback-only network namespaces (`net:[4026532642]` and
 `net:[4026532697]`). The first namespace remained live while the second
 process captured its replies, so the recorded identities cannot reflect
@@ -40,6 +40,18 @@ an intentionally false expected DnsServerCore digest before capture.
 | AXFR signed by the listed key | Signed NOERROR, SOA/NS/A/A/SOA | Serial 101 |
 | Unsigned AXFR with zone Deny and required TSIG, before global allow-list | REFUSED, zero answer records | Serial 101 |
 | Unsigned AXFR with zone Deny and required TSIG, but a global allowed network | NOERROR, same five records as signed AXFR | Serial 101 |
+| AXFR after setting a nondefault SOA | NOERROR, SOA/NS/A/A/SOA with custom fields | Serial 102, nondefault SOA persisted |
+| Same AXFR after another restart | Exact same five records and SOA fields | Serial 102, journal unchanged |
+
+The custom SOA input uses primary `other-ns.transfer.example.com`, mailbox
+`admin.transfer.example.com`, TTL 240, serial 102, refresh 7200, retry 600,
+expire 172800 and minimum 180. Both TCP AXFR replies encode those exact
+names and five numbers in each opening and closing SOA. The original library's
+typed `ResponsiblePerson` property presents the same mailbox as
+`admin@transfer.example.com`; the wire and record presentation use the DNS
+name form. The runner reads the typed fields and complete zone state before
+and after restart. This is evidence for an eventual configurable SOA schema,
+not an implementation or S07 acceptance.
 
 The comparator independently checks query IDs, question types and classes,
 framing, reply flags, RCODE and count consistency, and each IXFR request's
@@ -48,14 +60,24 @@ typed records and durable state across the two processes. The two signed
 requests use distinct timestamps and MACs. The comparator independently
 reconstructs the unsigned DNS messages and verifies both HMAC-SHA256 request
 and response MACs with public synthetic keys; the original .NET client also
-verified both responses in each capture. Twelve disposable mutations change
+verified both responses in each capture. Fifteen disposable mutations change
 reply status, serial, case count, query and reply bytes, policy bindings,
-assembly identity and individual request and response MAC bits; all are
-rejected. The original seven-case observation remained byte-for-byte equal
-after projecting away the new fields; its canonical SHA-256
+assembly identity, custom SOA fields and individual request and response MAC
+bits; all are rejected. The original seven-case observation remained
+byte-for-byte equal after projecting away the new fields; its canonical SHA-256
 `989f6e7c77c13f50c7f6049c8b61fe5dea6005fbbfa1ee8e087279d10a25a7bd`
-is enforced by the comparator. The current normalized review JSON SHA-256 is
-`4596467c56681f4c586637bf1776b9c8f801c5b324255262cf448444586da618`.
+is enforced by the comparator. The extended normalized observation SHA-256
+is `b87e59adb02911d1591c561e864cc578df34fa48979935e0f54ef8fdcdc4475b`.
+The current frozen review JSON SHA-256 is
+`eda64a279cab7f2553e9727bd72fb76ac4d6aec810dae3c577ae981be214bb4b`.
+
+The first extended capture in ignored `run.T2c7RA` completed in two independent
+processes, but the new comparator initially rejected the mailbox property
+because it assumed DNS-name presentation. After correcting that assumption,
+the preserved report passed all fifteen controls. A second full run in ignored
+`run.WHSmqz` passed the capture script and independent assembly-digest
+rejection; its normalized observation SHA-256 matched the first. Both failure
+and corrected observations remain local for regression review.
 
 The pinned [server transfer path](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3640-L3769)
 checks zone transfer policy and TSIG, then delegates to the

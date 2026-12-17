@@ -120,11 +120,78 @@ def validate(row, input):
                 'journal IXFR or restart transfer missing committed change')
     require(answers[5] == answers[6], 'IXFR changed after restart')
     baseline = {key: value for key, value in row.items()
-                if key not in ('auth_observations', 'after_auth', 'auth_policy')}
+                if key not in ('auth_observations', 'after_auth', 'auth_policy', 'custom_soa')}
     require(hashlib.sha256(json.dumps(baseline, sort_keys=True,
                                     separators=(',', ':')).encode()).hexdigest() == BASELINE_SHA256,
             'original seven-case transfer baseline changed')
     validate_auth(row, input)
+    validate_custom_soa(row, input)
+
+
+def validate_custom_soa(row, input):
+    custom = row['custom_soa']
+    expected = input['custom_soa']
+    require(expected['mailbox'].endswith('.' + input['zone']),
+            'custom SOA mailbox is outside the synthetic zone')
+    field_values = dict(expected, mailbox=expected['mailbox'].replace('.', '@', 1))
+    require(custom['fields_before'] == field_values and
+            custom['fields_after_restart'] == field_values,
+            'custom SOA fields changed before or after restart')
+    before = custom['before']
+    require(before['serial'] == expected['serial'] and before['policy'] == 'Allow' and
+            before['existing'] == [input['initial_address']] and
+            before['added'] == [input['added_address']] and
+            custom['after_restart'] == before, 'custom SOA state or journal changed after restart')
+    observations = custom['observations']
+    require(len(observations) == 2 and
+            [item['id'] for item in observations] ==
+            ['custom-soa-axfr', 'custom-soa-restart-axfr'] and
+            all(item['rcode'] == 'NoError' for item in observations),
+            'custom SOA transfer sequence drift')
+    for index, observed in enumerate(observations):
+        query = bytes.fromhex(observed['query_hex'])
+        reply = bytes.fromhex(observed['reply_hex'])
+        ident = input['first_id'] + 12 + index
+        require(len(query) >= 17 and len(reply) >= 17, 'short custom SOA transfer packet')
+        require(struct.unpack_from('!6H', query) == (ident, 0, 1, 0, 0, 0) and
+                struct.unpack_from('!H', reply)[0] == ident and
+                struct.unpack_from('!H', reply, 6)[0] == len(observed['answers']) and
+                (reply[3] & 15) == 0, 'custom SOA transfer header drift')
+        for question_index, wire in enumerate((query, reply)):
+            name, offset = read_name(wire, 12)
+            require(name == input['zone'] and offset + 4 <= len(wire) and
+                    struct.unpack_from('!HH', wire, offset) == (252, 1),
+                    'custom SOA transfer question drift')
+            if question_index == 0:
+                require(len(query) == offset + 4,
+                        'custom SOA transfer query has extra records')
+        answer, authority, additional = record_sections(reply)
+        require(len(answer) == 5 and not authority and not additional and
+                [record.kind for record in answer] == [6, 2, 1, 1, 6] and
+                all(record.owner == input['zone'] and record.dns_class == 1
+                    for record in (answer[0], answer[-1])),
+                'custom SOA AXFR layout drift')
+        for record in (answer[0], answer[-1]):
+            primary, end = read_name(reply, record.offset)
+            mailbox, end = read_name(reply, end)
+            require(end + 20 == record.offset + len(record.data),
+                    'custom SOA transfer data length drift')
+            values = struct.unpack_from('!5I', reply, end)
+            require(primary == expected['primary'] and mailbox == expected['mailbox'] and
+                    values == tuple(expected[key] for key in
+                                    ('serial', 'refresh', 'retry', 'expire', 'minimum')) and
+                    record.ttl == expected['ttl'],
+                    'custom SOA transfer wire fields drift')
+        presentation = (f"{expected['primary']}. {expected['mailbox']}. "
+                        f"{expected['serial']} {expected['refresh']} {expected['retry']} "
+                        f"{expected['expire']} {expected['minimum']}")
+        require(observed['answers'][0] == observed['answers'][-1] and
+                observed['answers'][0]['ttl'] == expected['ttl'] and
+                observed['answers'][0]['data'] == presentation,
+                'custom SOA typed transfer fields drift')
+    require(observations[0]['answers'] == observations[1]['answers'] and
+            observations[0]['reply_hex'][4:] == observations[1]['reply_hex'][4:],
+            'custom SOA transfer changed after restart')
 
 
 def validate_auth(row, input):
@@ -236,6 +303,9 @@ def controls(report, input):
         lambda r: r['signed_runs'][1]['packets'][1].update(reply_hex=flip_tsig_mac(
             r['signed_runs'][1]['packets'][1]['reply_hex'])),
         lambda r: r['observation']['auth_observations'][4].update(rcode='Refused'),
+        lambda r: r['observation']['custom_soa']['fields_after_restart'].update(minimum=181),
+        lambda r: r['observation']['custom_soa']['observations'][0].update(reply_hex='00'),
+        lambda r: r['observation']['custom_soa']['observations'][1].update(query_hex='00'),
     ):
         trial = copy.deepcopy(report)
         mutate(trial)
@@ -282,10 +352,10 @@ if __name__ == '__main__':
             json.dump(report, file, indent=2)
             file.write('\n')
         controls(report, json.loads(INPUT.read_bytes()))
-        print(f'Paired transfer observations and twelve controls passed; review {output}')
+        print(f'Paired transfer observations and fifteen controls passed; review {output}')
     else:
         report = json.loads(FROZEN.read_bytes())
         input = json.loads(INPUT.read_bytes())
         check_report(report, input)
         controls(report, input)
-        print('Frozen transfer observation and twelve controls passed')
+        print('Frozen transfer observation and fifteen controls passed')

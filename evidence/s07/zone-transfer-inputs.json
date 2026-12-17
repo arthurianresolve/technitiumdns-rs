@@ -7,6 +7,16 @@
   "first_id": 62000,
   "initial_serial": 100,
   "missing_history_serial": 99,
+  "custom_soa": {
+    "primary": "other-ns.transfer.example.com",
+    "mailbox": "admin.transfer.example.com",
+    "serial": 102,
+    "ttl": 240,
+    "refresh": 7200,
+    "retry": 600,
+    "expire": 172800,
+    "minimum": 180
+  },
   "initial_address": "192.0.2.2",
   "added_address": "192.0.2.10",
   "listed_key": "fixture-key.transfer.example.com",

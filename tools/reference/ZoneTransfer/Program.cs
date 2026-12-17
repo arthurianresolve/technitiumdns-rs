@@ -52,11 +52,16 @@ ushort firstId = input.GetProperty("first_id").GetUInt16();
 uint initialSerial = input.GetProperty("initial_serial").GetUInt32();
 var observations = new List<object>();
 var authObservations = new List<object>();
+var soaObservations = new List<object>();
 object before;
 object afterChange;
 object afterRestart;
 object afterAuth;
 object authPolicy;
+object customBefore;
+object customAfterRestart;
+object customFieldsBefore;
+object customFieldsAfterRestart;
 
 {
     await using var log = new LogManager(true, args[0]);
@@ -122,6 +127,24 @@ object authPolicy;
         allowed_keys = zone.ZoneTransferTsigKeyNames.Order(StringComparer.Ordinal).ToArray(),
         global_networks = server.ZoneTransferAllowedNetworks.Select(network => network.ToString()).ToArray(),
     };
+    zone.ZoneTransfer = AuthZoneTransfer.Allow;
+    zone.ZoneTransferTsigKeyNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    server.ZoneTransferAllowedNetworks = [];
+    server.AuthZoneManager.SetRecord(zoneName, CustomSoa());
+    server.AuthZoneManager.SaveZoneFile(zoneName);
+    customBefore = Snapshot(server.AuthZoneManager);
+    customFieldsBefore = SoaFields(server.AuthZoneManager);
+    soaObservations.Add(await Exchange("custom-soa-axfr", DnsResourceRecordType.AXFR));
+    await server.StopAsync();
+}
+{
+    await using var log = new LogManager(true, args[0]);
+    await using var server = NewServer(log);
+    server.AuthZoneManager.LoadAllZoneFiles();
+    await server.StartAsync(true);
+    customAfterRestart = Snapshot(server.AuthZoneManager);
+    customFieldsAfterRestart = SoaFields(server.AuthZoneManager);
+    soaObservations.Add(await Exchange("custom-soa-restart-axfr", DnsResourceRecordType.AXFR));
     await server.StopAsync();
 }
 
@@ -135,6 +158,9 @@ Console.WriteLine(JsonSerializer.Serialize(new {
     case_id = input.GetProperty("case").GetString(), before, after_change = afterChange,
     after_restart = afterRestart, observations, auth_observations = authObservations,
     after_auth = afterAuth, auth_policy = authPolicy,
+    custom_soa = new { before = customBefore, after_restart = customAfterRestart,
+        fields_before = customFieldsBefore, fields_after_restart = customFieldsAfterRestart,
+        observations = soaObservations },
 }));
 
 DnsServer NewServer(LogManager log)
@@ -153,6 +179,29 @@ DnsResourceRecord Soa(uint serial) => new(zoneName,
     DnsResourceRecordType.SOA, DnsClass.IN, 300,
     new DnsSOARecordData("ns." + zoneName, "hostmaster." + zoneName,
         serial, 14400, 3600, 604800, 300));
+
+DnsResourceRecord CustomSoa()
+{
+    var fields = input.GetProperty("custom_soa");
+    return new DnsResourceRecord(zoneName, DnsResourceRecordType.SOA, DnsClass.IN,
+        fields.GetProperty("ttl").GetUInt32(),
+        new DnsSOARecordData(fields.GetProperty("primary").GetString()!,
+            fields.GetProperty("mailbox").GetString()!,
+            fields.GetProperty("serial").GetUInt32(),
+            fields.GetProperty("refresh").GetUInt32(),
+            fields.GetProperty("retry").GetUInt32(),
+            fields.GetProperty("expire").GetUInt32(),
+            fields.GetProperty("minimum").GetUInt32()));
+}
+
+object SoaFields(AuthZoneManager manager)
+{
+    var record = manager.GetRecords(zoneName, zoneName, DnsResourceRecordType.SOA).Single();
+    var soa = (DnsSOARecordData)record.RDATA;
+    return new { primary = soa.PrimaryNameServer, mailbox = soa.ResponsiblePerson,
+        serial = soa.Serial, ttl = record.TTL, refresh = soa.Refresh,
+        retry = soa.Retry, expire = soa.Expire, minimum = soa.Minimum };
+}
 
 object Snapshot(AuthZoneManager manager)
 {
@@ -175,7 +224,7 @@ object Snapshot(AuthZoneManager manager)
 async Task<object> Exchange(string label, DnsResourceRecordType type, uint? serial = null,
     TsigKey? signingKey = null)
 {
-    ushort id = checked((ushort)(firstId + observations.Count + authObservations.Count));
+    ushort id = checked((ushort)(firstId + observations.Count + authObservations.Count + soaObservations.Count));
     DnsResourceRecord[] authority = serial.HasValue ? [Soa(serial.Value)] : [];
     var request = new DnsDatagram(id, false, DnsOpcode.StandardQuery, false, false, false,
         false, false, false, DnsResponseCode.NoError,
