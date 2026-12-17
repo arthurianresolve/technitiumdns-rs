@@ -14,8 +14,8 @@ use super::{
 use crate::QUESTION;
 use hickory_resolver::proto::dnssec::Verifier;
 use hickory_resolver::proto::op::ResponseCode;
-use hickory_resolver::proto::rr::rdata::A;
 use hickory_resolver::proto::rr::rdata::opt::EdnsCode;
+use hickory_resolver::proto::rr::rdata::{A, AAAA};
 
 pub(crate) const SHORT_SIGNATURE_LIFETIME: Duration = Duration::from_secs(10);
 const DENIED_NAME: &str = "absent.lab.example.com.";
@@ -217,7 +217,13 @@ pub(crate) async fn serve_at(
     };
     let stale = matches!(
         workload,
-        "stale_valid" | "stale_bogus_early" | "stale_bogus_late" | "stale_signature_expiry"
+        "stale_valid"
+            | "stale_bogus_early"
+            | "stale_bogus_late"
+            | "stale_signature_expiry"
+            | "stale_aaaa_valid"
+            | "stale_aaaa_bogus_early"
+            | "stale_aaaa_bogus_late"
     );
     let scenario = match workload {
         "signed"
@@ -233,7 +239,10 @@ pub(crate) async fn serve_at(
         | "stale_valid"
         | "stale_bogus_early"
         | "stale_bogus_late"
-        | "stale_signature_expiry" => Scenario::Signed,
+        | "stale_signature_expiry"
+        | "stale_aaaa_valid"
+        | "stale_aaaa_bogus_early"
+        | "stale_aaaa_bogus_late" => Scenario::Signed,
         "altered_signature" => Scenario::AlteredSignature,
         "wrong_delegation_key" => Scenario::WrongDelegationKey,
         "insecure_delegation" => Scenario::InsecureDelegation,
@@ -302,8 +311,15 @@ pub(crate) async fn serve_at(
         Some(StaleLeaf::new(
             &child,
             inception,
-            matches!(workload, "stale_bogus_early" | "stale_bogus_late"),
+            matches!(
+                workload,
+                "stale_bogus_early"
+                    | "stale_bogus_late"
+                    | "stale_aaaa_bogus_early"
+                    | "stale_aaaa_bogus_late"
+            ),
             workload == "stale_signature_expiry",
+            workload.starts_with("stale_aaaa_"),
             coordination.ok_or_else(|| {
                 io::Error::other("stale reference peer requires a coordination directory")
             })?,
@@ -504,8 +520,8 @@ pub(crate) async fn serve_at(
             reply.add_answers(records.iter().cloned());
             reply
         } else if name == QUESTION
-            && kind == RecordType::A
             && let Some(leaf) = &mut stale_leaf
+            && kind == leaf.kind
         {
             if !message
                 .edns
@@ -657,13 +673,14 @@ fn referral(
 
 #[derive(Deserialize)]
 struct StaleInputs {
-    address: Ipv4Addr,
-    replacement_address: Ipv4Addr,
+    address: IpAddr,
+    replacement_address: IpAddr,
     prime_ttl: u32,
     replacement_ttl: u32,
 }
 
 struct StaleLeaf<'a> {
+    kind: RecordType,
     initial: Vec<Record>,
     replacement: Vec<Record>,
     served_initial: bool,
@@ -676,11 +693,20 @@ impl<'a> StaleLeaf<'a> {
         inception: OffsetDateTime,
         bogus: bool,
         short_lived: bool,
+        ipv6: bool,
         coordination: &'a Path,
     ) -> io::Result<Self> {
-        let spec: StaleInputs = serde_json::from_str(include_str!(
-            "../../../../evidence/s05/resolver-signed-stale-inputs.json"
-        ))?;
+        let input = if ipv6 {
+            include_str!("../../../../evidence/s05/resolver-signed-stale-aaaa-inputs.json")
+        } else {
+            include_str!("../../../../evidence/s05/resolver-signed-stale-inputs.json")
+        };
+        let spec: StaleInputs = serde_json::from_str(input)?;
+        let record = |address| match address {
+            IpAddr::V4(address) if !ipv6 => Ok(RData::A(A(address))),
+            IpAddr::V6(address) if ipv6 => Ok(RData::AAAA(AAAA(address))),
+            _ => Err(io::Error::other("stale fixture address family differs")),
+        };
         // Backdate only the synthetic initial leaf to give it a short validity window.
         let prime_inception = if short_lived {
             OffsetDateTime::now_utc() + SHORT_SIGNATURE_LIFETIME - child.sig_duration()
@@ -690,14 +716,14 @@ impl<'a> StaleLeaf<'a> {
         let initial = signed_with_ttl(
             child,
             child.signer_name(),
-            RData::A(A(spec.address)),
+            record(spec.address)?,
             prime_inception,
             spec.prime_ttl,
         )?;
         let mut replacement = signed_with_ttl(
             child,
             child.signer_name(),
-            RData::A(A(spec.replacement_address)),
+            record(spec.replacement_address)?,
             inception,
             spec.replacement_ttl,
         )?;
@@ -705,6 +731,11 @@ impl<'a> StaleLeaf<'a> {
             alter_signature(&mut replacement)?;
         }
         Ok(Self {
+            kind: if ipv6 {
+                RecordType::AAAA
+            } else {
+                RecordType::A
+            },
             initial,
             replacement,
             served_initial: false,

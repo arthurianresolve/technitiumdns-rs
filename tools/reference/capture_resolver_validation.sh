@@ -9,6 +9,7 @@ case "${1:-}" in
     '') fixture=resolver-validation; comparator=compare_resolver_validation ;;
     --stale) fixture=resolver-signed-stale; comparator=compare_resolver_signed_stale ;;
     --stale-retry) fixture=resolver-signed-stale-retry; comparator=compare_resolver_signed_stale ;;
+    --stale-aaaa) fixture=resolver-signed-stale-aaaa; comparator=compare_resolver_signed_stale ;;
     --edns-isolation) fixture=resolver-validation-edns; comparator=compare_resolver_validation_edns ;;
     --no-do) fixture=resolver-validation-no-do; comparator=compare_resolver_validation_no_do ;;
     --no-edns) fixture=resolver-validation-no-edns; comparator=compare_resolver_validation_no_edns ;;
@@ -18,7 +19,7 @@ case "${1:-}" in
     --dual-signature) fixture=resolver-validation-dual-signature; comparator=compare_resolver_validation_dual_signature ;;
     --failure-expiry) fixture=resolver-validation-failure-expiry; comparator=compare_resolver_validation_failure_expiry ;;
     --negative-proof) fixture=resolver-negative-proof; comparator=compare_resolver_negative_proof ;;
-    *) printf 'Usage: %s [--stale|--stale-retry|--edns-isolation|--no-do|--no-edns|--cold-cd|--no-edns-cd|--dual-signature|--failure-expiry|--negative-proof]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--stale|--stale-retry|--stale-aaaa|--edns-isolation|--no-do|--no-edns|--cold-cd|--no-edns-cd|--dual-signature|--failure-expiry|--negative-proof]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")

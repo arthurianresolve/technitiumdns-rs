@@ -24,10 +24,12 @@ CONTROLS = (
 
 
 def signed_packet(row, query, offset, inputs):
-    reply = packet(row, query, offset, inputs, allowed_addresses=(inputs['address'], inputs['replacement_address']))
+    record_type = inputs.get('record_type', 1)
+    reply = packet(row, query, offset, inputs, allowed_addresses=(inputs['address'], inputs['replacement_address']),
+                   record_type=record_type)
     wire = bytes.fromhex(row['response_hex'])
     records, _, additional = sections(wire)
-    require([kind for kind, _, _ in records] == [1, 46], 'signed stale reply is missing its address or RRSIG')
+    require([kind for kind, _, _ in records] == [record_type, 46], 'signed stale reply is missing its address or RRSIG')
     opt = additional[0][2]
     require((len(opt) >= 4 and struct.unpack_from('!HH', opt) == (15, len(opt) - 4)) if reply['ede'] else not opt,
             'unexpected signed stale EDNS options')
@@ -48,6 +50,7 @@ def cache_state(inputs, address, ttl, original_ttl, *, stale=False, reset=False)
 
 
 def validate_trials(trials, inputs):
+    record_type = inputs.get('record_type', 1)
     require([(row['case'], row['scenario']) for row in trials] ==
             [(spec['case'], spec['scenario']) for spec in inputs['trials']], 'missing or unexpected signed stale trial')
     for row, spec in zip(trials, inputs['trials'], strict=True):
@@ -56,7 +59,7 @@ def validate_trials(trials, inputs):
                 and row['wait_outcome'] == ('elapsed' if after_stale else 'early'), 'unexpected signed stale wait or release order')
         peer = row['peer']
         require(len(peer) == 9, 'missing or unexpected signed stale peer request')
-        peer_matches(peer[:-1], {'scenario': 'signed', 'validation': True}, inputs)
+        peer_matches(peer[:-1], {'scenario': 'signed', 'validation': True}, inputs, question_type=record_type)
         require(peer[0].get('leaf') == 'prime' and all('leaf' not in request for request in peer[1:-1])
                 and peer[-1] == (peer[0] | {'leaf': 'refresh'}), 'missing signed stale prime or refresh peer observation')
         secure = spec['refresh'] == 'secure'
@@ -73,14 +76,14 @@ def validate_trials(trials, inputs):
             phase = query['phase']
             require(reply['id'] == inputs['first_id'] + offset and reply['phase'] == phase
                     and reply['ad'] is True and reply['cd'] is query['cd'] and reply['rcode'] == 0
-                    and reply['answers'] == [1, 46], 'signed stale reply header or answer types differ')
+                    and reply['answers'] == [record_type, 46], 'signed stale reply header or answer types differ')
             replaced = secure and phase in ('next', 'next_cd')
             valid_ttl = inputs['replacement_ttl'] if replaced else inputs['prime_ttl']
             ttl = valid_ttl if phase == 'prime' or replaced else inputs[
                 'stale_answer_ttl' if phase == 'first' and after_stale else 'expiry_reset_ttl']
             require(reply['addresses'] == [inputs['replacement_address' if replaced else 'address']]
                     and reply['ttl'] == ttl, 'signed stale reply address or expiry differs')
-            require(reply['signature'] == {'type_covered': 1, 'algorithm': 15, 'original_ttl': valid_ttl,
+            require(reply['signature'] == {'type_covered': record_type, 'algorithm': 15, 'original_ttl': valid_ttl,
                                            'generation': 'replacement' if replaced else 'prime'},
                     'signed stale signature generation differs')
             ede = [] if phase == 'prime' or replaced else [{'code': 3, 'text': inputs['name'] + ' RRSIG IN'}]
@@ -202,12 +205,14 @@ def negative_controls(first, second, inputs):
     next_read = lost_refresh[0][0][1][0]['replies'][2]
     wire = bytes.fromhex(next_read['response_hex'])
     records, _, _ = sections(wire)
-    # The first RR is A, so the four address bytes follow the first RR header.
+    record_type = inputs.get('record_type', 1)
+    address_size = 4 if record_type == 1 else 16
     first_rr = after_name(wire, 12) + 4
     first_rdata = after_name(wire, first_rr) + 10
-    old = ipaddress.IPv4Address(inputs['address']).packed
-    require(records[0][0] == 1 and wire[first_rdata:first_rdata + 4] == records[0][2], 'control could not locate refresh A')
-    next_read['response_hex'] = (wire[:first_rdata] + old + wire[first_rdata + 4:]).hex()
+    old = ipaddress.ip_address(inputs['address']).packed
+    require(records[0][0] == record_type and wire[first_rdata:first_rdata + address_size] == records[0][2],
+            'control could not locate refreshed address')
+    next_read['response_hex'] = (wire[:first_rdata] + old + wire[first_rdata + address_size:]).hex()
 
     bad_ad = copy.deepcopy(second)
     reply = bad_ad[0][0][1][0]['replies'][1]

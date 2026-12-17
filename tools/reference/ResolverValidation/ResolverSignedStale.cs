@@ -32,9 +32,9 @@ internal static class ResolverSignedStale
         var cacheQuery = Request(0);
 
         await ObserveAsync(0);
-        var primed = Snapshot(cache.Query(cacheQuery));
+        var primed = Snapshot(cache.Query(cacheQuery), question.Type);
         await WaitUntilAsync(() => cache.Query(cacheQuery) is null);
-        var expired = Snapshot(cache.Query(cacheQuery, serveStale: true));
+        var expired = Snapshot(cache.Query(cacheQuery, serveStale: true), question.Type);
 
         long start = Stopwatch.GetTimestamp();
         var waiting = ExchangeAsync(1);
@@ -58,7 +58,7 @@ internal static class ResolverSignedStale
 
         DnsDatagram? cacheReply = null;
         await WaitUntilAsync(() => (cacheReply = cache.Query(cacheQuery)) is not null);
-        var published = Snapshot(cacheReply);
+        var published = Snapshot(cacheReply, question.Type);
         await ObserveAsync(2);
         await ObserveAsync(3);
 
@@ -87,12 +87,17 @@ internal static class ResolverSignedStale
         }
     }
 
-    private static object Snapshot(DnsDatagram? reply)
+    private static object Snapshot(DnsDatagram? reply, DnsResourceRecordType recordType)
     {
-        var a = reply?.Answer.SingleOrDefault(record => record.Type == DnsResourceRecordType.A)
-            ?? throw new InvalidDataException("Signed stale cache observer found no A record");
-        return new { address = ((DnsARecordData)a.RDATA).Address.ToString(), ttl = a.TTL,
-            original_ttl = a.OriginalTtlValue, proof = a.DnssecStatus.ToString(), stale = a.IsStale,
-            expiry_reset = a.WasExpiryReset, ad = reply!.AuthenticData };
+        var address = reply?.Answer.SingleOrDefault(record => record.Type == recordType)
+            ?? throw new InvalidDataException("Signed stale cache observer found no address record");
+        string value = recordType switch {
+            DnsResourceRecordType.A => ((DnsARecordData)address.RDATA).Address.ToString(),
+            DnsResourceRecordType.AAAA => ((DnsAAAARecordData)address.RDATA).Address.ToString(),
+            _ => throw new InvalidDataException("Unsupported signed stale record type"),
+        };
+        return new { address = value, ttl = address.TTL,
+            original_ttl = address.OriginalTtlValue, proof = address.DnssecStatus.ToString(), stale = address.IsStale,
+            expiry_reset = address.WasExpiryReset, ad = reply!.AuthenticData };
     }
 }

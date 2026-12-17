@@ -3,7 +3,7 @@ import json
 import unittest
 
 from compare import ROOT
-from compare_resolver_signed_stale import validate_candidate
+from compare_resolver_signed_stale import validate_candidate, validate_trials
 
 
 class SignedStaleCandidateTests(unittest.TestCase):
@@ -57,3 +57,24 @@ class SignedStaleCandidateTests(unittest.TestCase):
         row['published'].update(expires_at=expiry, stale_until=expiry + self.inputs['stale_window'])
         with self.assertRaisesRegex(ValueError, 'cache age'):
             validate_candidate(changed, self.reference, self.inputs)
+
+
+class SignedStaleAaaaReferenceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        evidence = ROOT / 'evidence/s05'
+        cls.inputs = json.loads((evidence / 'resolver-signed-stale-aaaa-inputs.json').read_text())
+        cls.trials = json.loads((evidence / 'resolver-signed-stale-aaaa-reference.json').read_text())['trials']
+
+    def test_pinned_aaaa_reference_passes(self):
+        validate_trials(self.trials, self.inputs)
+
+    def test_rejects_an_a_request_or_signature_in_aaaa_capture(self):
+        changed = copy.deepcopy(self.trials)
+        changed[0]['peer'][0]['type'] = 1
+        with self.assertRaisesRegex(ValueError, 'peer question sequence'):
+            validate_trials(changed, self.inputs)
+        changed = copy.deepcopy(self.trials)
+        changed[0]['replies'][1]['signature']['type_covered'] = 1
+        with self.assertRaisesRegex(ValueError, 'signature generation differs'):
+            validate_trials(changed, self.inputs)

@@ -933,6 +933,29 @@ for original, retry in zip(signed_stale_report['trials'], retry_report['trials']
     if normalized != original:
         raise ValueError(f"S05 signed stale nondefault retry changed {retry['scenario']} beyond retry timing")
 print('S05 original 15-second signed stale retry differs from the 10-second run only in failed-refresh timing and query IDs.')
+aaaa_inputs = (s05 / 'resolver-signed-stale-aaaa-inputs.json').read_bytes()
+aaaa_report_bytes = (s05 / 'resolver-signed-stale-aaaa-reference.json').read_bytes()
+aaaa_spec = json.loads(aaaa_inputs)
+aaaa_report = json.loads(aaaa_report_bytes)
+if (hashlib.sha256(aaaa_inputs).hexdigest()
+        != '58f51d3f020705f9b627176bc946ea595e06bcda03c188f8d185d811dfe17de6'
+        or hashlib.sha256(aaaa_report_bytes).hexdigest()
+        != 'fe6bcf23437203ac7beb6aa65fae3758910f169e0fd61798b2265e02920d0af8'):
+    raise ValueError('S05 signed stale AAAA fixture changed')
+expected_aaaa_spec = dict(signed_stale_spec, record_type=28, address='2001:db8::1',
+                          replacement_address='2001:db8::2', first_id=24000,
+                          trials=[dict(trial, scenario=trial['scenario'].replace('stale_', 'stale_aaaa_', 1))
+                                  for trial in signed_stale_spec['trials']])
+if (aaaa_spec != expected_aaaa_spec
+        or aaaa_report['input_sha256'] != hashlib.sha256(aaaa_inputs).hexdigest()
+        or aaaa_report['provenance'] != signed_stale_report['provenance']
+        or aaaa_report['controls_rejected'] != signed_stale_report['controls_rejected']):
+    raise ValueError('S05 signed stale AAAA provenance differs')
+validate_signed_stale_trials(aaaa_report['trials'], aaaa_spec)
+if any(reply.get('dnssec_ok') is not True for trial in aaaa_report['trials']
+       for reply in trial['replies']):
+    raise ValueError('S05 signed stale AAAA reply lost DNSSEC OK')
+print('S05 original signed AAAA stale prime, refresh, failed-refresh reset and warm reads match all three independent trials.')
 signed_stale_candidate = json.loads((s05 / 'resolver-spike-signed-stale.json').read_text())
 validate_signed_stale_candidate(signed_stale_candidate, signed_stale_report['trials'], signed_stale_spec)
 print('S05 recorded Hickory signed stale replies agree with the original capture and the expiry control.')

@@ -80,7 +80,8 @@ def authority(mode, scenario, validate, *, native=False, **limits):
 def request(client, spec, offset, cd):
     opt = struct.pack('!BHHIH', 0, 41, spec['udp_limit'], 0x8000, 0)
     header = struct.pack('!6H', spec['first_id'] + offset, 0x110 if cd else 0x100, 1, 0, 0, 1)
-    wire = header + question(spec) + opt
+    query = question(spec)[:-4] + struct.pack('!HH', spec.get('record_type', 1), 1)
+    wire = header + query + opt
     client.send(wire)
     return wire
 
@@ -241,7 +242,8 @@ def extended():
 
 if __name__ == '__main__':
     failures = []
-    for check in (matrix, signed_stale, lambda: signed_stale('signed-stale-retry', False), extended):
+    for check in (matrix, signed_stale, lambda: signed_stale('signed-stale-retry', False),
+                  lambda: signed_stale('signed-stale-aaaa', False), extended):
         try:
             check()
         except (ValueError, OSError) as exc:

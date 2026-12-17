@@ -98,7 +98,10 @@ client.Connect(endpoint);
 ushort id = spec.GetProperty("first_id").GetUInt16();
 string questionName = trial.TryGetProperty("name", out var trialName)
     ? trialName.GetString()! : spec.GetProperty("name").GetString()!;
-var question = new DnsQuestionRecord(questionName, DnsResourceRecordType.A, DnsClass.IN);
+int recordType = spec.TryGetProperty("record_type", out var requestedType) ? requestedType.GetInt32() : 1;
+if (recordType is not (1 or 28))
+    throw new InvalidDataException("Signed stale fixture requires an A or AAAA question");
+var question = new DnsQuestionRecord(questionName, (DnsResourceRecordType)recordType, DnsClass.IN);
 if (stale)
 {
     var signedStale = await ResolverSignedStale.CaptureAsync(spec, trial, server, question, client, endpoint,

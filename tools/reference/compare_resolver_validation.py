@@ -21,9 +21,9 @@ CONTROLS = (
 )
 
 
-def peer_matches(peer, trial, inputs):
+def peer_matches(peer, trial, inputs, *, question_type=1):
     name = inputs['name'] + '.'
-    chain = [(name, 1)]
+    chain = [(name, question_type)]
     if trial['validation']:
         chain.extend([('.', 48), ('com.', 43), ('com.', 48), ('example.com.', 43),
                       ('example.com.', 48), (name, 43)])
@@ -35,11 +35,11 @@ def peer_matches(peer, trial, inputs):
                 and row['do'] is row['cd'] is trial['validation'] for row in peer), 'unexpected DNSSEC peer request metadata')
 
 
-def packet(row, query, offset, inputs, *, allowed_addresses=None, reply_do=True):
+def packet(row, query, offset, inputs, *, allowed_addresses=None, reply_do=True, record_type=1):
     ident = inputs['first_id'] + offset
     require(row['phase'] == query['phase'] and row['id'] == ident, 'unexpected resolver validation phase or identifier')
     question = b''.join(bytes([len(label)]) + label.encode('ascii') for label in inputs['name'].split('.'))
-    question += b'\x00' + struct.pack('!HH', 1, 1)
+    question += b'\x00' + struct.pack('!HH', record_type, 1)
     opt = struct.pack('!BHHIH', 0, 41, inputs['udp_limit'], 0x8000, 0)
     request = struct.pack('!6H', ident, 0x100 | (0x10 if query['cd'] else 0), 1, 0, 0, 1) + question + opt
     require(bytes.fromhex(row['query_hex']) == request, 'resolver validation query differs')
@@ -61,7 +61,8 @@ def packet(row, query, offset, inputs, *, allowed_addresses=None, reply_do=True)
     _, ede = report_text((), additional)
     require(ede == row['ede'], 'resolver validation EDE observation differs from the wire')
     require([kind for kind, _, _ in answers] == row['answers'], 'resolver validation answer observations differ from the wire')
-    addresses = [str(ipaddress.IPv4Address(body)) for kind, _, body in answers if kind == 1]
+    address_type = ipaddress.IPv4Address if record_type == 1 else ipaddress.IPv6Address
+    addresses = [str(address_type(body)) for kind, _, body in answers if kind == record_type]
     if allowed_addresses is None:
         allowed_addresses = (inputs['address'],)
     require(len(addresses) <= 1 and all(address in allowed_addresses for address in addresses),
@@ -72,7 +73,7 @@ def packet(row, query, offset, inputs, *, allowed_addresses=None, reply_do=True)
         if kind == 46:
             require(len(body) >= 18 + 1 + 64, 'truncated resolver validation RRSIG')
             covered, algorithm = struct.unpack_from('!HB', body)
-            require((covered, algorithm) == (1, 15), 'unexpected resolver validation RRSIG metadata')
+            require((covered, algorithm) == (record_type, 15), 'unexpected resolver validation RRSIG metadata')
             signatures.append({'type_covered': covered, 'algorithm': algorithm})
     result = {key: row[key] for key in ('id', 'phase', 'rcode', 'ad', 'cd', 'answers', 'ede', 'peer_queries')} | {
         'addresses': addresses, 'signatures': signatures,
