@@ -192,11 +192,9 @@ bash tools/reference/capture_resolver_views.sh --multi-stale
 python3 -B tools/reference/verify_evidence.py
 ```
 
-The Rust daemon still rejects the combined mode before readiness. Its
-per-target cache and route-wide flight registry need a winner-aware stale
-selection and refresh rule; removing the startup guard alone could publish
-an answer from a peer that did not win the route race. This capture proves
-the two successful replacement schedules only.
+The initial Rust candidate rejected this combined mode before readiness.
+The reference capture proves the two successful replacement schedules only;
+the candidate correction and remaining checks are recorded below.
 
 The separate [early failure inputs](resolver-multi-stale-failure-inputs.json)
 prime the same one-second answer, then answer both peer refresh queries with
@@ -244,9 +242,37 @@ bash tools/reference/capture_resolver_views.sh --multi-stale-negative
 python3 -B tools/reference/verify_evidence.py
 ```
 
-Cancellation, second views and signed data remain unmeasured for this
-combined mode. The production guard remains until route-aware publication
-and stale selection are implemented and reviewed.
+### Rust route cache and candidate replay
+
+The candidate now admits the combined mode. It stores a multi-target answer
+under the exact ordered target set, policy namespace and unsigned query with
+its transaction ID cleared. The route entry uses the existing bounded answer
+cache and its single entry and byte budget. Peer jobs in this mode do not
+publish per-peer cache entries; the selected reply alone can replace the
+route entry. This prevents a previous peer's stale answer from overriding a
+later winner or a new NXDOMAIN with an SOA. A failed refresh marks the route
+entry for retry, while the worker may continue after a client receives stale
+data. Mixed stale policies across one candidate set remain unsupported.
+
+The first focused Rust regression failed because no peer query was emitted
+while the guard was active. After route caching, the two selected-positive
+and early-SERVFAIL/late-NXDOMAIN resolver tests passed. The first daemon
+replay then exposed a premature TTL decrement: a warm answer had TTL 19
+instead of the pinned 20 after about 100 ms. Whole-second timestamps were
+crossing a clock boundary. The resolver now tracks cache expiry, age and
+retry deadlines in monotonic milliseconds, converting DNS TTLs to seconds
+only when formatting a reply. The corrected daemon replay passed with TTL 20.
+The [candidate regression record](resolver-multi-stale-candidate-regression.json)
+keeps both failures and their corrected tests.
+
+The measured success, early-failure and late-negative schedules now have
+Rust regressions. Daemon replay currently covers the selected-positive
+schedule; early-failure and negative replacement have resolver socket tests.
+Candidate-only tests also separate two private views and keep route and
+direct-peer entries under one cache entry limit. The pinned server's
+second-view behavior, combined-mode cancellation, signed data and public ECS
+remain unmeasured. Full integrated comparison, structural coverage and
+independent review remain open; this work does not accept S05.
 
 The original-generated EDE text exposes concrete peer addresses. The Rust
 candidate omits those addresses from generated diagnostics while retaining

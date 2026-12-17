@@ -1,0 +1,61 @@
+{
+  "case_ids": ["S05-FORWARD-002", "S05-STALE-002"],
+  "candidate_base": "40b8ebcf8ba941ce602c70a436ef116c62254f11",
+  "candidate_state": "uncommitted dev change on candidate_base at focused replay",
+  "reference_sha256": {
+    "selected_positive": "adfadb481249c3bb7732d1879393747baad54bc43b486f30c77f516220bfb28c",
+    "early_failure": "777cf77b9e72100e3d78b4873589ec3edd3974cf2790143cd00d60d8731bc02a",
+    "late_negative": "46e1da8fa5390ff665676a46e71bcac54edc6cc250fcaa6477f4ccc39ed6b7f7"
+  },
+  "failures": [
+    {
+      "test": "cargo +1.99.1 test -p tdns-resolver --test multi_target stale_multi_target_refresh_publishes_only_the_selected_peer --locked -- --nocapture",
+      "observed": "timed out waiting for the first peer query; resolve_first_success returned Unsupported before sending",
+      "exit_code": 101,
+      "correction": "route-keyed bounded cache and multi-target stale worker"
+    },
+    {
+      "test": "cargo +1.99.1 test -p tdnsd --test forwarding_config s05_multi_stale_daemon_publishes_the_selected_refresh --locked -- --nocapture",
+      "observed": "warm A TTL 19 instead of pinned TTL 20 after about 100 ms",
+      "exit_code": 101,
+      "correction": "monotonic millisecond cache age, expiry and retry timestamps"
+    }
+  ],
+  "corrected_checks": [
+    {
+      "command": "cargo +1.99.1 test -p tdns-resolver --locked",
+      "result": "passed all resolver tests before the two additional candidate-only regressions"
+    },
+    {
+      "command": "cargo +1.99.1 test -p tdnsd --test forwarding_config --locked",
+      "result": "33 passed"
+    },
+    {
+      "command": "cargo +1.99.1 clippy -p tdns-resolver -p tdnsd --all-targets --locked -- -D warnings",
+      "result": "passed"
+    },
+    {
+      "command": "cargo +1.99.1 test --workspace --locked",
+      "result": "424 passed, 11 ignored, zero failed"
+    },
+    {
+      "command": "cargo +1.99.1 test --workspace --features dnscrypt --locked",
+      "result": "429 passed, 11 ignored, zero failed"
+    },
+    {
+      "command": "cargo +1.99.1 clippy --workspace --all-targets --locked -- -D warnings",
+      "result": "passed"
+    },
+    {
+      "command": "python3 -B tools/reference/verify_evidence.py",
+      "result": "151 offline tests passed; pinned original reports verified"
+    },
+    {
+      "command": "python3 tools/check_api_plan.py",
+      "result": "287 pairs, one fallback; upstream and client source comparisons skipped without paths"
+    }
+  ],
+  "candidate_only_checks": ["two private views retain distinct warm answers", "route and direct-peer entries share one configured cache entry limit"],
+  "remaining": ["combined-mode cancellation", "pinned second-view observation", "signed data", "public ECS", "integrated replay", "independent review"],
+  "status": "partial candidate replay; S05 remains open"
+}
