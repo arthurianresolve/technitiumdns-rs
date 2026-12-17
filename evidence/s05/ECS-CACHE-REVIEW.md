@@ -1,6 +1,6 @@
 # S05 ECS cache selection source review
 
-`S05-ECS-001` (Q043) is open. Earlier local revisions called this question Q034; Q034 now retains the independently reviewed S06 zone-publication question. The renumbering changes case metadata, not the pinned ECS inputs or outcomes. The Rust `tdns-cache` positive-answer ECS boundary is used by the peer forwarder and the daemon through explicit `--upstream-udp` or `--forwarding-config` routes. The pinned original cache, expiry control, UDP client-wire paths, direct shadow-view lookup, joint public-ECS/private-view replies and exact-source admission have been captured. The complete matched daemon ECS matrix and upstream ECS scopes across private views remain unobserved. This review records source-level conflicts, backend-neutral Rust rules and test gates; it is not S05 acceptance evidence. The exact fields also appear in the [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+`S05-ECS-001` (Q043) is open. Earlier local revisions called this question Q034; Q034 now retains the independently reviewed S06 zone-publication question. The renumbering changes case metadata, not the pinned ECS inputs or outcomes. The Rust `tdns-cache` positive-answer ECS boundary is used by the peer forwarder and the daemon through explicit `--upstream-udp` or `--forwarding-config` routes. The pinned original cache, expiry control, UDP client-wire paths, direct shadow-view lookup, joint public-ECS/private-view replies and exact-source admission have been captured. The complete matched daemon ECS matrix remains unobserved; the pinned Advanced Forwarding path omits public ECS upstream, so view-specific upstream ECS scopes have no matched original observation. This review records source-level conflicts, backend-neutral Rust rules and test gates; it is not S05 acceptance evidence. The exact fields also appear in the [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 
 The pinned `DnsServer` checkout is `9c16176002f17d88a255180d2668169411dc39e7`. In `DnsServerCore/Dns/Zones/CacheZone.cs`, `QueryRecords` first excludes cache subnets longer than the query subnet. Among remaining matching subnets, its comparison at [line 422](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/CacheZone.cs#L415-L426) replaces the selected entry when the candidate prefix length is *smaller*. Given matching /16 and /24 entries and a /24 query subnet, this source path chooses /16. It selects a subnet before it validates the RRset, so expiry or type availability can affect the final result and must be measured.
 
@@ -185,7 +185,7 @@ cargo +1.99.1 test --locked --offline -p tdns-engine --test ecs_reference
 
 For `technitiumdns-rs`, keep genuine ECS separate from private `PolicyViewId`. The [Rust selector and admission rule](../../crates/tdns-cache/src/ecs_cache.rs) choose the longest live covering scope among entries isolated by query tuple and view, consult exact-source entries only when no covering scope matches, and classify upstream source/scope for storage. The cache enforces that partition and keeps route and validation generations in its key. The peer forwarder and opt-in native UDP/TCP daemon routes use it; exact matched ECS wire, validation and broader route behavior remain in S05.
 
-These are deliberate standards-oriented compatibility deviations from the pinned C# cache behavior, not claims that the original server has been fixed. The original cache and wire results and RFC expectations are recorded separately. Do not change the Q025 resolver trial to treat public ECS as a view marker. The [backend selection](RESOLVER-BACKEND-DECISION.md) does not close Q043 or this case; integrated Rust candidate runs, upstream ECS scopes across private views and reviewer decisions remain required.
+These are deliberate standards-oriented compatibility deviations from the pinned C# cache behavior, not claims that the original server has been fixed. The original cache and wire results and RFC expectations are recorded separately. Do not change the Q025 resolver trial to treat public ECS as a view marker. The [backend selection](RESOLVER-BACKEND-DECISION.md) does not close Q043 or this case; the complete matched daemon matrix and independent reviewer decisions remain required.
 
 | Deviation field | Recorded decision for `S05-ECS-001` |
 |---|---|
@@ -227,6 +227,17 @@ The [first resolver path](../../crates/tdns-resolver/src/lib.rs) now joins the c
 
 
 The native [daemon route replay](../../crates/tdnsd/tests/forwarding_config.rs) now sends the same public ECS `/25` question from two private forwarding views to distinct UDP peers. Both peers observe the capped public `/24` source; neither sees a private shadow marker. Each peer returns a different A answer without ECS. The daemon returns that view's A data with public ECS source `/25` and scope 0 on both cold and new-ID warm replies. A 50 ms peer window after the warm requests sees zero additional packets at either peer. This is an integrated synthetic Rust comparison for the `S05-ECS-VIEW` intended result, not an exact replay of the pinned joint fixture or an independent approval.
+
+A separate Rust daemon control repeats the two private routes with identical
+public `/25` client ECS and distinct A answers. The selected peers echo the
+capped `/24` source with reported scopes `/24` and `/16`, respectively. In
+both cold arrival orders, each client receives its own peer's answer and
+reported scope on cold and warm replies, and neither peer receives another
+query during the 50 ms warm observation window. This checks that the public
+ECS scope does not replace the private view in the cache key. It is a
+standards-only candidate control: the pinned Advanced Forwarding path omitted
+public ECS on its upstream requests, so it supplies no matched response-scope
+reference for this input.
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdns-resolver --test ecs_forwarding

@@ -143,7 +143,7 @@ fn start_with_options(
     (daemon, listener)
 }
 
-fn forwarding_view_trial(reverse: bool, answers: [&str; 2], ecs_probe: bool) {
+fn forwarding_view_trial(reverse: bool, answers: [&str; 2], peer_ecs_scopes: Option<[u8; 2]>) {
     let scratch = Scratch::new();
     let config = scratch.0.join("forwarding.json");
     let left_peer = UdpSocket::bind("127.0.0.1:0").unwrap();
@@ -254,7 +254,7 @@ fn forwarding_view_trial(reverse: bool, answers: [&str; 2], ecs_probe: bool) {
     assert_eq!(unmatched.metadata.id, 51004);
     assert_eq!(unmatched.metadata.response_code, ResponseCode::ServFail);
     assert!(unmatched.answers.is_empty());
-    if ecs_probe {
+    if let Some(peer_ecs_scopes) = peer_ecs_scopes {
         let client_subnet: IpAddr = "198.51.100.0".parse().unwrap();
         let mut ecs_query = Message::new(53000, MessageType::Query, OpCode::Query);
         ecs_query.metadata.recursion_desired = true;
@@ -267,16 +267,22 @@ fn forwarding_view_trial(reverse: bool, answers: [&str; 2], ecs_probe: bool) {
         edns.options_mut()
             .insert(EdnsOption::Subnet(ClientSubnet::new(client_subnet, 25, 0)));
         ecs_query.edns = Some(edns);
-        for (client, id) in [(&left_client, 53000), (&right_client, 53001)] {
+        let clients = [&left_client, &right_client];
+        let peers = [&left_peer, &right_peer];
+        let ecs_order = if reverse { [1, 0] } else { [0, 1] };
+        for view in ecs_order {
+            let client = clients[view];
+            let id = 53000 + view as u16;
             ecs_query.metadata.id = id;
             client
                 .send_to(&ecs_query.to_vec().unwrap(), listener)
                 .unwrap();
         }
-        for (peer, id, address) in [
-            (&left_peer, 53000, answers[0]),
-            (&right_peer, 53001, answers[1]),
-        ] {
+        for view in ecs_order {
+            let peer = peers[view];
+            let id = 53000 + view as u16;
+            let address = answers[view];
+            let scope = peer_ecs_scopes[view];
             let (size, source) = peer.recv_from(&mut buffer).unwrap();
             let upstream = Message::from_vec(&buffer[..size]).unwrap();
             assert_eq!(upstream.metadata.id, id);
@@ -302,13 +308,24 @@ fn forwarding_view_trial(reverse: bool, answers: [&str; 2], ecs_probe: bool) {
                 60,
                 RData::A(A(address.parse().unwrap())),
             ));
+            if scope != 0 {
+                let mut edns = Edns::new();
+                edns.set_max_payload(1232);
+                edns.options_mut()
+                    .insert(EdnsOption::Subnet(ClientSubnet::new(
+                        client_subnet,
+                        24,
+                        scope,
+                    )));
+                answer.set_edns(edns);
+            }
             peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
         }
-        for (client, id, address) in [
-            (&left_client, 53000, answers[0]),
-            (&right_client, 53001, answers[1]),
-            (&left_client, 53002, answers[0]),
-            (&right_client, 53003, answers[1]),
+        for (client, id, address, scope) in [
+            (&left_client, 53000, answers[0], peer_ecs_scopes[0]),
+            (&right_client, 53001, answers[1], peer_ecs_scopes[1]),
+            (&left_client, 53002, answers[0], peer_ecs_scopes[0]),
+            (&right_client, 53003, answers[1], peer_ecs_scopes[1]),
         ] {
             if id >= 53002 {
                 ecs_query.metadata.id = id;
@@ -333,7 +350,7 @@ fn forwarding_view_trial(reverse: bool, answers: [&str; 2], ecs_probe: bool) {
                 panic!("missing public ECS on client reply")
             };
             assert_eq!(subnet.addr(), client_subnet);
-            assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (25, 0));
+            assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (25, scope));
         }
     }
     for peer in [&left_peer, &right_peer] {
@@ -350,19 +367,26 @@ fn forwarding_view_trial(reverse: bool, answers: [&str; 2], ecs_probe: bool) {
 
 #[test]
 fn s05_view_001_forwarding_config_sends_overlapping_views_to_distinct_peers() {
-    forwarding_view_trial(false, ["192.0.2.1", "192.0.2.1"], false);
+    forwarding_view_trial(false, ["192.0.2.1", "192.0.2.1"], None);
 }
 
 #[test]
 fn s05_view_002_forwarding_config_keeps_different_answers_in_both_arrival_orders() {
     for reverse in [false, true] {
-        forwarding_view_trial(reverse, ["192.0.2.1", "192.0.2.2"], false);
+        forwarding_view_trial(reverse, ["192.0.2.1", "192.0.2.2"], None);
     }
 }
 
 #[test]
 fn s05_ecs_001_private_route_views_keep_public_scope_zero_without_upstream_ecs() {
-    forwarding_view_trial(false, ["192.0.2.1", "192.0.2.2"], true);
+    forwarding_view_trial(false, ["192.0.2.1", "192.0.2.2"], Some([0, 0]));
+}
+
+#[test]
+fn s05_ecs_001_private_route_views_keep_distinct_peer_scopes() {
+    for reverse in [false, true] {
+        forwarding_view_trial(reverse, ["192.0.2.41", "192.0.2.42"], Some([24, 16]));
+    }
 }
 
 #[test]
