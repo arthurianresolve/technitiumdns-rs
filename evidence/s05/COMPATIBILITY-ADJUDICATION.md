@@ -1,0 +1,58 @@
+# S05 compatibility deviation adjudication queue
+
+17 December 2026. This is a row-by-row evidence-sufficiency review of the
+[36 registered differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+The register retains the exact original observation, intended Rust value,
+source rationale, implementation, regressions and links. Every linked evidence
+path exists. The dispositions below decide which proposed differences remain
+technically motivated and identify the specific work needed for a release
+decision. They are **not independent approval**. The architecture requires
+both an integrated candidate comparison and independent review before a
+deviation leaves pending status. Approved differences: **zero**. Do not treat
+an intentionally stricter result as a compatibility match.
+
+| ID | Engineering disposition | Remaining evidence or decision |
+| --- | --- | --- |
+| S05-ECS-ZERO-COLLISION | Retain RFC 7871 separation of explicit source zero from a global response; paired chronology shows a real client-answer difference. | Observe daemon cache occupancy, finish Q043 matrix, independent review of answer and ECS scope. |
+| S05-ECS-LONGEST | Retain longest live eligible scope; IPv4 and IPv6 narrow-first replays support it. | Reverse dual-entry normal priming is preempted by a broad hit; review the direct-cache proxy and approve the difference independently. |
+| S05-ECS-EXPIRED | Retain live narrow answer when broad entry expires; both natural-expiry replays passed. | Finish Q043 integration and independent review. |
+| S05-ECS-EXACT | Retain exact-source admission for an upstream /32 scope and do not widen it to a /25 client. | Compare complete state, peer traffic and scope across the pinned query forms; independent review. |
+| S05-ECS-CAP-REPLY | Retain client source /25 and upstream reported /32 scope in cold and warm replies. | Broader ECS matrix and independent review of scope provenance. |
+| S05-ECS-V6-CAP-REPLY | Retain client source /64 and upstream reported /128 scope in cold and warm replies. | Broader IPv6 ECS matrix and independent review. |
+| S05-ECS-ZERO-UPSTREAM | Retain explicit source-zero ECS on the selected peer query; matched daemon packet path exists. | Review privacy and peer disclosure for other routes; independent approval. |
+| S05-ECS-ZERO-WARM | Retain ECS in warm reply to an ECS client; matched daemon packet path exists. | Q043 warm-state matrix and independent review. |
+| S05-ECS-VIEW | Retain scope zero for absent peer ECS while partitioning private views; both view orders replayed. | Observe daemon internal occupancy and independently approve private-view difference. |
+| S05-ECS-VIEW-UPSTREAM | Retain only the explicit client prefix on the selected peer query; never emit private view markers. | Capture other upstream route policies and independently assess disclosure. |
+| S05-SHARE-STRICT | Retain exact wire and namespace separation for in-flight work as a safety boundary. | Original unmatched EDNS variants and independent review remain unmeasured. |
+| S05-UDP-STALE-ID | Retain transaction correlation for late UDP packets; adapter regression passed. | Pinned server injection and independent review are missing. |
+| S05-UDP-STALE-MALFORMED | Retain ignoring uncorrelated malformed late bytes; failing and corrected Rust runs exist. | Pinned injection and independent review are missing. |
+| S05-TC-INCOMPLETE | Retain TCP fallback after an incomplete correlated TC reply; corrected regression passed. | Original-server observation and independent review are missing. |
+| S05-VIEW-ATOMIC | Retain atomic replacement of a view entry; synthetic daemon replay passed. | Exact matched candidate replay and independent review are missing. |
+| S05-PEER-BROADCAST | Retain forwarder broadcast rejection as a network safety boundary. | Pinned configuration observation and independent review are missing. |
+| S05-SOURCE-ADMISSION | Retain explicit source-bind failure instead of fallback; original settings capture exists. | Matched outcome review and independent approval remain open. |
+| S05-DOT-TRUST | Retain trust-partitioned DoT entries; valid and wrong-name candidate paths replayed. | Default original trust policy and independent review are missing. |
+| S05-NEG-ADMISSION | Retain bounded, related negative-cache authority admission. | Complete malformed-original probes and independent review. |
+| S05-STALE-REFERRAL | Retain prior usable answer after incomplete referral. | Pinned referral observation and independent review are missing. |
+| S05-STALE-SCOPE | Retain disjoint scoped stale entries; do not broaden a stale answer. | Pinned ECS stale probe and independent review are missing. |
+| S05-WAITER-CAP | Retain bounded waiters; Rust overload schedules passed. | Original independent waiter-saturation capture and reviewer decision are missing. |
+| S05-INGRESS-PEER-CAP | Retain configurable per-source ingress cap; default and matched-profile daemon trials passed. | Independent resource-policy approval remains open. |
+| S05-MULTI-CAP | Retain 64 concurrent targets per route as a resource ceiling; pinned 64/65 outcomes and daemon controls exist. | Decide exact ceiling from dedicated-host load, review 65-target incompatibility independently. |
+| S05-MULTI-STALE | Retain selected-peer publication and route-level stale partition; six measured schedules replayed. | Unmeasured variants, exact-query cache partition and integrated comparison remain open. |
+| S05-MULTI-EDE-REDACTION | Retain peer-address redaction in generated client diagnostics; original disclosure is observed. | Independent privacy and diagnostic-compatibility decision remains open. |
+| S05-MULTI-EDE-BOUND | Retain bounded diagnostic tail so SERVFAIL remains encodable. | Pinned oversized original diagnostic and independent review are missing. |
+| S05-MULTI-SHARE-STRICT | Retain equivalence of clamped EDNS payloads within one view and route; measured sharing schedules replayed. | Other EDNS shapes and route sets plus independent review remain open. |
+| S05-DOH-TRUST | Retain explicit CA/name trust and partitioned warm cache; wrong-name and warm-hit replays passed. | Original default trust policy, failure EDE and independent approval remain open. |
+| S05-DOH-BOOTSTRAP | Retain concrete endpoint bootstrap before readiness to avoid recursive dependency. | Pinned hostname-admission observation and independent review are missing. |
+| S05-DOH-HTTP-ADMISSION | Retain strict configured URI, DNS media type and body bound; original redirect/text acceptance is measured. | Independently approve the intentional response-admission difference. |
+| S05-DOH-AGE | Retain HTTP Age subtraction from DNS TTL; paired Age 30/70 and daemon replays passed. | Independently approve the measured standards-oriented difference. |
+| S05-TLS-CERT-EDE | Retain fixed certificate-rejection EDE without endpoint exception text; DoH/DoT original and candidate observations exist. | Independently approve the client diagnostic difference. |
+| S05-VAL-SIG-PROOF | Retain selected-signature proof semantics and reject contradictory internal proof states; paired two-signature response passed. | Independent review of the synthetic contradictory-proof control. |
+| S05-EDNS-RETRY-ID | Retain fresh upstream transaction ID after EDNS timeout; recovery replay passed. | Independently approve the observed peer-ID difference. |
+| S05-CACHE-LIVE-EVICTION | Retain bounded live-entry eviction so new answers remain admissible. | Pinned full-cache capture, daemon replay, performance evidence and independent review are missing. |
+
+Before a row can be approved, record a reviewer, reviewed candidate commit,
+exact original and Rust observations (or the explicit original evidence gap),
+the decision on that field, and a passing integrated rerun. Keep every other
+row pending. This queue is deliberately separate from the register so its
+historical observations and unresolved requirements cannot be erased by a
+blanket status change.

@@ -95,7 +95,7 @@ from compare_resolver_multi_target_sharing import validate_report as validate_mu
 from compare_resolver_multi_target_edns_sharing import validate_reference as validate_multi_target_edns_sharing_reference
 from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
-from compat_deviations import check as check_compat_deviations
+from compat_deviations import check as check_compat_deviations, check_adjudication
 
 folder = ROOT / 'evidence/s00'
 verify_s00(folder)
@@ -1285,6 +1285,7 @@ print('S05 original outbound DoT selected one TLS peer request for a valid name,
 
 count = check_compat_deviations(ROOT)
 print(f'{count} improved-behavior deviations have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
+print(f'{check_adjudication(ROOT)} compatibility deviations have individual engineering dispositions; this check does not grant review approval.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():

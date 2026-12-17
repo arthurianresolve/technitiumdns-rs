@@ -6,6 +6,7 @@ linked Rust test exercises the stated behavior.
 
 import csv
 from pathlib import Path
+import re
 
 
 COLUMNS = [
@@ -58,4 +59,18 @@ def check(root: Path, register: Path | None = None, required: frozenset[str] = R
                 for item in paths
             ):
                 raise ValueError(f'missing Rust compatibility deviation regression: {identifier}')
+    return len(rows)
+
+
+def check_adjudication(root: Path) -> int:
+    register = root / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
+    with register.open(newline='') as source:
+        ids = {row['id'] for row in csv.DictReader(source, delimiter='\t')}
+    review = (root / 'evidence/s05/COMPATIBILITY-ADJUDICATION.md').read_text()
+    rows = re.findall(r'^\| (S05-[A-Z0-9-]+) \| ([^|]+) \| ([^|]+) \|$', review, re.M)
+    seen = [identifier for identifier, _, _ in rows]
+    if len(seen) != len(set(seen)) or set(seen) != ids:
+        raise ValueError(f'compatibility adjudication IDs differ: missing={ids - set(seen)}, extra={set(seen) - ids}')
+    if any(not decision.strip() or not remaining.strip() for _, decision, remaining in rows):
+        raise ValueError('compatibility adjudication has an empty decision or remaining gate')
     return len(rows)
