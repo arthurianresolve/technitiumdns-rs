@@ -14,7 +14,18 @@ if not __debug__:
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path("crates/tdns-dnscrypt/src")
-ECS_FIXTURES = ("resolver-ecs-joint-inputs.json", "resolver-ecs-joint-reference.json")
+ECS_FIXTURES = (
+    "resolver-ecs-joint-inputs.json",
+    "resolver-ecs-joint-reference.json",
+    "resolver-ecs-overlap-live-inputs.json",
+    "resolver-ecs-overlap-live-reference.json",
+)
+included = set(re.findall(
+    r'include_str!\(\s*"\.\./\.\./\.\./evidence/s05/([^"]+)"\s*\)',
+    (ROOT / "crates/tdnsd/src/dns.rs").read_text(),
+))
+if included != set(ECS_FIXTURES):
+    raise SystemExit("DNSCrypt decision copy must include every tdnsd S05 test fixture")
 # Case@N names a specific invocation within the case (one-based).
 # Each row gives the neutral run followed by one independent toggle per operand.
 SITES = [
