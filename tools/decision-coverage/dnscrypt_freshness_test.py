@@ -33,12 +33,14 @@ def main():
     protocol = changed("crates/tdns-dnscrypt/src/server.rs")
     management = changed("crates/tdnsd/src/crypt_admin.rs")
     lockfile = changed("Cargo.lock")
+    fixture = changed(f"evidence/s05/{collector.S05_FIXTURES[0]}")
     if not (
         resolver[:2] == baseline[:2] and resolver[2] != baseline[2]
         and all(a != b for a, b in zip(protocol, baseline))
         and management[0] == baseline[0]
         and management[1] != baseline[1] and management[2] != baseline[2]
         and all(a != b for a, b in zip(lockfile, baseline))
+        and fixture[:2] == baseline[:2] and fixture[2] != baseline[2]
     ):
         raise SystemExit("DNSCrypt source-input boundary control failed")
     print("DNSCrypt source-input boundary controls passed")

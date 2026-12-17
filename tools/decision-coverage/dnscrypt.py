@@ -14,18 +14,16 @@ if not __debug__:
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path("crates/tdns-dnscrypt/src")
-ECS_FIXTURES = (
-    "resolver-ecs-joint-inputs.json",
-    "resolver-ecs-joint-reference.json",
-    "resolver-ecs-overlap-live-inputs.json",
-    "resolver-ecs-overlap-live-reference.json",
-)
-included = set(re.findall(
+S05_FIXTURES = tuple(sorted(set(re.findall(
     r'include_str!\(\s*"\.\./\.\./\.\./evidence/s05/([^"]+)"\s*\)',
     (ROOT / "crates/tdnsd/src/dns.rs").read_text(),
-))
-if included != set(ECS_FIXTURES):
-    raise SystemExit("DNSCrypt decision copy must include every tdnsd S05 test fixture")
+))))
+if not S05_FIXTURES or any(
+    Path(name).name != name or not name.endswith(".json")
+    or not (ROOT / "evidence/s05" / name).is_file()
+    for name in S05_FIXTURES
+):
+    raise SystemExit("DNSCrypt decision copy found an invalid tdnsd S05 fixture")
 # Case@N names a specific invocation within the case (one-based).
 # Each row gives the neutral run followed by one independent toggle per operand.
 SITES = [
@@ -362,7 +360,7 @@ def workspace_inputs():
     files = [ROOT / "Cargo.lock", ROOT / "Cargo.toml"]
     files.extend(sorted((ROOT / "crates").glob("*/Cargo.toml")))
     files.extend(sorted((ROOT / "crates").glob("*/src/**/*.*")))
-    files.extend(ROOT / "evidence/s05" / name for name in ECS_FIXTURES)
+    files.extend(ROOT / "evidence/s05" / name for name in S05_FIXTURES)
     manifest = {str(path.relative_to(ROOT)): sha(path) for path in files}
     return hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
 
@@ -415,7 +413,7 @@ def capture(src, rules, package, case, options, trace=True):
         shutil.copytree(ROOT / "crates", root / "crates")
         fixtures = root / "evidence/s05"
         fixtures.mkdir(parents=True)
-        for name in ECS_FIXTURES:
+        for name in S05_FIXTURES:
             shutil.copy(ROOT / "evidence/s05" / name, fixtures / name)
         supplement = Path(__file__).with_name("dnscrypt_cases.rs")
         client = Path(__file__).with_name("dnscrypt_client.rs")

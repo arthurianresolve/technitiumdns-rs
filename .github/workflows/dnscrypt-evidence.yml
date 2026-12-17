@@ -10,10 +10,7 @@ on:
       - 'tools/decision-coverage/dnscrypt*'
       - 'tools/transport/dnscrypt/paired.py'
       - 'evidence/dnscrypt/**'
-      - 'evidence/s05/resolver-ecs-joint-inputs.json'
-      - 'evidence/s05/resolver-ecs-joint-reference.json'
-      - 'evidence/s05/resolver-ecs-overlap-live-inputs.json'
-      - 'evidence/s05/resolver-ecs-overlap-live-reference.json'
+      - 'evidence/s05/resolver-ecs-*.json'
       - '.github/workflows/dnscrypt-evidence.yml'
 
 permissions:

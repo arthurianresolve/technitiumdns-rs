@@ -127,12 +127,26 @@ the record update. The failed CI run remains evidence of the old gate; CI on
 the corrected candidate still needs to pass. This adds no MC/DC credit or
 approval of the outstanding skipped-input proofs.
 
+At `7887da3`, [DNSCrypt decision CI](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50091001525)
+failed its fixture-boundary preflight: an added S05 chronological ECS test in
+`tdnsd/src/dns.rs` used two more compile-time JSON fixtures than the
+collector's fixed four-file list. The collector now discovers the referenced
+S05 JSON basenames from that source, validates their local paths, includes
+their digests in workspace provenance and copies them into each disposable
+build. The workflow watches the ECS fixture family. A fresh Rust 1.99.1
+release-profile capture retained all 57 protocol and 18 admin site maps,
+event digests, rule, profile and compiler; only input, workspace and executable
+digests changed. A separate disposable `--release --check` replay reproduced
+both sections; CI on the corrected commit remains to be observed. No MC/DC
+credit or approval is added by the fixture change.
+
 The [source-input boundary controls](../../tools/decision-coverage/dnscrypt_freshness_test.py)
-are run before freshness in CI. They perturb one digest at a time without
-editing source files: a resolver-only change alters `workspace` but neither
-decision gate; a DNSCrypt server change alters both gates and workspace; an
-admin change alters only the admin gate and workspace; and a lockfile change
-alters all three. All four controls passed locally.
+run before freshness in CI. They perturb one digest at a time without editing
+source files: a resolver-only change alters `workspace` but neither decision
+gate; a DNSCrypt server change alters both gates and workspace; an admin change
+alters only the admin gate and workspace; a lockfile change alters all three;
+and a copied S05 fixture changes workspace provenance but neither decision
+gate. All five controls passed locally.
 
 | Cases | What stays fixed when a later operand is skipped |
 |---|---|
