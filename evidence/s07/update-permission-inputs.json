@@ -1,0 +1,18 @@
+{
+  "case": "S07-UPDATE-001",
+  "zone": "lab.example.com",
+  "existing": "host.lab.example.com",
+  "existing_address": "192.0.2.2",
+  "added": "added.lab.example.com",
+  "added_address": "192.0.2.10",
+  "missing": "absent.lab.example.com",
+  "server": "127.0.0.10:54065",
+  "client": "127.0.0.31:0",
+  "first_id": 61000,
+  "steps": [
+    {"id":"denied-add", "policy":"Deny", "prerequisite":"none"},
+    {"id":"denied-missing-prerequisite", "policy":"Deny", "prerequisite":"missing-name"},
+    {"id":"allowed-missing-prerequisite", "policy":"Allow", "prerequisite":"missing-name"},
+    {"id":"allowed-add", "policy":"Allow", "prerequisite":"none"}
+  ]
+}

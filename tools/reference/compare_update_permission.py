@@ -1,0 +1,198 @@
+"""Validate paired original S07 UPDATE permission, prerequisite and restart observations."""
+
+import argparse
+import hashlib
+import ipaddress
+import json
+from pathlib import Path
+import struct
+
+from compare_policy_lists import require
+from policy_report_wire import read_name, record_sections
+
+ROOT = Path(__file__).resolve().parents[2]
+INPUT = ROOT / 'evidence/s07/update-permission-inputs.json'
+FROZEN = ROOT / 'evidence/s07/update-permission-reference.json'
+HARNESS = ROOT / 'tools/reference/UpdatePermission'
+STEPS = (
+    ('denied-add', 'Deny', 'none', 'Refused', 5, 100),
+    ('denied-missing-prerequisite', 'Deny', 'missing-name', 'NxDomain', 5, 100),
+    ('allowed-missing-prerequisite', 'Allow', 'missing-name', 'NxDomain', 5, 100),
+    ('allowed-add', 'Allow', 'none', 'NoError', 8, 101),
+)
+RCODES = {'NoError': 0, 'NxDomain': 3, 'Refused': 5}
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def provenance():
+    core = json.loads((ROOT / 'evidence/s04/core-wire-reference.json').read_bytes())['provenance']
+    assemblies = [row for row in core['assemblies'] if row['identity'].split(',')[0] in
+                  ('DnsServerCore', 'TechnitiumLibrary.Net', 'DnsServerCore.ApplicationCommon')]
+    require(len(assemblies) == 3, 'missing pinned UPDATE assemblies')
+    return dict(runtime=core['runtime'], culture=core['culture'], assemblies=assemblies,
+                source=json.loads((ROOT / 'evidence/s00/review-2026-12-15/reproduction.json')
+                                  .read_bytes())['source'],
+                harness_sha256={path.name: sha(path) for path in sorted(HARNESS.iterdir())
+                                if path.suffix in ('.cs', '.csproj', '.json') and path.is_file()})
+
+
+def name_wire(name):
+    return b''.join(bytes([len(part)]) + part.encode('ascii') for part in name.split('.')) + b'\0'
+
+
+def child_wire(name, zone):
+    suffix = '.' + zone
+    require(name.endswith(suffix), 'UPDATE owner outside zone')
+    label = name[:-len(suffix)].encode('ascii')
+    require(0 < len(label) <= 63 and b'.' not in label, 'unexpected synthetic UPDATE owner')
+    return bytes([len(label)]) + label + b'\xc0\x0c'
+
+
+def expected_update_wire(input, step, ident):
+    zone = input['zone']
+    prereq = step['prerequisite'] == 'missing-name'
+    header = struct.pack('!6H', ident, 0x2800, 1, int(prereq), 1, 0)
+    question = name_wire(zone) + struct.pack('!HH', 6, 1)
+    prerequisite = (child_wire(input['missing'], zone) + struct.pack('!HHIH', 255, 255, 0, 0)
+                    if prereq else b'')
+    add = (child_wire(input['added'], zone) + struct.pack('!HHIH', 1, 1, 60, 4) +
+           ipaddress.IPv4Address(input['added_address']).packed)
+    return header + question + prerequisite + add
+
+
+def check_question(wire, name, kind):
+    owner, end = read_name(wire, 12)
+    require(owner == name and wire[end:end + 4] == struct.pack('!HH', kind, 1),
+            'UPDATE question drift')
+
+
+def check_snapshot(state, input, policy, serial, history):
+    require(state['policy'] == policy and state['serial'] == serial, 'UPDATE state policy or serial drift')
+    require(state['existing'] == [dict(ttl=60, address=input['existing_address'])],
+            'UPDATE existing RRset changed')
+    require(state['added'] == ([dict(ttl=60, address=input['added_address'])] if serial == 101 else []),
+            'UPDATE added RRset drift')
+    require(len(state['history']) == history, 'UPDATE journal length drift')
+    tail = state['history'][-1]
+    if serial == 101:
+        require(tail == dict(name=input['added'], type='A', ttl=60,
+                             data=input['added_address']), 'UPDATE journal tail drift')
+    else:
+        require(tail['type'] == 'SOA' and ' 100 ' in tail['data'],
+                'UPDATE journal tail drift')
+
+
+def check_probe(probe, input, ident, serial):
+    require(probe['query_id'] == ident and probe['rcode'] ==
+            ('NoError' if serial == 101 else 'NxDomain'), 'UPDATE probe typed result drift')
+    require(probe['addresses'] == ([input['added_address']] if serial == 101 else []),
+            'UPDATE probe addresses drift')
+    wire = bytes.fromhex(probe['response_hex'])
+    require(struct.unpack_from('!6H', wire) ==
+            (ident, 0x8400 if serial == 101 else 0x8403, 1, int(serial == 101),
+             int(serial == 100), 0), 'UPDATE probe header drift')
+    check_question(wire, input['added'], 1)
+    answer, authority, additional = record_sections(wire)
+    require(not additional, 'UPDATE probe unexpected additional record')
+    if serial == 101:
+        require(not authority and len(answer) == 1 and
+                (answer[0].owner, answer[0].kind, answer[0].dns_class, answer[0].ttl,
+                 answer[0].data) ==
+                (input['added'], 1, 1, 60, ipaddress.IPv4Address(input['added_address']).packed),
+                'UPDATE probe positive wire drift')
+    else:
+        require(not answer and len(authority) == 1 and
+                (authority[0].owner, authority[0].kind, authority[0].dns_class,
+                 authority[0].ttl) == (input['zone'], 6, 1, 300),
+                'UPDATE probe negative wire drift')
+        soa = authority[0]
+        server, offset = read_name(wire, soa.offset)
+        mailbox, offset = read_name(wire, offset)
+        require((server, mailbox) == ('ns.' + input['zone'], 'hostmaster.' + input['zone']) and
+                offset + 20 == soa.offset + len(soa.data) and
+                struct.unpack_from('!5I', wire, offset) == (100, 14400, 3600, 604800, 300),
+                'UPDATE probe negative SOA drift')
+
+
+def check_observation(row, input):
+    require(row['case_id'] == input['case'] == 'S07-UPDATE-001', 'UPDATE case drift')
+    before = row['before']
+    check_snapshot(before, input, 'Deny', 100, 5)
+    require(len(row['observations']) == len(STEPS) == len(input['steps']),
+            'UPDATE step count drift')
+    previous_history = before['history']
+    for index, (observed, step, expected) in enumerate(zip(row['observations'], input['steps'],
+                                                            STEPS, strict=True)):
+        label, policy, prerequisite, rcode, history, serial = expected
+        require(step == dict(id=label, policy=policy, prerequisite=prerequisite),
+                'UPDATE input step drift')
+        require((observed['id'], observed['policy'], observed['prerequisite'],
+                 observed['update_rcode']) == (label, policy, prerequisite, rcode),
+                'UPDATE typed reply drift')
+        ident = input['first_id'] + index
+        require(bytes.fromhex(observed['update_query_hex']) == expected_update_wire(input, step, ident),
+                'UPDATE query wire drift')
+        reply = bytes.fromhex(observed['update_reply_hex'])
+        require(reply == (struct.pack('!6H', ident, 0xa800 | RCODES[rcode], 1, 0, 0, 0) +
+                          name_wire(input['zone']) + struct.pack('!HH', 6, 1)),
+                'UPDATE reply wire drift')
+        check_snapshot(observed['state'], input, policy, serial, history)
+        if serial == 100:
+            require(observed['state']['history'] == previous_history,
+                    'denied or unmet UPDATE changed journal')
+        previous_history = observed['state']['history']
+        check_probe(observed['probe'], input, ident + 100, serial)
+    require(row['after_restart'] == row['observations'][-1]['state'],
+            'UPDATE restart state drift')
+    check_probe(row['restart_probe'], input, input['first_id'] + 104, 101)
+
+
+def read_capture(path):
+    rows = path.read_text().splitlines()
+    require(len(rows) == 1, 'UPDATE capture must contain one JSON line')
+    return json.loads(rows[0])
+
+
+def paired(directory):
+    input = json.loads(INPUT.read_bytes())
+    expected = provenance()
+    rows = [read_capture(directory / f'reference-{label}.jsonl') for label in ('a', 'b')]
+    processes = [row.pop('process') for row in rows]
+    require(all(type(pid) is int and pid > 0 for pid in processes) and
+            processes[0] != processes[1], 'UPDATE processes not independent')
+    for row in rows:
+        require(row['runtime'] == expected['runtime'] and row['culture'] == expected['culture'] and
+                row['assemblies'] == expected['assemblies'], 'UPDATE loaded assembly drift')
+        check_observation(row, input)
+    require(rows[0] == rows[1], 'UPDATE reference processes disagree')
+    return dict(provenance=expected, input_sha256=sha(INPUT), runs=2,
+                observation=rows[0])
+
+
+def verify():
+    report = json.loads(FROZEN.read_bytes())
+    require(report['provenance'] == provenance() and report['input_sha256'] == sha(INPUT) and
+            report['runs'] == 2, 'UPDATE frozen provenance drift')
+    check_observation(report['observation'], json.loads(INPUT.read_bytes()))
+    return report
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=('capture', 'verify'))
+    parser.add_argument('path', type=Path, nargs='?')
+    args = parser.parse_args()
+    if args.action == 'capture':
+        require(args.path is not None, 'capture directory required')
+        report = paired(args.path)
+        out = args.path / 'review.json'
+        with out.open('x') as file:
+            json.dump(report, file, indent=2)
+            file.write('\n')
+        print(f'Paired UPDATE observations written to {out}')
+    else:
+        verify()
+        print('Four original UPDATE replies, state transitions and restart observations verified.')

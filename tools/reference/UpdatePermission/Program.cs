@@ -1,0 +1,188 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Reflection;
+using System.Runtime.Loader;
+using System.Security.Cryptography;
+using System.Text.Json;
+using DnsServerCore;
+using DnsServerCore.Dns;
+using DnsServerCore.Dns.ZoneManagers;
+using DnsServerCore.Dns.Zones;
+using TechnitiumLibrary.Net.Dns;
+using TechnitiumLibrary.Net.Dns.ResourceRecords;
+
+if (args.Length != 5 || !OperatingSystem.IsLinux() ||
+    new FileInfo("/proc/self/ns/net").LinkTarget == args[1] ||
+    !File.ReadLines("/proc/net/dev").Skip(2)
+        .Select(line => line.Split(':')[0].Trim()).SequenceEqual(["lo"]) ||
+    Directory.EnumerateFileSystemEntries(args[0]).Any())
+    throw new ArgumentException("Use an empty directory in a fresh loopback-only network namespace");
+
+CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
+    ? throw new FileNotFoundException("Excluded advisory dependency from UPDATE capture") : null;
+using var manifest = JsonDocument.Parse(File.ReadAllText(args[2]));
+using var commonReference = JsonDocument.Parse(File.ReadAllText(args[3]));
+using var inputDocument = JsonDocument.Parse(File.ReadAllText(args[4]));
+var input = inputDocument.RootElement;
+var hashes = manifest.RootElement.GetProperty("build_sha256");
+var common = commonReference.RootElement.GetProperty("provenance").GetProperty("assemblies")
+    .EnumerateArray().Single(row => row.GetProperty("identity").GetString()!
+        .StartsWith("DnsServerCore.ApplicationCommon, ", StringComparison.Ordinal));
+var assemblies = new[] { typeof(DnsServer).Assembly, typeof(DnsDatagram).Assembly,
+        Assembly.Load("DnsServerCore.ApplicationCommon") }
+    .Select(assembly => {
+        string identity = assembly.GetName().Name!;
+        string sha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(assembly.Location)));
+        string? expected = identity == "DnsServerCore.ApplicationCommon"
+            ? common.GetProperty("sha256").GetString() : hashes.GetProperty(identity).GetString();
+        if (sha256 != expected)
+            throw new InvalidDataException($"UPDATE reference assembly digest mismatch: {identity}");
+        return new { identity = assembly.FullName, sha256 };
+    }).ToArray();
+
+string zoneName = input.GetProperty("zone").GetString()!;
+string existingName = input.GetProperty("existing").GetString()!;
+string addedName = input.GetProperty("added").GetString()!;
+string missingName = input.GetProperty("missing").GetString()!;
+var serverEndpoint = IPEndPoint.Parse(input.GetProperty("server").GetString()!);
+var clientEndpoint = IPEndPoint.Parse(input.GetProperty("client").GetString()!);
+ushort firstId = input.GetProperty("first_id").GetUInt16();
+using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+using var client = new UdpClient(clientEndpoint);
+client.Connect(serverEndpoint);
+var observations = new List<object>();
+object before;
+
+{
+    await using var log = new LogManager(true, args[0]);
+    await using var server = new DnsServer(args[0], args[0], serverEndpoint, log, "ns." + zoneName);
+    server.Recursion = DnsServerRecursion.Deny;
+    server.DnssecValidation = server.EnableCachePrefetch = server.ServeStale = false;
+    server.AuthZoneManager.LoadAllZoneFiles();
+    await server.StartAsync(true);
+    var manager = server.AuthZoneManager;
+    var zone = manager.CreatePrimaryZone(zoneName, false) ??
+        throw new InvalidDataException("UPDATE capture primary already exists");
+    zone.Notify = AuthZoneNotify.None;
+    zone.Update = AuthZoneUpdate.Deny;
+    manager.SetRecord(zoneName, new DnsResourceRecord(existingName, DnsResourceRecordType.A,
+        DnsClass.IN, 60, new DnsARecordData(IPAddress.Parse(input.GetProperty("existing_address").GetString()!))));
+    manager.SetRecord(zoneName, new DnsResourceRecord(zoneName, DnsResourceRecordType.SOA,
+        DnsClass.IN, 300, new DnsSOARecordData("ns." + zoneName, "hostmaster." + zoneName,
+            100, 14400, 3600, 604800, 300)));
+    manager.SaveZoneFile(zoneName);
+    before = Snapshot(manager);
+
+    int index = 0;
+    foreach (var step in input.GetProperty("steps").EnumerateArray())
+    {
+        zone.Update = Enum.Parse<AuthZoneUpdate>(step.GetProperty("policy").GetString()!, false);
+        ushort id = checked((ushort)(firstId + index));
+        var prerequisite = step.GetProperty("prerequisite").GetString()! == "missing-name"
+            ? new[] { new DnsResourceRecord(missingName, DnsResourceRecordType.ANY,
+                DnsClass.ANY, 0, new DnsUnknownRecordData([])) }
+            : [];
+        var update = new DnsDatagram(id, false, DnsOpcode.Update, false, false, false,
+            false, false, false, DnsResponseCode.NoError,
+            [new DnsQuestionRecord(zoneName, DnsResourceRecordType.SOA, DnsClass.IN)],
+            prerequisite,
+            [new DnsResourceRecord(addedName, DnsResourceRecordType.A, DnsClass.IN, 60,
+                new DnsARecordData(IPAddress.Parse(input.GetProperty("added_address").GetString()!)))]);
+        byte[] requestWire = Wire(update);
+        await client.SendAsync(requestWire, timeout.Token);
+        var packet = await client.ReceiveAsync(timeout.Token);
+        var response = Read(packet.Buffer);
+        if (!packet.RemoteEndPoint.Equals(serverEndpoint) || response.Identifier != id ||
+            !response.IsResponse || response.OPCODE != DnsOpcode.Update)
+            throw new InvalidDataException("UPDATE reply is not correlated");
+        var probe = await Probe(checked((ushort)(firstId + 100 + index)), client, addedName, timeout.Token);
+        observations.Add(new {
+            id = step.GetProperty("id").GetString(), policy = step.GetProperty("policy").GetString(),
+            prerequisite = step.GetProperty("prerequisite").GetString(),
+            update_query_hex = Convert.ToHexStringLower(requestWire),
+            update_reply_hex = Convert.ToHexStringLower(packet.Buffer),
+            update_rcode = response.RCODE.ToString(),
+            state = Snapshot(manager), probe,
+        });
+        index++;
+    }
+    manager.SaveZoneFile(zoneName);
+    await server.StopAsync();
+}
+
+object afterRestart;
+object restartProbe;
+{
+    await using var log = new LogManager(true, args[0]);
+    await using var server = new DnsServer(args[0], args[0], serverEndpoint, log, "ns." + zoneName);
+    server.Recursion = DnsServerRecursion.Deny;
+    server.DnssecValidation = server.EnableCachePrefetch = server.ServeStale = false;
+    server.AuthZoneManager.LoadAllZoneFiles();
+    await server.StartAsync(true);
+    afterRestart = Snapshot(server.AuthZoneManager);
+    restartProbe = await Probe(checked((ushort)(firstId + 104)), client, addedName, timeout.Token);
+    await server.StopAsync();
+}
+
+if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly =>
+        assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
+    throw new InvalidOperationException("Excluded advisory dependency loaded");
+Console.WriteLine(JsonSerializer.Serialize(new {
+    process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+    culture = CultureInfo.CurrentCulture.Name, assemblies,
+    case_id = input.GetProperty("case").GetString(), before, observations,
+    after_restart = afterRestart, restart_probe = restartProbe,
+}));
+
+object Snapshot(AuthZoneManager manager)
+{
+    var zone = manager.GetAuthZoneInfo(zoneName) ?? throw new InvalidDataException("UPDATE zone disappeared");
+    var soa = manager.GetRecords(zoneName, zoneName, DnsResourceRecordType.SOA).Single();
+    var history = zone.ZoneHistory.Select(record => new {
+        name = record.Name, type = record.Type.ToString(), ttl = record.TTL,
+        data = record.RDATA.ToString(),
+    }).ToArray();
+    return new {
+        serial = ((DnsSOARecordData)soa.RDATA).Serial,
+        policy = zone.Update.ToString(),
+        existing = manager.GetRecords(zoneName, existingName, DnsResourceRecordType.A)
+            .Select(record => new { ttl = record.TTL, address = ((DnsARecordData)record.RDATA).Address.ToString() }).ToArray(),
+        added = manager.GetRecords(zoneName, addedName, DnsResourceRecordType.A)
+            .Select(record => new { ttl = record.TTL, address = ((DnsARecordData)record.RDATA).Address.ToString() }).ToArray(),
+        history,
+    };
+}
+
+async Task<object> Probe(ushort id, UdpClient socket, string name, CancellationToken token)
+{
+    var query = new DnsDatagram(id, false, DnsOpcode.StandardQuery, false, false, false,
+        false, false, false, DnsResponseCode.NoError,
+        [new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN)]);
+    await socket.SendAsync(Wire(query), token);
+    var packet = await socket.ReceiveAsync(token);
+    var response = Read(packet.Buffer);
+    if (!packet.RemoteEndPoint.Equals(serverEndpoint) || response.Identifier != id || !response.IsResponse)
+        throw new InvalidDataException("UPDATE state probe is not correlated");
+    return new { query_id = id, response_hex = Convert.ToHexStringLower(packet.Buffer),
+        rcode = response.RCODE.ToString(),
+        addresses = response.Answer.Where(record => record.Type == DnsResourceRecordType.A)
+            .Select(record => ((DnsARecordData)record.RDATA).Address.ToString()).ToArray() };
+}
+
+static byte[] Wire(DnsDatagram datagram)
+{
+    using var stream = new MemoryStream();
+    datagram.WriteTo(stream);
+    return stream.ToArray();
+}
+
+static DnsDatagram Read(byte[] data)
+{
+    using var stream = new MemoryStream(data);
+    var datagram = DnsDatagram.ReadFrom(stream);
+    if (stream.Position != stream.Length)
+        throw new InvalidDataException("UPDATE packet has trailing bytes");
+    return datagram;
+}
