@@ -642,6 +642,54 @@ mod tests {
     }
 
     #[test]
+    fn s05_ecs_001_global_scope_and_zero_source_entry_remain_distinct() {
+        for (address, ordinary_source, special_scope) in
+            [("198.51.100.0", 24, 32), ("2001:db8:1:100::", 56, 128)]
+        {
+            let address = address.parse().unwrap();
+            for special_first in [false, true] {
+                let mut cache = cache();
+                for special in [special_first, !special_first] {
+                    let (source, scope, expiry, answer) = if special {
+                        (0, special_scope, 20, "zero source")
+                    } else {
+                        (ordinary_source, 0, 10, "global")
+                    };
+                    assert!(cache.insert(
+                        key(1),
+                        address,
+                        source,
+                        ordinary_source,
+                        UpstreamEcsScope::Reported(scope),
+                        expiry,
+                        10,
+                        answer,
+                    ));
+                }
+                assert_eq!(cache.len(), 2);
+                for client_source in [None, Some(0), Some(ordinary_source)] {
+                    let hit = cache.lookup(&key(1), address, client_source, 0).unwrap();
+                    assert_eq!(
+                        (*hit.answer, hit.public_scope),
+                        ("global", client_source.map(|_| 0))
+                    );
+                }
+                let hit = cache.lookup(&key(1), address, Some(0), 10).unwrap();
+                assert_eq!(
+                    (*hit.answer, hit.public_scope),
+                    ("zero source", Some(special_scope))
+                );
+                assert!(
+                    cache
+                        .lookup(&key(1), address, Some(ordinary_source), 10)
+                        .is_none()
+                );
+                assert!(cache.lookup(&key(1), address, None, 10).is_none());
+            }
+        }
+    }
+
+    #[test]
     fn s05_ecs_001_live_scopes_survive_insertion_in_both_orders() {
         for (address, inside, outside, source, broad_scope, narrow_scope) in [
             ("198.51.100.8", "198.51.100.9", "198.51.101.9", 24, 16, 24),
