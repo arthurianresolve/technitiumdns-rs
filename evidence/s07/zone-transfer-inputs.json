@@ -1,0 +1,12 @@
+{
+  "case": "S07-XFR-001",
+  "zone": "transfer.example.com",
+  "existing": "host.transfer.example.com",
+  "added": "added.transfer.example.com",
+  "server": "127.0.0.10:54066",
+  "first_id": 62000,
+  "initial_serial": 100,
+  "missing_history_serial": 99,
+  "initial_address": "192.0.2.2",
+  "added_address": "192.0.2.10"
+}

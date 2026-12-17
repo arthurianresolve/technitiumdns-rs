@@ -1,0 +1,390 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "source": {
+      "TechnitiumLibrary": {
+        "commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+        "tree": "6a8a612d77cba2dc5230f01f054525b0b7269c8b"
+      },
+      "DnsServer": {
+        "commit": "9c16176002f17d88a255180d2668169411dc39e7",
+        "tree": "d79e3a8ea5e5f3a8d5956876e1cd45c6c4ce92bc"
+      },
+      "ledger_blobs_verified": 576
+    },
+    "harness_sha256": {
+      "Program.cs": "2476df348d3165826b2a65a653298c18be278efab18d4a8a704d1a42104f5f2d",
+      "ZoneTransfer.csproj": "70fcd2646e51fd7e672411e2497b8d70aa63016ddc9f1d3216cfb7d903774e3d"
+    }
+  },
+  "input_sha256": "a628cce0144132a61b7eef5596e8b5555e74e9524ff7bdc538a402328f3430bb",
+  "runs": 2,
+  "processes": [
+    2264799,
+    2264868
+  ],
+  "observation": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "case_id": "S07-XFR-001",
+    "before": {
+      "serial": 100,
+      "policy": "Deny",
+      "existing": [
+        "192.0.2.2"
+      ],
+      "added": [],
+      "history": [
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.transfer.example.com. hostadmin.transfer.example.com. 1 900 300 604800 900"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.transfer.example.com. hostadmin.transfer.example.com. 2 900 300 604800 900"
+        },
+        {
+          "name": "host.transfer.example.com",
+          "type": "A",
+          "ttl": 60,
+          "data": "192.0.2.2"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.transfer.example.com. hostadmin.transfer.example.com. 2 900 300 604800 900"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+        }
+      ]
+    },
+    "after_change": {
+      "serial": 101,
+      "policy": "Allow",
+      "existing": [
+        "192.0.2.2"
+      ],
+      "added": [
+        "192.0.2.10"
+      ],
+      "history": [
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.transfer.example.com. hostadmin.transfer.example.com. 1 900 300 604800 900"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.transfer.example.com. hostadmin.transfer.example.com. 2 900 300 604800 900"
+        },
+        {
+          "name": "host.transfer.example.com",
+          "type": "A",
+          "ttl": 60,
+          "data": "192.0.2.2"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.transfer.example.com. hostadmin.transfer.example.com. 2 900 300 604800 900"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 101 14400 3600 604800 300"
+        },
+        {
+          "name": "added.transfer.example.com",
+          "type": "A",
+          "ttl": 60,
+          "data": "192.0.2.10"
+        }
+      ]
+    },
+    "after_restart": {
+      "serial": 101,
+      "policy": "Allow",
+      "existing": [
+        "192.0.2.2"
+      ],
+      "added": [
+        "192.0.2.10"
+      ],
+      "history": [
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.transfer.example.com. hostadmin.transfer.example.com. 1 900 300 604800 900"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.transfer.example.com. hostadmin.transfer.example.com. 2 900 300 604800 900"
+        },
+        {
+          "name": "host.transfer.example.com",
+          "type": "A",
+          "ttl": 60,
+          "data": "192.0.2.2"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.transfer.example.com. hostadmin.transfer.example.com. 2 900 300 604800 900"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+        },
+        {
+          "name": "transfer.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 101 14400 3600 604800 300"
+        },
+        {
+          "name": "added.transfer.example.com",
+          "type": "A",
+          "ttl": 60,
+          "data": "192.0.2.10"
+        }
+      ]
+    },
+    "observations": [
+      {
+        "id": "denied-axfr",
+        "query_hex": "f23000000001000000000000087472616e73666572076578616d706c6503636f6d0000fc0001",
+        "reply_hex": "f23080050001000000000000087472616e73666572076578616d706c6503636f6d0000fc0001",
+        "rcode": "Refused",
+        "answers": []
+      },
+      {
+        "id": "allowed-axfr",
+        "query_hex": "f23100000001000000000000087472616e73666572076578616d706c6503636f6d0000fc0001",
+        "reply_hex": "f23184000001000400000000087472616e73666572076578616d706c6503636f6d0000fc0001c00c000600010000012c0026026e73c00c0a686f73746d6173746572c00c000000640000384000000e1000093a800000012cc00c00020001000038400002c03204686f7374c00c000100010000003c0004c0000202c00c000600010000012c0018c032c037000000640000384000000e1000093a800000012c",
+        "rcode": "NoError",
+        "answers": [
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "NS",
+            "ttl": 14400,
+            "data": "ns.transfer.example.com."
+          },
+          {
+            "name": "host.transfer.example.com",
+            "type": "A",
+            "ttl": 60,
+            "data": "192.0.2.2"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+          }
+        ]
+      },
+      {
+        "id": "equal-ixfr",
+        "query_hex": "f23200000001000000010000087472616e73666572076578616d706c6503636f6d0000fb0001c00c000600010000012c0026026e73c00c0a686f73746d6173746572c00c000000640000384000000e1000093a800000012c",
+        "reply_hex": "f23284000001000100000000087472616e73666572076578616d706c6503636f6d0000fb0001c00c000600010000012c0026026e73c00c0a686f73746d6173746572c00c000000640000384000000e1000093a800000012c",
+        "rcode": "NoError",
+        "answers": [
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+          }
+        ]
+      },
+      {
+        "id": "missing-history-ixfr",
+        "query_hex": "f23300000001000000010000087472616e73666572076578616d706c6503636f6d0000fb0001c00c000600010000012c0026026e73c00c0a686f73746d6173746572c00c000000630000384000000e1000093a800000012c",
+        "reply_hex": "f23384000001000400000000087472616e73666572076578616d706c6503636f6d0000fb0001c00c000600010000012c0026026e73c00c0a686f73746d6173746572c00c000000640000384000000e1000093a800000012cc00c00020001000038400002c03204686f7374c00c000100010000003c0004c0000202c00c000600010000012c0018c032c037000000640000384000000e1000093a800000012c",
+        "rcode": "NoError",
+        "answers": [
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "NS",
+            "ttl": 14400,
+            "data": "ns.transfer.example.com."
+          },
+          {
+            "name": "host.transfer.example.com",
+            "type": "A",
+            "ttl": 60,
+            "data": "192.0.2.2"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+          }
+        ]
+      },
+      {
+        "id": "malformed-ixfr",
+        "query_hex": "f23400000001000000000000087472616e73666572076578616d706c6503636f6d0000fb0001",
+        "reply_hex": "f23480010001000000000000087472616e73666572076578616d706c6503636f6d0000fb0001",
+        "rcode": "FormatError",
+        "answers": []
+      },
+      {
+        "id": "journal-ixfr",
+        "query_hex": "f23500000001000000010000087472616e73666572076578616d706c6503636f6d0000fb0001c00c000600010000012c0026026e73c00c0a686f73746d6173746572c00c000000640000384000000e1000093a800000012c",
+        "reply_hex": "f23584000001000500000000087472616e73666572076578616d706c6503636f6d0000fb0001c00c000600010000012c0026026e73c00c0a686f73746d6173746572c00c000000650000384000000e1000093a800000012cc00c000600010000012c0018c032c037000000640000384000000e1000093a800000012cc00c000600010000012c0018c032c037000000650000384000000e1000093a800000012c056164646564c00c000100010000003c0004c000020ac00c000600010000012c0018c032c037000000650000384000000e1000093a800000012c",
+        "rcode": "NoError",
+        "answers": [
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 101 14400 3600 604800 300"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 101 14400 3600 604800 300"
+          },
+          {
+            "name": "added.transfer.example.com",
+            "type": "A",
+            "ttl": 60,
+            "data": "192.0.2.10"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 101 14400 3600 604800 300"
+          }
+        ]
+      },
+      {
+        "id": "restart-ixfr",
+        "query_hex": "f23600000001000000010000087472616e73666572076578616d706c6503636f6d0000fb0001c00c000600010000012c0026026e73c00c0a686f73746d6173746572c00c000000640000384000000e1000093a800000012c",
+        "reply_hex": "f23684000001000500000000087472616e73666572076578616d706c6503636f6d0000fb0001c00c000600010000012c0026026e73c00c0a686f73746d6173746572c00c000000650000384000000e1000093a800000012cc00c000600010000012c0018c032c037000000640000384000000e1000093a800000012cc00c000600010000012c0018c032c037000000650000384000000e1000093a800000012c056164646564c00c000100010000003c0004c000020ac00c000600010000012c0018c032c037000000650000384000000e1000093a800000012c",
+        "rcode": "NoError",
+        "answers": [
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 101 14400 3600 604800 300"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 100 14400 3600 604800 300"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 101 14400 3600 604800 300"
+          },
+          {
+            "name": "added.transfer.example.com",
+            "type": "A",
+            "ttl": 60,
+            "data": "192.0.2.10"
+          },
+          {
+            "name": "transfer.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.transfer.example.com. hostmaster.transfer.example.com. 101 14400 3600 604800 300"
+          }
+        ]
+      }
+    ]
+  }
+}

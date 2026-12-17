@@ -12,6 +12,7 @@ from compare_native_admission import verify as verify_native_admission
 from compare_native_routes import verify as verify_native_routes
 from compare_referral import verify as verify_referral
 from compare_update_permission import verify as verify_update_permission
+from compare_zone_transfer import check_report as verify_zone_transfer_report, controls as zone_transfer_controls
 from verify_encrypted import verify as verify_encrypted
 from compare_zones import verify as verify_zones
 from reviewed_evidence import verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
@@ -1246,3 +1247,11 @@ verify_group(ROOT, [s07 / 'update-permission-inputs.json', s07 / 'update-permiss
              'S07 original UPDATE permission and prerequisite reference')
 verify_update_permission()
 print('S07 original UPDATE permission, TTL-only and TSIG policy evidence verified; Q038 remains open.')
+verify_group(ROOT, [s07 / 'zone-transfer-inputs.json', s07 / 'zone-transfer-reference.json'],
+             'f91c568b60c87298c774bba58b94219f52047bdf3226f9da553893e6df539e80',
+             'S07 original AXFR and IXFR reference')
+zone_transfer_input = json.loads((s07 / 'zone-transfer-inputs.json').read_bytes())
+zone_transfer_report = json.loads((s07 / 'zone-transfer-reference.json').read_bytes())
+verify_zone_transfer_report(zone_transfer_report, zone_transfer_input)
+zone_transfer_controls(zone_transfer_report, zone_transfer_input)
+print('S07 original AXFR and IXFR baseline and six controls verified; Q038 remains open.')
