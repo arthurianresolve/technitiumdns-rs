@@ -607,12 +607,61 @@ fn shared_unsigned_a_rebinds_only_an_identical_query_with_a_new_id() {
             .rebind_shared_unsigned_a(&original, &changed_edns)
             .is_none()
     );
+    assert_eq!(
+        original.unsigned_a_sharing_key_at_limit(1232).unwrap(),
+        changed_edns.unsigned_a_sharing_key_at_limit(1232).unwrap()
+    );
+    let normalized = response
+        .rebind_shared_unsigned_a_at_limit(&original, &changed_edns, 1232)
+        .unwrap();
+    assert!(normalized.is_answer_to(&changed_edns));
+    let normalized_wire = normalized.encode_public().unwrap();
+    assert_eq!(
+        Message::from_vec(&normalized_wire)
+            .unwrap()
+            .edns
+            .unwrap()
+            .max_payload(),
+        1232
+    );
+    next.edns.as_mut().unwrap().set_max_payload(1200);
+    let smaller_edns = Datagram::decode(&next.to_vec().unwrap()).unwrap();
+    assert_ne!(
+        original.unsigned_a_sharing_key_at_limit(1232).unwrap(),
+        smaller_edns.unsigned_a_sharing_key_at_limit(1232).unwrap()
+    );
+    assert!(
+        response
+            .rebind_shared_unsigned_a_at_limit(&original, &smaller_edns, 1232)
+            .is_none()
+    );
     next.edns.as_mut().unwrap().set_max_payload(1232);
+    next.edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .insert(EdnsOption::Unknown(65000, vec![1]));
+    let changed_option = Datagram::decode(&next.to_vec().unwrap()).unwrap();
+    assert!(
+        response
+            .rebind_shared_unsigned_a_at_limit(&original, &changed_option, 1232)
+            .is_none()
+    );
+    next.edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .remove(EdnsCode::Unknown(65000));
     next.edns.as_mut().unwrap().set_dnssec_ok(true);
     let dnssec_query = Datagram::decode(&next.to_vec().unwrap()).unwrap();
     assert!(
         response
             .rebind_shared_unsigned_a(&original, &dnssec_query)
+            .is_none()
+    );
+    assert!(
+        response
+            .rebind_shared_unsigned_a_at_limit(&original, &dnssec_query, 1232)
             .is_none()
     );
 }

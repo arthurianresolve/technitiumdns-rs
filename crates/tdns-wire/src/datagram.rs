@@ -919,6 +919,53 @@ impl Datagram {
         Some(reply)
     }
 
+    /// Multi-target work can share callers whose only difference is an EDNS
+    /// payload larger than the server's own limit. Smaller limits stay distinct
+    /// because they can change the client's encoded UDP response.
+    pub fn unsigned_a_sharing_key_at_limit(&self, server_limit: u16) -> Result<Vec<u8>, WireError> {
+        if server_limit < 512 {
+            return Err(WireError::InvalidUdpLimit);
+        }
+        if !self.eligible_unsigned_a_cache_query() {
+            return Err(WireError::InvalidMessage);
+        }
+        let mut request = self.clone();
+        if let Some(edns) = request.0.edns.as_mut()
+            && edns.max_payload() >= server_limit
+        {
+            edns.set_max_payload(server_limit);
+        }
+        let mut wire = request.encode_internal()?;
+        wire[..2].fill(0);
+        Ok(wire)
+    }
+
+    pub fn rebind_shared_unsigned_a_at_limit(
+        &self,
+        original_request: &Self,
+        new_request: &Self,
+        server_limit: u16,
+    ) -> Option<Self> {
+        if self.is_signed()
+            || !self.is_answer_to(original_request)
+            || original_request
+                .unsigned_a_sharing_key_at_limit(server_limit)
+                .ok()?
+                != new_request
+                    .unsigned_a_sharing_key_at_limit(server_limit)
+                    .ok()?
+        {
+            return None;
+        }
+        let mut reply = self.clone();
+        reply.0.metadata.id = new_request.id();
+        reply.0.queries.clone_from(&new_request.0.queries);
+        reply
+            .shape_recursive_response(new_request, server_limit)
+            .ok()?;
+        Some(reply)
+    }
+
     pub fn truncated_reply(
         &self,
         status: ResponseCode,

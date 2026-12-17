@@ -3460,6 +3460,152 @@ fn s05_sharing_001_multi_target_daemon_separates_private_client_addresses() {
     run_multi_target_daemon_sharing("127.0.0.2");
 }
 
+#[test]
+fn s05_sharing_001_multi_target_daemon_coalesces_normalized_edns_payloads() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-target-edns-sharing-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-target-edns-sharing-reference.json"
+    ))
+    .unwrap();
+    let expected = &reference["trials"][0];
+    assert_eq!(expected["pending_workers_at_first_reply"].as_u64(), Some(1));
+    assert_eq!(
+        expected["peer_requests_before_release"],
+        serde_json::json!([1, 1])
+    );
+    let scratch = Scratch::new();
+    let config = scratch.0.join("multi-edns-sharing.json");
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+    ];
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    }
+    let name = inputs["name"].as_str().unwrap();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.1/32":"one"},
+        "forwarders": [{"name":"both","forwarderProtocol":"Udp",
+            "forwarderAddresses":peers.iter().map(|peer| peer.local_addr().unwrap().to_string()).collect::<Vec<_>>(),
+            "dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{"domains":[name],"forwarders":["both"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) = start(&config, None);
+    let clients = [
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+    ];
+    for client in &clients {
+        client
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+    }
+    let first_id = inputs["first_id"].as_u64().unwrap() as u16;
+    let mut query = Message::new(first_id, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii(format!("{name}.")).unwrap(),
+        RecordType::A,
+    ));
+    let mut edns = Edns::new();
+    edns.set_max_payload(expected["client_payloads"][0].as_u64().unwrap() as u16);
+    query.set_edns(edns);
+    clients[0]
+        .send_to(&query.to_vec().unwrap(), listener)
+        .unwrap();
+    let mut packet = [0; 4096];
+    let observed = peers
+        .iter()
+        .map(|peer| {
+            let (size, source) = peer.recv_from(&mut packet).unwrap();
+            let request = Message::from_vec(&packet[..size]).unwrap();
+            assert_eq!(request.queries, query.queries);
+            assert_eq!(
+                request.edns.as_ref().unwrap().max_payload(),
+                expected["upstream_payload"].as_u64().unwrap() as u16
+            );
+            (request, source)
+        })
+        .collect::<Vec<_>>();
+    thread::sleep(Duration::from_millis(
+        inputs["join_delay_ms"].as_u64().unwrap(),
+    ));
+    query.metadata.id = first_id + 1;
+    query
+        .edns
+        .as_mut()
+        .unwrap()
+        .set_max_payload(expected["client_payloads"][1].as_u64().unwrap() as u16);
+    clients[1]
+        .send_to(&query.to_vec().unwrap(), listener)
+        .unwrap();
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_millis(100)))
+            .unwrap();
+        assert!(
+            matches!(peer.recv_from(&mut packet), Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)),
+            "different EDNS payload created an extra multi-target worker"
+        );
+    }
+    let (size, _) = clients[0].recv_from(&mut packet).unwrap();
+    let first_reply = Message::from_vec(&packet[..size]).unwrap();
+    assert_eq!(first_reply.metadata.id, first_id);
+    assert_eq!(first_reply.metadata.response_code, ResponseCode::ServFail);
+    let first_ede = ede_details(&first_reply);
+    assert_eq!(first_ede.len(), 1);
+    assert_eq!(
+        first_ede[0].0,
+        expected["first"]["ede"].as_u64().unwrap() as u16
+    );
+    assert_eq!(
+        first_reply.edns.as_ref().unwrap().max_payload(),
+        expected["response_payloads"][0].as_u64().unwrap() as u16
+    );
+    let (request, source) = &observed[1];
+    let mut answer = Message::new(
+        request.metadata.id,
+        MessageType::Response,
+        request.metadata.op_code,
+    );
+    answer.queries.clone_from(&request.queries);
+    answer.add_answer(Record::from_rdata(
+        request.queries[0].name.clone(),
+        inputs["ttl"].as_u64().unwrap() as u32,
+        RData::A(A(inputs["address"].as_str().unwrap().parse().unwrap())),
+    ));
+    peers[1].send_to(&answer.to_vec().unwrap(), source).unwrap();
+    let (size, _) = clients[1].recv_from(&mut packet).unwrap();
+    let second_reply = Message::from_vec(&packet[..size]).unwrap();
+    assert_eq!(second_reply.metadata.id, first_id + 1);
+    assert_eq!(second_reply.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(
+        second_reply.answers[0].ttl,
+        expected["second"]["ttl"].as_u64().unwrap() as u32
+    );
+    assert_eq!(
+        second_reply.answers[0].data,
+        RData::A(A(expected["second"]["address"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()))
+    );
+    assert_eq!(
+        second_reply.edns.as_ref().unwrap().max_payload(),
+        expected["response_payloads"][1].as_u64().unwrap() as u16
+    );
+    for peer in &peers {
+        assert!(matches!(peer.recv_from(&mut packet), Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)));
+    }
+    stop(&mut daemon);
+}
+
 fn run_multi_target_daemon_sharing(second_address: &str) {
     let reference: serde_json::Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-multi-target-sharing-reference.json"

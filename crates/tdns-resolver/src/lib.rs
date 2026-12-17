@@ -281,8 +281,7 @@ fn multi_flight_key(
     candidates: &[(PeerForwarder, Namespace)],
     request: &Datagram,
 ) -> Result<MultiFlightKey, ResolveError> {
-    let mut query = request.encode_internal()?;
-    query[..2].fill(0);
+    let query = request.unsigned_a_sharing_key_at_limit(candidates[0].0.limits.udp_payload)?;
     Ok(MultiFlightKey {
         targets: candidates
             .iter()
@@ -394,7 +393,11 @@ async fn resolve_multi_shared(
             }
             return answer.and_then(|response| {
                 response
-                    .rebind_shared_unsigned_a(&flight.original_request, request)
+                    .rebind_shared_unsigned_a_at_limit(
+                        &flight.original_request,
+                        request,
+                        first.limits.udp_payload,
+                    )
                     .ok_or(ResolveError::InvalidResponse)
             });
         }
