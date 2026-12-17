@@ -4,7 +4,7 @@ Rust-native reimplementation project for Technitium DNS Server.
 
 The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S06 have scoped acceptance records. The [S06 review](evidence/s06/EXIT.md) covers native authority, forwarding and the remaining compatibility differences. [S07](technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery) is open for authenticated updates and transfers. The project targets Rust 2024 with MSRV 1.99.1.
 
-The [optional DNSCrypt v2 guide](technitiumdns-rs/Technitium-Rust-DNSCrypt.md) covers Rust listeners, forwarding, stamp import, key rotation and the remaining release checks.
+The [optional DNSCrypt v2 guide](technitiumdns-rs/Technitium-Rust-DNSCrypt.md) covers Rust listeners, forwarding, stamp import, key rotation and the opt-in loopback panel. The [verification report](evidence/dnscrypt/REVIEW.md) records signed forwarding, transport measurements and open release gates.
 
 The [S00 review](evidence/s00/review-2026-12-15/ACCEPTANCE.md) freezes the
 reference TTL observations. The Rust workspace builds on Linux with

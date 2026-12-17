@@ -1,0 +1,285 @@
+{
+  "protocol": {
+    "rule": "DC-TRACE-1",
+    "profile": "release",
+    "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+    "inputs": {
+      "Cargo.lock": "ac7dd0e720d98a885171094b54429e3db80130de5ea31ef4ed920c24d3b0599e",
+      "Cargo.toml": "b8135cbf6503d35f6981f53999fb8a0c348d9f7693a95749ecf4aa77c4b59c64",
+      "crates/tdns-dnscrypt/Cargo.toml": "78a019278fe69bb76db7f5f8c5aced641d05107fd1f72ee7e19c647e2387bc16",
+      "tools/decision-coverage/dnscrypt.py": "12fbe4ad1803f52c544fffd6a23f2087f8e5195778503c0764e655be2654c7de",
+      "crates/tdns-dnscrypt/src/client.rs": "8a731ea63e3737d837d240f2397e6ecd6b5e811e932207cc3ff9540f9026de4a",
+      "crates/tdns-dnscrypt/src/lib.rs": "64704e2fafcd8a5e41a61baf3881d0229d181069b7392ab9325cd3701a18b6c5",
+      "crates/tdns-dnscrypt/src/server.rs": "5ed013a208f5e43103734941cf72cfe02d2a50f5c6e1441e31363f14c0febf95",
+      "crates/tdns-dnscrypt/src/stamp.rs": "2e8bb5d284dc9d9c5e8636b9634017cd8861f531f4a7ca32ca42392c8d8e756e",
+      "crates/tdns-dnscrypt/src/tests.rs": "b7ddd771fc4e204bd4ec500f6aeb881ae149f325e4533e4e425bf1fe0cf40795"
+    },
+    "executable": "39508ed0740cce30235e39bcab731e2fc64942c5f19bb5ca46ab487900cad2eb",
+    "events": "dce62288fdb605d57e8895902990e0f0645b7d9c78b276ff17e56984f4a312f7",
+    "sites": {
+      "prefix": {
+        "file": "crates/tdns-dnscrypt/src/lib.rs",
+        "line": 74,
+        "operands": [
+          "raw.len() < 124",
+          "&raw[..4] != b\"DNSC\""
+        ],
+        "operator": "||",
+        "cases": {
+          "valid": "FF=F",
+          "short": "T-=T",
+          "prefix": "FT=T"
+        }
+      },
+      "suite": {
+        "file": "crates/tdns-dnscrypt/src/lib.rs",
+        "line": 78,
+        "operands": [
+          "!matches!(suite, 1 | 2)"
+        ],
+        "operator": "single",
+        "cases": {
+          "valid": "F=F",
+          "suite": "T=T"
+        }
+      },
+      "interval": {
+        "file": "crates/tdns-dnscrypt/src/lib.rs",
+        "line": 96,
+        "operands": [
+          "cert.start >= cert.end",
+          "cert.magic == [255; 8]"
+        ],
+        "operator": "||",
+        "cases": {
+          "valid": "FF=F",
+          "interval": "T-=T",
+          "reserved": "FT=T"
+        }
+      },
+      "binding": {
+        "file": "crates/tdns-dnscrypt/src/lib.rs",
+        "line": 58,
+        "operands": [
+          "m.metadata.id != q.metadata.id",
+          "m.queries != q.queries"
+        ],
+        "operator": "||",
+        "cases": {
+          "answer": "FF=F",
+          "id": "T-=T",
+          "question": "FT=T"
+        }
+      },
+      "retry": {
+        "file": "crates/tdns-dnscrypt/src/client.rs",
+        "line": 209,
+        "operands": [
+          "!response(q, bytes)?.metadata.truncation"
+        ],
+        "operator": "single",
+        "cases": {
+          "tc": "F=F",
+          "answer": "T=T"
+        }
+      },
+      "header": {
+        "file": "crates/tdns-dnscrypt/src/client.rs",
+        "line": 198,
+        "operands": [
+          "!(61..MAX).contains(&buf.len())",
+          "!buf.starts_with(RESPONSE)",
+          "buf[8..20] != nonce[..12]",
+          "buf[20..32] == [0; 12]"
+        ],
+        "operator": "||",
+        "cases": {
+          "header": "FFFF=F",
+          "length": "T---=T",
+          "magic": "FT--=T",
+          "nonce": "FFT-=T",
+          "extension": "FFFT=T"
+        }
+      },
+      "size": {
+        "file": "crates/tdns-dnscrypt/src/server.rs",
+        "line": 89,
+        "operands": [
+          "!bundle.len().is_multiple_of(156)",
+          "bundle.len() > 156 * 8"
+        ],
+        "operator": "||",
+        "cases": {
+          "valid": "FF=F",
+          "partial": "T-=T",
+          "oversize": "FT=T"
+        }
+      },
+      "bundle": {
+        "file": "crates/tdns-dnscrypt/src/server.rs",
+        "line": 97,
+        "operands": [
+          "cert.magic[..7] == [0; 7]",
+          "cert.magic == *b\"PQResume\"",
+          "cert.end - cert.start > 86_400",
+          "*public_key(&secret).as_bytes() != cert.key",
+          "entries.iter().any(|e| {\n                    e.cert.magic == cert.magic\n                        || e.cert.key == cert.key\n                        || (e.cert.suite, e.cert.serial) == (cert.suite, cert.serial)\n                })"
+        ],
+        "operator": "||",
+        "cases": {
+          "valid": "FFFFF=F",
+          "zero": "T----=T",
+          "resume": "FT---=T",
+          "long": "FFT--=T",
+          "secret": "FFFT-=T",
+          "same-magic@2": "FFFFT=T"
+        }
+      },
+      "collision": {
+        "file": "crates/tdns-dnscrypt/src/server.rs",
+        "line": 102,
+        "operands": [
+          "e.cert.magic == cert.magic",
+          "e.cert.key == cert.key",
+          "(e.cert.suite, e.cert.serial) == (cert.suite, cert.serial)"
+        ],
+        "operator": "||",
+        "cases": {
+          "distinct": "FFF=F",
+          "same-magic": "T--=T",
+          "same-key": "FT-=T",
+          "same-serial": "FFT=T"
+        }
+      },
+      "active": {
+        "file": "crates/tdns-dnscrypt/src/server.rs",
+        "line": 117,
+        "operands": [
+          "!entries.iter().any(|e| e.cert.valid(t))"
+        ],
+        "operator": "single",
+        "cases": {
+          "valid": "F=F",
+          "future": "T=T"
+        }
+      },
+      "retirement": {
+        "file": "crates/tdns-dnscrypt/src/server.rs",
+        "line": 138,
+        "operands": [
+          "self.entries.iter().all(|e| e.cert.end >= t)"
+        ],
+        "operator": "single",
+        "cases": {
+          "retire": "F=F",
+          "live": "T=T"
+        }
+      },
+      "select": {
+        "file": "crates/tdns-dnscrypt/src/server.rs",
+        "line": 224,
+        "operands": [
+          "e.cert.suite == suite",
+          "e.cert.valid(time)"
+        ],
+        "operator": "&&",
+        "cases": {
+          "selected": "TT=T",
+          "other-suite@2": "F-=F",
+          "not-yet": "TF=F"
+        }
+      },
+      "admission": {
+        "file": "crates/tdns-dnscrypt/src/server.rs",
+        "line": 254,
+        "operands": [
+          "packet.len() < 81",
+          "!entry.cert.valid(time)"
+        ],
+        "operator": "||",
+        "cases": {
+          "fresh": "FF=F",
+          "undersized": "T-=T",
+          "expired": "FT=T"
+        }
+      },
+      "replay": {
+        "file": "crates/tdns-dnscrypt/src/server.rs",
+        "line": 50,
+        "operands": [
+          "!self.seen.insert(id)"
+        ],
+        "operator": "single",
+        "cases": {
+          "fresh": "F=F",
+          "replay": "T=T"
+        }
+      }
+    }
+  },
+  "admin": {
+    "rule": "DC-TRACE-1",
+    "profile": "release",
+    "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+    "inputs": {
+      "Cargo.lock": "ac7dd0e720d98a885171094b54429e3db80130de5ea31ef4ed920c24d3b0599e",
+      "Cargo.toml": "b8135cbf6503d35f6981f53999fb8a0c348d9f7693a95749ecf4aa77c4b59c64",
+      "crates/tdnsd/Cargo.toml": "8c790e4333c254d92ef3b3aa8a9eb1d620f52edbd6f19bc29dfc834dadf3e9a5",
+      "tools/decision-coverage/dnscrypt.py": "12fbe4ad1803f52c544fffd6a23f2087f8e5195778503c0764e655be2654c7de",
+      "crates/tdnsd/src/authority.rs": "b3c68c0f292dce6996cd6f92e213e136e0b515c3ea665494ac1954cb9adf1ff8",
+      "crates/tdnsd/src/blocking.rs": "527507572c252c15c393a4cb3438c3de98e25eea6dd89b34e754669ca83b2a5a",
+      "crates/tdnsd/src/crypt_admin.html": "706a46268c061830960d940ca2d008fd82191a66b5d8f13c2f85afed254f79de",
+      "crates/tdnsd/src/crypt_admin.js": "e14a273acd2457664dc61726861a9012a324abe2385098b0b31ee19b68e27fbc",
+      "crates/tdnsd/src/crypt_admin.rs": "63e61e2700dbaaec1d40e1f9d106ccc45ce9c7d595e5ab23f5439953e2eef600",
+      "crates/tdnsd/src/dns.rs": "5928e38e3702b4899950db12e22d0945648d51cd50f7adbd0792248207029159",
+      "crates/tdnsd/src/lifecycle.rs": "c1d3815e0b80074c9c515a1134d413043af9c9962fce4be31f55362907562d66",
+      "crates/tdnsd/src/main.rs": "e18785d0418b7b6c78fdc0af6a0ff9c7dc23c834979c7400b474ab74b295f606"
+    },
+    "executable": "365907fa56c70bb39244b4db787569f8fa4db34e7ede1ac580fdd5c438073145",
+    "events": "25360b60a8115a2d54e0ada35d67c2f748fa5af02e1ff2ed7547325d827d86ab",
+    "sites": {
+      "role": {
+        "file": "crates/tdnsd/src/crypt_admin.rs",
+        "line": 122,
+        "operands": [
+          "operator",
+          "reader"
+        ],
+        "operator": "||",
+        "cases": {
+          "unknown": "FF=F",
+          "operator": "T-=T",
+          "reader": "FT=T"
+        }
+      },
+      "authorization": {
+        "file": "crates/tdnsd/src/crypt_admin.rs",
+        "line": 124,
+        "operands": [
+          "duplicate",
+          "!recognized"
+        ],
+        "operator": "||",
+        "cases": {
+          "reader": "FF=F",
+          "duplicate": "T-=T",
+          "unknown": "FT=T"
+        }
+      },
+      "permission": {
+        "file": "crates/tdnsd/src/crypt_admin.rs",
+        "line": 127,
+        "operands": [
+          "write",
+          "!operator"
+        ],
+        "operator": "&&",
+        "cases": {
+          "denied": "TT=T",
+          "reader": "F-=F",
+          "operator": "TF=F"
+        }
+      }
+    }
+  }
+}

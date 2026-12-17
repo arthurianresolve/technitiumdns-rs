@@ -6,6 +6,10 @@ import re
 import shutil
 import subprocess as sp
 import tempfile
+import sys
+
+if not __debug__:
+    raise SystemExit("Run without -O so observation checks are active")
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path("crates/tdns-dnscrypt/src")
@@ -23,6 +27,15 @@ SITES = [
         || buf[20..32] == [0; 12]""", "header length magic nonce extension"),
     ("server", "size", "!bundle.len().is_multiple_of(156) || bundle.len() > 156 * 8",
      "valid partial oversize"),
+    ("server", "bundle", """cert.magic[..7] == [0; 7]
+                || cert.magic == *b"PQResume"
+                || cert.end - cert.start > 86_400
+                || *public_key(&secret).as_bytes() != cert.key
+                || entries.iter().any(|e| {
+                    e.cert.magic == cert.magic
+                        || e.cert.key == cert.key
+                        || (e.cert.suite, e.cert.serial) == (cert.suite, cert.serial)
+                })""", "valid zero resume long secret same-magic@2"),
     ("server", "collision", """e.cert.magic == cert.magic
                         || e.cert.key == cert.key
                         || (e.cert.suite, e.cert.serial) == (cert.suite, cert.serial)""",
@@ -54,13 +67,14 @@ def instrument(root, src, rules):
         assert original.count(expr) == 1, name
         line = original[:original.index(expr)].count("\n") + 1
         op = " && " if " && " in expr else " || "
-        parts = re.split(r"\s+" + re.escape(op.strip()) + " ", expr)
+        parts = re.split(r"\s+" + re.escape(op.strip()) + " ", expr, maxsplit=len(cases.split())-2)
         assert len(parts) + 1 == len(cases.split())
         locations[name] = dict(file=str(path), line=line, operands=parts, operator=op.strip() if len(parts) > 1 else "single")
         # Preserve left-to-right short circuiting. Record only evaluated Booleans.
         wrapped = op.join('dc_trace("' + name + '", ' + str(i) + ', ' + part + ')'
                           for i, part in enumerate(parts))
         file = root / path
+        assert file.read_text().count(expr) == 1, name
         file.write_text(file.read_text().replace(expr, 'dc_trace("' + name + '", 99, ' + wrapped + ')'))
     with (root / src / ("lib.rs" if src == SRC else "crypt_admin.rs")).open("a") as out:
         out.write('''
@@ -97,6 +111,7 @@ def analyse(log, sites, rules):
     assert not pending and "1 passed; 0 failed" in log
     for _, site, _, inputs in rules:
         runs = {}
+        assert len({ref.split("@")[0] for ref in inputs.split()}) == len(inputs.split())
         for ref in inputs.split():
             case, _, n = ref.partition("@")
             runs[ref] = observations[case][site][int(n or 1)-1]
@@ -110,6 +125,35 @@ def analyse(log, sites, rules):
     return sites
 
 
+def check_observer():
+    # Reject missing, reordered, stale-outcome and incomplete observations.
+    trace = """DC-CASE baseline
+DC-EVENT test 0 F
+DC-EVENT test 1 F
+DC-EVENT test 99 F
+DC-CASE first
+DC-EVENT test 0 T
+DC-EVENT test 99 T
+DC-CASE second
+DC-EVENT test 0 F
+DC-EVENT test 1 T
+DC-EVENT test 99 T
+1 passed; 0 failed"""
+    rules = [("control", "test", "a || b", "baseline first second")]
+
+    def read(data):
+        return analyse(data, {"test": dict(operator="||", operands=["a", "b"])}, rules)
+
+    assert read(trace)["test"]["cases"]["first"] == "T-=T"
+    for old, new in [("DC-EVENT test 1 F", ""), ("test 0 F", "test 1 F"),
+                     ("99 F", "99 T"), ("1 passed", "0 passed")]:
+        try:
+            read(trace.replace(old, new, 1))
+        except AssertionError:
+            continue
+        raise AssertionError("invalid observer control accepted")
+
+
 def capture(src, rules, package, case, options):
     with tempfile.TemporaryDirectory() as work:
         root = Path(work)
@@ -117,7 +161,8 @@ def capture(src, rules, package, case, options):
             shutil.copy(ROOT / file, root)
         shutil.copytree(ROOT / "crates", root / "crates")
         sites = instrument(root, src, rules)
-        result = sp.check_output(["cargo", "test", "--offline", "--locked", *options,
+        profile = ["--release"] if "--release" in sys.argv else []
+        result = sp.check_output(["cargo", "test", "--offline", "--locked", *profile, *options,
                                   "-p", package, "--no-run", "--message-format=json"],
                                  cwd=root, text=True)
         binary, = [Path(row["executable"]) for row in map(json.loads, result.splitlines())
@@ -126,14 +171,24 @@ def capture(src, rules, package, case, options):
         log = sp.check_output(args, stderr=sp.STDOUT, text=True)
         files = [ROOT / "Cargo.lock", ROOT / "Cargo.toml", ROOT / src.parent / "Cargo.toml",
                  Path(__file__).resolve(), *sorted((ROOT / src).glob("*.*"))]
-        return dict(rule="DC-TRACE-1", compiler=sp.check_output(["rustc", "-vV"], text=True),
+        events = [line[line.index("DC-"):] for line in log.splitlines() if "DC-" in line]
+        return dict(rule="DC-TRACE-1", profile="release" if profile else "test", compiler=sp.check_output(["rustc", "-vV"], text=True),
                     inputs={str(p.relative_to(ROOT)): sha(p) for p in files},
-                    executable=sha(binary), events=hashlib.sha256(log.encode()).hexdigest(),
+                    executable=sha(binary), events=hashlib.sha256("\n".join(events).encode()).hexdigest(),
                     sites=analyse(log, sites, rules))
 
 
 if __name__ == "__main__":
+    check_observer()
     protocol = capture(SRC, SITES, "tdns-dnscrypt", "tests::dnscrypt_decision_cases", ["--lib"])
     admin = capture(Path("crates/tdnsd/src"), ADMIN, "tdnsd", "crypt_admin::dnscrypt_permission_cases",
                     ["--features", "dnscrypt", "--bin", "tdnsd"])
-    print(json.dumps(dict(protocol=protocol, admin=admin), indent=2))
+    reports = dict(protocol=protocol, admin=admin)
+    if "--check" in sys.argv:
+        stored = json.loads((ROOT / "evidence/dnscrypt/decisions.json").read_text())
+        for section in reports:
+            for field in ("inputs", "rule", "sites", "events", "profile", "compiler"):
+                assert reports[section][field] == stored[section][field], (section, field)
+        print("Reproduced both DNSCrypt decision reports")
+    else:
+        print(json.dumps(reports, indent=2))

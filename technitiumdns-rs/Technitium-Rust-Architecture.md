@@ -235,6 +235,8 @@ The [authority and transport checks](Technitium-Rust-Authority-Checks.md) add 18
 
 The [DNSCrypt implementation and verification plan](Technitium-Rust-DNSCrypt.md) defines separate S03, S04, S05, S09, S14 and S15 extension cases. Keep the existing Technitium scope and S07 sequencing. Enable the daemon with the dnscrypt feature. Use the existing socket limits and dispatcher after decryption. Keep cryptographic state separate from DNS response caches and bind discovery to a configured provider. The default daemon has no DNSCrypt runtime dependency. Record independent peer results separately from compatibility evidence.
 
+The [loopback control panel](Technitium-Rust-DNSCrypt.md#local-management) is a second opt-in. The daemon reads role tokens at startup and routes public status and reload requests through the same bounded listener task that handles expiry and SIGUSR2. The offline provider seed stays outside the daemon. Under per-peer TCP pressure the shared accept loop yields once, reaps finished sessions and checks the same limits again. The [extension review](../evidence/dnscrypt/REVIEW.md) records burst loss and outstanding coverage work. Keep S09 and S15 acceptance independent.
+
 ## 5. Implementation slices and release gates
 
 The file ledger maps source paths to proposed slices. S00 establishes the reference and the first testable contract before production coding. Each later slice adds cases for its own scope before implementing the corresponding behaviour. Close a slice only when its exit criteria and the [shared acceptance rules](#acceptance-and-upstream-changes) hold.
