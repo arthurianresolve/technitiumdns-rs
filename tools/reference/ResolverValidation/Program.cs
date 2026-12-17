@@ -66,6 +66,13 @@ if (spec.TryGetProperty("queries", out var plannedQueries))
 }
 if (plannedDelayMs is < 0 or > 15000)
     throw new InvalidDataException("Resolver validation delay exceeds isolated capture limit");
+if (spec.TryGetProperty("wait_before_refresh_ms", out var waitBeforeRefresh))
+{
+    int milliseconds = waitBeforeRefresh.GetInt32();
+    if (milliseconds is < 0 or > 15000)
+        throw new InvalidDataException("Signed stale pre-refresh wait is outside the isolated capture limit");
+    plannedDelayMs = checked(plannedDelayMs + milliseconds);
+}
 using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(8000 + plannedDelayMs));
 var endpoint = new IPEndPoint(IPAddress.Loopback, 54058);
 await using var log = new LogManager(true, config);

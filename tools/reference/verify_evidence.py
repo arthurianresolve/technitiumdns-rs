@@ -56,6 +56,9 @@ from compare_resolver_signed_stale import (
     CONTROLS as RESOLVER_SIGNED_STALE_CONTROLS, validate_candidate as validate_signed_stale_candidate,
     validate_trials as validate_signed_stale_trials,
 )
+from compare_resolver_signed_stale_expiry import (
+    CONTROLS as SIGNED_EXPIRY_CONTROLS, validate_normalized as validate_signed_expiry,
+)
 from compare_resolver_stale import (
     CONTROLS as RESOLVER_STALE_CONTROLS, validate_candidate as validate_stale_candidate, validate_trials as validate_stale_trials,
 )
@@ -905,6 +908,26 @@ if (hashlib.sha256(signed_stale_inputs).hexdigest() != signed_stale_report['inpu
     raise ValueError('S05 signed stale observation record differs')
 validate_signed_stale_trials(signed_stale_report['trials'], signed_stale_spec)
 print('S05 original signed stale AD, RRSIG generation, cache expiry and peer activity match the locked trials.')
+expiry_inputs = (s05 / 'resolver-signed-stale-expiry-inputs.json').read_bytes()
+expiry_report_bytes = (s05 / 'resolver-signed-stale-expiry-reference.json').read_bytes()
+expiry_spec = json.loads(expiry_inputs)
+expiry_report = json.loads(expiry_report_bytes)
+expected_expiry_spec = dict(signed_stale_spec, first_id=24000, wait_before_refresh_ms=10200,
+                            probe_after_ms=900, trials=[{'case': 'S05-STALE-002',
+                            'scenario': 'stale_signature_expiry', 'validation': True,
+                            'release': 'after_probe', 'refresh': 'secure'}])
+if (hashlib.sha256(expiry_inputs).hexdigest() != expiry_report['input_sha256']
+        or expiry_spec != expected_expiry_spec
+        or expiry_report['provenance'] != signed_stale_report['provenance']
+        or expiry_report['controls_rejected'] != list(SIGNED_EXPIRY_CONTROLS)
+        or len(expiry_report['processes']) != 2
+        or len(set(expiry_report['processes'])) != 2
+        or len(expiry_report['expiry_margins_seconds']) != 2
+        or not all(type(margin) is int and margin >= 1 for margin in expiry_report['expiry_margins_seconds'])
+        or len(expiry_report['trials']) != 1):
+    raise ValueError('S05 signed expiry original observation provenance differs')
+validate_signed_expiry(expiry_report['trials'][0], expiry_spec)
+print('S05 original served a signature-expired stale A with AD and EDE before held refresh release; two processes agreed.')
 retry_inputs = (s05 / 'resolver-signed-stale-retry-inputs.json').read_bytes()
 retry_report_bytes = (s05 / 'resolver-signed-stale-retry-reference.json').read_bytes()
 retry_spec = json.loads(retry_inputs)

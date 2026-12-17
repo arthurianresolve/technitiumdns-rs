@@ -208,7 +208,65 @@ done
 ```sh
 bash tools/reference/capture_resolver_validation.sh --stale
 bash tools/reference/capture_resolver_validation.sh --stale-retry
+bash tools/reference/capture_resolver_validation.sh --stale-expiry
 bash tools/reference/capture_resolver_validation.sh --stale-aaaa
 bash tools/resolver-spike/run.sh --signed-stale
 python3 tools/reference/verify_evidence.py
 ```
+
+## Original signature-expiry observation, 17 December 2026
+
+The [pinned input](resolver-signed-stale-expiry-inputs.json) uses the same
+signed A workload with a ten-second initial RRSIG. The development-only
+runner waits 10.2 seconds after priming, then holds the replacement A at the
+peer. Its independent wire decoder compares the initial RRSIG expiration
+with the first query's Unix time. In both isolated original-server processes,
+the first query occurred **one second after** that expiration. The probe
+waits 900 ms, beyond the configured 750 ms stale wait, before releasing the
+peer. The first client reply was already complete at that probe.
+
+The original returned the old `192.0.2.1` and its expired RRSIG with AD set,
+TTL 30 and EDE 3. It had made eight cold peer requests and one held refresh
+request. After release it published the fresh `192.0.2.2` and its new RRSIG;
+the next CD-clear and CD-set reads added no peer work. Cache snapshots still
+labelled the old record `Secure` and stale-eligible. The two normalized
+[observations](resolver-signed-stale-expiry-reference.json) agreed across
+processes 2764491 and 2764968. Five comparator negative controls were
+rejected. The original source heads and four loaded assembly digests were
+checked by the capture runner. Input SHA-256 is
+`57808dfd6df9346bb2945fe069f94f51f85a1a9c57404e73ed2003dda8e48258`;
+normalized report SHA-256 is
+`b1700917ebae2623ef765e3e0c5dd35f15ac46831d2d886c96b45e0837832271`.
+Raw process logs remain ignored in `.reference/resolver-signed-stale-expiry-runs`.
+The completed capture command was then rerun with fresh processes 2766512
+and 2766646. Their signature-expiry margins were one and two seconds;
+their normalized trial, input digest and assembly provenance matched the
+frozen report, and all five controls were rejected again.
+The older `--stale` capture was also repeated in six fresh original-server
+processes. Its normalized result matched the frozen report after removing
+the comparator's subsequently added `dnssec_ok: true` field; this was a
+report-schema addition, not a changed original answer. The current Rust
+1.99.1 daemon build with `tdns-resolver/fixture-roots` passed the isolated
+signed-stale replay, including the expiry control. It observed eight cold
+and two refresh peer requests in that control, then returned the fresh
+generation without stale EDE. The first attempted replay used the ordinary
+build and stopped at fixture-key admission; that failed harness observation
+is retained under `.reference/resolver-signed-stale-expiry-runs/daemon-replay-current.log`.
+The corrected run is in `daemon-replay-current-corrected.log`. This does not
+remove the measured original/Rust upstream request-count difference.
+
+The Rust candidate already evicts the expired signed stale entry and waits
+for a fresh validated reply. This is a deliberate client-answer difference,
+tracked as `S05-STALE-SIGNATURE-EXPIRY`. [RFC 4035 §5.3.1](https://www.rfc-editor.org/rfc/rfc4035.html#section-5.3.1)
+requires an RRSIG to be inside its validity interval for authentication;
+[§5.3.3](https://www.rfc-editor.org/rfc/rfc4035.html#section-5.3.3) bounds
+the authenticated TTL by the remaining signature lifetime. Retaining AD on
+the expired original reply cannot make that old RRset authentic at the time
+of delivery. Independent review of this deviation, signed forms beyond the
+direct A and AAAA controls, upstream request counts and retry limits remain
+open under Q027. This capture does not accept S05/S06.
+
+The full Rust 1.99.1 `tdns-resolver` package passed 88 tests. Focused Clippy,
+formatting, the 206-check offline verifier and the 287-pair API plan checker
+also passed at this candidate worktree. DNSCrypt decision evidence freshness
+remained current.

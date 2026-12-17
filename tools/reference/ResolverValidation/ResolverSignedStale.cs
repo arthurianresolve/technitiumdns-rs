@@ -35,8 +35,11 @@ internal static class ResolverSignedStale
         var primed = Snapshot(cache.Query(cacheQuery), question.Type);
         await WaitUntilAsync(() => cache.Query(cacheQuery) is null);
         var expired = Snapshot(cache.Query(cacheQuery, serveStale: true), question.Type);
+        if (spec.TryGetProperty("wait_before_refresh_ms", out var waitBeforeRefresh))
+            await Task.Delay(waitBeforeRefresh.GetInt32(), token);
 
         long start = Stopwatch.GetTimestamp();
+        long firstQueryUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var waiting = ExchangeAsync(1);
         await WaitUntilAsync(() => File.Exists(Path.Combine(config, "refresh-held")));
         if (waiting.IsCompleted)
@@ -46,9 +49,10 @@ internal static class ResolverSignedStale
         bool replyBeforeRelease = trial.GetProperty("release").GetString() switch {
             "after_stale" => true,
             "on_request" => false,
+            "after_probe" => await ProbeAsync(),
             _ => throw new InvalidDataException("Unknown signed stale peer release phase"),
         };
-        if (!replyBeforeRelease)
+        if (!replyBeforeRelease || trial.GetProperty("release").GetString() == "after_probe")
             File.WriteAllBytes(release, []);
         var first = await waiting;
         var elapsed = (int)Stopwatch.GetElapsedTime(start).TotalMilliseconds;
@@ -62,7 +66,14 @@ internal static class ResolverSignedStale
         await ObserveAsync(2);
         await ObserveAsync(3);
 
-        return new { primed, expired, published, replies, reply_before_release = replyBeforeRelease, elapsed_ms = elapsed };
+        return new { primed, expired, published, replies, reply_before_release = replyBeforeRelease,
+            elapsed_ms = elapsed, first_query_unix = firstQueryUnix };
+
+        async Task<bool> ProbeAsync()
+        {
+            await Task.Delay(spec.GetProperty("probe_after_ms").GetInt32(), token);
+            return waiting.IsCompletedSuccessfully;
+        }
 
         int PeerQueries() => File.ReadLines(peerTrace).Count();
 

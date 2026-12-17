@@ -67,6 +67,12 @@ python3 -B -O tools/reference/verify_evidence.py
   `bash tools/reference/capture_resolver_validation.sh --stale-retry` repeats
   the original capture with a 15-second failed-refresh interval; its frozen
   reply and provenance check runs in `verify_evidence.py`.
+  `bash tools/reference/capture_resolver_validation.sh --stale-expiry`
+  repeats the original short-signature trial twice in isolated processes.
+  Its comparator checks RRSIG expiration against the first query time, the
+  held refresh, client replies and five negative controls. The frozen result
+  records the original's expired-signature AD answer separately from the
+  stricter Rust expiry control.
   `bash tools/reference/capture_resolver_validation.sh --stale-aaaa`
   captures the directly covered signed AAAA case in six independent original
   server processes and applies the same five negative controls.

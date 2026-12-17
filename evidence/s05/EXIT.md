@@ -73,9 +73,11 @@ At this historical reviewed revision only a securely validated single-owner
 A RRset with a covering signature was eligible for authenticated stale
 service. The later [AAAA capture and daemon replay](RESOLVER-SIGNED-STALE.md#signed-aaaa-stale-refresh-17-december-2026)
 extend that tested scope without changing this review's accepted commit.
-The expiry control waits past the
-short signature lifetime within the stale window and requires the fresh
-replacement. Never serve a signature outside its validity interval.
+The Rust expiry control waits past the short signature lifetime within the
+stale window and requires the fresh replacement. The later
+[original-server capture](RESOLVER-SIGNED-STALE.md#original-signature-expiry-observation-17-december-2026)
+served an expired RRSIG with AD before refresh release. Keep the stricter
+Rust validity rule as a pending compatibility deviation.
 
 The daemon observes eight prime requests and two refresh requests, one A
 and one DNSKEY, versus eight and one in the original. Retain independent

@@ -473,6 +473,43 @@ mod tests {
                 kind
             );
             assert!(reply.answers.iter().all(|record| record.ttl == 30));
+
+            // Model a cached answer crossing the RRSIG boundary while its
+            // stale TTL is still available. The response must lose AD by
+            // refusing the expired generation altogether.
+            let mut expired = Answer::new(&key, message, true).unwrap();
+            let mut old_signature = Record::from_rdata(
+                name.clone(),
+                1,
+                RData::DNSSEC(DNSSECRData::RRSIG(RRSIG::from_sig(
+                    SigInput {
+                        type_covered: kind,
+                        algorithm: Algorithm::ED25519,
+                        num_labels: name.num_labels(),
+                        original_ttl: 1,
+                        sig_expiration: SerialNumber::new(now - 1),
+                        sig_inception: SerialNumber::new(now - 30),
+                        key_tag: 1,
+                        signer_name: name.clone(),
+                    },
+                    vec![1],
+                ))),
+            );
+            old_signature.proof = Proof::Secure;
+            expired.message.answers[1] = old_signature;
+            assert!(!expired.live(), "{kind}");
+            assert!(
+                render(
+                    &request,
+                    Ok(Hit {
+                        answer: Arc::new(expired),
+                        stale_ttl: Some(30),
+                        cached: true,
+                    })
+                )
+                .is_none(),
+                "{kind}"
+            );
         }
     }
 
