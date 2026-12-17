@@ -70,8 +70,9 @@ class UpdatePermissionControls(unittest.TestCase):
 
     def test_permitted_ttl_only_changes_intermediate_journal_serial(self):
         row = self.changed()
-        row['observations'][5]['state']['history'][-2]['data'] = (
-            row['observations'][5]['state']['history'][-2]['data'].replace(' 103 ', ' 102 '))
+        for state in (row['observations'][5]['state'], row['observations'][6]['state'],
+                      row['after_restart']):
+            state['history'][-2]['data'] = state['history'][-2]['data'].replace(' 103 ', ' 102 ')
         with self.assertRaisesRegex(ValueError, 'journal sequence'):
             check_observation(row, self.inputs)
 
@@ -79,6 +80,26 @@ class UpdatePermissionControls(unittest.TestCase):
         row = self.changed()
         row['observations'][5]['probe']['ttls'] = [60]
         with self.assertRaisesRegex(ValueError, 'typed TTL'):
+            check_observation(row, self.inputs)
+
+    def test_unsigned_tsig_required_loses_security_policy(self):
+        row = self.changed()
+        row['observations'][6]['state']['security_keys'] = []
+        with self.assertRaisesRegex(ValueError, 'security policy keys'):
+            check_observation(row, self.inputs)
+
+    def test_unsigned_tsig_required_changes_allowed_type(self):
+        row = self.changed()
+        row['observations'][6]['state']['security_bindings'][0]['types'] = ['AAAA']
+        with self.assertRaisesRegex(ValueError, 'security bindings'):
+            check_observation(row, self.inputs)
+
+    def test_unsigned_tsig_required_mutates_journal(self):
+        row = self.changed()
+        row['observations'][6]['state']['history'].append(
+            row['observations'][6]['state']['history'][-1].copy()
+        )
+        with self.assertRaisesRegex(ValueError, 'journal length'):
             check_observation(row, self.inputs)
 
     def test_loaded_assembly_digest_rejected(self):

@@ -1242,7 +1242,7 @@ print(f"S06 verified the fallback control and {len(native['pairs']) - 1} cold/wa
 
 s07 = ROOT / 'evidence/s07'
 verify_group(ROOT, [s07 / 'update-permission-inputs.json', s07 / 'update-permission-reference.json'],
-             '0a5504502547555365a46bf67c214659d1174d8d2633816e413e055c044f3567',
+             'df4713aacd4283da704d6d44a8dd83cff391c74d01906181e087dae034069fa4',
              'S07 original UPDATE permission and prerequisite reference')
 verify_update_permission()
-print('S07 original UPDATE permission, prerequisite, TTL-only journal and restart evidence verified; Q038 remains open.')
+print('S07 original UPDATE permission, prerequisite, TTL-only and unsigned TSIG-policy evidence verified; Q038 remains open.')

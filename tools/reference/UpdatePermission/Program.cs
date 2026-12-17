@@ -79,6 +79,18 @@ object before;
     foreach (var step in input.GetProperty("steps").EnumerateArray())
     {
         zone.Update = Enum.Parse<AuthZoneUpdate>(step.GetProperty("policy").GetString()!, false);
+        string security = step.TryGetProperty("security", out var securityValue)
+            ? securityValue.GetString()! : "none";
+        if (security == "require-tsig")
+            zone.UpdateSecurityPolicies = new Dictionary<string,
+                IReadOnlyDictionary<string, IReadOnlyList<DnsResourceRecordType>>>(StringComparer.OrdinalIgnoreCase) {
+                ["fixture-key." + zoneName] = new Dictionary<string,
+                    IReadOnlyList<DnsResourceRecordType>>(StringComparer.OrdinalIgnoreCase) {
+                    [addedName] = new[] { DnsResourceRecordType.A },
+                },
+            };
+        else if (security != "none")
+            throw new ArgumentException("Unknown UPDATE capture security policy");
         ushort id = checked((ushort)(firstId + index));
         var prerequisite = step.GetProperty("prerequisite").GetString()! == "missing-name"
             ? new[] { new DnsResourceRecord(missingName, DnsResourceRecordType.ANY,
@@ -113,7 +125,7 @@ object before;
         var probe = await Probe(checked((ushort)(firstId + 100 + index)), client, addedName, timeout.Token);
         observations.Add(new {
             id = step.GetProperty("id").GetString(), policy = step.GetProperty("policy").GetString(),
-            prerequisite = step.GetProperty("prerequisite").GetString(), operation,
+            prerequisite = step.GetProperty("prerequisite").GetString(), operation, security,
             update_query_hex = Convert.ToHexStringLower(requestWire),
             update_reply_hex = Convert.ToHexStringLower(packet.Buffer),
             update_rcode = response.RCODE.ToString(),
@@ -161,6 +173,12 @@ object Snapshot(AuthZoneManager manager)
     return new {
         serial = ((DnsSOARecordData)soa.RDATA).Serial,
         policy = zone.Update.ToString(),
+        security_keys = zone.UpdateSecurityPolicies?.Keys.Order(StringComparer.Ordinal).ToArray() ?? [],
+        security_bindings = zone.UpdateSecurityPolicies?.SelectMany(key => key.Value.Select(rule => new {
+            key = key.Key, owner = rule.Key,
+            types = rule.Value.Select(type => type.ToString()).Order(StringComparer.Ordinal).ToArray(),
+        })).OrderBy(binding => binding.key, StringComparer.Ordinal)
+            .ThenBy(binding => binding.owner, StringComparer.Ordinal).ToArray() ?? [],
         existing = manager.GetRecords(zoneName, existingName, DnsResourceRecordType.A)
             .Select(record => new { ttl = record.TTL, address = ((DnsARecordData)record.RDATA).Address.ToString() }).ToArray(),
         added = manager.GetRecords(zoneName, addedName, DnsResourceRecordType.A)

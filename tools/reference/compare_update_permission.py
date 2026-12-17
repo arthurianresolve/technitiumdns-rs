@@ -15,12 +15,13 @@ INPUT = ROOT / 'evidence/s07/update-permission-inputs.json'
 FROZEN = ROOT / 'evidence/s07/update-permission-reference.json'
 HARNESS = ROOT / 'tools/reference/UpdatePermission'
 STEPS = (
-    ('denied-add', 'Deny', 'none', 'add', 60, 'Refused', 5, 100, None),
-    ('denied-missing-prerequisite', 'Deny', 'missing-name', 'add', 60, 'NxDomain', 5, 100, None),
-    ('allowed-missing-prerequisite', 'Allow', 'missing-name', 'add', 60, 'NxDomain', 5, 100, None),
-    ('allowed-add', 'Allow', 'none', 'add', 60, 'NoError', 8, 101, 60),
-    ('denied-ttl-only', 'Deny', 'none', 'replace-ttl', 90, 'Refused', 8, 101, 60),
-    ('allowed-ttl-only', 'Allow', 'none', 'replace-ttl', 90, 'NoError', 14, 103, 90),
+    ('denied-add', 'Deny', 'none', 'add', 60, 'none', 'Refused', 5, 100, None),
+    ('denied-missing-prerequisite', 'Deny', 'missing-name', 'add', 60, 'none', 'NxDomain', 5, 100, None),
+    ('allowed-missing-prerequisite', 'Allow', 'missing-name', 'add', 60, 'none', 'NxDomain', 5, 100, None),
+    ('allowed-add', 'Allow', 'none', 'add', 60, 'none', 'NoError', 8, 101, 60),
+    ('denied-ttl-only', 'Deny', 'none', 'replace-ttl', 90, 'none', 'Refused', 8, 101, 60),
+    ('allowed-ttl-only', 'Allow', 'none', 'replace-ttl', 90, 'none', 'NoError', 14, 103, 90),
+    ('unsigned-tsig-required', 'Allow', 'none', 'replace-ttl', 90, 'require-tsig', 'Refused', 14, 103, 90),
 )
 RCODES = {'NoError': 0, 'NxDomain': 3, 'Refused': 5}
 
@@ -76,8 +77,12 @@ def check_question(wire, name, kind):
             'UPDATE question drift')
 
 
-def check_snapshot(state, input, policy, serial, history, added_ttl):
+def check_snapshot(state, input, policy, serial, history, added_ttl, security_keys):
     require(state['policy'] == policy and state['serial'] == serial, 'UPDATE state policy or serial drift')
+    require(state['security_keys'] == security_keys, 'UPDATE security policy keys drift')
+    expected_bindings = ([dict(key=security_keys[0], owner=input['added'], types=['A'])]
+                         if security_keys else [])
+    require(state['security_bindings'] == expected_bindings, 'UPDATE security bindings drift')
     require(state['existing'] == [dict(ttl=60, address=input['existing_address'])],
             'UPDATE existing RRset changed')
     require(state['added'] == ([dict(ttl=added_ttl, address=input['added_address'])]
@@ -130,20 +135,23 @@ def check_probe(probe, input, ident, added_ttl):
 def check_observation(row, input):
     require(row['case_id'] == input['case'] == 'S07-UPDATE-001', 'UPDATE case drift')
     before = row['before']
-    check_snapshot(before, input, 'Deny', 100, 5, None)
+    check_snapshot(before, input, 'Deny', 100, 5, None, [])
     require(len(row['observations']) == len(STEPS) == len(input['steps']),
             'UPDATE step count drift')
     previous_history = before['history']
     for index, (observed, step, expected) in enumerate(zip(row['observations'], input['steps'],
                                                             STEPS, strict=True)):
-        label, policy, prerequisite, operation, ttl, rcode, history, serial, added_ttl = expected
+        label, policy, prerequisite, operation, ttl, security, rcode, history, serial, added_ttl = expected
         expected_step = dict(id=label, policy=policy, prerequisite=prerequisite)
         if operation == 'replace-ttl':
             expected_step.update(operation=operation, ttl=ttl)
+        if security == 'require-tsig':
+            expected_step.update(security=security)
         require(step == expected_step,
                 'UPDATE input step drift')
         require((observed['id'], observed['policy'], observed['prerequisite'], observed['operation'],
-                 observed['update_rcode']) == (label, policy, prerequisite, operation, rcode),
+                 observed['security'], observed['update_rcode']) ==
+                (label, policy, prerequisite, operation, security, rcode),
                 'UPDATE typed reply drift')
         ident = input['first_id'] + index
         require(bytes.fromhex(observed['update_query_hex']) == expected_update_wire(input, step, ident),
@@ -152,7 +160,8 @@ def check_observation(row, input):
         require(reply == (struct.pack('!6H', ident, 0xa800 | RCODES[rcode], 1, 0, 0, 0) +
                           name_wire(input['zone']) + struct.pack('!HH', 6, 1)),
                 'UPDATE reply wire drift')
-        check_snapshot(observed['state'], input, policy, serial, history, added_ttl)
+        keys = ['fixture-key.' + input['zone']] if security == 'require-tsig' else []
+        check_snapshot(observed['state'], input, policy, serial, history, added_ttl, keys)
         if rcode != 'NoError':
             require(observed['state']['history'] == previous_history,
                     'denied or unmet UPDATE changed journal')
@@ -214,4 +223,4 @@ if __name__ == '__main__':
         print(f'Paired UPDATE observations written to {out}')
     else:
         verify()
-        print('Six original UPDATE replies, state transitions and restart observations verified.')
+        print('Seven original UPDATE replies, state transitions and restart observations verified.')
