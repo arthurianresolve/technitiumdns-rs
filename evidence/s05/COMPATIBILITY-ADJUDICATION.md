@@ -21,7 +21,7 @@ an intentionally stricter result as a compatibility match.
 | S05-ECS-V6-CAP-REPLY | Retain client source /64 and upstream reported /128 scope in cold and warm replies. | Broader IPv6 ECS matrix and independent review. |
 | S05-ECS-ZERO-UPSTREAM | Retain explicit source-zero ECS on the selected peer query; matched daemon packet path exists. | Review privacy and peer disclosure for other routes; independent approval. |
 | S05-ECS-ZERO-WARM | Retain ECS in warm reply to an ECS client; matched daemon packet path exists. | Q043 warm-state matrix and independent review. |
-| S05-ECS-VIEW | Retain scope zero for absent peer ECS while partitioning private views; both view orders replayed. | Observe daemon internal occupancy and independently approve private-view difference. |
+| S05-ECS-VIEW | Retain scope zero for absent peer ECS while partitioning private views; both view orders replayed. | In-process daemon route counts two retained entries in both orders; independently review the public-scope difference and S05 integration. |
 | S05-ECS-VIEW-UPSTREAM | Retain only the explicit client prefix on the selected peer query; never emit private view markers. | Capture other upstream route policies and independently assess disclosure. |
 | S05-SHARE-STRICT | Retain exact wire and namespace separation for in-flight work as a safety boundary. | Original unmatched EDNS variants and independent review remain unmeasured. |
 | S05-UDP-STALE-ID | Retain transaction correlation for late UDP packets; adapter regression passed. | Pinned server injection and independent review are missing. |
