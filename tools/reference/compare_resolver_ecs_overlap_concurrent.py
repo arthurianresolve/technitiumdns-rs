@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare broad-first concurrent ECS priming through the pinned resolver."""
+"""Compare IPv4 and IPv6 broad-first concurrent ECS priming through the pinned resolver."""
 
 import argparse
 import copy
@@ -44,9 +44,32 @@ EXPECTED = {
          'peer_answer': '192.0.2.99', 'peer_scope': 0, 'require_peer': False},
     ],
 }
+EXPECTED_V6 = {
+    'case': 'S05-ECS-001',
+    'family': 6,
+    'name': 'ecs-v6-overlap-concurrent.lab.example.com',
+    'ttl': 120,
+    'udp_limit': 1232,
+    'max_source': 56,
+    'first_id': 32320,
+    'observation_ms': 50,
+    'concurrent_priming': True,
+    'steps': [
+        {'id': 'prime-broad', 'address': '2001:db8:1:200::', 'source': 56,
+         'peer_answer': '192.0.2.48', 'peer_scope': 48},
+        {'id': 'prime-narrow-in-flight', 'address': '2001:db8:1:100::', 'source': 56,
+         'peer_answer': '192.0.2.56', 'peer_scope': 56},
+        {'id': 'lookup-inside-narrow', 'address': '2001:db8:1:100::', 'source': 56,
+         'peer_answer': '192.0.2.99', 'peer_scope': 0, 'require_peer': False},
+    ],
+}
 RETAINED = [
     {'scope': '198.51.0.0/16', 'address': '192.0.2.16', 'ttl': 120, 'expired': False},
     {'scope': '198.51.100.0/24', 'address': '192.0.2.24', 'ttl': 120, 'expired': False},
+]
+RETAINED_V6 = [
+    {'scope': '2001:db8:1:100::/56', 'address': '192.0.2.56', 'ttl': 120, 'expired': False},
+    {'scope': '2001:db8:1::/48', 'address': '192.0.2.48', 'ttl': 120, 'expired': False},
 ]
 NORMALIZATION = {
     'peer_dns_id': 'zero after checking query-response equality',
@@ -57,27 +80,30 @@ NORMALIZATION = {
 def validate_header(header, inputs):
     validate_provenance(header, inputs, 'DnsServer UDP/Forwarder')
     require(header['peer_observer_control'] is True and
-            header['max_source'] == 24 and
+            header['max_source'] == inputs['max_source'] and
             header['forwarder_peer'] == '127.0.0.11:53011' and
             header['observation_ms'] == 50,
             'concurrent ECS observer or provenance differs')
 
 
 def validate_trial(trial, inputs, *, normalized=False):
-    require(inputs == EXPECTED, 'concurrent ECS input membership differs')
+    ipv6 = inputs.get('family') == 6
+    require(inputs == (EXPECTED_V6 if ipv6 else EXPECTED),
+            'concurrent ECS input membership differs')
     require(trial['case'] == inputs['case'] and
             trial['concurrent_priming'] is True and len(trial['rows']) == 3,
             'concurrent ECS case, schedule or row count differs')
-    require(trial['retained'] == RETAINED, 'concurrent ECS retained entries differ')
+    retained = RETAINED_V6 if ipv6 else RETAINED
+    require(trial['retained'] == retained, 'concurrent ECS retained entries differ')
     responses = []
     for index, (step, row) in enumerate(zip(inputs['steps'], trial['rows'], strict=True)):
         require(row['id'] == step['id'], 'concurrent ECS row identity differs')
-        answer = step['peer_answer'] if index < 2 else '192.0.2.16'
-        scope = step['peer_scope'] if index < 2 else 16
+        answer = step['peer_answer'] if index < 2 else ('192.0.2.48' if ipv6 else '192.0.2.16')
+        scope = step['peer_scope'] if index < 2 else (48 if ipv6 else 16)
         profile = {'name': inputs['name'], 'client_address': step['address'],
                    'answer': answer, 'ttl': 120, 'udp_limit': 1232}
         responses.append(packet(row['query_hex'], row['response_hex'], profile,
-                                inputs['first_id'] + index, 24, 24, scope))
+                                inputs['first_id'] + index, step['source'], step['source'], scope))
         count = int(index < 2)
         require(row['peer_requests'] == count and (row['peer'] is None) == (count == 0),
                 'concurrent ECS peer count differs')
@@ -98,8 +124,8 @@ def validate_trial(trial, inputs, *, normalized=False):
                     1 <= int(port) <= 65535, 'concurrent ECS peer source differs')
         packet(peer['query_hex'], peer['response_hex'],
                dict(profile, answer=step['peer_answer']), peer_id,
-               24, 24, step['peer_scope'], peer=True)
-    return {'responses': responses, 'peer_requests': [1, 1, 0], 'retained': RETAINED}
+               step['source'], step['source'], step['peer_scope'], peer=True)
+    return {'responses': responses, 'peer_requests': [1, 1, 0], 'retained': retained}
 
 
 def compare(first, second, inputs):
@@ -129,17 +155,23 @@ def compare(first, second, inputs):
 
 def negative_controls(first, second, inputs):
     faults = []
+    ipv6 = inputs.get('family') == 6
+    broad = '192.0.2.48' if ipv6 else '192.0.2.16'
+    narrow = '192.0.2.56' if ipv6 else '192.0.2.24'
+    broad_scope = 48 if ipv6 else 16
+    narrow_scope = 56 if ipv6 else 24
+    narrow_address = ipaddress.ip_address(inputs['steps'][1]['address'])
     changed_answer = copy.deepcopy(second)
     wire = changed_answer[1][0]['rows'][2]['response_hex']
-    broad = ipaddress.ip_address('192.0.2.16').packed.hex()
-    require(wire.count(broad) == 1, 'concurrent ECS answer control missing A')
+    broad_wire = ipaddress.ip_address(broad).packed.hex()
+    require(wire.count(broad_wire) == 1, 'concurrent ECS answer control missing A')
     changed_answer[1][0]['rows'][2]['response_hex'] = wire.replace(
-        broad, ipaddress.ip_address('192.0.2.24').packed.hex())
+        broad_wire, ipaddress.ip_address(narrow).packed.hex())
     faults.append((changed_answer, 'client A answer differs'))
     changed_scope = copy.deepcopy(second)
     wire = changed_scope[1][0]['rows'][2]['response_hex']
-    old = ecs_option(ipaddress.ip_address('198.51.100.0'), 24, 16).hex()
-    new = ecs_option(ipaddress.ip_address('198.51.100.0'), 24, 24).hex()
+    old = ecs_option(narrow_address, narrow_scope, broad_scope).hex()
+    new = ecs_option(narrow_address, narrow_scope, narrow_scope).hex()
     require(wire.count(old) == 1, 'concurrent ECS scope control missing ECS')
     changed_scope[1][0]['rows'][2]['response_hex'] = wire.replace(old, new)
     faults.append((changed_scope, 'client ECS differs'))
@@ -148,8 +180,8 @@ def negative_controls(first, second, inputs):
     faults.append((expired, 'retained entries differ'))
     changed_peer = copy.deepcopy(second)
     wire = changed_peer[1][0]['rows'][1]['peer']['query_hex']
-    old = ecs_option(ipaddress.ip_address('198.51.100.0'), 24, 0).hex()
-    new = ecs_option(ipaddress.ip_address('198.51.100.0'), 23, 0).hex()
+    old = ecs_option(narrow_address, narrow_scope, 0).hex()
+    new = ecs_option(narrow_address, narrow_scope - 1, 0).hex()
     require(wire.count(old) == 1, 'concurrent ECS peer control missing ECS')
     changed_peer[1][0]['rows'][1]['peer']['query_hex'] = wire.replace(old, new)
     faults.append((changed_peer, 'peer ECS query differs'))
@@ -198,7 +230,8 @@ def main():
     negative_controls(first, second, inputs)
     report['input_sha256'] = hashlib.sha256(input_bytes).hexdigest()
     report['controls_rejected'] = CONTROLS
-    (args.run / 'resolver-ecs-overlap-concurrent-comparison.json').write_text(
+    stem = 'resolver-ecs-v6-overlap-concurrent' if inputs.get('family') == 6 else 'resolver-ecs-overlap-concurrent'
+    (args.run / f'{stem}-comparison.json').write_text(
         json.dumps(report, indent=2) + '\n')
     print(f"One concurrent ECS schedule agreed in processes {first[0]['process']} "
           f"and {second[0]['process']}; {len(CONTROLS)} controls rejected")

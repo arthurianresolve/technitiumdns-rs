@@ -1103,6 +1103,18 @@ verify_group(ROOT, [ecs_concurrent_input_path, ecs_concurrent_report_path],
              '21498b30b5be6340cdaf1b268656afb1cee7eb72b18640abe3f32c7cd20d178b',
              'S05 original concurrent broad-first ECS overlap resolver reference')
 print('S05 concurrent broad-first live resolver retained two scopes, then served /16 to a /24 client.')
+ecs_v6_concurrent_input_path = s05 / 'resolver-ecs-v6-overlap-concurrent-inputs.json'
+ecs_v6_concurrent_report_path = s05 / 'resolver-ecs-v6-overlap-concurrent-reference.json'
+ecs_v6_concurrent_input_bytes = ecs_v6_concurrent_input_path.read_bytes()
+ecs_v6_concurrent_inputs = json.loads(ecs_v6_concurrent_input_bytes)
+ecs_v6_concurrent_report = json.loads(ecs_v6_concurrent_report_path.read_bytes())
+validate_resolver_ecs_overlap_concurrent_reference(ecs_v6_concurrent_report,
+                                                   ecs_v6_concurrent_inputs,
+                                                   ecs_v6_concurrent_input_bytes)
+verify_group(ROOT, [ecs_v6_concurrent_input_path, ecs_v6_concurrent_report_path],
+             '2a4b8a4e80c0a2af6ef4fe074e90b874e7a3ef8b0f0bb5e4d50642afecf25933',
+             'S05 original concurrent broad-first IPv6 ECS overlap resolver reference')
+print('S05 concurrent broad-first live resolver retained IPv6 /48 and /56 scopes, then served /48 to a /56 client.')
 ecs_v6_overlap_input_path = s05 / 'resolver-ecs-v6-overlap-live-inputs.json'
 ecs_v6_overlap_report_path = s05 / 'resolver-ecs-v6-overlap-live-reference.json'
 ecs_v6_overlap_input_bytes = ecs_v6_overlap_input_path.read_bytes()

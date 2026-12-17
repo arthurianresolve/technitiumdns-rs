@@ -1,0 +1,35 @@
+{
+  "case": "S05-ECS-001",
+  "family": 6,
+  "name": "ecs-v6-overlap-concurrent.lab.example.com",
+  "ttl": 120,
+  "udp_limit": 1232,
+  "max_source": 56,
+  "first_id": 32320,
+  "observation_ms": 50,
+  "concurrent_priming": true,
+  "steps": [
+    {
+      "id": "prime-broad",
+      "address": "2001:db8:1:200::",
+      "source": 56,
+      "peer_answer": "192.0.2.48",
+      "peer_scope": 48
+    },
+    {
+      "id": "prime-narrow-in-flight",
+      "address": "2001:db8:1:100::",
+      "source": 56,
+      "peer_answer": "192.0.2.56",
+      "peer_scope": 56
+    },
+    {
+      "id": "lookup-inside-narrow",
+      "address": "2001:db8:1:100::",
+      "source": 56,
+      "peer_answer": "192.0.2.99",
+      "peer_scope": 0,
+      "require_peer": false
+    }
+  ]
+}

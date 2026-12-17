@@ -38,13 +38,14 @@ case "${1:-}" in
     --ecs-v6-cap-wire) fixture=resolver-ecs-v6-cap-wire; comparator=compare_resolver_ecs_v6_cap_wire; mode=(--ecs-cap-wire) ;;
     --ecs-overlap-live) fixture=resolver-ecs-overlap-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-overlap-live) ;;
     --ecs-overlap-concurrent) fixture=resolver-ecs-overlap-concurrent; comparator=compare_resolver_ecs_overlap_concurrent; mode=(--ecs-overlap-concurrent) ;;
+    --ecs-v6-overlap-concurrent) fixture=resolver-ecs-v6-overlap-concurrent; comparator=compare_resolver_ecs_overlap_concurrent; mode=(--ecs-overlap-concurrent) ;;
     --ecs-overlap-reverse) fixture=resolver-ecs-overlap-reverse; comparator=compare_resolver_ecs_overlap_reverse; mode=(--ecs-overlap-live) ;;
     --ecs-overlap-expiry) fixture=resolver-ecs-overlap-expiry; comparator=compare_resolver_ecs_overlap_expiry; mode=(--ecs-overlap-expiry) ;;
     --ecs-overlap-narrow-expiry) fixture=resolver-ecs-overlap-narrow-expiry; comparator=compare_resolver_ecs_overlap_narrow_expiry; mode=(--ecs-overlap-narrow-expiry) ;;
     --ecs-v6-overlap-live) fixture=resolver-ecs-v6-overlap-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-v6-overlap-live) ;;
     --ecs-special-covering-live) fixture=resolver-ecs-special-covering-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-special-covering-live) ;;
     --ecs-refused) fixture=resolver-ecs-refused; comparator=compare_resolver_ecs_refused; mode=(--ecs-refused) ;;
-    *) printf 'Usage: %s [--stale|--failure|--timeout|--timeout-fallback|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-overlap-concurrent|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-refused]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--stale|--failure|--timeout|--timeout-fallback|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-overlap-concurrent|--ecs-v6-overlap-concurrent|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-refused]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")

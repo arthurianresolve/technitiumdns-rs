@@ -1350,14 +1350,38 @@ fn s05_ecs_001_daemon_broad_first_prevents_narrow_peer_fill() {
 
 #[test]
 fn s05_ecs_001_daemon_keeps_concurrently_primed_narrow_scope() {
-    let inputs: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-ecs-overlap-concurrent-inputs.json"
-    ))
-    .unwrap();
-    let reference: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-ecs-overlap-concurrent-reference.json"
-    ))
-    .unwrap();
+    concurrent_ecs_overlap_daemon_trial(
+        include_str!("../../../evidence/s05/resolver-ecs-overlap-concurrent-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-ecs-overlap-concurrent-reference.json"),
+        24,
+        "192.0.2.16",
+        "192.0.2.24",
+        16,
+    );
+}
+
+#[test]
+fn s05_ecs_001_daemon_keeps_concurrently_primed_ipv6_narrow_scope() {
+    concurrent_ecs_overlap_daemon_trial(
+        include_str!("../../../evidence/s05/resolver-ecs-v6-overlap-concurrent-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-ecs-v6-overlap-concurrent-reference.json"),
+        56,
+        "192.0.2.48",
+        "192.0.2.56",
+        48,
+    );
+}
+
+fn concurrent_ecs_overlap_daemon_trial(
+    input_json: &str,
+    reference_json: &str,
+    source: u8,
+    original_answer: &str,
+    rust_answer: &str,
+    original_scope: u8,
+) {
+    let inputs: serde_json::Value = serde_json::from_str(input_json).unwrap();
+    let reference: serde_json::Value = serde_json::from_str(reference_json).unwrap();
     assert_eq!(inputs["concurrent_priming"], true);
     assert_eq!(
         reference["comparison"]["peer_requests"],
@@ -1365,7 +1389,11 @@ fn s05_ecs_001_daemon_keeps_concurrently_primed_narrow_scope() {
     );
     assert_eq!(
         reference["comparison"]["responses"][2]["answer"],
-        "192.0.2.16"
+        original_answer
+    );
+    assert_eq!(
+        reference["comparison"]["responses"][2]["scope"],
+        original_scope
     );
     assert_eq!(reference["trial"]["retained"].as_array().unwrap().len(), 2);
 
@@ -1379,7 +1407,16 @@ fn s05_ecs_001_daemon_keeps_concurrently_primed_narrow_scope() {
         "groups": [{"name":"one","forwardings":[{"domains":[inputs["name"].as_str().unwrap()],"forwarders":["peer"]}]}]
     });
     std::fs::write(&config, document.to_string()).unwrap();
-    let (mut daemon, listener) = start_with_options(&config, None, None, &["--ecs-max-v4", "24"]);
+    let (mut daemon, listener) = start_with_options(
+        &config,
+        None,
+        None,
+        if source == 56 {
+            &["--ecs-max-v6", "56"]
+        } else {
+            &["--ecs-max-v4", "24"]
+        },
+    );
     let client = UdpSocket::bind("127.0.0.31:0").unwrap();
     client
         .set_read_timeout(Some(Duration::from_secs(2)))
@@ -1421,7 +1458,7 @@ fn s05_ecs_001_daemon_keeps_concurrently_primed_narrow_scope() {
             priming[index].is_none(),
             "duplicate concurrent overlap peer source"
         );
-        assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
+        assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (source, 0));
         priming[index] = Some((upstream, origin));
     }
     for index in 0..2 {
@@ -1448,7 +1485,7 @@ fn s05_ecs_001_daemon_keeps_concurrently_primed_narrow_scope() {
         edns.options_mut()
             .insert(EdnsOption::Subnet(ClientSubnet::new(
                 steps[index]["address"].as_str().unwrap().parse().unwrap(),
-                24,
+                source,
                 steps[index]["peer_scope"].as_u64().unwrap() as u8,
             )));
         answer.set_edns(edns);
@@ -1483,7 +1520,7 @@ fn s05_ecs_001_daemon_keeps_concurrently_primed_narrow_scope() {
     assert_eq!(response.answers.len(), 1);
     assert_eq!(
         response.answers[0].data,
-        RData::A(A("192.0.2.24".parse().unwrap()))
+        RData::A(A(rust_answer.parse().unwrap()))
     );
     let Some(EdnsOption::Subnet(subnet)) = response
         .edns
@@ -1494,8 +1531,18 @@ fn s05_ecs_001_daemon_keeps_concurrently_primed_narrow_scope() {
     else {
         panic!("concurrent narrow client reply omitted ECS")
     };
-    assert_eq!(subnet.addr(), "198.51.100.0".parse::<IpAddr>().unwrap());
-    assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 24));
+    assert_eq!(
+        subnet.addr(),
+        steps[2]["address"]
+            .as_str()
+            .unwrap()
+            .parse::<IpAddr>()
+            .unwrap()
+    );
+    assert_eq!(
+        (subnet.source_prefix(), subnet.scope_prefix()),
+        (source, source)
+    );
     peer.set_read_timeout(Some(Duration::from_millis(
         inputs["observation_ms"].as_u64().unwrap(),
     )))
