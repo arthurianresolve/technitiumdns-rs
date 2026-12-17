@@ -111,9 +111,13 @@ Unbound, dnsdist, dnscrypt-proxy and Go peers were unavailable locally, so the
 new independent interoperability, signed-view and performance records in the
 [remote review](../evidence/dnscrypt/REVIEW.md) are retained as remote
 observations, not new local integration replays. The release gates in that
-review remain open. The recorded decision traces have changed input digests
-for this merged tree, including `Cargo.lock`, the workspace manifest and daemon
-sources; they cannot establish MC/DC coverage for the integrated build.
+review remain open. The decision collector initially failed on a stale
+management fixture after the daemon's `Config::bind` signature changed. The
+fixture now uses default ingress limits, and the [refreshed trace](../evidence/dnscrypt/decisions.json)
+binds the integrated manifests, crate sources and observer. Its site maps and
+event paths match the remote record. The recorded candidate pairs still need
+decision mapping, skipped-input proofs and independent review before any
+MC/DC coverage claim for the integrated build.
 DNSCrypt and S05/S06 acceptance remain scoped to their separately reviewed
 evidence.
 

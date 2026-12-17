@@ -1,6 +1,6 @@
 # DNSCrypt decision reconciliation
 
-Scope is Linux x86_64 Rust 1.99.1, classical DNSCrypt enabled and private roots disabled. Source sites refer to the unchanged production code in 08524f4. Use the symbol, path, line, ordered operands, invocations and paths in [decisions.json](decisions.json) with the [review](REVIEW.md#decision-evidence). A site ID is the section and site name under DC-TRACE-2. An unnumbered invocation means the first. The default daemon omits this feature. Shared decision obligations remain per build.
+Scope is Linux x86_64 Rust 1.99.1, classical DNSCrypt enabled and private roots disabled. The [decision record](decisions.json) was recaptured on the local integrated `dev` tree after `40f0c09`; its 75 instrumented source sites and event paths match the earlier remote record. The selected DNSCrypt source expressions are unchanged, while the combined input and executable digests bind this integrated build. Use the symbol, path, line, ordered operands, invocations and paths in the record with the [review](REVIEW.md#decision-evidence). A site ID is the section and site name under DC-TRACE-2. An unnumbered invocation means the first. The default daemon omits this feature. Shared decision obligations remain per build.
 
 | Requirement | Production site | Evidence and remaining work |
 |---|---|---|

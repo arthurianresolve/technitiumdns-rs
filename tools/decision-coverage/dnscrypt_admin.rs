@@ -23,7 +23,10 @@ async fn admin_extension_cases() {
         bundle: Some("bundle".into()),
         ..Default::default()
     };
-    let listeners = conf.bind().await.unwrap();
+    let listeners = conf
+        .bind(tdns_transport::IngressLimits::default())
+        .await
+        .unwrap();
     let mark = |id: &str| eprintln!("DC-CASE {id}");
     for id in [
         "private",

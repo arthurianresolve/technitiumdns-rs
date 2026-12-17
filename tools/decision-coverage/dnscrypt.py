@@ -1,6 +1,7 @@
 """DC-TRACE-2. Observe exact Rust guards in a disposable copy. No release instrumentation."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -399,15 +400,18 @@ def capture(src, rules, package, case, options, trace=True):
 if __name__ == "__main__":
     check_observer()
     reports = {}
-    for section, args in [
-        ("protocol", (SRC, SITES, "tdns-dnscrypt", "tests::dnscrypt_decision_cases", ["--lib"])),
-        ("admin", (Path("crates/tdnsd/src"), ADMIN, "tdnsd", "crypt_admin::dnscrypt_permission_cases",
-                   ["--features", "dnscrypt", "--bin", "tdnsd"])),
-    ]:
-        plain = capture(*args, trace=False)
-        reports[section] = capture(*args)
-        reports[section]["plain_executable"] = plain
-        assert plain != reports[section]["executable"]
+    with tempfile.TemporaryDirectory() as target:
+        # Reuse dependency builds while each source and test binary remains disposable.
+        os.environ["CARGO_TARGET_DIR"] = target
+        for section, args in [
+            ("protocol", (SRC, SITES, "tdns-dnscrypt", "tests::dnscrypt_decision_cases", ["--lib"])),
+            ("admin", (Path("crates/tdnsd/src"), ADMIN, "tdnsd", "crypt_admin::dnscrypt_permission_cases",
+                       ["--features", "dnscrypt", "--bin", "tdnsd"])),
+        ]:
+            plain = capture(*args, trace=False)
+            reports[section] = capture(*args)
+            reports[section]["plain_executable"] = plain
+            assert plain != reports[section]["executable"]
     if "--check" in sys.argv:
         stored = json.loads((ROOT / "evidence/dnscrypt/decisions.json").read_text())
         assert stored.keys() == reports.keys()
