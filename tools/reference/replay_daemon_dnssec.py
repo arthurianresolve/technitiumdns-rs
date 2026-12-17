@@ -166,7 +166,8 @@ def signed_stale(name='signed-stale', expiry_control=True):
         reference = next(r for r in report['trials'] if r['scenario'] == ('stale_valid' if expiry else scenario))
         with authority('validation', scenario, True, stale_secs=spec['stale_window'],
                        stale_wait_ms=spec['refresh_wait_ms'],
-                       failure_secs=spec['expiry_reset_ttl']) as (client, root, peer):
+                       failure_secs=1,
+                       stale_retry_secs=spec['expiry_reset_ttl']) as (client, root, peer):
             signatures = {}
             for i, query in enumerate(spec['queries']):
                 if i == 1:

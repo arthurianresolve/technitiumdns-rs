@@ -20,28 +20,36 @@ fn key(name: &str) -> Key {
 }
 
 #[test]
-fn stale_refresh_retry_uses_configured_failure_interval() {
-    let key = key("retry.example.");
+fn stale_refresh_retry_is_independent_of_cold_failure_interval() {
+    let cached_key = key("retry.example.");
     let mut message = Message::response(0, OpCode::Query);
-    message.add_query(key.query.clone());
+    message.add_query(cached_key.query.clone());
     message.add_answer(Record::from_rdata(
-        key.query.name().clone(),
+        cached_key.query.name().clone(),
         60,
         RData::A(A([192, 0, 2, 1].into())),
     ));
-    for secs in [1, 25] {
+    for secs in [10, 15, 300] {
         let limits = Limits {
-            failure_secs: secs,
+            failure_secs: 1,
+            stale_retry_secs: secs,
             ..Limits::default()
         };
         let mut state = State::default();
-        let answer = Arc::new(Answer::new(&key, message.clone(), false).unwrap());
-        state.publish(&key, &Ok(answer), limits);
+        let answer = Arc::new(Answer::new(&cached_key, message.clone(), false).unwrap());
+        state.publish(&cached_key, &Ok(answer), limits);
         let before = Instant::now();
-        state.publish(&key, &Err(Failure::Upstream), limits);
-        let retry = state.cache[&key].retry.unwrap();
+        state.publish(&cached_key, &Err(Failure::Upstream), limits);
+        let retry = state.cache[&cached_key].retry.unwrap();
         assert!(retry >= before + Duration::from_secs(u64::from(secs)));
         assert!(retry <= Instant::now() + Duration::from_secs(u64::from(secs)));
+
+        let cold = key("cold.example.");
+        let before = Instant::now();
+        state.publish(&cold, &Err(Failure::Upstream), limits);
+        let expiry = state.failures[&cold].expires_at;
+        assert!(expiry >= before + Duration::from_secs(1));
+        assert!(expiry <= Instant::now() + Duration::from_secs(1));
     }
 }
 
@@ -335,11 +343,16 @@ fn rejects_empty_or_ambiguous_routes_and_invalid_limits() {
         json!({"views":[view],"limits":{"entries":0}}),
         json!({"views":[view],"limits":{"failure_secs":0}}),
         json!({"views":[view],"limits":{"failure_secs":301}}),
+        json!({"views":[view],"limits":{"stale_retry_secs":9}}),
+        json!({"views":[view],"limits":{"stale_retry_secs":301}}),
+        json!({"views":[view],"limits":{"stale_retry_secs":900}}),
         json!({"views":[view],"limits":{"unknown":true}}),
         json!({"views":[{"clients":"127.0.0.1/32","default":{"mode":"tls","address":"127.0.0.1:853","validate":true}}]}),
     ] {
         assert!(Setup::read(invalid.to_string().as_bytes()).is_err());
     }
+    let upper_bound = json!({"views":[view],"limits":{"failure_secs":1,"stale_retry_secs":300}});
+    assert!(Setup::read(upper_bound.to_string().as_bytes()).is_ok());
 }
 
 #[tokio::test]

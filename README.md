@@ -78,6 +78,7 @@ It opts out of DNSSEC validation for this unsigned test peer.
   ],
   "limits": { "workers": 64, "queue": 0, "waiters": 512, "entries": 4096,
               "cache_bytes": 16777216, "failure_secs": 10,
+              "stale_retry_secs": 10,
               "client_ms": 2500, "worker_ms": 4000,
               "stale_secs": 0, "stale_wait_ms": 500,
               "prefetch_eligibility": 60, "prefetch_trigger": 0 }
@@ -113,6 +114,12 @@ Cold upstream and DNSSEC validation failures are cached for `failure_secs`
 (1–300 seconds, default 10) per route, question and checking mode. The failure
 cache retains at most 1,024 entries or the configured answer-entry limit,
 whichever is smaller. Local admission and client deadline failures are not cached.
+Failed refreshes of retained answers use `stale_retry_secs` (10–300 seconds,
+default 10). Set it explicitly if a previous configuration used `failure_secs`
+to control stale retry timing; cold failure caching still uses `failure_secs`.
+The [pinned original](evidence/s05/RESOLVER-SIGNED-STALE.md) permits stale
+recheck intervals through 900 seconds;
+this implementation caps them at five minutes under RFC 8767 section 6.
 `client_ms` is limited to 2,900 ms under the daemon's three-second ingress
 deadline; `worker_ms` can be longer for background publication.
 The upstream exchange receives at most `worker_ms` minus the smaller of 250 ms

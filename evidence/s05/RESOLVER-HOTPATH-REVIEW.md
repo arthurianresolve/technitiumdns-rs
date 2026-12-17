@@ -44,6 +44,13 @@ from validated denial proofs; exact-query negative caching alone is not that.
    15-second capture and daemon replay matched the failed-refresh TTL; the
    differing configuration bounds remain a potential deviation.
 
+The [subsequent separation](RESOLVER-SIGNED-STALE.md#separate-stale-retry-interval-17-december-2026)
+introduced `stale_retry_secs` for failed refreshes while `failure_secs` still
+governs cold failures. The native stale setting accepts 10–300 seconds;
+301–900 seconds remains a deliberate standards-oriented difference from the
+original setter. The earlier one- and 25-second test described above records
+the historical candidate, not the current configuration.
+
 The two cases are `S05-STALE-001` and `S05-STALE-002` under Q027. Their
 pending dispositions are recorded in the [compatibility register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 and [adjudication queue](COMPATIBILITY-ADJUDICATION.md). Neither unit test

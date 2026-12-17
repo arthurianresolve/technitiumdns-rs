@@ -159,8 +159,9 @@ impl State {
             }
             Err(reason @ (Failure::Upstream | Failure::PeerServFail(_) | Failure::PeerTimeout)) => {
                 if let Some(entry) = self.cache.get_mut(key) {
-                    entry.retry =
-                        Some(Instant::now() + Duration::from_secs(u64::from(limits.failure_secs)));
+                    entry.retry = Some(
+                        Instant::now() + Duration::from_secs(u64::from(limits.stale_retry_secs)),
+                    );
                 } else {
                     self.remember_failure(key, *reason, limits);
                 }

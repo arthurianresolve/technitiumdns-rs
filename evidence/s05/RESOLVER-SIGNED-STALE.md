@@ -101,9 +101,10 @@ expectation from the Rust replay.
 An initial 5-second input failed before a DNS query: the pinned original
 setter raised `ArgumentOutOfRangeException` because it requires 10–900
 seconds. Its failed raw run remains ignored at
-`.reference/resolver-signed-stale-retry-runs/run.DVoKjt`. Rust currently
-accepts 1–300 seconds. This configuration-bound difference needs a separate
-review; it is not evidence that the original answered a 5-second query.
+`.reference/resolver-signed-stale-retry-runs/run.DVoKjt`. At this candidate
+revision Rust accepted 1–300 seconds through the shared `failure_secs`
+setting. This configuration-bound difference needed a separate review; it is
+not evidence that the original answered a 5-second query.
 
 The 15-second input then passed twice through `replay_daemon_dnssec.py`, each
 time in a new network namespace. The native daemon matched all twelve client
@@ -148,6 +149,60 @@ measured backend peer-work difference. Raw runs remain ignored under
 review of signed expiry, peer work and the configuration-bound difference,
 plus current integrated acceptance. The measured directly covered AAAA case
 is no longer an unobserved compatibility risk.
+
+## Separate stale retry interval, 17 December 2026
+
+The native resolver now exposes `stale_retry_secs` independently from
+`failure_secs`. A failed refresh of a retained answer sets the retry deadline;
+a cold resolution failure still enters the bounded failure cache. The
+default for both remains 10 seconds. The stale setting accepts 10–300
+seconds, so the pinned original's 5-second rejection and 10- and 15-second
+client results can be represented without changing the RFC 9520 cold-failure
+cache range of 1–300 seconds. The daemon replay runner sets `failure_secs`
+to one second and passes the reference `expiry_reset_ttl` into
+`stale_retry_secs`, exercising independent settings through the daemon.
+
+The original setter permits 301–900 seconds. Rust deliberately rejects this
+range: [RFC 8767 section 6](https://www.rfc-editor.org/rfc/rfc8767.html#section-6)
+recommends that a failed-refresh recheck interval be no more than five
+minutes, and [RFC 9520 section 3.2](https://www.rfc-editor.org/rfc/rfc9520.html#section-3.2)
+limits resolution failure caching to five minutes. This upper-bound difference
+remains in the compatibility register for independent adjudication. The
+new setting does not resolve the measured validation peer-work difference or
+the signed-expiry review, so Q027 and integrated S05/S06 acceptance stay open.
+
+At the working tree based on `b9830fc`, Rust 1.99.1 ran all 88 resolver tests
+successfully, including a retry-deadline test at 10, 15 and 300 seconds
+with an independent one-second cold failure deadline. Configuration rejects
+stale retry values 9, 301 and 900. `verify_evidence.py` passed 206 checks and
+`check_api_plan.py` reported 287 consistent pairs. Two full
+`replay_daemon_dnssec.py` processes exited successfully in separate
+unprivileged user and network namespaces, each with a fresh synthetic peer.
+They checked the original A and AAAA signed stale cases, the 15-second retry
+case, signed-expiry control, mixed algorithm cases and the wider DNSSEC matrix.
+Two further full replay processes passed after setting `failure_secs=1` in
+the signed stale cases. They retained the 10- and 15-second stale retry
+results and the signed-expiry control while exercising the separate cold
+failure interval through the daemon config.
+The replay still measured ten native peer requests versus nine original
+requests per signed stale trial. The synthetic TLS peer printed close-notify
+EOF diagnostics after completed exchanges; no client comparison failed.
+
+Reproduce the candidate replay on a host that permits unprivileged user and
+network namespaces:
+
+```sh
+cargo +1.99.1 build --locked -p tdnsd --features tdns-resolver/fixture-roots
+cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
+outer=$(readlink /proc/self/ns/net)
+for pass in 1 2; do
+  timeout 120 unshare --user --map-root-user --net -- sh -ec '
+    ip link set lo up
+    printf 0 > /proc/sys/net/ipv4/ip_unprivileged_port_start
+    exec python3 -Bu tools/reference/replay_daemon_dnssec.py target/debug/tdnsd tools/resolver-spike/target/debug/tdns-resolver-spike "$1"
+  ' sh "$outer"
+done
+```
 
 ```sh
 bash tools/reference/capture_resolver_validation.sh --stale
