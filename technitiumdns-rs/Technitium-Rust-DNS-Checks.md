@@ -92,6 +92,8 @@ For the ineligible-entry control, configure a maximum source `/32`, prime a resp
 
 For the second-view control, also send identical public ECS from clients in two private forwarding views. Compare cold and warm response ECS scope, the upstream ECS option, each route and peer, and both retained cache entries. [RFC 7871 §7.3](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3) treats an upstream response without ECS as scope 0; a private view marker supplies no public scope. Record the pinned server's differing warm scope and require a separate reviewed deviation before candidate acceptance.
 
+For `S05-ECS-001`, also test a controlled upstream REFUSED answer to an ECS query. [RFC 7871 §7.3](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3) requires one retry without ECS to distinguish refusal of the option from refusal of the name. Keep the same overall deadline, validate the first response's ECS echo before retrying, and preserve the original client ECS on a successful final reply. A malformed echo must not trigger the fallback. Capture the pinned server separately before making a compatibility claim; the current Rust result is a standards-only observation.
+
 **Control.** Swap the selected answer while retaining the same scope and peer trace; require a mismatch. A cache entry list or source inspection alone cannot stand in for the measured DNS reply. Do not copy the candidate output into the reference expectation.
 
 ## Q028 · Origin of blocked answers

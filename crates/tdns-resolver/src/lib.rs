@@ -1004,72 +1004,43 @@ impl PeerForwarder {
         if shared_worker {
             deadline = Instant::now() + Duration::from_secs(4);
         }
-        let upstream_query = request.with_ecs_source_cap(max_source)?;
-        let upstream_ecs_request = upstream_query.request_ecs()?;
-        let upstream_address = upstream_ecs_request.map_or(address, |ecs| ecs.address);
-        let upstream_source = upstream_ecs_request.map_or(0, |ecs| ecs.source_prefix);
-        let query_bytes = upstream_query.encode_internal()?;
-        let (mut response, size) = match self.protocol {
-            PeerProtocol::Udp => {
-                if query_bytes.len() > usize::from(self.limits.udp_payload) {
-                    return Err(ResolveError::Unsupported);
-                }
-                let socket = self
-                    .sources
-                    .connect_udp(self.peer, deadline)
-                    .await
-                    .map_err(map_io)?;
-                before_deadline(deadline, socket.send(&query_bytes)).await?;
-                let mut buffer = vec![0; u16::MAX as usize];
-                let udp_answer = loop {
-                    let size = before_deadline(deadline, socket.recv(&mut buffer)).await?;
-                    // A late datagram can be malformed as well as stale.
-                    // Correlate its ID before decoding so an unrelated packet
-                    // cannot end the current lookup. A malformed packet with
-                    // the current ID is still a peer response error.
-                    if size < 2 || u16::from_be_bytes([buffer[0], buffer[1]]) != upstream_query.id()
-                    {
-                        continue;
-                    }
-                    // TC can leave the answer section incomplete. A
-                    // correlated response header is enough to retry the
-                    // original query over TCP; the TCP reply is then fully
-                    // decoded and checked before it can reach a client.
-                    let truncated_header =
-                        size >= 12 && buffer[2] & 0x82 == 0x82 && buffer[2] & 0x78 == 0;
-                    let response = match Datagram::decode(&buffer[..size]) {
-                        Ok(response) => response,
-                        Err(_) if truncated_header => break None,
-                        Err(error) => return Err(error.into()),
-                    };
-                    if response.is_answer_to(&upstream_query) {
-                        break Some((size, response));
-                    }
-                    // A late packet for a previous transaction can arrive if
-                    // the kernel reuses a UDP source port.
-                };
-                drop(socket);
-                match udp_answer {
-                    Some((size, response)) if !response.is_truncated() => (response, size),
-                    _ => self.tcp_exchange(&query_bytes, deadline).await?,
-                }
+        let mut upstream_query = request.with_ecs_source_cap(max_source)?;
+        let (mut response, size, query_bytes, upstream_ecs, upstream_address, upstream_source) = loop {
+            let upstream_ecs_request = upstream_query.request_ecs()?;
+            let upstream_address = upstream_ecs_request.map_or(address, |ecs| ecs.address);
+            let upstream_source = upstream_ecs_request.map_or(0, |ecs| ecs.source_prefix);
+            let query_bytes = upstream_query.encode_internal()?;
+            let (response, size) = self
+                .exchange(&upstream_query, &query_bytes, deadline)
+                .await?;
+            if !response.is_answer_to(&upstream_query) || response.is_truncated() {
+                return Err(ResolveError::InvalidResponse);
             }
-            PeerProtocol::Tcp => self.tcp_exchange(&query_bytes, deadline).await?,
-            PeerProtocol::Tls => self.tls_exchange(&query_bytes, deadline).await?,
-            PeerProtocol::Https => self.doh_exchange(&query_bytes, deadline).await?,
-        };
-        if !response.is_answer_to(&upstream_query) || response.is_truncated() {
-            return Err(ResolveError::InvalidResponse);
-        }
-        let upstream_ecs = match (upstream_ecs_request, response.ecs_option()?) {
-            (None, None) | (Some(_), None) => UpstreamEcsScope::Absent,
-            (Some(client), Some(upstream))
-                if upstream.address == client.address
-                    && upstream.source_prefix == client.source_prefix =>
-            {
-                UpstreamEcsScope::Reported(upstream.scope_prefix)
+            let upstream_ecs = match (upstream_ecs_request, response.ecs_option()?) {
+                (None, None) | (Some(_), None) => UpstreamEcsScope::Absent,
+                (Some(client), Some(upstream))
+                    if upstream.address == client.address
+                        && upstream.source_prefix == client.source_prefix =>
+                {
+                    UpstreamEcsScope::Reported(upstream.scope_prefix)
+                }
+                _ => return Err(ResolveError::InvalidResponse),
+            };
+            if response.response_code() == ResponseCode::Refused && upstream_ecs_request.is_some() {
+                // RFC 7871 §7.3 requires one retry without ECS so a
+                // REFUSED for this name is distinguishable from a peer
+                // that refuses the option. The shared deadline bounds it.
+                upstream_query = upstream_query.without_request_ecs()?;
+                continue;
             }
-            _ => return Err(ResolveError::InvalidResponse),
+            break (
+                response,
+                size,
+                query_bytes,
+                upstream_ecs,
+                upstream_address,
+                upstream_source,
+            );
         };
         response.shape_recursive_response(&upstream_query, self.limits.udp_payload)?;
         let ttl = if request.eligible_unsigned_a_cache_query() {
@@ -1183,6 +1154,62 @@ impl PeerForwarder {
 
     pub async fn cache_entries(&self) -> usize {
         self.cache.lock().await.len()
+    }
+
+    async fn exchange(
+        &self,
+        query: &Datagram,
+        query_bytes: &[u8],
+        deadline: Instant,
+    ) -> Result<(Datagram, usize), ResolveError> {
+        match self.protocol {
+            PeerProtocol::Udp => {
+                if query_bytes.len() > usize::from(self.limits.udp_payload) {
+                    return Err(ResolveError::Unsupported);
+                }
+                let socket = self
+                    .sources
+                    .connect_udp(self.peer, deadline)
+                    .await
+                    .map_err(map_io)?;
+                before_deadline(deadline, socket.send(query_bytes)).await?;
+                let mut buffer = vec![0; u16::MAX as usize];
+                let udp_answer = loop {
+                    let size = before_deadline(deadline, socket.recv(&mut buffer)).await?;
+                    // A late datagram can be malformed as well as stale.
+                    // Correlate its ID before decoding so an unrelated packet
+                    // cannot end the current lookup. A malformed packet with
+                    // the current ID is still a peer response error.
+                    if size < 2 || u16::from_be_bytes([buffer[0], buffer[1]]) != query.id() {
+                        continue;
+                    }
+                    // TC can leave the answer section incomplete. A
+                    // correlated response header is enough to retry the
+                    // original query over TCP; the TCP reply is then fully
+                    // decoded and checked before it can reach a client.
+                    let truncated_header =
+                        size >= 12 && buffer[2] & 0x82 == 0x82 && buffer[2] & 0x78 == 0;
+                    let response = match Datagram::decode(&buffer[..size]) {
+                        Ok(response) => response,
+                        Err(_) if truncated_header => break None,
+                        Err(error) => return Err(error.into()),
+                    };
+                    if response.is_answer_to(query) {
+                        break Some((size, response));
+                    }
+                    // A late packet for a previous transaction can arrive if
+                    // the kernel reuses a UDP source port.
+                };
+                drop(socket);
+                match udp_answer {
+                    Some((size, response)) if !response.is_truncated() => Ok((response, size)),
+                    _ => self.tcp_exchange(query_bytes, deadline).await,
+                }
+            }
+            PeerProtocol::Tcp => self.tcp_exchange(query_bytes, deadline).await,
+            PeerProtocol::Tls => self.tls_exchange(query_bytes, deadline).await,
+            PeerProtocol::Https => self.doh_exchange(query_bytes, deadline).await,
+        }
     }
 
     async fn tcp_exchange(

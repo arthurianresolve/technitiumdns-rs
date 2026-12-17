@@ -265,6 +265,23 @@ impl Datagram {
         Ok(query)
     }
 
+    /// Retry an ECS-refused upstream query without its client subnet. Keep
+    /// the remaining EDNS options and the original client request separate.
+    pub fn without_request_ecs(&self) -> Result<Self, WireError> {
+        if self.request_ecs()?.is_none() {
+            return Ok(self.clone());
+        }
+        let mut query = self.clone();
+        query
+            .0
+            .edns
+            .as_mut()
+            .ok_or(WireError::InvalidEcs)?
+            .options_mut()
+            .remove(EdnsCode::Subnet);
+        Ok(query)
+    }
+
     /// Copy the client's public ECS source and address into a reply while
     /// setting only the scope supplied by validated upstream provenance.
     pub fn set_response_ecs(

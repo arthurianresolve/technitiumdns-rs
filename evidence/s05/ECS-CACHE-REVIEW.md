@@ -373,6 +373,30 @@ additional views. Independent review and the full Q043/S05 matched run
 remain pending. The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 still lists this as unapproved.
 
+## ECS REFUSED fallback · candidate-only observation
+
+[RFC 7871 §7.3](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3)
+requires an ECS-aware resolver to retry a REFUSED upstream query without ECS.
+The first Rust regression run on the merged candidate failed: the client
+received REFUSED and no A answer. After the change, a controlled UDP peer
+observes one ECS query followed by one query without ECS under the same
+deadline. It returns an unsigned A answer on the second request; the client
+receives that answer with public ECS scope zero, and a warm client receives it
+without another peer request. A separate control sends REFUSED with a changed
+ECS address and verifies that the resolver rejects the reply without issuing
+the fallback or caching it. The wire helper test checks that removing ECS
+retains the request ID, question, DO flag and an unrelated EDNS option.
+
+These are Rust candidate observations only. No pinned original-server REFUSED
+capture or matched daemon listener replay exists for this case. They neither
+establish a compatibility difference nor close Q043 or S05. Reproduce the
+focused checks with:
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdns-resolver --test ecs_forwarding s05_ecs_001 -- --test-threads=1
+cargo +1.99.1 test --locked --offline -p tdns-wire --test datagram ecs_refusal_retry_removes_only_subnet_option
+```
+
 ```sh
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_
 bash tools/reference/capture_resolver_reply.sh --ecs-special-covering-live

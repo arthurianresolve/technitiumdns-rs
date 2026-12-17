@@ -3,7 +3,7 @@ use std::num::NonZeroUsize;
 use std::sync::Arc;
 use std::time::Duration;
 
-use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query};
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
 use hickory_proto::rr::rdata::A;
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
@@ -743,4 +743,178 @@ async fn expired_caller_budget_sends_zero_upstream_packets_after_positive_contro
             .is_err()
     );
     assert_eq!(forwarder.cache_entries().await, 0);
+}
+
+#[tokio::test]
+async fn s05_ecs_001_refused_ecs_retries_once_without_client_subnet() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let forwarder = UdpForwarder::new(
+        peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let query = ecs_a_query(
+        500,
+        "refused-ecs.example.",
+        "198.51.100.0".parse().unwrap(),
+        24,
+    );
+    let worker = tokio::spawn(async move {
+        let mut buffer = [0; 4096];
+        for expected_ecs in [true, false] {
+            let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+                .await
+                .unwrap()
+                .unwrap();
+            let received = Message::from_vec(&buffer[..size]).unwrap();
+            assert_eq!(
+                received
+                    .edns
+                    .as_ref()
+                    .and_then(|edns| edns.options().get(EdnsCode::Subnet))
+                    .is_some(),
+                expected_ecs
+            );
+            let mut answer = Message::new(
+                received.metadata.id,
+                MessageType::Response,
+                received.metadata.op_code,
+            );
+            answer.queries.clone_from(&received.queries);
+            answer.metadata.recursion_desired = received.metadata.recursion_desired;
+            answer.edns = received.edns.clone();
+            if expected_ecs {
+                answer.metadata.response_code = ResponseCode::Refused;
+                answer
+                    .edns
+                    .as_mut()
+                    .unwrap()
+                    .options_mut()
+                    .remove(EdnsCode::Subnet);
+            } else {
+                answer.add_answer(Record::from_rdata(
+                    received.queries[0].name.clone(),
+                    60,
+                    RData::A(A(Ipv4Addr::new(192, 0, 2, 55))),
+                ));
+            }
+            peer.send_to(&answer.to_vec().unwrap(), source)
+                .await
+                .unwrap();
+        }
+        assert!(
+            timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+                .await
+                .is_err()
+        );
+    });
+    let client_ip = "127.0.0.31".parse().unwrap();
+    let cold = forwarder
+        .resolve(
+            &query,
+            client_ip,
+            namespace(1),
+            Instant::now() + Duration::from_secs(2),
+        )
+        .await
+        .unwrap();
+    assert_eq!(answer_a(&cold).0, Ipv4Addr::new(192, 0, 2, 55));
+    assert_eq!(cold.ecs_option().unwrap().unwrap().scope_prefix, 0);
+    let warm = ecs_a_query(
+        501,
+        "refused-ecs.example.",
+        "198.51.100.0".parse().unwrap(),
+        24,
+    );
+    let cached = forwarder
+        .resolve(
+            &warm,
+            client_ip,
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert_eq!(answer_a(&cached).0, Ipv4Addr::new(192, 0, 2, 55));
+    assert_eq!(cached.ecs_option().unwrap().unwrap().scope_prefix, 0);
+    worker.await.unwrap();
+}
+
+#[tokio::test]
+async fn s05_ecs_001_mismatched_refusal_cannot_trigger_plain_retry() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let forwarder = UdpForwarder::new(
+        peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let query = ecs_a_query(
+        600,
+        "bad-ecs-refusal.example.",
+        "198.51.100.0".parse().unwrap(),
+        24,
+    );
+    let worker = tokio::spawn(async move {
+        let mut buffer = [0; 4096];
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        let received = Message::from_vec(&buffer[..size]).unwrap();
+        assert!(
+            received
+                .edns
+                .as_ref()
+                .unwrap()
+                .options()
+                .get(EdnsCode::Subnet)
+                .is_some()
+        );
+        let mut refused = Message::new(
+            received.metadata.id,
+            MessageType::Response,
+            received.metadata.op_code,
+        );
+        refused.queries.clone_from(&received.queries);
+        refused.metadata.response_code = ResponseCode::Refused;
+        refused.edns = received.edns;
+        refused
+            .edns
+            .as_mut()
+            .unwrap()
+            .options_mut()
+            .remove(EdnsCode::Subnet);
+        refused
+            .edns
+            .as_mut()
+            .unwrap()
+            .options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(
+                "198.51.101.0".parse().unwrap(),
+                24,
+                0,
+            )));
+        peer.send_to(&refused.to_vec().unwrap(), source)
+            .await
+            .unwrap();
+        assert!(
+            timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+                .await
+                .is_err()
+        );
+    });
+    let error = forwarder
+        .resolve(
+            &query,
+            "127.0.0.31".parse().unwrap(),
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap_err();
+    assert!(matches!(error, ResolveError::InvalidResponse));
+    assert_eq!(forwarder.cache_entries().await, 0);
+    worker.await.unwrap();
 }

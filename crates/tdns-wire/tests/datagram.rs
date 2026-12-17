@@ -400,6 +400,42 @@ fn outgoing_ecs_cap_truncates_address_without_changing_client_query() {
 }
 
 #[test]
+fn ecs_refusal_retry_removes_only_subnet_option() {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+    ))
+    .unwrap();
+    let wire = decode_hex(reference["rows"][0]["query_hex"].as_str().unwrap());
+    let mut message = Message::from_vec(&wire).unwrap();
+    let edns = message.edns.as_mut().unwrap();
+    edns.set_dnssec_ok(true);
+    edns.options_mut()
+        .insert(EdnsOption::Unknown(65001, vec![1, 2, 3]));
+    let query = Datagram::decode(&message.to_vec().unwrap()).unwrap();
+    let original = query.encode_internal().unwrap();
+    let retry = query.without_request_ecs().unwrap();
+    assert!(retry.request_ecs().unwrap().is_none());
+    assert_eq!(retry.id(), query.id());
+    assert_eq!(retry.single_question(), query.single_question());
+    let decoded = Message::from_vec(&retry.encode_internal().unwrap()).unwrap();
+    let edns = decoded.edns.as_ref().unwrap();
+    assert!(edns.flags().dnssec_ok);
+    assert_eq!(
+        edns.options().get(EdnsCode::Unknown(65001)),
+        Some(&EdnsOption::Unknown(65001, vec![1, 2, 3]))
+    );
+    assert_eq!(query.encode_internal().unwrap(), original);
+    assert_eq!(
+        retry
+            .without_request_ecs()
+            .unwrap()
+            .encode_internal()
+            .unwrap(),
+        retry.encode_internal().unwrap()
+    );
+}
+
+#[test]
 fn ecs_wire_boundary_rejects_duplicate_noncanonical_and_nonzero_query_scope() {
     let reference: Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
