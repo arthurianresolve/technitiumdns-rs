@@ -31,7 +31,7 @@ replace a reviewer decision for any of the 39 rows.
 | S05-UDP-STALE-MALFORMED | Retain ignoring uncorrelated malformed late bytes; failing and corrected Rust runs exist. | Pinned injection and independent review are missing. |
 | S05-TC-INCOMPLETE | Retain TCP fallback after an incomplete correlated TC reply; corrected regression passed. | Original-server observation and independent review are missing. |
 | S05-VIEW-ATOMIC | Retain atomic replacement of a view entry; synthetic daemon replay passed. | Exact matched candidate replay and independent review are missing. |
-| S05-PEER-BROADCAST | Retain forwarder broadcast rejection as a network safety boundary. | Pinned configuration observation and independent review are missing. |
+| S05-PEER-BROADCAST | Retain forwarder broadcast rejection as a network safety boundary. | Two paired pinned-app captures admitted and selected the limited-broadcast route; the Rust daemon rejects it before readiness. Independent approval remains pending. See [the capture review](FORWARDING-PEER-BROADCAST.md). |
 | S05-SOURCE-ADMISSION | Retain explicit source-bind failure instead of fallback; original settings capture exists. | Matched outcome review and independent approval remain open. |
 | S05-DOT-TRUST | Retain trust-partitioned DoT entries; valid and wrong-name candidate paths replayed. | Default original trust policy and independent review are missing. |
 | S05-NEG-ADMISSION | Retain bounded, related negative-cache authority admission. | Complete malformed-original probes and independent review. |

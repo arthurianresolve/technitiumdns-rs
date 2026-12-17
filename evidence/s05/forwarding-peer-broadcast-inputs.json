@@ -1,0 +1,33 @@
+{
+  "case": "S05-PEER-BROADCAST",
+  "variant": "peer-broadcast",
+  "networkGroupMap": {"127.0.0.0/8": "primary"},
+  "forwarders": [
+    {
+      "name": "unicast",
+      "forwarderProtocol": "Udp",
+      "forwarderAddresses": ["127.0.0.1:55301"],
+      "dnssecValidation": false
+    },
+    {
+      "name": "broadcast",
+      "forwarderProtocol": "Udp",
+      "forwarderAddresses": ["255.255.255.255:53"],
+      "dnssecValidation": false
+    }
+  ],
+  "narrowRules": [],
+  "snapshots": {
+    "unicast": [{"domains": ["guard.example"], "forwarders": ["unicast"]}],
+    "broadcast": [{"domains": ["guard.example"], "forwarders": ["broadcast"]}]
+  },
+  "queries": [
+    {
+      "id": "guard",
+      "name": "guard.example",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    }
+  ]
+}

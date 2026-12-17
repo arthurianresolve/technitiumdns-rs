@@ -67,6 +67,8 @@ def validate_forwarding(observations, inputs):
         return validate_route_decisions(observations)
     if inputs.get('variant') == 'multi-pattern':
         return validate_multi_pattern(observations)
+    if inputs.get('variant') == 'peer-broadcast':
+        return validate_peer_broadcast(observations)
     if inputs.get('variant') == 'adguard-schemes':
         return validate_adguard_schemes(observations, inputs)
     if adguard is not None:
@@ -85,6 +87,20 @@ def validate_startup(observations, errors):
     require(ordinary['rule'] == '*' and ordinary['routes'] and ordinary['local_checks'] == 1,
             'startup positive control did not select the catch-all')
     return {'rejected_configs': errors, 'empty_target_local_checks': empty['local_checks']}
+
+
+def validate_peer_broadcast(observations):
+    rows = {row['snapshot']: row for row in observations}
+    require(set(rows) == {'unicast', 'broadcast'}, 'broadcast control snapshots differ')
+    for snapshot, endpoint in [('unicast', '127.0.0.1:55301'),
+                               ('broadcast', '255.255.255.255:53')]:
+        row = rows[snapshot]
+        require(row['rule'] == 'guard.example' and row['group'] == 'primary'
+                and row['local_checks'] == 0 and row['routes'] == [{
+                    'protocol': 'Udp', 'forwarder': endpoint, 'validation': False,
+                }], f'broadcast peer admission differs for {snapshot}')
+    return {'unicast_route': rows['unicast']['routes'][0]['forwarder'],
+            'broadcast_route': rows['broadcast']['routes'][0]['forwarder']}
 
 
 def validate_config_domains(observations, errors):
@@ -334,6 +350,11 @@ def main():
         row['rule'], row['routes'] = wrong['rule'], wrong['routes']
         reason = 'multi-pattern selection differs for narrow-first/exact-apex'
         description = 'allowed the narrower wildcard to match its own apex'
+    elif inputs.get('variant') == 'peer-broadcast':
+        row = next(row for row in changed[1] if row['snapshot'] == 'broadcast')
+        row['routes'][0]['forwarder'] = '127.0.0.1:55301'
+        reason = 'broadcast peer admission differs for broadcast'
+        description = 'replaced the broadcast route with the unicast control'
     elif inputs.get('variant') == 'rule-edges':
         duplicate = next(row for row in changed[1] if row['snapshot'] == 'udp-catch-all-first' and row['id'] == 'exact-apex')
         reversed_order = next(row for row in first[1] if row['snapshot'] == 'tls-catch-all-first' and row['id'] == 'exact-apex')

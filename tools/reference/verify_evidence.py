@@ -275,6 +275,19 @@ print('S05 isolated veth resolver source-bind trials match the recorded peer and
 print('S05 iterative validation adapter matrix matches its recorded observations; reference equivalence and integrated resolver parity remain open.')
 print('S05 UDP forwarded validation adapter outcomes and peer traces match the recorded matrix; paired comparison follows.')
 s05 = ROOT / 'evidence/s05'
+broadcast_input = (s05 / 'forwarding-peer-broadcast-inputs.json').read_bytes()
+broadcast_report = json.loads((s05 / 'forwarding-peer-broadcast-reference.json').read_text())
+if hashlib.sha256(broadcast_input).hexdigest() != broadcast_report['input_sha256']:
+    raise ValueError('S05 broadcast peer input digest mismatch')
+if broadcast_report['provenance'] != forwarding_report['provenance']:
+    raise ValueError('S05 broadcast peer assembly provenance differs')
+if validate_forwarding(broadcast_report['observations'], json.loads(broadcast_input)) != broadcast_report['impact']:
+    raise ValueError('S05 broadcast peer observation differs')
+if broadcast_report['controls_rejected'] != [
+    'replaced the broadcast route with the unicast control', 'duplicated process'
+]:
+    raise ValueError('S05 broadcast peer controls incomplete')
+print('S05 pinned Advanced Forwarding app admitted an IPv4 limited-broadcast peer and selected its route.')
 reply_inputs = (s05 / 'resolver-reply-inputs.json').read_bytes()
 reply_report = json.loads((s05 / 'resolver-reply-reference.json').read_text())
 if hashlib.sha256(reply_inputs).hexdigest() != reply_report['input_sha256']:
