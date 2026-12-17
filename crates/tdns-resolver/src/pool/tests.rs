@@ -13,6 +13,7 @@ use tokio::{net::UdpSocket, task::yield_now, time::timeout};
 fn key(name: &str) -> Key {
     Key {
         route: 0,
+        generation: 0,
         query: Query::query(Name::from_ascii(name).unwrap(), RecordType::A),
         unchecked: false,
     }

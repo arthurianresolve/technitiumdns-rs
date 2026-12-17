@@ -4,7 +4,7 @@
 
 [Q011 revision 2](../evidence/s06/REPLAY.md#q011-review) covers the initial paired UDP check. For each rerun, query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
 
-The 18 cases below span S06 through S15. The [S06 review](../evidence/s06/EXIT.md) records the accepted scope, including [permission differences and direct referrals](../evidence/s06/EXIT.md#referral-and-permission-differences). S07 begins with Q038. [Knot DNS 3.6.3](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L1-L37) supplies design and test ideas. Keep the Rust 1.99.1 minimum. Neither Knot nor its tools are required for builds, CI or operation.
+The 18 Q034–Q042 cases span S06 through S15. The [S06 review](../evidence/s06/EXIT.md) records the accepted scope, including [permission differences and both referral profiles](../evidence/s06/EXIT.md#referral-and-permission-differences). S07 begins with Q038. [Knot DNS 3.6.3](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L1-L37) supplies design and test ideas. Keep the Rust 1.99.1 minimum. Neither Knot nor its tools are required for builds, CI or operation.
 
 | First gate | Required evidence | Later integration |
 |---|---|---|
@@ -36,6 +36,17 @@ The [IANA registry](https://www.iana.org/assignments/dns-parameters/dns-paramete
 - `S06-DELEG-002`. With extensions disabled, compare NS-only and NS plus DELEG delegations for legacy clients. Require unchanged NS referrals, glue and DS handling. DELEGPARAM alone must not create a cut. Record DELEG-only behaviour separately. If an experimental feature is enabled, repeat the [client and authority matrix](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/tests-extra/tests/basic/deleg/test.py#L10-L44) with both signalling states, bounded indirection and explicit resolver behaviour. In S10 verify signed delegation, denial and legacy coexistence before enabling it in a signed zone.
 
 **Control.** Change one opaque byte and separately replace a legacy referral with a DELEG response. Default acceptance requires preservation and legacy behaviour. Experimental interpretation remains off by default.
+
+### S06 referral integration
+
+Repeat [S06-REFERRAL-001](../evidence/s06/EXIT.md#referral-and-permission-differences)
+with and without the child binding. Keep client permissions, parent records,
+glue and all competing peers identical. Require a single RD-clear child query
+on the eligible cold path and a cached answer on repeat. Retain the six
+forwarding refusals in both profiles. Repeat after changing and restoring
+glue and with overlapping views. Check signed answers, parent DS mismatch,
+bad signatures and unchecked cache isolation independently. Carry multi-key
+rollover and signed denial proofs into S10.
 
 ## Q036 Bounded wire decoding
 

@@ -9,11 +9,14 @@ mod pool;
 mod reply;
 
 pub use config::{ForwarderNames, Setup};
-use hickory_resolver::proto::op::{Message, Query};
+use hickory_resolver::proto::{
+    op::{Message, Query},
+    rr::Name,
+};
 use ipnet::IpNet;
 use reply::Failure;
-use std::{collections::BTreeMap, sync::Arc};
-use tdns_engine::{ForwardRoute, Resolve, SilentDrop};
+use std::{collections::BTreeMap, future::Future, sync::Arc};
+use tdns_engine::{Delegation, ForwardRoute, Resolve, SilentDrop};
 use tdns_policy::forwarding::ForwardTarget;
 use tdns_transport::Ingress;
 use tdns_wire::datagram::Datagram;
@@ -21,6 +24,7 @@ use tdns_wire::datagram::Datagram;
 #[derive(Clone, Hash, PartialEq, Eq)]
 struct Key {
     route: usize,
+    generation: u64,
     query: Query,
     unchecked: bool,
 }
@@ -31,6 +35,7 @@ struct ClientView {
     default: usize,
     end: usize,
     forwarders: BTreeMap<Arc<str>, Arc<[ForwardTarget]>>,
+    delegations: BTreeMap<Name, config::Binding>,
 }
 
 pub struct Service {
@@ -49,6 +54,25 @@ impl Service {
 }
 
 impl Resolve for Service {
+    fn delegation(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        cut: Delegation,
+    ) -> Option<impl Future<Output = Result<Option<Datagram>, SilentDrop>> + Send> {
+        let binding = self.view(ingress)?.delegations.get(&cut.zone)?;
+        if !cut.addresses.contains(&binding.ip) {
+            return None;
+        }
+        Some(async move {
+            if !binding.accepts(&cut) {
+                return Ok(None);
+            }
+            self.lookup(request, ingress, binding.index, cut.generation)
+                .await
+        })
+    }
+
     fn zone_route(&self, ingress: Ingress, name: &str) -> Option<ForwardRoute<'_>> {
         let view = self.view(ingress)?;
         let (rule, targets) = view.forwarders.get_key_value(name)?;
@@ -100,6 +124,18 @@ impl Resolve for Service {
                 index
             }
         };
+        self.lookup(request, ingress, index, 0).await
+    }
+}
+
+impl Service {
+    async fn lookup(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        index: usize,
+        generation: u64,
+    ) -> Result<Option<Datagram>, SilentDrop> {
         let Ok(payload) = request.encode_public() else {
             return Ok(None);
         };
@@ -111,6 +147,7 @@ impl Resolve for Service {
         };
         let key = Key {
             route: index,
+            generation,
             query: question.clone(),
             unchecked: incoming.metadata.checking_disabled
                 && self.pool.validates(index) == Some(true),

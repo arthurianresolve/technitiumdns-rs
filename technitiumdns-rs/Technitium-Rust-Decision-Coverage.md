@@ -70,6 +70,7 @@ For [Q034–Q042](Technitium-Rust-Authority-Checks.md), the [source links](Techn
 |---|---|
 | Q034 · `S06-PUBLISH` | Hold generation and owner fixed while changing validation or durable acknowledgement. Separately change owner on catalogue removal. |
 | Q035 · `S06-DELEG` | Hold the zone fixed. Separate record preservation, feature state, client signal and presence of an actual delegation. |
+| `S06-REFERRAL` | Hold the question and parent fixed. Separate RD, permission, binding selection, glue match and blocking. For a pinned child vary DS presence, key tag, algorithm and digest individually. Check authoritative status and proof disposition separately. Track cache separation by view, generation and CD. Functional replays alone earn no independence credit. |
 | Q036 · `S02-DECODE` | At the adapter boundary vary available input, remaining work and fallback eligibility. Keep third-party decoder decisions outside the project count. |
 | Q037 · `S03-EARLY` | Separate handshake completion, stream admission, deadline and cancellation. A configuration constant alone supplies no pair. |
 | Q038 · `S07-UPDATE` and `S07-XFR` | Distinguish authenticated identity, zone permission, prerequisite, transfer continuity and permission to retry. |

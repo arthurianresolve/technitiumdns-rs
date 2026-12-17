@@ -85,19 +85,28 @@ def verify():
     return report['cases']
 
 
-def expected(original):
+def expected(original, *, bound):
     item = {k: v for k, v in original.items() if k not in ('dispatch_ids', 'cache_before', 'cache_after')}
     ident = item['id']
-    if ident in DIRECT:
+    if not bound and ident in DIRECT:
         return dict(item, reply=referral('8180'), peers=[])
     if ident in REFUSED:
         return dict(item, reply=[REFUSED[ident], [], [], ['OPT 1232']], peers=[])
     return item
 
 
-def match(reference, actual):
+def match(reference, actual, *, bound):
     for original, row in zip(reference, actual, strict=True):
-        require(row == expected(original), f"{original['id']} unreviewed referral or permission result")
+        require(row == expected(original, bound=bound),
+                f"{original['id']} unreviewed referral or permission result ({bound=})")
+
+
+def compare_profiles(reference, rows):
+    size = len(reference)
+    require(len(rows) == 2 * size, 'expected both complete referral profiles')
+    for bound, profile in ((False, rows[:size]), (True, rows[size:])):
+        require(all(row.get('bound') is bound for row in profile), 'referral binding profile drift')
+        match(reference, normalize(profile), bound=bound)
 
 
 if __name__ == '__main__':
@@ -108,5 +117,6 @@ if __name__ == '__main__':
     if args.action == 'capture':
         write_review(args.path, paired(args.path, 'Referral', capture))
     else:
-        match(verify(), normalize(read_rows(args.path)))
-        print('S06 referral matrix checked 24 matches, six stricter refusals and two direct referrals.')
+        compare_profiles(verify(), read_rows(args.path))
+        print('S06 unbound view checked 24 matches, six stricter refusals and two direct referrals.')
+        print('S06 bound view checked 26 matches including child lookup and repeat, six stricter refusals.')

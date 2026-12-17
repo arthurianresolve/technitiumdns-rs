@@ -12,7 +12,7 @@ use tdns_wire::datagram::{DNSClass, Datagram, RecordType, ResponseCode};
 
 use crate::blocking::{AdvancedPolicy, CoreFeedPolicy, Decision, PolicyQuery};
 
-pub use tdns_authority::{LookupResult, valid_forwarder_name};
+pub use tdns_authority::{Delegation, LookupResult, valid_forwarder_name};
 pub use tdns_policy::forwarding::ForwardRoute;
 
 pub trait Lookup: Send + Sync {
@@ -44,6 +44,17 @@ pub trait Lookup: Send + Sync {
 
 /// Resolves through the selected route or the configured default path.
 pub trait Resolve: Send + Sync {
+    /// No matching binding preserves the local referral. Once selected,
+    /// the child work runs after blocking and cannot fall back to forwarding.
+    fn delegation(
+        &self,
+        _request: &Datagram,
+        _ingress: Ingress,
+        _cut: Delegation,
+    ) -> Option<impl Future<Output = Result<Option<Datagram>, SilentDrop>> + Send> {
+        None::<std::future::Ready<Result<Option<Datagram>, SilentDrop>>>
+    }
+
     /// Select only within the admitted client view. A missing named route
     /// must never fall back to another view or to the default resolver.
     fn zone_route(&self, _ingress: Ingress, _name: &str) -> Option<ForwardRoute<'_>> {
@@ -95,6 +106,15 @@ pub enum ResolveOutcome {
 pub struct SilentDrop;
 
 impl<R: Resolve> Resolve for Option<R> {
+    fn delegation(
+        &self,
+        request: &Datagram,
+        ingress: Ingress,
+        cut: Delegation,
+    ) -> Option<impl Future<Output = Result<Option<Datagram>, SilentDrop>> + Send> {
+        self.as_ref()?.delegation(request, ingress, cut)
+    }
+
     fn zone_route(&self, ingress: Ingress, name: &str) -> Option<ForwardRoute<'_>> {
         self.as_ref()?.zone_route(ingress, name)
     }
@@ -319,12 +339,19 @@ where
             .await;
         // A native FWD is selected before application rules. For built-in
         // special names only an explicit application rule wins over local data.
+        let mut child = None;
         let (native, special_route) = match decision {
             LookupResult::Answer(local) => return Some(local_reply(local, recursion_available)),
-            LookupResult::Referral(local) => {
-                // A direct non-recursive referral does not advertise recursion.
+            LookupResult::Referral(local, cut) => {
                 let available = query.recursion_desired() && recursion_available;
-                return Some(local_reply(local, available));
+                if !available || any_udp {
+                    return Some(local_reply(local, available));
+                }
+                child = self.resolver.delegation(query, ingress, *cut);
+                if child.is_none() {
+                    return Some(local_reply(local, available));
+                }
+                (None, None)
             }
             LookupResult::Special(local) => match select_policy(true) {
                 None => return Some(local_reply(local, recursion_available)),
@@ -356,15 +383,24 @@ where
         if !self.has_resolver {
             return error(ResponseCode::Refused);
         }
-        let route = if let Some(target) = native {
-            let Some(route) = self.resolver.zone_route(ingress, &target) else {
-                return error(ResponseCode::ServFail);
-            };
-            Some(route)
+        let outcome = if let Some(work) = child {
+            match work.await {
+                Ok(Some(reply)) => ResolveOutcome::Answer(reply),
+                Ok(None) => ResolveOutcome::Failure,
+                Err(_) => ResolveOutcome::Drop,
+            }
         } else {
-            special_route.or_else(|| select_policy(false))
+            let route = if let Some(target) = native {
+                let Some(route) = self.resolver.zone_route(ingress, &target) else {
+                    return error(ResponseCode::ServFail);
+                };
+                Some(route)
+            } else {
+                special_route.or_else(|| select_policy(false))
+            };
+            self.resolver.resolve_outcome(query, ingress, route).await
         };
-        let resolved = match self.resolver.resolve_outcome(query, ingress, route).await {
+        let resolved = match outcome {
             ResolveOutcome::Answer(reply) => reply,
             ResolveOutcome::Failure => return error(ResponseCode::ServFail),
             ResolveOutcome::Drop => return None,

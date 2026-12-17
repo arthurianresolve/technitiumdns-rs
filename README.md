@@ -53,9 +53,12 @@ For a native forwarding zone, replace `primary` with `"forwarder": "branch"`
 and define a target named `branch` in each resolver view. A local RRset wins.
 Missing names and types use that view's target after recursion and blocking
 checks. Rust requires both RD and recursion permission for native forwarding.
-For a delegated child it returns the NS referral and available glue even to a
-permitted recursive client. See the [compatibility differences](evidence/s06/EXIT.md#referral-and-permission-differences)
-and [paired example and reload rules](evidence/s06/AUTHORITY.md#native-forwarder-zones).
+See the [paired example and reload rules](evidence/s06/AUTHORITY.md#native-forwarder-zones).
+
+Delegated children return NS referrals by default. To complete a lookup for
+an eligible recursive client, add an explicit [child binding](evidence/s06/AUTHORITY.md#delegated-child-lookups)
+to that client's resolver view. The child zone and peer IP must match the
+local parent and its glue. See the [two replay profiles](evidence/s06/EXIT.md#referral-and-permission-differences).
 
 To opt into local service for special names such as `localhost.` and private
 reverse zones, set `"locally_served_zones": true` beside `generation`.

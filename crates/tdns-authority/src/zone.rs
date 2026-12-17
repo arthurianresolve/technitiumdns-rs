@@ -174,13 +174,23 @@ pub struct Snapshot {
     zones: BTreeMap<Name, Zone>,
 }
 
+/// Routing metadata from the same immutable parent as the public referral.
+/// Only NS targets inside the child cut contribute addresses. DS stays local.
+#[derive(Debug)]
+pub struct Delegation {
+    pub zone: Name,
+    pub addresses: Vec<std::net::IpAddr>,
+    pub signers: Vec<Record>,
+    pub generation: u64,
+}
+
 /// One decision against a single manifest. A native route is private to the
 /// dispatcher and never becomes a record in the response.
 #[derive(Debug)]
 pub enum LookupResult {
     Answer(Datagram),
     /// A delegation with no local answer. Keep it distinct for recursion policy.
-    Referral(Datagram),
+    Referral(Datagram, Box<Delegation>),
     /// An explicit policy route can override this built-in zone. A catch-all cannot.
     Special(Datagram),
     Forward(Arc<str>),
@@ -190,7 +200,9 @@ pub enum LookupResult {
 impl LookupResult {
     pub fn into_answer(self) -> Option<Datagram> {
         match self {
-            Self::Answer(answer) | Self::Referral(answer) | Self::Special(answer) => Some(answer),
+            Self::Answer(answer) | Self::Referral(answer, _) | Self::Special(answer) => {
+                Some(answer)
+            }
             _ => None,
         }
     }
@@ -638,14 +650,26 @@ impl Snapshot {
                         );
                     }
                 }
-                let direct = answers.is_empty();
-                let response =
-                    reply(ResponseCode::NoError).with_zone_records(!direct, answers, servers, glue);
-                return if direct {
-                    LookupResult::Referral(response)
-                } else {
-                    LookupResult::Answer(response)
+                let response = reply(ResponseCode::NoError);
+                if !answers.is_empty() {
+                    return LookupResult::Answer(
+                        response.with_zone_records(true, answers, servers, glue),
+                    );
+                }
+                let delegation = Delegation {
+                    zone: cut[0].name.clone(),
+                    addresses: glue.iter().filter_map(|r| r.data.ip_addr()).collect(),
+                    signers: cut
+                        .iter()
+                        .filter(|r| r.record_type() == RecordType::DS)
+                        .cloned()
+                        .collect(),
+                    generation: self.generation,
                 };
+                return LookupResult::Referral(
+                    response.with_zone_records(false, answers, servers, glue),
+                    Box::new(delegation),
+                );
             }
             let Some(records) = zone.records(&current) else {
                 return zone.negative(request, ResponseCode::NXDomain, answers);

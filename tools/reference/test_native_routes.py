@@ -53,26 +53,55 @@ class RouteControls(unittest.TestCase):
 class ReferralControls(unittest.TestCase):
     def setUp(self):
         self.original = referral.verify()
-        self.rows = [deepcopy(referral.expected(row)) for row in self.original]
-        referral.match(self.original, self.rows)
+        self.unbound = [deepcopy(referral.expected(row, bound=False)) for row in self.original]
+        self.bound = [deepcopy(referral.expected(row, bound=True)) for row in self.original]
+        referral.match(self.original, self.unbound, bound=False)
+        referral.match(self.original, self.bound, bound=True)
 
     def test_unreviewed_return_to_original(self):
-        for ident in (*referral.DIRECT, *referral.REFUSED):
-            index = ident - referral.FIRST
-            drift = self.rows.copy()
-            drift[index] = dict(drift[index], reply=self.original[index]['reply'], peers=self.original[index]['peers'])
-            with self.assertRaisesRegex(ValueError, str(ident)):
-                referral.match(self.original, drift)
+        for bound, rows in ((False, self.unbound), (True, self.bound)):
+            for ident in (*referral.DIRECT, *referral.REFUSED):
+                index = ident - referral.FIRST
+                original = self.original[index]
+                restored = dict(rows[index], reply=original['reply'], peers=original['peers'])
+                if bound and ident in referral.DIRECT:
+                    self.assertEqual(rows[index], restored)
+                    continue
+                drift = rows.copy()
+                drift[index] = restored
+                with self.assertRaisesRegex(ValueError, str(ident)):
+                    referral.match(self.original, drift, bound=bound)
 
     def test_refused_forwarder_still_contacted(self):
-        self.rows[30]['peers'] = ['native']
-        with self.assertRaisesRegex(ValueError, '46031'):
-            referral.match(self.original, self.rows)
+        for bound, rows in ((False, self.unbound), (True, self.bound)):
+            rows[30]['peers'] = ['native']
+            with self.assertRaisesRegex(ValueError, '46031'):
+                referral.match(self.original, rows, bound=bound)
 
     def test_glue_lost(self):
-        self.rows[12]['reply'][3].pop(0)
+        self.unbound[12]['reply'][3].pop(0)
         with self.assertRaisesRegex(ValueError, '46013'):
-            referral.match(self.original, self.rows)
+            referral.match(self.original, self.unbound, bound=False)
+
+    def test_child_completion_requires_binding(self):
+        with self.assertRaisesRegex(ValueError, '46013'):
+            referral.match(self.original, self.bound, bound=False)
+        with self.assertRaisesRegex(ValueError, '46013'):
+            referral.match(self.original, self.unbound, bound=True)
+
+    def test_child_peer_and_repeat_are_observable(self):
+        for index, peers in ((12, []), (12, ['default']), (12, ['native']), (13, ['child'])):
+            drift = self.bound.copy()
+            drift[index] = dict(drift[index], peers=peers)
+            with self.assertRaisesRegex(ValueError, str(drift[index]['id'])):
+                referral.match(self.original, drift, bound=True)
+
+    def test_both_profiles_required(self):
+        rows = [dict(bound=False) for _ in self.original]
+        with self.assertRaisesRegex(ValueError, 'both complete'):
+            referral.compare_profiles(self.original, rows)
+        with self.assertRaisesRegex(ValueError, 'profile drift'):
+            referral.compare_profiles(self.original, [dict(bound=True) for _ in rows] + rows)
 
     def test_missing_accepted_client_dispatch(self):
         self.original[12]['dispatch_ids'] = []
