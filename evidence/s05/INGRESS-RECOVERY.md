@@ -10,8 +10,9 @@ Unix `EMFILE`, `ENFILE` and `ENOBUFS` from `accept`.
 
 The listener now records each spawned task ID and admission peer before it
 runs. Completion, panic and cancellation all remove that ID and return its
-peer slot. A panic or cancellation is logged by category and task ID, without
-printing handler panic payloads. Transient accept errors use the existing
+peer slot. The new listener log records panic or cancellation by category and
+task ID without adding the handler's panic payload; the runtime panic hook
+can still print that payload separately. Transient accept errors use the existing
 100 ms backoff. Consecutive backoffs are counted in rate-limited log lines;
 there is no transport metrics exporter yet. Fatal accept errors still stop the
 listener. Only `libc` was added as a direct dependency, using its version
@@ -24,7 +25,7 @@ cover cancelled-task slot return and the three resource error classes. This
 is a Rust robustness correction. No pinned C# task-panic or file-descriptor
 exhaustion observation exists, so it makes no original-server compatibility
 claim. S05/S06 integrated acceptance remains open and this source change
-requires a new current-candidate rerun.
+has a [new current-candidate rerun](INTEGRATION-2026-12-17-188C501.md).
 
 The tests were run against an ignored `git archive` of pre-change `1a1d8ca`
 with the same new test file: **zero passed, two failed** (exit 101). After
@@ -35,6 +36,15 @@ the two focused unit checks, all `tdns-transport` tests and crate Clippy
 passed on Rust 1.99.1. The error-class unit check proves classification;
 injecting a real `accept()` resource failure remains a separate operational
 observation.
+
+The first pushed code candidate `a894cab` had an incomplete development-tool
+lockfile: [Resolver trial CI](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50043772275)
+failed at `cargo +1.99.1 fetch --locked` before any resolver test. The separate
+`tools/resolver-spike/Cargo.lock` now records the already locked `libc` edge.
+An offline build without `--locked` updated that one edge; the subsequent
+locked offline build passed. Commit `188c501` carries the correction. The
+failed CI remains linked; rerun CI on the corrected commit before claiming
+that workflow passes.
 
 | Other recommendation | Assessment |
 | --- | --- |
