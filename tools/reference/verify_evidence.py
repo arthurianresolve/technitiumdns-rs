@@ -31,6 +31,7 @@ from compare_resolver_ecs_chronological import validate_reference as validate_re
 from compare_resolver_ecs_overlap_live import validate_reference as validate_resolver_ecs_overlap_live_reference
 from compare_resolver_ecs_overlap_reverse import validate_reference as validate_resolver_ecs_overlap_reverse_reference
 from compare_resolver_ecs_overlap_concurrent import validate_reference as validate_resolver_ecs_overlap_concurrent_reference
+from compare_resolver_cache_admission import validate_reference as validate_resolver_cache_admission_reference
 from compare_resolver_ecs_overlap_expiry import validate_reference as validate_resolver_ecs_overlap_expiry_reference
 from compare_resolver_ecs_overlap_narrow_expiry import validate_reference as validate_resolver_ecs_overlap_narrow_expiry_reference
 from compare_resolver_ecs_special import validate_reference as validate_resolver_ecs_special_reference
@@ -276,6 +277,18 @@ print('S05 isolated veth resolver source-bind trials match the recorded peer and
 print('S05 iterative validation adapter matrix matches its recorded observations; reference equivalence and integrated resolver parity remain open.')
 print('S05 UDP forwarded validation adapter outcomes and peer traces match the recorded matrix; paired comparison follows.')
 s05 = ROOT / 'evidence/s05'
+cache_admission_input_path = s05 / 'resolver-cache-admission-inputs.json'
+cache_admission_report_path = s05 / 'resolver-cache-admission-reference.json'
+cache_admission_input_bytes = cache_admission_input_path.read_bytes()
+cache_admission_inputs = json.loads(cache_admission_input_bytes)
+cache_admission_report = json.loads(cache_admission_report_path.read_bytes())
+validate_resolver_cache_admission_reference(cache_admission_report,
+                                            cache_admission_inputs,
+                                            cache_admission_input_bytes)
+verify_group(ROOT, [cache_admission_input_path, cache_admission_report_path],
+             'd94c457f8ea9a64a192bd6e728a893a9f2db0140c68dd92decb376b5a6e8c6c7',
+             'S05 original full-live-cache admission resolver reference')
+print('S05 original one-entry cache admitted two live answers before maintenance and served the first warm.')
 broadcast_input = (s05 / 'forwarding-peer-broadcast-inputs.json').read_bytes()
 broadcast_report = json.loads((s05 / 'forwarding-peer-broadcast-reference.json').read_text())
 if hashlib.sha256(broadcast_input).hexdigest() != broadcast_report['input_sha256']:

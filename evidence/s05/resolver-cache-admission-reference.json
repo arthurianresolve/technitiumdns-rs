@@ -1,0 +1,215 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "path": "DnsServer UDP/Forwarder",
+    "case_id": "S05-CACHE-ADMISSION-001",
+    "peer_observer_control": true,
+    "forwarder_peer": "127.0.0.11:53011",
+    "max_entries": 1,
+    "initial_entries": 0,
+    "observation_ms": 50
+  },
+  "trial": {
+    "case": "S05-CACHE-ADMISSION-001",
+    "rows": [
+      {
+        "step": "a",
+        "query_hex": "7e900100000100000000000101610f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+        "response_hex": "7e908180000100010000000101610f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d0000010001c00c00010001000000780004c000020100002904d0000000000000",
+        "peer_requests": 1,
+        "peer": {
+          "query_hex": "00000100000100000000000101610f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+          "response_hex": "00008180000100010000000101610f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d0000010001c00c00010001000000780004c000020100002904d0000000000000",
+          "requester": "127.0.0.1:*"
+        },
+        "cache_entries": 1,
+        "retained": [
+          {
+            "name": "a.cache-admission.lab.example.com",
+            "address": "192.0.2.1",
+            "ttl": 120,
+            "expired": false
+          }
+        ]
+      },
+      {
+        "step": "a",
+        "query_hex": "7e910100000100000000000101610f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+        "response_hex": "7e918180000100010000000101610f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d0000010001c00c00010001000000780004c000020100002904d0000000000000",
+        "peer_requests": 0,
+        "peer": null,
+        "cache_entries": 1,
+        "retained": [
+          {
+            "name": "a.cache-admission.lab.example.com",
+            "address": "192.0.2.1",
+            "ttl": 120,
+            "expired": false
+          }
+        ]
+      },
+      {
+        "step": "b",
+        "query_hex": "7e920100000100000000000101620f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+        "response_hex": "7e928180000100010000000101620f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d0000010001c00c00010001000000780004c000020200002904d0000000000000",
+        "peer_requests": 1,
+        "peer": {
+          "query_hex": "00000100000100000000000101620f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+          "response_hex": "00008180000100010000000101620f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d0000010001c00c00010001000000780004c000020200002904d0000000000000",
+          "requester": "127.0.0.1:*"
+        },
+        "cache_entries": 2,
+        "retained": [
+          {
+            "name": "a.cache-admission.lab.example.com",
+            "address": "192.0.2.1",
+            "ttl": 120,
+            "expired": false
+          },
+          {
+            "name": "b.cache-admission.lab.example.com",
+            "address": "192.0.2.2",
+            "ttl": 120,
+            "expired": false
+          }
+        ]
+      },
+      {
+        "step": "b",
+        "query_hex": "7e930100000100000000000101620f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+        "response_hex": "7e938180000100010000000101620f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d0000010001c00c00010001000000780004c000020200002904d0000000000000",
+        "peer_requests": 0,
+        "peer": null,
+        "cache_entries": 2,
+        "retained": [
+          {
+            "name": "a.cache-admission.lab.example.com",
+            "address": "192.0.2.1",
+            "ttl": 120,
+            "expired": false
+          },
+          {
+            "name": "b.cache-admission.lab.example.com",
+            "address": "192.0.2.2",
+            "ttl": 120,
+            "expired": false
+          }
+        ]
+      },
+      {
+        "step": "a",
+        "query_hex": "7e940100000100000000000101610f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+        "response_hex": "7e948180000100010000000101610f63616368652d61646d697373696f6e036c6162076578616d706c6503636f6d0000010001c00c00010001000000780004c000020100002904d0000000000000",
+        "peer_requests": 0,
+        "peer": null,
+        "cache_entries": 2,
+        "retained": [
+          {
+            "name": "a.cache-admission.lab.example.com",
+            "address": "192.0.2.1",
+            "ttl": 120,
+            "expired": false
+          },
+          {
+            "name": "b.cache-admission.lab.example.com",
+            "address": "192.0.2.2",
+            "ttl": 120,
+            "expired": false
+          }
+        ]
+      }
+    ]
+  },
+  "comparison": {
+    "responses": [
+      {
+        "id": 32400,
+        "name": "a.cache-admission.lab.example.com",
+        "answer": "192.0.2.1",
+        "ttl": 120
+      },
+      {
+        "id": 32401,
+        "name": "a.cache-admission.lab.example.com",
+        "answer": "192.0.2.1",
+        "ttl": 120
+      },
+      {
+        "id": 32402,
+        "name": "b.cache-admission.lab.example.com",
+        "answer": "192.0.2.2",
+        "ttl": 120
+      },
+      {
+        "id": 32403,
+        "name": "b.cache-admission.lab.example.com",
+        "answer": "192.0.2.2",
+        "ttl": 120
+      },
+      {
+        "id": 32404,
+        "name": "a.cache-admission.lab.example.com",
+        "answer": "192.0.2.1",
+        "ttl": 120
+      }
+    ],
+    "peer_requests": [
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "cache_entries": [
+      1,
+      1,
+      2,
+      2,
+      2
+    ],
+    "final_retained": [
+      {
+        "name": "a.cache-admission.lab.example.com",
+        "address": "192.0.2.1",
+        "ttl": 120,
+        "expired": false
+      },
+      {
+        "name": "b.cache-admission.lab.example.com",
+        "address": "192.0.2.2",
+        "ttl": 120,
+        "expired": false
+      }
+    ]
+  },
+  "normalization": {
+    "peer_dns_id": "zero after checking query-response equality",
+    "peer_udp_source_port": "replace valid 127.0.0.1 port with *"
+  },
+  "input_sha256": "faaf271d09ad9e708562d47fca6087dec64bcfe1eb32fd5b7481c3bb272f3c71",
+  "controls_rejected": [
+    "changed warm A answer",
+    "hidden warm peer request",
+    "removed retained live entry",
+    "changed cache entry count",
+    "changed peer query",
+    "removed peer observer control",
+    "changed loaded assembly digest",
+    "reused process"
+  ]
+}

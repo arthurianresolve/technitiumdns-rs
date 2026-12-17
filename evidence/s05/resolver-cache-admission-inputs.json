@@ -1,0 +1,11 @@
+{
+  "case": "S05-CACHE-ADMISSION-001",
+  "names": ["a.cache-admission.lab.example.com", "b.cache-admission.lab.example.com"],
+  "answers": ["192.0.2.1", "192.0.2.2"],
+  "ttl": 120,
+  "udp_limit": 1232,
+  "max_entries": 1,
+  "first_id": 32400,
+  "observation_ms": 50,
+  "steps": ["a", "a", "b", "b", "a"]
+}
