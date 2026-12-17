@@ -1991,9 +1991,11 @@ name = "tdnsd"
 version = "0.1.0"
 dependencies = [
  "hickory-proto",
+ "httparse",
  "ipnet",
  "serde",
  "serde_json",
+ "subtle",
  "tdns-authority",
  "tdns-config",
  "tdns-dnscrypt",

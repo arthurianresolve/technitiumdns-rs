@@ -77,3 +77,19 @@ jobs:
         run: |
           cargo +1.99.1 clippy --locked --offline --workspace --all-targets --features tdnsd/dnscrypt -- -D warnings
           cargo +1.99.1 test --locked --offline --workspace --features tdnsd/dnscrypt dnscrypt
+          cargo +1.99.1 test --locked --offline -p tdns-dnscrypt
+          cargo +1.99.1 build --locked --offline -p tdnsd -p tdns-dnscrypt --features tdnsd/dnscrypt
+          timeout 25 python3 -B tools/transport/dnscrypt/admin.py target/debug
+          node tools/transport/dnscrypt/admin_test.mjs
+      - name: Replay DNSCrypt with independent development peers
+        run: |
+          work=$(mktemp -d)
+          (cd tools/transport/dnscrypt && go build -mod=readonly -o "$work/reference" ./cmd/reference && go build -mod=readonly -o "$work/peer" .)
+          for pass in 1 2; do
+            timeout 40 python3 -B tools/transport/dnscrypt/interop.py target/debug "$work/peer"
+            timeout 65 sudo unshare --net -- bash tools/reference/daemon_egress.sh "$(readlink /proc/self/ns/net)" "$(id -u)" "$(id -g)" "$(mktemp -d)" "$work/reference"
+          done
+          cargo +1.99.1 build --locked --offline -p tdnsd --features dnscrypt,tdns-resolver/fixture-roots
+          for pass in 1 2; do
+            timeout 60 python3 -B tools/transport/dnscrypt/signed.py target/debug/tdnsd "$work/reference" target/debug/tdns-dnscrypt-key
+          done

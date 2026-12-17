@@ -132,7 +132,9 @@ impl Server {
     }
     /// Return a smaller snapshot only when an expired entry needs dropping.
     pub fn retire_expired(&self) -> io::Result<Option<Self>> {
-        let t = now()?;
+        self.retire_at(now()?)
+    }
+    pub(crate) fn retire_at(&self, t: u32) -> io::Result<Option<Self>> {
         if self.entries.iter().all(|e| e.cert.end >= t) {
             return Ok(None);
         }
@@ -159,6 +161,16 @@ impl Server {
         state.keys.retain(|peer, _| keep(peer));
         state.order.retain(keep);
         Ok(())
+    }
+    /// Public metadata only. Never export provider or resolver secrets.
+    pub fn stamp(&self) -> String {
+        self.stamp.encode()
+    }
+    pub fn schedule(&self) -> Vec<(u16, u32, u32, u32)> {
+        self.entries
+            .iter()
+            .map(|e| (e.cert.suite, e.cert.serial, e.cert.start, e.cert.end))
+            .collect()
     }
     pub fn latest_expiry(&self) -> u32 {
         self.entries
@@ -226,10 +238,12 @@ impl Server {
         Ok(Request::Certificate(wire(&m)?))
     }
     pub fn receive(&self, packet: &[u8], tcp: bool) -> io::Result<Request> {
+        self.receive_at(packet, tcp, now()?)
+    }
+    pub(crate) fn receive_at(&self, packet: &[u8], tcp: bool, time: u32) -> io::Result<Request> {
         if !(12..=MAX).contains(&packet.len()) {
             return Err(invalid());
         }
-        let time = now()?;
         let Some(entry) = self
             .entries
             .iter()

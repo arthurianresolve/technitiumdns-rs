@@ -9,8 +9,13 @@ addresses() {
     ip -6 addr "$1" 2001:db8::77/128 dev lo
 }
 addresses add
+if [[ -n ${5:-} ]]; then
+    driver=(tools/transport/dnscrypt/egress.py target/debug/tdnsd "$5")
+else
+    driver=(tools/reference/replay_resolver_service.py target/debug/tdnsd)
+fi
 setpriv --reuid="$uid" --regid="$gid" --clear-groups --no-new-privs \
-    python3 -Bu tools/reference/replay_resolver_service.py target/debug/tdnsd "$sync" &
+    python3 -Bu "${driver[@]}" "$sync" &
 child=$!
 for phase in remove restore; do
     while [[ ! -e "$sync/$phase" ]]; do

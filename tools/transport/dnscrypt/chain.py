@@ -31,7 +31,7 @@ def run(directory, binary, *args):
             time.sleep(0.35)
             if child.poll() is not None:
                 raise RuntimeError(f"{binary} exited on startup")
-            yield
+            yield child
         finally:
             child.terminate()
             child.wait(timeout=4)
@@ -68,6 +68,21 @@ dnscrypt:
     return run(root, server, "-d", "-c", path)
 
 
+def proxy_service(root, proxy, local, unused, stamp, tcp):
+    (root / "proxy.toml").write_text(f"""listen_addresses = ['{proxy}']
+server_names = ['test']
+netprobe_timeout = 0
+netprobe_address = '{local}'
+ignore_system_dns = true
+bootstrap_resolvers = ['{unused}']
+cache = false
+force_tcp = {str(tcp).lower()}
+[static.'test']
+stamp = '{stamp}'
+""")
+    return run(root, "dnscrypt-proxy", "-config", root / "proxy.toml")
+
+
 def verify(bins, server, tcp):
     with tempfile.TemporaryDirectory() as work, contextlib.ExitStack() as stack:
         root = Path(work)
@@ -85,18 +100,7 @@ def verify(bins, server, tcp):
         stack.enter_context(run(root, bins / "tdnsd", "--admin-listen", "127.0.0.1:0",
                                 "--resolver-config", "resolver.json", "--dnscrypt-stamp", stamp,
                                 "--dnscrypt-bundle", "down", "--dnscrypt-listen", local))
-        (root / "proxy.toml").write_text(f"""listen_addresses = ['{proxy}']
-server_names = ['test']
-netprobe_timeout = 0
-netprobe_address = '{local}'
-ignore_system_dns = true
-bootstrap_resolvers = ['{unused}']
-cache = false
-force_tcp = {str(tcp).lower()}
-[static.'test']
-stamp = '{stamp}'
-""")
-        stack.enter_context(run(root, "dnscrypt-proxy", "-config", root / "proxy.toml"))
+        stack.enter_context(proxy_service(root, proxy, local, unused, stamp, tcp))
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.settimeout(8)
             sock.connect(("127.0.0.1", int(proxy.split(":")[1])))

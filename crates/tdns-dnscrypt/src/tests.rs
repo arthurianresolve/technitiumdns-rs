@@ -278,3 +278,170 @@ fn legacy_proxy_padded_discovery() {
         raw[index] ^= 1;
     }
 }
+
+#[test]
+fn dnscrypt_clock_steps_and_withdrawal() {
+    let t = now().unwrap();
+    let a = issue(&[13; 32], 1, t - 30, t + 100).unwrap();
+    let b = issue(&[13; 32], 2, t + 60, t + 180).unwrap();
+    let server = Server::new(identity(), &[a.as_slice(), b.as_slice()].concat()).unwrap();
+    let mut q = query();
+    q.queries[0] = identity().question();
+    let ask = wire(&q).unwrap();
+    let select = |s: &Server, time: u32| {
+        let Ok(Request::Certificate(bytes)) = s.receive_at(&ask, false, time) else {
+            return None;
+        };
+        let m = response(&q, &bytes).unwrap();
+        assert_eq!(m.answers.len(), 1);
+        let RData::TXT(txt) = &m.answers[0].data else {
+            panic!()
+        };
+        Some(txt.txt_data.concat())
+    };
+    assert_eq!(select(&server, t - 31), None);
+    assert_eq!(select(&server, t - 30).unwrap(), a[..124]);
+    assert_eq!(select(&server, t + 60).unwrap(), b[..124]);
+    assert_eq!(select(&server, t + 59).unwrap(), a[..124]);
+    assert!(server.retire_at(t + 100).unwrap().is_none());
+    let retired = server.retire_at(t + 101).unwrap().unwrap();
+    assert_eq!(select(&retired, t), None);
+    assert_eq!(select(&retired, t + 180).unwrap(), b[..124]);
+    let empty = retired.retire_at(t + 181).unwrap().unwrap();
+    assert_eq!(select(&empty, t + 180), None);
+    let (_, p) = packet(&a, [0; 24], &wire(&query()).unwrap());
+    assert!(server.receive_at(&p, false, t + 101).is_err());
+    assert!(server.receive_at(&p, false, t + 100).is_ok());
+    assert!(retired.receive_at(&p, false, t + 99).is_err());
+}
+
+#[test]
+fn dnscrypt_decision_cases() {
+    use ed25519_dalek::Signer;
+    let t = now().unwrap();
+    let base = issue(&[13; 32], 1, t - 10, t + 300).unwrap();
+    let other = issue(&[13; 32], 2, t - 10, t + 300).unwrap();
+    let active = Server::new(identity(), &base).unwrap();
+    let label = |id: &str| eprintln!("DC-CASE {id}");
+    let mut discovery = query();
+    discovery.queries[0] = identity().question();
+    let ask = wire(&discovery).unwrap();
+    for (id, time, ok) in [
+        ("selected", t, true),
+        ("other-suite", t, true),
+        ("not-yet", t - 11, false),
+    ] {
+        label(id);
+        assert_eq!(active.receive_at(&ask, false, time).is_ok(), ok);
+    }
+    for case in [
+        "valid",
+        "short",
+        "prefix",
+        "suite",
+        "interval",
+        "reserved",
+        "zero",
+        "resume",
+        "long",
+        "secret",
+        "distinct",
+        "same-magic",
+        "same-key",
+        "same-serial",
+        "oversize",
+        "partial",
+        "future",
+        "signature",
+    ] {
+        let mut b = other.clone();
+        match case {
+            "same-magic" => b[104..112].copy_from_slice(&base[104..112]),
+            "same-key" => {
+                b[72..104].copy_from_slice(&base[72..104]);
+                b[124..].copy_from_slice(&base[124..]);
+            }
+            "same-serial" => b[112..116].copy_from_slice(&base[112..116]),
+            "prefix" => b[0] ^= 1,
+            "suite" => b[5] = 3,
+            "interval" => b.copy_within(120..124, 116),
+            "reserved" => b[104..112].fill(255),
+            "zero" => b[104..112].fill(0),
+            "resume" => b[104..112].copy_from_slice(b"PQResume"),
+            "long" => b[120..124].copy_from_slice(&(t + 86400).to_be_bytes()),
+            "secret" => b[145] ^= 1,
+            "future" => b[116..120].copy_from_slice(&(t + 100).to_be_bytes()),
+            _ => {}
+        }
+        let sig = SigningKey::from_bytes(&[13; 32]).sign(&b[72..124]);
+        b[8..72].copy_from_slice(&sig.to_bytes());
+        match case {
+            "signature" => b[8] ^= 1,
+            "distinct" | "same-magic" | "same-key" | "same-serial" => {
+                b.splice(..0, base.iter().copied());
+            }
+            "oversize" => b.resize(9 * 156, 0),
+            "partial" => b.truncate(155),
+            _ => {}
+        }
+        label(case);
+        if case == "short" {
+            assert!(Certificate::read(&b[..123], identity().key()).is_err());
+        } else {
+            let result = active.replacement(&b);
+            assert_eq!(result.is_ok(), matches!(case, "valid" | "distinct"));
+            if let Ok(next) = result {
+                assert_eq!(next.schedule().last().unwrap().1, 2);
+            }
+        }
+        assert_eq!(active.schedule()[0].1, 1);
+    }
+    let q = query();
+    for case in ["answer", "id", "question", "tc"] {
+        let mut m = Message::response(if case == "id" { 55 } else { 54 }, OpCode::Query);
+        m.add_query(if case == "question" {
+            identity().question()
+        } else {
+            q.queries[0].clone()
+        });
+        m.metadata.truncation = case == "tc";
+        label(case);
+        assert_eq!(
+            client::complete(&q, &wire(&m).unwrap()).ok(),
+            match case {
+                "answer" => Some(true),
+                "tc" => Some(false),
+                _ => None,
+            }
+        );
+    }
+    for case in ["header", "length", "magic", "nonce", "extension"] {
+        let mut h = [1; 61];
+        h[..8].copy_from_slice(RESPONSE);
+        match case {
+            "magic" => h[0] ^= 1,
+            "nonce" => h[8] ^= 1,
+            "extension" => h[20..32].fill(0),
+            _ => {}
+        }
+        label(case);
+        assert_eq!(
+            client::check_header(&h[..if case == "length" { 60 } else { 61 }], &[1; 24]).is_ok(),
+            case == "header"
+        );
+    }
+    let (_, p) = packet(&base, [0; 24], &wire(&q).unwrap());
+    for (id, len, time, ok) in [
+        ("undersized", 80, t, false),
+        ("expired", p.len(), t + 301, false),
+        ("fresh", p.len(), t, true),
+        ("replay", p.len(), t, false),
+    ] {
+        label(id);
+        assert_eq!(active.receive_at(&p[..len], false, time).is_ok(), ok);
+    }
+    for (id, time, empty) in [("live", t, false), ("retire", t + 301, true)] {
+        label(id);
+        assert_eq!(active.retire_at(time).unwrap().is_some(), empty);
+    }
+}

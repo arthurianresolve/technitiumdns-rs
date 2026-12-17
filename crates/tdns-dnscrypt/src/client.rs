@@ -178,16 +178,10 @@ impl Client {
                     _ => continue,
                 }
             };
-            if !(61..MAX).contains(&buf.len())
-                || !buf.starts_with(RESPONSE)
-                || buf[8..20] != nonce[..12]
-                || buf[20..32] == [0; 12]
-            {
-                return Err(invalid());
-            }
+            check_header(&buf, &nonce)?;
             nonce.copy_from_slice(&buf[8..32]);
             let bytes = s.shared.open(&nonce, &buf[32..])?;
-            if !response(q, &bytes)?.metadata.truncation {
+            if complete(q, &bytes)? {
                 return Ok(bytes);
             }
         }
@@ -198,4 +192,19 @@ impl Client {
             .await
             .map_err(|_| io::ErrorKind::TimedOut)?
     }
+}
+
+pub(super) fn check_header(buf: &[u8], nonce: &[u8; 24]) -> io::Result<()> {
+    if !(61..MAX).contains(&buf.len())
+        || !buf.starts_with(RESPONSE)
+        || buf[8..20] != nonce[..12]
+        || buf[20..32] == [0; 12]
+    {
+        return Err(invalid());
+    }
+    Ok(())
+}
+
+pub(super) fn complete(q: &Message, bytes: &[u8]) -> io::Result<bool> {
+    Ok(!response(q, bytes)?.metadata.truncation)
 }

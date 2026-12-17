@@ -1,5 +1,7 @@
 mod authority;
 mod blocking;
+#[cfg(feature = "dnscrypt")]
+mod crypt_admin;
 mod dns;
 mod lifecycle;
 
@@ -29,9 +31,13 @@ struct Args {
     resolver: Option<PathBuf>,
     authority: Option<PathBuf>,
     state: Option<PathBuf>,
+    #[cfg(feature = "dnscrypt")]
+    access: Option<PathBuf>,
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
+    #[cfg(feature = "dnscrypt")]
+    let mut access = None;
     let mut admin = None;
     let mut blocking = None;
     let mut resolver = None;
@@ -44,7 +50,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                 println!("{USAGE}");
                 #[cfg(feature = "dnscrypt")]
                 println!(
-                    "    [--dnscrypt-listen IP:PORT --dnscrypt-stamp SDNS --dnscrypt-bundle PATH]"
+                    "    [--dnscrypt-listen IP:PORT --dnscrypt-stamp SDNS --dnscrypt-bundle PATH [--dnscrypt-admin ACCESS_FILE]]"
                 );
                 return Ok(None);
             }
@@ -57,6 +63,10 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                     Config::with_admin(address_arg(&mut args)?)
                         .map_err(|error| error.to_string())?,
                 );
+            }
+            #[cfg(feature = "dnscrypt")]
+            "--dnscrypt-admin" if access.is_none() => {
+                access = Some(args.next().ok_or(USAGE)?.into())
             }
             #[cfg(feature = "dnscrypt")]
             "--dnscrypt-listen" if dns.crypt.is_none() => {
@@ -120,6 +130,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         resolver,
         authority,
         state,
+        #[cfg(feature = "dnscrypt")]
+        access,
     }))
 }
 
@@ -167,6 +179,11 @@ async fn run(config: Args) -> io::Result<()> {
     let mut terminate = signal(SignalKind::terminate())?;
     let admin = TcpListener::bind(config.admin.admin_addr()).await?;
     let listeners = config.dns.bind().await?;
+    #[cfg(feature = "dnscrypt")]
+    let management = config
+        .access
+        .map(|file| crypt_admin::Access::load(file, &listeners))
+        .transpose()?;
     let resolver = if let Some(path) = config.resolver {
         if listeners.is_empty() {
             return Err(io::Error::new(
@@ -210,6 +227,17 @@ async fn run(config: Args) -> io::Result<()> {
             listener.announce(&mut out)?;
         }
     }
+    #[cfg(feature = "dnscrypt")]
+    if let Some(access) = management {
+        services.spawn(lifecycle::managed(
+            admin,
+            wait_for_shutdown(watch.clone()),
+            Some(access),
+        ));
+    } else {
+        services.spawn(serve(admin, wait_for_shutdown(watch.clone())));
+    }
+    #[cfg(not(feature = "dnscrypt"))]
     services.spawn(serve(admin, wait_for_shutdown(watch.clone())));
     let policy = blocking.map(|service| service.start(&mut services, watch.clone()));
     dns::start(listeners, &mut services, watch, policy, resolver, authority)?;
