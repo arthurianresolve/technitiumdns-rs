@@ -145,6 +145,7 @@ def validate_secondary(row, input):
                           serial=row['multi_frame']['serial'],
                           records=input['multi_frame']['records'] + 5,
                           existing=[input['initial_address']],
+                          changed=[input['multi_frame']['address']],
                           bulk_last=[input['multi_frame']['address']])
     require(secondary['before'] == secondary['after_restart'] == expected_state,
             'secondary changed or lost its durable zone state')
@@ -168,6 +169,79 @@ def validate_secondary(row, input):
                     observed['frame_sha256'] == frame_digests and
                     observed['answer_counts'] == counts,
                     'secondary downstream digest differs from primary')
+    validate_secondary_update(secondary['update'], input, expected_state)
+
+
+def validate_secondary_update(update, input, previous):
+    old_serial = previous['serial']
+    new_serial = old_serial + 1
+    changed = input['secondary_update']
+    expected_state = dict(previous, serial=new_serial, changed=[changed['address']])
+    require(update['after_refresh'] == update['after_restart'] == expected_state,
+            'secondary refresh or restart lost the changed record')
+    soa = input['custom_soa']
+    soa_data = lambda serial: (f"{soa['primary']}. {soa['mailbox']}. {serial} "
+                               f"{soa['refresh']} {soa['retry']} {soa['expire']} {soa['minimum']}")
+    expected_answers = [
+        dict(name=input['zone'], type='SOA', ttl=soa['ttl'], data=soa_data(new_serial)),
+        dict(name=input['zone'], type='SOA', ttl=soa['ttl'], data=soa_data(old_serial)),
+        dict(name=changed['name'], type='A', ttl=60, data=input['multi_frame']['address']),
+        dict(name=input['zone'], type='SOA', ttl=soa['ttl'], data=soa_data(new_serial)),
+        dict(name=changed['name'], type='A', ttl=60, data=changed['address']),
+        dict(name=input['zone'], type='SOA', ttl=soa['ttl'], data=soa_data(new_serial)),
+    ]
+    keys = ('primary_delta', 'downstream_delta', 'restart_downstream_delta')
+    labels = ('primary-updated-ixfr', 'secondary-updated-ixfr',
+              'secondary-update-restart-ixfr')
+    expected_query = expected_reply = None
+    for key, label in zip(keys, labels, strict=True):
+        observed = update[key]
+        require(observed['id'] == label and observed['rcode'] == 'NoError' and
+                observed['answers'] == expected_answers,
+                'updated IXFR typed answer or case drift')
+        query = bytes.fromhex(observed['query_hex'])
+        reply = bytes.fromhex(observed['reply_hex'])
+        ident = input['first_id'] + 14
+        require(len(query) >= 12 and len(reply) >= 12, 'short updated IXFR packet')
+        require(struct.unpack_from('!6H', query) == (ident, 0, 1, 0, 1, 0) and
+                struct.unpack_from('!6H', reply) == (ident, 0x8400, 1, 6, 0, 0),
+                'updated IXFR header drift')
+        for wire in (query, reply):
+            name, end = read_name(wire, 12)
+            require(name == input['zone'] and struct.unpack_from('!HH', wire, end) == (251, 1),
+                    'updated IXFR question drift')
+        q_answers, q_authority, q_additional = record_sections(query)
+        answers, authority, additional = record_sections(reply)
+        require(not q_answers and len(q_authority) == 1 and not q_additional and
+                len(answers) == 6 and not authority and not additional and
+                [record.kind for record in answers] == [6, 6, 1, 6, 1, 6],
+                'updated IXFR wire record layout drift')
+        for source, record, serial in ((query, q_authority[0], old_serial),
+                                       (reply, answers[0], new_serial),
+                                       (reply, answers[1], old_serial),
+                                       (reply, answers[3], new_serial),
+                                       (reply, answers[5], new_serial)):
+            primary, end = read_name(source, record.offset)
+            mailbox, end = read_name(source, end)
+            require(record.owner == input['zone'] and record.dns_class == 1 and
+                    record.ttl == (300 if source is query else soa['ttl']) and
+                    end + 20 == record.offset + len(record.data) and
+                    primary == (f"ns.{input['zone']}" if source is query else soa['primary']) and
+                    mailbox == (f"hostmaster.{input['zone']}" if source is query else soa['mailbox']) and
+                    struct.unpack_from('!5I', source, end) ==
+                    ((serial, 14400, 3600, 604800, 300) if source is query else
+                     (serial, soa['refresh'], soa['retry'], soa['expire'], soa['minimum'])),
+                    'updated IXFR SOA wire fields drift')
+        for record, address in ((answers[2], input['multi_frame']['address']),
+                                (answers[4], changed['address'])):
+            require(record.owner == changed['name'] and record.dns_class == 1 and
+                    record.ttl == 60 and str(ipaddress.IPv4Address(record.data)) == address,
+                    'updated IXFR old or new address drift')
+        if expected_query is None:
+            expected_query, expected_reply = query, reply
+        else:
+            require(query == expected_query and reply == expected_reply,
+                    'secondary IXFR differs from primary or after restart')
 
 
 def validate_multi_frame(row, input):
@@ -444,6 +518,15 @@ def controls(report, input):
         lambda r: r['observation']['secondary']['before'].update(serial=501),
         lambda r: r['observation']['secondary']['after_restart'].update(records=404),
         corrupt_secondary_frame,
+        lambda r: r['observation']['secondary']['update']['after_refresh']
+            .update(changed=['192.0.2.20']),
+        lambda r: r['observation']['secondary']['update']['after_restart'].update(serial=502),
+        lambda r: r['observation']['secondary']['update']['primary_delta']['answers'][2]
+            .update(data='192.0.2.21'),
+        lambda r: r['observation']['secondary']['update']['downstream_delta']
+            .update(reply_hex='00'),
+        lambda r: r['observation']['secondary']['update']['restart_downstream_delta']
+            .update(query_hex='00'),
     ):
         trial = copy.deepcopy(report)
         mutate(trial)
@@ -490,10 +573,10 @@ if __name__ == '__main__':
             json.dump(report, file, indent=2)
             file.write('\n')
         controls(report, json.loads(INPUT.read_bytes()))
-        print(f'Paired transfer observations and twenty-one controls passed; review {output}')
+        print(f'Paired transfer observations and twenty-six controls passed; review {output}')
     else:
         report = json.loads(FROZEN.read_bytes())
         input = json.loads(INPUT.read_bytes())
         check_report(report, input)
         controls(report, input)
-        print('Frozen transfer observation and twenty-one controls passed')
+        print('Frozen transfer observation and twenty-six controls passed')

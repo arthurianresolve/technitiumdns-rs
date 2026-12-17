@@ -18,7 +18,8 @@ TechnitiumLibrary.Net 15.2.1.0 SHA-256
 `222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f`,
 and DnsServerCore.ApplicationCommon 10.2.0.0 SHA-256
 `414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc`.
-The two `en-US` reference processes, 2305593 and 2305767, ran in distinct
+The two `en-US` reference processes in the frozen update run, 2308036 and
+2308346, ran in distinct
 fresh loopback-only network namespaces (`net:[4026532642]` and
 `net:[4026532697]`). The first namespace remained live while the second
 process captured its replies, so the recorded identities cannot reflect
@@ -45,6 +46,9 @@ an intentionally false expected DnsServerCore digest before capture.
 | AXFR after adding 400 synthetic A owners | NOERROR, 405 answers across two TCP frames | Serial 502, custom opening and closing SOA |
 | AXFR from a fresh secondary to a downstream client | Byte-identical 405-answer, two-frame transfer | Secondary serial 502, 405 records |
 | Same downstream AXFR after secondary restart | Byte-identical transfer | Secondary serial, record count and transfer policy persisted |
+| IXFR from serial 502 after replacing `bulk-0000` on the primary | NOERROR, current SOA, old SOA, old A, new SOA, new A, current SOA | Primary serial 503 |
+| IXFR from the refreshed secondary to a downstream client | Byte-identical six-record delta | Secondary serial 503, changed A `192.0.2.21` |
+| Same downstream IXFR after secondary restart | Byte-identical delta | Serial, changed A and transfer history persisted |
 
 The custom SOA input uses primary `other-ns.transfer.example.com`, mailbox
 `admin.transfer.example.com`, TTL 240, serial 102, refresh 7200, retry 600,
@@ -81,8 +85,20 @@ frame and all typed records were byte-identical to the primary transfer.
 The paired comparator checks the full raw secondary wire during capture;
 the reviewed fixture stores only per-frame SHA-256 digests and answer counts
 for those duplicate messages. The raw JSONL remains ignored locally. This
-baseline does not measure a changed primary, interrupted IXFR or secondary
-reconciliation after a failed transfer.
+baseline does not measure interrupted IXFR or secondary reconciliation after
+a failed transfer.
+
+The runner then replaced `bulk-0000.transfer.example.com` on the primary from
+`192.0.2.20` to `192.0.2.21`. The primary advanced from serial 502 to 503 and
+served a six-record IXFR delta to a downstream client. The secondary's public
+refresh trigger was invoked; after its serial advanced to 503, its changed A
+record and 405-record transfer set matched the primary. It served the exact
+same six-record IXFR bytes to a downstream client before and after the
+secondary was saved and restarted. The comparator independently parses the
+query authority SOA and each reply record, including the old and new A values
+and all custom SOA fields. It compares all three reply packets and the
+post-restart secondary state. The runner did not capture the secondary's own
+upstream request, so the internal choice of IXFR versus AXFR is unmeasured.
 
 The comparator independently checks query IDs, question types and classes,
 framing, reply flags, RCODE and count consistency, and each IXFR request's
@@ -91,18 +107,19 @@ typed records and durable state across the two processes. The two signed
 requests use distinct timestamps and MACs. The comparator independently
 reconstructs the unsigned DNS messages and verifies both HMAC-SHA256 request
 and response MACs with public synthetic keys; the original .NET client also
-verified both responses in each capture. Twenty-one disposable mutations change
+verified both responses in each capture. Twenty-six disposable mutations change
 reply status, serial, case count, query and reply bytes, policy bindings,
 assembly identity, custom SOA fields and individual request and response MAC
 bits, frame completeness, a later frame's wire and the large-zone record
-count, secondary state and downstream frame digest; all are rejected. The
+count, secondary state, downstream frame digest, changed A, update serial,
+typed delta and downstream IXFR wire; all are rejected. The
 original seven-case observation remained
 byte-for-byte equal after projecting away the new fields; its canonical SHA-256
 `989f6e7c77c13f50c7f6049c8b61fe5dea6005fbbfa1ee8e087279d10a25a7bd`
 is enforced by the comparator. The extended normalized observation SHA-256
-is `a8b97ab7b0c4f336f9780aac66830253aaa25cae7089b0430ffdcdb3f99c0ec9`.
+is `b9d7cb085760e864f9ff39421e91d6420b03e3bde2b718f682958f0baea5f941`.
 The current frozen review JSON SHA-256 is
-`b45419deff0cd91efc8d4d1c3327c9e9ce8a743add881d7f0ba2e523543fe436`.
+`6e7368b327b32ea53a977f83c31f23264e8f755b9c50c8914c454f4b113eb48f`.
 
 The first extended capture in ignored `run.T2c7RA` completed in two independent
 processes, but the new comparator initially rejected the mailbox property
@@ -134,11 +151,20 @@ observation digest above and rejected the independent assembly-digest
 control. Both normal stderr files were empty and the build reported zero
 warnings and errors.
 
+The first changed-record capture in ignored `run.CuboMW` passed the earlier
+twenty-one controls, which did not yet inspect the new update fields. After
+adding explicit state, typed-record and wire checks, the preserved report
+passed twenty-six controls. A fresh full capture in ignored `run.KP7N8r`
+passed those controls and the independent assembly-digest rejection. The two
+paired runs have the same normalized observation digest above. Both builds
+reported zero warnings and errors and all four normal stderr files were empty.
+
 The pinned [server transfer path](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3640-L3769)
 checks zone transfer policy and TSIG, then delegates to the
 [zone manager's AXFR and IXFR selectors](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/AuthZoneManager.cs#L2547-L2665).
 The first fourteen observations cover one small primary zone and one TCP frame
 per reply; the primary and secondary large-zone extensions cover two frames.
+The changed-record primary and downstream IXFR replies each fit one frame.
 The
 global allowed-network control shows an **unsigned AXFR succeeds** despite
 per-zone Deny and a listed TSIG key. The immediately preceding matched request
@@ -147,7 +173,7 @@ for that network. Treat this as a compatibility-risk observation: a stricter
 Rust policy would be an intentional, reviewable deviation when implemented,
 with a matching Rust regression and register entry. No Rust transfer path
 exists yet. Interrupted transfer recovery, downstream reconciliation after a
-change or failure, and the Q021
+failure, the secondary's own upstream transfer choice, and the Q021
 signed-size rerun remain open under S07-XFR-001 and Q038.
 
 Reproduce on a host with the S00 isolated .NET reference environment:

@@ -81,8 +81,11 @@ The [pinned original AXFR and IXFR capture](../evidence/s07/ZONE-TRANSFER.md)
 covers one primary's policy, equal and absent serials, malformed IXFR, journal
 delta, restart, TSIG authorization, custom SOA fields and multi-frame AXFR.
 A fresh secondary served the same two-frame transfer to a downstream client
-before and after its own restart. Interrupted IXFR, reconciliation after a
-changed or failed transfer, and the Q021 signed-size rerun remain open.
+before and after its own restart. After one primary A replacement, it served
+the same six-record downstream IXFR delta before and after restart, retaining
+the changed record and serial. The secondary's upstream transfer choice was
+not captured. Interrupted IXFR, reconciliation after a failed transfer, and
+the Q021 signed-size rerun remain open.
 
 [Knot's explicit retransfer with `+fixfr`](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/doc/man_knotc.rst#L140-L146) uses a full transfer and computes the downstream difference. Evaluate that recovery policy separately using [equal and lower serials](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/tests-extra/tests/zone/retransfer/test.py#L34-L75). Never silently rewrite serials or relax peer authorisation during fallback.
 

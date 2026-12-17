@@ -25,6 +25,10 @@
     "prefix": "bulk-",
     "address": "192.0.2.20"
   },
+  "secondary_update": {
+    "name": "bulk-0000.transfer.example.com",
+    "address": "192.0.2.21"
+  },
   "listed_key": "fixture-key.transfer.example.com",
   "listed_key_material_hex": "0000000000000000000000000000000000000000000000000000000000000000",
   "other_key": "other-key.transfer.example.com",

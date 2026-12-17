@@ -66,6 +66,11 @@ object customFieldsAfterRestart;
 object multiFrame;
 object secondaryBefore;
 object secondaryAfterRestart;
+object secondaryAfterRefresh;
+object secondaryAfterUpdateRestart;
+object primaryDelta;
+object downstreamDelta;
+object restartDownstreamDelta;
 var secondaryObservations = new List<object>();
 string secondaryDirectory = Path.Combine(args[0], "secondary");
 
@@ -189,6 +194,31 @@ string secondaryDirectory = Path.Combine(args[0], "secondary");
         await secondary.StartAsync(true);
         secondaryObservations.Add(await ExchangeFrames("secondary-restart-axfr", count + 5,
             secondaryEndpoint));
+        var update = input.GetProperty("secondary_update");
+        string changedName = update.GetProperty("name").GetString()!;
+        server.AuthZoneManager.SetRecord(zoneName,
+            Address(changedName, update.GetProperty("address").GetString()!));
+        uint changedSerial = ((DnsSOARecordData)server.AuthZoneManager
+            .GetRecords(zoneName, zoneName, DnsResourceRecordType.SOA).Single().RDATA).Serial;
+        if (changedSerial != serial + 1)
+            throw new InvalidDataException("primary update did not advance serial once");
+        primaryDelta = await Exchange("primary-updated-ixfr", DnsResourceRecordType.IXFR,
+            serial);
+        secondary.AuthZoneManager.GetAuthZoneInfo(zoneName)!.TriggerRefresh();
+        await WaitSecondary(secondary.AuthZoneManager, changedSerial, count + 5);
+        downstreamDelta = await Exchange("secondary-updated-ixfr",
+            DnsResourceRecordType.IXFR, serial, target: secondaryEndpoint);
+        secondaryAfterRefresh = SecondaryState(secondary.AuthZoneManager);
+        await secondary.StopAsync();
+    }
+    {
+        await using var secondaryLog = new LogManager(true, secondaryDirectory);
+        await using var secondary = NewServer(secondaryLog, secondaryDirectory, secondaryEndpoint);
+        secondary.AuthZoneManager.LoadAllZoneFiles();
+        secondaryAfterUpdateRestart = SecondaryState(secondary.AuthZoneManager);
+        await secondary.StartAsync(true);
+        restartDownstreamDelta = await Exchange("secondary-update-restart-ixfr",
+            DnsResourceRecordType.IXFR, serial, target: secondaryEndpoint);
         await secondary.StopAsync();
     }
     await server.StopAsync();
@@ -209,7 +239,11 @@ Console.WriteLine(JsonSerializer.Serialize(new {
         observations = soaObservations },
     multi_frame = multiFrame,
     secondary = new { before = secondaryBefore, after_restart = secondaryAfterRestart,
-        observations = secondaryObservations },
+        observations = secondaryObservations,
+        update = new { after_refresh = secondaryAfterRefresh,
+            after_restart = secondaryAfterUpdateRestart,
+            primary_delta = primaryDelta, downstream_delta = downstreamDelta,
+            restart_downstream_delta = restartDownstreamDelta } },
 }));
 
 DnsServer NewServer(LogManager log, string? directory = null, IPEndPoint? listener = null)
@@ -223,7 +257,7 @@ DnsServer NewServer(LogManager log, string? directory = null, IPEndPoint? listen
 
 async Task WaitSecondary(AuthZoneManager manager, uint serial, int records)
 {
-    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
     while (true)
     {
         var zone = manager.GetAuthZoneInfo(zoneName);
@@ -248,6 +282,10 @@ object SecondaryState(AuthZoneManager manager)
         serial = ((DnsSOARecordData)soa.RDATA).Serial,
         records = manager.QueryZoneTransferRecords(zoneName).Count,
         existing = manager.GetRecords(zoneName, existingName, DnsResourceRecordType.A)
+            .Select(record => ((DnsARecordData)record.RDATA).Address.ToString()).ToArray(),
+        changed = manager.GetRecords(zoneName,
+            input.GetProperty("secondary_update").GetProperty("name").GetString()!,
+            DnsResourceRecordType.A)
             .Select(record => ((DnsARecordData)record.RDATA).Address.ToString()).ToArray(),
         bulk_last = manager.GetRecords(zoneName, $"bulk-0399.{zoneName}", DnsResourceRecordType.A)
             .Select(record => ((DnsARecordData)record.RDATA).Address.ToString()).ToArray(),
@@ -305,7 +343,7 @@ object Snapshot(AuthZoneManager manager)
 }
 
 async Task<object> Exchange(string label, DnsResourceRecordType type, uint? serial = null,
-    TsigKey? signingKey = null)
+    TsigKey? signingKey = null, IPEndPoint? target = null)
 {
     ushort id = checked((ushort)(firstId + observations.Count + authObservations.Count + soaObservations.Count));
     DnsResourceRecord[] authority = serial.HasValue ? [Soa(serial.Value)] : [];
@@ -318,7 +356,7 @@ async Task<object> Exchange(string label, DnsResourceRecordType type, uint? seri
     byte[] query = payload.ToArray();
     using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
     using var tcp = new TcpClient();
-    await tcp.ConnectAsync(endpoint, deadline.Token);
+    await tcp.ConnectAsync(target ?? endpoint, deadline.Token);
     using var stream = tcp.GetStream();
     byte[] length = new byte[2];
     BinaryPrimitives.WriteUInt16BigEndian(length, checked((ushort)query.Length));

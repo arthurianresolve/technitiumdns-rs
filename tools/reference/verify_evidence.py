@@ -1248,10 +1248,10 @@ verify_group(ROOT, [s07 / 'update-permission-inputs.json', s07 / 'update-permiss
 verify_update_permission()
 print('S07 original UPDATE permission, TTL-only and TSIG policy evidence verified; Q038 remains open.')
 verify_group(ROOT, [s07 / 'zone-transfer-inputs.json', s07 / 'zone-transfer-reference.json'],
-             'aaf216975cd4d962bc138f990e16e0f6badcf65b3ecbb16fe8f2ba0b94ab72a5',
+             '1df77e4dde8535af01f7090883fe57866e0aba38af56bd95fcc1fb5d1a311114',
              'S07 original AXFR and IXFR reference')
 zone_transfer_input = json.loads((s07 / 'zone-transfer-inputs.json').read_bytes())
 zone_transfer_report = json.loads((s07 / 'zone-transfer-reference.json').read_bytes())
 verify_zone_transfer_report(zone_transfer_report, zone_transfer_input)
 zone_transfer_controls(zone_transfer_report, zone_transfer_input)
-print('S07 original AXFR/IXFR, TSIG policy, custom SOA, multi-frame and secondary observations and twenty-one controls verified; Q038 remains open.')
+print('S07 original AXFR/IXFR, TSIG policy, custom SOA, multi-frame and secondary observations and twenty-six controls verified; Q038 remains open.')
