@@ -2452,6 +2452,233 @@ fn s05_multi_stale_daemon_publishes_the_selected_refresh() {
     stop(&mut daemon);
 }
 
+enum MultiStaleRefresh {
+    EarlyFailure,
+    Negative { winner: usize },
+}
+
+fn replay_multi_stale_daemon_transition(
+    inputs: &serde_json::Value,
+    expected: &serde_json::Value,
+    refresh: MultiStaleRefresh,
+) {
+    assert_eq!(expected["prime_peer_queries"].as_u64(), Some(2));
+    assert_eq!(expected["warm_peer_queries"].as_u64(), Some(0));
+    match refresh {
+        MultiStaleRefresh::EarlyFailure => {
+            assert_eq!(expected["early_stale"].as_bool(), Some(true));
+            assert_eq!(expected["failure_peer_queries"].as_u64(), Some(2));
+        }
+        MultiStaleRefresh::Negative { .. } => {
+            assert_eq!(expected["stale_before_release"].as_bool(), Some(true));
+            assert_eq!(expected["refresh_peer_queries"].as_u64(), Some(2));
+        }
+    }
+    let scratch = Scratch::new();
+    let config = scratch.0.join("multi-stale-transition.json");
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+    ];
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    }
+    let name = inputs["name"].as_str().unwrap();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.1/32":"one"},
+        "forwarders": [{"name":"both","forwarderProtocol":"Udp",
+            "forwarderAddresses":peers.iter().map(|peer| peer.local_addr().unwrap().to_string()).collect::<Vec<_>>(),
+            "dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{"domains":[name],"forwarders":["both"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let window = inputs["stale_window"].as_u64().unwrap().to_string();
+    let (mut daemon, listener) =
+        start_with_options(&config, None, None, &["--serve-stale-seconds", &window]);
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    let question = Query::query(Name::from_ascii(format!("{name}.")).unwrap(), RecordType::A);
+    let query = |id| {
+        let mut request = Message::new(id, MessageType::Query, OpCode::Query);
+        request.metadata.recursion_desired = true;
+        request.add_query(question.clone());
+        let mut edns = Edns::new();
+        edns.set_max_payload(1232);
+        request.set_edns(edns);
+        request.to_vec().unwrap()
+    };
+    let read_peers = || {
+        peers
+            .iter()
+            .map(|peer| {
+                let mut packet = [0; 4096];
+                let (size, source) = peer.recv_from(&mut packet).unwrap();
+                let request = Message::from_vec(&packet[..size]).unwrap();
+                assert_eq!(request.queries.as_slice(), std::slice::from_ref(&question));
+                (request, source)
+            })
+            .collect::<Vec<_>>()
+    };
+    let receive_client = || {
+        let mut packet = [0; 4096];
+        let (size, _) = client.recv_from(&mut packet).unwrap();
+        Message::from_vec(&packet[..size]).unwrap()
+    };
+    let first_id = inputs["first_id"].as_u64().unwrap() as u16;
+    client.send_to(&query(first_id), listener).unwrap();
+    let prime_peers = read_peers();
+    let mut prime = Message::new(
+        prime_peers[0].0.metadata.id,
+        MessageType::Response,
+        prime_peers[0].0.metadata.op_code,
+    );
+    prime.queries.clone_from(&prime_peers[0].0.queries);
+    prime.add_answer(Record::from_rdata(
+        question.name().clone(),
+        inputs["prime_ttl"].as_u64().unwrap() as u32,
+        RData::A(A("192.0.2.11".parse().unwrap())),
+    ));
+    peers[0]
+        .send_to(&prime.to_vec().unwrap(), prime_peers[0].1)
+        .unwrap();
+    let prime_reply = receive_client();
+    assert_eq!(prime_reply.metadata.id, first_id);
+    assert_eq!(prime_reply.answers[0].data, prime.answers[0].data);
+    thread::sleep(Duration::from_millis(1300));
+
+    client.send_to(&query(first_id + 1), listener).unwrap();
+    let refresh_peers = read_peers();
+    if matches!(refresh, MultiStaleRefresh::EarlyFailure) {
+        for (peer, (request, source)) in peers.iter().zip(&refresh_peers) {
+            let mut answer = Message::new(
+                request.metadata.id,
+                MessageType::Response,
+                request.metadata.op_code,
+            );
+            answer.metadata.response_code = ResponseCode::ServFail;
+            answer.queries.clone_from(&request.queries);
+            peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
+        }
+    }
+    let stale = receive_client();
+    assert_eq!(stale.metadata.id, first_id + 1);
+    assert_eq!(stale.answers[0].data, prime.answers[0].data);
+    assert_eq!(
+        stale.answers[0].ttl,
+        expected["stale_ttl"].as_u64().unwrap() as u32
+    );
+    assert_eq!(
+        ede_details(&stale)[0].0,
+        expected["stale_ede"].as_u64().unwrap() as u16
+    );
+
+    if let MultiStaleRefresh::Negative { winner } = refresh {
+        let (request, source) = &refresh_peers[winner];
+        let mut answer = Message::new(
+            request.metadata.id,
+            MessageType::Response,
+            request.metadata.op_code,
+        );
+        answer.metadata.response_code = ResponseCode::NXDomain;
+        answer.queries.clone_from(&request.queries);
+        let zone = inputs["negative_zone"].as_str().unwrap();
+        answer.add_authority(Record::from_rdata(
+            Name::from_ascii(format!("{zone}.")).unwrap(),
+            inputs["refresh_ttl"].as_u64().unwrap() as u32,
+            RData::SOA(SOA::new(
+                Name::from_ascii(format!("ns.{zone}.")).unwrap(),
+                Name::from_ascii(format!("hostmaster.{zone}.")).unwrap(),
+                expected["warm_soa_serial"].as_u64().unwrap() as u32,
+                60,
+                60,
+                600,
+                inputs["refresh_ttl"].as_u64().unwrap() as u32,
+            )),
+        ));
+        peers[winner]
+            .send_to(&answer.to_vec().unwrap(), source)
+            .unwrap();
+        thread::sleep(Duration::from_millis(100));
+    }
+
+    client.send_to(&query(first_id + 2), listener).unwrap();
+    let warm = receive_client();
+    assert_eq!(warm.metadata.id, first_id + 2);
+    match refresh {
+        MultiStaleRefresh::EarlyFailure => {
+            assert_eq!(warm.answers[0].data, prime.answers[0].data);
+            assert_eq!(
+                warm.answers[0].ttl,
+                expected["warm_ttl"].as_u64().unwrap() as u32
+            );
+            assert_eq!(
+                ede_details(&warm)[0].0,
+                expected["warm_ede"].as_u64().unwrap() as u16
+            );
+        }
+        MultiStaleRefresh::Negative { .. } => {
+            assert_eq!(warm.metadata.response_code, ResponseCode::NXDomain);
+            assert!(warm.answers.is_empty());
+            assert_eq!(warm.authorities.len(), 1);
+            assert_eq!(
+                warm.authorities[0].ttl,
+                expected["warm_soa_ttl"].as_u64().unwrap() as u32
+            );
+            assert!(matches!(&warm.authorities[0].data, RData::SOA(soa)
+                if soa.serial == expected["warm_soa_serial"].as_u64().unwrap() as u32));
+            assert!(ede_details(&warm).is_empty());
+        }
+    }
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_millis(50)))
+            .unwrap();
+        let mut packet = [0; 4096];
+        assert!(matches!(peer.recv_from(&mut packet), Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)));
+    }
+    stop(&mut daemon);
+}
+
+#[test]
+fn s05_multi_stale_daemon_reuses_early_failure() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-stale-failure-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-stale-failure-reference.json"
+    ))
+    .unwrap();
+    replay_multi_stale_daemon_transition(
+        &inputs,
+        &reference["trials"][0],
+        MultiStaleRefresh::EarlyFailure,
+    );
+}
+
+#[test]
+fn s05_multi_stale_daemon_replaces_with_negative_from_either_peer() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-stale-negative-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-stale-negative-reference.json"
+    ))
+    .unwrap();
+    for expected in reference["trials"].as_array().unwrap() {
+        replay_multi_stale_daemon_transition(
+            &inputs,
+            expected,
+            MultiStaleRefresh::Negative {
+                winner: expected["refresh_winner"].as_u64().unwrap() as usize,
+            },
+        );
+    }
+}
+
 #[test]
 fn s05_forward_002_multi_target_first_success_and_held_failure_match_reference() {
     let inputs: serde_json::Value = serde_json::from_str(include_str!(
