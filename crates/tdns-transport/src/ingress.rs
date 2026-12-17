@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream, UdpSocket};
-use tokio::task::{JoinError, JoinSet};
+use tokio::task::{Id, JoinError, JoinSet};
 use tokio::time::{Instant, timeout, timeout_at};
 
 use crate::proxy::{MAX_HEADER_BYTES, ProxyTrust};
@@ -174,7 +174,7 @@ where
         tokio::select! {
             biased;
             _ = &mut shutdown => break,
-            Some(done) = active.pending.join_next(), if !active.pending.is_empty() => active.finish(done)?,
+            Some(done) = active.pending.join_next_with_id(), if !active.pending.is_empty() => active.finish(done)?,
             incoming = socket.recv_from(&mut buffer) => {
                 let (length, kernel_peer) = incoming?;
                 if !active.has_slot(kernel_peer.ip()) {
@@ -265,22 +265,24 @@ where
     limits.validate()?;
     let mut active = Tasks::new(limits);
     let mut retry_at = Instant::now();
+    let mut accept_backoffs = 0u64;
     tokio::pin!(shutdown);
     loop {
         tokio::select! {
             biased;
             _ = &mut shutdown => break,
-            Some(done) = active.pending.join_next(), if !active.pending.is_empty() => active.finish(done)?,
+            Some(done) = active.pending.join_next_with_id(), if !active.pending.is_empty() => active.finish(done)?,
             incoming = async {
                 tokio::time::sleep_until(retry_at).await;
                 listener.accept().await
             }, if active.pending.len() < limits.slots.get() => match incoming {
                 Ok((stream, peer)) => {
+                    accept_backoffs = 0;
                     let Ok(listener) = stream.local_addr() else { continue };
                     if !active.has_slot(peer.ip()) {
                         // Give completed connections one turn to return their slots.
                         tokio::task::yield_now().await;
-                        while let Some(done) = active.pending.try_join_next() {
+                        while let Some(done) = active.pending.try_join_next_with_id() {
                             active.finish(done)?;
                         }
                         if !active.has_slot(peer.ip()) {
@@ -294,7 +296,11 @@ where
                         active.start(peer.ip(), session);
                     }
                 }
-                Err(error) if matches!(error.kind(), io::ErrorKind::Interrupted | io::ErrorKind::ConnectionAborted | io::ErrorKind::WouldBlock) => {
+                Err(error) if temporary_accept_error(&error) => {
+                    accept_backoffs = accept_backoffs.saturating_add(1);
+                    if accept_backoffs.is_power_of_two() {
+                        eprintln!("DNS TCP accept backoff {accept_backoffs}: {error}");
+                    }
                     retry_at = Instant::now() + ACCEPT_BACKOFF;
                 }
                 Err(error) => return Err(error),
@@ -304,6 +310,26 @@ where
     drop(listener);
     active.pending.shutdown().await;
     Ok(())
+}
+
+fn temporary_accept_error(error: &io::Error) -> bool {
+    if matches!(
+        error.kind(),
+        io::ErrorKind::Interrupted | io::ErrorKind::ConnectionAborted | io::ErrorKind::WouldBlock
+    ) {
+        return true;
+    }
+    #[cfg(unix)]
+    {
+        matches!(
+            error.raw_os_error(),
+            Some(libc::EMFILE | libc::ENFILE | libc::ENOBUFS)
+        )
+    }
+    #[cfg(not(unix))]
+    {
+        false
+    }
 }
 
 pub(crate) async fn serve_stream<F, Reply>(
@@ -389,7 +415,8 @@ pub(crate) async fn write_frame(
 }
 
 pub(crate) struct Tasks {
-    pub(crate) pending: JoinSet<IpAddr>,
+    pub(crate) pending: JoinSet<()>,
+    owners: HashMap<Id, IpAddr>,
     peers: HashMap<IpAddr, usize>,
     limits: IngressLimits,
 }
@@ -398,6 +425,7 @@ impl Tasks {
     pub(crate) fn new(limits: IngressLimits) -> Self {
         Self {
             pending: JoinSet::new(),
+            owners: HashMap::new(),
             peers: HashMap::new(),
             limits,
         }
@@ -410,14 +438,19 @@ impl Tasks {
 
     pub(crate) fn start(&mut self, ip: IpAddr, task: impl Future<Output = ()> + Send + 'static) {
         *self.peers.entry(ip).or_default() += 1;
-        self.pending.spawn(async move {
-            task.await;
-            ip
-        });
+        let id = self.pending.spawn(task).id();
+        self.owners.insert(id, ip);
     }
 
-    pub(crate) fn finish(&mut self, finished: Result<IpAddr, JoinError>) -> io::Result<()> {
-        let ip = finished.map_err(io::Error::other)?;
+    pub(crate) fn finish(&mut self, finished: Result<(Id, ()), JoinError>) -> io::Result<()> {
+        let id = match &finished {
+            Ok((id, ())) => *id,
+            Err(error) => error.id(),
+        };
+        let ip = self
+            .owners
+            .remove(&id)
+            .ok_or_else(|| io::Error::other("ingress task did not have an admission owner"))?;
         let std::collections::hash_map::Entry::Occupied(mut active) = self.peers.entry(ip) else {
             return Err(io::Error::other(
                 "ingress task did not have an admission slot",
@@ -428,6 +461,48 @@ impl Tasks {
         } else {
             *active.get_mut() -= 1;
         }
+        if let Err(error) = finished {
+            let kind = if error.is_panic() {
+                "panicked"
+            } else {
+                "was cancelled"
+            };
+            eprintln!("DNS ingress task {id:?} {kind}");
+        }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn s05_admission_001_resource_exhaustion_on_accept_uses_backoff() {
+        for code in [libc::EMFILE, libc::ENFILE, libc::ENOBUFS] {
+            assert!(temporary_accept_error(&io::Error::from_raw_os_error(code)));
+        }
+        assert!(!temporary_accept_error(
+            &io::ErrorKind::PermissionDenied.into()
+        ));
+    }
+
+    #[tokio::test]
+    async fn s05_admission_001_cancellation_returns_the_peer_slot() {
+        let limits = IngressLimits {
+            slots: NonZeroUsize::new(1).unwrap(),
+            slots_per_peer: NonZeroUsize::new(1).unwrap(),
+            ..IngressLimits::default()
+        };
+        let peer = IpAddr::from([127, 0, 0, 1]);
+        let mut tasks = Tasks::new(limits);
+        tasks.start(peer, std::future::pending());
+        assert!(!tasks.has_slot(peer));
+        tasks.pending.abort_all();
+        let done = tasks.pending.join_next_with_id().await.unwrap();
+        assert!(done.as_ref().is_err_and(JoinError::is_cancelled));
+        tasks.finish(done).unwrap();
+        assert!(tasks.has_slot(peer));
     }
 }

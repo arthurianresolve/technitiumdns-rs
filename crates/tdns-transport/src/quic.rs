@@ -100,7 +100,7 @@ impl QuicListener {
             tokio::select! {
                 biased;
                 _ = &mut shutdown => break,
-                Some(done) = active.pending.join_next(), if !active.pending.is_empty() => active.finish(done)?,
+                Some(done) = active.pending.join_next_with_id(), if !active.pending.is_empty() => active.finish(done)?,
                 incoming = self.endpoint.accept() => {
                     let Some(incoming) = incoming else { break };
                     let peer = incoming.remote_address();
