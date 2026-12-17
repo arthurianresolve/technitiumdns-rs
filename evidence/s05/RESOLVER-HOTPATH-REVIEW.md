@@ -49,6 +49,36 @@ pending dispositions are recorded in the [compatibility register](../../techniti
 and [adjudication queue](COMPATIBILITY-ADJUDICATION.md). Neither unit test
 is an independent DNSSEC validation or an original-server comparison.
 
+The subsequent [15-second original capture and daemon replay](RESOLVER-SIGNED-STALE.md#nondefault-failed-refresh-interval-17-december-2026)
+now measures the nondefault retry interval. Both bogus-refresh schedules
+returned the retained signed answer with TTL 15 after failure, matching the
+native daemon. The original rejected a 5-second setting before query, while
+the Rust configuration accepts it. Q027 remains open for signed AAAA, the
+configuration-bound decision and independent review.
+
+## Server-comparison proposal assessed against this repository
+
+The supplied comparison describes other DNS servers but expressly did not
+inspect this code. Its architecture and performance claims are not measured
+against `tdnsd`. The following dispositions use the current code and plan:
+
+| Proposal | Current state and disposition |
+| --- | --- |
+| Immutable authority snapshots and separate control plane | `tdns-authority::Store` already publishes `Arc<Snapshot>` behind a short `RwLock`; `tdnsd` separates authority dispatch from storage. `arc-swap` is a possible measured optimization, not a prerequisite. S09 owns the management interface. |
+| Per-core `SO_REUSEPORT` workers and a shared sharded cache | `tdns-resolver::Pool` uses a bounded semaphore and mutex. No matched throughput, tail-latency, or contention result identifies this as the bottleneck; changing admission and cache ownership now would disturb S05 evidence. |
+| Finished-wire packet cache | The existing caches partition by view, ECS, validation, route and request context. A packet cache would need an exact key, TTL and signature ageing, EDE/flag rewriting and invalidation proof before it could bypass these stages. No insertion is justified by the supplied comparison. |
+| Trait middleware, Lua or Wasm core | The architecture requires explicit ordered DNS decisions and narrow adapters. A generic middleware chain or scripting runtime has no demonstrated missing behavior here; S12 governs app extensibility. |
+| dnsdist-style front end | Ingress admission, client policy and forwarding already have separate components and S05/S06 comparisons. A new process or layer needs a specific failing route, rate-limit or health-check case. |
+| Unbound-style validation, NSEC, stale, minimization and work limits | Hickory validation and minimization, project-owned negative/stale caches and bounded workers already cover parts of this. Cross-name RFC 8198 synthesis and validation peer-work parity remain open. The nondefault stale retry is now measured above. |
+| Pluggable file, SQLite and remote zone backends | S06 has immutable zone snapshots and a durable publisher. No second backend or required contract is evidenced; S09/S13 storage decisions should precede a new trait. |
+| Fuzzing and conformance | Workspace lint forbids unsafe code; bounded mutation regressions exist for `tdns-wire`. Dedicated fuzz targets and comparative conformance runs remain useful verification work, but no coverage claim follows from the supplied comparison. |
+
+The concrete implementation from this review is the nondefault stale retry
+capture, frozen offline check and matched daemon replay. It changes no
+production Rust dependency or architecture. Performance and safety proposals
+remain candidates until a workload or failing case identifies a specific
+change.
+
 ## Deferred until the governing evidence exists
 
 - Raising Hickory's 64-entry name-server/validation caches, sharing checked

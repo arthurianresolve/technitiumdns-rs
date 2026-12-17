@@ -50,7 +50,7 @@ an intentionally stricter result as a compatibility match.
 | S05-EDNS-RETRY-ID | Retain fresh upstream transaction ID after EDNS timeout; recovery replay passed. | Independently approve the observed peer-ID difference. |
 | S05-CACHE-LIVE-EVICTION | Retain bounded live-entry eviction so new answers remain admissible. | Pinned full-cache capture, daemon replay, performance evidence and independent review are missing. |
 | S05-SIGNED-AAAA-STALE | Extend signed stale eligibility to a directly covered AAAA RRset while retaining the signature lifetime bound. | Capture the original AAAA outcome twice, replay the daemon and obtain independent review. |
-| S05-STALE-RETRY-CONFIG | Apply the configured failure interval to native stale refreshes; the default remains 10 seconds. | Capture a nondefault original schedule, replay the daemon and obtain independent review. |
+| S05-STALE-RETRY-CONFIG | Apply the configured failure interval to native stale refreshes; the original and daemon both served TTL 15 after failure with a 15-second reset. | Independently review the measured reply parity and the configuration bound difference: the original rejected 5 seconds before query; Rust accepts 1–300 seconds, while the original setter permits 10–900. |
 
 Before a row can be approved, record a reviewer, reviewed candidate commit,
 exact original and Rust observations (or the explicit original evidence gap),
