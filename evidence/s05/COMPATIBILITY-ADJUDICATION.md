@@ -10,7 +10,7 @@ decision. They are **not independent approval**. The architecture requires
 both an integrated candidate comparison and independent review before a
 deviation leaves pending status. Approved differences: **zero**. Do not treat
 an intentionally stricter result as a compatibility match.
-The [latest completed `e3c414a` rerun](INTEGRATION-2026-12-17-E3C414A.md) exercises the
+The [latest completed `64ca3e2` rerun](INTEGRATION-2026-12-17-64CA3E2.md) exercises the
 available integrated controls; it does not fill the unmatched Q043 matrix or
 replace a reviewer decision for any of the 39 rows.
 
@@ -54,7 +54,7 @@ replace a reviewer decision for any of the 39 rows.
 | S05-CACHE-LIVE-EVICTION | Retain bounded live-entry eviction so new answers remain admissible. The [paired pinned capture and daemon replay](CACHE-ADMISSION-REVIEW.md#pinned-full-live-cache-comparison) measure the one-entry difference before reference maintenance: the original keeps two live names and Rust refetches the evicted first name. | Review the observed upstream-work difference independently. Capture the maintenance phase and byte limit, then measure cold churn and warm-hit latency on a dedicated host. |
 | S05-SIGNED-AAAA-STALE | Directly covered signed AAAA stale behavior now matches the original's client replies in three schedules, each captured and replayed twice. Keep the signature lifetime bound. | Review the measured validation peer-work difference, broader signed forms and current integrated candidate independently before closing this provisional row. |
 | S05-STALE-RETRY-CONFIG | Use a separate `stale_retry_secs` setting for failed refreshes and keep `failure_secs` for cold failures. The default 10-second and observed 15-second replies passed two current daemon replays. | Independently review the intentional upper-bound difference: original 10–900 seconds; Rust 10–300 seconds under RFC 8767 and RFC 9520. The previously accepted Rust 1–9-second stale settings are rejected. |
-| S05-STALE-SIGNATURE-EXPIRY | Keep the Rust signature validity bound. Two pinned original processes served an expired RRSIG with AD and EDE 3 before releasing the held refresh; the focused Rust daemon replay uses the frozen expiry report and waits for its fresh generation. The [latest completed S05/S06 rerun](INTEGRATION-2026-12-17-E3C414A.md) passed twice. | Independently review the standards-oriented answer difference. The original observation is confined to the directly covered signed A case. |
+| S05-STALE-SIGNATURE-EXPIRY | Keep the Rust signature validity bound. Two pinned original processes served an expired RRSIG with AD and EDE 3 before releasing the held refresh; the focused Rust daemon replay uses the frozen expiry report and waits for its fresh generation. The [latest completed S05/S06 rerun](INTEGRATION-2026-12-17-64CA3E2.md) passed twice. | Independently review the standards-oriented answer difference. The original observation is confined to the directly covered signed A case. |
 
 Before a row can be approved, record a reviewer, reviewed candidate commit,
 exact original and Rust observations (or the explicit original evidence gap),

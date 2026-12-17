@@ -140,6 +140,17 @@ digests changed. A separate disposable `--release --check` replay reproduced
 both sections; CI on the corrected commit remains to be observed. No MC/DC
 credit or approval is added by the fixture change.
 
+At `64ca3e2`, [DNSCrypt decision CI](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50179102620)
+failed freshness before compilation. The explicit-peer cache option changed
+`tdnsd/src/main.rs` and `dns.rs`, both scoped management inputs. A fresh
+Rust 1.99.1 release-profile capture and an independent disposable
+`--release --check` replay reproduced all 57 protocol and 18 management
+site maps and both event digests. The management input and executable digests
+and the full workspace digest changed; the protocol input and executable
+digests did not. The refreshed [decision record](decisions.json) adds no
+MC/DC credit or release approval. CI on the corrected commit remains to be
+observed.
+
 The [source-input boundary controls](../../tools/decision-coverage/dnscrypt_freshness_test.py)
 run before freshness in CI. They perturb one digest at a time without editing
 source files: a resolver-only change alters `workspace` but neither decision
