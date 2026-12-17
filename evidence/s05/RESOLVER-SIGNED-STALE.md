@@ -255,6 +255,23 @@ is retained under `.reference/resolver-signed-stale-expiry-runs/daemon-replay-cu
 The corrected run is in `daemon-replay-current-corrected.log`. This does not
 remove the measured original/Rust upstream request-count difference.
 
+The pinned source explains the observed result: [CacheZone.ValidateRRSet](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/CacheZone.cs#L97)
+checks `DnsResourceRecord.IsExpired(serveStale)`, whose [implementation](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ResourceRecords/DnsResourceRecord.cs#L521)
+uses record TTL and stale state. [CacheZoneManager](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs#L348)
+then appends stored RRSIGs and [sets AD](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs#L1106)
+from the stored `Secure` status. This is a source-level explanation of the
+measured expired-signature reply, not a substitute for the paired capture.
+
+The focused daemon replay now loads and validates the new frozen original
+expiry report directly. It confirms the original's first held reply used
+the expired prime generation, then requires Rust to wait and return the
+report's independently captured fresh generation. Two current isolated
+replays passed all four signed-stale scenarios. A separate isolated replay
+also passed the nondefault retry and directly covered AAAA siblings. Logs
+remain ignored under `.reference/resolver-signed-stale-expiry-runs` as
+`daemon-replay-direct-reference-{a,b}.log` and
+`daemon-replay-sibling-reference.log`.
+
 The Rust candidate already evicts the expired signed stale entry and waits
 for a fresh validated reply. This is a deliberate client-answer difference,
 tracked as `S05-STALE-SIGNATURE-EXPIRY`. [RFC 4035 §5.3.1](https://www.rfc-editor.org/rfc/rfc4035.html#section-5.3.1)

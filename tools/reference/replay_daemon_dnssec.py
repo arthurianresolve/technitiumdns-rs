@@ -13,6 +13,7 @@ from replay_resolver_service import (channel, check_fallback, daemon, fixture, f
                                      question, quiet, require, target)
 from policy_report_wire import sections, report_text
 from compare_resolver_signed_stale import signed_packet
+from compare_resolver_signed_stale_expiry import validate_normalized as validate_signed_expiry
 
 
 def wait_file(path, proc):
@@ -158,11 +159,27 @@ def signed_stale(name='signed-stale', expiry_control=True):
 
     spec, report = fixture(name)
     scenarios = [r['scenario'] for r in report['trials']]
+    expiry_reference = None
     if expiry_control:
+        expiry_spec, expiry_report = fixture('signed-stale-expiry')
+        expected_expiry_spec = dict(spec, first_id=24000,
+                                    wait_before_refresh_ms=10200, probe_after_ms=900,
+                                    trials=[{'case': 'S05-STALE-002',
+                                             'scenario': 'stale_signature_expiry',
+                                             'validation': True, 'release': 'after_probe',
+                                             'refresh': 'secure'}])
+        require(expiry_spec == expected_expiry_spec and len(expiry_report['trials']) == 1,
+                'signed expiry reference differs from daemon input')
+        expiry_reference = expiry_report['trials'][0]
+        validate_signed_expiry(expiry_reference, expiry_spec)
+        require(len(expiry_report['expiry_margins_seconds']) == 2
+                and all(type(margin) is int and margin >= 1
+                        for margin in expiry_report['expiry_margins_seconds']),
+                'signed expiry reference lacks the measured signature boundary')
         scenarios.append('stale_signature_expiry')
     for scenario in scenarios:
         expiry = scenario == 'stale_signature_expiry'
-        reference = next(r for r in report['trials'] if r['scenario'] == ('stale_valid' if expiry else scenario))
+        reference = expiry_reference if expiry else next(r for r in report['trials'] if r['scenario'] == scenario)
         with authority('validation', scenario, True, stale_secs=spec['stale_window'],
                        stale_wait_ms=spec['refresh_wait_ms'],
                        failure_secs=1,
@@ -193,6 +210,8 @@ def signed_stale(name='signed-stale', expiry_control=True):
                            answers=[a[0] for a in answers], peer_queries=len(trace))
                 print(scenario, query['phase'], row['answers'], row['ad'], errors, len(trace))
                 actual, signature = signed_packet(row, query, i, spec)
+                # On expiry, the candidate waits for the captured fresh
+                # generation instead of serving the original's expired one.
                 expected = dict(reference['replies'][2 if expiry and i == 1 else i])
                 expected.update(id=spec['first_id'] + i, phase=query['phase'])
                 generation = expected['signature']['generation']
@@ -212,7 +231,8 @@ def signed_stale(name='signed-stale', expiry_control=True):
                     settled = trace
                 if i == 3:
                     require(trace == settled, 'warm CD repeated validation')
-            require(len(trace) == 10 and [r['leaf'] for r in trace if r.get('leaf')] == ['prime', 'refresh'],
+            require(len(trace) == len(reference['peer']) + 1
+                    and [r['leaf'] for r in trace if r.get('leaf')] == ['prime', 'refresh'],
                     f'unexpected signed peer attempts {trace}')
 
 
