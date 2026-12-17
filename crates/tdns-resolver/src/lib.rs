@@ -36,6 +36,7 @@ struct QuestionKey {
     peer: SocketAddr,
     protocol: PeerProtocol,
     tls: Option<TlsKey>,
+    route: Option<Box<MultiFlightKey>>,
 }
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -56,7 +57,7 @@ struct TlsRoute {
 struct CachedReply {
     upstream_query: Datagram,
     response: Datagram,
-    stored_at: u64,
+    stored_at_ms: u64,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -81,6 +82,7 @@ struct WorkContext<'a> {
     admission: WorkAdmission,
     shared_worker: bool,
     selection: Option<&'a Mutex<bool>>,
+    route_cache_only: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -91,7 +93,7 @@ pub struct WorkCounts {
 
 /// Opt-in unsigned serve-stale timers. Signed data requires a separate
 /// validator and signature-expiry check before this policy can apply.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct StalePolicy {
     pub window: Duration,
     pub wait: Duration,
@@ -207,6 +209,7 @@ pub async fn resolve_first_success(
     client_ip: IpAddr,
     deadline: Instant,
 ) -> Result<Datagram, ResolveError> {
+    let requested_at = Instant::now();
     if candidates.is_empty() {
         return Err(ResolveError::InvalidPeer);
     }
@@ -221,10 +224,37 @@ pub async fn resolve_first_success(
     {
         return Err(ResolveError::InvalidQuery);
     }
-    if candidates.iter().any(|(peer, _)| peer.stale.is_some()) {
+    let stale = candidates[0].0.stale;
+    if candidates.iter().any(|(peer, _)| peer.stale != stale) {
         return Err(ResolveError::Unsupported);
     }
     if request.eligible_unsigned_a_cache_query() {
+        if stale.is_some() {
+            let key = multi_flight_key(&candidates, request)?;
+            let first = &candidates[0].0;
+            let cache_key = multi_cache_key(first, candidates[0].1, request, &key)?;
+            if let Some(hit) = first
+                .multi_cached_answer(&cache_key, request, client_ip, deadline)
+                .await?
+            {
+                return Ok(hit);
+            }
+            if let Some((hit, true)) = first
+                .multi_stale_answer(&cache_key, request, client_ip, deadline)
+                .await?
+            {
+                return Ok(hit);
+            }
+            return resolve_multi_shared(
+                candidates,
+                request,
+                client_ip,
+                deadline,
+                key,
+                requested_at,
+            )
+            .await;
+        }
         for (peer, namespace) in &candidates {
             if let Some(hit) = peer
                 .cached_answer(request, client_ip, *namespace, deadline)
@@ -237,27 +267,23 @@ pub async fn resolve_first_success(
                 return Ok(hit);
             }
         }
-        return resolve_multi_shared(candidates, request, client_ip, deadline).await;
+        let key = multi_flight_key(&candidates, request)?;
+        return resolve_multi_shared(candidates, request, client_ip, deadline, key, requested_at)
+            .await;
     }
     let _waiter = Arc::clone(&candidates[0].0.waiters)
         .try_acquire_owned()
         .map_err(|_| ResolveError::Busy)?;
-    resolve_multi_direct(candidates, request, client_ip, deadline).await
+    resolve_multi_direct(candidates, request, client_ip, deadline, stale.is_some()).await
 }
 
-async fn resolve_multi_shared(
-    candidates: Vec<(PeerForwarder, Namespace)>,
+fn multi_flight_key(
+    candidates: &[(PeerForwarder, Namespace)],
     request: &Datagram,
-    client_ip: IpAddr,
-    deadline: Instant,
-) -> Result<Datagram, ResolveError> {
-    let first = &candidates[0].0;
-    let _waiter = Arc::clone(&first.waiters)
-        .try_acquire_owned()
-        .map_err(|_| ResolveError::Busy)?;
+) -> Result<MultiFlightKey, ResolveError> {
     let mut query = request.encode_internal()?;
     query[..2].fill(0);
-    let key = MultiFlightKey {
+    Ok(MultiFlightKey {
         targets: candidates
             .iter()
             .map(|(peer, namespace)| MultiTargetKey {
@@ -268,7 +294,36 @@ async fn resolve_multi_shared(
             })
             .collect(),
         query,
-    };
+    })
+}
+
+fn multi_cache_key(
+    first: &PeerForwarder,
+    namespace: Namespace,
+    request: &Datagram,
+    route: &MultiFlightKey,
+) -> Result<CacheKey<QuestionKey>, ResolveError> {
+    let mut key = first.cache_key(request, namespace)?;
+    key.question.route = Some(Box::new(route.clone()));
+    Ok(key)
+}
+
+async fn resolve_multi_shared(
+    candidates: Vec<(PeerForwarder, Namespace)>,
+    request: &Datagram,
+    client_ip: IpAddr,
+    deadline: Instant,
+    key: MultiFlightKey,
+    requested_at: Instant,
+) -> Result<Datagram, ResolveError> {
+    let first = candidates[0].0.clone();
+    let first_namespace = candidates[0].1;
+    let _waiter = Arc::clone(&first.waiters)
+        .try_acquire_owned()
+        .map_err(|_| ResolveError::Busy)?;
+    let route_cache_only = first.stale.is_some();
+    let cache_key = multi_cache_key(&first, first_namespace, request, &key)?;
+    let worker = first.clone();
     let flights = Arc::clone(&first.multi_flights);
     let flight = {
         let mut active = timeout_at(deadline, flights.lock())
@@ -289,42 +344,85 @@ async fn resolve_multi_shared(
             let this_flight = Arc::clone(&flight);
             let original = request.clone();
             let worker_flights = Arc::clone(&flights);
+            let worker_key = key.clone();
+            let worker_cache_key = cache_key.clone();
             tokio::spawn(async move {
                 let answer = resolve_multi_direct(
                     candidates,
                     &original,
                     client_ip,
                     Instant::now() + Duration::from_secs(4),
+                    route_cache_only,
                 )
                 .await;
+                if route_cache_only {
+                    worker
+                        .record_multi_refresh(&worker_cache_key, &original, client_ip, &answer)
+                        .await;
+                }
                 this_flight.result.send_replace(Some(answer));
                 let mut active = worker_flights.lock().await;
                 if active
-                    .get(&key)
+                    .get(&worker_key)
                     .is_some_and(|current| Arc::ptr_eq(current, &this_flight))
                 {
-                    active.remove(&key);
+                    active.remove(&worker_key);
                 }
             });
             flight
         }
     };
     let mut receiver = flight.result.subscribe();
+    let stale_due = first.stale.map(|policy| {
+        let remaining = deadline.saturating_duration_since(requested_at);
+        requested_at + policy.wait.min(remaining / 2)
+    });
+    let mut stale_checked = false;
     loop {
         if deadline <= Instant::now() {
             return Err(ResolveError::ClientWaitTimedOut);
         }
-        if let Some(answer) = receiver.borrow().clone() {
+        let answer = { receiver.borrow().clone() };
+        if let Some(answer) = answer {
+            if route_cache_only
+                && refresh_failed(&answer, request)
+                && let Some((stale, _)) = first
+                    .multi_stale_answer(&cache_key, request, client_ip, deadline)
+                    .await?
+            {
+                return Ok(stale);
+            }
             return answer.and_then(|response| {
                 response
                     .rebind_shared_unsigned_a(&flight.original_request, request)
                     .ok_or(ResolveError::InvalidResponse)
             });
         }
-        timeout_at(deadline, receiver.changed())
-            .await
-            .map_err(|_| ResolveError::ClientWaitTimedOut)?
-            .map_err(|_| ResolveError::InvalidResponse)?;
+        if let Some(due) = stale_due
+            && !stale_checked
+        {
+            tokio::select! {
+                biased;
+                _ = sleep_until(deadline) => return Err(ResolveError::ClientWaitTimedOut),
+                changed = receiver.changed() => {
+                    changed.map_err(|_| ResolveError::InvalidResponse)?;
+                }
+                _ = sleep_until(due) => {
+                    stale_checked = true;
+                    if let Some((stale, _)) = first
+                        .multi_stale_answer(&cache_key, request, client_ip, deadline)
+                        .await?
+                    {
+                        return Ok(stale);
+                    }
+                }
+            }
+        } else {
+            timeout_at(deadline, receiver.changed())
+                .await
+                .map_err(|_| ResolveError::ClientWaitTimedOut)?
+                .map_err(|_| ResolveError::InvalidResponse)?;
+        }
     }
 }
 
@@ -333,6 +431,7 @@ async fn resolve_multi_direct(
     request: &Datagram,
     client_ip: IpAddr,
     deadline: Instant,
+    route_cache_only: bool,
 ) -> Result<Datagram, ResolveError> {
     let udp_payload = candidates[0].0.limits.udp_payload;
     let mut tasks = JoinSet::new();
@@ -341,8 +440,15 @@ async fn resolve_multi_direct(
         let query = request.clone();
         let selection = Arc::clone(&winner);
         tasks.spawn(async move {
-            peer.resolve_direct(&query, client_ip, namespace, deadline, &selection)
-                .await
+            peer.resolve_direct(
+                &query,
+                client_ip,
+                namespace,
+                deadline,
+                &selection,
+                route_cache_only,
+            )
+            .await
         });
     }
     let mut failed_responses = Vec::new();
@@ -406,6 +512,10 @@ fn all_failed_response(
 }
 
 impl PeerForwarder {
+    fn now_ms(&self) -> u64 {
+        u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX)
+    }
+
     async fn resolve_direct(
         &self,
         request: &Datagram,
@@ -413,6 +523,7 @@ impl PeerForwarder {
         namespace: Namespace,
         deadline: Instant,
         selection: &Mutex<bool>,
+        route_cache_only: bool,
     ) -> Result<Datagram, ResolveError> {
         let admission = self.admit_work()?;
         self.resolve_inner(
@@ -424,6 +535,7 @@ impl PeerForwarder {
                 admission,
                 shared_worker: false,
                 selection: Some(selection),
+                route_cache_only,
             },
         )
         .await
@@ -528,6 +640,7 @@ impl PeerForwarder {
                 peer: self.peer,
                 protocol: self.protocol,
                 tls: self.tls.as_ref().map(|route| route.key.clone()),
+                route: None,
             },
             namespace,
         })
@@ -672,6 +785,7 @@ impl PeerForwarder {
                 admission,
                 shared_worker: false,
                 selection: None,
+                route_cache_only: false,
             },
         )
         .await
@@ -691,7 +805,7 @@ impl PeerForwarder {
         let address = client_ecs.map_or(client_ip, |ecs| ecs.address);
         let source = client_ecs.map(|ecs| ecs.source_prefix);
         let key = self.cache_key(request, namespace)?;
-        let now = self.started.elapsed().as_secs();
+        let now = self.now_ms();
         let hit = {
             let cache = timeout_at(deadline, self.cache.lock())
                 .await
@@ -706,14 +820,14 @@ impl PeerForwarder {
                 .rebind_cached_unsigned_a(
                     &cached.upstream_query,
                     request,
-                    now.saturating_sub(cached.stored_at),
+                    now.saturating_sub(cached.stored_at_ms) / 1000,
                     self.limits.udp_payload,
                 )
                 .or_else(|| {
                     cached.response.rebind_cached_unsigned_negative(
                         &cached.upstream_query,
                         request,
-                        now.saturating_sub(cached.stored_at),
+                        now.saturating_sub(cached.stored_at_ms) / 1000,
                         self.limits.udp_payload,
                     )
                 })
@@ -746,7 +860,7 @@ impl PeerForwarder {
         let address = client_ecs.map_or(client_ip, |ecs| ecs.address);
         let source = client_ecs.map(|ecs| ecs.source_prefix);
         let key = self.cache_key(request, namespace)?;
-        let now = self.started.elapsed().as_secs();
+        let now = self.now_ms();
         let hit = {
             let cache = timeout_at(deadline, self.cache.lock())
                 .await
@@ -761,7 +875,7 @@ impl PeerForwarder {
         let ttl = if retry_remaining > 0 {
             policy
                 .reply_ttl
-                .min(u32::try_from(retry_remaining).unwrap_or(u32::MAX))
+                .min(u32::try_from(retry_remaining.saturating_add(999) / 1000).unwrap_or(u32::MAX))
         } else {
             policy.reply_ttl
         };
@@ -780,6 +894,201 @@ impl PeerForwarder {
             return Err(ResolveError::TimedOut);
         }
         Ok(Some((response, retry_remaining > 0)))
+    }
+
+    async fn multi_cached_answer(
+        &self,
+        key: &CacheKey<QuestionKey>,
+        request: &Datagram,
+        client_ip: IpAddr,
+        deadline: Instant,
+    ) -> Result<Option<Datagram>, ResolveError> {
+        let now = self.now_ms();
+        let hit = {
+            let cache = timeout_at(deadline, self.cache.lock())
+                .await
+                .map_err(|_| ResolveError::TimedOut)?;
+            cache
+                .lookup(key, client_ip, None, now)
+                .map(|hit| hit.answer.clone())
+        };
+        let Some(cached) = hit else {
+            return Ok(None);
+        };
+        let mut response = cached
+            .response
+            .rebind_cached_unsigned_a(
+                &cached.upstream_query,
+                request,
+                now.saturating_sub(cached.stored_at_ms) / 1000,
+                self.limits.udp_payload,
+            )
+            .or_else(|| {
+                cached.response.rebind_cached_unsigned_negative(
+                    &cached.upstream_query,
+                    request,
+                    now.saturating_sub(cached.stored_at_ms) / 1000,
+                    self.limits.udp_payload,
+                )
+            });
+        if let Some(reply) = response.as_mut()
+            && let Some(scope) = cached.response.ecs_option()?.map(|ecs| ecs.scope_prefix)
+        {
+            reply.set_response_ecs(request, scope, self.limits.udp_payload)?;
+        }
+        if deadline <= Instant::now() {
+            return Err(ResolveError::TimedOut);
+        }
+        Ok(response)
+    }
+
+    async fn multi_stale_answer(
+        &self,
+        key: &CacheKey<QuestionKey>,
+        request: &Datagram,
+        client_ip: IpAddr,
+        deadline: Instant,
+    ) -> Result<Option<(Datagram, bool)>, ResolveError> {
+        let Some(policy) = self.stale else {
+            return Ok(None);
+        };
+        let now = self.now_ms();
+        let hit = {
+            let cache = timeout_at(deadline, self.cache.lock())
+                .await
+                .map_err(|_| ResolveError::TimedOut)?;
+            cache
+                .lookup_stale(key, client_ip, None, now)
+                .map(|hit| (hit.answer.clone(), hit.retry_remaining))
+        };
+        let Some((cached, retry_remaining)) = hit else {
+            return Ok(None);
+        };
+        let ttl = if retry_remaining > 0 {
+            policy
+                .reply_ttl
+                .min(u32::try_from(retry_remaining.saturating_add(999) / 1000).unwrap_or(u32::MAX))
+        } else {
+            policy.reply_ttl
+        };
+        let Some(mut response) = cached.response.rebind_stale_unsigned(
+            &cached.upstream_query,
+            request,
+            ttl,
+            self.limits.udp_payload,
+        ) else {
+            return Ok(None);
+        };
+        if let Some(scope) = cached.response.ecs_option()?.map(|ecs| ecs.scope_prefix) {
+            response.set_response_ecs(request, scope, self.limits.udp_payload)?;
+        }
+        if deadline <= Instant::now() {
+            return Err(ResolveError::TimedOut);
+        }
+        Ok(Some((response, retry_remaining > 0)))
+    }
+
+    async fn record_multi_refresh(
+        &self,
+        key: &CacheKey<QuestionKey>,
+        request: &Datagram,
+        client_ip: IpAddr,
+        answer: &Result<Datagram, ResolveError>,
+    ) {
+        let Some(policy) = self.stale else {
+            return;
+        };
+        let now = self.now_ms();
+        let mut cache = self.cache.lock().await;
+        match answer {
+            Ok(response) => {
+                let ttl = response
+                    .cacheable_unsigned_a_ttl(request)
+                    .or_else(|| response.cacheable_unsigned_negative_ttl(request));
+                if let Some(ttl) = ttl {
+                    let (Ok(query_bytes), Ok(response_bytes)) =
+                        (request.encode_internal(), response.encode_internal())
+                    else {
+                        cache.remove_key(key);
+                        return;
+                    };
+                    let Some(route) = key.question.route.as_ref() else {
+                        return;
+                    };
+                    let target_bytes = route.targets.iter().fold(0usize, |total, target| {
+                        total
+                            .saturating_add(std::mem::size_of::<MultiTargetKey>())
+                            .saturating_add(target.tls.as_ref().map_or(0, |tls| {
+                                tls.name.len() + tls.uri.as_ref().map_or(0, String::len)
+                            }))
+                    });
+                    let bytes = query_bytes
+                        .len()
+                        .saturating_add(response_bytes.len())
+                        .saturating_add(route.query.len())
+                        .saturating_add(target_bytes)
+                        .saturating_add(std::mem::size_of::<MultiFlightKey>())
+                        .saturating_add(key.question.name.len())
+                        .saturating_add(key.question.tls.as_ref().map_or(0, |tls| tls.name.len()))
+                        .saturating_add(
+                            key.question
+                                .tls
+                                .as_ref()
+                                .and_then(|tls| tls.uri.as_ref())
+                                .map_or(0, String::len),
+                        )
+                        .saturating_add(std::mem::size_of::<CachedReply>())
+                        .saturating_add(tdns_cache::entry_overhead::<CachedReply>())
+                        .saturating_add(std::mem::size_of::<CacheKey<QuestionKey>>());
+                    let address = request
+                        .request_ecs()
+                        .ok()
+                        .flatten()
+                        .map_or(client_ip, |ecs| ecs.address);
+                    let max_source = if address.is_ipv4() { 32 } else { 128 };
+                    cache.purge_expired(now);
+                    cache.reclaim_stale_for_admission(now, bytes);
+                    let expires_at = now.saturating_add(u64::from(ttl).saturating_mul(1000));
+                    let stale_until = expires_at.saturating_add(duration_ms(policy.window));
+                    if !cache.insert_with_stale(
+                        key.clone(),
+                        address,
+                        0,
+                        max_source,
+                        UpstreamEcsScope::Absent,
+                        expires_at,
+                        stale_until,
+                        bytes,
+                        CachedReply {
+                            upstream_query: request.clone(),
+                            response: response.clone(),
+                            stored_at_ms: now,
+                        },
+                    ) {
+                        cache.remove_key(key);
+                    }
+                } else if response.definitive_unsigned_refresh(request) {
+                    cache.remove_key(key);
+                } else {
+                    cache.mark_refresh_failed(
+                        key,
+                        client_ip,
+                        None,
+                        now,
+                        now.saturating_add(duration_ms(policy.retry_delay)),
+                    );
+                }
+            }
+            Err(_) => {
+                cache.mark_refresh_failed(
+                    key,
+                    client_ip,
+                    None,
+                    now,
+                    now.saturating_add(duration_ms(policy.retry_delay)),
+                );
+            }
+        }
     }
 
     async fn resolve_shared(
@@ -837,6 +1146,7 @@ impl PeerForwarder {
                                 admission,
                                 shared_worker: true,
                                 selection: None,
+                                route_cache_only: false,
                             },
                         )
                         .await;
@@ -928,14 +1238,14 @@ impl PeerForwarder {
         };
         let address = client_ecs.map_or(client_ip, |ecs| ecs.address);
         let source = client_ecs.map(|ecs| ecs.source_prefix);
-        let now = self.started.elapsed().as_secs();
+        let now = self.now_ms();
         let mut cache = self.cache.lock().await;
         cache.mark_refresh_failed(
             &key,
             address,
             source,
             now,
-            now.saturating_add(policy.retry_delay.as_secs()),
+            now.saturating_add(duration_ms(policy.retry_delay)),
         );
     }
 
@@ -951,6 +1261,7 @@ impl PeerForwarder {
             admission,
             shared_worker,
             selection,
+            route_cache_only,
         } = work;
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
@@ -970,7 +1281,8 @@ impl PeerForwarder {
             self.limits.max_ecs_v6
         };
         let key = self.cache_key(request, namespace)?;
-        if request.eligible_unsigned_a_cache_query()
+        if !route_cache_only
+            && request.eligible_unsigned_a_cache_query()
             && let Some(response) = self
                 .cached_answer(request, client_ip, namespace, deadline)
                 .await?
@@ -1043,7 +1355,7 @@ impl PeerForwarder {
             );
         };
         response.shape_recursive_response(&upstream_query, self.limits.udp_payload)?;
-        let ttl = if request.eligible_unsigned_a_cache_query() {
+        let ttl = if !route_cache_only && request.eligible_unsigned_a_cache_query() {
             response
                 .cacheable_unsigned_a_ttl(&upstream_query)
                 .or_else(|| response.cacheable_unsigned_negative_ttl(&upstream_query))
@@ -1079,11 +1391,11 @@ impl PeerForwarder {
             None
         };
         if let Some(ttl) = ttl {
-            let now = self.started.elapsed().as_secs();
+            let now = self.now_ms();
             let retained = CachedReply {
                 upstream_query,
                 response,
-                stored_at: now,
+                stored_at_ms: now,
             };
             let bytes = query_bytes
                 .len()
@@ -1105,9 +1417,9 @@ impl PeerForwarder {
                 .map_err(|_| ResolveError::TimedOut)?;
             cache.purge_expired(now);
             cache.reclaim_stale_for_admission(now, bytes);
-            let expires_at = now.saturating_add(u64::from(ttl));
-            let stale_until =
-                expires_at.saturating_add(self.stale.map_or(0, |policy| policy.window.as_secs()));
+            let expires_at = now.saturating_add(u64::from(ttl).saturating_mul(1000));
+            let stale_until = expires_at
+                .saturating_add(self.stale.map_or(0, |policy| duration_ms(policy.window)));
             cache.insert_with_stale(
                 key,
                 upstream_address,
@@ -1119,7 +1431,8 @@ impl PeerForwarder {
                 bytes,
                 retained,
             );
-        } else if request.eligible_unsigned_a_cache_query()
+        } else if !route_cache_only
+            && request.eligible_unsigned_a_cache_query()
             && response.definitive_unsigned_refresh(&upstream_query)
         {
             // A definitive changed answer invalidates contradictory ECS
@@ -1127,7 +1440,7 @@ impl PeerForwarder {
             let mut cache = timeout_at(deadline, self.cache.lock())
                 .await
                 .map_err(|_| ResolveError::TimedOut)?;
-            cache.purge_expired(self.started.elapsed().as_secs());
+            cache.purge_expired(self.now_ms());
             match upstream_ecs {
                 UpstreamEcsScope::Absent | UpstreamEcsScope::Reported(0) => {
                     cache.remove_key(&key);
@@ -1309,6 +1622,10 @@ fn refresh_failed(answer: &Result<Datagram, ResolveError>, request: &Datagram) -
         Err(_) => true,
         Ok(response) => !response.definitive_unsigned_refresh(request),
     }
+}
+
+fn duration_ms(duration: Duration) -> u64 {
+    u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
 }
 
 fn map_io(error: io::Error) -> ResolveError {

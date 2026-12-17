@@ -2308,7 +2308,7 @@ fn forwarding_config_rejects_unavailable_route_capabilities_before_readiness() {
 }
 
 #[test]
-fn multi_target_stale_mode_fails_before_readiness() {
+fn multi_target_stale_mode_starts_with_route_cache() {
     let scratch = Scratch::new();
     let config = scratch.0.join("multi-stale.json");
     let document = serde_json::json!({
@@ -2317,53 +2317,139 @@ fn multi_target_stale_mode_fails_before_readiness() {
         "groups": [{"name":"one","forwardings":[{"domains":["guard.example"],"forwarders":["both"]}]}]
     });
     std::fs::write(&config, document.to_string()).unwrap();
-    let mut child = Command::new(DAEMON)
-        .args([
-            "--admin-listen",
-            "127.0.0.1:0",
-            "--dns-listen",
-            "127.0.0.1:0",
-            "--forwarding-config",
-            config.to_str().unwrap(),
-            "--serve-stale-seconds",
-            "20",
-        ])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
+    let (mut daemon, _) = start_with_options(&config, None, None, &["--serve-stale-seconds", "20"]);
+    stop(&mut daemon);
+}
+
+#[test]
+fn s05_multi_stale_daemon_publishes_the_selected_refresh() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-stale-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-stale-reference.json"
+    ))
+    .unwrap();
+    let expected = &reference["trials"][1];
+    let scratch = Scratch::new();
+    let config = scratch.0.join("multi-stale.json");
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+    ];
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    }
+    let name = inputs["name"].as_str().unwrap();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.1/32":"one"},
+        "forwarders": [{"name":"both","forwarderProtocol":"Udp",
+            "forwarderAddresses":peers.iter().map(|peer| peer.local_addr().unwrap().to_string()).collect::<Vec<_>>(),
+            "dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{"domains":[name],"forwarders":["both"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) =
+        start_with_options(&config, None, None, &["--serve-stale-seconds", "20"]);
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(3)))
         .unwrap();
-    let until = Instant::now() + Duration::from_secs(2);
-    let status = loop {
-        if let Some(status) = child.try_wait().unwrap() {
-            break status;
-        }
-        if Instant::now() >= until {
-            let _ = child.kill();
-            let _ = child.wait();
-            panic!("multi-target stale mode unexpectedly became ready");
-        }
-        thread::sleep(Duration::from_millis(10));
+    let mut buffer = [0; 4096];
+    let query = |id| {
+        let mut request = Message::new(id, MessageType::Query, OpCode::Query);
+        request.metadata.recursion_desired = true;
+        request.add_query(Query::query(
+            Name::from_ascii(format!("{name}.")).unwrap(),
+            RecordType::A,
+        ));
+        let mut edns = Edns::new();
+        edns.set_max_payload(1232);
+        request.set_edns(edns);
+        request.to_vec().unwrap()
     };
-    assert_eq!(status.code(), Some(1));
-    let mut stdout = String::new();
-    child
-        .stdout
-        .take()
-        .unwrap()
-        .read_to_string(&mut stdout)
-        .unwrap();
-    assert!(stdout.is_empty());
-    let mut stderr = String::new();
-    child
-        .stderr
-        .take()
-        .unwrap()
-        .read_to_string(&mut stderr)
-        .unwrap();
-    assert!(
-        stderr.contains("serve-stale with multiple forward targets is not available"),
-        "{stderr}"
+    let read_peers = || {
+        peers
+            .iter()
+            .map(|peer| {
+                let mut packet = [0; 4096];
+                let (size, source) = peer.recv_from(&mut packet).unwrap();
+                (Message::from_vec(&packet[..size]).unwrap(), source)
+            })
+            .collect::<Vec<_>>()
+    };
+    let respond = |index: usize, request: &Message, source: SocketAddr, address: &str, ttl| {
+        let mut reply = Message::new(
+            request.metadata.id,
+            MessageType::Response,
+            request.metadata.op_code,
+        );
+        reply.queries.clone_from(&request.queries);
+        reply.add_answer(Record::from_rdata(
+            request.queries[0].name.clone(),
+            ttl,
+            RData::A(A(address.parse().unwrap())),
+        ));
+        peers[index]
+            .send_to(&reply.to_vec().unwrap(), source)
+            .unwrap();
+    };
+    let first_id = inputs["first_id"].as_u64().unwrap() as u16;
+    client.send_to(&query(first_id), listener).unwrap();
+    let prime_peers = read_peers();
+    respond(0, &prime_peers[0].0, prime_peers[0].1, "192.0.2.11", 1);
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let prime = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(
+        prime.answers[0].data,
+        RData::A(A("192.0.2.11".parse().unwrap()))
     );
+    thread::sleep(Duration::from_millis(1300));
+
+    client.send_to(&query(first_id + 1), listener).unwrap();
+    let refresh_peers = read_peers();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let stale = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(stale.answers[0].data, prime.answers[0].data);
+    assert_eq!(
+        stale.answers[0].ttl,
+        expected["stale_ttl"].as_u64().unwrap() as u32
+    );
+    assert_eq!(
+        ede_details(&stale)[0].0,
+        expected["stale_ede"].as_u64().unwrap() as u16
+    );
+    respond(
+        1,
+        &refresh_peers[1].0,
+        refresh_peers[1].1,
+        expected["warm_address"].as_str().unwrap(),
+        expected["warm_ttl"].as_u64().unwrap() as u32,
+    );
+    thread::sleep(Duration::from_millis(100));
+    client.send_to(&query(first_id + 2), listener).unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let warm = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(
+        warm.answers[0].data,
+        RData::A(A(expected["warm_address"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()))
+    );
+    assert_eq!(
+        warm.answers[0].ttl,
+        expected["warm_ttl"].as_u64().unwrap() as u32
+    );
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_millis(50)))
+            .unwrap();
+        assert!(matches!(peer.recv_from(&mut buffer), Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)));
+    }
+    stop(&mut daemon);
 }
 
 #[test]

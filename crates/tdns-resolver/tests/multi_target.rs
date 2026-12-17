@@ -2,12 +2,13 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::num::NonZeroUsize;
 use std::time::Duration;
 
-use hickory_proto::op::{Message, MessageType, OpCode, Query, ResponseCode};
-use hickory_proto::rr::rdata::A;
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
+use hickory_proto::rr::rdata::opt::{EdnsCode, EdnsOption};
+use hickory_proto::rr::rdata::{A, SOA};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use tdns_cache::{CacheLimits, Namespace};
 use tdns_resolver::{
-    ForwarderLimits, PeerProtocol, ResolveError, UdpForwarder, resolve_first_success,
+    ForwarderLimits, PeerProtocol, ResolveError, StalePolicy, UdpForwarder, resolve_first_success,
 };
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::Datagram;
@@ -351,7 +352,54 @@ fn query(id: u16) -> Datagram {
     Datagram::decode(&message.to_vec().unwrap()).unwrap()
 }
 
+fn stale_query(id: u16) -> Datagram {
+    let mut message = Message::from_vec(&query(id).encode_public().unwrap()).unwrap();
+    message.set_edns(Edns::new());
+    Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+fn stale_ede_code(message: &Message) -> Option<u16> {
+    let EdnsOption::Unknown(15, data) = message
+        .edns
+        .as_ref()?
+        .options()
+        .get(EdnsCode::Unknown(15))?
+    else {
+        panic!("unexpected stale EDE representation");
+    };
+    Some(u16::from_be_bytes([data[0], data[1]]))
+}
+
+fn negative_answer(packet: &[u8]) -> Vec<u8> {
+    let request = Message::from_vec(packet).unwrap();
+    let mut reply = Message::new(
+        request.metadata.id,
+        MessageType::Response,
+        request.metadata.op_code,
+    );
+    reply.queries.clone_from(&request.queries);
+    reply.metadata.response_code = ResponseCode::NXDomain;
+    reply.add_authority(Record::from_rdata(
+        Name::from_ascii("lab.example.com.").unwrap(),
+        20,
+        RData::SOA(SOA::new(
+            Name::from_ascii("ns.lab.example.com.").unwrap(),
+            Name::from_ascii("hostmaster.lab.example.com.").unwrap(),
+            2,
+            60,
+            60,
+            600,
+            20,
+        )),
+    ));
+    reply.to_vec().unwrap()
+}
+
 fn answer(packet: &[u8], address: Ipv4Addr) -> Vec<u8> {
+    answer_ttl(packet, address, 60)
+}
+
+fn answer_ttl(packet: &[u8], address: Ipv4Addr, ttl: u32) -> Vec<u8> {
     let request = Message::from_vec(packet).unwrap();
     let mut reply = Message::new(
         request.metadata.id,
@@ -361,10 +409,483 @@ fn answer(packet: &[u8], address: Ipv4Addr) -> Vec<u8> {
     reply.queries.clone_from(&request.queries);
     reply.add_answer(Record::from_rdata(
         request.queries[0].name.clone(),
-        60,
+        ttl,
         RData::A(A(address)),
     ));
     reply.to_vec().unwrap()
+}
+
+#[tokio::test]
+async fn stale_multi_target_refresh_publishes_only_the_selected_peer() {
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+    ];
+    let stale = StalePolicy {
+        window: Duration::from_secs(20),
+        wait: Duration::from_millis(150),
+        reply_ttl: 30,
+        retry_delay: Duration::from_secs(10),
+    };
+    let first = UdpForwarder::new(
+        peers[0].local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap()
+    .with_stale_policy(stale)
+    .unwrap();
+    let second = first
+        .for_peer(peers[1].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let selected = vec![(first, namespace(1)), (second, namespace(2))];
+    let client = IpAddr::V4(Ipv4Addr::LOCALHOST);
+    let prime = tokio::spawn({
+        let selected = selected.clone();
+        async move {
+            resolve_first_success(
+                selected,
+                &query(47000),
+                client,
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+        }
+    });
+    let mut buffer = [0; 4096];
+    let mut prime_queries = Vec::new();
+    for peer in &peers {
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        prime_queries.push((buffer[..size].to_vec(), source));
+    }
+    peers[0]
+        .send_to(
+            &answer_ttl(&prime_queries[0].0, Ipv4Addr::new(192, 0, 2, 11), 1),
+            prime_queries[0].1,
+        )
+        .await
+        .unwrap();
+    let primed = prime.await.unwrap().unwrap();
+    assert_eq!(
+        Message::from_vec(&primed.encode_public().unwrap())
+            .unwrap()
+            .answers[0]
+            .ttl,
+        1
+    );
+    assert_eq!(selected[0].0.cache_entries().await, 1);
+    tokio::time::sleep(Duration::from_millis(1200)).await;
+
+    let refresh = tokio::spawn({
+        let selected = selected.clone();
+        async move {
+            resolve_first_success(
+                selected,
+                &query(47001),
+                client,
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+        }
+    });
+    let mut refresh_queries = Vec::new();
+    for peer in &peers {
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        refresh_queries.push((buffer[..size].to_vec(), source));
+    }
+    let stale_reply = timeout(Duration::from_secs(1), refresh)
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    let stale_wire = Message::from_vec(&stale_reply.encode_public().unwrap()).unwrap();
+    assert_eq!(
+        stale_wire.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 11)))
+    );
+    assert_eq!(stale_wire.answers[0].ttl, 30);
+
+    peers[1]
+        .send_to(
+            &answer_ttl(&refresh_queries[1].0, Ipv4Addr::new(192, 0, 2, 22), 20),
+            refresh_queries[1].1,
+        )
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    let warm = resolve_first_success(
+        selected.clone(),
+        &query(47002),
+        client,
+        Instant::now() + Duration::from_secs(1),
+    )
+    .await
+    .unwrap();
+    let warm_wire = Message::from_vec(&warm.encode_public().unwrap()).unwrap();
+    assert_eq!(
+        warm_wire.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 22)))
+    );
+    assert_eq!(warm_wire.answers[0].ttl, 20);
+    assert_eq!(selected[0].0.cache_entries().await, 1);
+    for peer in &peers {
+        assert!(
+            timeout(Duration::from_millis(40), peer.recv_from(&mut buffer))
+                .await
+                .is_err()
+        );
+    }
+}
+
+#[tokio::test]
+async fn stale_multi_target_failure_and_negative_replacement_follow_the_route() {
+    for (case, base) in [("early-failure", 47100), ("late-negative", 47200)] {
+        let peers = [
+            UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+            UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        ];
+        let first = UdpForwarder::new(
+            peers[0].local_addr().unwrap(),
+            OutboundSources::default(),
+            limits(),
+        )
+        .unwrap()
+        .with_stale_policy(StalePolicy {
+            window: Duration::from_secs(20),
+            wait: Duration::from_millis(150),
+            reply_ttl: 30,
+            retry_delay: Duration::from_secs(10),
+        })
+        .unwrap();
+        let second = first
+            .for_peer(peers[1].local_addr().unwrap(), PeerProtocol::Udp)
+            .unwrap();
+        let selected = vec![(first, namespace(1)), (second, namespace(2))];
+        let client = IpAddr::V4(Ipv4Addr::LOCALHOST);
+        let prime = tokio::spawn({
+            let selected = selected.clone();
+            async move {
+                resolve_first_success(
+                    selected,
+                    &stale_query(base),
+                    client,
+                    Instant::now() + Duration::from_secs(2),
+                )
+                .await
+                .unwrap()
+            }
+        });
+        let mut buffer = [0; 4096];
+        let mut prime_queries = Vec::new();
+        for peer in &peers {
+            let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+                .await
+                .unwrap()
+                .unwrap();
+            prime_queries.push((buffer[..size].to_vec(), source));
+        }
+        peers[0]
+            .send_to(
+                &answer_ttl(&prime_queries[0].0, Ipv4Addr::new(192, 0, 2, 11), 1),
+                prime_queries[0].1,
+            )
+            .await
+            .unwrap();
+        prime.await.unwrap();
+        assert_eq!(selected[0].0.cache_entries().await, 1);
+        tokio::time::sleep(Duration::from_millis(1200)).await;
+
+        let refresh = tokio::spawn({
+            let selected = selected.clone();
+            async move {
+                resolve_first_success(
+                    selected,
+                    &stale_query(base + 1),
+                    client,
+                    Instant::now() + Duration::from_secs(2),
+                )
+                .await
+                .unwrap()
+            }
+        });
+        let mut refresh_queries = Vec::new();
+        for peer in &peers {
+            let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+                .await
+                .unwrap()
+                .unwrap();
+            refresh_queries.push((buffer[..size].to_vec(), source));
+        }
+        let stale_reply = if case == "early-failure" {
+            for (peer, (packet, source)) in peers.iter().zip(&refresh_queries) {
+                peer.send_to(&status(packet, ResponseCode::ServFail), source)
+                    .await
+                    .unwrap();
+            }
+            refresh.await.unwrap()
+        } else {
+            let stale = timeout(Duration::from_secs(1), refresh)
+                .await
+                .unwrap()
+                .unwrap();
+            peers[1]
+                .send_to(
+                    &negative_answer(&refresh_queries[1].0),
+                    refresh_queries[1].1,
+                )
+                .await
+                .unwrap();
+            tokio::time::sleep(Duration::from_millis(80)).await;
+            stale
+        };
+        let stale_wire = Message::from_vec(&stale_reply.encode_public().unwrap()).unwrap();
+        assert_eq!(
+            stale_wire.answers[0].data,
+            RData::A(A(Ipv4Addr::new(192, 0, 2, 11)))
+        );
+        assert_eq!(
+            stale_wire.answers[0].ttl,
+            if case == "early-failure" { 10 } else { 30 }
+        );
+        assert_eq!(stale_ede_code(&stale_wire), Some(3));
+
+        let warm = resolve_first_success(
+            selected.clone(),
+            &stale_query(base + 2),
+            client,
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+        let warm_wire = Message::from_vec(&warm.encode_public().unwrap()).unwrap();
+        if case == "early-failure" {
+            assert_eq!(warm_wire.answers[0].ttl, 10);
+            assert_eq!(stale_ede_code(&warm_wire), Some(3));
+        } else {
+            assert_eq!(warm_wire.metadata.response_code, ResponseCode::NXDomain);
+            assert_eq!(warm_wire.authorities[0].ttl, 20);
+            assert_eq!(stale_ede_code(&warm_wire), None);
+        }
+        assert_eq!(selected[0].0.cache_entries().await, 1);
+        for peer in &peers {
+            assert!(
+                timeout(Duration::from_millis(40), peer.recv_from(&mut buffer))
+                    .await
+                    .is_err(),
+                "{case}: warm lookup contacted a peer"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn stale_multi_target_route_cache_keeps_private_views_separate() {
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+    ];
+    let first = UdpForwarder::new(
+        peers[0].local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap()
+    .with_stale_policy(StalePolicy {
+        window: Duration::from_secs(20),
+        wait: Duration::from_millis(150),
+        reply_ttl: 30,
+        retry_delay: Duration::from_secs(10),
+    })
+    .unwrap();
+    let second = first
+        .for_peer(peers[1].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let view_one = vec![
+        (first.clone(), namespace(1)),
+        (second.clone(), namespace(2)),
+    ];
+    let mut second_ns_one = namespace(1);
+    second_ns_one.policy_view = 2;
+    let mut second_ns_two = namespace(2);
+    second_ns_two.policy_view = 2;
+    let view_two = vec![(first.clone(), second_ns_one), (second, second_ns_two)];
+    let client = IpAddr::V4(Ipv4Addr::LOCALHOST);
+    for (view, id, winner, address) in [
+        (view_one.clone(), 47300, 0, Ipv4Addr::new(192, 0, 2, 11)),
+        (view_two.clone(), 47301, 1, Ipv4Addr::new(192, 0, 2, 22)),
+    ] {
+        let wait = tokio::spawn(async move {
+            resolve_first_success(
+                view,
+                &stale_query(id),
+                client,
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+            .unwrap()
+        });
+        let mut queries = Vec::new();
+        for peer in &peers {
+            let mut buffer = [0; 4096];
+            let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+                .await
+                .unwrap()
+                .unwrap();
+            queries.push((buffer[..size].to_vec(), source));
+        }
+        peers[winner]
+            .send_to(
+                &answer_ttl(&queries[winner].0, address, 60),
+                queries[winner].1,
+            )
+            .await
+            .unwrap();
+        let answer = Message::from_vec(&wait.await.unwrap().encode_public().unwrap()).unwrap();
+        assert_eq!(answer.answers[0].data, RData::A(A(address)));
+    }
+    assert_eq!(first.cache_entries().await, 2);
+    for (view, id, address) in [
+        (view_one, 47302, Ipv4Addr::new(192, 0, 2, 11)),
+        (view_two, 47303, Ipv4Addr::new(192, 0, 2, 22)),
+    ] {
+        let warm = resolve_first_success(
+            view,
+            &stale_query(id),
+            client,
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+        let answer = Message::from_vec(&warm.encode_public().unwrap()).unwrap();
+        assert_eq!(answer.answers[0].data, RData::A(A(address)));
+    }
+    for peer in &peers {
+        let mut buffer = [0; 4096];
+        assert!(
+            timeout(Duration::from_millis(40), peer.recv_from(&mut buffer))
+                .await
+                .is_err()
+        );
+    }
+}
+
+#[tokio::test]
+async fn stale_multi_target_route_and_peer_share_one_cache_entry_limit() {
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+    ];
+    let mut budget = limits();
+    budget.cache.entries = NonZeroUsize::new(1).unwrap();
+    let first = UdpForwarder::new(
+        peers[0].local_addr().unwrap(),
+        OutboundSources::default(),
+        budget,
+    )
+    .unwrap()
+    .with_stale_policy(StalePolicy {
+        window: Duration::from_secs(20),
+        wait: Duration::from_millis(150),
+        reply_ttl: 30,
+        retry_delay: Duration::from_secs(10),
+    })
+    .unwrap();
+    let second = first
+        .for_peer(peers[1].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let route = vec![(first.clone(), namespace(1)), (second, namespace(2))];
+    let client = IpAddr::V4(Ipv4Addr::LOCALHOST);
+    let prime = tokio::spawn({
+        let route = route.clone();
+        async move {
+            resolve_first_success(
+                route,
+                &stale_query(47400),
+                client,
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+            .unwrap()
+        }
+    });
+    let mut prime_queries = Vec::new();
+    for peer in &peers {
+        let mut buffer = [0; 4096];
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        prime_queries.push((buffer[..size].to_vec(), source));
+    }
+    peers[0]
+        .send_to(
+            &answer_ttl(&prime_queries[0].0, Ipv4Addr::new(192, 0, 2, 11), 60),
+            prime_queries[0].1,
+        )
+        .await
+        .unwrap();
+    prime.await.unwrap();
+    assert_eq!(first.cache_entries().await, 1);
+
+    let direct = tokio::spawn({
+        let first = first.clone();
+        async move {
+            first
+                .resolve(
+                    &stale_query(47401),
+                    client,
+                    namespace(1),
+                    Instant::now() + Duration::from_secs(2),
+                )
+                .await
+                .unwrap()
+        }
+    });
+    let mut buffer = [0; 4096];
+    let (size, source) = timeout(Duration::from_secs(1), peers[0].recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    peers[0]
+        .send_to(
+            &answer_ttl(&buffer[..size], Ipv4Addr::new(192, 0, 2, 33), 60),
+            source,
+        )
+        .await
+        .unwrap();
+    let direct_answer = Message::from_vec(&direct.await.unwrap().encode_public().unwrap()).unwrap();
+    assert_eq!(
+        direct_answer.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 33)))
+    );
+    assert_eq!(first.cache_entries().await, 1);
+
+    let warm = resolve_first_success(
+        route,
+        &stale_query(47402),
+        client,
+        Instant::now() + Duration::from_secs(1),
+    )
+    .await
+    .unwrap();
+    let warm_answer = Message::from_vec(&warm.encode_public().unwrap()).unwrap();
+    assert_eq!(
+        warm_answer.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 11)))
+    );
+    for peer in &peers {
+        assert!(
+            timeout(Duration::from_millis(40), peer.recv_from(&mut buffer))
+                .await
+                .is_err()
+        );
+    }
 }
 
 fn status(packet: &[u8], code: ResponseCode) -> Vec<u8> {

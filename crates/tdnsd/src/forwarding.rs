@@ -41,7 +41,6 @@ pub(crate) struct Prepared {
     pub(crate) first: Option<Peer>,
     pub(crate) trust: Option<TlsTrust>,
     pub(crate) doh_trust: Option<TlsTrust>,
-    pub(crate) has_multiple_targets: bool,
 }
 
 impl Prepared {
@@ -52,7 +51,6 @@ impl Prepared {
         let mut first = None;
         let mut trust = None;
         let mut doh_trust = None;
-        let mut has_multiple_targets = false;
         if config.enabled {
             for group in &config.groups {
                 if !group.enabled {
@@ -73,7 +71,6 @@ impl Prepared {
                     if count > 64 {
                         return Err(invalid("route exceeds 64 configured forward targets"));
                     }
-                    has_multiple_targets |= count > 1;
                     for &index in &rule.forwarders {
                         let forwarder = &config.forwarders[index];
                         if forwarder.validate_dnssec && !forwarder.addresses.is_empty() {
@@ -136,7 +133,6 @@ impl Prepared {
             first,
             trust,
             doh_trust,
-            has_multiple_targets,
         })
     }
 }

@@ -618,16 +618,6 @@ pub(crate) fn start(
             "serve-stale requires an active resolver peer",
         ));
     }
-    if stale_window.is_some()
-        && forwarding
-            .as_ref()
-            .is_some_and(|prepared| prepared.has_multiple_targets)
-    {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "serve-stale with multiple forward targets is not available",
-        ));
-    }
     if outbound_sources != OutboundSources::default() && resolver.is_none() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
