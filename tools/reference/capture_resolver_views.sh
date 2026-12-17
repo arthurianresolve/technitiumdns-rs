@@ -87,3 +87,6 @@ for capture in a b; do
     done
 done
 python3 "tools/reference/$comparator.py" "$record" "$inputs"
+if [[ ${1:-} == --dot-forwarding ]]; then
+    python3 tools/reference/compare_resolver_dot_sni.py "$record" "$inputs"
+fi

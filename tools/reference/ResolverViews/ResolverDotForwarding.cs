@@ -39,6 +39,7 @@ internal static class ResolverDotForwarding
         using var listener = new TcpListener(peerEndpoint);
         var seen = new ConcurrentQueue<object>();
         var handshakes = new ConcurrentQueue<string>();
+        var clientHellos = new ConcurrentQueue<object>();
         listener.Start();
         var peerTask = Task.Run(async () =>
         {
@@ -53,7 +54,10 @@ internal static class ResolverDotForwarding
                     try
                     {
                         await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions {
-                            ServerCertificate = certificate,
+                            ServerCertificateSelectionCallback = (_, hostName) => {
+                                clientHellos.Enqueue(new { server_name = hostName });
+                                return certificate;
+                            },
                             EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
                         }, peerStop.Token);
                         handshakes.Enqueue("authenticated");
@@ -159,7 +163,7 @@ internal static class ResolverDotForwarding
         }));
         Console.WriteLine(JsonSerializer.Serialize(new { routes = routeObserver.Traces.ToArray(),
             peer_requests = seen.ToArray(), peer_request_count = seen.Count,
-            handshakes = handshakes.ToArray(), replies }));
+            handshakes = handshakes.ToArray(), client_hellos = clientHellos.ToArray(), replies }));
     }
 
     static byte[] Wire(DnsDatagram packet)

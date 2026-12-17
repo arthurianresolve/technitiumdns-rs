@@ -169,8 +169,8 @@ Q040 remains open for independent review of extra upstream requests on cold look
 The later [native DoT SNI correction](DOT-SNI.md) uses a named-host-only
 fixture and passed the daemon DNSSEC matrix twice. The paragraph above records
 the historical reviewed build; its SNI exclusion does not describe the later
-candidate. The original-server DoT capture did not measure ClientHello SNI,
-and S05/S06 integrated acceptance remains open.
+candidate. A follow-up original-server capture observed the configured name
+in both DoT ClientHellos. S05/S06 integrated acceptance remains open.
 
 ## Reproduction and handoff
 

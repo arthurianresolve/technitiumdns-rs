@@ -95,6 +95,7 @@ from compare_resolver_multi_target_sharing import validate_report as validate_mu
 from compare_resolver_multi_target_edns_sharing import validate_reference as validate_multi_target_edns_sharing_reference
 from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
+from compare_resolver_dot_sni import validate_report as validate_dot_sni_report
 from compat_deviations import check as check_compat_deviations, check_adjudication
 
 folder = ROOT / 'evidence/s00'
@@ -1334,6 +1335,14 @@ verify_group(ROOT, [dot_input_path, dot_report_path],
              'd7d50e1e0557e8abb47832e55dcb362d0a8fd3917a1144e3b34bee57701e5399',
              'S05 original outbound DoT certificate-name reference')
 print('S05 original outbound DoT selected one TLS peer request for a valid name, but zero DNS requests and EDE 0 and 13 for a wrong certificate name.')
+
+dot_sni_report_path = s05 / 'resolver-dot-sni-reference.json'
+dot_sni_report = json.loads(dot_sni_report_path.read_bytes())
+validate_dot_sni_report(dot_sni_report, dot_inputs)
+verify_group(ROOT, [dot_input_path, dot_sni_report_path],
+             '92d80345855c9af37df15769e3defd57daf595a6abd05e2187ea8aef9e8213f6',
+             'S05 original outbound DoT ClientHello SNI reference')
+print('S05 original outbound DoT sent the configured TLS name in each ClientHello; five SNI controls were rejected.')
 
 count = check_compat_deviations(ROOT)
 print(f'{count} improved-behavior deviations have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')

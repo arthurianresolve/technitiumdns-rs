@@ -3,8 +3,8 @@
 17 December 2026. `S05-FORWARD-002` (Q033), candidate commit
 `ec895908b508917d5f1dc1aa501993657e759407` on `dev`, based on
 `0ea65b2c5f80ed3b294e03391639b5c822ed5587`. This is a candidate
-transport correction, not S05/S06 acceptance or a new original-server
-capture.
+transport correction, not S05/S06 acceptance. A later original-server
+ClientHello capture is recorded below.
 
 ## Cause and implementation
 
@@ -72,9 +72,36 @@ timeout 90 unshare --user --map-root-user --net sh -ec '
 '
 ```
 
-The pinned [original DoT capture](resolver-dot-forwarding-reference.json)
-measured a valid name, wrong-name failure and peer DNS work but did not record
-ClientHello SNI. This correction is supported by a candidate-only named-host
-control; it makes no original-server SNI parity claim. S05/S06 integrated
-acceptance, independent deviation decisions and production load acceptance
-remain open. Recheck this adapter if Hickory's TLS connection API changes.
+## Original-server ClientHello follow-up
+
+The original [DoT reference runner](../../tools/reference/ResolverViews/ResolverDotForwarding.cs)
+now records the TLS ClientHello name at certificate selection. Two separate
+paired capture runs, `run.Of78nb` and `run.9U7Z1J`, each used four independent
+.NET processes. A third run, `run.XVZKvR`, verified the updated capture script
+executes both comparators automatically. All three produced the same
+[normalized SNI report](resolver-dot-sni-reference.json)
+with SHA-256 `613d8aa6b0b29d4aaabda31f9311bf37ea068807fa798d37f6fc2a097d2363cf`.
+The valid trial sent `localhost` and made one DNS peer request; the wrong-name
+trial sent `wrong.localhost` and made **zero** DNS peer requests. Both TLS
+handshakes were observed. The existing normalized reply and peer-work report
+remained byte-for-byte identical, with SHA-256
+`4167c72620ff0ebb516c6af2b01c002f150fdec302fa5ca0c17b029fd4992a6e`.
+
+The [independent comparator](../../tools/reference/compare_resolver_dot_sni.py)
+checks the four loaded assembly identities and digests, process independence,
+and matching ClientHello observations. It rejected changed valid-name SNI,
+changed wrong-name SNI, removed ClientHello, changed assembly digest, and
+reused process identity controls in each run. The report and original inputs
+have ordered group digest
+`92d80345855c9af37df15769e3defd57daf595a6abd05e2187ea8aef9e8213f6`.
+Raw observations remain ignored under `.reference/resolver-dot-forwarding-runs/`.
+Reproduce both paired comparisons with
+`bash tools/reference/capture_resolver_views.sh --dot-forwarding`, then verify
+the committed normalized report with `python3 -B tools/reference/verify_evidence.py`.
+
+This establishes that the pinned original sends its configured TLS name for
+these two outbound DoT routes. The Rust SNI correction restores that measured
+behavior; the stricter `peer.lab.example.com` fixture remains a candidate-only
+control. S05/S06 integrated acceptance, independent deviation decisions and
+production load acceptance remain open. Recheck this adapter if Hickory's TLS
+connection API changes.
