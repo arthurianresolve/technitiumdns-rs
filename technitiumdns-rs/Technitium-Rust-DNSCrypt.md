@@ -1,6 +1,6 @@
 # Optional DNSCrypt v2 transport
 
-This is a Rust-specific extension to the [architecture](Technitium-Rust-Architecture.md). It has a separate verification track. S03–S06 acceptance records cover their original scope. S07 remains open. The DNSCrypt extension has no release acceptance record.
+This is a Rust-specific extension to the [architecture](Technitium-Rust-Architecture.md). It has a separate verification track. S03–S06 acceptance records cover their original scope. S07 remains open. The [December review](../evidence/dnscrypt/REVIEW.md) records functional passes and two open release gates, decision coverage and operating-load acceptance. Keep the extension opt-in.
 
 ## Build and configuration
 
@@ -58,6 +58,26 @@ Each bundle record consists of a 124-byte signed certificate followed by its 32-
 
 Replace the file atomically and send SIGUSR2 to the running daemon. SIGHUP remains dedicated to authority reload. A rejected update leaves the last loaded bundle active. Retain all unexpired records unless deliberately withdrawing a key. Removing a record withdraws it immediately for new requests. A timer prunes expired records and cached shared keys. Remove expired material from disk separately. Monitor the schedule and provision successors before the last certificate expires. The service does not issue its own certificates. With no valid certificate the DNSCrypt listener stops answering until a valid reload.
 
+### Local management
+
+Add `--dnscrypt-admin ACCESS_FILE` alongside the three listener arguments. Open [the loopback panel](http://127.0.0.1:8053/dnscrypt) on the daemon host, adjusting the numeric address and port for `--admin-listen`. Without the access file the panel and its API are unavailable. Use a trusted local machine. The listener speaks HTTP and must stay on loopback. Do not publish it through a proxy.
+
+Create the file in a private directory as the daemon account. The following creates two independent 256-bit tokens without printing them or overwriting an existing file.
+
+```sh
+(umask 077 && python3 - <<'PYTHON'
+import secrets
+with open("dnscrypt.access", "x", encoding="ascii") as output:
+    for _ in range(2):
+        print(secrets.token_hex(32), file=output)
+PYTHON
+)
+```
+
+The first line grants read access and the second grants read and reload access. Use exactly 64 hexadecimal characters followed by LF on each line. Keep the file private, with mode 0600 or 0400. Distribute each role separately via a secure local channel. Restart the daemon to rotate access tokens. The browser keeps the entered token in the current page. Clear it after use.
+
+The static HTML and script contain no configuration. The authenticated `GET /dnscrypt/status` returns the public stamp, suite, serial, validity times and reload permission. The panel computes schedule labels using the browser clock. `POST /dnscrypt/reload` accepts an empty body and reloads the configured path only. Both endpoints require an Authorization header with a Bearer token and the numeric listener Host including port. A missing or invalid token returns 401, a reader write 403, a rejected bundle 409 and a busy channel 503. Recheck status after any interrupted request. Operator and SIGUSR2 reloads share a serialized path. Audit output records the source and public schedule on success, and the rejection on failure. Shared role tokens do not provide individual attribution. The future S09 account system needs separate verification.
+
 ## Verification plan
 
 Use the [pinned classical protocol vectors](https://github.com/DNSCrypt/dnscrypt-protocol/blob/6f7f1bd73176083fd8e85dabfa75d90fcfd8a8aa/draft-denis-dprive-dnscrypt.md) and independent peers. Track compatibility observations separately from pinned Technitium results. A signed zero query identifier from AdGuard's library is accepted on direct client connections. Local bundles reject identifiers starting with seven zero bytes. There is no relay, post-quantum profile or automatic provider-key rollover.
@@ -67,32 +87,35 @@ Use the [pinned classical protocol vectors](https://github.com/DNSCrypt/dnscrypt
 | S03-DC-001 | Signed certificate, known query ciphertext and decrypted answer agree with the published vector | published_classical_packets |
 | S03-DC-002 | Wrong provider, changed signature, invalid interval, mismatched key, duplicate entry, bad padding and invalid public key are rejected | bundle_authenticity_and_validity and invalid_key_and_padding_are_rejected |
 | S03-DC-003 | Allow an older valid key during overlap. Drop replays across UDP, TCP and reload. Bound keys to 512 and recent nonces to 8192 per listener | overlap_and_replay_survive_replacement and bounded_state_evicts_oldest_entries. Replay history is finite and process-local |
-| S03-DC-004 | Encrypted UDP answer fits its request. TC retains ID and question. TCP retry stays encrypted | authenticated_udp_truncation_and_response_binding and independent peer. Repeat Q021 with signed records |
+| S03-DC-004 | Encrypted UDP answer fits its request. TC retains ID and question. TCP retry stays encrypted | Passed the packet budget test and [Q021 signed truncation](../evidence/dnscrypt/REVIEW.md#functional-results) twice |
 | S04-DC-001 | DNSCrypt stamps round-trip. Invalid reload retains prior rules and validation | stamp_round_trip_and_bounds and dnscrypt_stamp_import_is_atomic |
 | S05-DC-001 | Reject mixed endpoints. Failed discovery exposes only the provider question | dnscrypt_route_requires_one_pinned_endpoint and failed_discovery_sends_only_the_provider_question |
-| S05-DC-002 | AdGuard UDP and TCP clients receive the fixture A record through tdnsd. Both upstream suites use the configured source and retry TC via TCP | Independent peer below. The merged daemon also accepts a DNSCrypt-only listener with the legacy UDP upstream (`s05_dc_002_dnscrypt_only_listener_is_valid_with_udp_upstream`). Repeat Q031 over IPv6 and Q033 with signed good, bogus, CD and per-view routes before release |
-| S09-DC-001 | Restrict configuration, export only public stamp material and audit key changes | Planned with S09. CLI only today |
-| S14-DC-001 | Invalid replacement retains serial 1. Valid overlap publishes serial 2 without restart | Independent peer below. Still require real-time expiry, restart, withdrawal and clock-change trials |
-| S15-DC-001 | Compare cold and warm latency, CPU, RSS, replay eviction and saturation with the same listener limits | Open. Compare dnscrypt-proxy, Unbound and dnsdist separately. Consider sharding only with measured contention |
+| S05-DC-002 | AdGuard UDP and TCP clients receive the fixture A record through tdnsd. Both upstream suites use the configured source and retry TC via TCP | [IPv4, IPv6 and signed view matrix](../evidence/dnscrypt/REVIEW.md#functional-results) passed twice. Track source removal [separately](../evidence/dnscrypt/REVIEW.md#q031-namespace-replay). The merged daemon also accepts a DNSCrypt-only listener with a legacy UDP upstream and custom ingress limits (`s05_dc_002_dnscrypt_only_listener_is_valid_with_udp_upstream`, `s05_dc_002_dnscrypt_only_listener_accepts_ingress_limits`) |
+| S09-DC-001 | Restrict configuration, export only public stamp material and audit key changes | Passed loopback HTTP and script tests for [local management](#local-management). S09 account integration remains separate |
+| S14-DC-001 | Invalid replacement retains serial 1. Valid overlap publishes serial 2 without restart | Passed real expiry, restart, withdrawal, restoration and deterministic clock steps. See admin.py and dnscrypt_clock_steps_and_withdrawal |
+| S15-DC-001 | Compare cold and warm latency, CPU, RSS, replay eviction and saturation with the same listener limits | [Three trials per path](../evidence/dnscrypt/REVIEW.md#s15-dc-001-transport-measurements) and bounded replay eviction complete. Matched-load release approval remains open |
 
-For MC/DC, inventory actual condition occurrences in certificate selection, key admission, reply binding, retry and reload decisions. Retain unmatched decisions and record each independent pair with input, outcome and source revision. Unit test counts do not measure decision coverage.
+For MC/DC, start with the [observed pairs and outstanding sites](../evidence/dnscrypt/REVIEW.md#decision-evidence). Inventory actual condition occurrences in certificate selection, key admission, reply binding, retry and reload decisions. Retain unmatched decisions and record each independent pair with input, outcome and source revision. Unit test counts do not measure decision coverage.
 
 ### Local branch integration
 
-The local `dev` merge of remote `f2cea2a` with the resolver and authority work
-retains DNSCrypt as an optional feature. The default Rust 1.99.1 workspace
-suite passed 403 tests with 11 ignored; the feature-enabled suite passed 405
-tests with 11 ignored before a focused merge correction. Both feature modes
-passed Clippy with warnings denied, and `cargo audit` found no advisory in the
-merged lockfile. The evidence verifier passed 132 tests. The merged daemon
-initially omitted a DNSCrypt-only listener from the legacy UDP upstream's
-listener check. The `s05_dc_002_dnscrypt_only_listener_is_valid_with_udp_upstream`
-regression passes after that check includes the optional listener. The
+The local `dev` merges of remote `f2cea2a`, `60fcb21` and `08524f4` with the
+resolver and authority work retain DNSCrypt as an optional feature. Both the
+default and DNSCrypt-enabled Rust 1.99.1 workspace suites passed after
+integration. Feature-enabled Clippy denied warnings; the evidence verifier
+passed 132 tests, and the API checker and local admin script test passed. The
+merged daemon initially omitted a DNSCrypt-only listener from two validation
+checks: legacy UDP upstream and custom ingress limits. The two S05-DC-002
+regressions above pass after the checks include the optional listener.
 Unbound, dnsdist, dnscrypt-proxy and Go peers were unavailable locally, so the
-interop results below remain observations from remote `f2cea2a` and its
-[successful Verify run](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49939578666),
-not a new local integration replay. DNSCrypt and S05/S06 acceptance remain
-scoped to their separately reviewed evidence.
+new independent interoperability, signed-view and performance records in the
+[remote review](../evidence/dnscrypt/REVIEW.md) are retained as remote
+observations, not new local integration replays. The release gates in that
+review remain open. The recorded decision traces have changed input digests
+for this merged tree, including `Cargo.lock`, the workspace manifest and daemon
+sources; they cannot establish MC/DC coverage for the integrated build.
+DNSCrypt and S05/S06 acceptance remain scoped to their separately reviewed
+evidence.
 
 ### Reproduce
 
@@ -121,4 +144,31 @@ Run `timeout 65 python3 -B tools/transport/dnscrypt/chain.py target/debug` after
 
 On 17 December 2026 the initial dnscrypt-proxy 2.1.8 discovery timed out. Its legacy padding uses a root additional record with type and class zero. The decoder reported IncorrectRDataLengthRead. The Rust regression legacy_proxy_padded_discovery covers the complete provider question and padding envelope. It also checks changed counts, name, lengths, option code and padding. Only this discovery path accepts the legacy form. Decoding also checks for trailing bytes.
 
-The corrected Linux run returned the fixture answer 192.0.2.9 in all four combinations of dnscrypt-proxy 2.1.8 default or forced TCP and dnsdist 1.9.16 or Unbound 1.26.2. Unbound was built with --enable-dnscrypt and used the default loopback interface. The forced TCP setting applies to the proxy-to-daemon leg. The AdGuard test separately exercises upstream TCP retry. These observations cover interoperability with synthetic unsigned data. Performance comparisons and signed DNSCrypt integration remain open.
+The corrected Linux run returned the fixture answer 192.0.2.9 in all four combinations of dnscrypt-proxy 2.1.8 default or forced TCP and dnsdist 1.9.16 or Unbound 1.26.2. Unbound was built with --enable-dnscrypt and used the default loopback interface. The forced TCP setting applies to the proxy-to-daemon leg. The AdGuard test separately exercises upstream TCP retry. These observations cover interoperability with synthetic unsigned data. The following checks extend the unsigned matrix.
+
+### Signed forwarding, administration and load
+
+Run on disposable Linux loopback with the independent binaries above. Use Rust 1.99.1, Go 1.27.5, Python 3 and Node 24. Keep the private-root binary separate from release packages. Use normal Python assertion mode. The namespace controller in [Verify](../.github/workflows/verify.yml) runs Q031 twice in a fresh network namespace, dropping privileges before the peer driver starts.
+
+```sh
+set -eu
+tmp=$(mktemp -d)
+tools=tools/transport/dnscrypt
+bins=${CARGO_TARGET_DIR:-target}/release
+(cd "$tools" && go build -mod=readonly -o "$tmp/reference" ./cmd/reference && go build -mod=readonly -o "$tmp/peer" .)
+cargo build --locked --release -p tdnsd --features dnscrypt,tdns-resolver/fixture-roots
+cp "$bins/tdnsd" "$tmp/fixture"
+cargo build --locked --release -p tdnsd -p tdns-dnscrypt --features tdnsd/dnscrypt
+node "$tools/admin_test.mjs"
+for pass in 1 2; do
+  timeout 25 python3 -B "$tools/admin.py" "$bins"
+  timeout 60 python3 -B "$tools/signed.py" "$tmp/fixture" "$tmp/reference" "$bins/tdns-dnscrypt-key"
+  timeout 40 python3 -B "$tools/interop.py" "$bins" "$tmp/peer"
+  timeout 65 python3 -B "$tools/chain.py" "$bins"
+done
+python3 -B tools/decision-coverage/dnscrypt.py --release --check
+python3 -B "$tools/benchmark.py" "$bins" "$tmp/reference" > "$tmp/runs.jsonl"
+python3 -B "$tools/report.py" < "$tmp/runs.jsonl"
+```
+
+Compare all rows with the [transport measurements](../evidence/dnscrypt/REVIEW.md#s15-dc-001-transport-measurements). Keep the proxy client path separate. Treat lost or missing trials as evidence requiring investigation. Re-run after changes to the protocol, admission, resolver, credentials or independent tools.
