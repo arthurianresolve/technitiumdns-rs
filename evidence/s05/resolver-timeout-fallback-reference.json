@@ -1,0 +1,84 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "quiet_window_ms": 100,
+    "client_timeout_ms": 2900,
+    "forwarder_timeout_ms": 1000,
+    "forwarder_retries": 1,
+    "fallback": true
+  },
+  "trial": {
+    "replies": {
+      "first": {
+        "id": 54300,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 60,
+            "address": "192.0.2.29",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "next": {
+        "id": 54301,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 60,
+            "address": "192.0.2.29",
+            "serial": null
+          }
+        ],
+        "ede": []
+      }
+    },
+    "published": {
+      "rcode": 0,
+      "records": [
+        {
+          "type": 1,
+          "ttl": 60
+        }
+      ],
+      "ede": []
+    },
+    "first_peer": [
+      {
+        "edns": true
+      },
+      {
+        "edns": false
+      }
+    ],
+    "warm_peer_queries": 0
+  },
+  "input_sha256": "532ea2fd955c9a4acf2d855f13594699699941f75c9bb8a7344e9329710eddd9",
+  "controls_rejected": [
+    "cold answer RCODE changed",
+    "plain retry removed",
+    "plain retry gained EDNS",
+    "published answer changed",
+    "warm peer packet added",
+    "loaded assembly digest changed",
+    "reference process reused"
+  ]
+}

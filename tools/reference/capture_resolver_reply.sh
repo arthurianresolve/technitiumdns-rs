@@ -10,6 +10,7 @@ case "${1:-}" in
     --stale) fixture=resolver-stale; comparator=compare_resolver_stale; mode=(--stale) ;;
     --failure) fixture=resolver-failure; comparator=compare_resolver_failure; mode=(--failure) ;;
     --timeout) fixture=resolver-timeout; comparator=compare_resolver_timeout; mode=(--timeout) ;;
+    --timeout-fallback) fixture=resolver-timeout-fallback; comparator=compare_resolver_timeout_fallback; mode=(--timeout-fallback) ;;
     --stale-sharing) fixture=resolver-stale-sharing; comparator=compare_resolver_stale_sharing; mode=(--stale-sharing) ;;
     --stale-sharing-ineligible) fixture=resolver-stale-sharing-ineligible; comparator=compare_resolver_stale_sharing; mode=(--stale-sharing-ineligible) ;;
     --sharing) fixture=resolver-sharing; comparator=compare_resolver_sharing; mode=(--sharing) ;;
@@ -42,7 +43,7 @@ case "${1:-}" in
     --ecs-v6-overlap-live) fixture=resolver-ecs-v6-overlap-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-v6-overlap-live) ;;
     --ecs-special-covering-live) fixture=resolver-ecs-special-covering-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-special-covering-live) ;;
     --ecs-refused) fixture=resolver-ecs-refused; comparator=compare_resolver_ecs_refused; mode=(--ecs-refused) ;;
-    *) printf 'Usage: %s [--stale|--failure|--timeout|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-refused]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--stale|--failure|--timeout|--timeout-fallback|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-refused]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -91,7 +92,7 @@ fi
 for capture in a b; do
     mkdir -p "$record/config-$capture"
     trial_timeout=24
-    if [[ ${1:-} == --failure || ${1:-} == --timeout ]]; then trial_timeout=35; fi
+    if [[ ${1:-} == --failure || ${1:-} == --timeout || ${1:-} == --timeout-fallback ]]; then trial_timeout=35; fi
     timeout "$trial_timeout" unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; exec "$@"' resolver-reply \
         "${runner[@]}" "$record/bin/ResolverReply.dll" "$outer_ns" "$manifest" "$core" "$inputs" "$record/config-$capture" "${mode[@]}" \
         > "$record/reference-$capture.jsonl" 2> "$record/reference-$capture.stderr"

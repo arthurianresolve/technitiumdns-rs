@@ -10,7 +10,7 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverTimeout
 {
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool fallback = false)
     {
         string name = spec.GetProperty("name").GetString()!;
         var address = IPAddress.Parse(spec.GetProperty("new_address").GetString()!);
@@ -37,14 +37,49 @@ internal static class ResolverTimeout
         server.CacheZoneManager.MinimumRecordTtl = 0;
         await server.StartAsync(true);
 
-        Console.WriteLine(JsonSerializer.Serialize(new {
-            process = Environment.ProcessId, runtime = Environment.Version.ToString(),
-            culture = CultureInfo.CurrentCulture.Name, assemblies,
-            upstream_port = peerEndpoint.Port, quiet_window_ms = quietMs,
-            client_timeout_ms = server.ClientTimeout,
-            forwarder_timeout_ms = server.ForwarderTimeout,
-            forwarder_retries = server.ForwarderRetries,
-        }));
+        if (fallback)
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+                culture = CultureInfo.CurrentCulture.Name, assemblies,
+                upstream_port = peerEndpoint.Port, quiet_window_ms = quietMs,
+                client_timeout_ms = server.ClientTimeout,
+                forwarder_timeout_ms = server.ForwarderTimeout,
+                forwarder_retries = server.ForwarderRetries, fallback = true,
+            }));
+        else
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+                culture = CultureInfo.CurrentCulture.Name, assemblies,
+                upstream_port = peerEndpoint.Port, quiet_window_ms = quietMs,
+                client_timeout_ms = server.ClientTimeout,
+                forwarder_timeout_ms = server.ForwarderTimeout,
+                forwarder_retries = server.ForwarderRetries,
+            }));
+
+        if (fallback)
+        {
+            var lookup = QueryAsync(Request(nextId++));
+            var fallbackFirstPeer = RecordPeer(await upstream.ReceiveAsync(timeout.Token));
+            if (lookup.IsCompleted)
+                throw new InvalidDataException("Client replied before EDNS timeout control");
+            var plainPacket = await upstream.ReceiveAsync(timeout.Token);
+            var plainPeer = RecordPeer(plainPacket);
+            await SendAnswerAsync(plainPacket);
+            var fallbackFirst = await lookup;
+            var fallbackPublished = Observe();
+            var fallbackNext = await QueryAsync(Request(nextId++));
+            var fallbackWarmPeer = new List<PeerQuery>();
+            await CollectForAsync(fallbackWarmPeer, quietMs);
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                @case = spec.GetProperty("case").GetString(),
+                first = fallbackFirst, published = fallbackPublished, next = fallbackNext,
+                first_peer = new[] { fallbackFirstPeer, plainPeer }, warm_peer = fallbackWarmPeer,
+            }));
+            await server.StopAsync();
+            if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
+                throw new InvalidOperationException("Excluded advisory dependency loaded");
+            return;
+        }
 
         var firstPeer = new List<PeerQuery>();
         var first = await ProbeWithoutAnswerAsync(firstPeer);
@@ -57,13 +92,7 @@ internal static class ResolverTimeout
         var recovery = QueryAsync(Request(nextId++));
         var packet = await upstream.ReceiveAsync(timeout.Token);
         var recoveryPeer = RecordPeer(packet);
-        var query = Read(packet.Buffer);
-        var answer = new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN,
-            spec.GetProperty("refresh_ttl").GetUInt32(), new DnsARecordData(address));
-        var response = new DnsDatagram(query.Identifier, true, DnsOpcode.StandardQuery, false,
-            false, true, true, false, false, DnsResponseCode.NoError, query.Question,
-            [answer], udpPayloadSize: limit);
-        await upstream.SendAsync(Wire(response), packet.RemoteEndPoint, timeout.Token);
+        await SendAnswerAsync(packet);
         var afterExpiry = await recovery;
         var latePeer = new List<PeerQuery>();
         await CollectForAsync(latePeer, quietMs);
@@ -124,6 +153,17 @@ internal static class ResolverTimeout
                 throw new InvalidDataException("Unexpected timeout trial upstream request");
             return new PeerQuery(packet.RemoteEndPoint.Address.ToString(),
                 packet.RemoteEndPoint.Port, Hex(packet.Buffer));
+        }
+
+        async Task SendAnswerAsync(UdpReceiveResult packet)
+        {
+            var query = Read(packet.Buffer);
+            var answer = new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN,
+                spec.GetProperty("refresh_ttl").GetUInt32(), new DnsARecordData(address));
+            var response = new DnsDatagram(query.Identifier, true, DnsOpcode.StandardQuery, false,
+                false, true, true, false, false, DnsResponseCode.NoError, query.Question,
+                [answer], udpPayloadSize: limit);
+            await upstream.SendAsync(Wire(response), packet.RemoteEndPoint, timeout.Token);
         }
 
         object? Observe()

@@ -1,0 +1,14 @@
+{
+  "case": "S05-FAILURE-001",
+  "name": "fallback.lab.example.com",
+  "negative_zone": "lab.example.com",
+  "prime_ttl": 1,
+  "udp_limit": 1232,
+  "first_id": 54300,
+  "client_timeout_ms": 2900,
+  "forwarder_timeout_ms": 1000,
+  "forwarder_retries": 1,
+  "quiet_window_ms": 100,
+  "new_address": "192.0.2.29",
+  "refresh_ttl": 60
+}
