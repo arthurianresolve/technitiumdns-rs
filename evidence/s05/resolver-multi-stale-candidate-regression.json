@@ -7,7 +7,8 @@
     "early_failure": "777cf77b9e72100e3d78b4873589ec3edd3974cf2790143cd00d60d8731bc02a",
     "late_negative": "46e1da8fa5390ff665676a46e71bcac54edc6cc250fcaa6477f4ccc39ed6b7f7",
     "two_views": "719524fb2072cd82f7f0915360fcdcf162773db31d5619090c3c5a5632e83213",
-    "tcp_disconnect": "538e7e77b63a20c7af89017503d6928bf69f39bdcd46efabd023a34ea4472050"
+    "tcp_disconnect": "538e7e77b63a20c7af89017503d6928bf69f39bdcd46efabd023a34ea4472050",
+    "joined_disconnect": "449d47a603752beda86b1ce8114cf910b3d8189fee4e59f34c09a69d4abc73b8"
   },
   "failures": [
     {
@@ -104,7 +105,25 @@
       {"command": "python3 -B tools/reference/verify_evidence.py", "result": "159 offline tests passed"}
     ]
   },
+  "joined_disconnect_followup": {
+    "reference_commit": "ae53447",
+    "candidate_commit": "3363fc7",
+    "observed": "the pinned original retained one refresh worker after the TCP caller closed and after a joined UDP caller received stale A TTL 30 EDE 3; Rust daemon replay matched the stale reply and inferred retained work from the selected fresh A TTL 20 on a later UDP cache hit with zero new peer queries",
+    "address_transform": "pinned client 127.0.0.31/32 mapped to disposable Rust loopback 127.0.0.1/32; route and client answer expectations unchanged",
+    "checks": [
+      {"command": "bash tools/reference/capture_resolver_views.sh --multi-stale-joined-disconnect", "result": "two independent runs, four distinct .NET processes, identical normalized report SHA-256, nine comparator controls rejected"},
+      {"command": "bash tools/reference/capture_resolver_views.sh --multi-stale-disconnect", "result": "sole-caller normalized report SHA-256 unchanged"},
+      {"command": "cargo +1.99.1 test -p tdnsd --test forwarding_config s05_multi_stale_joined_udp_caller_survives_tcp_disconnect --locked -- --nocapture", "result": "one passed"},
+      {"command": "cargo +1.99.1 fmt --all -- --check", "result": "passed"},
+      {"command": "cargo +1.99.1 build --workspace --locked", "result": "passed"},
+      {"command": "cargo +1.99.1 test --workspace --locked", "result": "429 passed, 11 ignored, zero failed"},
+      {"command": "cargo +1.99.1 test --workspace --features dnscrypt --locked", "result": "434 passed, 11 ignored, zero failed"},
+      {"command": "cargo +1.99.1 clippy --workspace --all-targets --locked -- -D warnings", "result": "passed"},
+      {"command": "python3 -B tools/reference/verify_evidence.py", "result": "163 offline tests passed"},
+      {"command": "python3 tools/check_api_plan.py", "result": "287 pairs, one fallback; upstream and client source comparisons skipped without paths"}
+    ]
+  },
   "candidate_only_checks": ["route and direct-peer entries share one configured cache entry limit"],
-  "remaining": ["combined-mode joined-caller cancellation", "signed data", "public ECS", "full integrated comparison", "structural coverage", "independent review"],
+  "remaining": ["combined-mode exact-query cache partition", "signed data", "public ECS", "full integrated comparison", "structural coverage", "independent review"],
   "status": "partial candidate replay; S05 remains open"
 }

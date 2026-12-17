@@ -294,6 +294,35 @@ bash tools/reference/capture_resolver_views.sh --multi-stale-disconnect
 python3 -B tools/reference/verify_evidence.py
 ```
 
+### Joined UDP caller after TCP disconnect
+
+The [joined-caller inputs](resolver-multi-stale-joined-disconnect-inputs.json)
+prime a one-second answer, hold both refresh peers for a framed TCP caller,
+then issue a UDP query from the same private `/32` view. The UDP caller was
+still pending when the TCP caller closed. The pinned server retained one
+refresh worker both immediately after the close and after the joined caller
+received stale `192.0.2.11` at TTL 30 with EDE 3. No additional peer query
+was observed after the join. Releasing peer 1 then produced a warm
+`192.0.2.22` at TTL 20 without another peer query. The
+[normalized report](resolver-multi-stale-joined-disconnect-reference.json)
+records those observations separately.
+
+Two isolated captures under ignored `run.lznXUN/` and `run.qGwYCd/` used
+four distinct .NET processes and produced the identical normalized SHA-256
+`449d47a603752beda86b1ce8114cf910b3d8189fee4e59f34c09a69d4abc73b8`.
+The comparator checked exact peer and client packets, private route, loaded
+assembly digests and process independence, and rejected nine controls. A
+repeat of the earlier sole-caller capture under `run.lZ0IU9/` produced its
+unchanged normalized SHA-256
+`538e7e77b63a20c7af89017503d6928bf69f39bdcd46efabd023a34ea4472050`.
+
+```sh
+bash tools/reference/capture_resolver_views.sh --multi-stale-joined-disconnect
+bash tools/reference/capture_resolver_views.sh --multi-stale-joined-disconnect
+bash tools/reference/capture_resolver_views.sh --multi-stale-disconnect
+python3 -B tools/reference/verify_evidence.py
+```
+
 ### Rust route cache and candidate replay
 
 The candidate now admits the combined mode. It stores a multi-target answer
@@ -330,8 +359,13 @@ on warm reads. The TCP disconnect replay remaps the disposable reference
 client address to loopback, closes the only caller, waits beyond its timeout,
 then checks that peer 1's released answer reaches the warm UDP caller with
 no additional peer request. It does not expose a Rust internal worker count.
+A second daemon replay sends a joined UDP query before closing TCP, checks
+that it stays pending until the stale reply, and verifies stale A TTL 30,
+EDE 3, the released peer 1 answer on a warm read and zero extra peer packets.
+It infers surviving work from the fresh warm answer; Rust internal worker
+count is not exposed by this test.
 A candidate-only test keeps route and direct-peer entries under one cache
-entry limit. Joined-caller cancellation, signed data and public ECS remain
+entry limit. Signed data, public ECS and exact-query cache partition remain
 unmeasured in this combined mode. Full integrated comparison, structural
 coverage and independent review remain open; this work does not accept S05.
 
