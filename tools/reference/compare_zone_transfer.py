@@ -141,6 +141,11 @@ def validate_secondary(row, input):
     primary = row['multi_frame']['observation']
     require(input['secondary_server'] != input['server'],
             'secondary and primary share a listener')
+    require(input['secondary_upstream_observer'] not in
+            (input['secondary_server'], input['server']),
+            'secondary observer shares a listener')
+    validate_secondary_upstream(secondary['upstream_queries'], input,
+                                row['multi_frame']['serial'])
     expected_state = dict(type='Secondary', policy='Allow',
                           serial=row['multi_frame']['serial'],
                           records=input['multi_frame']['records'] + 5,
@@ -170,6 +175,37 @@ def validate_secondary(row, input):
                     observed['answer_counts'] == counts,
                     'secondary downstream digest differs from primary')
     validate_secondary_update(secondary['update'], input, expected_state)
+
+
+def validate_secondary_upstream(queries, input, serial):
+    require(len(queries) == 5, 'secondary upstream request count drift')
+    for index, (packet, kind) in enumerate(zip(queries, (6, 6, 252, 6, 251), strict=True)):
+        wire = bytes.fromhex(packet)
+        require(len(wire) >= 12 and struct.unpack_from('!6H', wire)[1:] ==
+                (0, 1, 0, 1 if index == 4 else 0, 1),
+                'secondary upstream request header drift')
+        name, end = read_name(wire, 12)
+        require(name == input['zone'] and struct.unpack_from('!HH', wire, end) == (kind, 1),
+                'secondary upstream question drift')
+        answers, authority, additional = record_sections(wire)
+        require(not answers and len(authority) == (1 if index == 4 else 0) and
+                len(additional) == 1 and additional[0].owner == '' and
+                additional[0].kind == 41 and additional[0].dns_class == 1232 and
+                additional[0].ttl == 0 and
+                additional[0].data == (b'' if index == 0 else b'\x00\x09\x00\x00'),
+                'secondary upstream sections or OPT drift')
+        if index == 4:
+            soa = input['custom_soa']
+            record = authority[0]
+            primary, end = read_name(wire, record.offset)
+            mailbox, end = read_name(wire, end)
+            require(record.owner == input['zone'] and record.kind == 6 and
+                    record.dns_class == 1 and record.ttl == soa['ttl'] and
+                    end + 20 == record.offset + len(record.data) and
+                    primary == soa['primary'] and mailbox == soa['mailbox'] and
+                    struct.unpack_from('!5I', wire, end) ==
+                    (serial, soa['refresh'], soa['retry'], soa['expire'], soa['minimum']),
+                    'secondary upstream IXFR authority SOA drift')
 
 
 def validate_secondary_update(update, input, previous):
@@ -455,6 +491,7 @@ def paired(directory):
     pids = []
     namespaces = []
     signed_runs = []
+    upstream_runs = []
     for label in ('a', 'b'):
         lines = (directory / f'reference-{label}.jsonl').read_text().splitlines()
         require(len(lines) == 1, 'one transfer result required per process')
@@ -477,6 +514,12 @@ def paired(directory):
             observed['frame_sha256'] = [hashlib.sha256(
                 bytes.fromhex(frame['reply_hex'])).hexdigest() for frame in frames]
             observed['answer_counts'] = [len(frame['answers']) for frame in frames]
+        upstream = row['secondary']['upstream_queries']
+        upstream_runs.append(dict(process=pids[-1], ids=[int(packet[:4], 16)
+                            for packet in upstream], sha256=[hashlib.sha256(bytes.fromhex(packet))
+                            .hexdigest() for packet in upstream]))
+        row['secondary']['upstream_queries'] = ['0000' + packet[4:]
+                                                for packet in upstream]
         signed_runs.append(dict(process=pids[-1], packets=packets))
         rows.append(row)
     require(all(type(pid) is int and pid > 0 for pid in pids) and
@@ -490,7 +533,8 @@ def paired(directory):
     require(rows[0] == rows[1], 'paired transfer observations differ')
     return dict(provenance=expected, input_sha256=sha(INPUT), runs=2,
                 processes=pids, network_namespaces=namespaces,
-                observation=rows[0], signed_runs=signed_runs)
+                observation=rows[0], signed_runs=signed_runs,
+                upstream_runs=upstream_runs)
 
 
 def controls(report, input):
@@ -527,6 +571,9 @@ def controls(report, input):
             .update(reply_hex='00'),
         lambda r: r['observation']['secondary']['update']['restart_downstream_delta']
             .update(query_hex='00'),
+        lambda r: r['observation']['secondary']['upstream_queries'].__setitem__(4, '00'),
+        lambda r: r['upstream_runs'][0]['ids'].__setitem__(4, 65536),
+        lambda r: r['upstream_runs'][1]['sha256'].__setitem__(4, '0' * 64),
     ):
         trial = copy.deepcopy(report)
         mutate(trial)
@@ -544,10 +591,11 @@ def check_report(report, input):
                 isinstance(ns, str) and re.fullmatch(r'net:\[\d+\]', ns)
                 for ns in report['network_namespaces']) and
             [run['process'] for run in report['signed_runs']] == report['processes'] and
+            [run['process'] for run in report['upstream_runs']] == report['processes'] and
             any(a['query_hex'] != b['query_hex'] for a, b in zip(
                 report['signed_runs'][0]['packets'], report['signed_runs'][1]['packets'], strict=True)),
             'transfer frozen provenance drift')
-    for run in report['signed_runs']:
+    for run, upstream in zip(report['signed_runs'], report['upstream_runs'], strict=True):
         row = copy.deepcopy(report['observation'])
         require([item['id'] for item in run['packets']] == list(AUTH_LABELS[1:3]),
                 'signed transfer packet inventory drift')
@@ -557,6 +605,17 @@ def check_report(report, input):
                     'signed transfer wire marker drift')
             observed['query_hex'] = packet['query_hex']
             observed['reply_hex'] = packet['reply_hex']
+        normalized = row['secondary']['upstream_queries']
+        require(len(normalized) == len(upstream['ids']) == len(upstream['sha256']) == 5 and
+                all(type(ident) is int and 0 <= ident <= 65535 for ident in upstream['ids']),
+                'secondary upstream request identity inventory drift')
+        restored = [f'{ident:04x}' + packet[4:]
+                    for ident, packet in zip(upstream['ids'], normalized, strict=True)]
+        require(all(packet.startswith('0000') and hashlib.sha256(bytes.fromhex(raw)).hexdigest()
+                    == digest for packet, raw, digest in
+                    zip(normalized, restored, upstream['sha256'], strict=True)),
+                'secondary upstream raw request digest drift')
+        row['secondary']['upstream_queries'] = restored
         validate(row, input)
 
 
@@ -573,10 +632,10 @@ if __name__ == '__main__':
             json.dump(report, file, indent=2)
             file.write('\n')
         controls(report, json.loads(INPUT.read_bytes()))
-        print(f'Paired transfer observations and twenty-six controls passed; review {output}')
+        print(f'Paired transfer observations and twenty-nine controls passed; review {output}')
     else:
         report = json.loads(FROZEN.read_bytes())
         input = json.loads(INPUT.read_bytes())
         check_report(report, input)
         controls(report, input)
-        print('Frozen transfer observation and twenty-six controls passed')
+        print('Frozen transfer observation and twenty-nine controls passed')

@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
@@ -49,6 +50,7 @@ string existingName = input.GetProperty("existing").GetString()!;
 string addedName = input.GetProperty("added").GetString()!;
 var endpoint = IPEndPoint.Parse(input.GetProperty("server").GetString()!);
 var secondaryEndpoint = IPEndPoint.Parse(input.GetProperty("secondary_server").GetString()!);
+var proxyEndpoint = IPEndPoint.Parse(input.GetProperty("secondary_upstream_observer").GetString()!);
 ushort firstId = input.GetProperty("first_id").GetUInt16();
 uint initialSerial = input.GetProperty("initial_serial").GetUInt32();
 var observations = new List<object>();
@@ -72,6 +74,7 @@ object primaryDelta;
 object downstreamDelta;
 object restartDownstreamDelta;
 var secondaryObservations = new List<object>();
+var upstreamQueries = new ConcurrentQueue<string>();
 string secondaryDirectory = Path.Combine(args[0], "secondary");
 
 {
@@ -170,13 +173,17 @@ string secondaryDirectory = Path.Combine(args[0], "secondary");
     multiFrame = new { added_records = count, serial,
         observation = await ExchangeFrames("multi-frame-axfr", count + 5) };
     Directory.CreateDirectory(secondaryDirectory);
+    using var proxyStop = new CancellationTokenSource();
+    var proxyListener = new TcpListener(proxyEndpoint);
+    proxyListener.Start();
+    var proxyTask = ObserveUpstream(proxyListener, proxyStop.Token);
     {
         await using var secondaryLog = new LogManager(true, secondaryDirectory);
         await using var secondary = NewServer(secondaryLog, secondaryDirectory, secondaryEndpoint);
         secondary.AuthZoneManager.LoadAllZoneFiles();
         await secondary.StartAsync(true);
         var secondaryZone = await secondary.AuthZoneManager.CreateSecondaryZoneAsync(
-            zoneName, [new NameServerAddress(endpoint, DnsTransportProtocol.Tcp)]) ??
+            zoneName, [new NameServerAddress(proxyEndpoint, DnsTransportProtocol.Tcp)]) ??
             throw new InvalidDataException("secondary zone was not created");
         secondaryZone.ZoneTransfer = AuthZoneTransfer.Allow;
         await WaitSecondary(secondary.AuthZoneManager, serial, count + 5);
@@ -221,6 +228,9 @@ string secondaryDirectory = Path.Combine(args[0], "secondary");
             DnsResourceRecordType.IXFR, serial, target: secondaryEndpoint);
         await secondary.StopAsync();
     }
+    proxyStop.Cancel();
+    proxyListener.Stop();
+    await proxyTask;
     await server.StopAsync();
 }
 
@@ -240,11 +250,65 @@ Console.WriteLine(JsonSerializer.Serialize(new {
     multi_frame = multiFrame,
     secondary = new { before = secondaryBefore, after_restart = secondaryAfterRestart,
         observations = secondaryObservations,
+        upstream_queries = upstreamQueries.ToArray(),
         update = new { after_refresh = secondaryAfterRefresh,
             after_restart = secondaryAfterUpdateRestart,
             primary_delta = primaryDelta, downstream_delta = downstreamDelta,
             restart_downstream_delta = restartDownstreamDelta } },
 }));
+
+async Task ObserveUpstream(TcpListener listener, CancellationToken stop)
+{
+    var connections = new List<Task>();
+    try
+    {
+        while (!stop.IsCancellationRequested)
+        {
+            var client = await listener.AcceptTcpClientAsync(stop);
+            connections.Add(Forward(client, stop));
+        }
+    }
+    catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+    finally
+    {
+        await Task.WhenAll(connections);
+    }
+}
+
+async Task Forward(TcpClient client, CancellationToken stop)
+{
+    using (client)
+    using (var primary = new TcpClient())
+    {
+        await primary.ConnectAsync(endpoint, stop);
+        using var fromSecondary = client.GetStream();
+        using var fromPrimary = primary.GetStream();
+        var responses = fromPrimary.CopyToAsync(fromSecondary, stop);
+        var requests = Task.Run(async () => {
+            byte[] length = new byte[2];
+            while (true)
+            {
+                int received = await fromSecondary.ReadAsync(length, stop);
+                if (received == 0)
+                    break;
+                if (received == 1)
+                    await fromSecondary.ReadExactlyAsync(length.AsMemory(1), stop);
+                int size = BinaryPrimitives.ReadUInt16BigEndian(length);
+                byte[] query = new byte[size];
+                await fromSecondary.ReadExactlyAsync(query, stop);
+                upstreamQueries.Enqueue(Convert.ToHexStringLower(query));
+                await fromPrimary.WriteAsync(length, stop);
+                await fromPrimary.WriteAsync(query, stop);
+            }
+            primary.Client.Shutdown(SocketShutdown.Send);
+        }, stop);
+        try
+        {
+            await Task.WhenAll(requests, responses);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+    }
+}
 
 DnsServer NewServer(LogManager log, string? directory = null, IPEndPoint? listener = null)
 {

@@ -5,6 +5,7 @@
   "added": "added.transfer.example.com",
   "server": "127.0.0.10:54066",
   "secondary_server": "127.0.0.11:54067",
+  "secondary_upstream_observer": "127.0.0.12:54068",
   "first_id": 62000,
   "initial_serial": 100,
   "missing_history_serial": 99,
