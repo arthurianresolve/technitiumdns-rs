@@ -67,6 +67,9 @@ python3 -B -O tools/reference/verify_evidence.py
   `bash tools/reference/capture_resolver_validation.sh --stale-retry` repeats
   the original capture with a 15-second failed-refresh interval; its frozen
   reply and provenance check runs in `verify_evidence.py`.
+  `bash tools/reference/capture_resolver_validation.sh --stale-aaaa`
+  captures the directly covered signed AAAA case in six independent original
+  server processes and applies the same five negative controls.
 - [Q010](test_compare_resolver_views.py) checks every permitted cache outcome
   against its warm request count. [Archive and source controls](test_reference_integrity.py)
   include a deliberately wrong first blob under ordinary and optimized Python.

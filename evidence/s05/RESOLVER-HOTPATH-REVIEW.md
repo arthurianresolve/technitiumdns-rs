@@ -33,16 +33,16 @@ from validated denial proofs; exact-query negative caching alone is not that.
    window checks still apply; CNAME chains and negative proofs remain outside
    this path. A synthetic unit regression checks A and AAAA eligibility, AD,
    returned address and RRSIG, and bounded stale TTL. The original signed
-   [reference](RESOLVER-SIGNED-STALE.md) tested A only. **AAAA reference
-   behavior is missing**; treat the new eligibility as a potential
-   compatibility deviation until two original captures, daemon replay and
-   independent review are complete.
+   [initial reference](RESOLVER-SIGNED-STALE.md) tested A only. The later
+   [AAAA capture and daemon replay](RESOLVER-SIGNED-STALE.md#signed-aaaa-stale-refresh-17-december-2026)
+   matched twelve client replies across three schedules in each of two
+   independent runs. Independent review remains outstanding.
 2. `pool.rs` now uses `limits.failure_secs` for failed stale refreshes, as it
    already does for failed cold lookups. The default remains 10 seconds, which
    is the interval in the pinned signed-stale observation. A unit regression
-   exercises nondefault one- and 25-second intervals. The pinned original's
-   nondefault behavior has not been measured; it also remains a potential
-   deviation.
+   exercises nondefault one- and 25-second intervals. The later original
+   15-second capture and daemon replay matched the failed-refresh TTL; the
+   differing configuration bounds remain a potential deviation.
 
 The two cases are `S05-STALE-001` and `S05-STALE-002` under Q027. Their
 pending dispositions are recorded in the [compatibility register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
@@ -53,8 +53,9 @@ The subsequent [15-second original capture and daemon replay](RESOLVER-SIGNED-ST
 now measures the nondefault retry interval. Both bogus-refresh schedules
 returned the retained signed answer with TTL 15 after failure, matching the
 native daemon. The original rejected a 5-second setting before query, while
-the Rust configuration accepts it. Q027 remains open for signed AAAA, the
-configuration-bound decision and independent review.
+the Rust configuration accepts it. The later AAAA capture also matched the
+daemon's client replies. Q027 remains open for the configuration-bound
+decision, measured backend peer-work differences and independent review.
 
 ## Server-comparison proposal assessed against this repository
 
@@ -74,7 +75,7 @@ against `tdnsd`. The following dispositions use the current code and plan:
 | Fuzzing and conformance | Workspace lint forbids unsafe code; bounded mutation regressions exist for `tdns-wire`. Dedicated fuzz targets and comparative conformance runs remain useful verification work, but no coverage claim follows from the supplied comparison. |
 
 The concrete implementation from this review is the nondefault stale retry
-capture, frozen offline check and matched daemon replay. It changes no
+and AAAA captures, frozen offline checks and matched daemon replay. It changes no
 production Rust dependency or architecture. Performance and safety proposals
 remain candidates until a workload or failing case identifies a specific
 change.

@@ -111,12 +111,48 @@ replies across the three scenarios, including the 15-second failed-refresh
 TTL and warm reads. Upstream peer counts remain separately reported because
 Hickory's validation path sends different queries. The second raw replay is
 ignored at `.reference/resolver-signed-stale-retry-runs/daemon-replay-b.stdout`.
-This narrows Q027 but does not close it: signed AAAA original behavior,
-independent review and broader integrated acceptance remain outstanding.
+This narrows Q027 but does not close it: signed AAAA was still uncaptured at
+this point, and independent review and broader integrated acceptance remain
+outstanding.
+
+## Signed AAAA stale refresh, 17 December 2026
+
+The [AAAA input](resolver-signed-stale-aaaa-inputs.json) changes the A fixture's
+question and address family to AAAA and `2001:db8::1` / `2001:db8::2`, plus
+separate scenario names and IDs. It retains the one-second prime, 20-second
+replacement, 20-second stale window and 10-second failed-refresh reset. The
+pinned original was captured in six independent server processes: 2642008,
+2642064, 2642118 and 2642172, 2642226, 2642283. The [normalized result](resolver-signed-stale-aaaa-reference.json)
+matched in both sets of three; all five negative controls were rejected. The
+input SHA-256 is `58f51d3f020705f9b627176bc946ea595e06bcda03c188f8d185d811dfe17de6`;
+the result SHA-256 is `fe6bcf23437203ac7beb6aa65fae3758910f169e0fd61798b2265e02920d0af8`.
+The capture runner rechecked both upstream source heads before the trial set
+and the four loaded assembly digests in each process.
+
+The original's valid late refresh served old AAAA plus covering RRSIG at TTL
+30 with AD and EDE 3, then published the replacement AAAA at TTL 20. Both
+bogus refreshes retained the old authenticated AAAA, reset its expiry to 10
+seconds and kept the old signature. Early failure returned TTL 10 on the first
+reply; late failure returned TTL 30 before release and TTL 10 on both later
+reads. Each trial made eight prime and one refresh peer requests, followed by
+no additional requests on the final reads. A repeat of the A capture after
+the generalized observer and comparator changes also passed all three trials
+and five controls.
+
+The Rust daemon replay matched all twelve client replies in each of two
+fresh network namespaces, including AAAA bytes, RRSIG covered type 28,
+signature generation, AD, CD, TTL and EDE. The Rust validator made ten peer
+requests per trial in this topology, versus nine in the original; this is a
+measured backend peer-work difference. Raw runs remain ignored under
+`.reference/resolver-signed-stale-aaaa-runs`. Q027 remains open for independent
+review of signed expiry, peer work and the configuration-bound difference,
+plus current integrated acceptance. The measured directly covered AAAA case
+is no longer an unobserved compatibility risk.
 
 ```sh
 bash tools/reference/capture_resolver_validation.sh --stale
 bash tools/reference/capture_resolver_validation.sh --stale-retry
+bash tools/reference/capture_resolver_validation.sh --stale-aaaa
 bash tools/resolver-spike/run.sh --signed-stale
 python3 tools/reference/verify_evidence.py
 ```
