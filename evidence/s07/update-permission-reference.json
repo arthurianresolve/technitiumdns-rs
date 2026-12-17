@@ -28,12 +28,12 @@
       "ledger_blobs_verified": 576
     },
     "harness_sha256": {
-      "Program.cs": "305b98026406b0fad8bde68e689ffae23dc6d4cbca9483b5654efcfa95971544",
+      "Program.cs": "2d3248a4733ba3f7f7723bc44d267e25c786cd482230362634e1127b3e135f73",
       "UpdatePermission.csproj": "70fcd2646e51fd7e672411e2497b8d70aa63016ddc9f1d3216cfb7d903774e3d",
       "packages.lock.json": "a29c6aa8cfb81874ff8bb78dc369d7416f28c9b8cc47e99592bfc019b20c41eb"
     }
   },
-  "input_sha256": "d5550b30a0fec376a7eec85655cf64f21655d1f5f133d4c4bda07166d248f863",
+  "input_sha256": "aa671089c3fbe65755a386f95d0bce629c9ccc7821c87fb981a3aea0e11be5ea",
   "runs": 2,
   "observation": {
     "runtime": "10.0.16",
@@ -105,9 +105,11 @@
         "prerequisite": "none",
         "operation": "add",
         "security": "none",
+        "signature": "none",
         "update_query_hex": "ee4828000001000000010000036c6162076578616d706c6503636f6d0000060001056164646564c00c000100010000003c0004c000020a",
         "update_reply_hex": "ee48a8050001000000000000036c6162076578616d706c6503636f6d0000060001",
         "update_rcode": "Refused",
+        "tsig_error": "NoError",
         "state": {
           "serial": 100,
           "policy": "Deny",
@@ -167,9 +169,11 @@
         "prerequisite": "missing-name",
         "operation": "add",
         "security": "none",
+        "signature": "none",
         "update_query_hex": "ee4928000001000100010000036c6162076578616d706c6503636f6d000006000106616273656e74c00c00ff00ff000000000000056164646564c00c000100010000003c0004c000020a",
         "update_reply_hex": "ee49a8030001000000000000036c6162076578616d706c6503636f6d0000060001",
         "update_rcode": "NxDomain",
+        "tsig_error": "NoError",
         "state": {
           "serial": 100,
           "policy": "Deny",
@@ -229,9 +233,11 @@
         "prerequisite": "missing-name",
         "operation": "add",
         "security": "none",
+        "signature": "none",
         "update_query_hex": "ee4a28000001000100010000036c6162076578616d706c6503636f6d000006000106616273656e74c00c00ff00ff000000000000056164646564c00c000100010000003c0004c000020a",
         "update_reply_hex": "ee4aa8030001000000000000036c6162076578616d706c6503636f6d0000060001",
         "update_rcode": "NxDomain",
+        "tsig_error": "NoError",
         "state": {
           "serial": 100,
           "policy": "Allow",
@@ -291,9 +297,11 @@
         "prerequisite": "none",
         "operation": "add",
         "security": "none",
+        "signature": "none",
         "update_query_hex": "ee4b28000001000000010000036c6162076578616d706c6503636f6d0000060001056164646564c00c000100010000003c0004c000020a",
         "update_reply_hex": "ee4ba8000001000000000000036c6162076578616d706c6503636f6d0000060001",
         "update_rcode": "NoError",
+        "tsig_error": "NoError",
         "state": {
           "serial": 101,
           "policy": "Allow",
@@ -380,9 +388,11 @@
         "prerequisite": "none",
         "operation": "replace-ttl",
         "security": "none",
+        "signature": "none",
         "update_query_hex": "ee4c28000001000000020000036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac021000100010000005a0004c000020a",
         "update_reply_hex": "ee4ca8050001000000000000036c6162076578616d706c6503636f6d0000060001",
         "update_rcode": "Refused",
+        "tsig_error": "NoError",
         "state": {
           "serial": 101,
           "policy": "Deny",
@@ -469,9 +479,11 @@
         "prerequisite": "none",
         "operation": "replace-ttl",
         "security": "none",
+        "signature": "none",
         "update_query_hex": "ee4d28000001000000020000036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac021000100010000005a0004c000020a",
         "update_reply_hex": "ee4da8000001000000000000036c6162076578616d706c6503636f6d0000060001",
         "update_rcode": "NoError",
+        "tsig_error": "NoError",
         "state": {
           "serial": 103,
           "policy": "Allow",
@@ -594,9 +606,11 @@
         "prerequisite": "none",
         "operation": "replace-ttl",
         "security": "require-tsig",
+        "signature": "none",
         "update_query_hex": "ee4e28000001000000020000036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac021000100010000005a0004c000020a",
         "update_reply_hex": "ee4ea8050001000000000000036c6162076578616d706c6503636f6d0000060001",
         "update_rcode": "Refused",
+        "tsig_error": "NoError",
         "state": {
           "serial": 103,
           "policy": "Allow",
@@ -722,6 +736,280 @@
             90
           ]
         }
+      },
+      {
+        "id": "unknown-tsig-key",
+        "policy": "Allow",
+        "prerequisite": "none",
+        "operation": "replace-ttl",
+        "security": "require-tsig",
+        "signature": "unknown-key",
+        "update_query_hex": "ee4f28000001000000020001036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac021000100010000005a0004c000020a0b756e6b6e6f776e2d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006553f100012c00200000000000000000000000000000000000000000000000000000000000000000ee4f00000000",
+        "update_reply_hex": "ee4fa8090001000000000001036c6162076578616d706c6503636f6d00000600010b756e6b6e6f776e2d6b6579c00c00fa00ff00000000001d0b686d61632d7368613235360000006553f100012c0000ee4f00110000",
+        "update_rcode": "NotAuth",
+        "tsig_error": "BADKEY",
+        "state": {
+          "serial": 103,
+          "policy": "Allow",
+          "security_keys": [
+            "fixture-key.lab.example.com"
+          ],
+          "security_bindings": [
+            {
+              "key": "fixture-key.lab.example.com",
+              "owner": "added.lab.example.com",
+              "types": [
+                "A"
+              ]
+            }
+          ],
+          "existing": [
+            {
+              "ttl": 60,
+              "address": "192.0.2.2"
+            }
+          ],
+          "added": [
+            {
+              "ttl": 90,
+              "address": "192.0.2.10"
+            }
+          ],
+          "history": [
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 900,
+              "data": "ns.lab.example.com. hostadmin.lab.example.com. 1 900 300 604800 900"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 900,
+              "data": "ns.lab.example.com. hostadmin.lab.example.com. 2 900 300 604800 900"
+            },
+            {
+              "name": "host.lab.example.com",
+              "type": "A",
+              "ttl": 60,
+              "data": "192.0.2.2"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 900,
+              "data": "ns.lab.example.com. hostadmin.lab.example.com. 2 900 300 604800 900"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 100 14400 3600 604800 300"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 100 14400 3600 604800 300"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 101 14400 3600 604800 300"
+            },
+            {
+              "name": "added.lab.example.com",
+              "type": "A",
+              "ttl": 60,
+              "data": "192.0.2.10"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 101 14400 3600 604800 300"
+            },
+            {
+              "name": "added.lab.example.com",
+              "type": "A",
+              "ttl": 60,
+              "data": "192.0.2.10"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 102 14400 3600 604800 300"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 102 14400 3600 604800 300"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 103 14400 3600 604800 300"
+            },
+            {
+              "name": "added.lab.example.com",
+              "type": "A",
+              "ttl": 90,
+              "data": "192.0.2.10"
+            }
+          ]
+        },
+        "probe": {
+          "query_id": 61107,
+          "response_hex": "eeb384000001000100000000056164646564036c6162076578616d706c6503636f6d0000010001c00c000100010000005a0004c000020a",
+          "rcode": "NoError",
+          "addresses": [
+            "192.0.2.10"
+          ],
+          "ttls": [
+            90
+          ]
+        }
+      },
+      {
+        "id": "bad-tsig-mac",
+        "policy": "Allow",
+        "prerequisite": "none",
+        "operation": "replace-ttl",
+        "security": "require-tsig",
+        "signature": "bad-mac",
+        "update_query_hex": "ee5028000001000000020001036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac021000100010000005a0004c000020a0b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006553f100012c00200000000000000000000000000000000000000000000000000000000000000000ee5000000000",
+        "update_reply_hex": "ee50a8090001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000001d0b686d61632d7368613235360000006553f100012c0000ee5000100000",
+        "update_rcode": "NotAuth",
+        "tsig_error": "BADSIG",
+        "state": {
+          "serial": 103,
+          "policy": "Allow",
+          "security_keys": [
+            "fixture-key.lab.example.com"
+          ],
+          "security_bindings": [
+            {
+              "key": "fixture-key.lab.example.com",
+              "owner": "added.lab.example.com",
+              "types": [
+                "A"
+              ]
+            }
+          ],
+          "existing": [
+            {
+              "ttl": 60,
+              "address": "192.0.2.2"
+            }
+          ],
+          "added": [
+            {
+              "ttl": 90,
+              "address": "192.0.2.10"
+            }
+          ],
+          "history": [
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 900,
+              "data": "ns.lab.example.com. hostadmin.lab.example.com. 1 900 300 604800 900"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 900,
+              "data": "ns.lab.example.com. hostadmin.lab.example.com. 2 900 300 604800 900"
+            },
+            {
+              "name": "host.lab.example.com",
+              "type": "A",
+              "ttl": 60,
+              "data": "192.0.2.2"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 900,
+              "data": "ns.lab.example.com. hostadmin.lab.example.com. 2 900 300 604800 900"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 100 14400 3600 604800 300"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 100 14400 3600 604800 300"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 101 14400 3600 604800 300"
+            },
+            {
+              "name": "added.lab.example.com",
+              "type": "A",
+              "ttl": 60,
+              "data": "192.0.2.10"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 101 14400 3600 604800 300"
+            },
+            {
+              "name": "added.lab.example.com",
+              "type": "A",
+              "ttl": 60,
+              "data": "192.0.2.10"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 102 14400 3600 604800 300"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 102 14400 3600 604800 300"
+            },
+            {
+              "name": "lab.example.com",
+              "type": "SOA",
+              "ttl": 300,
+              "data": "ns.lab.example.com. hostmaster.lab.example.com. 103 14400 3600 604800 300"
+            },
+            {
+              "name": "added.lab.example.com",
+              "type": "A",
+              "ttl": 90,
+              "data": "192.0.2.10"
+            }
+          ]
+        },
+        "probe": {
+          "query_id": 61108,
+          "response_hex": "eeb484000001000100000000056164646564036c6162076578616d706c6503636f6d0000010001c00c000100010000005a0004c000020a",
+          "rcode": "NoError",
+          "addresses": [
+            "192.0.2.10"
+          ],
+          "ttls": [
+            90
+          ]
+        }
       }
     ],
     "after_restart": {
@@ -839,8 +1127,8 @@
       ]
     },
     "restart_probe": {
-      "query_id": 61107,
-      "response_hex": "eeb384000001000100000000056164646564036c6162076578616d706c6503636f6d0000010001c00c000100010000005a0004c000020a",
+      "query_id": 61109,
+      "response_hex": "eeb584000001000100000000056164646564036c6162076578616d706c6503636f6d0000010001c00c000100010000005a0004c000020a",
       "rcode": "NoError",
       "addresses": [
         "192.0.2.10"

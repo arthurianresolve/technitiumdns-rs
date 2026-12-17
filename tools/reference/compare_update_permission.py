@@ -15,15 +15,18 @@ INPUT = ROOT / 'evidence/s07/update-permission-inputs.json'
 FROZEN = ROOT / 'evidence/s07/update-permission-reference.json'
 HARNESS = ROOT / 'tools/reference/UpdatePermission'
 STEPS = (
-    ('denied-add', 'Deny', 'none', 'add', 60, 'none', 'Refused', 5, 100, None),
-    ('denied-missing-prerequisite', 'Deny', 'missing-name', 'add', 60, 'none', 'NxDomain', 5, 100, None),
-    ('allowed-missing-prerequisite', 'Allow', 'missing-name', 'add', 60, 'none', 'NxDomain', 5, 100, None),
-    ('allowed-add', 'Allow', 'none', 'add', 60, 'none', 'NoError', 8, 101, 60),
-    ('denied-ttl-only', 'Deny', 'none', 'replace-ttl', 90, 'none', 'Refused', 8, 101, 60),
-    ('allowed-ttl-only', 'Allow', 'none', 'replace-ttl', 90, 'none', 'NoError', 14, 103, 90),
-    ('unsigned-tsig-required', 'Allow', 'none', 'replace-ttl', 90, 'require-tsig', 'Refused', 14, 103, 90),
+    ('denied-add', 'Deny', 'none', 'add', 60, 'none', 'none', 'Refused', 'NoError', 5, 100, None),
+    ('denied-missing-prerequisite', 'Deny', 'missing-name', 'add', 60, 'none', 'none', 'NxDomain', 'NoError', 5, 100, None),
+    ('allowed-missing-prerequisite', 'Allow', 'missing-name', 'add', 60, 'none', 'none', 'NxDomain', 'NoError', 5, 100, None),
+    ('allowed-add', 'Allow', 'none', 'add', 60, 'none', 'none', 'NoError', 'NoError', 8, 101, 60),
+    ('denied-ttl-only', 'Deny', 'none', 'replace-ttl', 90, 'none', 'none', 'Refused', 'NoError', 8, 101, 60),
+    ('allowed-ttl-only', 'Allow', 'none', 'replace-ttl', 90, 'none', 'none', 'NoError', 'NoError', 14, 103, 90),
+    ('unsigned-tsig-required', 'Allow', 'none', 'replace-ttl', 90, 'require-tsig', 'none', 'Refused', 'NoError', 14, 103, 90),
+    ('unknown-tsig-key', 'Allow', 'none', 'replace-ttl', 90, 'require-tsig', 'unknown-key', 'NotAuth', 'BADKEY', 14, 103, 90),
+    ('bad-tsig-mac', 'Allow', 'none', 'replace-ttl', 90, 'require-tsig', 'bad-mac', 'NotAuth', 'BADSIG', 14, 103, 90),
 )
-RCODES = {'NoError': 0, 'NxDomain': 3, 'Refused': 5}
+RCODES = {'NoError': 0, 'NxDomain': 3, 'Refused': 5, 'NotAuth': 9}
+TSIG_ERRORS = {'BADKEY': 17, 'BADSIG': 16}
 
 
 def sha(path):
@@ -54,11 +57,23 @@ def child_wire(name, zone):
     return bytes([len(label)]) + label + b'\xc0\x0c'
 
 
+def invalid_tsig_wire(zone, signature, ident, response=False):
+    key = 'unknown-key' if signature == 'unknown-key' else 'fixture-key'
+    owner = child_wire(key + '.' + zone, zone)
+    mac = b'' if response else bytes(32)
+    error = TSIG_ERRORS['BADKEY' if signature == 'unknown-key' else 'BADSIG'] if response else 0
+    data = (name_wire('hmac-sha256') + (1_700_000_000).to_bytes(6, 'big') +
+            struct.pack('!HH', 300, len(mac)) + mac + struct.pack('!HHH', ident, error, 0))
+    return owner + struct.pack('!HHIH', 250, 255, 0, len(data)) + data
+
+
 def expected_update_wire(input, step, ident):
     zone = input['zone']
     prereq = step['prerequisite'] == 'missing-name'
     replace = step.get('operation') == 'replace-ttl'
-    header = struct.pack('!6H', ident, 0x2800, 1, int(prereq), 1 + int(replace), 0)
+    signature = step.get('signature', 'none')
+    header = struct.pack('!6H', ident, 0x2800, 1, int(prereq), 1 + int(replace),
+                         int(signature != 'none'))
     question = name_wire(zone) + struct.pack('!HH', 6, 1)
     prerequisite = (child_wire(input['missing'], zone) + struct.pack('!HHIH', 255, 255, 0, 0)
                     if prereq else b'')
@@ -68,7 +83,17 @@ def expected_update_wire(input, step, ident):
               if replace else b'')
     owner = struct.pack('!H', 0xC000 | first_owner) if replace else child_wire(input['added'], zone)
     add = owner + struct.pack('!HHIH', 1, 1, step.get('ttl', 60), 4) + address
-    return header + question + prerequisite + delete + add
+    tsig = invalid_tsig_wire(zone, signature, ident) if signature != 'none' else b''
+    return header + question + prerequisite + delete + add + tsig
+
+
+def expected_reply_wire(input, ident, rcode, signature):
+    zone = input['zone']
+    question = name_wire(zone) + struct.pack('!HH', 6, 1)
+    header = struct.pack('!6H', ident, 0xa800 | RCODES[rcode], 1, 0, 0,
+                         int(signature != 'none'))
+    tsig = invalid_tsig_wire(zone, signature, ident, True) if signature != 'none' else b''
+    return header + question + tsig
 
 
 def check_question(wire, name, kind):
@@ -141,24 +166,27 @@ def check_observation(row, input):
     previous_history = before['history']
     for index, (observed, step, expected) in enumerate(zip(row['observations'], input['steps'],
                                                             STEPS, strict=True)):
-        label, policy, prerequisite, operation, ttl, security, rcode, history, serial, added_ttl = expected
+        (label, policy, prerequisite, operation, ttl, security, signature, rcode,
+         tsig_error, history, serial, added_ttl) = expected
         expected_step = dict(id=label, policy=policy, prerequisite=prerequisite)
         if operation == 'replace-ttl':
             expected_step.update(operation=operation, ttl=ttl)
         if security == 'require-tsig':
             expected_step.update(security=security)
+        if signature != 'none':
+            expected_step.update(signature=signature)
         require(step == expected_step,
                 'UPDATE input step drift')
         require((observed['id'], observed['policy'], observed['prerequisite'], observed['operation'],
-                 observed['security'], observed['update_rcode']) ==
-                (label, policy, prerequisite, operation, security, rcode),
+                 observed['security'], observed['signature'], observed['update_rcode'],
+                 observed['tsig_error']) ==
+                (label, policy, prerequisite, operation, security, signature, rcode, tsig_error),
                 'UPDATE typed reply drift')
         ident = input['first_id'] + index
         require(bytes.fromhex(observed['update_query_hex']) == expected_update_wire(input, step, ident),
                 'UPDATE query wire drift')
         reply = bytes.fromhex(observed['update_reply_hex'])
-        require(reply == (struct.pack('!6H', ident, 0xa800 | RCODES[rcode], 1, 0, 0, 0) +
-                          name_wire(input['zone']) + struct.pack('!HH', 6, 1)),
+        require(reply == expected_reply_wire(input, ident, rcode, signature),
                 'UPDATE reply wire drift')
         keys = ['fixture-key.' + input['zone']] if security == 'require-tsig' else []
         check_snapshot(observed['state'], input, policy, serial, history, added_ttl, keys)
@@ -223,4 +251,4 @@ if __name__ == '__main__':
         print(f'Paired UPDATE observations written to {out}')
     else:
         verify()
-        print('Seven original UPDATE replies, state transitions and restart observations verified.')
+        print('Nine original UPDATE replies, state transitions and restart observations verified.')

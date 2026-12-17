@@ -62,6 +62,10 @@ object before;
     server.DnssecValidation = server.EnableCachePrefetch = server.ServeStale = false;
     server.AuthZoneManager.LoadAllZoneFiles();
     await server.StartAsync(true);
+    string keyName = "fixture-key." + zoneName;
+    server.TsigKeys = new Dictionary<string, TsigKey>(StringComparer.OrdinalIgnoreCase) {
+        [keyName] = new TsigKey(keyName, TsigAlgorithm.HMAC_SHA256),
+    };
     var manager = server.AuthZoneManager;
     var zone = manager.CreatePrimaryZone(zoneName, false) ??
         throw new InvalidDataException("UPDATE capture primary already exists");
@@ -84,7 +88,7 @@ object before;
         if (security == "require-tsig")
             zone.UpdateSecurityPolicies = new Dictionary<string,
                 IReadOnlyDictionary<string, IReadOnlyList<DnsResourceRecordType>>>(StringComparer.OrdinalIgnoreCase) {
-                ["fixture-key." + zoneName] = new Dictionary<string,
+                [keyName] = new Dictionary<string,
                     IReadOnlyList<DnsResourceRecordType>>(StringComparer.OrdinalIgnoreCase) {
                     [addedName] = new[] { DnsResourceRecordType.A },
                 },
@@ -98,6 +102,8 @@ object before;
             : [];
         string operation = step.TryGetProperty("operation", out var operationValue)
             ? operationValue.GetString()! : "add";
+        string signature = step.TryGetProperty("signature", out var signatureValue)
+            ? signatureValue.GetString()! : "none";
         uint ttl = step.TryGetProperty("ttl", out var ttlValue) ? ttlValue.GetUInt32() : 60;
         var address = new DnsARecordData(IPAddress.Parse(input.GetProperty("added_address").GetString()!));
         DnsResourceRecord[] changes = operation switch {
@@ -111,10 +117,16 @@ object before;
             ],
             _ => throw new ArgumentException("Unknown UPDATE capture operation"),
         };
+        DnsResourceRecord[] authentication = signature switch {
+            "none" => [],
+            "unknown-key" => [InvalidTsig("unknown-key." + zoneName, id)],
+            "bad-mac" => [InvalidTsig(keyName, id)],
+            _ => throw new ArgumentException("Unknown UPDATE capture signature"),
+        };
         var update = new DnsDatagram(id, false, DnsOpcode.Update, false, false, false,
             false, false, false, DnsResponseCode.NoError,
             [new DnsQuestionRecord(zoneName, DnsResourceRecordType.SOA, DnsClass.IN)],
-            prerequisite, changes);
+            prerequisite, changes, authentication);
         byte[] requestWire = Wire(update);
         await client.SendAsync(requestWire, timeout.Token);
         var packet = await client.ReceiveAsync(timeout.Token);
@@ -126,9 +138,11 @@ object before;
         observations.Add(new {
             id = step.GetProperty("id").GetString(), policy = step.GetProperty("policy").GetString(),
             prerequisite = step.GetProperty("prerequisite").GetString(), operation, security,
+            signature,
             update_query_hex = Convert.ToHexStringLower(requestWire),
             update_reply_hex = Convert.ToHexStringLower(packet.Buffer),
             update_rcode = response.RCODE.ToString(),
+            tsig_error = response.TsigError.ToString(),
             state = Snapshot(manager), probe,
         });
         index++;
@@ -211,6 +225,11 @@ static byte[] Wire(DnsDatagram datagram)
     datagram.WriteTo(stream);
     return stream.ToArray();
 }
+
+static DnsResourceRecord InvalidTsig(string keyName, ushort id) =>
+    new(keyName, DnsResourceRecordType.TSIG, DnsClass.ANY, 0,
+        new DnsTSIGRecordData(DnsTSIGRecordData.ALGORITHM_NAME_HMAC_SHA256,
+            1_700_000_000UL, 300, new byte[32], id, DnsTsigError.NoError, []));
 
 static DnsDatagram Read(byte[] data)
 {

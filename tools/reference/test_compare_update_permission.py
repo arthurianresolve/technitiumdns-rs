@@ -70,8 +70,8 @@ class UpdatePermissionControls(unittest.TestCase):
 
     def test_permitted_ttl_only_changes_intermediate_journal_serial(self):
         row = self.changed()
-        for state in (row['observations'][5]['state'], row['observations'][6]['state'],
-                      row['after_restart']):
+        states = [item['state'] for item in row['observations'][5:]] + [row['after_restart']]
+        for state in states:
             state['history'][-2]['data'] = state['history'][-2]['data'].replace(' 103 ', ' 102 ')
         with self.assertRaisesRegex(ValueError, 'journal sequence'):
             check_observation(row, self.inputs)
@@ -100,6 +100,22 @@ class UpdatePermissionControls(unittest.TestCase):
             row['observations'][6]['state']['history'][-1].copy()
         )
         with self.assertRaisesRegex(ValueError, 'journal length'):
+            check_observation(row, self.inputs)
+
+    def test_unknown_tsig_key_error_changes(self):
+        row = self.changed()
+        wire = bytearray.fromhex(row['observations'][7]['update_reply_hex'])
+        wire[-3] ^= 1
+        row['observations'][7]['update_reply_hex'] = wire.hex()
+        with self.assertRaisesRegex(ValueError, 'reply wire'):
+            check_observation(row, self.inputs)
+
+    def test_bad_tsig_mac_query_changes(self):
+        row = self.changed()
+        wire = bytearray.fromhex(row['observations'][8]['update_query_hex'])
+        wire[-7] ^= 1
+        row['observations'][8]['update_query_hex'] = wire.hex()
+        with self.assertRaisesRegex(ValueError, 'query wire'):
             check_observation(row, self.inputs)
 
     def test_loaded_assembly_digest_rejected(self):
