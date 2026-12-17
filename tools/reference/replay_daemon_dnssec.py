@@ -232,7 +232,8 @@ def signed_stale(name='signed-stale', expiry_control=True):
                 if i == 3:
                     require(trace == settled, 'warm CD repeated validation')
             require(len(trace) == len(reference['peer']) + 1
-                    and [r['leaf'] for r in trace if r.get('leaf')] == ['prime', 'refresh'],
+                    and [r['leaf'] for r in trace if r.get('leaf')] == ['prime', 'refresh']
+                    and sorted(r['type'] for r in trace[8:]) == sorted((spec.get('record_type', 1), 48)),
                     f'unexpected signed peer attempts {trace}')
 
 

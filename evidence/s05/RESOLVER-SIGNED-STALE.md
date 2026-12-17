@@ -272,6 +272,23 @@ remain ignored under `.reference/resolver-signed-stale-expiry-runs` as
 `daemon-replay-direct-reference-{a,b}.log` and
 `daemon-replay-sibling-reference.log`.
 
+The one extra Rust refresh request is a DNSKEY lookup in the measured peer
+sequence. The [forwarder adapter](../../crates/tdns-resolver/src/backend.rs)
+sets Hickory 0.26.4 `ResolverOpts.cache_size` to zero, leaving the
+project-owned response cache responsible for client answers. In the pinned
+Hickory source, `DnssecDnsHandle::verify_default_rrset` looks up the RRSIG
+signer's DNSKEY when a changed answer misses its validation cache; the
+validation cache stores RRset proof results, not a reusable DNSKEY answer.
+The resulting fresh DNSKEY lookup explains the ten-versus-nine peer count
+for this trial at source level. This is not a measured counterfactual for
+enabling Hickory's response cache. Such a change could also suppress the
+refresh or alter TTL, view and stale behavior; retain the measured count
+until a narrowly scoped key-reuse design and independent replay prove an
+improvement without changing those contracts.
+The focused replay now asserts that each two-request refresh contains exactly
+one address lookup (A or AAAA) and one DNSKEY lookup. Isolated A, nondefault
+retry and AAAA replays passed with this assertion at the current candidate.
+
 The Rust candidate already evicts the expired signed stale entry and waits
 for a fresh validated reply. This is a deliberate client-answer difference,
 tracked as `S05-STALE-SIGNATURE-EXPIRY`. [RFC 4035 §5.3.1](https://www.rfc-editor.org/rfc/rfc4035.html#section-5.3.1)
