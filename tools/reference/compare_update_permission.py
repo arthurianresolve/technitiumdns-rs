@@ -27,12 +27,15 @@ STEPS = (
     ('unknown-tsig-key', 'Allow', 'none', 'replace-ttl', 90, 'require-tsig', 'unknown-key', 'NotAuth', 'BADKEY', 14, 103, 90),
     ('bad-tsig-mac', 'Allow', 'none', 'replace-ttl', 90, 'require-tsig', 'bad-mac', 'NotAuth', 'BADSIG', 14, 103, 90),
     ('authenticated-unlisted-key', 'Allow', 'none', 'replace-ttl', 120, 'require-tsig', 'other-key', 'Refused', 'NoError', 14, 103, 90),
+    ('signed-unlisted-owner', 'Allow', 'none', 'add-unlisted-owner', 120, 'require-tsig', 'valid', 'Refused', 'NoError', 14, 103, 90),
+    ('signed-unlisted-type', 'Allow', 'none', 'add-aaaa', 120, 'require-tsig', 'valid', 'Refused', 'NoError', 14, 103, 90),
     ('valid-tsig-ttl-only', 'Allow', 'none', 'replace-ttl', 120, 'require-tsig', 'valid', 'NoError', 'NoError', 20, 105, 120),
 )
 RCODES = {'NoError': 0, 'NxDomain': 3, 'Refused': 5, 'NotAuth': 9}
 TSIG_ERRORS = {'BADKEY': 17, 'BADSIG': 16}
 SIGNED_WIRE_MARKER = '<exact signed wire in signed_runs>'
-SIGNED_STEPS = ((9, 'authenticated-unlisted-key'), (10, 'valid-tsig-ttl-only'))
+SIGNED_STEPS = ((9, 'authenticated-unlisted-key'), (10, 'signed-unlisted-owner'),
+                (11, 'signed-unlisted-type'), (12, 'valid-tsig-ttl-only'))
 
 
 def sha(path):
@@ -76,7 +79,8 @@ def invalid_tsig_wire(zone, signature, ident, response=False):
 def expected_update_wire(input, step, ident):
     zone = input['zone']
     prereq = step['prerequisite'] == 'missing-name'
-    replace = step.get('operation') == 'replace-ttl'
+    operation = step.get('operation', 'add')
+    replace = operation == 'replace-ttl'
     signature = step.get('signature', 'none')
     header = struct.pack('!6H', ident, 0x2800, 1, int(prereq), 1 + int(replace),
                          int(signature != 'none'))
@@ -87,8 +91,19 @@ def expected_update_wire(input, step, ident):
     first_owner = len(header) + len(question) + len(prerequisite)
     delete = (child_wire(input['added'], zone) + struct.pack('!HHIH', 1, 254, 0, 4) + address
               if replace else b'')
-    owner = struct.pack('!H', 0xC000 | first_owner) if replace else child_wire(input['added'], zone)
-    add = owner + struct.pack('!HHIH', 1, 1, step.get('ttl', 60), 4) + address
+    if operation == 'add-unlisted-owner':
+        owner = child_wire(input['unlisted'], zone)
+        address = ipaddress.IPv4Address(input['unlisted_address']).packed
+        kind = 1
+    elif operation == 'add-aaaa':
+        owner = child_wire(input['added'], zone)
+        address = ipaddress.IPv6Address(input['added_v6_address']).packed
+        kind = 28
+    else:
+        owner = (struct.pack('!H', 0xC000 | first_owner) if replace
+                 else child_wire(input['added'], zone))
+        kind = 1
+    add = owner + struct.pack('!HHIH', kind, 1, step.get('ttl', 60), len(address)) + address
     tsig = invalid_tsig_wire(zone, signature, ident) if signature in ('unknown-key', 'bad-mac') else b''
     return header + question + prerequisite + delete + add + tsig
 
@@ -144,7 +159,8 @@ def check_authenticated_signed_wire(input, step, observed, ident, rcode):
         query, owner, ident)
     unsigned_step = {**step, 'signature': 'none'}
     require(unsigned_query == expected_update_wire(input, unsigned_step, ident) and
-            not answers and len(authority) == 2, 'signed UPDATE request wire drift')
+            not answers and len(authority) == (2 if step['operation'] == 'replace-ttl' else 1),
+            'signed UPDATE request wire drift')
     expected_request_mac = hmac.digest(material, unsigned_query + request_fields, 'sha256')
     require(hmac.compare_digest(request_mac, expected_request_mac),
             'signed UPDATE request MAC mismatch')
@@ -176,6 +192,8 @@ def check_snapshot(state, input, policy, serial, history, added_ttl, security_ke
     require(state['added'] == ([dict(ttl=added_ttl, address=input['added_address'])]
                                if added_ttl is not None else []),
             'UPDATE added RRset drift')
+    require(state['unlisted_a_count'] == state['added_aaaa_count'] == 0,
+            'UPDATE unlisted owner or type changed')
     require(len(state['history']) == history, 'UPDATE journal length drift')
     tail = state['history'][-1]
     if added_ttl is not None:
@@ -232,7 +250,7 @@ def check_observation(row, input):
         (label, policy, prerequisite, operation, ttl, security, signature, rcode,
          tsig_error, history, serial, added_ttl) = expected
         expected_step = dict(id=label, policy=policy, prerequisite=prerequisite)
-        if operation == 'replace-ttl':
+        if operation != 'add':
             expected_step.update(operation=operation, ttl=ttl)
         if security == 'require-tsig':
             expected_step.update(security=security)
@@ -355,4 +373,4 @@ if __name__ == '__main__':
         print(f'Paired UPDATE observations written to {out}')
     else:
         verify()
-        print('Eleven original UPDATE replies, signed MACs, state transitions and restart observations verified.')
+        print('Thirteen original UPDATE replies, signed MACs, state transitions and restart observations verified.')

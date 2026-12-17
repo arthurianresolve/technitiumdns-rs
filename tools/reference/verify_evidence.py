@@ -1242,7 +1242,7 @@ print(f"S06 verified the fallback control and {len(native['pairs']) - 1} cold/wa
 
 s07 = ROOT / 'evidence/s07'
 verify_group(ROOT, [s07 / 'update-permission-inputs.json', s07 / 'update-permission-reference.json'],
-             '98b31cf46215b5556f2bc17e6e071433cfb805ed4196d56474bf680791c44cf6',
+             '4222ea162277ef493f580a1ab04240c037420b307896a9385cdafa17d52ce681',
              'S07 original UPDATE permission and prerequisite reference')
 verify_update_permission()
 print('S07 original UPDATE permission, TTL-only and TSIG policy evidence verified; Q038 remains open.')

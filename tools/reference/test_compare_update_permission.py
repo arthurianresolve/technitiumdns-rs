@@ -120,23 +120,23 @@ class UpdatePermissionControls(unittest.TestCase):
 
     def test_valid_tsig_request_mac_changes(self):
         row = self.changed()
-        wire = bytearray.fromhex(row['observations'][10]['update_query_hex'])
+        wire = bytearray.fromhex(row['observations'][12]['update_query_hex'])
         wire[-7] ^= 1
-        row['observations'][10]['update_query_hex'] = wire.hex()
+        row['observations'][12]['update_query_hex'] = wire.hex()
         with self.assertRaisesRegex(ValueError, 'request MAC mismatch'):
             check_observation(row, self.inputs)
 
     def test_valid_tsig_response_mac_changes(self):
         row = self.changed()
-        wire = bytearray.fromhex(row['observations'][10]['update_reply_hex'])
+        wire = bytearray.fromhex(row['observations'][12]['update_reply_hex'])
         wire[-7] ^= 1
-        row['observations'][10]['update_reply_hex'] = wire.hex()
+        row['observations'][12]['update_reply_hex'] = wire.hex()
         with self.assertRaisesRegex(ValueError, 'response MAC mismatch'):
             check_observation(row, self.inputs)
 
     def test_valid_tsig_update_loses_serial_increment(self):
         row = self.changed()
-        row['observations'][10]['state']['serial'] = 104
+        row['observations'][12]['state']['serial'] = 104
         with self.assertRaisesRegex(ValueError, 'state policy or serial'):
             check_observation(row, self.inputs)
 
@@ -160,6 +160,34 @@ class UpdatePermissionControls(unittest.TestCase):
         row = self.changed()
         row['observations'][9]['state']['serial'] = 104
         with self.assertRaisesRegex(ValueError, 'state policy or serial'):
+            check_observation(row, self.inputs)
+
+    def test_signed_unlisted_owner_request_mac_changes(self):
+        row = self.changed()
+        wire = bytearray.fromhex(row['observations'][10]['update_query_hex'])
+        wire[-7] ^= 1
+        row['observations'][10]['update_query_hex'] = wire.hex()
+        with self.assertRaisesRegex(ValueError, 'request MAC mismatch'):
+            check_observation(row, self.inputs)
+
+    def test_signed_unlisted_type_response_mac_changes(self):
+        row = self.changed()
+        wire = bytearray.fromhex(row['observations'][11]['update_reply_hex'])
+        wire[-7] ^= 1
+        row['observations'][11]['update_reply_hex'] = wire.hex()
+        with self.assertRaisesRegex(ValueError, 'response MAC mismatch'):
+            check_observation(row, self.inputs)
+
+    def test_signed_unlisted_owner_cannot_publish(self):
+        row = self.changed()
+        row['observations'][10]['state']['unlisted_a_count'] = 1
+        with self.assertRaisesRegex(ValueError, 'unlisted owner or type changed'):
+            check_observation(row, self.inputs)
+
+    def test_signed_unlisted_type_cannot_publish(self):
+        row = self.changed()
+        row['observations'][11]['state']['added_aaaa_count'] = 1
+        with self.assertRaisesRegex(ValueError, 'unlisted owner or type changed'):
             check_observation(row, self.inputs)
 
     def test_loaded_assembly_digest_rejected(self):

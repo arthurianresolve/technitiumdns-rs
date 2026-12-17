@@ -5,6 +5,9 @@
   "existing_address": "192.0.2.2",
   "added": "added.lab.example.com",
   "added_address": "192.0.2.10",
+  "unlisted": "other.lab.example.com",
+  "unlisted_address": "192.0.2.77",
+  "added_v6_address": "2001:db8::77",
   "missing": "absent.lab.example.com",
   "server": "127.0.0.10:54065",
   "client": "127.0.0.31:0",
@@ -20,6 +23,8 @@
     {"id":"unknown-tsig-key", "policy":"Allow", "prerequisite":"none", "operation":"replace-ttl", "ttl":90, "security":"require-tsig", "signature":"unknown-key"},
     {"id":"bad-tsig-mac", "policy":"Allow", "prerequisite":"none", "operation":"replace-ttl", "ttl":90, "security":"require-tsig", "signature":"bad-mac"},
     {"id":"authenticated-unlisted-key", "policy":"Allow", "prerequisite":"none", "operation":"replace-ttl", "ttl":120, "security":"require-tsig", "signature":"other-key"},
+    {"id":"signed-unlisted-owner", "policy":"Allow", "prerequisite":"none", "operation":"add-unlisted-owner", "ttl":120, "security":"require-tsig", "signature":"valid"},
+    {"id":"signed-unlisted-type", "policy":"Allow", "prerequisite":"none", "operation":"add-aaaa", "ttl":120, "security":"require-tsig", "signature":"valid"},
     {"id":"valid-tsig-ttl-only", "policy":"Allow", "prerequisite":"none", "operation":"replace-ttl", "ttl":120, "security":"require-tsig", "signature":"valid"}
   ]
 }

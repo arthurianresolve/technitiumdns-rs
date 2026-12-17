@@ -45,6 +45,7 @@ var assemblies = new[] { typeof(DnsServer).Assembly, typeof(DnsDatagram).Assembl
 string zoneName = input.GetProperty("zone").GetString()!;
 string existingName = input.GetProperty("existing").GetString()!;
 string addedName = input.GetProperty("added").GetString()!;
+string unlistedName = input.GetProperty("unlisted").GetString()!;
 string missingName = input.GetProperty("missing").GetString()!;
 var serverEndpoint = IPEndPoint.Parse(input.GetProperty("server").GetString()!);
 var clientEndpoint = IPEndPoint.Parse(input.GetProperty("client").GetString()!);
@@ -114,6 +115,12 @@ object before;
         DnsResourceRecord[] changes = operation switch {
             "add" => [new DnsResourceRecord(addedName, DnsResourceRecordType.A, DnsClass.IN,
                 ttl, address)],
+            "add-unlisted-owner" => [new DnsResourceRecord(unlistedName,
+                DnsResourceRecordType.A, DnsClass.IN, ttl,
+                new DnsARecordData(IPAddress.Parse(input.GetProperty("unlisted_address").GetString()!)))],
+            "add-aaaa" => [new DnsResourceRecord(addedName, DnsResourceRecordType.AAAA,
+                DnsClass.IN, ttl,
+                new DnsAAAARecordData(IPAddress.Parse(input.GetProperty("added_v6_address").GetString()!)))],
             "replace-ttl" => [
                 new DnsResourceRecord(addedName, DnsResourceRecordType.A, DnsClass.NONE,
                     0, address),
@@ -217,6 +224,8 @@ object Snapshot(AuthZoneManager manager)
             .Select(record => new { ttl = record.TTL, address = ((DnsARecordData)record.RDATA).Address.ToString() }).ToArray(),
         added = manager.GetRecords(zoneName, addedName, DnsResourceRecordType.A)
             .Select(record => new { ttl = record.TTL, address = ((DnsARecordData)record.RDATA).Address.ToString() }).ToArray(),
+        unlisted_a_count = manager.GetRecords(zoneName, unlistedName, DnsResourceRecordType.A).Count(),
+        added_aaaa_count = manager.GetRecords(zoneName, addedName, DnsResourceRecordType.AAAA).Count(),
         history,
     };
 }
