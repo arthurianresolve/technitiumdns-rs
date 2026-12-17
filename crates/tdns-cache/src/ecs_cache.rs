@@ -208,6 +208,36 @@ mod tests {
     }
 
     #[test]
+    fn covering_lookup_ignores_client_source_length_before_exact_fallback() {
+        // RFC 7871 §7.3.2 uses the chosen client address for covering entries,
+        // even when the incoming ECS source is shorter than the cached scope.
+        let client = "198.51.100.8".parse().unwrap();
+        let narrow = entry("198.51.100.0/24", ScopeUse::Covering, 120, "narrow");
+        let broad = entry("198.51.0.0/16", ScopeUse::Covering, 120, "broad");
+        let special = entry("198.51.0.0/16", ScopeUse::ExactSource(16), 120, "special");
+        for source in [None, Some(0), Some(16), Some(24)] {
+            assert_eq!(
+                select_scope(
+                    &[broad.clone(), special.clone(), narrow.clone()],
+                    client,
+                    source,
+                    0
+                )
+                .unwrap()
+                .value,
+                "narrow"
+            );
+        }
+        assert_eq!(
+            select_scope(std::slice::from_ref(&special), client, Some(16), 0)
+                .unwrap()
+                .value,
+            "special"
+        );
+        assert!(select_scope(std::slice::from_ref(&special), client, Some(24), 0).is_none());
+    }
+
+    #[test]
     fn zero_source_with_narrower_upstream_scope_is_only_valid_for_zero_source_clients() {
         let entry = entry("0.0.0.0/0", ScopeUse::ExactSource(0), 120, "zero source");
         let client = "198.51.100.8".parse().unwrap();
