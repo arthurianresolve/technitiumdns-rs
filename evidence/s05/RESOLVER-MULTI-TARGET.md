@@ -178,8 +178,11 @@ fan-out protects the Rust daemon from a configuration-driven task burst, but
 the exact ceiling and its interaction with the active-work budget need an
 operator-facing decision and load evidence. Raising the constant alone would
 not preserve the original's 65 pre-reply peer queries under the default
-64-permit budget. `S05-MULTI-CAP` and S05 acceptance remain pending independent
-review; no Rust production limit changed in this capture.
+64-permit budget. A [five-sample loopback resource diagnostic](FORWARDING-FANOUT-RESOURCE.md)
+measured the active-work contention and process RSS at 1, 8 and 64 targets;
+it does not establish a safe production ceiling. `S05-MULTI-CAP` and S05
+acceptance remain pending independent review; no Rust production limit changed
+in this capture.
 
 ### Two-target stale refresh in the pinned server
 
