@@ -62,10 +62,10 @@ impl SignedZone {
     fn new() -> io::Result<Self> {
         let parent = zone_signer(PARENT)?;
         let child = zone_signer(QUESTION)?;
-        Self::with_keys(&parent, &child)
+        Self::with_keys(&parent, &child, FIRST_ANSWER)
     }
 
-    fn with_keys(parent: &DnssecSigner, child: &DnssecSigner) -> io::Result<Self> {
+    fn with_keys(parent: &DnssecSigner, child: &DnssecSigner, address: Ipv4Addr) -> io::Result<Self> {
         let unrelated = zone_signer(QUESTION)?;
         let now = OffsetDateTime::now_utc();
         let inception = now - Duration::from_secs(60);
@@ -91,7 +91,7 @@ impl SignedZone {
         let leaf = signed(
             child,
             child.signer_name(),
-            RData::A(A(FIRST_ANSWER)),
+            RData::A(A(address)),
             inception,
         )?;
         let mut altered_leaf = leaf.clone();

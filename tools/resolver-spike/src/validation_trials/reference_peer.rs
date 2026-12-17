@@ -194,6 +194,7 @@ pub(crate) async fn serve_at(
     );
     let scenario = match workload {
         "signed"
+        | "signed_second"
         | "signed_dual_signature"
         | "signed_edns_option"
         | "stale_valid"
@@ -230,7 +231,12 @@ pub(crate) async fn serve_at(
     } else {
         scenario
     };
-    let zone = SignedZone::with_keys(&parent, &child)?;
+    let answer_address = if workload == "signed_second" {
+        crate::SECOND_ANSWER
+    } else {
+        crate::FIRST_ANSWER
+    };
+    let zone = SignedZone::with_keys(&parent, &child, answer_address)?;
     let inception = OffsetDateTime::now_utc() - Duration::from_secs(60);
     let second_signature = if workload == "signed_dual_signature" {
         let mut records = signed(

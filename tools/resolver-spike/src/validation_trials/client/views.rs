@@ -55,7 +55,16 @@ pub async fn check() -> io::Result<()> {
                 )
                 .await
             });
-            anchors.push(rx.await.map_err(io::Error::other)?);
+            let anchor = match rx.await {
+                Ok(anchor) => anchor,
+                Err(_) => {
+                    let exit = peers.join_next().await;
+                    return Err(io::Error::other(format!(
+                        "Q010 {workload} peer exited before readiness: {exit:?}"
+                    )));
+                }
+            };
+            anchors.push(anchor);
         }
         let anchors = [anchors.remove(0), anchors.remove(0)];
         for (validation, reverse) in [
