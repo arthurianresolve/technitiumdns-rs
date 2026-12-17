@@ -1,8 +1,8 @@
 # S05-FAILURE-001: native resolver failure cache candidate
 
-Status: candidate-only Rust behavior; S05 remains open. The pinned original has
-not been captured for this input, so this record does not establish a matched
-reference outcome or approve a compatibility deviation.
+Status: paired original and daemon observations for cold SERVFAIL; S05 remains
+open. The response EDE differs and has no approved compatibility deviation.
+Cold timeout remains a separate uncaptured case.
 
 The source is [`native/pool.rs`](../../crates/tdns-resolver/src/pool.rs) and its
 loopback and state tests in [`native/pool/tests.rs`](../../crates/tdns-resolver/src/pool/tests.rs).
@@ -24,12 +24,49 @@ operator-configurable minimum. The default is 10 seconds, matching the pinned
 The existing
 [paired bad-cache expiry capture](resolver-validation-failure-expiry-reference.json)
 observes a DNSSEC validation failure reused without upstream work, then
-queried again after 11.25 seconds. That is related evidence, not a matched
-observation of this new cold timeout case. The original's response, retry
-timing and state for a matched cold timeout remain missing; compare them
-before classifying a compatibility difference. The broader failed-zone and
+queried again after 11.25 seconds. That is related evidence. The matched cold
+SERVFAIL capture below tests a different upstream failure class. The original's
+response, retry timing and state for a matched cold timeout remain missing.
+The broader failed-zone and
 ancestor-query rules in RFC 9520 §3.3 are not established by this per-question
 cache.
+
+## Pinned cold SERVFAIL observation
+
+The development-only `bash tools/reference/capture_resolver_reply.sh --failure`
+runner starts the pinned original in an isolated network namespace with a
+controlled loopback UDP peer. Its [input](resolver-failure-inputs.json) requests
+the name `failed.lab.example.com` with EDNS 1232, first ID 54100, a one-second
+client and forwarder budget, no stale service, a controlled upstream SERVFAIL,
+and a later A response after 11.25 seconds. Two independent processes in
+`.reference/resolver-failure-runs/run.V0v8BT` (PIDs 2359744 and 2359802)
+and two more in `run.2iLQws` (PIDs 2359944 and 2360020) produced the same
+[normalized report](resolver-failure-reference.json), SHA-256
+`bf654e2a035db05f9a220373dfc8b284822264def1aabb196e6c64901adc8e8f`.
+The input SHA-256 is
+`102d06e1f84b39a418cd67dd54c46b3281177fe5c76b546d278909bf0d27424e`.
+The report records original server and library assembly identities and loaded
+SHA-256 digests, en-US culture, exact client replies, published failure state,
+and controlled peer packets. Six comparator controls rejected altered wire
+RCODE, removed recovery packet, changed cached EDE, changed peer port,
+changed loaded assembly digest, and process reuse. A subsequent `--stale`
+rerun retained the frozen stale report digest
+`2e1afe25d93c28bd298d633574c58c41cd991dfc662ad9d2cb45d89cf6123362`.
+
+The original returned SERVFAIL and EDE 22 (upstream SERVFAIL detail) plus EDE
+13 (cached error detail) on the first and warm requests. The warm request made
+zero additional peer requests in the 100 ms observation window. After 11.25
+seconds it sent a second peer request and returned the controlled A record
+`192.0.2.9` with TTL 60 and no EDE.
+
+The Rust daemon test
+`s05_failure_001_cold_servfail_matches_reference_peer_and_expiry` uses the
+same name, IDs, peer response sequence, default ten-second failure lifetime,
+11.25-second delay and 100 ms quiet window. It passed and observed the same
+SERVFAIL, zero warm peer packets, and positive post-expiry recovery. The Rust
+SERVFAIL replies have **no EDE**. This is a measured response deviation,
+not an approved improvement or exact compatibility match. The existing
+timeout test remains a separate 1-second configured-lifetime candidate case.
 
 ## First discrepancy and corrected observation
 
@@ -66,8 +103,9 @@ returned A; a warm repeat returned A with zero new peer packets. Every client
 reply was checked for ID, question and source. The exact final test passed in
 two separate `cargo test` invocations, each with a fresh daemon process.
 
-This establishes candidate daemon behavior, not pinned-original behavior.
-Before S05 acceptance, capture the pinned original twice on matched inputs,
+The no-response test establishes candidate daemon behavior, not pinned-original
+timeout behavior. Before S05 reacceptance, review the measured cold SERVFAIL
+EDE deviation, capture the original cold timeout twice on matched inputs,
 test checked DNSSEC failure and stale recovery through the daemon, and review
 any intentional difference. Production performance acceptance remains separate.
 

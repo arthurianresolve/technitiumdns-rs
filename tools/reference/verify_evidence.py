@@ -69,6 +69,10 @@ from compare_resolver_validation_failure_expiry import (
     CONTROLS as FAILURE_EXPIRY_CONTROLS,
     validate_report as validate_failure_expiry_report,
 )
+from compare_resolver_failure import (
+    CONTROLS as COLD_FAILURE_CONTROLS,
+    validate_report as validate_cold_failure_report,
+)
 from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
 from compare_resolver_view_admission import validate_report as validate_view_admission_report
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
@@ -553,6 +557,22 @@ if (failure_expiry['input_sha256'] != hashlib.sha256(failure_expiry_inputs).hexd
     raise ValueError('S05 bad-cache expiry provenance or controls changed')
 validate_failure_expiry_report(failure_expiry, json.loads(failure_expiry_inputs))
 print('S05 original bad-cache expiry repeated A after 11.25 seconds; the DS-mismatch case also repeated DNSKEY. Warm failures made zero peer requests.')
+cold_failure_inputs = (s05 / 'resolver-failure-inputs.json').read_bytes()
+cold_failure_reference = (s05 / 'resolver-failure-reference.json').read_bytes()
+if (hashlib.sha256(cold_failure_inputs).hexdigest() != '102d06e1f84b39a418cd67dd54c46b3281177fe5c76b546d278909bf0d27424e'
+        or hashlib.sha256(cold_failure_reference).hexdigest() != 'bf654e2a035db05f9a220373dfc8b284822264def1aabb196e6c64901adc8e8f'):
+    raise ValueError('S05 cold-failure frozen input or report digest changed')
+cold_failure = json.loads(cold_failure_reference)
+cold_assemblies = cold_failure['provenance']['assemblies']
+if (cold_failure['input_sha256'] != hashlib.sha256(cold_failure_inputs).hexdigest()
+        or cold_failure['provenance']['culture'] != 'en-US'
+        or cold_failure['provenance']['quiet_window_ms'] != 100
+        or cold_failure['controls_rejected'] != list(COLD_FAILURE_CONTROLS)
+        or len(cold_assemblies) != len(expected)
+        or {row['identity'].split(', ', 1)[0]: row['sha256'] for row in cold_assemblies} != expected):
+    raise ValueError('S05 cold-failure provenance or controls changed')
+validate_cold_failure_report(cold_failure, json.loads(cold_failure_inputs))
+print('S05 original cold SERVFAIL was cached until expiry with matching peer and client observations.')
 if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),
                    compare_forwarded_validation()):
     raise ValueError('S05 forwarded validation comparison changed')

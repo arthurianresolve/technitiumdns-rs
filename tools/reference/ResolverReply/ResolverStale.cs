@@ -11,7 +11,7 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverStale
 {
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool failure = false)
     {
         string name = spec.GetProperty("name").GetString()!;
         string zone = spec.GetProperty("negative_zone").GetString()!;
@@ -35,7 +35,7 @@ internal static class ResolverStale
         await using var server = new DnsServer(config, config, endpoint, log, "fixture.example");
         server.Recursion = DnsServerRecursion.Allow;
         server.EnableBlocking = server.EnableCachePrefetch = server.DnssecValidation = false;
-        server.ServeStale = true;
+        server.ServeStale = !failure;
         server.ServeStaleMaxWaitTime = waitMs;
         server.ClientTimeout = spec.GetProperty("client_timeout_ms").GetInt32();
         server.ForwarderTimeout = spec.GetProperty("forwarder_timeout_ms").GetInt32();
@@ -48,10 +48,17 @@ internal static class ResolverStale
         cache.ServeStaleResetTtl = spec.GetProperty("expiry_reset_ttl").GetUInt32();
         await server.StartAsync(true);
 
-        Console.WriteLine(JsonSerializer.Serialize(new {
-            process = Environment.ProcessId, runtime = Environment.Version.ToString(),
-            culture = CultureInfo.CurrentCulture.Name, assemblies, quiet_window_ms = quietMs,
-        }));
+        if (failure)
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+                culture = CultureInfo.CurrentCulture.Name, assemblies, quiet_window_ms = quietMs,
+                upstream_port = peerEndpoint.Port,
+            }));
+        else
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+                culture = CultureInfo.CurrentCulture.Name, assemblies, quiet_window_ms = quietMs,
+            }));
         foreach (var scenario in spec.GetProperty("scenarios").EnumerateArray())
         {
             cache.Flush();
@@ -101,11 +108,28 @@ internal static class ResolverStale
             var published = Observe(cacheQuery, false);
             var next = await QueryAsync();
             await AssertQuietAsync();
-            Console.WriteLine(JsonSerializer.Serialize(new {
-                @case = scenario.GetProperty("case").GetString(), scenario = scenario.GetProperty("name").GetString(),
-                prime, primed, expired, before, first, published, next, peer, reply_before_release = replyBeforeRelease,
-                next_peer_queries = 0,
-            }));
+            Exchange? afterExpiry = null;
+            if (failure)
+            {
+                await Task.Delay(spec.GetProperty("delay_before_ms").GetInt32(), timeout.Token);
+                var lookup = QueryAsync();
+                var later = await upstream.ReceiveAsync(timeout.Token);
+                await RespondAsync(later, "positive", newAddress, refreshTtl, 3, peer);
+                afterExpiry = await lookup;
+                await AssertQuietAsync();
+            }
+            if (failure)
+                Console.WriteLine(JsonSerializer.Serialize(new {
+                    @case = scenario.GetProperty("case").GetString(), scenario = scenario.GetProperty("name").GetString(),
+                    prime, primed, expired, before, first, published, next, after_expiry = afterExpiry,
+                    peer, reply_before_release = replyBeforeRelease, next_peer_queries = 0,
+                }));
+            else
+                Console.WriteLine(JsonSerializer.Serialize(new {
+                    @case = scenario.GetProperty("case").GetString(), scenario = scenario.GetProperty("name").GetString(),
+                    prime, primed, expired, before, first, published, next, peer, reply_before_release = replyBeforeRelease,
+                    next_peer_queries = 0,
+                }));
         }
         await server.StopAsync();
         if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))

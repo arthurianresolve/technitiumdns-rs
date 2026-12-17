@@ -12,6 +12,7 @@ using TechnitiumLibrary.Net.Dns.EDnsOptions;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 bool stale = args.Length == 6 && args[5] == "--stale";
+bool failure = args.Length == 6 && args[5] == "--failure";
 bool staleSharing = args.Length == 6 && args[5] == "--stale-sharing";
 bool staleSharingIneligible = args.Length == 6 && args[5] == "--stale-sharing-ineligible";
 bool sharing = args.Length == 6 && args[5] == "--sharing";
@@ -39,7 +40,7 @@ bool ecsOverlapNarrowExpiry = args.Length == 6 && args[5] == "--ecs-overlap-narr
 bool ecsV6OverlapLive = args.Length == 6 && args[5] == "--ecs-v6-overlap-live";
 bool ecsSpecialCoveringLive = args.Length == 6 && args[5] == "--ecs-special-covering-live";
 bool ecsRefused = args.Length == 6 && args[5] == "--ecs-refused";
-if ((args.Length != 5 && !stale && !staleSharing && !staleSharingIneligible && !sharing && !sharingDot && !sharingDoh2 && !allExpired && !allExpiredRecovery && !disconnect && !sharedDisconnect && !sharedDisconnectDot && !admission && !ecs && !ecsWire && !ecsZeroCoexistWire && !ecsChronological && !ecsExpiry && !ecsExpiryWire && !ecsViews && !ecsSpecial && !ecsSpecialWire && !ecsCapWire && !ecsOverlapLive && !ecsOverlapExpiry && !ecsOverlapNarrowExpiry && !ecsV6OverlapLive && !ecsSpecialCoveringLive && !ecsRefused) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+if ((args.Length != 5 && !stale && !failure && !staleSharing && !staleSharingIneligible && !sharing && !sharingDot && !sharingDoh2 && !allExpired && !allExpiredRecovery && !disconnect && !sharedDisconnect && !sharedDisconnectDot && !admission && !ecs && !ecsWire && !ecsZeroCoexistWire && !ecsChronological && !ecsExpiry && !ecsExpiryWire && !ecsViews && !ecsSpecial && !ecsSpecialWire && !ecsCapWire && !ecsOverlapLive && !ecsOverlapExpiry && !ecsOverlapNarrowExpiry && !ecsV6OverlapLive && !ecsSpecialCoveringLive && !ecsRefused) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run via the isolated recursive reply harness");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -65,9 +66,9 @@ var assemblies = new[] { typeof(DnsServer).Assembly, typeof(DnsDatagram).Assembl
         return new { identity = assembly.FullName, sha256 };
     }).ToArray();
 
-if (stale)
+if (stale || failure)
 {
-    await ResolverStale.CaptureAsync(spec, args[4], assemblies);
+    await ResolverStale.CaptureAsync(spec, args[4], assemblies, failure);
     return;
 }
 if (staleSharing || staleSharingIneligible)

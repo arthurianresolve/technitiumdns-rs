@@ -1,0 +1,23 @@
+{
+  "case": "S05-FAILURE-001",
+  "name": "failed.lab.example.com",
+  "negative_zone": "lab.example.com",
+  "old_address": "192.0.2.1",
+  "new_address": "192.0.2.9",
+  "prime_ttl": 1,
+  "refresh_ttl": 60,
+  "refresh_wait_ms": 100,
+  "quiet_window_ms": 100,
+  "udp_limit": 1232,
+  "first_id": 54100,
+  "client_timeout_ms": 1000,
+  "forwarder_timeout_ms": 1000,
+  "stale_answer_ttl": 10,
+  "expiry_reset_ttl": 10,
+  "stale_window": 10,
+  "short_stale_window": 1,
+  "delay_before_ms": 11250,
+  "scenarios": [
+    {"case": "S05-FAILURE-001", "name": "cold_servfail", "prime": "none", "refresh": "servfail", "release": "on_request"}
+  ]
+}

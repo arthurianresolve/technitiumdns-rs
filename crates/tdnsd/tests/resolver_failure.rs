@@ -28,20 +28,24 @@ impl Drop for Daemon {
     }
 }
 
-fn start(peer: SocketAddr) -> (Daemon, SocketAddr) {
+fn start(peer: SocketAddr, short_failure: bool) -> (Daemon, SocketAddr) {
     let directory = std::env::temp_dir().join(format!(
         "tdns-resolver-failure-{}-{}",
         std::process::id(),
         peer.port()
     ));
     fs::create_dir(&directory).unwrap();
-    let config = json!({
+    let mut config = json!({
         "views": [{"clients":"127.0.0.1/32", "default":{
             "mode":"udp", "address":peer.to_string(), "validate":false
         }}],
-        "limits":{"workers":1,"queue":0,"waiters":2,"worker_ms":250,
-                  "client_ms":1000,"failure_secs":1}
+        "limits":{"workers":1,"queue":0,"waiters":2,"worker_ms":1500,
+                  "client_ms":1000}
     });
+    if short_failure {
+        config["limits"]["failure_secs"] = json!(1);
+        config["limits"]["worker_ms"] = json!(250);
+    }
     let path = directory.join("resolver.json");
     fs::write(&path, config.to_string()).unwrap();
     let mut process = Command::new(env!("CARGO_BIN_EXE_tdnsd"))
@@ -123,6 +127,17 @@ fn answer(peer: &UdpSocket, request: &Message, client: SocketAddr) {
     peer.send_to(&response.to_vec().unwrap(), client).unwrap();
 }
 
+fn fail(peer: &UdpSocket, request: &Message, client: SocketAddr) {
+    let mut response = Message::new(
+        request.metadata.id,
+        MessageType::Response,
+        request.metadata.op_code,
+    );
+    response.queries.clone_from(&request.queries);
+    response.metadata.response_code = ResponseCode::ServFail;
+    peer.send_to(&response.to_vec().unwrap(), client).unwrap();
+}
+
 fn no_peer_packet(peer: &UdpSocket) {
     let mut bytes = [0; 4096];
     assert!(matches!(
@@ -137,7 +152,7 @@ fn s05_failure_001_daemon_suppresses_cold_failure_and_recovers_after_expiry() {
     const OTHER: &str = "other.lab.example.com.";
     let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
     peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
-    let (daemon, listener) = start(peer.local_addr().unwrap());
+    let (daemon, listener) = start(peer.local_addr().unwrap(), true);
     let client = UdpSocket::bind("127.0.0.1:0").unwrap();
     client
         .set_read_timeout(Some(Duration::from_secs(2)))
@@ -202,4 +217,53 @@ fn s05_failure_001_daemon_suppresses_cold_failure_and_recovers_after_expiry() {
         .unwrap();
     no_peer_packet(&peer);
     drop(daemon);
+}
+
+#[test]
+fn s05_failure_001_cold_servfail_matches_reference_peer_and_expiry() {
+    const FAILED: &str = "failed.lab.example.com.";
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let (_daemon, listener) = start(peer.local_addr().unwrap(), false);
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut bytes = [0; 4096];
+
+    client
+        .send_to(&query(54100, FAILED).to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, source) = peer.recv_from(&mut bytes).unwrap();
+    let request = Message::from_vec(&bytes[..size]).unwrap();
+    assert_eq!(request.queries, query(54100, FAILED).queries);
+    fail(&peer, &request, source);
+    let first = receive(&client, listener);
+    assert_upstream_failure(&first, 54100, FAILED);
+
+    client
+        .send_to(&query(54101, FAILED).to_vec().unwrap(), listener)
+        .unwrap();
+    let warm = receive(&client, listener);
+    assert_upstream_failure(&warm, 54101, FAILED);
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    no_peer_packet(&peer);
+
+    thread::sleep(Duration::from_millis(11250));
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    client
+        .send_to(&query(54102, FAILED).to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, source) = peer.recv_from(&mut bytes).unwrap();
+    let request = Message::from_vec(&bytes[..size]).unwrap();
+    assert_eq!(request.queries, query(54102, FAILED).queries);
+    answer(&peer, &request, source);
+    let recovered = receive(&client, listener);
+    assert_eq!(recovered.metadata.id, 54102);
+    assert_eq!(recovered.queries, query(54102, FAILED).queries);
+    assert_eq!(recovered.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(recovered.answers.len(), 1);
+    assert_eq!(recovered.answers[0].ttl, 60);
+    assert_eq!(recovered.answers[0].data, RData::A(A::new(192, 0, 2, 9)));
 }
