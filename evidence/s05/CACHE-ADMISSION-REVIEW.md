@@ -117,8 +117,8 @@ python3 -B tools/reference/verify_evidence.py
 
 This establishes an intentional `S05-CACHE-LIVE-EVICTION` difference at the
 one-entry limit. The maintenance-phase follow-up below measures when the
-original later removes a live entry. Independent review, a byte-limit
-comparison and dedicated-host cold-churn/warm-hit performance evidence
+original later removes a live entry. Independent review, candidate byte-budget
+integration and dedicated-host cold-churn/warm-hit performance evidence
 remain open before integrated S05 acceptance.
 
 ## Pinned maintenance-phase follow-up
@@ -162,6 +162,20 @@ cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_cach
 python3 -B tools/reference/verify_evidence.py
 ```
 
-The byte-limit comparison, dedicated-host performance measurement and
-independent deviation review remain open. Rerun the integrated candidate
-before accepting S05/S06.
+### Byte-budget boundary
+
+The pinned [cache manager](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs#L1242)
+has `MaximumEntries` and `TotalEntries`; its
+[settings API](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/WebServiceSettingsApi.cs#L323)
+exposes an entry count and TTL limits for this cache, with no corresponding
+byte-budget setting on this path. A matched byte-limit setting comparison is
+therefore unavailable in the pinned original. Rust's byte budget is a
+candidate-only capacity rule. The
+[`tdns-cache` byte-pressure regression](../../crates/tdns-cache/src/lib.rs)
+checks that enough old entries are evicted to admit a fitting answer and that
+an oversized answer leaves the cache intact. It does not measure process RSS
+or prove the daemon's estimated charge matches actual retained memory.
+
+Production-path byte accounting, dedicated-host memory and cold-churn/warm-hit
+performance evidence, independent deviation review and a current integrated
+candidate rerun remain open before S05/S06 acceptance.
