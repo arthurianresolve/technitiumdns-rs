@@ -358,6 +358,39 @@ DC-EVENT test 99 T
         raise AssertionError("invalid observer control accepted")
 
 
+def source_inputs(src):
+    supplement = Path(__file__).with_name(
+        "dnscrypt_cases.rs" if src == SRC else "dnscrypt_admin.rs"
+    )
+    files = [ROOT / "Cargo.lock", ROOT / "Cargo.toml", Path(__file__).resolve(), supplement]
+    if src == SRC:
+        files.extend(Path(__file__).with_name(name) for name in
+                     ("dnscrypt_client.rs", "dnscrypt_server.rs"))
+    files.extend(sorted((ROOT / "crates").glob("*/Cargo.toml")))
+    files.extend(sorted((ROOT / "crates").glob("*/src/**/*.*")))
+    files.extend(ROOT / "evidence/s05" / name for name in ECS_FIXTURES)
+    manifest = {str(path.relative_to(ROOT)): sha(path) for path in files}
+    return hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+
+
+def check_freshness():
+    stored = json.loads((ROOT / "evidence/dnscrypt/decisions.json").read_text())
+    sections = {"protocol": SRC, "admin": Path("crates/tdnsd/src")}
+    assert stored.keys() == sections.keys()
+    stale = []
+    for section, src in sections.items():
+        current = source_inputs(src)
+        recorded = stored[section]["inputs"]
+        if current != recorded:
+            stale.append(section)
+            print(f"Stale DNSCrypt {section} input digest: recorded {recorded}, current {current}",
+                  file=sys.stderr)
+    if stale:
+        raise SystemExit("Refresh the decision record with a full release-profile capture and "
+                         "an independent --check replay before merging changed source inputs")
+    print("DNSCrypt decision source inputs are current")
+
+
 def capture(src, rules, package, case, options, trace=True):
     with tempfile.TemporaryDirectory() as work:
         root = Path(work)
@@ -399,22 +432,18 @@ def capture(src, rules, package, case, options, trace=True):
         if not trace:
             assert "1 passed; 0 failed" in log and "DC-EVENT " not in log
             return sha(binary)
-        files = [ROOT / "Cargo.lock", ROOT / "Cargo.toml", Path(__file__).resolve(), supplement]
-        if src == SRC:
-            files.extend([client, server])
-        files.extend(sorted((ROOT / "crates").glob("*/Cargo.toml")))
-        files.extend(sorted((ROOT / "crates").glob("*/src/**/*.*")))
-        files.extend(ROOT / "evidence/s05" / name for name in ECS_FIXTURES)
         events = [line[line.index("DC-"):] for line in log.splitlines() if "DC-" in line]
-        inputs = {str(p.relative_to(ROOT)): sha(p) for p in files}
         return dict(rule="DC-TRACE-2", profile="release" if profile else "test",
                     compiler=sp.check_output(["rustc", "-vV"], text=True),
-                    inputs=hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest(),
+                    inputs=source_inputs(src),
                     executable=sha(binary), events=hashlib.sha256("\n".join(events).encode()).hexdigest(),
                     sites=analyse(log, sites, rules))
 
 
 if __name__ == "__main__":
+    if "--freshness" in sys.argv:
+        check_freshness()
+        sys.exit(0)
     check_observer()
     reports = {}
     with tempfile.TemporaryDirectory() as target:

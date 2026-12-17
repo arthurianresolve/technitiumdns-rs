@@ -79,7 +79,22 @@ At `c6affb1`, [DNSCrypt decision CI](https://github.com/arthurianresolve/technit
 
 At `fad6d00`, [DNSCrypt decision CI](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50025407213) again failed before management cases: the disposable copy lacked the newer S05 overlapping-ECS input and reference JSON included by `tdnsd` tests. The collector now copies all four compile-time S05 fixtures and checks its list against the source before building. The workflow path filter watches the added pair. An isolated Rust 1.99.1 release-profile capture and a second independent `--check` replay both completed. The refreshed [record](decisions.json) retains all 57 protocol and 18 management site maps and both event digests; only provenance input digests and management executable digests changed. This corrects the CI setup and earns no new MC/DC credit. CI on the corrected commit remains to be observed.
 
-At `85cfb89`, [DNSCrypt decision CI](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50030943922) failed its input-digest comparison after S05 cache admission changed crate sources. The Rust 1.99.1 release-profile capture above this record reproduced the same 57 protocol and 18 management site maps, event digests, rule, profile and compiler. The refreshed record updates the two input digests and four executable digests. A fresh independent `--check` replay reproduced both sections. This is a provenance update only; it adds no MC/DC credit. Remote CI is required before claiming that workflow passes again.
+At `85cfb89`, [DNSCrypt decision CI](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50030943922) failed its input-digest comparison after S05 cache admission changed crate sources. The Rust 1.99.1 release-profile capture above this record reproduced the same 57 protocol and 18 management site maps, event digests, rule, profile and compiler. The refreshed record updates the two input digests and four executable digests. A fresh independent `--check` replay reproduced both sections, and [CI at `1dcdc77`](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50034240463) passed. This is a provenance update only; it adds no MC/DC credit.
+
+The decision workflow now runs `dnscrypt.py --freshness` before installing Rust
+or compiling its disposable copies. It computes the same source-input digest
+as the full collector and fails with the recorded and current values when an
+unrelated crate edit makes the record stale. It cannot update evidence or
+award MC/DC credit. A source change still requires a full release-profile
+capture, an independent `--check` replay and CI. The first local preflight
+against the post-`1dcdc77` resolver edits failed both sections as expected.
+A full Rust 1.99.1 release-profile capture after the signed-negative change
+refreshed the record. A separate disposable `--release --check` run reproduced
+both reports, and the preflight then passed. The protocol section changed
+only its input digest; the management section changed its input and two
+executable digests. Both retained their 57 and 18 site maps and event digests.
+This is provenance maintenance, with no added MC/DC credit. CI on the
+committed candidate remains to be observed.
 
 | Cases | What stays fixed when a later operand is skipped |
 |---|---|
