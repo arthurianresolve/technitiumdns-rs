@@ -198,6 +198,8 @@ def signed_stale():
                 actual['signature']['generation'] = generation
                 actual.pop('peer_queries')
                 expected.pop('peer_queries')
+                require(actual.pop('dnssec_ok') is True,
+                        f'{scenario} {query["phase"]} lost the DNSSEC OK response flag')
                 require(same_record(actual, expected), f'{scenario} actual {actual}, expected {expected}')
                 if i == 2:
                     settled = trace

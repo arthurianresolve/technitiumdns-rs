@@ -458,10 +458,19 @@ async fn run_production_cache_trial(expiry: bool) -> io::Result<ProductionCacheR
     for (scenario, workload, expected_queries, expected_ede) in [
         (Scenario::Signed, "signed", 8, None),
         (Scenario::AlteredSignature, "altered_signature", 8, Some(6)),
-        (Scenario::WrongDelegationKey, "wrong_delegation_key", 8, Some(9)),
+        (
+            Scenario::WrongDelegationKey,
+            "wrong_delegation_key",
+            8,
+            Some(9),
+        ),
         (Scenario::InsecureDelegation, "insecure_delegation", 8, None),
     ] {
-        if expiry && !matches!(scenario, Scenario::AlteredSignature | Scenario::WrongDelegationKey)
+        if expiry
+            && !matches!(
+                scenario,
+                Scenario::AlteredSignature | Scenario::WrongDelegationKey
+            )
         {
             continue;
         }
@@ -602,7 +611,10 @@ async fn run_production_cache_trial(expiry: bool) -> io::Result<ProductionCacheR
         }
         trials.push(result?);
     }
-    Ok(ProductionCacheReport { case: "S05-FORWARD-002", trials })
+    Ok(ProductionCacheReport {
+        case: "S05-FORWARD-002",
+        trials,
+    })
 }
 
 fn forwarding_connection() -> ConnectionConfig {
