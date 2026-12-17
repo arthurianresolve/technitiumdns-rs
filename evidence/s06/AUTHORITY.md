@@ -14,8 +14,9 @@ unmeasured here.
 Use the [README example](../../README.md) with a DNS listener. Authority is off
 unless explicitly configured. The same dispatcher handles every listener.
 Authority is global across clients. Recursion eligibility controls RA and
-fallback for names outside all served zones. The server returns a direct referral at a delegated child even when
-the client is eligible for recursion. A referral with RD clear also clears RA. A non-root zone cannot answer its own apex DS query. A hosted
+fallback for names outside all served zones. An eligible recursive client can
+use a [configured child binding](#delegated-child-lookups). Other clients
+receive referrals. A referral with RD clear also clears RA. A non-root zone cannot answer its own apex DS query. A hosted
 parent can answer at the corresponding delegation. Otherwise the request
 continues through normal policy and recursion eligibility. Restrict listener reachability
 appropriately for the data in the manifest.
@@ -153,7 +154,62 @@ CNAME completion remains open. See the pinned [authority
 ordering](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3921-L3974)
 and [forwarder fallback](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/AuthZoneManager.cs#L3958-L3986).
 The [paired comparison](EXIT.md#referral-and-permission-differences) records
-the stricter Rust permission check and direct referral behaviour.
+the stricter Rust permission check and both child routing profiles.
+
+## Delegated child lookups
+
+Each resolver view can opt into one authoritative hop for a local cut.
+For an unsigned loopback test, put these records in the primary zone
+`lab.example.com.` in the authority manifest.
+
+```json
+[
+  {"name":"child.lab.example.com.","type":"NS","value":"ns.child.lab.example.com.","ttl":60},
+  {"name":"ns.child.lab.example.com.","type":"A","value":"127.0.0.19","ttl":60}
+]
+```
+
+In the resolver configuration, the following view permits that peer.
+The synthetic default and child must listen on their respective addresses.
+
+```json
+{
+  "views": [{
+    "clients": "127.0.0.1/32",
+    "default": {"mode":"udp","address":"127.0.0.1:8854","validate":false},
+    "delegations": [
+      {"zone":"child.lab.example.com.","address":"127.0.0.19:53","validate":false}
+    ]
+  }]
+}
+```
+
+- Restart to change the resolver configuration. Each binding counts towards
+  the 64-route budget. Use one literal socket address per absolute, non-root
+  child name per view. Optional `source` selects a local IP of the same family.
+- RD and recursion permission are required. The most specific client view must
+  bind the exact cut to an IP from an in-bailiwick NS target in the same parent
+  snapshot. Missing bindings or mismatched glue retain the direct referral.
+  UDP ANY stays truncated. The parent still answers DS at the cut.
+- Blocking precedes child traffic. Only the configured socket receives the
+  RD-clear lookup. The daemon requires an authoritative terminal response.
+  Neither a forwarding rule nor the default resolver handles a child failure.
+  A new parent generation separates cached answers and in-flight work, even
+  if a previously removed binding becomes usable again.
+- For a signed child set `validate` to true and supply `trust_anchor` as one
+  DNSKEY RDATA string in presentation format (flags 256 or 257, protocol 3,
+  algorithm number and Base64 public key). A validating default requires
+  validating children. The local pin anchors the child independently of the
+  public root. When the parent publishes DS, at least one key tag, algorithm
+  and digest must match the pin before any lookup, including CD requests.
+  Missing or mismatched trust with DS returns SERVFAIL. Unchecked answers
+  cannot satisfy checked requests.
+
+The [verification record](EXIT.md#referral-and-permission-differences) covers
+one child authority and one active signing key. Additional delegations,
+remote alias walks, multi-key rotation and signed denial proofs remain
+outside this comparison. Removing the binding and restarting restores
+direct referrals without changing the parent zone.
 
 ## Special zones
 

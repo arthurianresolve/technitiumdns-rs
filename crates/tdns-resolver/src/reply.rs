@@ -316,6 +316,7 @@ mod tests {
         request.add_query(query.clone());
         let key = Key {
             route: 0,
+            generation: 0,
             query,
             unchecked: false,
         };

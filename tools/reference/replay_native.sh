@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 record=$(mktemp)
 trap 'rm -f "$record"' EXIT
+python3 -B -m unittest discover -s tools/reference -p 'test_native_routes.py'
 for pass in 1 2; do
     python3 -Bu tools/reference/replay_native_routes.py target/debug/tdnsd >"$record"
     python3 -B tools/reference/compare_native_routes.py compare "$record"

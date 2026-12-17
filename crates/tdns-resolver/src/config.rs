@@ -1,4 +1,12 @@
 use super::{ClientView, Service, backend::Backend, pool::Pool};
+use hickory_resolver::proto::{
+    dnssec::{
+        PublicKey, Verifier,
+        rdata::{DNSKEY, DS},
+    },
+    rr::Name,
+    serialize::txt::trust_anchor::{Entry, Parser},
+};
 use ipnet::IpNet;
 use serde::Deserialize;
 use std::{
@@ -45,6 +53,66 @@ struct View {
     rules: Vec<Rule>,
     #[serde(default)]
     forwarders: Vec<NamedForwarder>,
+    #[serde(default)]
+    delegations: Vec<Child>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Child {
+    zone: String,
+    address: SocketAddr,
+    source: Option<IpAddr>,
+    validate: bool,
+    trust_anchor: Option<String>,
+}
+
+pub(super) struct Binding {
+    pub index: usize,
+    pub ip: IpAddr,
+    anchor: Option<DNSKEY>,
+}
+
+impl Binding {
+    pub fn accepts(&self, cut: &tdns_engine::Delegation) -> bool {
+        // A locally published DS cannot be bypassed by selecting an unsigned
+        // route or by reusing a checked result after the parent has changed.
+        cut.signers.is_empty()
+            || self.anchor.as_ref().is_some_and(|key| {
+                let tag = key.calculate_key_tag().ok();
+                cut.signers.iter().any(|record| {
+                    let Some(ds) = record.try_borrow::<DS>() else {
+                        return false;
+                    };
+                    let ds = ds.data();
+                    Some(ds.key_tag()) == tag
+                        && ds.algorithm() == key.public_key().algorithm()
+                        && ds.covers(&cut.zone, key).unwrap_or(false)
+                })
+            })
+    }
+}
+
+fn child_anchor(value: &str) -> io::Result<DNSKEY> {
+    let bad = || invalid("expected one supported, active child DNSKEY");
+    if value.len() > 8192
+        || !value
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b" +/=\t".contains(&c))
+    {
+        return Err(bad());
+    }
+    let entries = Parser::new(format!(". IN DNSKEY {value}"))
+        .parse()
+        .map_err(|_| bad())?;
+    let [Entry::DNSKEY(record)] = entries.as_slice() else {
+        return Err(bad());
+    };
+    let key = record.data();
+    if !matches!(key.flags(), 256 | 257) || !key.algorithm().is_supported() || key.key().is_err() {
+        return Err(bad());
+    }
+    Ok(key.clone())
 }
 
 #[derive(Deserialize)]
@@ -162,7 +230,7 @@ impl Setup {
         if views.is_empty()
             || views
                 .iter()
-                .map(|view| 1 + view.rules.len() + view.forwarders.len())
+                .map(|view| 1 + view.rules.len() + view.forwarders.len() + view.delegations.len())
                 .sum::<usize>()
                 > 64
         {
@@ -198,6 +266,7 @@ impl Setup {
             }
             networks.push((network, groups.len()));
             let default = backends.len();
+            let require_validation = view.default.validate;
             backends.push(Backend::build(view.default, limits)?);
             let mut rules = Vec::new();
             for rule in view.rules {
@@ -239,11 +308,53 @@ impl Setup {
                 Some(names) => names.retain(|name| forwarders.contains_key(name)),
                 None => shared = Some(forwarders.keys().cloned().collect()),
             }
+            // End the range accessible to ForwardRoute before adding children.
+            let end = backends.len();
+            let mut delegations = BTreeMap::new();
+            for child in view.delegations {
+                let zone = Name::from_ascii(&child.zone)
+                    .map_err(|_| invalid("invalid child name"))?
+                    .to_lowercase();
+                if !child.zone.is_ascii()
+                    || !zone.is_fqdn()
+                    || zone.is_root()
+                    || zone.iter().any(|label| label == b"*")
+                    || delegations.contains_key(&zone)
+                    || (require_validation && !child.validate)
+                    || child.validate != child.trust_anchor.is_some()
+                {
+                    return Err(invalid(
+                        "invalid or duplicate child zone or validation policy",
+                    ));
+                }
+                let anchor = child
+                    .trust_anchor
+                    .as_deref()
+                    .map(child_anchor)
+                    .transpose()?;
+                let index = backends.len();
+                backends.push(Backend::child(
+                    &zone,
+                    child.address,
+                    child.source,
+                    anchor.as_ref(),
+                    limits,
+                )?);
+                delegations.insert(
+                    zone,
+                    Binding {
+                        index,
+                        ip: child.address.ip(),
+                        anchor,
+                    },
+                );
+            }
             client_views.push(ClientView {
                 network,
                 group: network.to_string(),
                 default,
-                end: backends.len(),
+                end,
+                delegations,
                 forwarders,
             });
             groups.push(ForwardGroup {
@@ -270,6 +381,96 @@ impl Setup {
 mod tests {
     use super::*;
     use serde_json::{Value, json};
+
+    #[test]
+    fn parent_ds_requires_tag_algorithm_and_digest_for_the_bound_child() {
+        use hickory_resolver::proto::rr::{RData, Record, RecordType};
+        // Independent dnspython SHA-256 digest over child.example. and
+        // synthetic Ed25519 public octets 0..31, flags 256.
+        let binding = Binding {
+            index: 1,
+            ip: IpAddr::from([127, 0, 0, 19]),
+            anchor: Some(
+                child_anchor("256 3 15 AAECAwQFBgcICQoLDA0ODxAREhMUFRYX GBkaGxwdHh8=").unwrap(),
+            ),
+        };
+        let zone = Name::from_ascii("child.example.").unwrap();
+        let digest = "54c03f67622481b20b52da87adff14fe4d121420e225c45c8e25aeb5eaa97506";
+        let ds = |fields: &str, hash: &str| {
+            Record::from_rdata(
+                zone.clone(),
+                60,
+                RData::try_from_str(RecordType::DS, &format!("{fields} 2 {hash}")).unwrap(),
+            )
+        };
+        let mut cut = tdns_engine::Delegation {
+            zone: zone.clone(),
+            addresses: vec![binding.ip],
+            generation: 1,
+            signers: Vec::new(),
+        };
+        for mismatch in [
+            ds("62734 15", digest),
+            ds("62735 13", digest),
+            ds("62735 15", &"00".repeat(32)),
+        ] {
+            cut.signers.push(mismatch);
+            assert!(!binding.accepts(&cut));
+        }
+        cut.signers.push(ds("62735 15", digest));
+        assert!(binding.accepts(&cut));
+    }
+
+    #[tokio::test]
+    async fn child_routes_require_an_exact_cut_and_consistent_trust_policy() {
+        let config = |delegations: Vec<Value>, validate: bool| {
+            let bytes = serde_json::to_vec(&json!({"views":[{
+                "clients":"127.0.0.1/32",
+                "default":{"mode":"udp","address":"127.0.0.1:8854","validate":validate},
+                "delegations":delegations
+            }]}))
+            .unwrap();
+            Setup::read(bytes.as_slice())
+        };
+        let child = |name: &str| json!({"zone":name,"address":"127.0.0.19:53","validate":false});
+        let route = child("child.example.");
+        assert!(config(vec![route.clone()], false).is_ok());
+        assert!(config(vec![route.clone()], true).is_err());
+        assert!(config(vec![route.clone(), child("CHILD.EXAMPLE.")], false).is_err());
+        for name in [".", "*.example.", "child.*.example.", "child.example", ""] {
+            assert!(config(vec![child(name)], false).is_err());
+        }
+        for (field, value) in [
+            ("address", json!("0.0.0.0:53")),
+            ("address", json!("127.0.0.19:0")),
+            ("source", json!("::1")),
+            ("validate", json!(true)),
+            ("trust_anchor", json!("256 3 15 AQID")),
+            ("mode", json!("udp")),
+        ] {
+            let mut item = route.clone();
+            item[field] = value;
+            assert!(config(vec![item], false).is_err());
+        }
+        let mut signed = route;
+        signed["validate"] = json!(true);
+        for key in [
+            "",
+            "256 3 250 AQID",
+            "256 3 15 AQID",
+            "0 3 15 AQID",
+            "256 2 15 AQID",
+        ] {
+            signed["trust_anchor"] = json!(key);
+            assert!(config(vec![signed.clone()], true).is_err());
+        }
+        let mut routes = (0..63)
+            .map(|id| child(&format!("child-{id}.example.")))
+            .collect::<Vec<_>>();
+        assert!(config(routes.clone(), false).is_ok());
+        routes.push(child("extra.example."));
+        assert!(config(routes, false).is_err());
+    }
 
     #[tokio::test]
     async fn native_forwarders_share_the_route_budget_and_require_unique_names_per_view() {

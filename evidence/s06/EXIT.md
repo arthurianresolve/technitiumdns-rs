@@ -2,16 +2,16 @@
 
 **Accepted on 17 December 2026 for native primary zones, forwarding zones,
 local special names, catalogue membership and direct referrals in the
-[documented subset](AUTHORITY.md).** A client that needs recursive completion
-of a delegated child must still follow the referral itself. The six permission
-differences and two direct referrals below are explicit limits on compatibility.
+[documented subset](AUTHORITY.md).** The follow-up below adds optional
+[single-hop child resolution](AUTHORITY.md#delegated-child-lookups).
+The six stricter forwarding decisions remain in both configurations.
 This decision supersedes the earlier open integration status. It grants no
 pilot, production or release approval.
 
 Codex reviewed the sources, two independent original runs per fixture, the
 Rust replays and their failure controls. Separate Codex reviews checked
 the routing and admission data, independently decoded DNS traffic with
-dnspython 2.9.2 and reconciled all eight referral differences. The
+dnspython 2.9.2 and reconciled all eight differences in the unbound profile. The
 [previous resolver review](../s05/EXIT.md) and
 [policy review](../s04/REVIEW-02.md) remain prerequisites.
 
@@ -129,7 +129,8 @@ previously excluded requests succeeded on retry.
 
 ## Referral and permission differences
 
-**S06-REFERRAL-001 matched 24 of 32 original outcomes.** The
+**S06-REFERRAL-001 matched 26 of 32 outcomes with a configured child
+and 24 of 32 without one, twice per profile.** The
 [reference](referral-reference.json) crosses two clients, RD clear or set,
 local, external, child and native-forwarder names, each queried twice.
 The [comparison](../../tools/reference/compare_referral.py) checks all
@@ -141,22 +142,61 @@ A return to original behaviour on any exception requires review.
 | 46007–08 | Native forwarder answered with RD clear | REFUSED, flags 8085, no peer |
 | 46023–24 | Native forwarder answered with RD clear and recursion denied | REFUSED, flags 8005, no peer |
 | 46031–32 | Native forwarder answered with RD set and recursion denied | REFUSED, flags 8105, no peer |
-| 46013–14 | Permitted RD query followed the child NS, then reused the cached A answer | Direct NS referral with glue, flags 8180, no peer |
+| 46013–14 | Permitted RD query followed the child NS, then reused the cached A answer | Bound view matched both. Unbound view returned NS and glue, flags 8180, no peer |
 
 The [original branches](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3874-L3888)
 treat native forwarding and child recursion differently. The
 [Rust dispatcher](../../crates/tdns-engine/src/lib.rs) requires RD and
-recursion permission before forwarding. Retain that policy. It also
-returns the direct referral to an eligible client. Recursive child completion
-is a compatibility gap. Sending that name to the general forwarder would
-change the selected peer. Following arbitrary glue would add destinations
-outside the configured resolver bindings. A future implementation needs
-explicit delegation routing, view isolation, DNSSEC and peer controls.
-The child socket answered a separate correlated query before the Rust run.
+recursion permission before forwarding. Retain that policy. The
+[replay](../../tools/reference/replay_referral.py) changes only the
+binding in the permitted view. A separate correlated query establishes
+that the child socket is observable. For 46013 the bound client received
+`192.0.2.7` after one RD-clear child request. For 46014 it received the
+same A answer with no further peer work. Neither request used the default
+or native forwarder. Removing the binding restores the unbound result.
+
+### Child resolution follow-up
+
+The [baseline](https://github.com/arthurianresolve/technitiumdns-rs/commit/9f8cf1cf862dd97a4bde9b0a83733e25d3c18b1a)
+reproduced the two direct referrals twice and rejected the new view setting.
+Two fresh Technitium 15.6.2.0 captures reproduced the frozen reference
+byte for byte after normalization. The candidate kept the reference and
+Cargo.lock unchanged. With Rust 1.99.1 on Linux the workspace passed 248
+tests with 11 ignored. All 109 Python reference tests passed. Formatting,
+default and DNSCrypt Clippy checks, and the evidence verifier passed.
+The SHA-256 digest of `git ls-files -s Cargo.toml Cargo.lock crates tools/reference`
+was `e68003fffe0e2f85b0e692904e443fd2da9580bd1c103b20e95ebe63ff9fa543`.
+
+The [daemon test](../../crates/tdnsd/tests/authority/child.rs) isolates two
+overlapping views on different ports, including simultaneous reads and warm
+answers. It checks RD, permissions, DS, UDP ANY, untrusted AD, a non-authoritative
+response, competing routes and glue replacement, removal and restoration.
+The [signed test](../../tools/reference/independent_child.py) used a fresh
+synthetic Ed25519 chain in each of two runs. A matching parent DS and pinned
+child key authenticated the answer and its cached repeat. A mismatched DS
+or missing validation with DS returned SERVFAIL before any peer work,
+including on CD requests. An altered signature primed only the unchecked
+path. A checked request made fresh A and DNSKEY lookups and returned SERVFAIL.
+These signed checks are independent Rust controls, separate from the
+32-case original comparison. Multi-key rollover, signed denial and deeper
+delegations remain unverified here.
+
+Use the default daemon build and a loopback-only namespace. The signed
+test uses the optional dnspython DNSSEC environment from
+[the independent validation procedure](../../tools/reference/independent_dnssec.py).
+
+```sh
+cargo +1.99.1 build --locked --offline -p tdnsd
+cargo +1.99.1 test --locked --offline -p tdnsd --test authority child::
+bash tools/reference/replay_native.sh
+for pass in 1 2; do
+    python3 -B tools/reference/independent_child.py target/debug/tdnsd
+done
+```
 
 ## Reproduction and handoff
 
-The [tested commit](https://github.com/arthurianresolve/technitiumdns-rs/commit/f4fb8c83ac7f2d24c8e57bb7d2fa064eaa96a6d1)
+The [original S06 integration build](https://github.com/arthurianresolve/technitiumdns-rs/commit/f4fb8c83ac7f2d24c8e57bb7d2fa064eaa96a6d1)
 used Rust 1.99.1, edition 2024, x86_64-unknown-linux-gnu, default features
 and a separate resolver `fixture-roots` build for signed tests.
 Cargo.lock SHA-256 is `3184f3b41bbdebb891e2ee4016b08d75f2f0950e1c797d9818416bbaa11bccc1`.
@@ -213,6 +253,5 @@ handlers, route bindings, corpus or observation rules change.
 starts with Q038 authenticated changes, prerequisite checks and restart state,
 then transfer recovery and Q039 refresh scheduling. Repeat Q021, Q034–Q035
 and Q037 on the new paths. S10 owns signing, S13 secondary catalogue
-replication and S15 sustained load and release coverage. Resolver and
-authority owners must address child recursion and remote CNAME completion
-before claiming either capability. Both remain outside the accepted subset.
+replication and S15 sustained load and release coverage. General delegation
+walking and remote CNAME completion remain outside the single-hop subset.

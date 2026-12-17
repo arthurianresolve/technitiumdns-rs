@@ -1,0 +1,194 @@
+//! A single named authority, with no search list, system hosts, or redirect walk.
+use super::{
+    Backend, Client, Connection, Failure, Inner, Key, Limits, Provider, diagnostics, invalid,
+    translate, usable,
+};
+use futures_util::{TryStreamExt, stream};
+use hickory_resolver::{
+    NameServerPool, PoolContext, TlsConfig,
+    config::{NameServerConfig, ResolverOpts},
+    net::{
+        DnsHandle, NetError, dnssec::DnssecDnsHandle, runtime::TokioRuntimeProvider,
+        xfer::FirstAnswer,
+    },
+    proto::{
+        dnssec::{
+            Proof, TrustAnchors,
+            rdata::{DNSKEY, RRSIG},
+        },
+        op::{DnsRequest, DnsRequestOptions, DnsResponse, Message, Query, ResponseCode},
+        rr::{LowerName, Name, RecordType},
+    },
+};
+use std::{
+    io,
+    net::{IpAddr, SocketAddr},
+    sync::Arc,
+    time::Duration,
+};
+
+pub(super) struct Authority {
+    server: NameServerConfig,
+    context: Arc<PoolContext>,
+    provider: Provider,
+    anchors: Option<Arc<TrustAnchors>>,
+}
+
+impl Backend {
+    pub(crate) fn child(
+        zone: &Name,
+        address: SocketAddr,
+        source: Option<IpAddr>,
+        anchor: Option<&DNSKEY>,
+        limits: Limits,
+    ) -> io::Result<Self> {
+        if address.port() == 0
+            || !usable(address.ip())
+            || source.is_some_and(|s| !usable(s) || s.is_ipv4() != address.is_ipv4())
+        {
+            return Err(invalid("invalid child address or source"));
+        }
+        let budget = Duration::from_millis(limits.worker_ms);
+        let mut server = NameServerConfig::udp_and_tcp(address.ip());
+        for conn in &mut server.connections {
+            conn.port = address.port();
+        }
+        let mut opts = ResolverOpts::default();
+        opts.recursion_desired = false;
+        opts.attempts = 0;
+        opts.timeout = budget;
+        let context = Arc::new(PoolContext::new(
+            opts,
+            TlsConfig::new().map_err(io::Error::other)?,
+        ));
+        let client = |checked: Option<&DNSKEY>| {
+            let anchors = checked.map(|key| {
+                let mut anchors = TrustAnchors::empty();
+                anchors.insert_with_name(key.public_key(), LowerName::from(zone));
+                Arc::new(anchors)
+            });
+            Client::Child(Box::new(Authority {
+                server: server.clone(),
+                context: context.clone(),
+                provider: Provider {
+                    child: Some(Arc::new(zone.clone())),
+                    #[cfg(feature = "dnscrypt")]
+                    crypt: None,
+                    runtime: TokioRuntimeProvider::default(),
+                    source,
+                    budget,
+                    cd: false,
+                    request_signatures: anchor.is_some(),
+                },
+                anchors,
+            }))
+        };
+        Ok(Self {
+            normal: client(anchor),
+            unchecked: anchor.map(|_| client(None)),
+            validate: anchor.is_some(),
+        })
+    }
+}
+
+impl Authority {
+    pub(super) async fn query(&self, key: &Key) -> Result<Message, Failure> {
+        // Only the outer, generation-aware pool may share child work. Keep
+        // Hickory's question coalescing and validation cache within one flight.
+        let pool = NameServerPool::from_config(
+            [self.server.clone()],
+            self.context.clone(),
+            self.provider.clone(),
+        );
+        let mut options = DnsRequestOptions::default();
+        options.recursion_desired = false;
+        options.edns_set_dnssec_ok = self.provider.request_signatures;
+        let query = key.query.clone();
+        let reply = match &self.anchors {
+            None => pool.lookup(query, options).first_answer().await,
+            Some(anchors) => {
+                DnssecDnsHandle::with_trust_anchor(pool, anchors.clone())
+                    .validation_cache_size(64)
+                    .lookup(query, options)
+                    .first_answer()
+                    .await
+            }
+        };
+        let mut msg = match reply {
+            Ok(reply) => reply.into_message(),
+            Err(err) => translate(key, err)?,
+        };
+        // Positive answers have no use for a fresh delegation or additional data.
+        if !msg.answers.is_empty() {
+            msg.authorities.clear();
+        }
+        if self.anchors.is_some() {
+            let mut records = msg.answers.iter().chain(&msg.authorities).peekable();
+            if records.peek().is_none() || records.any(|rr| rr.proof != Proof::Secure) {
+                return Err(Failure::Bogus);
+            }
+        }
+        Ok(msg)
+    }
+}
+
+/// Apply the same cut to the client's question and validator-generated work.
+/// The parent, never this peer, is responsible for DS at the cut.
+pub(super) fn send(
+    inner: &Inner,
+    zone: &Arc<Name>,
+    mut request: DnsRequest,
+) -> <Connection as DnsHandle>::Response {
+    let fail = || NetError::from("invalid child query or response");
+    let [query] = request.queries.as_slice() else {
+        return Box::pin(stream::once(std::future::ready(Err(fail()))));
+    };
+    if !zone.zone_of(query.name())
+        || (query.name() == zone.as_ref() && query.query_type() == RecordType::DS)
+    {
+        return Box::pin(stream::once(std::future::ready(Err(fail()))));
+    }
+    let query = query.clone();
+    let zone = zone.clone();
+    request.metadata.recursion_desired = false;
+    request.metadata.authentic_data = false;
+    request.metadata.checking_disabled = false;
+    let trace = diagnostics::current();
+    Box::pin(inner.send(request).and_then(move |reply| {
+        let accepted = reply.queries.as_slice() == std::slice::from_ref(&query)
+            && (reply.metadata.truncation || terminal(&zone, &query, &reply));
+        if accepted && let Some(trace) = &trace {
+            trace.lock().unwrap().observe(&reply);
+        }
+        std::future::ready(if accepted { Ok(reply) } else { Err(fail()) })
+    }))
+}
+
+fn terminal(zone: &Name, query: &Query, reply: &DnsResponse) -> bool {
+    if !reply.metadata.authoritative {
+        return false;
+    }
+    if reply.answers.is_empty() {
+        return reply
+            .authorities
+            .iter()
+            .any(|rr| rr.name == *zone && rr.record_type() == RecordType::SOA)
+            && reply.authorities.iter().all(|rr| zone.zone_of(&rr.name));
+    }
+    // A one-hop lookup cannot finish an alias chain or a deeper delegation.
+    // Require the requested RRset here, not a pointer to a new destination.
+    let requested = |kind| kind == query.query_type() || query.query_type() == RecordType::ANY;
+    reply.metadata.response_code == ResponseCode::NoError
+        && reply.answers.iter().any(|rr| requested(rr.record_type()))
+        && reply.answers.iter().all(|rr| {
+            &rr.name == query.name()
+                && rr.dns_class == query.query_class()
+                && match rr.try_borrow::<RRSIG>() {
+                    Some(sig) => {
+                        sig.data().input().signer_name == *zone
+                            && requested(sig.data().input().type_covered)
+                    }
+                    None => requested(rr.record_type()),
+                }
+        })
+}

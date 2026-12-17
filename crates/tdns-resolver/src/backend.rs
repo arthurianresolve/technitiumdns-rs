@@ -22,8 +22,11 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod child;
+
 #[derive(Clone)]
 struct Provider {
+    child: Option<std::sync::Arc<Name>>,
     #[cfg(feature = "dnscrypt")]
     crypt: Option<std::sync::Arc<tdns_dnscrypt::Client>>,
     runtime: TokioRuntimeProvider,
@@ -66,7 +69,10 @@ impl DnsHandle for Connection {
             }
         };
         match &self.inner {
-            Channel::Standard(inner) => Box::pin(inner.send(query).inspect_ok(observe)),
+            Channel::Standard(inner) => match &self.settings.child {
+                Some(zone) => child::send(inner, zone, query),
+                None => Box::pin(inner.send(query).inspect_ok(observe)),
+            },
             #[cfg(feature = "dnscrypt")]
             Channel::Crypt(client) => {
                 let client = client.clone();
@@ -123,6 +129,7 @@ impl ConnectionProvider for Provider {
 }
 
 enum Client {
+    Child(Box<child::Authority>),
     Iterate(Box<Recursor<Provider>>),
     Forward(Box<Resolver<Provider>>),
 }
@@ -163,6 +170,7 @@ impl Backend {
             let validate = target.validate && !checking_disabled;
             let budget = Duration::from_millis(limits.worker_ms);
             let provider = Provider {
+                child: None,
                 #[cfg(feature = "dnscrypt")]
                 crypt: stamp
                     .clone()
@@ -300,6 +308,7 @@ impl Backend {
             &self.normal
         };
         let reply = match client {
+            Client::Child(authority) => authority.query(key).await?,
             Client::Iterate(rec) => {
                 match rec
                     .resolve(key.query.clone(), Instant::now(), self.validate)

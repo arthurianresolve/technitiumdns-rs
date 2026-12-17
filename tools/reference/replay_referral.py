@@ -27,7 +27,7 @@ def cases():
     return product(CLIENTS, (False, True), NAMES, ('cold', 'repeat'))
 
 
-def capture():
+def capture(*, bound):
     interfaces = Path('/proc/net/dev').read_text().splitlines()[2:]
     require([line.split(':', 1)[0].strip() for line in interfaces] == ['lo'],
             'use a disposable network namespace containing only lo')
@@ -51,6 +51,8 @@ def capture():
                     ['8400', [f'{CHILD}. 60 IN A {PEERS["child"]}'], [], []], 'failed child control')
         views = [dict(clients=CLIENTS[0] + '/32', default=target(base),
                       forwarders=[dict(name='blue', target=target(native))])]
+        if bound:
+            views[0]['delegations'] = [dict(zone=CUT + '.', address=CHILD_IP + ':53', validate=False)]
         peers = {base: 'default', native: 'native', child: 'child'}
         ident = FIRST
         for ip, rd in product(CLIENTS, (False, True)):
@@ -58,12 +60,14 @@ def capture():
                 client.connect(addr)
                 for name, phase in product(NAMES, ('cold', 'repeat')):
                     item = exchange(client, peers, ident, CASE, name, 1, RD if rd else 0, addresses=PEERS)
-                    yield dict(client=ip, rd=rd, name=name, phase=phase, **item)
+                    yield dict(bound=bound, client=ip, rd=rd, name=name, phase=phase, **item)
                     ident += 1
             require(not select.select(list(peers), [], [], 0)[0], 'late upstream after shutdown')
 
 
 if __name__ == '__main__':
     require(len(sys.argv) == 2, 'usage: replay_referral.py path-to-tdnsd')
-    for item in capture():
-        print(json.dumps(item, separators=(',', ':')))
+    # Keep the parent and child glue identical across the two view configurations.
+    for bound in (False, True):
+        for item in capture(bound=bound):
+            print(json.dumps(item, separators=(',', ':')))
