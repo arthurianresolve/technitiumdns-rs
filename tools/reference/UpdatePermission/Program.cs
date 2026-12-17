@@ -148,28 +148,17 @@ object before;
         };
         var update = signingKey is not null
             ? unsignedUpdate.SignRequest(server.TsigKeys[signingKey], 300) : unsignedUpdate;
-        byte[] requestWire = Wire(update);
-        await client.SendAsync(requestWire, timeout.Token);
-        var packet = await client.ReceiveAsync(timeout.Token);
-        var response = Read(packet.Buffer);
-        if (!packet.RemoteEndPoint.Equals(serverEndpoint) || response.Identifier != id ||
-            !response.IsResponse || response.OPCODE != DnsOpcode.Update)
-            throw new InvalidDataException("UPDATE reply is not correlated");
-        if (signingKey is not null &&
-            (!response.VerifySignedResponse(update, server.TsigKeys[signingKey], out _,
-                out bool requestFailed, out DnsResponseCode signedRcode,
-                out DnsTsigError signedError, out _) || requestFailed ||
-             signedRcode != DnsResponseCode.NoError || signedError != DnsTsigError.NoError))
-            throw new InvalidDataException("UPDATE signed response failed verification");
+        var exchange = await ExchangeUpdate(update,
+            signingKey is not null ? server.TsigKeys[signingKey] : null, id);
         var probe = await Probe(checked((ushort)(firstId + 100 + index)), client, addedName, timeout.Token);
         observations.Add(new {
             id = step.GetProperty("id").GetString(), policy = step.GetProperty("policy").GetString(),
             prerequisite = step.GetProperty("prerequisite").GetString(), operation, security,
             signature,
-            update_query_hex = Convert.ToHexStringLower(requestWire),
-            update_reply_hex = Convert.ToHexStringLower(packet.Buffer),
-            update_rcode = response.RCODE.ToString(),
-            tsig_error = response.TsigError.ToString(),
+            update_query_hex = Convert.ToHexStringLower(exchange.Query),
+            update_reply_hex = Convert.ToHexStringLower(exchange.Reply),
+            update_rcode = exchange.Response.RCODE.ToString(),
+            tsig_error = exchange.Response.TsigError.ToString(),
             state = Snapshot(manager), probe,
         });
         index++;
@@ -180,6 +169,9 @@ object before;
 
 object afterRestart;
 object restartProbe;
+object postRestartUpdate;
+object afterSecondRestart;
+object secondRestartProbe;
 {
     await using var log = new LogManager(true, args[0]);
     await using var server = new DnsServer(args[0], args[0], serverEndpoint, log, "ns." + zoneName);
@@ -189,6 +181,45 @@ object restartProbe;
     await server.StartAsync(true);
     afterRestart = Snapshot(server.AuthZoneManager);
     restartProbe = await Probe(checked((ushort)(firstId + 100 + observations.Count)),
+        client, addedName, timeout.Token);
+    var step = input.GetProperty("after_restart_step");
+    string keyName = "fixture-key." + zoneName;
+    server.TsigKeys = new Dictionary<string, TsigKey>(StringComparer.OrdinalIgnoreCase) {
+        [keyName] = new TsigKey(keyName, Convert.ToBase64String(new byte[32]),
+            TsigAlgorithm.HMAC_SHA256),
+    };
+    ushort id = checked((ushort)(firstId + observations.Count));
+    uint ttl = step.GetProperty("ttl").GetUInt32();
+    var address = new DnsARecordData(IPAddress.Parse(input.GetProperty("added_address").GetString()!));
+    var unsignedUpdate = new DnsDatagram(id, false, DnsOpcode.Update, false, false, false,
+        false, false, false, DnsResponseCode.NoError,
+        [new DnsQuestionRecord(zoneName, DnsResourceRecordType.SOA, DnsClass.IN)], [],
+        [new DnsResourceRecord(addedName, DnsResourceRecordType.A, DnsClass.NONE, 0, address),
+         new DnsResourceRecord(addedName, DnsResourceRecordType.A, DnsClass.IN, ttl, address)], []);
+    var update = unsignedUpdate.SignRequest(server.TsigKeys[keyName], 300);
+    var exchange = await ExchangeUpdate(update, server.TsigKeys[keyName], id);
+    var probe = await Probe(checked((ushort)(firstId + 101 + observations.Count)),
+        client, addedName, timeout.Token);
+    postRestartUpdate = new {
+        id = step.GetProperty("id").GetString(),
+        update_query_hex = Convert.ToHexStringLower(exchange.Query),
+        update_reply_hex = Convert.ToHexStringLower(exchange.Reply),
+        update_rcode = exchange.Response.RCODE.ToString(),
+        tsig_error = exchange.Response.TsigError.ToString(),
+        state = Snapshot(server.AuthZoneManager), probe,
+    };
+    server.AuthZoneManager.SaveZoneFile(zoneName);
+    await server.StopAsync();
+}
+{
+    await using var log = new LogManager(true, args[0]);
+    await using var server = new DnsServer(args[0], args[0], serverEndpoint, log, "ns." + zoneName);
+    server.Recursion = DnsServerRecursion.Deny;
+    server.DnssecValidation = server.EnableCachePrefetch = server.ServeStale = false;
+    server.AuthZoneManager.LoadAllZoneFiles();
+    await server.StartAsync(true);
+    afterSecondRestart = Snapshot(server.AuthZoneManager);
+    secondRestartProbe = await Probe(checked((ushort)(firstId + 102 + observations.Count)),
         client, addedName, timeout.Token);
     await server.StopAsync();
 }
@@ -201,6 +232,8 @@ Console.WriteLine(JsonSerializer.Serialize(new {
     culture = CultureInfo.CurrentCulture.Name, assemblies,
     case_id = input.GetProperty("case").GetString(), before, observations,
     after_restart = afterRestart, restart_probe = restartProbe,
+    post_restart_update = postRestartUpdate, after_second_restart = afterSecondRestart,
+    second_restart_probe = secondRestartProbe,
 }));
 
 object Snapshot(AuthZoneManager manager)
@@ -246,6 +279,25 @@ async Task<object> Probe(ushort id, UdpClient socket, string name, CancellationT
             .Select(record => ((DnsARecordData)record.RDATA).Address.ToString()).ToArray(),
         ttls = response.Answer.Where(record => record.Type == DnsResourceRecordType.A)
             .Select(record => record.TTL).ToArray() };
+}
+
+async Task<(byte[] Query, byte[] Reply, DnsDatagram Response)> ExchangeUpdate(
+    DnsDatagram update, TsigKey? signingKey, ushort id)
+{
+    byte[] requestWire = Wire(update);
+    await client.SendAsync(requestWire, timeout.Token);
+    var packet = await client.ReceiveAsync(timeout.Token);
+    var response = Read(packet.Buffer);
+    if (!packet.RemoteEndPoint.Equals(serverEndpoint) || response.Identifier != id ||
+        !response.IsResponse || response.OPCODE != DnsOpcode.Update)
+        throw new InvalidDataException("UPDATE reply is not correlated");
+    if (signingKey is not null &&
+        (!response.VerifySignedResponse(update, signingKey, out _,
+            out bool requestFailed, out DnsResponseCode signedRcode,
+            out DnsTsigError signedError, out _) || requestFailed ||
+         signedRcode != DnsResponseCode.NoError || signedError != DnsTsigError.NoError))
+        throw new InvalidDataException("UPDATE signed response failed verification");
+    return (requestWire, packet.Buffer, response);
 }
 
 static byte[] Wire(DnsDatagram datagram)

@@ -190,6 +190,41 @@ class UpdatePermissionControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unlisted owner or type changed'):
             check_observation(row, self.inputs)
 
+    def test_post_restart_signed_request_mac_changes(self):
+        row = self.changed()
+        wire = bytearray.fromhex(row['post_restart_update']['update_query_hex'])
+        wire[-7] ^= 1
+        row['post_restart_update']['update_query_hex'] = wire.hex()
+        with self.assertRaisesRegex(ValueError, 'request MAC mismatch'):
+            check_observation(row, self.inputs)
+
+    def test_post_restart_signed_response_mac_changes(self):
+        row = self.changed()
+        wire = bytearray.fromhex(row['post_restart_update']['update_reply_hex'])
+        wire[-7] ^= 1
+        row['post_restart_update']['update_reply_hex'] = wire.hex()
+        with self.assertRaisesRegex(ValueError, 'response MAC mismatch'):
+            check_observation(row, self.inputs)
+
+    def test_post_restart_signed_update_loses_serial(self):
+        row = self.changed()
+        row['post_restart_update']['state']['serial'] = 106
+        with self.assertRaisesRegex(ValueError, 'state policy or serial'):
+            check_observation(row, self.inputs)
+
+    def test_post_restart_intermediate_journal_serial_changes(self):
+        row = self.changed()
+        for state in (row['post_restart_update']['state'], row['after_second_restart']):
+            state['history'][22]['data'] = state['history'][22]['data'].replace(' 106 ', ' 105 ')
+        with self.assertRaisesRegex(ValueError, 'post-restart UPDATE journal sequence'):
+            check_observation(row, self.inputs)
+
+    def test_second_restart_loses_ttl_change(self):
+        row = self.changed()
+        row['after_second_restart']['added'][0]['ttl'] = 120
+        with self.assertRaisesRegex(ValueError, 'second UPDATE restart state drift'):
+            check_observation(row, self.inputs)
+
     def test_loaded_assembly_digest_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)

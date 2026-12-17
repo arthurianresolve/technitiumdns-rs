@@ -28,12 +28,12 @@
       "ledger_blobs_verified": 576
     },
     "harness_sha256": {
-      "Program.cs": "0f22b16becba31dc4e095a43024f4b1c582ebc3c2112d737f43f6aae322edeba",
+      "Program.cs": "48c455a8b6000a611aa5b6f14943d4c3a069a541f3105c3191e2d3ff1210a75a",
       "UpdatePermission.csproj": "70fcd2646e51fd7e672411e2497b8d70aa63016ddc9f1d3216cfb7d903774e3d",
       "packages.lock.json": "a29c6aa8cfb81874ff8bb78dc369d7416f28c9b8cc47e99592bfc019b20c41eb"
     }
   },
-  "input_sha256": "729fab1ee2cd855557640e8d22eb36546ec5e97b8bc9f0e901e5094fca3147af",
+  "input_sha256": "0ce2fd156dff425918f3b17c9ce91c1ee9d35ae70a25046a9f42c12774406b40",
   "runs": 2,
   "observation": {
     "runtime": "10.0.16",
@@ -1786,56 +1786,471 @@
       "ttls": [
         120
       ]
+    },
+    "post_restart_update": {
+      "id": "signed-after-restart-ttl-only",
+      "update_query_hex": "<exact signed wire in signed_runs>",
+      "update_reply_hex": "<exact signed wire in signed_runs>",
+      "update_rcode": "NoError",
+      "tsig_error": "NoError",
+      "state": {
+        "serial": 107,
+        "policy": "Allow",
+        "security_keys": [
+          "fixture-key.lab.example.com"
+        ],
+        "security_bindings": [
+          {
+            "key": "fixture-key.lab.example.com",
+            "owner": "added.lab.example.com",
+            "types": [
+              "A"
+            ]
+          }
+        ],
+        "existing": [
+          {
+            "ttl": 60,
+            "address": "192.0.2.2"
+          }
+        ],
+        "added": [
+          {
+            "ttl": 150,
+            "address": "192.0.2.10"
+          }
+        ],
+        "unlisted_a_count": 0,
+        "added_aaaa_count": 0,
+        "history": [
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 900,
+            "data": "ns.lab.example.com. hostadmin.lab.example.com. 1 900 300 604800 900"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 900,
+            "data": "ns.lab.example.com. hostadmin.lab.example.com. 2 900 300 604800 900"
+          },
+          {
+            "name": "host.lab.example.com",
+            "type": "A",
+            "ttl": 60,
+            "data": "192.0.2.2"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 900,
+            "data": "ns.lab.example.com. hostadmin.lab.example.com. 2 900 300 604800 900"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 100 14400 3600 604800 300"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 100 14400 3600 604800 300"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 101 14400 3600 604800 300"
+          },
+          {
+            "name": "added.lab.example.com",
+            "type": "A",
+            "ttl": 60,
+            "data": "192.0.2.10"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 101 14400 3600 604800 300"
+          },
+          {
+            "name": "added.lab.example.com",
+            "type": "A",
+            "ttl": 60,
+            "data": "192.0.2.10"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 102 14400 3600 604800 300"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 102 14400 3600 604800 300"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 103 14400 3600 604800 300"
+          },
+          {
+            "name": "added.lab.example.com",
+            "type": "A",
+            "ttl": 90,
+            "data": "192.0.2.10"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 103 14400 3600 604800 300"
+          },
+          {
+            "name": "added.lab.example.com",
+            "type": "A",
+            "ttl": 90,
+            "data": "192.0.2.10"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 104 14400 3600 604800 300"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 104 14400 3600 604800 300"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 105 14400 3600 604800 300"
+          },
+          {
+            "name": "added.lab.example.com",
+            "type": "A",
+            "ttl": 120,
+            "data": "192.0.2.10"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 105 14400 3600 604800 300"
+          },
+          {
+            "name": "added.lab.example.com",
+            "type": "A",
+            "ttl": 120,
+            "data": "192.0.2.10"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 106 14400 3600 604800 300"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 106 14400 3600 604800 300"
+          },
+          {
+            "name": "lab.example.com",
+            "type": "SOA",
+            "ttl": 300,
+            "data": "ns.lab.example.com. hostmaster.lab.example.com. 107 14400 3600 604800 300"
+          },
+          {
+            "name": "added.lab.example.com",
+            "type": "A",
+            "ttl": 150,
+            "data": "192.0.2.10"
+          }
+        ]
+      },
+      "probe": {
+        "query_id": 61114,
+        "response_hex": "eeba84000001000100000000056164646564036c6162076578616d706c6503636f6d0000010001c00c00010001000000960004c000020a",
+        "rcode": "NoError",
+        "addresses": [
+          "192.0.2.10"
+        ],
+        "ttls": [
+          150
+        ]
+      }
+    },
+    "after_second_restart": {
+      "serial": 107,
+      "policy": "Allow",
+      "security_keys": [
+        "fixture-key.lab.example.com"
+      ],
+      "security_bindings": [
+        {
+          "key": "fixture-key.lab.example.com",
+          "owner": "added.lab.example.com",
+          "types": [
+            "A"
+          ]
+        }
+      ],
+      "existing": [
+        {
+          "ttl": 60,
+          "address": "192.0.2.2"
+        }
+      ],
+      "added": [
+        {
+          "ttl": 150,
+          "address": "192.0.2.10"
+        }
+      ],
+      "unlisted_a_count": 0,
+      "added_aaaa_count": 0,
+      "history": [
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.lab.example.com. hostadmin.lab.example.com. 1 900 300 604800 900"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.lab.example.com. hostadmin.lab.example.com. 2 900 300 604800 900"
+        },
+        {
+          "name": "host.lab.example.com",
+          "type": "A",
+          "ttl": 60,
+          "data": "192.0.2.2"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 900,
+          "data": "ns.lab.example.com. hostadmin.lab.example.com. 2 900 300 604800 900"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 100 14400 3600 604800 300"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 100 14400 3600 604800 300"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 101 14400 3600 604800 300"
+        },
+        {
+          "name": "added.lab.example.com",
+          "type": "A",
+          "ttl": 60,
+          "data": "192.0.2.10"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 101 14400 3600 604800 300"
+        },
+        {
+          "name": "added.lab.example.com",
+          "type": "A",
+          "ttl": 60,
+          "data": "192.0.2.10"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 102 14400 3600 604800 300"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 102 14400 3600 604800 300"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 103 14400 3600 604800 300"
+        },
+        {
+          "name": "added.lab.example.com",
+          "type": "A",
+          "ttl": 90,
+          "data": "192.0.2.10"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 103 14400 3600 604800 300"
+        },
+        {
+          "name": "added.lab.example.com",
+          "type": "A",
+          "ttl": 90,
+          "data": "192.0.2.10"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 104 14400 3600 604800 300"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 104 14400 3600 604800 300"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 105 14400 3600 604800 300"
+        },
+        {
+          "name": "added.lab.example.com",
+          "type": "A",
+          "ttl": 120,
+          "data": "192.0.2.10"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 105 14400 3600 604800 300"
+        },
+        {
+          "name": "added.lab.example.com",
+          "type": "A",
+          "ttl": 120,
+          "data": "192.0.2.10"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 106 14400 3600 604800 300"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 106 14400 3600 604800 300"
+        },
+        {
+          "name": "lab.example.com",
+          "type": "SOA",
+          "ttl": 300,
+          "data": "ns.lab.example.com. hostmaster.lab.example.com. 107 14400 3600 604800 300"
+        },
+        {
+          "name": "added.lab.example.com",
+          "type": "A",
+          "ttl": 150,
+          "data": "192.0.2.10"
+        }
+      ]
+    },
+    "second_restart_probe": {
+      "query_id": 61115,
+      "response_hex": "eebb84000001000100000000056164646564036c6162076578616d706c6503636f6d0000010001c00c00010001000000960004c000020a",
+      "rcode": "NoError",
+      "addresses": [
+        "192.0.2.10"
+      ],
+      "ttls": [
+        150
+      ]
     }
   },
   "signed_runs": [
     {
-      "process": 2228412,
+      "process": 2229190,
       "packets": [
         {
           "step_id": "authenticated-unlisted-key",
-          "update_query_hex": "ee5128000001000000020001036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac02100010001000000780004c000020a096f746865722d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a97012c002000c8c821eddad9b552105725b95d41a550c6c14d5333e7ac04a9bc2eab044f58ee5100000000",
-          "update_reply_hex": "ee51a8050001000000000001036c6162076578616d706c6503636f6d0000060001096f746865722d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a97012c00207663a12045b5463f7d2f134014c031ccaf261bfacfcc85975ac5b117e0e041faee5100000000"
+          "update_query_hex": "ee5128000001000000020001036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac02100010001000000780004c000020a096f746865722d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b7f012c00202cacb6630e1cff686c7cea362b8682b63191f7a20c20c1c58e668a951b3ef694ee5100000000",
+          "update_reply_hex": "ee51a8050001000000000001036c6162076578616d706c6503636f6d0000060001096f746865722d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b7f012c00207a45b42f67f1cb8ef2ff71e6c0ff6a88b53eb7ed1da5dd79bd67e0755aaad39eee5100000000"
         },
         {
           "step_id": "signed-unlisted-owner",
-          "update_query_hex": "ee5228000001000000010001036c6162076578616d706c6503636f6d0000060001056f74686572c00c00010001000000780004c000024d0b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a97012c0020f9fa968605e296ae216633b94b75582efc81a2c90557f6fcd9c255bb9ba9b364ee5200000000",
-          "update_reply_hex": "ee52a8050001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a97012c00204106028c208defa47acb2ba478052d3a91deba4ee496ca732e4a8917568d364cee5200000000"
+          "update_query_hex": "ee5228000001000000010001036c6162076578616d706c6503636f6d0000060001056f74686572c00c00010001000000780004c000024d0b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b7f012c002046d621d4693540f921b2a968ad84e44991c9b5bd0218836c7e6fff68221af5ffee5200000000",
+          "update_reply_hex": "ee52a8050001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b7f012c00203cb405e37ce1ed6e8da5895336ec3bb65a1045368c3c65d08b250d4397c4cd23ee5200000000"
         },
         {
           "step_id": "signed-unlisted-type",
-          "update_query_hex": "ee5328000001000000010001036c6162076578616d706c6503636f6d0000060001056164646564c00c001c000100000078001020010db80000000000000000000000770b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a97012c0020d05fbcde903628037a3d62053cdff0e4bf72ba7c1438845a2b364103ca64ba8eee5300000000",
-          "update_reply_hex": "ee53a8050001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a97012c0020df39c3f2e204181aebf0cc0e0d4a5e8cfbd86d0d65fc6baf7c9dd06fb62bb282ee5300000000"
+          "update_query_hex": "ee5328000001000000010001036c6162076578616d706c6503636f6d0000060001056164646564c00c001c000100000078001020010db80000000000000000000000770b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b7f012c0020839ae60a49a1d854d3cfecce0234ec1b755cc294ad3393ef2ad48b4e8964a5d4ee5300000000",
+          "update_reply_hex": "ee53a8050001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b7f012c0020ca09c099150a17174b4c4a775f08253c0f410be6c15be8745f965118f8577b81ee5300000000"
         },
         {
           "step_id": "valid-tsig-ttl-only",
-          "update_query_hex": "ee5428000001000000020001036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac02100010001000000780004c000020a0b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a97012c0020fde5f63220b31981ccca2c056e24f2b396a6665e3eb1f60c28190209206543e2ee5400000000",
-          "update_reply_hex": "ee54a8000001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a97012c00201545db5a05c3dc3c3b1bde3ac0153d57004763d52b997521ddeb0f8a6a8bf96bee5400000000"
+          "update_query_hex": "ee5428000001000000020001036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac02100010001000000780004c000020a0b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b7f012c0020681b28dfa1c1091da1b6a0339ca15313de10016cc97e44868d6975f331913fdfee5400000000",
+          "update_reply_hex": "ee54a8000001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b7f012c0020726ed8e04c7024eee707a81fd61c30798111ff53d8f963802df8fd353abf1d73ee5400000000"
+        },
+        {
+          "step_id": "signed-after-restart-ttl-only",
+          "update_query_hex": "ee5528000001000000020001036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac02100010001000000960004c000020a0b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b7f012c00205d117171b50025742bc00ff4ca356ce2f4bde2c3084eb44c6982ff1d8ce75e38ee5500000000",
+          "update_reply_hex": "ee55a8000001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b7f012c0020ab5f2bce002740a0ec1f1ddd1f577069a689f62d03da3520e4761dc68141f62dee5500000000"
         }
       ]
     },
     {
-      "process": 2228478,
+      "process": 2229270,
       "packets": [
         {
           "step_id": "authenticated-unlisted-key",
-          "update_query_hex": "ee5128000001000000020001036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac02100010001000000780004c000020a096f746865722d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a98012c0020142e36c3baaf40d6034198635dc89e8da1dd656ec8c46d1e4958e561b47ee2d0ee5100000000",
-          "update_reply_hex": "ee51a8050001000000000001036c6162076578616d706c6503636f6d0000060001096f746865722d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a98012c0020aa3f7efd297ef4155fd7635b59c1fbb1e61be723356dcec83c7298612f26b9c1ee5100000000"
+          "update_query_hex": "ee5128000001000000020001036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac02100010001000000780004c000020a096f746865722d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b80012c0020d571e29001d8c43d0ffad1e79462d5c64dcd4d5ab1e199cc7afda9e5915f7120ee5100000000",
+          "update_reply_hex": "ee51a8050001000000000001036c6162076578616d706c6503636f6d0000060001096f746865722d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b80012c0020fcee20a8217c5774f3b9294f8ff183e66e189e05616a44f4f37b08b34a6c47ecee5100000000"
         },
         {
           "step_id": "signed-unlisted-owner",
-          "update_query_hex": "ee5228000001000000010001036c6162076578616d706c6503636f6d0000060001056f74686572c00c00010001000000780004c000024d0b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a98012c0020036310a0deb6566624faf9f05de839dc3e1731ec3022eb5b3c42192cc074fc9dee5200000000",
-          "update_reply_hex": "ee52a8050001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a98012c002035c88fa46e38134eab33acceb52895e9845fbd94e2a3187b9f447a4dc5392e12ee5200000000"
+          "update_query_hex": "ee5228000001000000010001036c6162076578616d706c6503636f6d0000060001056f74686572c00c00010001000000780004c000024d0b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b80012c002041d84ef56000ed849d18eed2b8db246d94d788f6eee4f0d448d767d952e66e75ee5200000000",
+          "update_reply_hex": "ee52a8050001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b80012c0020c9576c3675519223812de3873bcf72c989edf155ea1d0164e7335fa8bd664f3cee5200000000"
         },
         {
           "step_id": "signed-unlisted-type",
-          "update_query_hex": "ee5328000001000000010001036c6162076578616d706c6503636f6d0000060001056164646564c00c001c000100000078001020010db80000000000000000000000770b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a98012c0020944d23fb50b322c94b6d724ac66eaef08571556d98dba63495749e8d5d25641fee5300000000",
-          "update_reply_hex": "ee53a8050001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a98012c0020eab43972956032e9cca63b57fb9cafa7f0e14a565eda4744b28f703f65b8ee82ee5300000000"
+          "update_query_hex": "ee5328000001000000010001036c6162076578616d706c6503636f6d0000060001056164646564c00c001c000100000078001020010db80000000000000000000000770b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b80012c0020bcc44cea8f3df44547631fd54b3260387655ee112d4391edf7dab2727b47a934ee5300000000",
+          "update_reply_hex": "ee53a8050001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b80012c002020b94d8c720aa6cb1db64766f770ae17fed63b18e5a238b3c04879d3b55cc358ee5300000000"
         },
         {
           "step_id": "valid-tsig-ttl-only",
-          "update_query_hex": "ee5428000001000000020001036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac02100010001000000780004c000020a0b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a98012c0020f1e1bae114a228430d9dc81cba78ba4b90ca702348cc804de27ad841640da89eee5400000000",
-          "update_reply_hex": "ee54a8000001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237a98012c0020444f185337a4119e265809e918bad9479c8e29863cedf193ae413d2948904093ee5400000000"
+          "update_query_hex": "ee5428000001000000020001036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac02100010001000000780004c000020a0b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b80012c0020bc79fd8554173450906dc3f7ffdb16c6f60ffaa29edbb5fdacf3309c4399d9f0ee5400000000",
+          "update_reply_hex": "ee54a8000001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b80012c0020b6afaca60f1b6dbbae6e785bfdf2603a30e3448a5d0382b74dc8887f33c815ceee5400000000"
+        },
+        {
+          "step_id": "signed-after-restart-ttl-only",
+          "update_query_hex": "ee5528000001000000020001036c6162076578616d706c6503636f6d0000060001056164646564c00c000100fe000000000004c000020ac02100010001000000960004c000020a0b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b80012c0020714a3153423f6176737aad8f292fba55fa7a87a4cd9e4615c0e3f1ea93fc1814ee5500000000",
+          "update_reply_hex": "ee55a8000001000000000001036c6162076578616d706c6503636f6d00000600010b666978747572652d6b6579c00c00fa00ff00000000003d0b686d61632d7368613235360000006b237b80012c0020cbe48c3289a0704958712c7e6d3ee627a20fc425be2c2777d5569f3f23b694e7ee5500000000"
         }
       ]
     }

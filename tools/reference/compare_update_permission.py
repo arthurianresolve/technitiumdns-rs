@@ -36,6 +36,7 @@ TSIG_ERRORS = {'BADKEY': 17, 'BADSIG': 16}
 SIGNED_WIRE_MARKER = '<exact signed wire in signed_runs>'
 SIGNED_STEPS = ((9, 'authenticated-unlisted-key'), (10, 'signed-unlisted-owner'),
                 (11, 'signed-unlisted-type'), (12, 'valid-tsig-ttl-only'))
+POST_RESTART_ID = 'signed-after-restart-ttl-only'
 
 
 def sha(path):
@@ -291,6 +292,28 @@ def check_observation(row, input):
     require(row['after_restart'] == row['observations'][-1]['state'],
             'UPDATE restart state drift')
     check_probe(row['restart_probe'], input, input['first_id'] + 100 + len(STEPS), 120)
+    step = input['after_restart_step']
+    require(step == dict(id=POST_RESTART_ID, policy='Allow', prerequisite='none',
+                         operation='replace-ttl', ttl=150, security='require-tsig',
+                         signature='valid'), 'post-restart UPDATE input drift')
+    observed = row['post_restart_update']
+    require((observed['id'], observed['update_rcode'], observed['tsig_error']) ==
+            (POST_RESTART_ID, 'NoError', 'NoError'), 'post-restart UPDATE typed reply drift')
+    check_authenticated_signed_wire(input, step, observed, input['first_id'] + len(STEPS), 'NoError')
+    check_snapshot(observed['state'], input, 'Allow', 107, 26, 150,
+                   ['fixture-key.' + input['zone']])
+    require(observed['state']['history'][:20] == row['after_restart']['history'],
+            'post-restart UPDATE changed earlier journal')
+    tail = observed['state']['history'][20:]
+    require([item['type'] for item in tail] == ['SOA', 'A', 'SOA', 'SOA', 'SOA', 'A'] and
+            [int(item['data'].split()[2]) for item in tail if item['type'] == 'SOA'] ==
+            [105, 106, 106, 107] and
+            [item['ttl'] for item in tail if item['type'] == 'A'] == [120, 150],
+            'post-restart UPDATE journal sequence drift')
+    check_probe(observed['probe'], input, input['first_id'] + 101 + len(STEPS), 150)
+    require(row['after_second_restart'] == observed['state'],
+            'second UPDATE restart state drift')
+    check_probe(row['second_restart_probe'], input, input['first_id'] + 102 + len(STEPS), 150)
 
 
 def read_capture(path):
@@ -320,6 +343,13 @@ def paired(directory):
                                 update_reply_hex=signed['update_reply_hex']))
             signed['update_query_hex'] = SIGNED_WIRE_MARKER
             signed['update_reply_hex'] = SIGNED_WIRE_MARKER
+        signed = row['post_restart_update']
+        require(signed['id'] == POST_RESTART_ID, 'post-restart UPDATE signed step drift')
+        packets.append(dict(step_id=POST_RESTART_ID,
+                            update_query_hex=signed['update_query_hex'],
+                            update_reply_hex=signed['update_reply_hex']))
+        signed['update_query_hex'] = SIGNED_WIRE_MARKER
+        signed['update_reply_hex'] = SIGNED_WIRE_MARKER
         signed_runs.append(dict(process=pid, packets=packets))
     require(rows[0] == rows[1], 'UPDATE reference processes disagree')
     return dict(provenance=expected, input_sha256=sha(INPUT), runs=2,
@@ -339,6 +369,10 @@ def verify():
         require(marked['id'] == step_id and marked['update_query_hex'] == SIGNED_WIRE_MARKER and
                 marked['update_reply_hex'] == SIGNED_WIRE_MARKER,
                 'UPDATE signed wire marker drift')
+    marked = report['observation']['post_restart_update']
+    require(marked['id'] == POST_RESTART_ID and marked['update_query_hex'] == SIGNED_WIRE_MARKER and
+            marked['update_reply_hex'] == SIGNED_WIRE_MARKER,
+            'post-restart UPDATE signed wire marker drift')
     input = json.loads(INPUT.read_bytes())
     for item in report['signed_runs']:
         row = copy.deepcopy(report['observation'])
@@ -350,12 +384,15 @@ def verify():
 
 
 def restore_signed(row, packets):
-    require(len(packets) == len(SIGNED_STEPS) and
-            [packet['step_id'] for packet in packets] == [step_id for _, step_id in SIGNED_STEPS],
+    require(len(packets) == len(SIGNED_STEPS) + 1 and
+            [packet['step_id'] for packet in packets] ==
+            [*[step_id for _, step_id in SIGNED_STEPS], POST_RESTART_ID],
             'UPDATE signed packet inventory drift')
-    for (index, _), packet in zip(SIGNED_STEPS, packets, strict=True):
+    for (index, _), packet in zip(SIGNED_STEPS, packets[:-1], strict=True):
         row['observations'][index]['update_query_hex'] = packet['update_query_hex']
         row['observations'][index]['update_reply_hex'] = packet['update_reply_hex']
+    row['post_restart_update']['update_query_hex'] = packets[-1]['update_query_hex']
+    row['post_restart_update']['update_reply_hex'] = packets[-1]['update_reply_hex']
 
 
 if __name__ == '__main__':
@@ -373,4 +410,4 @@ if __name__ == '__main__':
         print(f'Paired UPDATE observations written to {out}')
     else:
         verify()
-        print('Thirteen original UPDATE replies, signed MACs, state transitions and restart observations verified.')
+        print('Fourteen original UPDATE replies, signed MACs, state transitions and two restarts verified.')

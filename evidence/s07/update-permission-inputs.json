@@ -26,5 +26,6 @@
     {"id":"signed-unlisted-owner", "policy":"Allow", "prerequisite":"none", "operation":"add-unlisted-owner", "ttl":120, "security":"require-tsig", "signature":"valid"},
     {"id":"signed-unlisted-type", "policy":"Allow", "prerequisite":"none", "operation":"add-aaaa", "ttl":120, "security":"require-tsig", "signature":"valid"},
     {"id":"valid-tsig-ttl-only", "policy":"Allow", "prerequisite":"none", "operation":"replace-ttl", "ttl":120, "security":"require-tsig", "signature":"valid"}
-  ]
+  ],
+  "after_restart_step": {"id":"signed-after-restart-ttl-only", "policy":"Allow", "prerequisite":"none", "operation":"replace-ttl", "ttl":150, "security":"require-tsig", "signature":"valid"}
 }
