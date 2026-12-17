@@ -77,6 +77,7 @@ from compare_resolver_multi_stale_views import validate_reference as validate_mu
 from compare_resolver_multi_stale_disconnect import validate_reference as validate_multi_stale_disconnect_reference
 from compare_resolver_multi_stale_joined_disconnect import validate_reference as validate_multi_stale_joined_disconnect_reference
 from compare_resolver_multi_target_sharing import validate_report as validate_multi_target_sharing_report
+from compare_resolver_multi_target_edns_sharing import validate_reference as validate_multi_target_edns_sharing_reference
 from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
 from compat_deviations import check as check_compat_deviations
@@ -1167,6 +1168,17 @@ verify_group(ROOT, [multi_share_input_path, multi_share_report_path],
              '2182ca74f234be7d2ef12c7091a46c8e2e8e5de141790335a4480a878ebf1841',
              'S05 original multi-target client sharing reference')
 print('S05 same-address clients shared one two-peer worker; different private client addresses kept two workers. Different-address warm state was not captured.')
+
+multi_edns_input_path = s05 / 'resolver-multi-target-edns-sharing-inputs.json'
+multi_edns_report_path = s05 / 'resolver-multi-target-edns-sharing-reference.json'
+multi_edns_input_bytes = multi_edns_input_path.read_bytes()
+multi_edns_inputs = json.loads(multi_edns_input_bytes)
+multi_edns_report = json.loads(multi_edns_report_path.read_bytes())
+validate_multi_target_edns_sharing_reference(multi_edns_report, multi_edns_inputs, multi_edns_input_bytes)
+verify_group(ROOT, [multi_edns_input_path, multi_edns_report_path],
+             '8aabc2c6aafc779c441eff4196e944ac06c803934d65d92bf481c8b6fe11662f',
+             'S05 original multi-target mixed EDNS payload sharing reference')
+print('S05 original shared one two-peer worker across 1232- and 1400-byte client EDNS payloads.')
 
 doh_input_path = s05 / 'resolver-doh-forwarding-inputs.json'
 doh_report_path = s05 / 'resolver-doh-forwarding-reference.json'

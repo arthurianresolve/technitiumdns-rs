@@ -23,11 +23,14 @@ internal static class ResolverMultiTargetSharing
         var serverEndpoint = IPEndPoint.Parse(spec.GetProperty("server").GetString()!);
         var clientEndpoints = trial.GetProperty("clients").EnumerateArray()
             .Select(value => IPEndPoint.Parse(value.GetString()!)).ToArray();
+        ushort[] clientPayloads = trial.TryGetProperty("client_payloads", out var payloads)
+            ? payloads.EnumerateArray().Select(value => value.GetUInt16()).ToArray()
+            : [limit, limit];
         int? warmClientIndex = trial.GetProperty("warm_client_index").ValueKind == JsonValueKind.Null
             ? null : trial.GetProperty("warm_client_index").GetInt32();
         var peerEndpoints = spec.GetProperty("peers").EnumerateArray()
             .Select(value => IPEndPoint.Parse(value.GetString()!)).ToArray();
-        if (clientEndpoints.Length != 2 || peerEndpoints.Length != 2 || warmClientIndex is < 0 or > 1 ||
+        if (clientEndpoints.Length != 2 || clientPayloads.Length != 2 || peerEndpoints.Length != 2 || warmClientIndex is < 0 or > 1 ||
             peerEndpoints[0].Equals(peerEndpoints[1]))
             throw new InvalidDataException("Multi-target sharing fixture requires two distinct clients and peers");
 
@@ -76,7 +79,7 @@ internal static class ResolverMultiTargetSharing
             .SetValue(server.DnsApplicationManager, new IDnsAuthoritativeRequestHandler[] { routeObserver });
 
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
-        Task<Exchange> first = QueryAsync(client0, firstId);
+        Task<Exchange> first = QueryAsync(client0, firstId, clientPayloads[0]);
         Task<UdpReceiveResult>[] held = peers.Select(peer => peer.ReceiveAsync(timeout.Token).AsTask()).ToArray();
         await Task.WhenAll(held);
         var peerQueries = new List<UdpReceiveResult>[] { [held[0].Result], [held[1].Result] };
@@ -90,7 +93,7 @@ internal static class ResolverMultiTargetSharing
             throw new InvalidDataException("First multi-target caller completed before joining client");
 
         await Task.Delay(spec.GetProperty("join_delay_ms").GetInt32(), timeout.Token);
-        Task<Exchange> second = QueryAsync(client1, checked((ushort)(firstId + 1)));
+        Task<Exchange> second = QueryAsync(client1, checked((ushort)(firstId + 1)), clientPayloads[1]);
         Exchange expired = await first;
         bool secondPending = !second.IsCompleted;
         int pendingWorkers = PendingWorkers();
@@ -118,7 +121,8 @@ internal static class ResolverMultiTargetSharing
         int[]? afterRelease = null;
         if (warmClientIndex.HasValue)
         {
-            warm = await QueryAsync(clients[warmClientIndex.Value], checked((ushort)(firstId + 2)));
+            warm = await QueryAsync(clients[warmClientIndex.Value], checked((ushort)(firstId + 2)),
+                clientPayloads[warmClientIndex.Value]);
             afterRelease = new int[2];
             for (int index = 0; index < peers.Length; index++)
             {
@@ -156,11 +160,11 @@ internal static class ResolverMultiTargetSharing
             return (int)tasks.GetType().GetProperty("Count")!.GetValue(tasks)!;
         }
 
-        async Task<Exchange> QueryAsync(UdpClient client, ushort identifier)
+        async Task<Exchange> QueryAsync(UdpClient client, ushort identifier, ushort payloadSize)
         {
             var request = new DnsDatagram(identifier, false, DnsOpcode.StandardQuery,
                 false, false, true, false, false, false, DnsResponseCode.NoError, [question],
-                udpPayloadSize: limit);
+                udpPayloadSize: payloadSize);
             byte[] sent = Wire(request);
             long start = Stopwatch.GetTimestamp();
             await client.SendAsync(sent, timeout.Token);
