@@ -139,3 +139,9 @@ The two new unit regressions passed on the default and optional resolver
 feature builds. They do not measure original AAAA behavior, a nondefault
 original retry schedule, or daemon AAAA stale behavior. Q027 therefore remains
 open, and this result does not advance S07.
+
+The later [current-candidate integration rerun](INTEGRATION-2026-12-17-B93C94E.md)
+uses original AAAA and 15-second retry captures and two daemon replays for
+each. Its CI and focused Q043 checks passed. This historical unit-test
+limitation is now resolved for those measured schedules; Q027 and merged
+S05/S06 acceptance remain open for the independent decisions listed there.

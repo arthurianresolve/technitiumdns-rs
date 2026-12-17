@@ -69,8 +69,11 @@ replacement. The [signed scenarios](RESOLVER-SIGNED-STALE.md) cover a valid
 replacement and a bogus refresh before or after the wait. The daemon checks
 four replies per scenario, signature generation, AD, CD, TTL and EDE. A
 failed refresh retains the authenticated address with a separate retry timer.
-Only a securely validated single-owner A RRset with a covering signature is
-eligible for authenticated stale service. The expiry control waits past the
+At this historical reviewed revision only a securely validated single-owner
+A RRset with a covering signature was eligible for authenticated stale
+service. The later [AAAA capture and daemon replay](RESOLVER-SIGNED-STALE.md#signed-aaaa-stale-refresh-17-december-2026)
+extend that tested scope without changing this review's accepted commit.
+The expiry control waits past the
 short signature lifetime within the stale window and requires the fresh
 replacement. Never serve a signature outside its validity interval.
 
