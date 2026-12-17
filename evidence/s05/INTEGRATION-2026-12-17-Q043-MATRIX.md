@@ -62,7 +62,7 @@ independent deviation decisions or integrated S05 acceptance.
 | Both insertion orders and one-scope control | [Direct cache capture](resolver-ecs-reference.json) | Cache and engine tests passed both orders; a broad-first normal resolver [capture](resolver-ecs-overlap-reverse-reference.json) and daemon replay observed one retained broad entry. A normal reverse-order path cannot fill a narrow entry while the live broad answer already satisfies its query. |
 | Live overlap and IPv6 | [IPv4](resolver-ecs-overlap-live-reference.json) and [IPv6](resolver-ecs-v6-overlap-live-reference.json) client-wire captures | Matched-input daemon tests passed; the selected answer and public scope retain the documented standards-oriented difference. |
 | Natural expiry | [Broad-expired](resolver-ecs-overlap-expiry-reference.json) and [narrow-expired](resolver-ecs-overlap-narrow-expiry-reference.json) captures | Both daemon directions passed with controlled peer counts and remaining TTL assertions. |
-| Second private view | [Joint public-ECS/private-view capture](resolver-ecs-joint-reference.json) | Matched client-wire daemon test passed in both orders. The pinned Advanced Forwarding route omitted public ECS upstream, while Rust forwards the explicit client prefix. View-specific upstream ECS scopes therefore have no matched original route observation. |
+| Second private view | [Joint public-ECS/private-view capture](resolver-ecs-joint-reference.json) | The exact frozen client-wire daemon test passed in both view orders. It checks view-specific answers, peer choice, TTL bounds, public ECS source and scope, and warm peer silence. The pinned Advanced Forwarding route omitted public ECS upstream, while Rust forwards the explicit client prefix. View-specific upstream ECS scopes therefore have no matched original route observation; internal daemon cache occupancy and independent review remain open. |
 | Source shorter than reported scope | [Exact-source direct](resolver-ecs-special-reference.json) and [normal-wire](resolver-ecs-special-wire-reference.json) captures | Daemon, cache and resolver tests passed the `/23`, `/24`, `/25` and maximum-source controls. The original `/25` cache reuse and Rust miss remain a documented deviation. |
 | Source zero versus global scope | [Direct cache](resolver-ecs-zero-coexist-reference.json), [directly primed client-wire](resolver-ecs-zero-coexist-wire-reference.json), and [chronological default-forwarder](resolver-ecs-chronological-reference.json) captures | Cache and daemon coexistence tests passed. A new matched chronological daemon replay observed the documented difference: original source-zero warm A10 without ECS, Rust global A20 with ECS scope 0; both saw two cold and zero warm peer requests. Rust internal cache occupancy and independent review remain open. |
 
@@ -78,3 +78,22 @@ retain the original values and the intended Rust values separately. Their
 independent deviation decisions, complete matched daemon comparison of
 answer, TTL, cache state, peer count and reported scope, and S05 acceptance
 remain open. Passing tests do not establish those decisions or approval.
+
+## Current private-view rerun
+
+At local `dev` `38408bbb039099a880b424c8e59c7214b72ac3a7`, after fetching
+`origin/dev` `ceb61da3525b4fd688e66d8e60fa47946a991a62` and
+`origin/plan` `d03cbadf3945341dbd0dcaab774b377c88fa23fb`, the locked
+offline Rust 1.99.1 commands below passed:
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_matched_private_views_preserve_public_scope_zero -- --exact
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001 -- --test-threads=1
+```
+
+The exact frozen-client replay passed once; the full daemon ECS filter passed
+19 tests with zero failures or ignored tests. This corrects the older
+[review table](ECS-CACHE-REVIEW.md) that called the exact matched private-view
+replay missing. The replay does not reveal the daemon's internal cache entries
+or resolve the independent deviation decision. The other component tests in
+the 38-check historical matrix were not rerun in this diagnostic.
