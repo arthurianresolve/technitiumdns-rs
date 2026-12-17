@@ -110,12 +110,12 @@ a concurrent daemon at the fixed default administration port. The test now
 uses a disposable loopback administration port; the observed failure and fix
 are recorded in the [candidate regression record](resolver-multi-target-candidate-regression.json).
 
-Two current limits are deliberate admission rules and are recorded in the
+At the initial review, two deliberate admission rules were recorded in the
 [compatibility deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv):
 more than 64 configured targets fail before readiness, and multi-target
-routes with serve-stale enabled fail before readiness. Their pinned-server
-admission behavior had not been captured at that review. The 64/65 boundary
-and one combined serve-stale refresh schedule are now measured below.
+routes with serve-stale enabled failed before readiness. The 64-target rule
+remains; the combined-mode guard was replaced by the route-aware stale cache
+described below. Their pinned-server behavior is measured below.
 
 ### Why the Rust daemon rejects 65 targets
 
@@ -267,6 +267,33 @@ bash tools/reference/capture_resolver_views.sh --multi-stale-views
 python3 -B tools/reference/verify_evidence.py
 ```
 
+### Sole TCP caller disconnect during stale refresh
+
+The [disconnect inputs](resolver-multi-stale-disconnect-inputs.json) prime a
+one-second answer, then send a framed TCP query from the same private view
+while both same-priority peers are held. The sole TCP caller closes before
+the 600 ms stale wait. At about 2700 ms after disconnect, beyond the 2500 ms
+client timeout and before the 4000 ms forwarder timeout, the pinned server
+still had one resolver worker. Peer 1 then returned `192.0.2.22` at TTL 20.
+The next UDP query received that answer with zero new peer queries. The
+[normalized report](resolver-multi-stale-disconnect-reference.json) records
+the observed worker count separately from the warm client outcome.
+
+Two isolated capture runs under ignored `run.B7toqk/` and `run.AKglEF/`
+used four distinct .NET processes and produced identical normalized report
+SHA-256 `538e7e77b63a20c7af89017503d6928bf69f39bdcd46efabd023a34ea4472050`.
+The first comparator invocation rejected a proposed TCP mutation that
+changed no byte; its raw observations were retained. After correcting that
+control, both runs passed and seven mutations were rejected. The comparator
+checks TCP framing, peer and client packets, private route, loaded assembly
+digests and process independence.
+
+```sh
+bash tools/reference/capture_resolver_views.sh --multi-stale-disconnect
+bash tools/reference/capture_resolver_views.sh --multi-stale-disconnect
+python3 -B tools/reference/verify_evidence.py
+```
+
 ### Rust route cache and candidate replay
 
 The candidate now admits the combined mode. It stores a multi-target answer
@@ -299,9 +326,13 @@ reports. The [follow-up record](resolver-multi-stale-candidate-regression.json)
 identifies the tested daemon commit and locked workspace runs.
 The Rust daemon replay matched both two-view orders: two peer queries per
 prime and refresh, distinct stale and warm answers, and zero new peer packets
-on warm reads. A candidate-only test keeps route and direct-peer entries
-under one cache entry limit. Combined-mode cancellation, signed data and
-public ECS remain unmeasured. Full integrated comparison, structural
+on warm reads. The TCP disconnect replay remaps the disposable reference
+client address to loopback, closes the only caller, waits beyond its timeout,
+then checks that peer 1's released answer reaches the warm UDP caller with
+no additional peer request. It does not expose a Rust internal worker count.
+A candidate-only test keeps route and direct-peer entries under one cache
+entry limit. Joined-caller cancellation, signed data and public ECS remain
+unmeasured in this combined mode. Full integrated comparison, structural
 coverage and independent review remain open; this work does not accept S05.
 
 The original-generated EDE text exposes concrete peer addresses. The Rust
