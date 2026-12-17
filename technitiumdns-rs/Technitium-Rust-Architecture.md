@@ -211,7 +211,7 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 ### S05 verification and S06 handoff
 
-The [S05 exit review](../evidence/s05/EXIT.md) records the tested build, comparison rules and reviewed differences. Acceptance covers opt-in service in the isolated Linux tests. A pilot still requires native authority, administration, telemetry and release qualification.
+The [S05 exit review](../evidence/s05/EXIT.md) records the tested build, comparison rules and reviewed differences. Its acceptance covers opt-in service in the isolated Linux tests at that recorded build. The [current S05/S06 rerun](../evidence/s05/INTEGRATION-2026-12-17-5717A02.md) leaves integrated acceptance open. A pilot still requires native authority, administration, telemetry and release qualification.
 
 | Resolved question | Evidence | Required follow-up |
 | --- | --- | --- |
