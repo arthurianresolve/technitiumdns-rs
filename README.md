@@ -2,7 +2,7 @@
 
 Rust-native reimplementation project for Technitium DNS Server.
 
-The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S06 have scoped acceptance records. The [S06 review](evidence/s06/EXIT.md) covers native authority, forwarding and the remaining compatibility differences. [S07](technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery) is open for authenticated updates and transfers. The project targets Rust 2024 with MSRV 1.99.1.
+The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S06 have scoped acceptance records for earlier builds. Later resolver and authority integration reopened S05 and S06; [Q043 ECS selection](evidence/s05/ECS-CACHE-REVIEW.md) and the integrated review remain open. The [S06 review](evidence/s06/EXIT.md) covers its tested native authority and forwarding scope. [S07](technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery) is planned for authenticated updates and transfers. The project targets Rust 2024 with MSRV 1.99.1.
 
 The [optional DNSCrypt v2 guide](technitiumdns-rs/Technitium-Rust-DNSCrypt.md) covers Rust listeners, forwarding, stamp import, key rotation and the opt-in loopback panel. The [verification report](evidence/dnscrypt/REVIEW.md) records signed forwarding, transport measurements and open release gates.
 
@@ -171,10 +171,13 @@ retains its separate four-second budget after a client deadline expires.
 `--dns-slots-per-peer 1..128` sets the concurrent ingress request limit for one
 source address; the default is 16. The overall listener limit remains 128.
 Outgoing ECS source lengths are capped at IPv4 `/24` and IPv6 `/56`. This
-first S05 path starts with one UDP peer, including for DNS requests arriving
+explicit-peer path uses one UDP upstream, including for DNS requests arriving
 over TCP, and retries a truncated upstream UDP answer over TCP to that peer.
-Iterative resolution, upstream connection reuse, DNSSEC validation, failure
-and negative caching, stale serving, and native forwarding routes remain open.
+The opt-in `--resolver-config` path above implements iterative resolution,
+DNSSEC validation, negative and failure caching, and configurable stale
+serving and prefetch. `--forwarding-config` adds native multi-target routes.
+These paths still need the integrated S05/S06 review; general upstream
+connection reuse remains open.
 The [daemon packet run](evidence/s05/DAEMON-FORWARDING.md) uses a disposable
 loopback peer.
 
