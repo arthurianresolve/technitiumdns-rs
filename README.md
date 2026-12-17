@@ -99,8 +99,11 @@ and a nonempty `roots` list of literal IPs in place of `address`. Supply
 IP. The tested DoT connector verifies the certificate name without sending SNI. Use an endpoint that does not depend on SNI. Reload by restarting the daemon. The cache is in memory only.
 
 The explicit-peer cache charges retained query and reply bytes plus estimated
-entry and key metadata. The native resolver pool charges encoded answer bytes
-and has a separate bounded failure cache. Neither limit equals process RSS:
+entry, index and key metadata. It evicts the oldest entry when a cacheable
+answer reaches the entry or byte limit, while oversized answers leave the cache
+intact. Its expiry indexes remove only entries due at the supplied monotonic
+time. The native resolver pool charges encoded answer bytes and has a separate
+bounded failure cache. Neither limit equals process RSS:
 allocator overhead, transport buffers and backend state also consume memory.
 Stale serving and prefetch are off by default. See the [S05 exit review](evidence/s05/EXIT.md)
 for test coverage and remaining limits before using the development build.

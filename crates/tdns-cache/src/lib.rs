@@ -3,10 +3,11 @@
 
 pub mod ecs_cache;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::hash::Hash;
 use std::net::IpAddr;
 use std::num::NonZeroUsize;
+use std::sync::Arc;
 
 use ecs_cache::{
     ScopeUse, ScopedEntry, UpstreamEcsScope, classify_stored_scope, public_response_scope,
@@ -44,6 +45,23 @@ struct CacheValue<V> {
     bytes: usize,
     stale_until: u64,
     retry_at: u64,
+    sequence: u128,
+}
+
+struct IndexedScope<Q> {
+    key: Arc<CacheKey<Q>>,
+    network: IpNet,
+    use_as: ScopeUse,
+}
+
+impl<Q> Clone for IndexedScope<Q> {
+    fn clone(&self) -> Self {
+        Self {
+            key: Arc::clone(&self.key),
+            network: self.network,
+            use_as: self.use_as,
+        }
+    }
 }
 
 pub struct CacheHit<'a, V> {
@@ -58,17 +76,25 @@ pub struct StaleHit<'a, V> {
     pub retry_remaining: u64,
 }
 
-/// Fixed per-entry metadata charged by callers in addition to retained
-/// answer bytes, the answer structure and the question key.
+/// Estimated per-entry metadata charged by callers in addition to retained
+/// answer bytes, the answer structure and the question key. Includes the
+/// insertion and two deadline indexes, with room for their tree links.
 pub const fn entry_overhead<V>() -> usize {
     std::mem::size_of::<ScopedEntry<CacheValue<V>>>() - std::mem::size_of::<V>()
+        + 3 * (std::mem::size_of::<IndexedScope<()>>()
+            + std::mem::size_of::<(u64, u128)>()
+            + 2 * std::mem::size_of::<usize>())
 }
 
 /// Bounded resolver-answer storage. The caller owns positive or negative
 /// admission rules; failure outcomes require separate handling.
 pub struct ScopedCache<Q, V> {
     limits: CacheLimits,
-    entries: HashMap<CacheKey<Q>, Vec<ScopedEntry<CacheValue<V>>>>,
+    entries: HashMap<Arc<CacheKey<Q>>, Vec<ScopedEntry<CacheValue<V>>>>,
+    oldest: BTreeMap<u128, IndexedScope<Q>>,
+    fresh_deadlines: BTreeMap<(u64, u128), IndexedScope<Q>>,
+    stale_deadlines: BTreeMap<(u64, u128), IndexedScope<Q>>,
+    next_sequence: u128,
     entry_count: usize,
     byte_count: usize,
 }
@@ -78,6 +104,10 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         Self {
             limits,
             entries: HashMap::new(),
+            oldest: BTreeMap::new(),
+            fresh_deadlines: BTreeMap::new(),
+            stale_deadlines: BTreeMap::new(),
+            next_sequence: 0,
             entry_count: 0,
             byte_count: 0,
         }
@@ -95,33 +125,70 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         self.byte_count
     }
 
+    fn forget_entry(&mut self, entry: ScopedEntry<CacheValue<V>>) {
+        let sequence = entry.value.sequence;
+        self.entry_count -= 1;
+        self.byte_count -= entry.value.bytes;
+        self.oldest.remove(&sequence);
+        self.fresh_deadlines.remove(&(entry.expires_at, sequence));
+        self.stale_deadlines
+            .remove(&(entry.value.stale_until, sequence));
+    }
+
+    fn remove_scope(&mut self, key: &CacheKey<Q>, network: IpNet, use_as: ScopeUse) -> bool {
+        let Some(entries) = self.entries.get_mut(key) else {
+            return false;
+        };
+        let Some(index) = entries
+            .iter()
+            .position(|entry| entry.network == network && entry.use_as == use_as)
+        else {
+            return false;
+        };
+        let entry = entries.swap_remove(index);
+        let empty = entries.is_empty();
+        self.forget_entry(entry);
+        if empty {
+            self.entries.remove(key);
+        }
+        true
+    }
+
+    fn evict_oldest(&mut self) -> bool {
+        let Some((_, scope)) = self.oldest.first_key_value() else {
+            return false;
+        };
+        let scope = scope.clone();
+        self.remove_scope(&scope.key, scope.network, scope.use_as)
+    }
+
     /// Discard every cached scope contradicted by a definitive answer for
     /// `network`. A broad old scope is removed when it overlaps the new
     /// answer, because keeping it would allow a stale fallback for clients
     /// inside the new scope. Disjoint scopes remain available.
     pub fn remove_overlapping(&mut self, key: &CacheKey<Q>, network: IpNet) {
-        let Some(entries) = self.entries.get_mut(key) else {
+        let Some(entries) = self.entries.get(key) else {
             return;
         };
-        entries.retain(|entry| {
-            let overlaps = entry.network.contains(&network.network())
-                || network.contains(&entry.network.network());
-            if overlaps {
-                self.entry_count -= 1;
-                self.byte_count -= entry.value.bytes;
-            }
-            !overlaps
-        });
-        if entries.is_empty() {
-            self.entries.remove(key);
+        let overlapping: Vec<_> = entries
+            .iter()
+            .filter(|entry| {
+                entry.network.contains(&network.network())
+                    || network.contains(&entry.network.network())
+            })
+            .map(|entry| (entry.network, entry.use_as))
+            .collect();
+        for (network, use_as) in overlapping {
+            self.remove_scope(key, network, use_as);
         }
     }
 
     /// A definitive response without an ECS scope applies to the whole key.
     pub fn remove_key(&mut self, key: &CacheKey<Q>) {
         if let Some(entries) = self.entries.remove(key) {
-            self.entry_count -= entries.len();
-            self.byte_count -= entries.iter().map(|entry| entry.value.bytes).sum::<usize>();
+            for entry in entries {
+                self.forget_entry(entry);
+            }
         }
     }
 
@@ -131,22 +198,26 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
     pub fn reclaim_stale_for_admission(&mut self, now: u64, incoming_bytes: usize) {
         if incoming_bytes > self.limits.bytes.get()
             || (self.entry_count < self.limits.entries.get()
-                && self.byte_count.saturating_add(incoming_bytes) <= self.limits.bytes.get())
+                && self.byte_count <= self.limits.bytes.get() - incoming_bytes)
         {
             return;
         }
-        self.entries.retain(|_, entries| {
-            entries.retain(|entry| {
-                if now < entry.expires_at {
-                    true
-                } else {
-                    self.entry_count -= 1;
-                    self.byte_count -= entry.value.bytes;
-                    false
-                }
-            });
-            !entries.is_empty()
-        });
+        while self.entry_count >= self.limits.entries.get()
+            || self.byte_count > self.limits.bytes.get() - incoming_bytes
+        {
+            let Some((&(expires_at, _), scope)) = self.fresh_deadlines.first_key_value() else {
+                break;
+            };
+            if now < expires_at {
+                break;
+            }
+            let scope = scope.clone();
+            let removed = self.remove_scope(&scope.key, scope.network, scope.use_as);
+            debug_assert!(removed, "cache deadline index lost its scope");
+            if !removed {
+                break;
+            }
+        }
     }
 
     /// Admit a validated upstream cacheable answer. `source` is the source
@@ -217,25 +288,30 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
             return false;
         };
         let network = network.trunc();
-        let old = self.entries.get(&key).and_then(|entries| {
+        let replacing = self.entries.get(&key).is_some_and(|entries| {
             entries
                 .iter()
-                .position(|entry| entry.network == network && entry.use_as == scope.use_as)
-                .map(|index| (index, entries[index].value.bytes))
+                .any(|entry| entry.network == network && entry.use_as == scope.use_as)
         });
-        let Some(next_entries) = self.entry_count.checked_add(usize::from(old.is_none())) else {
-            return false;
-        };
-        let Some(next_bytes) = self
-            .byte_count
-            .checked_sub(old.map_or(0, |(_, old_bytes)| old_bytes))
-            .and_then(|total| total.checked_add(bytes))
-        else {
-            return false;
-        };
-        if next_entries > self.limits.entries.get() || next_bytes > self.limits.bytes.get() {
+        if bytes > self.limits.bytes.get() || self.next_sequence == u128::MAX {
             return false;
         }
+        let key = self
+            .entries
+            .get_key_value(&key)
+            .map_or_else(|| Arc::new(key), |(stored, _)| Arc::clone(stored));
+        if replacing {
+            self.remove_scope(&key, network, scope.use_as);
+        }
+        while self.entry_count >= self.limits.entries.get()
+            || self.byte_count > self.limits.bytes.get() - bytes
+        {
+            if !self.evict_oldest() {
+                return false;
+            }
+        }
+        self.next_sequence += 1;
+        let sequence = self.next_sequence;
         let new_entry = ScopedEntry {
             network,
             use_as: scope.use_as,
@@ -246,16 +322,24 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
                 bytes,
                 stale_until,
                 retry_at: 0,
+                sequence,
             },
         };
-        let entries = self.entries.entry(key).or_default();
-        if let Some((index, _)) = old {
-            entries[index] = new_entry;
-        } else {
-            entries.push(new_entry);
-        }
-        self.entry_count = next_entries;
-        self.byte_count = next_bytes;
+        self.entries
+            .entry(Arc::clone(&key))
+            .or_default()
+            .push(new_entry);
+        let index = IndexedScope {
+            key,
+            network,
+            use_as: scope.use_as,
+        };
+        self.oldest.insert(sequence, index.clone());
+        self.fresh_deadlines
+            .insert((expires_at, sequence), index.clone());
+        self.stale_deadlines.insert((stale_until, sequence), index);
+        self.entry_count += 1;
+        self.byte_count += bytes;
         true
     }
 
@@ -334,18 +418,17 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
     /// Release entries past their stale limit before new admission. Callers use a monotonic
     /// clock and never persist these process-local deadlines unchanged.
     pub fn purge_expired(&mut self, now: u64) {
-        self.entries.retain(|_, entries| {
-            entries.retain(|entry| {
-                if now < entry.value.stale_until {
-                    true
-                } else {
-                    self.entry_count -= 1;
-                    self.byte_count -= entry.value.bytes;
-                    false
-                }
-            });
-            !entries.is_empty()
-        });
+        while let Some((&(stale_until, _), scope)) = self.stale_deadlines.first_key_value() {
+            if now < stale_until {
+                break;
+            }
+            let scope = scope.clone();
+            let removed = self.remove_scope(&scope.key, scope.network, scope.use_as);
+            debug_assert!(removed, "cache deadline index lost its scope");
+            if !removed {
+                break;
+            }
+        }
     }
 }
 
@@ -826,7 +909,7 @@ mod tests {
     }
 
     #[test]
-    fn entry_limit_rejects_new_view_until_expired_entry_is_purged() {
+    fn full_live_cache_admits_new_view_by_evicting_oldest_entry() {
         let mut cache = cache();
         let client = "198.51.100.8".parse().unwrap();
         for view in 1..=4 {
@@ -836,22 +919,11 @@ mod tests {
                 24,
                 32,
                 UpstreamEcsScope::Absent,
-                if view == 1 { 1 } else { 120 },
+                120,
                 10,
                 "answer",
             ));
         }
-        assert!(!cache.insert(
-            key(5),
-            client,
-            24,
-            32,
-            UpstreamEcsScope::Absent,
-            120,
-            10,
-            "new view",
-        ));
-        cache.purge_expired(1);
         assert!(cache.insert(
             key(5),
             client,
@@ -862,6 +934,134 @@ mod tests {
             10,
             "new view",
         ));
+        assert!(cache.lookup(&key(1), client, Some(24), 1).is_none());
+        for view in 2..=4 {
+            assert_eq!(
+                cache
+                    .lookup(&key(view), client, Some(24), 1)
+                    .unwrap()
+                    .answer,
+                &"answer"
+            );
+        }
+        assert_eq!(
+            cache.lookup(&key(5), client, Some(24), 1).unwrap().answer,
+            &"new view"
+        );
         assert_eq!((cache.len(), cache.bytes()), (4, 40));
+    }
+
+    #[test]
+    fn byte_pressure_evicts_only_enough_entries_and_oversize_preserves_cache() {
+        let mut cache = cache();
+        let client = "198.51.100.8".parse().unwrap();
+        for view in 1..=4 {
+            assert!(cache.insert(
+                key(view),
+                client,
+                24,
+                32,
+                UpstreamEcsScope::Absent,
+                120,
+                10,
+                "old",
+            ));
+        }
+        assert!(!cache.insert(
+            key(5),
+            client,
+            24,
+            32,
+            UpstreamEcsScope::Absent,
+            120,
+            41,
+            "oversize",
+        ));
+        assert_eq!((cache.len(), cache.bytes()), (4, 40));
+        assert!(cache.insert(
+            key(5),
+            client,
+            24,
+            32,
+            UpstreamEcsScope::Absent,
+            120,
+            25,
+            "new",
+        ));
+        for view in 1..=3 {
+            assert!(cache.lookup(&key(view), client, Some(24), 1).is_none());
+        }
+        assert_eq!(
+            *cache.lookup(&key(4), client, Some(24), 1).unwrap().answer,
+            "old"
+        );
+        assert_eq!(
+            *cache.lookup(&key(5), client, Some(24), 1).unwrap().answer,
+            "new"
+        );
+        assert_eq!((cache.len(), cache.bytes()), (2, 35));
+        cache.purge_expired(120);
+        assert!(cache.is_empty());
+        assert_eq!(cache.bytes(), 0);
+    }
+
+    #[test]
+    fn replacement_and_overlap_removal_update_all_admission_indexes() {
+        let mut cache = cache();
+        let inside = "198.51.100.8".parse().unwrap();
+        let outside = "198.51.101.8".parse().unwrap();
+        assert!(cache.insert(
+            key(1),
+            inside,
+            24,
+            32,
+            UpstreamEcsScope::Reported(16),
+            120,
+            10,
+            "broad"
+        ));
+        assert!(cache.insert(
+            key(1),
+            inside,
+            24,
+            32,
+            UpstreamEcsScope::Reported(24),
+            120,
+            10,
+            "narrow"
+        ));
+        assert!(cache.insert(
+            key(1),
+            inside,
+            24,
+            32,
+            UpstreamEcsScope::Reported(24),
+            120,
+            12,
+            "replaced"
+        ));
+        assert_eq!((cache.len(), cache.bytes()), (2, 22));
+        assert!(cache.insert(
+            key(2),
+            inside,
+            24,
+            32,
+            UpstreamEcsScope::Absent,
+            120,
+            20,
+            "other view"
+        ));
+        assert!(cache.lookup(&key(1), outside, Some(24), 1).is_none());
+        assert_eq!(
+            *cache.lookup(&key(1), inside, Some(24), 1).unwrap().answer,
+            "replaced"
+        );
+        assert_eq!((cache.len(), cache.bytes()), (2, 32));
+        cache.remove_overlapping(&key(1), "198.51.100.0/24".parse().unwrap());
+        assert!(cache.lookup(&key(1), inside, Some(24), 1).is_none());
+        assert_eq!((cache.len(), cache.bytes()), (1, 20));
+        cache.reclaim_stale_for_admission(121, 30);
+        assert!(cache.is_empty());
+        assert_eq!(cache.bytes(), 0);
     }
 }

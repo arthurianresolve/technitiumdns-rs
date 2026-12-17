@@ -60,6 +60,7 @@ For the optional transport, run the [separate DNSCrypt cases](Technitium-Rust-DN
 
 - `S05-ADMISSION-001`. Hold a cold miss at a controlled peer with a small, declared work limit. Join an eligible same-view request on another transport. Repeat with a different view and a distinct name. Record map entries, active and queued work, waiting clients, peer calls and each outcome. Check independent bounds for workers and waiters. Confirm that rejected work leaves no orphaned entry. Capture the reference's actual saturation point and response, including possible silence.
 - `S05-ADMISSION-002`. At the limit, request a warm answer and local data. Release the peer, observe cleanup, then retry a previously excluded miss. Repeat with cancellation. Use a deterministic capacity barrier in the adapter test and observe actual queue occupancy in the integrated run.
+- `S05-CACHE-ADMISSION-001` (candidate-only extension). Fill the explicit-peer answer cache with live entries in distinct views and scopes. Admit a new answer at both entry and byte limits, reject an answer larger than the whole byte budget, and confirm the evicted name reaches the controlled peer again. Check expiry, stale reclamation, ECS selection and accounting. Capture the pinned server's full-cache policy before claiming parity; see the [candidate review](../evidence/s05/CACHE-ADMISSION-REVIEW.md).
 
 **Control.** Keep client replies unchanged and leave one occupied slot after cleanup. Require detection before the recovery run. A test double cannot establish reference overload behaviour.
 

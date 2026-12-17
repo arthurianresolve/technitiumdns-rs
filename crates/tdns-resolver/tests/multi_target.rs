@@ -866,9 +866,44 @@ async fn stale_multi_target_route_and_peer_share_one_cache_entry_limit() {
     );
     assert_eq!(first.cache_entries().await, 1);
 
+    let refill = tokio::spawn({
+        let route = route.clone();
+        async move {
+            resolve_first_success(
+                route,
+                &stale_query(47402),
+                client,
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+            .unwrap()
+        }
+    });
+    let mut refill_queries = Vec::new();
+    for peer in &peers {
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        refill_queries.push((buffer[..size].to_vec(), source));
+    }
+    peers[0]
+        .send_to(
+            &answer_ttl(&refill_queries[0].0, Ipv4Addr::new(192, 0, 2, 44), 60),
+            refill_queries[0].1,
+        )
+        .await
+        .unwrap();
+    let refilled = refill.await.unwrap();
+    let refilled = Message::from_vec(&refilled.encode_public().unwrap()).unwrap();
+    assert_eq!(
+        refilled.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 44)))
+    );
+    assert_eq!(first.cache_entries().await, 1);
     let warm = resolve_first_success(
         route,
-        &stale_query(47402),
+        &stale_query(47403),
         client,
         Instant::now() + Duration::from_secs(1),
     )
@@ -877,7 +912,7 @@ async fn stale_multi_target_route_and_peer_share_one_cache_entry_limit() {
     let warm_answer = Message::from_vec(&warm.encode_public().unwrap()).unwrap();
     assert_eq!(
         warm_answer.answers[0].data,
-        RData::A(A(Ipv4Addr::new(192, 0, 2, 11)))
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 44)))
     );
     for peer in &peers {
         assert!(
