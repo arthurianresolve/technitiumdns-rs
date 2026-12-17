@@ -1,0 +1,68 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "identity": "AdvancedForwardingApp, Version=5.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      }
+    ]
+  },
+  "trials": [
+    {
+      "case_ids": [
+        "S05-FORWARD-002",
+        "S05-STALE-002"
+      ],
+      "trial": "same-peer-refresh",
+      "refresh_winner": 0,
+      "prime_peer_queries": 2,
+      "refresh_peer_queries": 2,
+      "stale_before_release": true,
+      "stale_address": "192.0.2.11",
+      "stale_ttl": 30,
+      "stale_ede": 3,
+      "warm_address": "192.0.2.21",
+      "warm_ttl": 20,
+      "warm_peer_queries": 0
+    },
+    {
+      "case_ids": [
+        "S05-FORWARD-002",
+        "S05-STALE-002"
+      ],
+      "trial": "other-peer-refresh",
+      "refresh_winner": 1,
+      "prime_peer_queries": 2,
+      "refresh_peer_queries": 2,
+      "stale_before_release": true,
+      "stale_address": "192.0.2.11",
+      "stale_ttl": 30,
+      "stale_ede": 3,
+      "warm_address": "192.0.2.22",
+      "warm_ttl": 20,
+      "warm_peer_queries": 0
+    }
+  ],
+  "controls_rejected": [
+    "stale answer changed",
+    "refresh peer query removed",
+    "selected refresh peer changed",
+    "stale diagnostic removed",
+    "loaded assembly digest changed",
+    "process identity reused"
+  ]
+}

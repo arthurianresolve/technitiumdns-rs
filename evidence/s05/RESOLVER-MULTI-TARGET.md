@@ -115,7 +115,7 @@ Two current limits are deliberate admission rules and are recorded in the
 more than 64 configured targets fail before readiness, and multi-target
 routes with serve-stale enabled fail before readiness. Their pinned-server
 admission behavior had not been captured at that review. The 64/65 boundary
-is now measured below; the combined serve-stale mode remains unmeasured.
+and one combined serve-stale refresh schedule are now measured below.
 
 ### Why the Rust daemon rejects 65 targets
 
@@ -161,6 +161,45 @@ operator-facing decision and load evidence. Raising the constant alone would
 not preserve the original's 65 pre-reply peer queries under the default
 64-permit budget. `S05-MULTI-CAP` and S05 acceptance remain pending independent
 review; no Rust production limit changed in this capture.
+
+### Two-target stale refresh in the pinned server
+
+The [synthetic inputs](resolver-multi-stale-inputs.json) prime a one-second A
+answer from peer 0, allow it to expire, and hold fresh queries at **both**
+same-priority UDP peers. The original client received the old `192.0.2.11`
+with TTL 30 and EDE 3 after its 600 ms stale wait, before either peer was
+released. Releasing peer 0 produced a warm `192.0.2.21` at TTL 20; releasing
+peer 1 in a separate process produced `192.0.2.22` at TTL 20. Both warm reads
+made zero observed peer requests with each peer observer armed before the warm
+query and held for 50 ms after its reply. The route
+observer saw the same two selected peers for prime, refresh and warm queries.
+
+Four fresh .NET processes in each of two isolated capture runs produced the
+same [normalized report](resolver-multi-stale-reference.json), SHA-256
+`adfadb481249c3bb7732d1879393747baad54bc43b486f30c77f516220bfb28c`.
+The comparator checks exact client and peer packets, both held peer queries,
+the stale EDE, selected replacement, route, loaded assembly SHA-256, process
+independence and the positive observer. It rejected six mutations. The first
+run exited after capture because its comparator had not yet been written; its
+raw observations under ignored `.reference/resolver-multi-stale-runs/run.ZXgspE/`
+later passed. After moving the warm observer ahead of the query, fresh runs
+`run.2QwvmE/` and `run.tTEqvN/` each passed and reproduced the same normalized
+report byte for byte. Raw observations remain ignored under `.reference/`.
+
+```sh
+bash tools/reference/capture_resolver_views.sh --multi-stale
+bash tools/reference/capture_resolver_views.sh --multi-stale
+python3 -B tools/reference/verify_evidence.py
+```
+
+The Rust daemon still rejects the combined mode before readiness. Its
+per-target cache and route-wide flight registry need a winner-aware stale
+selection and refresh rule; removing the startup guard alone could publish
+an answer from a peer that did not win the route race. This capture proves
+the two successful replacement schedules only. Failure, cancellation,
+negative answers, second views and signed data remain unmeasured for the
+combined mode. `S05-MULTI-STALE` and S05 acceptance remain open.
+
 The original-generated EDE text exposes concrete peer addresses. The Rust
 candidate omits those addresses from generated diagnostics while retaining
 the upstream-provided EDE data, codes and ordering. The

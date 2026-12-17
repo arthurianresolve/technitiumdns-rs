@@ -70,6 +70,7 @@ from compare_resolver_views import validate_candidate as validate_view_candidate
 from compare_resolver_view_admission import validate_report as validate_view_admission_report
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
 from compare_resolver_multi_cap import validate_reference as validate_multi_cap_reference
+from compare_resolver_multi_stale import validate_reference as validate_multi_stale_reference
 from compare_resolver_multi_target_sharing import validate_report as validate_multi_target_sharing_report
 from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
@@ -1090,6 +1091,16 @@ verify_group(ROOT, [multi_cap_input_path, multi_cap_report_path],
              'f001bdb0d7e317832287cee7c80c3e6641d5e69946e1068afd02e262205a8345',
              'S05 original 64 and 65 forward-target boundary reference')
 print('S05 original admitted 64 and 65 same-priority targets, queried every configured peer and returned the first answer.')
+
+multi_stale_input_path = s05 / 'resolver-multi-stale-inputs.json'
+multi_stale_report_path = s05 / 'resolver-multi-stale-reference.json'
+multi_stale_inputs = json.loads(multi_stale_input_path.read_bytes())
+multi_stale_report = json.loads(multi_stale_report_path.read_bytes())
+validate_multi_stale_reference(multi_stale_report, multi_stale_inputs)
+verify_group(ROOT, [multi_stale_input_path, multi_stale_report_path],
+             'ac5de7396037f9d7df418540c644b9072bd322709bcba2c9d50dac5b6c2fe7f5',
+             'S05 original two-target stale refresh reference')
+print('S05 original two-target stale refresh kept the old answer while both peers were held, then published either selected peer answer.')
 
 multi_share_input_path = s05 / 'resolver-multi-target-sharing-inputs.json'
 multi_share_report_path = s05 / 'resolver-multi-target-sharing-reference.json'
