@@ -1,0 +1,81 @@
+# S05 resolver hot path and Knot comparison
+
+17 December 2026. Candidate before this change: `935a0e9`. The three supplied
+reviews read only part of the resolver and transport; their comparisons are leads, not
+reference observations. This review covers the native `--resolver-config`
+path and distinguishes the separate explicit-peer forwarding path.
+
+## Corrections to the supplied reviews
+
+| Claim | Current source and evidence |
+| --- | --- |
+| A poisoned diagnostics trace lock panics | `backend.rs::Connection::send` already uses `if let Ok(mut trace) = trace.lock()`. |
+| Validated negative answers cannot be secure | `reply.rs::signed_negative_proof` and `Answer::new` admit complete checked SOA plus NSEC/NSEC3 proof. The paired [negative proof review](NEGATIVE-PROOF-REVIEW.md) checks client replies; peer-work differences keep Q040 open. RFC 8198 reuse across *other* names is a separate, unfinished capability. |
+| Replies force RD | `reply.rs::render` copies the request RD bit; unit tests exercise both values. RA is set because this entry path offers recursion. |
+| No multi-target forwarding | Native `Target` has one address. The separate `--forwarding-config` path supports multiple targets and has paired [multi-target evidence](RESOLVER-MULTI-TARGET.md). It does not supply an RTT-based shared selector to native routes. |
+| QNAME minimization is unknown | Pinned Hickory 0.26.4 `RecursorOptions` defaults to `QNameMinimization::Strict`. Its UDP case randomization default is `false`; UDP binding uses an ephemeral source port when no fixed port is supplied. These are distinct mechanisms and need separate compatibility observations before policy changes. |
+| Knot's lower TTL bound should be copied | [Knot's current cache documentation](https://www.knot-resolver.cz/documentation/latest/config-cache.html) says its 5-second lower bound can violate DNS standards. The pinned Technitium TTL behavior and DNSSEC proof lifetimes must govern any future clamp. |
+| A full failure queue can spin on an empty order index | `pool.rs` mutates the map and order under one mutex; `remove_failure`, capacity eviction and publication maintain their correspondence. An empty index with a full map is not reachable through normal admission. Add a recovery branch if an observed invariant break or new mutation path appears. |
+| `ScopedCache` would automatically solve native ECS and lock contention | The explicit-peer cache stores ECS scopes and has its own key and invalidation rules; the native pool stores checked/CD partitioned `Answer` objects and in-flight work. Moving it to `ScopedCache` is a behavior change and leaves worker admission and lock contention unmeasured. |
+| `Busy` should return SERVFAIL/EDE 23 | Native `Service` intentionally drops this result. The pinned [admission comparison](RESOLVER-ADMISSION.md) includes saturated queues and retries. Changing the wire outcome requires a separate compatibility decision. |
+
+[Knot's forwarding documentation](https://www.knot-resolver.cz/documentation/latest/config-forward.html)
+does support selecting among several configured addresses based on performance.
+Its persistent cache and RFC 8198 synthesis are useful comparison targets, but
+do not establish compatibility requirements for this project's native routes.
+[RFC 8198](https://www.rfc-editor.org/rfc/rfc8198.html) describes synthesis
+from validated denial proofs; exact-query negative caching alone is not that.
+
+## Narrow changes
+
+1. `reply.rs` now allows a directly covered, validated AAAA RRset through the
+   same signed stale path as A. The existing signature validity and stale
+   window checks still apply; CNAME chains and negative proofs remain outside
+   this path. A synthetic unit regression checks A and AAAA eligibility, AD,
+   returned address and RRSIG, and bounded stale TTL. The original signed
+   [reference](RESOLVER-SIGNED-STALE.md) tested A only. **AAAA reference
+   behavior is missing**; treat the new eligibility as a potential
+   compatibility deviation until two original captures, daemon replay and
+   independent review are complete.
+2. `pool.rs` now uses `limits.failure_secs` for failed stale refreshes, as it
+   already does for failed cold lookups. The default remains 10 seconds, which
+   is the interval in the pinned signed-stale observation. A unit regression
+   exercises nondefault one- and 25-second intervals. The pinned original's
+   nondefault behavior has not been measured; it also remains a potential
+   deviation.
+
+The two cases are `S05-STALE-001` and `S05-STALE-002` under Q027. Their
+pending dispositions are recorded in the [compatibility register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+and [adjudication queue](COMPATIBILITY-ADJUDICATION.md). Neither unit test
+is an independent DNSSEC validation or an original-server comparison.
+
+## Deferred until the governing evidence exists
+
+- Raising Hickory's 64-entry name-server/validation caches, sharing checked
+  and CD clients, sharding `Pool`, changing FIFO eviction, storing patchable
+  wire replies, enabling prefetch, or persisting cache state requires a
+  controlled latency/memory/hit-rate workload and any affected peer-work
+  comparison (Q040, Q042). The response cache remains project-owned and
+  bounded; no performance gain is claimed here.
+- `doh_client.rs` currently creates and closes an authenticated TLS/HTTP
+  connection for each request. HTTP/2 pooling would require an owned driver,
+  stream admission, key partition by trust and source, cancellation, GOAWAY
+  recovery and a measured latency/connection baseline. The HTTP/1.1 and HTTP/2
+  parity in [DoH evidence](RESOLVER-DOH.md) must survive any such change.
+  Content-Length preallocation and typed errors are separate smaller changes;
+  no allocation or failure-classification baseline supports them yet.
+- Adding native multi-address failover and RTT selection changes route schema,
+  DNSSEC trust partition, peer ordering and failure traffic. The separate
+  explicit-peer implementation provides behavioral reference points. Capture
+  matched native route failures before choosing an algorithm.
+- Adding TTL minimum/maximum or negative TTL caps changes observable answers
+  and proof lifetimes. RFC 8198 synthesis needs a separately reviewed denial
+  proof and zone/cut lifetime model. Do not equate exact negative caching with
+  synthesis.
+- Changing case randomization, per-name minimization switches, or upstream
+  source-port selection changes observed peer queries. Record pinned behavior
+  and interoperability outcomes before selecting policy.
+
+This is a candidate review, not S05 acceptance. The broad integrated rerun
+at `188c501` predates these two edits, so a current candidate rerun is still
+needed before the slice can advance.

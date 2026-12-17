@@ -217,7 +217,7 @@ The [S05 exit review](../evidence/s05/EXIT.md) records the tested build, compari
 | --- | --- | --- |
 | Q025 | [Admission, queuing and memory](../evidence/s05/EXIT.md#q025-admission) | [S06 native admission](../evidence/s06/EXIT.md#q025-admission) covers local answers and publication. Size production workloads in S15. |
 | Q026 | [Caller deadlines and retained work](../evidence/s05/EXIT.md#q026-shared-work) | Retest when worker ownership, timeouts or cancellation change. |
-| Q027 | [Unsigned and signed stale recovery](../evidence/s05/EXIT.md#q027-stale-service) | Keep signature expiry and late writes distinct. Recheck proof lifetimes before broadening signed stale eligibility. |
+| Q027 | [Unsigned and signed stale recovery](../evidence/s05/EXIT.md#q027-stale-service) and [current hot-path review](../evidence/s05/RESOLVER-HOTPATH-REVIEW.md) | Reopened for signed AAAA eligibility and nondefault retry timing. Keep signature expiry, late writes and peer work distinct; capture the added original cases and rerun the daemon before review. |
 | Q033 | [Conditional forwarding and DNSSEC](../evidence/s05/EXIT.md#q033-forwarding-and-validation) | [S06 overlays](../evidence/s06/EXIT.md#q024-and-q033-routing) cover forwarding zones and local authority. Keep SNI-dependent DoT outside the tested scope. |
 
 Q009, Q010 and Q031 have [resolver reruns](../evidence/s05/EXIT.md#integration-reruns-and-discrepancies). The [S06 native reruns](../evidence/s06/EXIT.md#view-isolation-and-signed-forwarding) exercise the authority and view boundaries. Repeat settings activation in S09. Start Q011 with a cold RD-enabled query, then add a complete native answer. Require the authoritative RRset and AA flag, zero remote work and a working peer control.

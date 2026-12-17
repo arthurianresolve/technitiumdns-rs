@@ -19,6 +19,32 @@ fn key(name: &str) -> Key {
     }
 }
 
+#[test]
+fn stale_refresh_retry_uses_configured_failure_interval() {
+    let key = key("retry.example.");
+    let mut message = Message::response(0, OpCode::Query);
+    message.add_query(key.query.clone());
+    message.add_answer(Record::from_rdata(
+        key.query.name().clone(),
+        60,
+        RData::A(A([192, 0, 2, 1].into())),
+    ));
+    for secs in [1, 25] {
+        let limits = Limits {
+            failure_secs: secs,
+            ..Limits::default()
+        };
+        let mut state = State::default();
+        let answer = Arc::new(Answer::new(&key, message.clone(), false).unwrap());
+        state.publish(&key, &Ok(answer), limits);
+        let before = Instant::now();
+        state.publish(&key, &Err(Failure::Upstream), limits);
+        let retry = state.cache[&key].retry.unwrap();
+        assert!(retry >= before + Duration::from_secs(u64::from(secs)));
+        assert!(retry <= Instant::now() + Duration::from_secs(u64::from(secs)));
+    }
+}
+
 fn test_pool(socket: &UdpSocket, queue: usize, waiters: usize, worker_ms: u64) -> Arc<Pool> {
     let conf = json!({"views":[{"clients":"127.0.0.1/32","default":{
         "address":socket.local_addr().unwrap(),"mode":"udp","validate":false}}],

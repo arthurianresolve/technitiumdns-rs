@@ -1,7 +1,7 @@
 # S05 compatibility deviation adjudication queue
 
 17 December 2026. This is a row-by-row evidence-sufficiency review of the
-[36 registered differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+[38 registered differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 The register retains the exact original observation, intended Rust value,
 source rationale, implementation, regressions and links. Every linked evidence
 path exists. The dispositions below decide which proposed differences remain
@@ -49,6 +49,8 @@ an intentionally stricter result as a compatibility match.
 | S05-VAL-SIG-PROOF | Retain selected-signature proof semantics and reject contradictory internal proof states; paired two-signature response passed. | Independent review of the synthetic contradictory-proof control. |
 | S05-EDNS-RETRY-ID | Retain fresh upstream transaction ID after EDNS timeout; recovery replay passed. | Independently approve the observed peer-ID difference. |
 | S05-CACHE-LIVE-EVICTION | Retain bounded live-entry eviction so new answers remain admissible. | Pinned full-cache capture, daemon replay, performance evidence and independent review are missing. |
+| S05-SIGNED-AAAA-STALE | Extend signed stale eligibility to a directly covered AAAA RRset while retaining the signature lifetime bound. | Capture the original AAAA outcome twice, replay the daemon and obtain independent review. |
+| S05-STALE-RETRY-CONFIG | Apply the configured failure interval to native stale refreshes; the default remains 10 seconds. | Capture a nondefault original schedule, replay the daemon and obtain independent review. |
 
 Before a row can be approved, record a reviewer, reviewed candidate commit,
 exact original and Rust observations (or the explicit original evidence gap),

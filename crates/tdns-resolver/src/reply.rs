@@ -145,21 +145,22 @@ impl Answer {
         if secure && !signed {
             ttl = 0
         }
-        // Only a single authenticated address RRset with a covering signature
-        // is eligible. A chain or a negative proof needs its own lifetime model.
+        // Only an authenticated address RRset with a covering signature is
+        // eligible. A chain or a negative proof needs its own lifetime model.
         let signed_address = secure
             && signed
-            && key.query.query_type() == RecordType::A
+            && matches!(key.query.query_type(), RecordType::A | RecordType::AAAA)
             && message.authorities.is_empty()
             && message
                 .answers
                 .iter()
-                .any(|r| r.record_type() == RecordType::A)
+                .any(|r| r.record_type() == key.query.query_type())
             && message.answers.iter().all(|r| {
                 &r.name == key.query.name()
-                    && (r.record_type() == RecordType::A
-                        || r.try_borrow::<RRSIG>()
-                            .is_some_and(|sig| sig.data().input().type_covered == RecordType::A))
+                    && (r.record_type() == key.query.query_type()
+                        || r.try_borrow::<RRSIG>().is_some_and(|sig| {
+                            sig.data().input().type_covered == key.query.query_type()
+                        }))
             });
         let bytes = message.to_vec().map_err(|_| Failure::Upstream)?.len();
         Ok(Self {
@@ -366,13 +367,91 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
 mod tests {
     use super::*;
     use hickory_resolver::proto::{
+        dnssec::{
+            Algorithm,
+            rdata::{DNSSECRData, sig::SigInput},
+        },
         op::{OpCode, Query},
         rr::{
             Name, RData,
-            rdata::{A, CNAME},
+            rdata::{A, AAAA, CNAME},
         },
     };
-    use std::time::Duration;
+    use std::{net::Ipv6Addr, time::Duration};
+
+    #[test]
+    fn signed_address_stale_eligibility_covers_a_and_aaaa() {
+        let name = Name::from_ascii("address.example.").unwrap();
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as u32;
+        for kind in [RecordType::A, RecordType::AAAA] {
+            let query = hickory_resolver::proto::op::Query::query(name.clone(), kind);
+            let key = Key {
+                route: 0,
+                generation: 0,
+                query: query.clone(),
+                unchecked: false,
+            };
+            let mut message = Message::response(0, OpCode::Query);
+            message.add_query(query.clone());
+            let data = match kind {
+                RecordType::A => RData::A(A([192, 0, 2, 1].into())),
+                RecordType::AAAA => RData::AAAA(AAAA(Ipv6Addr::LOCALHOST)),
+                _ => unreachable!(),
+            };
+            let mut address = Record::from_rdata(name.clone(), 1, data);
+            address.proof = Proof::Secure;
+            message.add_answer(address);
+            let mut signature = Record::from_rdata(
+                name.clone(),
+                1,
+                RData::DNSSEC(DNSSECRData::RRSIG(RRSIG::from_sig(
+                    SigInput {
+                        type_covered: kind,
+                        algorithm: Algorithm::ED25519,
+                        num_labels: name.num_labels(),
+                        original_ttl: 1,
+                        sig_expiration: SerialNumber::new(now + 120),
+                        sig_inception: SerialNumber::new(now - 30),
+                        key_tag: 1,
+                        signer_name: name.clone(),
+                    },
+                    vec![1],
+                ))),
+            );
+            signature.proof = Proof::Secure;
+            message.add_answer(signature);
+            let mut answer = Answer::new(&key, message.clone(), true).unwrap();
+            assert!(answer.stale_allowed, "{kind}");
+            answer.received -= Duration::from_secs(2);
+            let mut request = Message::query();
+            request.add_query(query);
+            request.set_edns(Edns::new());
+            request.edns.as_mut().unwrap().set_dnssec_ok(true);
+            let hit = Hit {
+                answer: Arc::new(answer),
+                stale_ttl: Some(30),
+                cached: true,
+            };
+            let reply = render(&request, Ok(hit)).unwrap().encode_public().unwrap();
+            let reply = Message::from_vec(&reply).unwrap();
+            assert!(reply.metadata.authentic_data);
+            assert_eq!(reply.answers.len(), 2);
+            assert_eq!(reply.answers[0].record_type(), kind);
+            assert_eq!(
+                reply.answers[1]
+                    .try_borrow::<RRSIG>()
+                    .unwrap()
+                    .data()
+                    .input()
+                    .type_covered,
+                kind
+            );
+            assert!(reply.answers.iter().all(|record| record.ttl == 30));
+        }
+    }
 
     #[test]
     fn alias_and_target_age_separately_and_cache_expires_at_the_first_boundary() {
