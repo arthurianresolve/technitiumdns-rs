@@ -1,0 +1,114 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ]
+  },
+  "input_sha256": "39f68938bba7fa5970f8c91f67e71270f0228a0fdffad30906c64507977dba8b",
+  "trials": [
+    {
+      "case_id": "S05-ECS-001",
+      "step_ids": [
+        "zero-prime",
+        "ordinary-prime",
+        "zero-warm",
+        "ordinary-warm"
+      ],
+      "client_queries": [
+        "80e801000001000000000001166563732d7a65726f2d6368726f6e6f6c6f676963616c036c6162076578616d706c6503636f6d000001000100002904d00000000000080008000400010000",
+        "80e901000001000000000001166563732d7a65726f2d6368726f6e6f6c6f676963616c036c6162076578616d706c6503636f6d000001000100002904d000000000000b0008000700011800c63364",
+        "80ea01000001000000000001166563732d7a65726f2d6368726f6e6f6c6f676963616c036c6162076578616d706c6503636f6d000001000100002904d00000000000080008000400010000",
+        "80eb01000001000000000001166563732d7a65726f2d6368726f6e6f6c6f676963616c036c6162076578616d706c6503636f6d000001000100002904d000000000000b0008000700011800c63364"
+      ],
+      "peer_requests": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "client_addresses": [
+        "192.0.2.10",
+        "192.0.2.20",
+        "192.0.2.10",
+        "192.0.2.20"
+      ],
+      "client_scopes": [
+        32,
+        0,
+        null,
+        0
+      ],
+      "retained_cache": [
+        [
+          {
+            "scope": null,
+            "address": "192.0.2.10",
+            "expired": false
+          }
+        ],
+        [
+          {
+            "scope": null,
+            "address": "192.0.2.10",
+            "expired": false
+          },
+          {
+            "scope": "0.0.0.0/0",
+            "address": "192.0.2.20",
+            "expired": false
+          }
+        ],
+        [
+          {
+            "scope": null,
+            "address": "192.0.2.10",
+            "expired": false
+          },
+          {
+            "scope": "0.0.0.0/0",
+            "address": "192.0.2.20",
+            "expired": false
+          }
+        ],
+        [
+          {
+            "scope": null,
+            "address": "192.0.2.10",
+            "expired": false
+          },
+          {
+            "scope": "0.0.0.0/0",
+            "address": "192.0.2.20",
+            "expired": false
+          }
+        ]
+      ],
+      "source_zero_upstream_ecs": false,
+      "ordinary_upstream_ecs_source": 24,
+      "quiet_window_ms": 50
+    }
+  ],
+  "controls_rejected": [
+    "source-zero warm answer changed",
+    "source-zero warm ECS introduced",
+    "ordinary warm peer request introduced",
+    "second cache entry removed",
+    "source-zero upstream ECS introduced",
+    "peer observer control removed",
+    "loaded assembly digest changed",
+    "process identity reused"
+  ]
+}

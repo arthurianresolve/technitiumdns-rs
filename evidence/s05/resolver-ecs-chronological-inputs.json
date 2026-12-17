@@ -1,0 +1,22 @@
+{
+  "case": "S05-ECS-001",
+  "name": "ecs-zero-chronological.lab.example.com",
+  "server": "127.0.0.10:54059",
+  "peer": "127.0.0.11:53011",
+  "client": "127.0.0.31:0",
+  "first_id": 33000,
+  "ttl": 120,
+  "udp_limit": 1232,
+  "max_source": 32,
+  "quiet_ms": 50,
+  "steps": [
+    {"id":"zero-prime", "client_ecs":{"address":"0.0.0.0","source":0},
+     "peer_reply":{"answer":"192.0.2.10","ecs":{"address":"0.0.0.0","source":0,"scope":32}}},
+    {"id":"ordinary-prime", "client_ecs":{"address":"198.51.100.0","source":24},
+     "peer_reply":{"answer":"192.0.2.20","ecs":{"address":"198.51.100.0","source":24,"scope":0}}},
+    {"id":"zero-warm", "client_ecs":{"address":"0.0.0.0","source":0},
+     "peer_reply":{"answer":"192.0.2.99","ecs":null}},
+    {"id":"ordinary-warm", "client_ecs":{"address":"198.51.100.0","source":24},
+     "peer_reply":{"answer":"192.0.2.99","ecs":null}}
+  ]
+}

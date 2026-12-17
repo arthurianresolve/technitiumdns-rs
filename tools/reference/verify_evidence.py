@@ -25,6 +25,7 @@ from compare_resolver_disconnect import (CONTROLS as RESOLVER_DISCONNECT_CONTROL
 from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
 from compare_resolver_ecs_zero_coexist import validate_reference as validate_resolver_ecs_zero_coexist_reference
 from compare_resolver_ecs_zero_coexist_wire import validate_reference as validate_resolver_ecs_zero_coexist_wire_reference
+from compare_resolver_ecs_chronological import validate_reference as validate_resolver_ecs_chronological_reference
 from compare_resolver_ecs_overlap_live import validate_reference as validate_resolver_ecs_overlap_live_reference
 from compare_resolver_ecs_overlap_reverse import validate_reference as validate_resolver_ecs_overlap_reverse_reference
 from compare_resolver_ecs_overlap_expiry import validate_reference as validate_resolver_ecs_overlap_expiry_reference
@@ -895,6 +896,18 @@ verify_group(ROOT, [ecs_zero_wire_input_path, ecs_zero_wire_report_path],
              'ee2ea9aae256d432b6d57ec662e3b87a02a9e364b2a68a6680d4886b02b192d1',
              'S05 original ECS source-zero/global client-wire reference')
 print('S05 original client-wire source-zero queries bypassed the primed cache; ordinary /24 queries reused its collapsed /0 entry.')
+ecs_chrono_input_path = s05 / 'resolver-ecs-chronological-inputs.json'
+ecs_chrono_report_path = s05 / 'resolver-ecs-chronological-reference.json'
+ecs_chrono_input_bytes = ecs_chrono_input_path.read_bytes()
+ecs_chrono_inputs = json.loads(ecs_chrono_input_bytes)
+ecs_chrono_report = json.loads(ecs_chrono_report_path.read_bytes())
+validate_resolver_ecs_chronological_reference(ecs_chrono_report,
+                                              ecs_chrono_inputs,
+                                              ecs_chrono_input_bytes)
+verify_group(ROOT, [ecs_chrono_input_path, ecs_chrono_report_path],
+             '21e0976f6b9a6779d543945857daeace032d947d17dafae8acfe0d64c4644203',
+             'S05 original chronological ECS source-zero/global cache reference')
+print('S05 original chronological peer fill retained untagged source-zero and global /0 entries; source-zero warm reply omitted ECS.')
 ecs_overlap_input_path = s05 / 'resolver-ecs-overlap-live-inputs.json'
 ecs_overlap_report_path = s05 / 'resolver-ecs-overlap-live-reference.json'
 ecs_overlap_input_bytes = ecs_overlap_input_path.read_bytes()
