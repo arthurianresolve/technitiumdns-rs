@@ -8,7 +8,8 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverCacheAdmission
 {
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies,
+        bool maintenance = false)
     {
         string[] names = spec.GetProperty("names").EnumerateArray().Select(item => item.GetString()!).ToArray();
         IPAddress[] answers = spec.GetProperty("answers").EnumerateArray()
@@ -60,8 +61,28 @@ internal static class ResolverCacheAdmission
 
         var pendingPeer = peer.ReceiveAsync(timeout.Token).AsTask();
         var rows = new List<object>();
+        object? maintenanceRow = null;
         for (int index = 0; index < steps.Length; index++)
         {
+            if (maintenance && index == 2)
+                await Task.Delay(spec.GetProperty("age_gap_ms").GetInt32(), timeout.Token);
+            if (maintenance && index == 4)
+            {
+                int removed = server.CacheZoneManager.RemoveExpiredRecords();
+                var remaining = names.SelectMany(candidate => {
+                    var records = new List<DnsResourceRecord>();
+                    server.CacheZoneManager.ListAllRecords(candidate, records);
+                    return records.Where(record => record.Type == DnsResourceRecordType.A)
+                        .Select(record => new {
+                            name = candidate, address = (record.RDATA as DnsARecordData)?.Address.ToString(),
+                            ttl = record.TTL, expired = record.IsExpired(false),
+                        });
+                }).OrderBy(record => record.name, StringComparer.Ordinal).ToArray();
+                maintenanceRow = new {
+                    after_step = index - 1, removed_entries = removed,
+                    cache_entries = server.CacheZoneManager.TotalEntries, retained = remaining,
+                };
+            }
             string label = steps[index];
             int nameIndex = label switch { "a" => 0, "b" => 1,
                 _ => throw new InvalidDataException("Unknown cache admission label") };
@@ -124,9 +145,15 @@ internal static class ResolverCacheAdmission
         await server.StopAsync();
         if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
             throw new InvalidOperationException("Excluded advisory dependency loaded");
-        Console.WriteLine(JsonSerializer.Serialize(new {
-            @case = spec.GetProperty("case").GetString(), rows,
-        }));
+        if (maintenance)
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                @case = spec.GetProperty("case").GetString(), rows,
+                maintenance = maintenanceRow,
+            }));
+        else
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                @case = spec.GetProperty("case").GetString(), rows,
+            }));
     }
 
     private static byte[] Wire(DnsDatagram packet)

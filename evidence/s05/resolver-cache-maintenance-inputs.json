@@ -1,0 +1,12 @@
+{
+  "case": "S05-CACHE-MAINTENANCE-001",
+  "names": ["a.cache-admission.lab.example.com", "b.cache-admission.lab.example.com"],
+  "answers": ["192.0.2.1", "192.0.2.2"],
+  "ttl": 120,
+  "udp_limit": 1232,
+  "max_entries": 1,
+  "first_id": 32500,
+  "observation_ms": 50,
+  "age_gap_ms": 1600,
+  "steps": ["a", "a", "b", "b", "b", "a"]
+}

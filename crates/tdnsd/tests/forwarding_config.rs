@@ -1350,22 +1350,44 @@ fn s05_ecs_001_daemon_broad_first_prevents_narrow_peer_fill() {
 
 #[test]
 fn s05_cache_admission_001_daemon_evicts_oldest_live_peer_answer() {
-    let inputs: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-cache-admission-inputs.json"
-    ))
-    .unwrap();
-    let reference: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-cache-admission-reference.json"
-    ))
-    .unwrap();
-    assert_eq!(
-        reference["comparison"]["peer_requests"],
+    cache_admission_daemon_trial(
+        include_str!("../../../evidence/s05/resolver-cache-admission-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-cache-admission-reference.json"),
+        false,
+    );
+}
+
+#[test]
+fn s05_cache_maintenance_001_daemon_matches_post_maintenance_peer_work() {
+    cache_admission_daemon_trial(
+        include_str!("../../../evidence/s05/resolver-cache-maintenance-inputs.json"),
+        include_str!("../../../evidence/s05/resolver-cache-maintenance-reference.json"),
+        true,
+    );
+}
+
+fn cache_admission_daemon_trial(input_json: &str, reference_json: &str, maintenance: bool) {
+    let inputs: serde_json::Value = serde_json::from_str(input_json).unwrap();
+    let reference: serde_json::Value = serde_json::from_str(reference_json).unwrap();
+    let original_counts = if maintenance {
+        serde_json::json!([1, 0, 1, 0, 0, 1])
+    } else {
         serde_json::json!([1, 0, 1, 0, 0])
-    );
-    assert_eq!(
-        reference["comparison"]["cache_entries"],
-        serde_json::json!([1, 1, 2, 2, 2])
-    );
+    };
+    assert_eq!(reference["comparison"]["peer_requests"], original_counts);
+    if maintenance {
+        assert_eq!(
+            reference["comparison"]["cache_entries"],
+            serde_json::json!([1, 1, 2, 2, 1, 2])
+        );
+        assert_eq!(reference["trial"]["maintenance"]["removed_entries"], 1);
+        assert_eq!(reference["trial"]["maintenance"]["cache_entries"], 1);
+    } else {
+        assert_eq!(
+            reference["comparison"]["cache_entries"],
+            serde_json::json!([1, 1, 2, 2, 2])
+        );
+    }
 
     let scratch = Scratch::new();
     let config = scratch.0.join("cache-admission.json");
@@ -1393,11 +1415,16 @@ fn s05_cache_admission_001_daemon_evicts_oldest_live_peer_answer() {
     let mut buffer = [0; 4096];
     let mut peer_requests = 0;
     for (index, row) in rows.iter().enumerate() {
+        if maintenance && index == 2 {
+            thread::sleep(Duration::from_millis(
+                inputs["age_gap_ms"].as_u64().unwrap(),
+            ));
+        }
         let name_index = usize::from(row["step"].as_str().unwrap() == "b");
         client
             .send_to(&decode_hex(row["query_hex"].as_str().unwrap()), listener)
             .unwrap();
-        if index == 0 || index == 2 || index == 4 {
+        if index == 0 || index == 2 || index == (if maintenance { 5 } else { 4 }) {
             peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
             let (size, origin) = peer.recv_from(&mut buffer).unwrap();
             let query = Message::from_vec(&buffer[..size]).unwrap();
@@ -1436,6 +1463,16 @@ fn s05_cache_admission_001_daemon_evicts_oldest_live_peer_answer() {
             reply.metadata.id,
             inputs["first_id"].as_u64().unwrap() as u16 + index as u16
         );
+        assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+        assert!(reply.metadata.recursion_available);
+        assert!(reply.metadata.recursion_desired);
+        assert!(!reply.metadata.authoritative);
+        assert_eq!(reply.queries.len(), 1);
+        assert_eq!(
+            reply.queries[0].name.to_ascii(),
+            format!("{}.", inputs["names"][name_index].as_str().unwrap())
+        );
+        assert_eq!(reply.queries[0].query_type, RecordType::A);
         assert_eq!(reply.answers.len(), 1);
         assert_eq!(
             reply.answers[0].data,
@@ -1446,8 +1483,13 @@ fn s05_cache_admission_001_daemon_evicts_oldest_live_peer_answer() {
                 .unwrap()))
         );
         assert!((1..=120).contains(&reply.answers[0].ttl));
-        assert_eq!(peer_requests, [1, 1, 2, 2, 3][index]);
-        if index == 1 || index == 3 {
+        let expected_peer_requests = if maintenance {
+            [1, 1, 2, 2, 2, 3][index]
+        } else {
+            [1, 1, 2, 2, 3][index]
+        };
+        assert_eq!(peer_requests, expected_peer_requests);
+        if index == 1 || index == 3 || (maintenance && index == 4) {
             peer.set_read_timeout(Some(Duration::from_millis(
                 inputs["observation_ms"].as_u64().unwrap(),
             )))

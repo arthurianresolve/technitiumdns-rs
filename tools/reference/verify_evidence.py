@@ -32,6 +32,7 @@ from compare_resolver_ecs_overlap_live import validate_reference as validate_res
 from compare_resolver_ecs_overlap_reverse import validate_reference as validate_resolver_ecs_overlap_reverse_reference
 from compare_resolver_ecs_overlap_concurrent import validate_reference as validate_resolver_ecs_overlap_concurrent_reference
 from compare_resolver_cache_admission import validate_reference as validate_resolver_cache_admission_reference
+from compare_resolver_cache_maintenance import validate_reference as validate_resolver_cache_maintenance_reference
 from compare_resolver_ecs_overlap_expiry import validate_reference as validate_resolver_ecs_overlap_expiry_reference
 from compare_resolver_ecs_overlap_narrow_expiry import validate_reference as validate_resolver_ecs_overlap_narrow_expiry_reference
 from compare_resolver_ecs_special import validate_reference as validate_resolver_ecs_special_reference
@@ -289,6 +290,16 @@ verify_group(ROOT, [cache_admission_input_path, cache_admission_report_path],
              'd94c457f8ea9a64a192bd6e728a893a9f2db0140c68dd92decb376b5a6e8c6c7',
              'S05 original full-live-cache admission resolver reference')
 print('S05 original one-entry cache admitted two live answers before maintenance and served the first warm.')
+cache_maintenance_input_path = s05 / 'resolver-cache-maintenance-inputs.json'
+cache_maintenance_report_path = s05 / 'resolver-cache-maintenance-reference.json'
+cache_maintenance_input_bytes = cache_maintenance_input_path.read_bytes()
+validate_resolver_cache_maintenance_reference(
+    json.loads(cache_maintenance_report_path.read_bytes()),
+    json.loads(cache_maintenance_input_bytes), cache_maintenance_input_bytes)
+verify_group(ROOT, [cache_maintenance_input_path, cache_maintenance_report_path],
+             '81e2bafb1f98129abcacdfa041b569437ab7cebcebbb731aff70a1ac40b90cfd',
+             'S05 original full-live-cache maintenance resolver reference')
+print('S05 pinned maintenance removed the older live answer and retained the recent one; warm and cold peer controls agree.')
 broadcast_input = (s05 / 'forwarding-peer-broadcast-inputs.json').read_bytes()
 broadcast_report = json.loads((s05 / 'forwarding-peer-broadcast-reference.json').read_text())
 if hashlib.sha256(broadcast_input).hexdigest() != broadcast_report['input_sha256']:

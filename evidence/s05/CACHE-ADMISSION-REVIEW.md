@@ -116,6 +116,52 @@ python3 -B tools/reference/verify_evidence.py
 ```
 
 This establishes an intentional `S05-CACHE-LIVE-EVICTION` difference at the
-one-entry limit. Independent review, a matched maintenance-phase observation,
-byte-limit comparison and dedicated-host cold-churn/warm-hit performance
-evidence remain open before integrated S05 acceptance.
+one-entry limit. The maintenance-phase follow-up below measures when the
+original later removes a live entry. Independent review, a byte-limit
+comparison and dedicated-host cold-churn/warm-hit performance evidence
+remain open before integrated S05 acceptance.
+
+## Pinned maintenance-phase follow-up
+
+`S05-CACHE-MAINTENANCE-001` uses the same two synthetic A names and an explicit
+`MaximumEntries=1`. The [input](resolver-cache-maintenance-inputs.json) waits
+1,600 ms after the second `a` query, then asks `b` twice. It calls the pinned
+[`CacheZoneManager.RemoveExpiredRecords()`](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs#L691) after the fourth query, the same
+public method used by its periodic maintenance timer, then asks warm `b` and
+`a` again. The pause makes `a` older than the one-second least-used cutoff;
+the 120-second answers remain live. This is a controlled maintenance call,
+not an observation of when the original server's timer fires in production.
+
+The [normalized original report](resolver-cache-maintenance-reference.json)
+records peer counts `[1, 0, 1, 0, 0, 1]` and retained-entry counts
+`[1, 1, 2, 2, 1, 2]`. Maintenance removed the older live `a` and retained
+`b`; warm `b` sent zero peer requests, while the subsequent `a` query sent
+one. Two independent pairs of isolated .NET 10 processes (`2978613`/`2978685`
+and `2978959`/`2979011`) produced byte-identical normalized reports, SHA-256
+`1d719add7b33dbcf63c16b0d505396b51a3e29c3625327d2951c441f7ea7f5bc`.
+The comparator checks client and peer packets, retained state, loaded assembly
+digests and distinct processes, and rejects seven mutations. Only the aged
+live `a` TTL is bounded at 117–119 seconds and normalized to 118 after
+validation. The first comparator attempt expected the original retained TTL
+to remain 120; both raw runs showed 118 and the failed attempt remains under
+ignored `.reference/`. A fresh run of the earlier admission capture still
+matched its frozen SHA-256 `0a3cef5bf6fdf476c78f762741335e22d5f3cdfa8f85069f4450f223fead765f`.
+
+The [Rust daemon regression](../../crates/tdnsd/tests/forwarding_config.rs)
+replays the frozen six client query packets and controlled peer answers with
+the same age gap and one-entry limit. It observes the same client A answers
+and peer counts `[1, 0, 1, 0, 0, 1]`. Rust evicts live `a` when `b` is
+admitted, whereas the original keeps both until maintenance. Their
+post-maintenance external behavior agrees for this schedule; the earlier
+admission-phase state difference remains an intentional deviation. The Rust
+test does not expose daemon cache occupancy.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --cache-maintenance
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_cache_
+python3 -B tools/reference/verify_evidence.py
+```
+
+The byte-limit comparison, dedicated-host performance measurement and
+independent deviation review remain open. Rerun the integrated candidate
+before accepting S05/S06.
