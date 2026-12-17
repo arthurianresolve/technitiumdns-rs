@@ -192,6 +192,7 @@ Reproduce the candidate replay on a host that permits unprivileged user and
 network namespaces:
 
 ```sh
+set -euo pipefail
 cargo +1.99.1 build --locked -p tdnsd --features tdns-resolver/fixture-roots
 cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
 outer=$(readlink /proc/self/ns/net)
