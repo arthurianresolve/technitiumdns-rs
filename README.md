@@ -191,7 +191,9 @@ configuration is present, its `clients` list remains the recursion access
 list. The default positive A cache is bounded to 4096 entries and 16 MiB of
 declared retained bytes, with 64 active upstream requests and 256 waiters.
 `--resolver-active 1..64` and `--resolver-waiters 1..256` lower those two
-independent limits for a configured peer. Each active slot permits up to 50
+independent limits for a configured peer. `--forwarder-cache-entries 1..1048576`
+sets the explicit-peer answer limit; admission evicts the oldest retained
+entry when full. Each active slot permits up to 50
 queued distinct lookup keys. Warm cache hits bypass both limits. A full work
 queue or waiter limit drops a new cold request without a DNS reply.
 `--dns-request-timeout-ms 100..60000` sets each DNS client's deadline across

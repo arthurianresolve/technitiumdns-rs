@@ -134,6 +134,9 @@ fn rejects_invalid_resolver_limits_before_readiness() {
         ("--resolver-active", "invalid"),
         ("--resolver-waiters", "0"),
         ("--resolver-waiters", "257"),
+        ("--forwarder-cache-entries", "0"),
+        ("--forwarder-cache-entries", "1048577"),
+        ("--forwarder-cache-entries", "invalid"),
     ] {
         let output = Command::new(DAEMON).args([flag, value]).output().unwrap();
         assert_eq!(output.status.code(), Some(2), "{flag} {value}");

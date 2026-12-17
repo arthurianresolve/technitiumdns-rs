@@ -28,7 +28,8 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--blocking-config JSON_PATH] [--forwarding-config JSON_PATH] [--forwarding-ca PEM_PATH] [--upstream-udp IP:PORT]\n\
     [--serve-stale-seconds 10..604800] [--outbound-v4 IPV4] [--outbound-v6 IPV6]\n\
     [--ecs-max-v4 0..32] [--ecs-max-v6 0..128]\n\
-    [--resolver-active 1..64] [--resolver-waiters 1..256] [--dns-request-timeout-ms 100..60000]\n\
+    [--resolver-active 1..64] [--resolver-waiters 1..256] [--forwarder-cache-entries 1..1048576]\n\
+    [--dns-request-timeout-ms 100..60000]\n\
     [--dns-slots-per-peer 1..128]
     [--resolver-config JSON_PATH] [--authority-config JSON_PATH] [--authority-state DIR]";
 
@@ -47,6 +48,7 @@ struct Args {
     ecs_max_v6: u8,
     resolver_active: NonZeroUsize,
     resolver_waiters: NonZeroUsize,
+    forwarder_cache_entries: NonZeroUsize,
     dns_request_timeout: Duration,
     dns_slots_per_peer: NonZeroUsize,
     #[cfg(feature = "dnscrypt")]
@@ -70,6 +72,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut ecs_max_v6 = None;
     let mut resolver_active = None;
     let mut resolver_waiters = None;
+    let mut forwarder_cache_entries = None;
     let mut dns_request_timeout = None;
     let mut dns_slots_per_peer = None;
     let mut dns = dns::Config::default();
@@ -209,6 +212,13 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--resolver-waiters" if resolver_waiters.is_none() => {
                 resolver_waiters = Some(resolver_limit(&mut args, 256, "resolver waiter limit")?);
             }
+            "--forwarder-cache-entries" if forwarder_cache_entries.is_none() => {
+                forwarder_cache_entries = Some(resolver_limit(
+                    &mut args,
+                    1_048_576,
+                    "forwarder cache entry limit",
+                )?);
+            }
             "--dns-request-timeout-ms" if dns_request_timeout.is_none() => {
                 let value = args.next().ok_or(USAGE)?;
                 let milliseconds = value
@@ -243,7 +253,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             || ecs_max_v4.is_some()
             || ecs_max_v6.is_some()
             || resolver_active.is_some()
-            || resolver_waiters.is_some())
+            || resolver_waiters.is_some()
+            || forwarder_cache_entries.is_some())
     {
         return Err(
             "native resolver/authority configuration cannot use legacy resolver flags".into(),
@@ -259,7 +270,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         return Err("outbound source selection requires a resolver peer".into());
     }
     if !native_mode
-        && (resolver_active.is_some() || resolver_waiters.is_some())
+        && (resolver_active.is_some()
+            || resolver_waiters.is_some()
+            || forwarder_cache_entries.is_some())
         && dns.upstream_udp.is_none()
         && forwarding.is_none()
     {
@@ -296,6 +309,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         ecs_max_v6: ecs_max_v6.unwrap_or(56),
         resolver_active: resolver_active.unwrap_or(NonZeroUsize::new(64).unwrap()),
         resolver_waiters: resolver_waiters.unwrap_or(NonZeroUsize::new(256).unwrap()),
+        forwarder_cache_entries: forwarder_cache_entries
+            .unwrap_or(NonZeroUsize::new(4096).unwrap()),
         dns_request_timeout: dns_request_timeout.unwrap_or(Duration::from_secs(3)),
         dns_slots_per_peer: dns_slots_per_peer.unwrap_or(NonZeroUsize::new(16).unwrap()),
         #[cfg(feature = "dnscrypt")]
@@ -503,6 +518,7 @@ async fn run(config: Args) -> io::Result<()> {
                 ecs_max_v6: config.ecs_max_v6,
                 active: config.resolver_active,
                 waiters: config.resolver_waiters,
+                cache_entries: config.forwarder_cache_entries,
             },
         )?;
     }

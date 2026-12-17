@@ -1349,6 +1349,117 @@ fn s05_ecs_001_daemon_broad_first_prevents_narrow_peer_fill() {
 }
 
 #[test]
+fn s05_cache_admission_001_daemon_evicts_oldest_live_peer_answer() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-cache-admission-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-cache-admission-reference.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        reference["comparison"]["peer_requests"],
+        serde_json::json!([1, 0, 1, 0, 0])
+    );
+    assert_eq!(
+        reference["comparison"]["cache_entries"],
+        serde_json::json!([1, 1, 2, 2, 2])
+    );
+
+    let scratch = Scratch::new();
+    let config = scratch.0.join("cache-admission.json");
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.31/32":"one"},
+        "forwarders": [{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":[peer.local_addr().unwrap().to_string()],"dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{"domains":inputs["names"],"forwarders":["peer"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) =
+        start_with_options(&config, None, None, &["--forwarder-cache-entries", "1"]);
+    let client = UdpSocket::bind("127.0.0.31:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let rows = reference["trial"]["rows"].as_array().unwrap();
+    let decode_hex = |value: &str| {
+        (0..value.len())
+            .step_by(2)
+            .map(|offset| u8::from_str_radix(&value[offset..offset + 2], 16).unwrap())
+            .collect::<Vec<_>>()
+    };
+    let mut buffer = [0; 4096];
+    let mut peer_requests = 0;
+    for (index, row) in rows.iter().enumerate() {
+        let name_index = usize::from(row["step"].as_str().unwrap() == "b");
+        client
+            .send_to(&decode_hex(row["query_hex"].as_str().unwrap()), listener)
+            .unwrap();
+        if index == 0 || index == 2 || index == 4 {
+            peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            let (size, origin) = peer.recv_from(&mut buffer).unwrap();
+            let query = Message::from_vec(&buffer[..size]).unwrap();
+            let expected_name = inputs["names"][name_index].as_str().unwrap();
+            assert_eq!(
+                query.queries[0].name.to_ascii(),
+                format!("{expected_name}.")
+            );
+            let mut answer = Message::new(
+                query.metadata.id,
+                MessageType::Response,
+                query.metadata.op_code,
+            );
+            answer.queries.clone_from(&query.queries);
+            answer.metadata.recursion_desired = query.metadata.recursion_desired;
+            answer.metadata.recursion_available = true;
+            answer.add_answer(Record::from_rdata(
+                query.queries[0].name.clone(),
+                inputs["ttl"].as_u64().unwrap() as u32,
+                RData::A(A(inputs["answers"][name_index]
+                    .as_str()
+                    .unwrap()
+                    .parse()
+                    .unwrap())),
+            ));
+            let mut edns = Edns::new();
+            edns.set_max_payload(inputs["udp_limit"].as_u64().unwrap() as u16);
+            answer.set_edns(edns);
+            peer.send_to(&answer.to_vec().unwrap(), origin).unwrap();
+            peer_requests += 1;
+        }
+        let (size, origin) = client.recv_from(&mut buffer).unwrap();
+        assert_eq!(origin, listener);
+        let reply = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(
+            reply.metadata.id,
+            inputs["first_id"].as_u64().unwrap() as u16 + index as u16
+        );
+        assert_eq!(reply.answers.len(), 1);
+        assert_eq!(
+            reply.answers[0].data,
+            RData::A(A(inputs["answers"][name_index]
+                .as_str()
+                .unwrap()
+                .parse()
+                .unwrap()))
+        );
+        assert!((1..=120).contains(&reply.answers[0].ttl));
+        assert_eq!(peer_requests, [1, 1, 2, 2, 3][index]);
+        if index == 1 || index == 3 {
+            peer.set_read_timeout(Some(Duration::from_millis(
+                inputs["observation_ms"].as_u64().unwrap(),
+            )))
+            .unwrap();
+            assert!(matches!(peer.recv_from(&mut buffer), Err(error)
+                if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)));
+        }
+    }
+    stop(&mut daemon);
+}
+
+#[test]
 fn s05_ecs_001_daemon_keeps_concurrently_primed_narrow_scope() {
     concurrent_ecs_overlap_daemon_trial(
         include_str!("../../../evidence/s05/resolver-ecs-overlap-concurrent-inputs.json"),

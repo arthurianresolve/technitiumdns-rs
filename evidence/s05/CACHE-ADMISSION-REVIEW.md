@@ -1,9 +1,8 @@
 # S05 explicit-peer cache admission review
 
-`S05-CACHE-ADMISSION-001` is a candidate-only regression for the explicit-peer
-answer cache. The pinned Technitium server has not yet been observed with a
-full live cache under this workload. This change therefore makes no parity
-claim. It also does not close Q025, Q043 or the reopened integrated S05 gate.
+`S05-CACHE-ADMISSION-001` compares the explicit-peer answer cache against a
+controlled pinned Technitium server. It does not close Q025, Q043 or the
+reopened integrated S05 gate.
 
 ## Reproduction and correction
 
@@ -73,6 +72,50 @@ source and upstream server comparisons because neither path was supplied.
 `Cargo.lock` SHA-256 was
 `42fa1617fdf39de9dce0ec4eff29f54535db93602b05568b77bdb8389082c5d5`.
 
-Before integrated S05 acceptance, capture the pinned full-cache behavior,
-repeat this workload against the daemon, review any compatibility deviation,
-and measure cold churn and warm-hit latency at the production target size.
+## Pinned full-live-cache comparison
+
+The [five-query input](resolver-cache-admission-inputs.json) sets the original
+`CacheZoneManager.MaximumEntries` to one, then asks `a`, warm `a`, `b`, warm
+`b`, and `a` again through ordinary client and controlled UDP peer sockets.
+The [normalized reference](resolver-cache-admission-reference.json) records
+peer counts `[1, 0, 1, 0, 0]` and retained live-entry counts
+`[1, 1, 2, 2, 2]`. Both A entries remain live at TTL 120 after `b` is
+admitted, so the final `a` is a measured cache hit. The positive peer
+observer and 50 ms quiet windows support each zero. The pinned
+`CacheZoneManager.RemoveExpiredRecords` applies its maximum during scheduled
+maintenance; this short capture measures admission before that maintenance,
+not the eventual eviction order.
+
+Two isolated pairs of original .NET 10 processes (`2911247`/`2911299` and
+`2911758`/`2911809`) produced byte-identical normalized reports, SHA-256
+`0a3cef5bf6fdf476c78f762741335e22d5f3cdfa8f85069f4450f223fead765f`.
+The comparator checks exact client and peer DNS packets, the two retained
+records, loaded assembly SHA-256, source endpoints, distinct processes and
+eight negative controls. The first pair was captured before the comparator
+existed; its raw files remain ignored under `.reference/` and passed the
+completed comparator. An earlier build attempt failed because the new
+development-only runner omitted `System.Net.Sockets`; the compiler log is
+retained under ignored `.reference/` and the corrected runner captured both
+pairs.
+
+The [matched Rust daemon regression](../../crates/tdnsd/tests/forwarding_config.rs)
+uses the original client query bytes and a controlled peer with the same A
+answers and TTL. With `--forwarder-cache-entries 1`, peer counts are
+`[1, 0, 1, 0, 1]`: Rust admits `b` by evicting live `a` and must fetch `a`
+again. The last client answer is the same address, but the upstream work and
+retained state differ. The one-entry daemon limit is explicit and bounded;
+its default remains 4096. The prior focused Rust test initially failed due to
+a fixture assertion that assigned the `a` answer to warm `b`. The observed
+`192.0.2.2` was correct; the assertion was fixed and the failed observation
+is retained under ignored `.reference/cache-admission-failure.txt`.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --cache-admission
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_cache_admission_001_daemon_evicts_oldest_live_peer_answer -- --exact
+python3 -B tools/reference/verify_evidence.py
+```
+
+This establishes an intentional `S05-CACHE-LIVE-EVICTION` difference at the
+one-entry limit. Independent review, a matched maintenance-phase observation,
+byte-limit comparison and dedicated-host cold-churn/warm-hit performance
+evidence remain open before integrated S05 acceptance.

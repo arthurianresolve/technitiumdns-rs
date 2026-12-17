@@ -544,6 +544,7 @@ pub(crate) struct ResolverConfig {
     pub(crate) ecs_max_v6: u8,
     pub(crate) active: NonZeroUsize,
     pub(crate) waiters: NonZeroUsize,
+    pub(crate) cache_entries: NonZeroUsize,
 }
 
 pub(crate) fn start(
@@ -563,6 +564,7 @@ pub(crate) fn start(
         ecs_max_v6,
         active,
         waiters,
+        cache_entries,
     } = resolver_config;
     let first_route = forwarding
         .as_ref()
@@ -587,7 +589,7 @@ pub(crate) fn start(
                 outbound_sources,
                 ForwarderLimits {
                     cache: CacheLimits {
-                        entries: NonZeroUsize::new(4096).expect("nonzero cache entry limit"),
+                        entries: cache_entries,
                         bytes: NonZeroUsize::new(16 * 1024 * 1024)
                             .expect("nonzero cache byte limit"),
                     },
