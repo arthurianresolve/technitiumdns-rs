@@ -19,6 +19,11 @@
   },
   "initial_address": "192.0.2.2",
   "added_address": "192.0.2.10",
+  "multi_frame": {
+    "records": 400,
+    "prefix": "bulk-",
+    "address": "192.0.2.20"
+  },
   "listed_key": "fixture-key.transfer.example.com",
   "listed_key_material_hex": "0000000000000000000000000000000000000000000000000000000000000000",
   "other_key": "other-key.transfer.example.com",

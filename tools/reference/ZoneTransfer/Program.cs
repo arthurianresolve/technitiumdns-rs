@@ -62,6 +62,7 @@ object customBefore;
 object customAfterRestart;
 object customFieldsBefore;
 object customFieldsAfterRestart;
+object multiFrame;
 
 {
     await using var log = new LogManager(true, args[0]);
@@ -145,6 +146,19 @@ object customFieldsAfterRestart;
     customAfterRestart = Snapshot(server.AuthZoneManager);
     customFieldsAfterRestart = SoaFields(server.AuthZoneManager);
     soaObservations.Add(await Exchange("custom-soa-restart-axfr", DnsResourceRecordType.AXFR));
+    var bulk = input.GetProperty("multi_frame");
+    int count = bulk.GetProperty("records").GetInt32();
+    if (count != 400)
+        throw new InvalidDataException("unexpected synthetic transfer record count");
+    string prefix = bulk.GetProperty("prefix").GetString()!;
+    string address = bulk.GetProperty("address").GetString()!;
+    for (int index = 0; index < count; index++)
+        server.AuthZoneManager.SetRecord(zoneName,
+            Address($"{prefix}{index:D4}.{zoneName}", address));
+    var serial = ((DnsSOARecordData)server.AuthZoneManager
+        .GetRecords(zoneName, zoneName, DnsResourceRecordType.SOA).Single().RDATA).Serial;
+    multiFrame = new { added_records = count, serial,
+        observation = await ExchangeFrames("multi-frame-axfr", count + 5) };
     await server.StopAsync();
 }
 
@@ -161,6 +175,7 @@ Console.WriteLine(JsonSerializer.Serialize(new {
     custom_soa = new { before = customBefore, after_restart = customAfterRestart,
         fields_before = customFieldsBefore, fields_after_restart = customFieldsAfterRestart,
         observations = soaObservations },
+    multi_frame = multiFrame,
 }));
 
 DnsServer NewServer(LogManager log)
@@ -269,4 +284,51 @@ async Task<object> Exchange(string label, DnsResourceRecordType type, uint? seri
             data = record.RDATA.ToString(),
         }).ToArray(),
     };
+}
+
+async Task<object> ExchangeFrames(string label, int expectedAnswers)
+{
+    ushort id = checked((ushort)(firstId + observations.Count + authObservations.Count + soaObservations.Count));
+    var request = new DnsDatagram(id, false, DnsOpcode.StandardQuery, false, false, false,
+        false, false, false, DnsResponseCode.NoError,
+        [new DnsQuestionRecord(zoneName, DnsResourceRecordType.AXFR, DnsClass.IN)], [], [], []);
+    using var payload = new MemoryStream();
+    request.WriteTo(payload);
+    byte[] query = payload.ToArray();
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+    using var tcp = new TcpClient();
+    await tcp.ConnectAsync(endpoint, deadline.Token);
+    using var stream = tcp.GetStream();
+    byte[] length = new byte[2];
+    BinaryPrimitives.WriteUInt16BigEndian(length, checked((ushort)query.Length));
+    await stream.WriteAsync(length, deadline.Token);
+    await stream.WriteAsync(query, deadline.Token);
+    var frames = new List<object>();
+    int receivedAnswers = 0;
+    for (int index = 0; receivedAnswers < expectedAnswers && index < 32; index++)
+    {
+        await stream.ReadExactlyAsync(length, deadline.Token);
+        byte[] wire = new byte[BinaryPrimitives.ReadUInt16BigEndian(length)];
+        await stream.ReadExactlyAsync(wire, deadline.Token);
+        using var buffer = new MemoryStream(wire);
+        var response = DnsDatagram.ReadFrom(buffer);
+        if (buffer.Position != buffer.Length || response.Identifier != id ||
+            !response.IsResponse || response.RCODE != DnsResponseCode.NoError ||
+            response.Question.Count != (index == 0 ? 1 : 0) ||
+            response.Answer.Count == 0)
+            throw new InvalidDataException($"invalid transfer frame {index}");
+        receivedAnswers += response.Answer.Count;
+        if (receivedAnswers > expectedAnswers)
+            throw new InvalidDataException("transfer returned extra records");
+        frames.Add(new {
+            reply_hex = Convert.ToHexStringLower(wire),
+            answers = response.Answer.Select(record => new {
+                name = record.Name, type = record.Type.ToString(), ttl = record.TTL,
+                data = record.RDATA.ToString(),
+            }).ToArray(),
+        });
+    }
+    if (frames.Count < 2 || receivedAnswers != expectedAnswers)
+        throw new InvalidDataException("large transfer did not complete in multiple frames");
+    return new { id = label, query_hex = Convert.ToHexStringLower(query), frames };
 }

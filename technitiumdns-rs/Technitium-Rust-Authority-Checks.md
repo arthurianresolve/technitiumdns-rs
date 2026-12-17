@@ -77,10 +77,11 @@ Follow [RFC 8945](https://www.rfc-editor.org/rfc/rfc8945.html), [request verific
 - `S07-UPDATE-001`. Reject empty signing secrets at configuration time. Verify TSIG and bind the authenticated key to the zone and operation before evaluating an authorised change. Vary verification outcome, permission and prerequisite independently. Include a permitted TTL-only change. Compare response status and signing disposition, serial, RRsets, journal and notifications after restart. A denied operation must commit nothing.
 - `S07-XFR-001`. Use an isolated primary, secondary and downstream consumer. Exercise a complete delta, interrupted transfer, inconsistent serials and unavailable history. Keep serving the last committed zone. Allow a bounded authenticated AXFR retry only where transfer policy permits. Check the resulting serial, zone digest and next downstream IXFR or documented full transfer. Include a nondefault SOA primary, mailbox, TTL, refresh, retry, expire and minimum, and verify those fields on wire and after restart before accepting a configurable SOA schema. Repeat Q021 with TSIG.
 
-The [pinned original AXFR and IXFR baseline](../evidence/s07/ZONE-TRANSFER.md)
+The [pinned original AXFR and IXFR capture](../evidence/s07/ZONE-TRANSFER.md)
 covers one primary's policy, equal and absent serials, malformed IXFR, journal
-delta and restart. It leaves authenticated and interrupted transfer, a
-secondary and downstream consumer, and the Q021 rerun open.
+delta, restart, TSIG authorization and custom SOA fields. Multi-frame and
+interrupted transfers, a secondary and downstream consumer, and the Q021
+signed-size rerun remain open.
 
 [Knot's explicit retransfer with `+fixfr`](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/doc/man_knotc.rst#L140-L146) uses a full transfer and computes the downstream difference. Evaluate that recovery policy separately using [equal and lower serials](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/tests-extra/tests/zone/retransfer/test.py#L34-L75). Never silently rewrite serials or relax peer authorisation during fallback.
 

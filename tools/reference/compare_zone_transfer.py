@@ -4,6 +4,7 @@ import argparse
 import copy
 import hashlib
 import hmac
+import ipaddress
 import json
 from pathlib import Path
 import re
@@ -120,12 +121,97 @@ def validate(row, input):
                 'journal IXFR or restart transfer missing committed change')
     require(answers[5] == answers[6], 'IXFR changed after restart')
     baseline = {key: value for key, value in row.items()
-                if key not in ('auth_observations', 'after_auth', 'auth_policy', 'custom_soa')}
+                if key not in ('auth_observations', 'after_auth', 'auth_policy', 'custom_soa',
+                               'multi_frame')}
     require(hashlib.sha256(json.dumps(baseline, sort_keys=True,
                                     separators=(',', ':')).encode()).hexdigest() == BASELINE_SHA256,
             'original seven-case transfer baseline changed')
     validate_auth(row, input)
     validate_custom_soa(row, input)
+    validate_multi_frame(row, input)
+
+
+def validate_multi_frame(row, input):
+    multi = row['multi_frame']
+    setting = input['multi_frame']
+    count = setting['records']
+    require(count == multi['added_records'] == 400 and
+            multi['serial'] == input['custom_soa']['serial'] + count,
+            'large transfer input or serial drift')
+    observed = multi['observation']
+    frames = observed['frames']
+    ident = input['first_id'] + 14
+    require(observed['id'] == 'multi-frame-axfr' and 2 <= len(frames) <= 32,
+            'large transfer did not span multiple bounded frames')
+    query = bytes.fromhex(observed['query_hex'])
+    require(struct.unpack_from('!6H', query) == (ident, 0, 1, 0, 0, 0),
+            'large transfer query header drift')
+    name, end = read_name(query, 12)
+    require(name == input['zone'] and end + 4 == len(query) and
+            struct.unpack_from('!HH', query, end) == (252, 1),
+            'large transfer query question drift')
+    records = []
+    typed = []
+    for index, frame in enumerate(frames):
+        wire = bytes.fromhex(frame['reply_hex'])
+        require(12 <= len(wire) <= 65535, 'large transfer frame size drift')
+        rid, flags, questions, answers, authority, additional = struct.unpack_from('!6H', wire)
+        require(rid == ident and flags & 0x8000 and not flags & 0x0200 and
+                flags & 15 == 0 and questions == (1 if index == 0 else 0) and
+                answers == len(frame['answers']) > 0 and authority == additional == 0,
+                'large transfer frame header drift')
+        if questions:
+            name, end = read_name(wire, 12)
+            require(name == input['zone'] and struct.unpack_from('!HH', wire, end) == (252, 1),
+                    'large transfer response question drift')
+        answer, _, _ = record_sections(wire)
+        require(len(answer) == answers, 'large transfer answer count drift')
+        records.extend((wire, record) for record in answer)
+        typed.extend(frame['answers'])
+    require(len(records) == count + 5 and
+            [record.kind for _, record in records[:2]] == [6, 2] and
+            [record.kind for _, record in records[-1:]] == [6] and
+            all(record.kind == 1 for _, record in records[2:-1]),
+            'large transfer record sequence drift')
+    soa = input['custom_soa']
+    presentation = (f"{soa['primary']}. {soa['mailbox']}. {multi['serial']} "
+                    f"{soa['refresh']} {soa['retry']} {soa['expire']} {soa['minimum']}")
+    require(typed[0] == typed[-1] and typed[0] ==
+            dict(name=input['zone'], type='SOA', ttl=soa['ttl'], data=presentation),
+            'large transfer typed SOA drift')
+    for wire, record in (records[0], records[-1]):
+        primary, end = read_name(wire, record.offset)
+        mailbox, end = read_name(wire, end)
+        require(record.owner == input['zone'] and record.dns_class == 1 and
+                record.ttl == soa['ttl'] and
+                end + 20 == record.offset + len(record.data) and
+                primary == soa['primary'] and mailbox == soa['mailbox'] and
+                struct.unpack_from('!5I', wire, end) ==
+                (multi['serial'], soa['refresh'], soa['retry'], soa['expire'], soa['minimum']),
+                'large transfer opening or closing SOA drift')
+    wire, ns = records[1]
+    target, end = read_name(wire, ns.offset)
+    require(ns.owner == input['zone'] and ns.dns_class == 1 and ns.ttl == 14400 and
+            target == 'ns.' + input['zone'] and end == ns.offset + len(ns.data) and
+            typed[1] == dict(name=input['zone'], type='NS', ttl=14400,
+                             data='ns.' + input['zone'] + '.'),
+            'large transfer apex NS drift')
+    addresses = {(record.owner, str(ipaddress.IPv4Address(record.data)))
+                 for _, record in records[2:-1]}
+    expected = {(input['existing'], input['initial_address']),
+                (input['added'], input['added_address'])}
+    expected.update((f"{setting['prefix']}{index:04d}.{input['zone']}", setting['address'])
+                    for index in range(count))
+    require(len(addresses) == count + 2 and addresses == expected and
+            all(record.dns_class == 1 and record.ttl == 60
+                for _, record in records[2:-1]),
+            'large transfer address set drift')
+    require(all(item['name'] == record.owner and item['ttl'] == record.ttl and
+                item['type'] == {1: 'A', 2: 'NS', 6: 'SOA'}[record.kind]
+                for item, (_, record) in zip(typed, records, strict=True)) and
+            all(item['data'] == str(ipaddress.IPv4Address(record.data))
+                for item, (_, record) in zip(typed[2:-1], records[2:-1], strict=True)),
+            'large transfer typed output differs from wire')
 
 
 def validate_custom_soa(row, input):
@@ -306,6 +392,9 @@ def controls(report, input):
         lambda r: r['observation']['custom_soa']['fields_after_restart'].update(minimum=181),
         lambda r: r['observation']['custom_soa']['observations'][0].update(reply_hex='00'),
         lambda r: r['observation']['custom_soa']['observations'][1].update(query_hex='00'),
+        lambda r: r['observation']['multi_frame']['observation']['frames'].pop(),
+        lambda r: r['observation']['multi_frame']['observation']['frames'][1].update(reply_hex='00'),
+        lambda r: r['observation']['multi_frame'].update(added_records=399),
     ):
         trial = copy.deepcopy(report)
         mutate(trial)
@@ -352,10 +441,10 @@ if __name__ == '__main__':
             json.dump(report, file, indent=2)
             file.write('\n')
         controls(report, json.loads(INPUT.read_bytes()))
-        print(f'Paired transfer observations and fifteen controls passed; review {output}')
+        print(f'Paired transfer observations and eighteen controls passed; review {output}')
     else:
         report = json.loads(FROZEN.read_bytes())
         input = json.loads(INPUT.read_bytes())
         check_report(report, input)
         controls(report, input)
-        print('Frozen transfer observation and fifteen controls passed')
+        print('Frozen transfer observation and eighteen controls passed')
