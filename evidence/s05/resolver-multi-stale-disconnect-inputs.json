@@ -1,0 +1,19 @@
+{
+  "case_ids": ["S05-FORWARD-002", "S05-STALE-002", "S05-SHARING-002"],
+  "name": "multi-stale-disconnect.lab.example.com",
+  "server": "127.0.0.10:53056",
+  "client": "127.0.0.31",
+  "peers": ["127.0.0.11:53011", "127.0.0.12:53012"],
+  "first_id": 32700,
+  "prime_ttl": 1,
+  "refresh_ttl": 20,
+  "stale_window": 20,
+  "stale_wait_ms": 600,
+  "stale_answer_ttl": 30,
+  "stale_reset_ttl": 10,
+  "client_timeout_ms": 2500,
+  "forwarder_timeout_ms": 4000,
+  "disconnect_wait_ms": 2700,
+  "observation_ms": 50,
+  "trials": [{"id": "sole-tcp-client-disconnects"}]
+}

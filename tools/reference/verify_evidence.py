@@ -74,6 +74,7 @@ from compare_resolver_multi_stale import validate_reference as validate_multi_st
 from compare_resolver_multi_stale_failure import validate_reference as validate_multi_stale_failure_reference
 from compare_resolver_multi_stale_negative import validate_reference as validate_multi_stale_negative_reference
 from compare_resolver_multi_stale_views import validate_reference as validate_multi_stale_views_reference
+from compare_resolver_multi_stale_disconnect import validate_reference as validate_multi_stale_disconnect_reference
 from compare_resolver_multi_target_sharing import validate_report as validate_multi_target_sharing_report
 from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
@@ -1134,6 +1135,16 @@ verify_group(ROOT, [multi_stale_views_input_path, multi_stale_views_report_path]
              '57205748f4b8b4171aa9661d47d5214a49797dcc34816c074984e6004f0ea2ed',
              'S05 original two-view multi-target stale refresh reference')
 print('S05 original two private stale route views kept distinct prime, stale and warm answers in both orders.')
+
+multi_stale_disconnect_input_path = s05 / 'resolver-multi-stale-disconnect-inputs.json'
+multi_stale_disconnect_report_path = s05 / 'resolver-multi-stale-disconnect-reference.json'
+multi_stale_disconnect_inputs = json.loads(multi_stale_disconnect_input_path.read_bytes())
+multi_stale_disconnect_report = json.loads(multi_stale_disconnect_report_path.read_bytes())
+validate_multi_stale_disconnect_reference(multi_stale_disconnect_report, multi_stale_disconnect_inputs)
+verify_group(ROOT, [multi_stale_disconnect_input_path, multi_stale_disconnect_report_path],
+             '4a0cafa6ad7ecb1bdd945c889920222948c473a5ed7198fb73264fdb5af3fbd7',
+             'S05 original multi-target stale TCP disconnect reference')
+print('S05 original kept multi-target stale refresh work after its sole TCP client closed and published a warm answer.')
 
 multi_share_input_path = s05 / 'resolver-multi-target-sharing-inputs.json'
 multi_share_report_path = s05 / 'resolver-multi-target-sharing-reference.json'
