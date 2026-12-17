@@ -157,8 +157,11 @@ pub(super) fn send(
     Box::pin(inner.send(request).and_then(move |reply| {
         let accepted = reply.queries.as_slice() == std::slice::from_ref(&query)
             && (reply.metadata.truncation || terminal(&zone, &query, &reply));
-        if accepted && let Some(trace) = &trace {
-            trace.lock().unwrap().observe(&reply);
+        if accepted
+            && let Some(trace) = &trace
+            && let Ok(mut trace) = trace.lock()
+        {
+            trace.observe(&reply);
         }
         std::future::ready(if accepted { Ok(reply) } else { Err(fail()) })
     }))

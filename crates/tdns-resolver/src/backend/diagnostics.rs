@@ -98,7 +98,8 @@ pub(super) async fn lookup(backend: &Backend, key: &Key) -> Result<Answer, Failu
     }));
     let result = TRACE.scope(trace.clone(), backend.request(key)).await;
     let checked = backend.validate && !key.unchecked;
-    let mut observed = trace.lock().unwrap();
+    // A poisoned observer cannot supply trustworthy diagnostic evidence.
+    let mut observed = trace.lock().map_err(|_| Failure::Upstream)?;
     let leaf = observed.answer.take().filter(|_| !observed.ambiguous);
     let mut answer = match result {
         Ok(message) => Answer::new(key, message, checked)?,

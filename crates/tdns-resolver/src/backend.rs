@@ -65,8 +65,10 @@ impl DnsHandle for Connection {
         }
         let trace = diagnostics::current();
         let observe = move |reply: &DnsResponse| {
-            if let Some(trace) = &trace {
-                trace.lock().unwrap().observe(reply);
+            if let Some(trace) = &trace
+                && let Ok(mut trace) = trace.lock()
+            {
+                trace.observe(reply);
             }
         };
         match &self.inner {
@@ -325,6 +327,8 @@ impl Backend {
                     Err(RecursorError::Negative(info))
                         if *info.query == key.query && info.is_no_records_found() =>
                     {
+                        // This conversion retains only SOA/TTL; any proof RRs
+                        // in info.authorities are not available to the cache.
                         negative(
                             key,
                             if info.is_nx_domain() {

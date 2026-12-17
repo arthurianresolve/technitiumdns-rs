@@ -170,7 +170,7 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
     let q = request.queries.first()?;
     let mut out = Message::response(request.metadata.id, request.metadata.op_code);
     out.add_query(q.clone());
-    out.metadata.recursion_desired = true;
+    out.metadata.recursion_desired = request.metadata.recursion_desired;
     out.metadata.recursion_available = true;
     out.metadata.checking_disabled = request.metadata.checking_disabled;
     let dnssec = request.edns.as_ref().is_some_and(|e| e.flags().dnssec_ok);
@@ -342,8 +342,28 @@ mod tests {
             };
             let bytes = render(&request, Ok(hit)).unwrap().encode_public().unwrap();
             let reply = Message::from_vec(&bytes).unwrap();
+            assert!(!reply.metadata.recursion_desired);
             assert_eq!(reply.answers[0].ttl, alias_ttl - 5);
             assert_eq!(reply.answers[1].ttl, target_ttl - 5);
+        }
+    }
+
+    #[test]
+    fn error_reply_preserves_recursion_desired() {
+        for desired in [false, true] {
+            let mut request = Message::query();
+            request.metadata.recursion_desired = desired;
+            request.add_query(Query::query(
+                Name::from_ascii("example.").unwrap(),
+                RecordType::A,
+            ));
+            let bytes = render(&request, Err(Failure::Upstream))
+                .unwrap()
+                .encode_public()
+                .unwrap();
+            let reply = Message::from_vec(&bytes).unwrap();
+            assert_eq!(reply.metadata.recursion_desired, desired);
+            assert_eq!(reply.metadata.response_code, ResponseCode::ServFail);
         }
     }
 }
