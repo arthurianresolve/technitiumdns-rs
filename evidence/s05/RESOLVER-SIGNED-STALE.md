@@ -76,8 +76,47 @@ Q027 remains open for review of the signature-expiry policy and the measured
 upstream differences. The matched wire results cover authenticated A RRsets
 in the standalone forwarding probe.
 
+## Nondefault failed-refresh interval, 17 December 2026
+
+The follow-up [input](resolver-signed-stale-retry-inputs.json) changed only the
+first client ID from 23800 to 23900 and the failed-refresh expiry reset from
+10 to 15 seconds. The original source heads and four loaded assembly digests
+were rechecked by the capture runner. The [normalized reference](resolver-signed-stale-retry-reference.json)
+records six independent server processes: 2625637, 2625696, 2625751 and
+2625810, 2625872, 2625928. All three scenarios matched across process sets;
+the five comparator negative controls were rejected. The input and result
+SHA-256 digests are respectively `57a5346428d6dd475e34dae0cb9eada76aab22d075ba0c0c2fed1983915efb6d`
+and `87e5529e213d2883ee1caf1ce97001391a4c4087ef9ff23fb3437523bc4e2d12`.
+
+The valid late refresh still returned the old signed answer at TTL 30 and
+published the replacement at TTL 20. Both bogus refreshes retained the old
+signed answer with TTL 15 after failure; the early first reply also carried
+TTL 15, while the late first reply carried TTL 30. AD, CD, RRSIG generation,
+EDE and peer query counts matched the 10-second run. The current decoder
+records `dnssec_ok: true` for each reply; the older frozen report omitted this
+field. A fresh default capture matched every older field. Offline verification
+checks the exact pairwise difference, rather than deriving the original
+expectation from the Rust replay.
+
+An initial 5-second input failed before a DNS query: the pinned original
+setter raised `ArgumentOutOfRangeException` because it requires 10–900
+seconds. Its failed raw run remains ignored at
+`.reference/resolver-signed-stale-retry-runs/run.DVoKjt`. Rust currently
+accepts 1–300 seconds. This configuration-bound difference needs a separate
+review; it is not evidence that the original answered a 5-second query.
+
+The 15-second input then passed twice through `replay_daemon_dnssec.py`, each
+time in a new network namespace. The native daemon matched all twelve client
+replies across the three scenarios, including the 15-second failed-refresh
+TTL and warm reads. Upstream peer counts remain separately reported because
+Hickory's validation path sends different queries. The second raw replay is
+ignored at `.reference/resolver-signed-stale-retry-runs/daemon-replay-b.stdout`.
+This narrows Q027 but does not close it: signed AAAA original behavior,
+independent review and broader integrated acceptance remain outstanding.
+
 ```sh
 bash tools/reference/capture_resolver_validation.sh --stale
+bash tools/reference/capture_resolver_validation.sh --stale-retry
 bash tools/resolver-spike/run.sh --signed-stale
 python3 tools/reference/verify_evidence.py
 ```

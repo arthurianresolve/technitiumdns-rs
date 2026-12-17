@@ -64,6 +64,9 @@ python3 -B -O tools/reference/verify_evidence.py
   question order, flags and counts. The recorded cache age at refresh must
   reach the 10-second signature boundary in the expiry control. The original
   and candidate use distinct [peer sequences](../../evidence/s05/RESOLVER-SIGNED-STALE.md).
+  `bash tools/reference/capture_resolver_validation.sh --stale-retry` repeats
+  the original capture with a 15-second failed-refresh interval; its frozen
+  reply and provenance check runs in `verify_evidence.py`.
 - [Q010](test_compare_resolver_views.py) checks every permitted cache outcome
   against its warm request count. [Archive and source controls](test_reference_integrity.py)
   include a deliberately wrong first blob under ordinary and optimized Python.

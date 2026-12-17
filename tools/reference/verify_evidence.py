@@ -904,6 +904,35 @@ if (hashlib.sha256(signed_stale_inputs).hexdigest() != signed_stale_report['inpu
     raise ValueError('S05 signed stale observation record differs')
 validate_signed_stale_trials(signed_stale_report['trials'], signed_stale_spec)
 print('S05 original signed stale AD, RRSIG generation, cache expiry and peer activity match the locked trials.')
+retry_inputs = (s05 / 'resolver-signed-stale-retry-inputs.json').read_bytes()
+retry_report_bytes = (s05 / 'resolver-signed-stale-retry-reference.json').read_bytes()
+retry_spec = json.loads(retry_inputs)
+retry_report = json.loads(retry_report_bytes)
+if (hashlib.sha256(retry_inputs).hexdigest()
+        != '57a5346428d6dd475e34dae0cb9eada76aab22d075ba0c0c2fed1983915efb6d'
+        or hashlib.sha256(retry_report_bytes).hexdigest()
+        != '87e5529e213d2883ee1caf1ce97001391a4c4087ef9ff23fb3437523bc4e2d12'):
+    raise ValueError('S05 signed stale nondefault retry fixture changed')
+expected_retry_spec = dict(signed_stale_spec, first_id=23900, expiry_reset_ttl=15)
+if (retry_spec != expected_retry_spec
+        or retry_report['input_sha256'] != hashlib.sha256(retry_inputs).hexdigest()
+        or retry_report['provenance'] != signed_stale_report['provenance']
+        or retry_report['controls_rejected'] != signed_stale_report['controls_rejected']):
+    raise ValueError('S05 signed stale nondefault retry provenance differs')
+validate_signed_stale_trials(retry_report['trials'], retry_spec)
+for original, retry in zip(signed_stale_report['trials'], retry_report['trials'], strict=True):
+    normalized = json.loads(json.dumps(retry))
+    if normalized['scenario'] != 'stale_valid':
+        normalized['published']['ttl'] = signed_stale_spec['expiry_reset_ttl']
+    for reply in normalized['replies']:
+        if reply.pop('dnssec_ok', None) is not True:
+            raise ValueError('S05 signed stale nondefault retry lost DNSSEC OK')
+        reply['id'] -= retry_spec['first_id'] - signed_stale_spec['first_id']
+        if normalized['scenario'] != 'stale_valid' and reply['ttl'] == retry_spec['expiry_reset_ttl']:
+            reply['ttl'] = signed_stale_spec['expiry_reset_ttl']
+    if normalized != original:
+        raise ValueError(f"S05 signed stale nondefault retry changed {retry['scenario']} beyond retry timing")
+print('S05 original 15-second signed stale retry differs from the 10-second run only in failed-refresh timing and query IDs.')
 signed_stale_candidate = json.loads((s05 / 'resolver-spike-signed-stale.json').read_text())
 validate_signed_stale_candidate(signed_stale_candidate, signed_stale_report['trials'], signed_stale_spec)
 print('S05 recorded Hickory signed stale replies agree with the original capture and the expiry control.')

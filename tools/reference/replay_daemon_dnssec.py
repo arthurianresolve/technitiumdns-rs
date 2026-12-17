@@ -153,15 +153,19 @@ def compare_mode(mode, native=False):
                   len(cold), 'original', len(row['peer']))
 
 
-def signed_stale():
+def signed_stale(name='signed-stale', expiry_control=True):
     import select
 
-    spec, report = fixture('signed-stale')
-    for scenario in [r['scenario'] for r in report['trials']] + ['stale_signature_expiry']:
+    spec, report = fixture(name)
+    scenarios = [r['scenario'] for r in report['trials']]
+    if expiry_control:
+        scenarios.append('stale_signature_expiry')
+    for scenario in scenarios:
         expiry = scenario == 'stale_signature_expiry'
         reference = next(r for r in report['trials'] if r['scenario'] == ('stale_valid' if expiry else scenario))
         with authority('validation', scenario, True, stale_secs=spec['stale_window'],
-                       stale_wait_ms=spec['refresh_wait_ms']) as (client, root, peer):
+                       stale_wait_ms=spec['refresh_wait_ms'],
+                       failure_secs=spec['expiry_reset_ttl']) as (client, root, peer):
             signatures = {}
             for i, query in enumerate(spec['queries']):
                 if i == 1:
@@ -198,6 +202,8 @@ def signed_stale():
                 actual['signature']['generation'] = generation
                 actual.pop('peer_queries')
                 expected.pop('peer_queries')
+                require(expected.pop('dnssec_ok', True) is True,
+                        f'{scenario} frozen response lost DNSSEC OK')
                 require(actual.pop('dnssec_ok') is True,
                         f'{scenario} {query["phase"]} lost the DNSSEC OK response flag')
                 require(same_record(actual, expected), f'{scenario} actual {actual}, expected {expected}')
@@ -235,7 +241,7 @@ def extended():
 
 if __name__ == '__main__':
     failures = []
-    for check in (matrix, signed_stale, extended):
+    for check in (matrix, signed_stale, lambda: signed_stale('signed-stale-retry', False), extended):
         try:
             check()
         except (ValueError, OSError) as exc:
