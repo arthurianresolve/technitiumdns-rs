@@ -128,3 +128,33 @@ type. An explicit `Ipv4Addr` parse corrected that fixture compile error; no
 resolver behavior ran in the failed build. The first formatting check also
 reported only layout changes, which `cargo +1.99.1 fmt` applied before the
 passing check. Neither failed attempt supplies behavioral evidence.
+
+## Current merged `dev` replay after S07 reference capture
+
+After fetching `origin/dev` and `origin/plan`, local `dev` and `origin/dev`
+both resolved to `7924b4678bd7002225d4ccb05a99312bb22c6c87`, and the
+working tree was clean. The plan was
+`d03cbadf3945341dbd0dcaab774b377c88fa23fb`. Rust was
+`rustc 1.99.1 (58cf8f9c3 2026-10-13)`. `Cargo.lock` SHA-256 remained
+`42fa1617fdf39de9dce0ec4eff29f54535db93602b05568b77bdb8389082c5d5`.
+The locked offline `tdnsd` build succeeded; its default-feature binary SHA-256
+was `81692b2d1a8d3b8689098318fb4be5597ae24f63a131ca7dfadaaeca59ae41ca`.
+
+| Command | Passed | Failed | Ignored |
+| --- | ---: | ---: | ---: |
+| `cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001 -- --test-threads=1` | 19 | 0 | 0 |
+| `cargo +1.99.1 test --locked --offline -p tdns-cache s05_ecs_001` | 2 | 0 | 0 |
+| `cargo +1.99.1 test --locked --offline -p tdns-engine --test ecs_reference` | 8 | 0 | 0 |
+| `cargo +1.99.1 test --locked --offline -p tdns-resolver --test ecs_forwarding` | 10 | 0 | 0 |
+
+The **39 focused tests passed**. Cases that replay frozen original inputs
+used those files unchanged; other cases use controlled synthetic peers.
+Together they cover integrated client-wire selection, independent peer routing,
+private-view isolation, exact-source admission, cap and zero-source behavior,
+IPv4/IPv6 overlaps, natural expiry and REFUSED fallback as specified by each
+test. The daemon socket tests still infer warm cache reuse from the reply and
+the measured peer quiet window. The in-process resolver test directly counts
+two private-view cache entries but cannot inspect entries inside the separate
+daemon process. This run supplies no new original-server process or approval;
+the complete matched Q043 comparison and independent deviation review remain
+open before merged S05/S06 acceptance.
