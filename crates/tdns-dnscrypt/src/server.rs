@@ -167,8 +167,33 @@ impl Server {
             .max()
             .unwrap_or_default()
     }
+    // dnscrypt-proxy 2.1.8 can encode its EDNS padding in a root record
+    // with TYPE and CLASS zero. Only accept that exact trailer on a single
+    // uncompressed provider TXT question. Never pass it to the dispatcher.
+    fn legacy_discovery(&self, packet: &[u8]) -> io::Result<Message> {
+        let mut expected = Message::new(0, MessageType::Query, OpCode::Query);
+        expected.add_query(self.stamp.question());
+        let question = wire(&expected)?;
+        let (head, pad) = packet
+            .split_at_checked(question.len())
+            .ok_or_else(invalid)?;
+        if head[4..12] != [0, 1, 0, 0, 0, 0, 0, 1]
+            || !head[12..].eq_ignore_ascii_case(&question[12..])
+            || pad.len() < 15
+            || pad[..9] != [0; 9]
+            || pad[9..11] != ((pad.len() - 11) as u16).to_be_bytes()
+            || pad[11..13] != [0, 12]
+            || pad[13..15] != ((pad.len() - 15) as u16).to_be_bytes()
+            || pad[15..].iter().any(|&b| b != 0)
+        {
+            return Err(invalid());
+        }
+        let mut plain = head.to_vec();
+        plain[11] = 0;
+        parse(&plain, MessageType::Query)
+    }
     fn discover(&self, packet: &[u8], time: u32) -> io::Result<Request> {
-        let query = parse(packet, MessageType::Query)?;
+        let query = parse(packet, MessageType::Query).or_else(|_| self.legacy_discovery(packet))?;
         if query.queries[0] != self.stamp.question()
             || !query.answers.is_empty()
             || !query.authorities.is_empty()
@@ -176,7 +201,7 @@ impl Server {
             return Err(invalid());
         }
         let mut m = Message::response(query.metadata.id, OpCode::Query);
-        m.add_query(self.stamp.question());
+        m.add_query(query.queries[0].clone());
         m.metadata.authoritative = true;
         m.metadata.recursion_available = true;
         m.metadata.recursion_desired = query.metadata.recursion_desired;

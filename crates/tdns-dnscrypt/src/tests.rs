@@ -250,3 +250,31 @@ fn published_classical_packets() {
         answer
     );
 }
+
+#[test]
+fn legacy_proxy_padded_discovery() {
+    let t = now().unwrap();
+    let s = identity();
+    let entry = issue(&[13; 32], 1, t - 5, t + 120).unwrap();
+    let server = Server::new(s.clone(), &entry).unwrap();
+    let mut q = query();
+    q.queries[0] = s.question();
+    let mut raw = wire(&q).unwrap();
+    raw[11] = 1;
+    raw.extend([0; 9]);
+    let len = 512 - raw.len() - 2;
+    raw.extend((len as u16).to_be_bytes());
+    raw.extend([0, 12]);
+    raw.extend(((len - 4) as u16).to_be_bytes());
+    raw.resize(512, 0);
+
+    assert!(matches!(
+        server.receive(&raw, false),
+        Ok(Request::Certificate(_))
+    ));
+    for index in [11, 13, 512 - len - 1, 512 - len + 1, 512 - len + 3, 511] {
+        raw[index] ^= 1;
+        assert!(server.receive(&raw, false).is_err());
+        raw[index] ^= 1;
+    }
+}

@@ -97,3 +97,11 @@ done
 ```
 
 The peer uses AdGuardTeam/dnscrypt v0.0.3. It answers UDP with TC and TCP with 192.0.2.9. The runner checks the source 127.0.0.2, both transports, serial transitions and answer contents. It disables local validation for these synthetic unsigned answers. Keep independent peer logs free of generated secrets.
+
+### S03-DC-005 · Independent client and server chain
+
+Run `timeout 65 python3 -B tools/transport/dnscrypt/chain.py target/debug` after the feature build, with DNSCrypt-enabled dnsdist and Unbound plus dnscrypt-proxy on PATH. Use a disposable Linux environment with loopback and no dependency on public DNS. The reference services run as child processes using temporary files. No system configuration is changed. Each run creates fresh identities.
+
+On 17 December 2026 the initial dnscrypt-proxy 2.1.8 discovery timed out. Its legacy padding uses a root additional record with type and class zero. The decoder reported IncorrectRDataLengthRead. The Rust regression legacy_proxy_padded_discovery covers the complete provider question and padding envelope. It also checks changed counts, name, lengths, option code and padding. Only this discovery path accepts the legacy form. Decoding also checks for trailing bytes.
+
+The corrected Linux run returned the fixture answer 192.0.2.9 in all four combinations of dnscrypt-proxy 2.1.8 default or forced TCP and dnsdist 1.9.16 or Unbound 1.26.2. Unbound was built with --enable-dnscrypt and used the default loopback interface. The forced TCP setting applies to the proxy-to-daemon leg. The AdGuard test separately exercises upstream TCP retry. These observations cover interoperability with synthetic unsigned data. Performance comparisons and signed DNSCrypt integration remain open.

@@ -39,7 +39,12 @@ fn wire(msg: &Message) -> io::Result<Vec<u8>> {
     msg.to_vec().map_err(|_| invalid())
 }
 fn parse(bytes: &[u8], kind: MessageType) -> io::Result<Message> {
-    let m = Message::from_vec(bytes).map_err(|_| invalid())?;
+    use hickory_proto::serialize::binary::{BinDecodable, BinDecoder};
+    let mut decoder = BinDecoder::new(bytes);
+    let m = Message::read(&mut decoder).map_err(|_| invalid())?;
+    if !decoder.is_empty() {
+        return Err(invalid());
+    }
     if m.metadata.message_type != kind
         || m.metadata.op_code != OpCode::Query
         || m.queries.len() != 1
