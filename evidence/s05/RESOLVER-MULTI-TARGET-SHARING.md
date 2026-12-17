@@ -48,7 +48,8 @@ under the ignored capture directory and received no acceptance credit.
 
 The Rust [route-wide flight key](../../crates/tdns-resolver/src/lib.rs) includes
 each selected target's namespace, address, protocol and TLS trust identity,
-plus the complete original unsigned A query apart from ID. The
+plus the unsigned A query apart from ID, with the limited EDNS payload
+normalization described below. The
 [daemon replay](../../crates/tdnsd/tests/forwarding_config.rs) observes one
 query per peer for two clients on the same loopback IP and two queries per
 peer for clients on different configured `/32` networks. The first client
@@ -58,14 +59,59 @@ same-IP warm outcome is matched to stable original evidence. The candidate
 uses its fixed three-second client deadline, so this is not a matched
 millisecond timing comparison.
 
-These observations support the route-wide sharing and private-view isolation
-candidate. They do not close Q025 or Q026: full work admission, other EDNS
-shapes, transport combinations, cancellation and all-client-expiration
-schedules remain open. S05 acceptance remains open.
-
 ```sh
 bash tools/reference/capture_resolver_views.sh --multi-target-sharing
 bash tools/reference/capture_resolver_views.sh --multi-target-sharing
 python3 -B tools/reference/verify_evidence.py
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_sharing_001_multi_target_daemon
 ```
+
+### Client EDNS payload normalization
+
+The [mixed-payload inputs](resolver-multi-target-edns-sharing-inputs.json)
+send the same unsigned A question from two sockets on one private `/32`.
+The first advertises EDNS UDP payload 1232; the second advertises 1400 and
+joins 400 ms later. The pinned server sent one 1232-byte-payload query to
+each peer and retained one worker when the first client timed out. The first
+reply was SERVFAIL with EDE 0; releasing peer 1 then gave the second client
+`192.0.2.12` at TTL 60. Both client replies advertised 1232. There were no
+additional peer queries before release. This measures a safe sharing case
+where both client limits meet the server's 1232-byte limit.
+
+Two isolated captures under ignored `run.yG9Xvk/` and `run.LHl19n/` used
+four distinct .NET processes. Their [normalized reports](resolver-multi-target-edns-sharing-reference.json)
+have the same SHA-256
+`68d6aefa413abecf0f025976475d9daf3e45c96289fc4e3bcf1038b3b28f8c8f`.
+The comparator checks exact client, upstream and synthetic reply packets,
+private routing, worker and peer counts, assembly digests and process
+independence. Seven negative controls were rejected. The first script run
+captured valid raw observations but exited because the comparator did not
+yet exist; it was retained under the ignored capture directory and then
+passed the completed comparator. A repeat of the earlier two-client fixture
+under `run.XgWCnG/` produced its unchanged normalized digest.
+
+The first Rust daemon replay failed because the second EDNS payload created
+another route worker. The route-wide key now clamps only a client EDNS
+payload at or above the server limit to that limit before comparing unsigned
+A requests. The shared reply is shaped for the joining client. The wire
+regression keeps smaller payloads, other EDNS options and DO distinct. The
+corrected daemon replay receives one query at each peer and the selected A
+answer under the second client's ID. Its client timeout is three seconds,
+so the reference's one-second timing class is not claimed as an exact match.
+The measured workload and response fields match; other EDNS shapes and route
+changes remain open. The [candidate regression record](resolver-multi-target-candidate-regression.json)
+retains the failing and corrected test results.
+
+```sh
+bash tools/reference/capture_resolver_views.sh --multi-target-edns-sharing
+bash tools/reference/capture_resolver_views.sh --multi-target-edns-sharing
+bash tools/reference/capture_resolver_views.sh --multi-target-sharing
+python3 -B tools/reference/verify_evidence.py
+cargo +1.99.1 test -p tdnsd --test forwarding_config s05_sharing_001_multi_target_daemon --locked
+```
+
+These observations support route-wide sharing and private-view isolation.
+The earlier Q025 and Q026 answers remain recorded in [EXIT.md](EXIT.md);
+their integrated S05 rerun is open. Full work admission, other EDNS shapes,
+transport combinations, cancellation and all-client-expiration schedules
+still need review. S05 acceptance remains open.

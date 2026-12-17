@@ -36,5 +36,28 @@
     "cause": "the clients selected distinct private /32 policy namespaces despite using the same named group",
     "correction": "assert two workers and two queries per peer, then compare the pinned distinct-address reference"
   },
+  "mixed_edns_payload_followup": {
+    "reference_commit": "96a38dd",
+    "candidate_commit": "86c8c53",
+    "reference_sha256": "68d6aefa413abecf0f025976475d9daf3e45c96289fc4e3bcf1038b3b28f8c8f",
+    "failing_test": "cargo +1.99.1 test -p tdnsd --test forwarding_config s05_sharing_001_multi_target_daemon_coalesces_normalized_edns_payloads --locked -- --nocapture",
+    "failure": {
+      "observed": "the second 1400-byte EDNS client caused an extra query at a peer instead of joining the 1232-byte client's worker",
+      "exit_code": 101
+    },
+    "correction": "clamp only EDNS payloads at or above the server limit in unsigned A route-flight keys, then shape the shared reply for the joining client; keep smaller payloads, other options and DO distinct",
+    "checks": [
+      {"command": "bash tools/reference/capture_resolver_views.sh --multi-target-edns-sharing", "result": "two independent runs, four distinct .NET processes, identical normalized report SHA-256, seven comparator controls rejected"},
+      {"command": "bash tools/reference/capture_resolver_views.sh --multi-target-sharing", "result": "prior two-client normalized report SHA-256 unchanged"},
+      {"command": "cargo +1.99.1 test -p tdnsd --test forwarding_config s05_sharing_001_multi_target_daemon --locked -- --nocapture", "result": "three passed"},
+      {"command": "cargo +1.99.1 fmt --all -- --check", "result": "passed"},
+      {"command": "cargo +1.99.1 build --workspace --locked", "result": "passed"},
+      {"command": "cargo +1.99.1 test --workspace --locked", "result": "430 passed, 11 ignored, zero failed"},
+      {"command": "cargo +1.99.1 test --workspace --features dnscrypt --locked", "result": "435 passed, 11 ignored, zero failed"},
+      {"command": "cargo +1.99.1 clippy --workspace --all-targets --locked -- -D warnings", "result": "passed"},
+      {"command": "python3 -B tools/reference/verify_evidence.py", "result": "167 offline tests passed"},
+      {"command": "python3 tools/check_api_plan.py", "result": "287 pairs, one fallback; upstream and client source comparisons skipped without paths"}
+    ]
+  },
   "status": "candidate regression corrected; S05 acceptance remains open"
 }
