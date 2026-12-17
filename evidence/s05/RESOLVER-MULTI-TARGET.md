@@ -242,6 +242,31 @@ bash tools/reference/capture_resolver_views.sh --multi-stale-negative
 python3 -B tools/reference/verify_evidence.py
 ```
 
+### Two private views with stale multi-target routes
+
+The [two-view inputs](resolver-multi-stale-views-inputs.json) prime the same
+name from two private `/32` client views through the same two forward targets.
+View 0 receives `192.0.2.11` and view 1 receives `192.0.2.12`, each at TTL 1.
+After both expire, each view holds two refresh queries and receives its own
+stale answer at TTL 30 with EDE 3. Releasing the corresponding peer gives
+that view a warm `192.0.2.21` or `192.0.2.22` at TTL 20. Both orders were
+captured. Each warm query made zero observed peer requests; the route observer
+recorded the selected target set and separate private shadow markers.
+
+Two isolated capture runs under ignored `run.RGurxf/` and `run.HxjPAP/`
+used four fresh .NET processes each. They produced the same
+[normalized report](resolver-multi-stale-views-reference.json), SHA-256
+`719524fb2072cd82f7f0915360fcdcf162773db31d5619090c3c5a5632e83213`.
+The comparator checks client and peer packet bytes, loaded assembly digests,
+route markers and distinct processes; seven mutations were rejected. The
+offline verifier pins the input and normalized report as a separate group.
+
+```sh
+bash tools/reference/capture_resolver_views.sh --multi-stale-views
+bash tools/reference/capture_resolver_views.sh --multi-stale-views
+python3 -B tools/reference/verify_evidence.py
+```
+
 ### Rust route cache and candidate replay
 
 The candidate now admits the combined mode. It stores a multi-target answer
@@ -272,11 +297,12 @@ with an SOA from either peer, then checks the stale reply, warm replacement
 and zero new peer packets. Its assertions read the independent original
 reports. The [follow-up record](resolver-multi-stale-candidate-regression.json)
 identifies the tested daemon commit and locked workspace runs.
-Candidate-only tests also separate two private views and keep route and
-direct-peer entries under one cache entry limit. The pinned server's
-second-view behavior, combined-mode cancellation, signed data and public ECS
-remain unmeasured. Full integrated comparison, structural coverage and
-independent review remain open; this work does not accept S05.
+The Rust daemon replay matched both two-view orders: two peer queries per
+prime and refresh, distinct stale and warm answers, and zero new peer packets
+on warm reads. A candidate-only test keeps route and direct-peer entries
+under one cache entry limit. Combined-mode cancellation, signed data and
+public ECS remain unmeasured. Full integrated comparison, structural
+coverage and independent review remain open; this work does not accept S05.
 
 The original-generated EDE text exposes concrete peer addresses. The Rust
 candidate omits those addresses from generated diagnostics while retaining

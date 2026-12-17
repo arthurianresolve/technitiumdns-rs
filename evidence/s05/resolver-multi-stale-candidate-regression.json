@@ -5,7 +5,8 @@
   "reference_sha256": {
     "selected_positive": "adfadb481249c3bb7732d1879393747baad54bc43b486f30c77f516220bfb28c",
     "early_failure": "777cf77b9e72100e3d78b4873589ec3edd3974cf2790143cd00d60d8731bc02a",
-    "late_negative": "46e1da8fa5390ff665676a46e71bcac54edc6cc250fcaa6477f4ccc39ed6b7f7"
+    "late_negative": "46e1da8fa5390ff665676a46e71bcac54edc6cc250fcaa6477f4ccc39ed6b7f7",
+    "two_views": "719524fb2072cd82f7f0915360fcdcf162773db31d5619090c3c5a5632e83213"
   },
   "failures": [
     {
@@ -71,7 +72,22 @@
       {"command": "python3 tools/check_api_plan.py", "result": "287 pairs, one fallback; upstream and client source comparisons skipped without paths"}
     ]
   },
-  "candidate_only_checks": ["two private views retain distinct warm answers", "route and direct-peer entries share one configured cache entry limit"],
-  "remaining": ["combined-mode cancellation", "pinned second-view observation", "signed data", "public ECS", "full integrated comparison", "structural coverage", "independent review"],
+  "views_followup": {
+    "reference_commit": "eb892d497b2df002dc624b5a3277ec89ae8fb943",
+    "candidate_commit": "0d94f90c223765de76ff86eaa91c21efb0ff4bfb",
+    "observed": "both original and Rust daemon kept two private /32 views separate in both orders: two peer queries per prime and refresh, stale A TTL 30 EDE 3, distinct selected warm A TTL 20, zero warm peer queries",
+    "checks": [
+      {"command": "bash tools/reference/capture_resolver_views.sh --multi-stale-views", "result": "two independent runs, eight distinct .NET processes, identical normalized report SHA-256, seven comparator controls rejected"},
+      {"command": "cargo +1.99.1 test -p tdnsd --test forwarding_config --locked", "result": "36 passed"},
+      {"command": "cargo +1.99.1 fmt --all -- --check", "result": "passed"},
+      {"command": "cargo +1.99.1 build --workspace --locked", "result": "passed"},
+      {"command": "cargo +1.99.1 test --workspace --locked", "result": "427 passed, 11 ignored, zero failed"},
+      {"command": "cargo +1.99.1 test --workspace --features dnscrypt --locked", "result": "432 passed, 11 ignored, zero failed"},
+      {"command": "cargo +1.99.1 clippy --workspace --all-targets --locked -- -D warnings", "result": "passed"},
+      {"command": "python3 -B tools/reference/verify_evidence.py", "result": "155 offline tests passed"}
+    ]
+  },
+  "candidate_only_checks": ["route and direct-peer entries share one configured cache entry limit"],
+  "remaining": ["combined-mode cancellation", "signed data", "public ECS", "full integrated comparison", "structural coverage", "independent review"],
   "status": "partial candidate replay; S05 remains open"
 }
