@@ -14,6 +14,7 @@ use std::{
     io::{self, Read},
     net::{IpAddr, SocketAddr},
     sync::Arc,
+    time::Duration,
 };
 use tdns_policy::forwarding::{
     ForwardGroup, ForwardRule, ForwardTarget, ForwardTransport, ForwardingPolicy,
@@ -204,6 +205,16 @@ impl Default for Limits {
             prefetch_eligibility: 60,
             prefetch_trigger: 0,
         }
+    }
+}
+
+impl Limits {
+    pub(super) fn peer_budget(self) -> Duration {
+        // The adapter must finish before the outer worker deadline so a peer
+        // timeout retains its cause. Reserve at most 250 ms, or one quarter
+        // of a short worker budget, for cancellation and publication.
+        let margin = self.worker_ms.div_ceil(4).min(250);
+        Duration::from_millis(self.worker_ms.saturating_sub(margin).max(1))
     }
 }
 

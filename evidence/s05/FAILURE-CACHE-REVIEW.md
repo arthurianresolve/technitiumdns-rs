@@ -1,13 +1,14 @@
 # S05-FAILURE-001: native resolver failure cache candidate
 
-Status: paired original and daemon observations for cold SERVFAIL; S05 remains
-open. The response EDE difference was corrected on the candidate after a
-failing test. Cold timeout remains a separate uncaptured case.
+Status: paired original and daemon observations for cold SERVFAIL and cold
+timeout; S05 remains open. Response EDE differences were corrected after
+failing tests. The original's plain retry after an EDNS timeout remains an
+unimplemented Rust resolution difference.
 
 The source is [`native/pool.rs`](../../crates/tdns-resolver/src/pool.rs) and its
 loopback and state tests in [`native/pool/tests.rs`](../../crates/tdns-resolver/src/pool/tests.rs).
 The route key includes the resolver generation, question, route and checking
-mode. A cold `Upstream`, typed peer SERVFAIL or `Bogus` result is retained for the configured
+mode. A cold `Upstream`, typed peer SERVFAIL or timeout, or `Bogus` result is retained for the configured
 `failure_secs` (1–300 seconds, default 10). A matching repeat returns the same
 SERVFAIL category without starting upstream work. Local `Busy` and `Deadline`
 outcomes are not retained. Existing fresh or eligible stale answers keep their
@@ -25,8 +26,8 @@ The existing
 [paired bad-cache expiry capture](resolver-validation-failure-expiry-reference.json)
 observes a DNSSEC validation failure reused without upstream work, then
 queried again after 11.25 seconds. That is related evidence. The matched cold
-SERVFAIL capture below tests a different upstream failure class. The original's
-response, retry timing and state for a matched cold timeout remain missing.
+SERVFAIL capture below tests a different upstream failure class. The matched
+cold timeout capture below establishes the original response, retry and state.
 The broader failed-zone and
 ancestor-query rules in RFC 9520 §3.3 are not established by this per-question
 cache.
@@ -70,9 +71,86 @@ adapter had collapsed it into generic `Failure::Upstream`. The corrected
 adapter retains a typed peer SERVFAIL through the failure cache and renders
 both observed EDE options only for that category. The focused daemon test then
 passed: SERVFAIL, EDE 22 and 13 on cold and warm replies, zero warm peer
-packets, and positive post-expiry recovery. The separate no-response timeout
-test still requires no peer-specific EDE. These checks cover the frozen input
+packets, and positive post-expiry recovery. These checks cover the frozen input
 fields; they do not prove all forwarding error categories or full S05 parity.
+
+## Pinned cold timeout observation and candidate correction
+
+The [timeout input](resolver-timeout-inputs.json) withholds every peer reply
+for `timed-out.lab.example.com`, with an EDNS 1232 client, first ID 54200,
+2,900 ms client timeout, 1,000 ms forwarder timeout and one configured retry.
+It then asks again and, after 11.25 seconds, supplies A `192.0.2.19` TTL 60.
+The [normalized original report](resolver-timeout-reference.json) records
+SERVFAIL with EDE 22 text `Request timed out for timed-out.lab.example.com. A IN`
+and EDE 13 text `timed-out.lab.example.com. A IN` on both cold and warm
+replies. The original sent two peer packets for the cold lookup: one with
+EDNS, then one without EDNS using the same peer DNS ID. It sent zero warm peer
+packets in the measured 100 ms window, cached the failure with EDE 22 and 13,
+and returned the controlled A after expiry without EDE.
+
+Independent isolated pairs in ignored `.reference/resolver-timeout-runs/`
+`run.uPeA0D` (PIDs 2371501 and 2371562) and `run.28lhYK` (PIDs 2371711
+and 2371769) produced identical normalized SHA-256
+`cc3c8e8bc65d10ca614d170566c6751e7350a0650b213303dec3b2323bd1cb88`.
+The input SHA-256 is
+`d172ebfbd3c98e6d57ac42e349890890dda9676a46bb04a42c07471f92072a0d`.
+The comparator checks client and peer wire fields, retry EDNS shape, loaded
+assembly digests, culture, configured budgets, cache state, peer silence and
+process independence. Seven mutations were rejected, including a removed
+plain retry, changed retry EDNS, extra warm peer packet and changed recovery
+answer. Earlier 5,000 ms trials were retained locally in `run.4SHX3B` and
+`run.si6tYu`; the final 2,900 ms input fits the daemon's configured
+`client_ms` ceiling and still covers the original's roughly 2.08-second cold
+result.
+
+The first Rust daemon assertion on that input failed with no EDE. Distinct
+`PeerTimeout` and `Deadline` outcomes now prevent a peer failure from being
+reported as a client wait timeout. The backend reserves the smaller of 250 ms
+and one quarter of `worker_ms` for adapter completion; before that correction
+the underlying transport timeout and the outer worker deadline raced, and
+the typed error was not stable. The daemon test now passes cold EDE 22 and 13,
+warm cached EDE with zero peer packets, and positive post-expiry recovery.
+In one observed candidate run the Rust peer received one cold packet, while
+the pinned original sent an EDNS query then a plain retry. This is an open
+resolution-compatibility and resilience difference; no claim of superior
+behavior or approval is made for omitting the fallback.
+
+The first attempt at the Rust daemon test requested `client_ms=5000` and
+correctly failed configuration validation at the production 2,900 ms ceiling.
+The corrected matched input uses 2,900 ms. Before the peer-budget correction,
+the Rust timeout assertion failed with an empty EDE list; a subsequent run
+showed that simply adding a `PeerTimeout` variant was insufficient because the
+outer worker timer could win. The final implementation reserves adapter time
+inside `worker_ms`. Its separate queued-worker regression confirms an outer
+deadline can still expire without a peer packet or peer-specific diagnostic.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --timeout
+python3 -B tools/reference/compare_resolver_timeout.py \
+  .reference/resolver-timeout-runs/run.uPeA0D evidence/s05/resolver-timeout-inputs.json
+python3 -B tools/reference/compare_resolver_timeout.py \
+  .reference/resolver-timeout-runs/run.28lhYK evidence/s05/resolver-timeout-inputs.json
+python3 -B tools/reference/verify_evidence.py
+cargo +1.99.1 test --locked --offline -p tdns-resolver --lib
+cargo +1.99.1 test --locked --offline -p tdnsd --test resolver_failure
+cargo +1.99.1 test --workspace --locked --offline
+cargo +1.99.1 test --locked --offline -p tdnsd --features dnscrypt --test resolver_failure
+cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings
+cargo +1.99.1 fmt --all -- --check
+python3 -B tools/check_api_plan.py
+```
+
+The final reference pairs matched and rejected seven controls each. The
+offline verifier passed 204 tests. The final Rust resolver library run passed
+30 tests, the default and DNSCrypt daemon failure runs passed three each,
+and the full workspace test command exited zero. Workspace Clippy and format
+checks passed. The API checker reported 287 pairs and one fallback, without
+optional upstream or client source comparisons. A fresh daemon build also
+passed the four isolated signed-child probes (`signed`,
+`wrong_delegation_key`, `validation_disabled_with_ds`, `altered_signature`).
+The optional probe environment emitted DSA import deprecation warnings; the
+synthetic probe itself used Ed25519. These checks do not constitute an S05 or
+S06 reacceptance review.
 
 ## First discrepancy and corrected observation
 
@@ -101,7 +179,9 @@ packet within 50 ms. It is not a pinned-reference comparison.
 fresh daemon with `--resolver-config`, a synthetic UDP peer and an EDNS client.
 With `worker_ms=250`, `client_ms=1000` and `failure_secs=1`, the first request
 sent one peer question, received no peer response and returned SERVFAIL with
-RD/RA and no EDE. A new-ID repeat returned the same category with **zero**
+RD/RA. The original candidate had no EDE because the outer worker deadline
+raced Hickory's transport timeout. The corrected candidate returns typed EDE
+22 and 13. A new-ID repeat returned the same category with **zero**
 additional peer packets in a bounded 100 ms window. A different name then
 reached the peer and returned a controlled A answer, providing a positive
 observer control. After 1,050 ms the failed name reached the peer again and
@@ -109,9 +189,9 @@ returned A; a warm repeat returned A with zero new peer packets. Every client
 reply was checked for ID, question and source. The exact final test passed in
 two separate `cargo test` invocations, each with a fresh daemon process.
 
-The no-response test establishes candidate daemon behavior, not pinned-original
-timeout behavior. Before S05 reacceptance, review this correction and capture
-the original cold timeout twice on matched inputs,
+The 250 ms no-response test establishes candidate daemon behavior with a
+short operator lifetime; the matched original uses the 2,900 ms client budget
+below. Before S05 reacceptance, review the EDNS/plain fallback difference,
 test checked DNSSEC failure and stale recovery through the daemon, and review
 any intentional difference. Production performance acceptance remains separate.
 
@@ -184,5 +264,5 @@ pinned `CacheZoneManager` and its paired bad-cache expiry observation showed a
 the daemon recovery test requests one second explicitly to exercise operator
 configuration. On the corrected candidate, all nine native pool tests and the
 daemon test passed; workspace all-targets Clippy with `-D warnings`, formatting
-and `git diff --check` passed. This correction does not turn the related
-DNSSEC observation into a matched cold-timeout comparison.
+and `git diff --check` passed. The separate matched cold-timeout capture above
+was added later and retains its own independent observations.

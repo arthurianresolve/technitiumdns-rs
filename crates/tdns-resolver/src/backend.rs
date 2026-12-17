@@ -175,7 +175,7 @@ impl Backend {
         let peer = peer.or_else(|| stamp.as_ref().map(|value| value.address()));
         let make = |checking_disabled: bool| -> io::Result<Client> {
             let validate = target.validate && !checking_disabled;
-            let budget = Duration::from_millis(limits.worker_ms);
+            let budget = limits.peer_budget();
             let provider = Provider {
                 child: None,
                 #[cfg(feature = "dnscrypt")]
@@ -384,6 +384,7 @@ fn translate(key: &Key, error: NetError, peer: Option<SocketAddr>) -> Result<Mes
         NetError::Dns(DnsError::ResponseCode(ResponseCode::ServFail)) => {
             Err(peer.map_or(Failure::Upstream, Failure::PeerServFail))
         }
+        NetError::Timeout if peer.is_some() => Err(Failure::PeerTimeout),
         _ => Err(Failure::Upstream),
     }
 }

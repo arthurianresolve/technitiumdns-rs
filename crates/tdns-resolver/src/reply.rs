@@ -18,6 +18,7 @@ pub(super) enum Failure {
     Deadline,
     Upstream,
     PeerServFail(SocketAddr),
+    PeerTimeout,
     Bogus,
 }
 
@@ -288,6 +289,15 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
                     options.push(extended_error(
                         22,
                         &format!("{peer} returned RCODE=ServerFailure for {question}"),
+                    ));
+                    options.push(extended_error(13, &question));
+                    None
+                }
+                Failure::PeerTimeout => {
+                    let question = format!("{} {} IN", q.name().to_ascii(), q.query_type());
+                    options.push(extended_error(
+                        22,
+                        &format!("Request timed out for {question}"),
                     ));
                     options.push(extended_error(13, &question));
                     None

@@ -141,17 +141,17 @@ async fn a_full_queue_allows_joining_but_rejects_an_independent_miss() {
 }
 
 #[tokio::test]
-async fn worker_expiry_releases_capacity_and_a_late_answer_cannot_repopulate_the_cache() {
+async fn peer_timeout_releases_capacity_and_a_late_answer_cannot_repopulate_the_cache() {
     let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let pool = test_pool(&socket, 0, 1, 250);
     let a = ask(&pool, "expired.example.");
     let old = held(&socket).await;
-    assert!(matches!(a.await.unwrap(), Err(Failure::Upstream)));
+    assert!(matches!(a.await.unwrap(), Err(Failure::PeerTimeout)));
     wait_for(&pool, 0, 0).await;
     release(&socket, old).await;
     assert!(matches!(
         ask(&pool, "expired.example.").await.unwrap(),
-        Err(Failure::Upstream)
+        Err(Failure::PeerTimeout)
     ));
     assert!(socket.try_recv_from(&mut [0; 512]).is_err());
     pool.state
@@ -169,17 +169,37 @@ async fn worker_expiry_releases_capacity_and_a_late_answer_cannot_repopulate_the
 }
 
 #[tokio::test]
+async fn queued_worker_deadline_expires_without_a_peer_request() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let pool = test_pool(&socket, 0, 1, 250);
+    let held_permit = pool.workers.acquire().await.unwrap();
+    let queued = ask(&pool, "queued-expiry.example.");
+    assert!(matches!(queued.await.unwrap(), Err(Failure::Upstream)));
+    assert!(
+        timeout(Duration::from_millis(50), held(&socket))
+            .await
+            .is_err()
+    );
+    drop(held_permit);
+    wait_for(&pool, 0, 0).await;
+
+    let recovered = ask(&pool, "other.example.");
+    release(&socket, held(&socket).await).await;
+    assert!(recovered.await.unwrap().is_ok());
+}
+
+#[tokio::test]
 async fn cold_failure_suppresses_repeat_peer_work_without_poisoning_another_name() {
     let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let pool = test_pool(&socket, 0, 1, 250);
     let failed = ask(&pool, "failed.example.");
     let old = held(&socket).await;
-    assert!(matches!(failed.await.unwrap(), Err(Failure::Upstream)));
+    assert!(matches!(failed.await.unwrap(), Err(Failure::PeerTimeout)));
     wait_for(&pool, 0, 0).await;
 
     assert!(matches!(
         ask(&pool, "failed.example.").await.unwrap(),
-        Err(Failure::Upstream)
+        Err(Failure::PeerTimeout)
     ));
     assert!(
         timeout(Duration::from_millis(50), held(&socket))

@@ -24,7 +24,6 @@ use std::{
     io,
     net::{IpAddr, SocketAddr},
     sync::Arc,
-    time::Duration,
 };
 
 pub(super) struct Authority {
@@ -48,7 +47,7 @@ impl Backend {
         {
             return Err(invalid("invalid child address or source"));
         }
-        let budget = Duration::from_millis(limits.worker_ms);
+        let budget = limits.peer_budget();
         let mut server = NameServerConfig::udp_and_tcp(address.ip());
         for conn in &mut server.connections {
             conn.port = address.port();

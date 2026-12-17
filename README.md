@@ -106,6 +106,11 @@ Cold upstream and DNSSEC validation failures are cached for `failure_secs`
 (1–300 seconds, default 10) per route, question and checking mode. The failure
 cache retains at most 1,024 entries or the configured answer-entry limit,
 whichever is smaller. Local admission and client deadline failures are not cached.
+`client_ms` is limited to 2,900 ms under the daemon's three-second ingress
+deadline; `worker_ms` can be longer for background publication.
+The upstream exchange receives at most `worker_ms` minus the smaller of 250 ms
+and one quarter of `worker_ms`. The remaining worker budget lets the adapter
+classify and publish a peer timeout before the absolute worker deadline.
 
 The offline TTL reader is available through
 `cargo +1.99.1 run -p tdns-testkit -- path/to/observed.jsonl`.
