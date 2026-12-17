@@ -2,7 +2,7 @@
 
 Rust-native reimplementation project for Technitium DNS Server.
 
-The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S06 have scoped acceptance records for earlier builds. Later resolver and authority integration reopened S05 and S06; [Q043 ECS selection](evidence/s05/ECS-CACHE-REVIEW.md) and the integrated review remain open. The [S06 review](evidence/s06/EXIT.md) covers its tested native authority and forwarding scope. [S07](technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery) is planned for authenticated updates and transfers. The project targets Rust 2024 with MSRV 1.99.1.
+The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S06 have scoped acceptance records for earlier builds. Later resolver and authority integration reopened S05 and S06. The [integrated rerun at `b93c94e`](evidence/s05/INTEGRATION-2026-12-17-B93C94E.md) leaves Q027 (stale service) and [Q043 (ECS selection)](evidence/s05/ECS-CACHE-REVIEW.md) open. The [S06 review](evidence/s06/EXIT.md) covers its tested native authority and forwarding scope. [S07](technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery) is planned for authenticated updates and transfers. The project targets Rust 2024 with MSRV 1.99.1.
 
 The [optional DNSCrypt v2 guide](technitiumdns-rs/Technitium-Rust-DNSCrypt.md) covers Rust listeners, forwarding, stamp import, key rotation and the opt-in loopback panel. The [verification report](evidence/dnscrypt/REVIEW.md) records signed forwarding, transport measurements and open release gates.
 

@@ -1,6 +1,6 @@
 # Optional DNSCrypt v2 transport
 
-This is a Rust-specific extension to the [architecture](Technitium-Rust-Architecture.md). It has a separate verification track. S03–S06 acceptance records cover their original scope. S07 remains planned; its update and transfer work has not started. The [December review](../evidence/dnscrypt/REVIEW.md) records functional passes and two open release gates, decision coverage and operating-load acceptance. Keep the extension opt-in.
+This is a Rust-specific extension to the [architecture](Technitium-Rust-Architecture.md). It has a separate verification track. S03–S06 acceptance records cover their original scope. S07 remains planned. The [UPDATE](../evidence/s07/UPDATE-PERMISSION.md) and [AXFR/IXFR](../evidence/s07/ZONE-TRANSFER.md) captures document preparatory tests of the original server. Rust implementation awaits S05/S06 acceptance. The [December review](../evidence/dnscrypt/REVIEW.md) records functional passes and two open release gates, decision coverage and operating-load acceptance. Keep the extension opt-in.
 
 ## Build and configuration
 

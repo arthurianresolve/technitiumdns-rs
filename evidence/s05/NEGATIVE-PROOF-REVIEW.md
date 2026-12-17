@@ -1,8 +1,10 @@
 # S05-VALIDATION-002 signed-negative reference review
 
-This is reference evidence for Q040, not a slice acceptance record. The Rust
-daemon still needs an independent replay of the full negative response,
-including proof records, AD, CD and EDE. Q040 remains open.
+Two [Rust daemon replays](#rust-daemon-replay) each matched all 16 normalized
+client replies from the pinned original, including denial proofs, AD, CD and EDE.
+Cold lookups required 9–12 upstream requests in Rust and 8 in the original.
+Q040 remains open pending independent review of that difference and its
+performance impact. This comparison does not grant slice acceptance.
 
 ## Canonical-order and proof checks
 

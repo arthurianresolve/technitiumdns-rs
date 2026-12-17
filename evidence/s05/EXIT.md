@@ -1,10 +1,10 @@
 # S05 functional review
 
 Codex reviewed the Linux daemon and its isolated resolver tests on 16 December 2026.
-**S05 accepted for the tested functional scope.** S06 is the next gate.
-Later integration reopened S05. The pinned cold SERVFAIL comparison and Rust
-correction are recorded in [S05-FAILURE-001](FAILURE-CACHE-REVIEW.md); this
-historical acceptance does not cover that change or the still-open Q043 review.
+**Historical acceptance covers the tested functional scope only.**
+Later integration reopened S05 and S06. The [rerun at `b93c94e`](INTEGRATION-2026-12-17-B93C94E.md)
+records the remaining Q027 and Q043 work. The [cold SERVFAIL comparison](FAILURE-CACHE-REVIEW.md)
+and resulting Rust correction also postdate this acceptance.
 This record follows the [S04 review](../s04/REVIEW-02.md) and supersedes the
 open items in the [initial integration review](RESOLVER-SERVICE.md) for the
 cases below. The [component decision](RESOLVER-CLIENTS.md) stands. Use
@@ -131,7 +131,8 @@ extended error.
 
 The later [signed-negative reference](NEGATIVE-PROOF-REVIEW.md) measures full
 NODATA and NXDOMAIN proof sections and AD/CD behavior in the pinned original.
-The corresponding Rust daemon comparison remains open under Q040.
+Two [daemon replays](NEGATIVE-PROOF-REVIEW.md#rust-daemon-replay) each matched all 16 normalized client replies.
+Q040 remains open for independent review of extra upstream requests on cold lookups.
 
 ## Integration reruns and discrepancies
 
