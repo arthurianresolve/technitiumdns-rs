@@ -2469,6 +2469,198 @@ fn forwarding_config_rejects_unavailable_route_capabilities_before_readiness() {
 }
 
 #[test]
+fn s05_forward_002_daemon_queries_every_peer_at_the_64_target_boundary() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-cap-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-cap-reference.json"
+    ))
+    .unwrap();
+    let expected = &reference["trials"][0];
+    assert_eq!(expected["configured_targets"], 64);
+    assert_eq!(expected["observed_peer_queries_before_reply"], 64);
+
+    let peers = (0..64)
+        .map(|_| UdpSocket::bind("127.0.0.1:0"))
+        .collect::<std::io::Result<Vec<_>>>()
+        .unwrap();
+    for peer in &peers {
+        peer.set_nonblocking(true).unwrap();
+    }
+    let scratch = Scratch::new();
+    let config = scratch.0.join("multi-cap.json");
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.31/32":"one"},
+        "forwarders": [{"name":"boundary","forwarderProtocol":"Udp",
+            "forwarderAddresses":peers.iter().map(|peer| peer.local_addr().unwrap().to_string()).collect::<Vec<_>>(),
+            "dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{
+            "domains":[inputs["name"].as_str().unwrap()],"forwarders":["boundary"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) = start_with_options(&config, None, None, &[]);
+    let client = UdpSocket::bind("127.0.0.31:0").unwrap();
+    client.set_nonblocking(true).unwrap();
+    let name = Name::from_ascii(format!("{}.", inputs["name"].as_str().unwrap())).unwrap();
+    let query = |id| {
+        let mut message = Message::new(id, MessageType::Query, OpCode::Query);
+        message.metadata.recursion_desired = true;
+        message.add_query(Query::query(name.clone(), RecordType::A));
+        message.to_vec().unwrap()
+    };
+    let id = inputs["query_id"].as_u64().unwrap() as u16;
+    client.send_to(&query(id), listener).unwrap();
+    let mut observed = std::iter::repeat_with(|| None)
+        .take(peers.len())
+        .collect::<Vec<Option<(Message, SocketAddr)>>>();
+    let mut packet = [0; 4096];
+    let until = Instant::now() + Duration::from_secs(1);
+    while observed.iter().any(Option::is_none) && Instant::now() < until {
+        for (index, peer) in peers.iter().enumerate() {
+            if observed[index].is_some() {
+                continue;
+            }
+            match peer.recv_from(&mut packet) {
+                Ok((size, source)) => {
+                    let request = Message::from_vec(&packet[..size]).unwrap();
+                    assert_eq!(
+                        request.queries,
+                        vec![Query::query(name.clone(), RecordType::A)]
+                    );
+                    observed[index] = Some((request, source));
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {}
+                Err(error) => panic!("boundary peer {index} receive: {error}"),
+            }
+        }
+        thread::sleep(Duration::from_millis(1));
+    }
+    assert_eq!(
+        observed.iter().filter(|query| query.is_some()).count(),
+        64,
+        "a permitted target did not receive a query before the first reply"
+    );
+    assert!(matches!(client.recv_from(&mut packet), Err(error)
+        if error.kind() == std::io::ErrorKind::WouldBlock));
+    let (winner_query, winner_source) = observed[0].as_ref().unwrap();
+    let mut answer = Message::new(
+        winner_query.metadata.id,
+        MessageType::Response,
+        winner_query.metadata.op_code,
+    );
+    answer.queries.clone_from(&winner_query.queries);
+    answer.metadata.recursion_desired = winner_query.metadata.recursion_desired;
+    answer.metadata.recursion_available = true;
+    answer.add_answer(Record::from_rdata(
+        name.clone(),
+        expected["client_ttl"].as_u64().unwrap() as u32,
+        RData::A(A(expected["client_address"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap())),
+    ));
+    peers[0]
+        .send_to(&answer.to_vec().unwrap(), winner_source)
+        .unwrap();
+    let read_client = |expected_id| {
+        let until = Instant::now() + Duration::from_secs(2);
+        let mut reply_packet = [0; 4096];
+        loop {
+            match client.recv_from(&mut reply_packet) {
+                Ok((size, _)) => {
+                    let response = Message::from_vec(&reply_packet[..size]).unwrap();
+                    assert_eq!(response.metadata.id, expected_id);
+                    assert_eq!(response.metadata.response_code, ResponseCode::NoError);
+                    assert_eq!(response.answers.len(), 1);
+                    assert_eq!(response.answers[0].data, answer.answers[0].data);
+                    assert!(response.answers[0].ttl > 0 && response.answers[0].ttl <= 60);
+                    break;
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                    assert!(Instant::now() < until, "boundary client reply timed out");
+                    thread::sleep(Duration::from_millis(1));
+                }
+                Err(error) => panic!("boundary client receive: {error}"),
+            }
+        }
+    };
+    read_client(id);
+    client.send_to(&query(id + 1), listener).unwrap();
+    read_client(id + 1);
+    thread::sleep(Duration::from_millis(50));
+    for (index, peer) in peers.iter().enumerate() {
+        assert!(
+            matches!(peer.recv_from(&mut packet), Err(error)
+            if error.kind() == std::io::ErrorKind::WouldBlock),
+            "warm answer contacted boundary peer {index}"
+        );
+    }
+    stop(&mut daemon);
+}
+
+#[test]
+fn s05_forward_002_allows_65_rules_with_one_target_each() {
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let scratch = Scratch::new();
+    let config = scratch.0.join("many-rules.json");
+    let rules = (0..65)
+        .map(|index| {
+            serde_json::json!({
+                "domains":[format!("rule-{index}.lab.example.com")],
+                "forwarders":["one-peer"]
+            })
+        })
+        .collect::<Vec<_>>();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.31/32":"one"},
+        "forwarders": [{"name":"one-peer","forwarderProtocol":"Udp",
+            "forwarderAddresses":[peer.local_addr().unwrap().to_string()],
+            "dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":rules}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) = start_with_options(&config, None, None, &[]);
+    let mut query = Message::new(32202, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii("rule-64.lab.example.com.").unwrap(),
+        RecordType::A,
+    ));
+    let client = UdpSocket::bind("127.0.0.31:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let mut packet = [0; 4096];
+    let (size, origin) = peer.recv_from(&mut packet).unwrap();
+    let upstream = Message::from_vec(&packet[..size]).unwrap();
+    assert_eq!(upstream.queries, query.queries);
+    let mut answer = Message::new(
+        upstream.metadata.id,
+        MessageType::Response,
+        upstream.metadata.op_code,
+    );
+    answer.queries.clone_from(&upstream.queries);
+    answer.metadata.recursion_desired = upstream.metadata.recursion_desired;
+    answer.metadata.recursion_available = true;
+    answer.add_answer(Record::from_rdata(
+        upstream.queries[0].name.clone(),
+        60,
+        RData::A(A("192.0.2.64".parse().unwrap())),
+    ));
+    peer.send_to(&answer.to_vec().unwrap(), origin).unwrap();
+    let (size, _) = client.recv_from(&mut packet).unwrap();
+    let reply = Message::from_vec(&packet[..size]).unwrap();
+    assert_eq!(reply.metadata.id, query.metadata.id);
+    assert_eq!(reply.answers[0].data, answer.answers[0].data);
+    stop(&mut daemon);
+}
+
+#[test]
 fn multi_target_stale_mode_starts_with_route_cache() {
     let scratch = Scratch::new();
     let config = scratch.0.join("multi-stale.json");

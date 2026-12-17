@@ -132,6 +132,25 @@ is 1–64. A lower configured active limit can queue peers even for a route
 within the static cap. Thus the guard bounds spawned jobs per lookup; it does
 not by itself prove 64 peers always run concurrently.
 
+The focused Rust daemon boundary replay now creates 64 disposable UDP peers,
+starts one active rule with all 64 targets, and withholds every peer reply
+until all 64 peers have received the same question. With the default
+64-permit active-work budget, all 64 queries arrived before the first reply;
+peer 0 then returned the pinned `192.0.2.11` answer at TTL 60. A new-ID warm
+request reused that answer and sent no packet to any of the 64 peers in the
+50 ms quiet window. The existing 65-target startup control still observes
+an error and no readiness announcement. A separate daemon control started
+with **65 distinct rules containing one target each** and resolved a name in
+rule 65, confirming that the admission limit counts targets per active rule,
+not rules globally. These Rust controls use disposable ports and do not claim
+performance sizing or parity above 64 targets.
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_forward_002_daemon_queries_every_peer_at_the_64_target_boundary -- --exact
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_forward_002_allows_65_rules_with_one_target_each -- --exact
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config forwarding_config_rejects_unavailable_route_capabilities_before_readiness -- --exact
+```
+
 The [pinned boundary inputs](resolver-multi-cap-inputs.json) configured 64
 and 65 distinct UDP targets in a disposable network namespace. The original
 Advanced Forwarding app admitted both configurations. Before any peer was
