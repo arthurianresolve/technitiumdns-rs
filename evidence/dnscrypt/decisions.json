@@ -3,8 +3,9 @@
     "rule": "DC-TRACE-2",
     "profile": "release",
     "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
-    "inputs": "0d70514dfd2c017cc71fb1d66434a7d8aaa47e037ac178af51ea2c732392807d",
-    "executable": "1625f2012b967e6d07c96d46bebe49f720c1e4bb595c630e117b8221111bf8b9",
+    "inputs": "e307d249f42c34271ff5a7ee3f378f60ee0a6251132c498030ad2b8821ede0c4",
+    "workspace": "ed92ec3f5a5cbb39ec9624904d31efa3961e46a841db6393cb8468f1b1affffe",
+    "executable": "b37eb8fc51da9c902396cc217b77b33b2a109e2ec5ef4415b869f728cd161fbf",
     "events": "2ec848f9d2f9a28eb5c1b35850c378814827c0085323b8ef42ee62b8190754f7",
     "sites": {
       "endpoint": {
@@ -972,14 +973,15 @@
         "requires_skip_proof": []
       }
     },
-    "plain_executable": "1397ca9247c0b1cd0b757dca601ce0b25c3763306a07fa5e4d419516b798416d"
+    "plain_executable": "b500db4c7bb2682ae1bf2e98cd8954e54ca4b19d9599f6abad371f43953cc855"
   },
   "admin": {
     "rule": "DC-TRACE-2",
     "profile": "release",
     "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
-    "inputs": "e2d6709d908292c7af5e3bcc723742d9dc3ff54f980bdf0c0d97d5e6cf911d76",
-    "executable": "98a391f71d3bbc24bfe33922325724f320f356326da36c4ab11a21af6f7b05b8",
+    "inputs": "cba80c5e7202c1b6ee11271ad982cce102857cceeb98517d082ee273eae2c21a",
+    "workspace": "ed92ec3f5a5cbb39ec9624904d31efa3961e46a841db6393cb8468f1b1affffe",
+    "executable": "d0700956fa3a9cec1d91d542b01a9d94cce257cc35331f3ca21ce3cb72dae144",
     "events": "1ee303c3196c42fdc885594592f2e8d502ddc247c3dac037c65e44704ba0acb1",
     "sites": {
       "request": {
@@ -1289,6 +1291,6 @@
         ]
       }
     },
-    "plain_executable": "1fadbe4805762f0c3555aea167858029a4e1fa51fa3195f5e75d750511662f79"
+    "plain_executable": "5617953e7a955a5c6b645467d47d6409ce326bc0601dcb0f3e51df15aa6895c7"
   }
 }

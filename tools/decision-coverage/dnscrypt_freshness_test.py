@@ -1,0 +1,48 @@
+"""Negative controls for the DNSCrypt decision input boundary."""
+
+import importlib.util
+from pathlib import Path
+
+
+def main():
+    script = Path(__file__).with_name("dnscrypt.py")
+    spec = importlib.util.spec_from_file_location("dnscrypt_decisions", script)
+    collector = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(collector)
+    admin = Path("crates/tdnsd/src")
+
+    def digests():
+        return (
+            collector.source_inputs(collector.SRC),
+            collector.source_inputs(admin),
+            collector.workspace_inputs(),
+        )
+
+    original = collector.sha
+    baseline = digests()
+
+    def changed(path):
+        target = collector.ROOT / path
+        collector.sha = lambda candidate: "0" * 64 if candidate == target else original(candidate)
+        try:
+            return digests()
+        finally:
+            collector.sha = original
+
+    resolver = changed("crates/tdns-resolver/src/pool.rs")
+    protocol = changed("crates/tdns-dnscrypt/src/server.rs")
+    management = changed("crates/tdnsd/src/crypt_admin.rs")
+    lockfile = changed("Cargo.lock")
+    if not (
+        resolver[:2] == baseline[:2] and resolver[2] != baseline[2]
+        and all(a != b for a, b in zip(protocol, baseline))
+        and management[0] == baseline[0]
+        and management[1] != baseline[1] and management[2] != baseline[2]
+        and all(a != b for a, b in zip(lockfile, baseline))
+    ):
+        raise SystemExit("DNSCrypt source-input boundary control failed")
+    print("DNSCrypt source-input boundary controls passed")
+
+
+if __name__ == "__main__":
+    main()

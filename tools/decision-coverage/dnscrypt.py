@@ -358,6 +358,15 @@ DC-EVENT test 99 T
         raise AssertionError("invalid observer control accepted")
 
 
+def workspace_inputs():
+    files = [ROOT / "Cargo.lock", ROOT / "Cargo.toml"]
+    files.extend(sorted((ROOT / "crates").glob("*/Cargo.toml")))
+    files.extend(sorted((ROOT / "crates").glob("*/src/**/*.*")))
+    files.extend(ROOT / "evidence/s05" / name for name in ECS_FIXTURES)
+    manifest = {str(path.relative_to(ROOT)): sha(path) for path in files}
+    return hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+
+
 def source_inputs(src):
     supplement = Path(__file__).with_name(
         "dnscrypt_cases.rs" if src == SRC else "dnscrypt_admin.rs"
@@ -366,9 +375,16 @@ def source_inputs(src):
     if src == SRC:
         files.extend(Path(__file__).with_name(name) for name in
                      ("dnscrypt_client.rs", "dnscrypt_server.rs"))
-    files.extend(sorted((ROOT / "crates").glob("*/Cargo.toml")))
-    files.extend(sorted((ROOT / "crates").glob("*/src/**/*.*")))
-    files.extend(ROOT / "evidence/s05" / name for name in ECS_FIXTURES)
+        files.append(ROOT / "crates/tdns-dnscrypt/Cargo.toml")
+        files.extend(sorted((ROOT / src).glob("*.rs")))
+    else:
+        files.extend(ROOT / "crates" / name / "Cargo.toml" for name in
+                     ("tdns-dnscrypt", "tdns-transport", "tdnsd"))
+        files.extend(sorted((ROOT / src).glob("crypt_admin.*")))
+        files.extend(ROOT / src / name for name in ("dns.rs", "main.rs"))
+        files.extend(sorted((ROOT / "crates/tdns-dnscrypt/src").glob("*.rs")))
+        files.extend(ROOT / "crates/tdns-transport/src" / name for name in
+                     ("lib.rs", "ingress.rs"))
     manifest = {str(path.relative_to(ROOT)): sha(path) for path in files}
     return hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
 
@@ -388,7 +404,7 @@ def check_freshness():
     if stale:
         raise SystemExit("Refresh the decision record with a full release-profile capture and "
                          "an independent --check replay before merging changed source inputs")
-    print("DNSCrypt decision source inputs are current")
+    print("DNSCrypt decision-relevant source inputs are current")
 
 
 def capture(src, rules, package, case, options, trace=True):
@@ -435,7 +451,7 @@ def capture(src, rules, package, case, options, trace=True):
         events = [line[line.index("DC-"):] for line in log.splitlines() if "DC-" in line]
         return dict(rule="DC-TRACE-2", profile="release" if profile else "test",
                     compiler=sp.check_output(["rustc", "-vV"], text=True),
-                    inputs=source_inputs(src),
+                    inputs=source_inputs(src), workspace=workspace_inputs(),
                     executable=sha(binary), events=hashlib.sha256("\n".join(events).encode()).hexdigest(),
                     sites=analyse(log, sites, rules))
 

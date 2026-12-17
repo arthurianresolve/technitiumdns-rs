@@ -69,9 +69,9 @@ From a full checkout, run `bash tools/transport/dnscrypt/run_paired.sh /path/to/
 
 [DC-TRACE-2](decisions.json) records 104 toggles at 57 protocol sites and 33 at 18 management sites. Of the 137 candidate pairs, 75 have both paths fully observed and 62 require a skipped-input proof. The one-based `requires_skip_proof` list names those targets at each site. A site may be a subexpression of another decision. These numbers cannot serve as a release denominator.
 
-The [separate reproduction workflow](../../.github/workflows/dnscrypt-evidence.yml) runs the supplemental Rust cases in fresh, uninstrumented and instrumented release-profile test binaries. The observer copies the current workspace sources into private temporary directories. The two executable digests per section distinguish those builds. A combined input digest binds workspace manifests, lockfile, crate sources, observer and fixtures. Keep the prior [DC-TRACE-1 record](https://github.com/arthurianresolve/technitiumdns-rs/blob/08524f47d3bc6b1d071c355189581c8e3369df7d/evidence/dnscrypt/decisions.json) separate. Each section identifies the compiler, test binary, observer, inputs and event digest. The [observer](../../tools/decision-coverage/dnscrypt.py) wraps exact source expressions in temporary copies, preserving short circuit order. It executes one named test per binary with one test thread. Each row starts with a neutral case followed by one toggle per operand in order. A suffix such as @2 selects the second evaluation in that case. T and F are observed, a hyphen is a short-circuited operand, and the trailing value is the decision result. The driver checks the ordered prefix, length, outcome, expected path and application assertions. Negative observer controls reject missing and reordered operands, a changed outcome and an incomplete test. Replay compares the compiler, source and event digests and case paths. Temporary paths may change binary hashes.
+The [separate reproduction workflow](../../.github/workflows/dnscrypt-evidence.yml) runs the supplemental Rust cases in fresh, uninstrumented and instrumented release-profile test binaries. The observer copies the current workspace sources into private temporary directories. The two executable digests per section distinguish those builds. The current record uses a scoped `inputs` digest for the decision gate and a full `workspace` source digest for historical provenance. The broad workspace digest does not gate unrelated changes; every triggered workflow still compiles and replays both sections. Keep the prior [DC-TRACE-1 record](https://github.com/arthurianresolve/technitiumdns-rs/blob/08524f47d3bc6b1d071c355189581c8e3369df7d/evidence/dnscrypt/decisions.json) separate. Each section identifies the compiler, test binary, observer, inputs and event digest. The [observer](../../tools/decision-coverage/dnscrypt.py) wraps exact source expressions in temporary copies, preserving short circuit order. It executes one named test per binary with one test thread. Each row starts with a neutral case followed by one toggle per operand in order. A suffix such as @2 selects the second evaluation in that case. T and F are observed, a hyphen is a short-circuited operand, and the trailing value is the decision result. The driver checks the ordered prefix, length, outcome, expected path and application assertions. Negative observer controls reject missing and reordered operands, a changed outcome and an incomplete test. Replay compares the compiler, scoped source and event digests and case paths. Temporary paths may change binary hashes.
 
-The local integrated `dev` run after `40f0c09` initially failed to compile its management supplement because `Config::bind` now requires `IngressLimits`. The fixture now supplies the default limit. The collector reuses one disposable Cargo target directory for its four builds, reducing repeated dependency compilation without reusing test binaries. Two release-profile captures before the fixture's final formatting produced the same site maps and event digests as the remote record; the second passed `--check`. A fresh formatted-fixture capture retained those maps and event digests and refreshed the source and executable digests in [DC-TRACE-2](decisions.json). A separate release-profile `--check` reproduced both sections from fresh binaries. The CI path filter now follows all crate sources and workspace manifests because their digests are part of the trace input. These runs do not establish the release MC/DC denominator or review the skipped-input proofs.
+The local integrated `dev` run after `40f0c09` initially failed to compile its management supplement because `Config::bind` now requires `IngressLimits`. The fixture now supplies the default limit. The collector reuses one disposable Cargo target directory for its four builds, reducing repeated dependency compilation without reusing test binaries. Two release-profile captures before the fixture's final formatting produced the same site maps and event digests as the remote record; the second passed `--check`. A fresh formatted-fixture capture retained those maps and event digests and refreshed the source and executable digests in [DC-TRACE-2](decisions.json). A separate release-profile `--check` reproduced both sections from fresh binaries. At that revision the CI path filter followed all crate sources and workspace manifests for the broad input digest; it still triggers full replay on crate changes. These runs do not establish the release MC/DC denominator or review the skipped-input proofs.
 
 After the 208-commit fast-forward to `60b431f`, [DNSCrypt CI](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49990917688) stopped at the strict `protocol.inputs` digest comparison. The collector includes every crate source in that digest, so later S05 resolver and authority changes made the record stale. Two independent local release-profile executions on Rust 1.99.1, the second with `--check`, reproduced the same 57 protocol and 18 management site maps and the same event digests. The refreshed record changes only both input digests and the management instrumented and plain executable digests. This is a provenance refresh, not additional MC/DC credit. The failed CI observation remains linked; rerun CI on the corrected commit before claiming the workflow passes.
 
@@ -81,13 +81,12 @@ At `fad6d00`, [DNSCrypt decision CI](https://github.com/arthurianresolve/technit
 
 At `85cfb89`, [DNSCrypt decision CI](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50030943922) failed its input-digest comparison after S05 cache admission changed crate sources. The Rust 1.99.1 release-profile capture above this record reproduced the same 57 protocol and 18 management site maps, event digests, rule, profile and compiler. The refreshed record updates the two input digests and four executable digests. A fresh independent `--check` replay reproduced both sections, and [CI at `1dcdc77`](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50034240463) passed. This is a provenance update only; it adds no MC/DC credit.
 
-The decision workflow now runs `dnscrypt.py --freshness` before installing Rust
-or compiling its disposable copies. It computes the same source-input digest
-as the full collector and fails with the recorded and current values when an
-unrelated crate edit makes the record stale. It cannot update evidence or
-award MC/DC credit. A source change still requires a full release-profile
-capture, an independent `--check` replay and CI. The first local preflight
-against the post-`1dcdc77` resolver edits failed both sections as expected.
+The decision workflow runs `dnscrypt.py --freshness` before installing Rust
+or compiling its disposable copies. At this earlier revision it computed a
+digest of every crate source, so an unrelated crate edit made both sections
+stale. It cannot update evidence or award MC/DC credit. A changed decision
+input requires a full release-profile capture, an independent `--check` replay
+and CI. The first local preflight against the post-`1dcdc77` resolver edits failed both sections as expected.
 A full Rust 1.99.1 release-profile capture after the signed-negative change
 refreshed the record. A separate disposable `--release --check` run reproduced
 both reports, and the preflight then passed. The protocol section changed
@@ -113,6 +112,27 @@ The 57 protocol and 18 management site maps and both event digests stayed
 identical. Only the two input digests and the management instrumented/plain
 executable digests changed; the protocol executables did not. This refresh
 adds no MC/DC credit. CI for the final committed source remains to be checked.
+
+At `a3c4645`, [DNSCrypt decision CI](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50071949645)
+again failed its preflight because a native resolver cache-budget edit changed
+both broad source digests. The collector now gates 12 protocol and 19 admin
+decision-relevant files, while recording a separate 98-file workspace digest
+for provenance. The workflow retains its broad crate-change trigger and full
+release-profile replay, so an unrelated source change can still be checked
+for changed paths without automatically invalidating the decision baseline.
+The first new capture and a second independent `--release --check` run on
+Rust 1.99.1 reproduced the same 57 protocol and 18 admin site maps, event
+digests, rule, profile and compiler. The `--freshness` preflight passed after
+the record update. The failed CI run remains evidence of the old gate; CI on
+the corrected candidate still needs to pass. This adds no MC/DC credit or
+approval of the outstanding skipped-input proofs.
+
+The [source-input boundary controls](../../tools/decision-coverage/dnscrypt_freshness_test.py)
+are run before freshness in CI. They perturb one digest at a time without
+editing source files: a resolver-only change alters `workspace` but neither
+decision gate; a DNSCrypt server change alters both gates and workspace; an
+admin change alters only the admin gate and workspace; and a lockfile change
+alters all three. All four controls passed locally.
 
 | Cases | What stays fixed when a later operand is skipped |
 |---|---|
