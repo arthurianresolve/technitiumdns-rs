@@ -15,7 +15,7 @@ pub fn issue(seed: &[u8; 32], serial: u32, start: u32, end: u32) -> io::Result<Z
     }
     let signer = SigningKey::from_bytes(seed);
     let secret = Zeroizing::new(random::<32>()?);
-    let public = SecretKey::from_bytes(*secret).public_key();
+    let public = public_key(&secret);
     let mut out = Zeroizing::new(Vec::with_capacity(156));
     out.extend(b"DNSC\0\x02\0\0");
     out.resize(72, 0);
@@ -97,7 +97,7 @@ impl Server {
             if cert.magic[..7] == [0; 7]
                 || cert.magic == *b"PQResume"
                 || cert.end - cert.start > 86_400
-                || *SecretKey::from_bytes(*secret).public_key().as_bytes() != cert.key
+                || *public_key(&secret).as_bytes() != cert.key
                 || entries.iter().any(|e| {
                     e.cert.magic == cert.magic
                         || e.cert.key == cert.key
@@ -231,11 +231,7 @@ impl Server {
             .cloned();
         let shared = match cached {
             Some(key) => key,
-            None => Arc::new(Shared::new(
-                entry.cert.suite,
-                peer.1,
-                &SecretKey::from_bytes(*entry.secret),
-            )?),
+            None => Arc::new(Shared::new(entry.cert.suite, peer.1, &entry.secret)?),
         };
         let plain = shared.open(&nonce, &packet[52..])?;
         let question = parse(&plain, MessageType::Query)?;
@@ -286,8 +282,8 @@ impl Reply {
 
 #[test]
 fn bounded_state_evicts_oldest_entries() {
-    let secret = SecretKey::from_bytes([7; 32]);
-    let shared = Arc::new(Shared::new(2, *secret.public_key().as_bytes(), &secret).unwrap());
+    let secret = Zeroizing::new([7; 32]);
+    let shared = Arc::new(Shared::new(2, *public_key(&secret).as_bytes(), &secret).unwrap());
     let mut state = State::default();
     let peer = |i: u32| {
         let mut p = [0; 32];

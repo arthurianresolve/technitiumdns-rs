@@ -10,7 +10,7 @@ Build the Linux daemon and offline utility with Rust 1.99.1 from the workspace r
 cargo build --release --locked -p tdnsd -p tdns-dnscrypt --features tdnsd/dnscrypt
 ```
 
-A default build of tdnsd excludes the DNSCrypt client, listener and crypto dependencies. A workspace build also builds the independent protocol crate and key tool. The Rust production path uses crypto_box for both box constructions, curve25519-dalek for public key checks and ed25519-dalek for certificate signing and verification. It reuses getrandom, zeroize, base64, Hickory and Tokio. The independent AdGuard peer is an optional development tool.
+A default build of tdnsd excludes the DNSCrypt client, listener and crypto dependencies. A workspace build also builds the independent protocol crate and key tool. The Rust production path uses RustCrypto crypto_secretbox for the KDF and authenticated encryption, curve25519-dalek 5.1 or later in the 5.x series for X25519 and public key checks and ed25519-dalek for certificate signing and verification. It reuses getrandom, zeroize, base64, Hickory and Tokio. The independent AdGuard peer is an optional development tool.
 
 ### Forwarding
 

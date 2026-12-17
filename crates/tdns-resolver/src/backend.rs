@@ -403,6 +403,16 @@ fn fixture_anchor(
     let Some(bytes) = target.fixture_key else {
         return Ok(None);
     };
+    #[cfg(feature = "dnscrypt")]
+    if let Some(stamp) = &target.stamp
+        && !stamp
+            .parse::<tdns_dnscrypt::Stamp>()?
+            .address()
+            .ip()
+            .is_loopback()
+    {
+        return Err(invalid("fixture routes must be loopback"));
+    }
     if target.roots.iter().any(|ip| !ip.is_loopback())
         || target.address.is_some_and(|addr| !addr.ip().is_loopback())
     {

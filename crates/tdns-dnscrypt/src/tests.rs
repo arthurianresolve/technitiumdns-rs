@@ -25,10 +25,10 @@ fn query() -> Message {
 }
 fn packet(bundle: &[u8], nonce: [u8; 24], plain: &[u8]) -> (Shared, Vec<u8>) {
     let cert = Certificate::read(&bundle[..124], identity().key()).unwrap();
-    let key = SecretKey::from_bytes([32; 32]);
+    let key = Zeroizing::new([32; 32]);
     let shared = Shared::new(cert.suite, cert.key, &key).unwrap();
     let mut out = cert.magic.to_vec();
-    out.extend(key.public_key().as_bytes());
+    out.extend(public_key(&key).as_bytes());
     out.extend(&nonce[..12]);
     out.extend(shared.seal(&nonce, plain, 192).unwrap());
     (shared, out)
@@ -176,11 +176,11 @@ async fn failed_discovery_sends_only_the_provider_question() {
 
 #[test]
 fn invalid_key_and_padding_are_rejected() {
-    let key = SecretKey::from_bytes([45; 32]);
+    let key = Zeroizing::new([45; 32]);
     assert!(Shared::new(2, [0; 32], &key).is_err());
-    let public = key.public_key();
+    let public = public_key(&key);
     let shared = Shared::new(2, *public.as_bytes(), &key).unwrap();
-    let c = ChaChaBox::new(&public, &key);
+    let Shared::ChaCha(c) = &shared else { panic!() };
     let nonce = [0u8; 24];
     for tail in [0, 1, 127, 255] {
         let mut buf = wire(&query()).unwrap();
@@ -238,10 +238,10 @@ fn published_classical_packets() {
 
     let provider = VerifyingKey::from_bytes(pk.as_slice().try_into().unwrap()).unwrap();
     let cert = Certificate::read(&raw, &provider).unwrap();
-    let key = SecretKey::from_bytes(std::array::from_fn(|i| 64 + i as u8));
+    let key = Zeroizing::new(std::array::from_fn(|i| 64 + i as u8));
     let shared = Shared::new(cert.suite, cert.key, &key).unwrap();
     assert_eq!(cert.magic, q[..8]);
-    assert_eq!(*key.public_key().as_bytes(), q[8..40]);
+    assert_eq!(*public_key(&key).as_bytes(), q[8..40]);
     let mut n = [0; 24];
     n[..12].copy_from_slice(&q[40..52]);
     assert_eq!(shared.seal(&n, &plain, 256).unwrap(), q[52..]);

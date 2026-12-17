@@ -130,14 +130,14 @@ impl Client {
             return Ok(old.clone());
         }
         let cert = found?;
-        let secret = SecretKey::from_bytes(random()?);
+        let secret = Zeroizing::new(random()?);
         let shared = Shared::new(cert.suite, cert.key, &secret)?;
         let refresh = Instant::now()
             + Duration::from_secs(u64::from(cert.end.saturating_sub(time) / 2).clamp(1, 3600));
         let s = std::sync::Arc::new(Session {
             cert,
             shared,
-            public: *secret.public_key().as_bytes(),
+            public: *public_key(&secret).as_bytes(),
             refresh,
         });
         *guard = Some(s.clone());
