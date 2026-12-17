@@ -102,9 +102,11 @@ The explicit-peer cache charges retained query and reply bytes plus estimated
 entry, index and key metadata. It evicts the oldest entry when a cacheable
 answer reaches the entry or byte limit, while oversized answers leave the cache
 intact. Its expiry indexes remove only entries due at the supplied monotonic
-time. The native resolver pool charges encoded answer bytes and has a separate
-bounded failure cache. Neither limit equals process RSS:
-allocator overhead, transport buffers and backend state also consume memory.
+time. The native resolver pool reserves encoded answer bytes plus parsed record,
+query, key and entry storage and has a separate bounded failure cache. Neither
+limit equals process RSS: allocator overhead, transport buffers and backend
+state also consume memory. The [S05 cache budget review](evidence/s05/RESOLVER-CACHE-BUDGET.md)
+records the correction and its limits.
 Stale serving and prefetch are off by default. See the [S05 exit review](evidence/s05/EXIT.md)
 for test coverage and remaining limits before using the development build.
 Cold upstream and DNSSEC validation failures are cached for `failure_secs`

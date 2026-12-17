@@ -140,7 +140,51 @@ async fn cancelled_waiter_releases_only_its_slot_and_failed_reservations_leave_n
     assert_eq!(state.cache.len(), 1);
     assert_eq!(state.order.len(), 1);
     assert!(!state.cache.contains_key(&key("a.example.")));
-    assert_eq!(state.bytes, state.cache[&key("b.example.")].answer.bytes);
+    assert_eq!(state.bytes, state.cache[&key("b.example.")].charge);
+}
+
+#[test]
+fn cache_byte_budget_includes_parsed_answer_and_key_storage() {
+    let make_answer = |key: &Key, records: u8| {
+        let mut message = Message::response(0, OpCode::Query);
+        message.add_query(key.query.clone());
+        for last in 1..=records {
+            message.add_answer(Record::from_rdata(
+                key.query.name().clone(),
+                60,
+                RData::A(A([192, 0, 2, last].into())),
+            ));
+        }
+        Arc::new(Answer::new(key, message, false).unwrap())
+    };
+    let first = key("first.example.");
+    let second = key("second.example.");
+    let a = make_answer(&first, 1);
+    let b = make_answer(&second, 1);
+    let budget = State::charge(&first, &a).max(State::charge(&second, &b));
+    assert!(
+        a.bytes + b.bytes < budget,
+        "wire-only accounting would retain both"
+    );
+    let limits = Limits {
+        entries: 2,
+        cache_bytes: budget,
+        ..Limits::default()
+    };
+    let mut state = State::default();
+    state.publish(&first, &Ok(a), limits);
+    state.publish(&second, &Ok(b.clone()), limits);
+    assert!(!state.cache.contains_key(&first));
+    assert!(state.cache.contains_key(&second));
+    assert_eq!(state.bytes, state.cache[&second].charge);
+    assert!(state.bytes <= limits.cache_bytes);
+
+    let third = key("third.example.");
+    let c = make_answer(&third, 20);
+    assert!(State::charge(&third, &c) > budget);
+    state.publish(&third, &Ok(c), limits);
+    assert!(!state.cache.contains_key(&third));
+    assert!(state.cache.contains_key(&second));
 }
 
 #[tokio::test]

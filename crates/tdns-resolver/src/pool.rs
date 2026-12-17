@@ -8,6 +8,7 @@ use super::{
 };
 use std::{
     collections::{HashMap, VecDeque},
+    mem::size_of,
     sync::{Arc, Mutex},
     time::Duration,
 };
@@ -28,6 +29,7 @@ struct Flight {
 struct Cached {
     answer: Arc<Answer>,
     retry: Option<Instant>,
+    charge: usize,
 }
 
 struct Failed {
@@ -70,6 +72,17 @@ struct State {
 }
 
 impl State {
+    fn charge(key: &Key, answer: &Answer) -> usize {
+        // Reserve space for both key copies (map and eviction order), the
+        // parsed message, its record/query vectors and variable wire data.
+        // This is an estimated cache reservation, not process RSS.
+        size_of::<Cached>()
+            .saturating_add(2 * size_of::<Key>())
+            .saturating_add(2 * key.query.name().len())
+            .saturating_add(answer.storage_reservation())
+            .saturating_add(2 * size_of::<usize>()) // Arc allocation header
+    }
+
     fn remove_failure(&mut self, key: &Key) {
         if self.failures.remove(key).is_some() {
             self.failure_order.retain(|candidate| candidate != key);
@@ -106,7 +119,7 @@ impl State {
 
     fn remove(&mut self, key: &Key) {
         if let Some(old) = self.cache.remove(key) {
-            self.bytes -= old.answer.bytes;
+            self.bytes -= old.charge;
             self.order.retain(|k| k != key);
         }
     }
@@ -116,26 +129,27 @@ impl State {
             Ok(answer) => {
                 self.remove_failure(key);
                 self.remove(key);
-                if answer.ttl == 0 || answer.bytes > limits.cache_bytes {
+                let charge = Self::charge(key, answer);
+                if answer.ttl == 0 || charge > limits.cache_bytes {
                     return;
                 }
-                while self.cache.len() >= limits.entries
-                    || self.bytes + answer.bytes > limits.cache_bytes
+                while self.cache.len() >= limits.entries || self.bytes > limits.cache_bytes - charge
                 {
                     let Some(old) = self.order.pop_front() else {
                         break;
                     };
                     if let Some(entry) = self.cache.remove(&old) {
-                        self.bytes -= entry.answer.bytes;
+                        self.bytes -= entry.charge;
                     }
                 }
-                self.bytes += answer.bytes;
+                self.bytes += charge;
                 self.order.push_back(key.clone());
                 self.cache.insert(
                     key.clone(),
                     Cached {
                         answer: answer.clone(),
                         retry: None,
+                        charge,
                     },
                 );
             }

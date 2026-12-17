@@ -1,10 +1,11 @@
 use super::Key;
 use hickory_resolver::proto::{
     dnssec::{Proof, rdata::RRSIG},
-    op::{Edns, Message, ResponseCode},
+    op::{Edns, Message, Query, ResponseCode},
     rr::{Name, Record, RecordType, SerialNumber, rdata::opt::EdnsOption},
 };
 use std::{
+    mem::size_of,
     net::SocketAddr,
     sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
@@ -83,6 +84,28 @@ pub(super) fn signed_negative_proof(message: &Message) -> bool {
 }
 
 impl Answer {
+    pub fn storage_reservation(&self) -> usize {
+        let records = self.message.answers.iter().chain(&self.message.authorities);
+        let record_count = self.message.answers.len() + self.message.authorities.len();
+        let owner_bytes = records.fold(0usize, |total, record| {
+            total.saturating_add(record.name.len())
+        });
+        let query_names = self.message.queries.iter().fold(0usize, |total, query| {
+            total.saturating_add(query.name().len())
+        });
+        size_of::<Self>()
+            .saturating_add(record_count.saturating_mul(size_of::<Record>()))
+            .saturating_add(owner_bytes)
+            .saturating_add(
+                self.message
+                    .queries
+                    .len()
+                    .saturating_mul(size_of::<Query>()),
+            )
+            .saturating_add(query_names)
+            .saturating_add(self.bytes)
+    }
+
     pub fn new(key: &Key, mut message: Message, checked: bool) -> Result<Self, Failure> {
         if message.metadata.truncation
             || !matches!(
