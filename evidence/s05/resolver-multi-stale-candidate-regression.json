@@ -55,7 +55,23 @@
       "result": "287 pairs, one fallback; upstream and client source comparisons skipped without paths"
     }
   ],
+  "daemon_followup": {
+    "candidate_commit": "14977b86b74377713bbb9ed8b40c373eeb74286a",
+    "reference_inputs": ["resolver-multi-stale-failure-inputs.json", "resolver-multi-stale-negative-inputs.json"],
+    "reference_reports": ["resolver-multi-stale-failure-reference.json", "resolver-multi-stale-negative-reference.json"],
+    "observed": "both early SERVFAIL replies yielded stale A TTL 10 and EDE 3 with warm reuse; either peer's late NXDOMAIN SOA replaced stale A at TTL 20, serial 2; no warm peer packet in all three trials",
+    "checks": [
+      {"command": "cargo +1.99.1 test -p tdnsd --test forwarding_config --locked", "result": "35 passed"},
+      {"command": "cargo +1.99.1 fmt --all -- --check", "result": "passed"},
+      {"command": "cargo +1.99.1 build --workspace --locked", "result": "passed"},
+      {"command": "cargo +1.99.1 test --workspace --locked", "result": "426 passed, 11 ignored, zero failed"},
+      {"command": "cargo +1.99.1 test --workspace --features dnscrypt --locked", "result": "431 passed, 11 ignored, zero failed"},
+      {"command": "cargo +1.99.1 clippy --workspace --all-targets --locked -- -D warnings", "result": "passed"},
+      {"command": "python3 -B tools/reference/verify_evidence.py", "result": "151 offline tests passed"},
+      {"command": "python3 tools/check_api_plan.py", "result": "287 pairs, one fallback; upstream and client source comparisons skipped without paths"}
+    ]
+  },
   "candidate_only_checks": ["two private views retain distinct warm answers", "route and direct-peer entries share one configured cache entry limit"],
-  "remaining": ["combined-mode cancellation", "pinned second-view observation", "signed data", "public ECS", "integrated replay", "independent review"],
+  "remaining": ["combined-mode cancellation", "pinned second-view observation", "signed data", "public ECS", "full integrated comparison", "structural coverage", "independent review"],
   "status": "partial candidate replay; S05 remains open"
 }

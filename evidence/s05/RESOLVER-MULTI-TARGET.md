@@ -266,8 +266,12 @@ The [candidate regression record](resolver-multi-stale-candidate-regression.json
 keeps both failures and their corrected tests.
 
 The measured success, early-failure and late-negative schedules now have
-Rust regressions. Daemon replay currently covers the selected-positive
-schedule; early-failure and negative replacement have resolver socket tests.
+resolver socket regressions and daemon replay. The daemon test holds both
+peer refresh queries, returns two early SERVFAILs or releases an NXDOMAIN
+with an SOA from either peer, then checks the stale reply, warm replacement
+and zero new peer packets. Its assertions read the independent original
+reports. The [follow-up record](resolver-multi-stale-candidate-regression.json)
+identifies the tested daemon commit and locked workspace runs.
 Candidate-only tests also separate two private views and keep route and
 direct-peer entries under one cache entry limit. The pinned server's
 second-view behavior, combined-mode cancellation, signed data and public ECS
