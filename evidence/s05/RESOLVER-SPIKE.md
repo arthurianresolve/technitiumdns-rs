@@ -248,6 +248,10 @@ advisory audit passed. Both isolated runs reproduced the [encrypted report](reso
 SNI-dependent DoT endpoints need an explicit adapter disposition. The Q031
 forwarding source-bind rerun below uses separate network interfaces.
 
+The later [native daemon correction](DOT-SNI.md) supplies that adapter
+disposition and a named-host-only peer control. This standalone trial remains
+the historical unmodified Hickory observation.
+
 ## Resolver source binding on isolated interfaces
 
 The optional [veth trial](../../tools/resolver-spike/egress.sh) repeats

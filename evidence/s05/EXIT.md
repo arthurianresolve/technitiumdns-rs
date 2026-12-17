@@ -166,6 +166,12 @@ Q040 remains open for independent review of extra upstream requests on cold look
   observes the configured name and h2. Keep the certificate mismatch control.
   Exclude SNI-dependent DoT endpoints from the verified scope.
 
+The later [native DoT SNI correction](DOT-SNI.md) uses a named-host-only
+fixture and passed the daemon DNSSEC matrix twice. The paragraph above records
+the historical reviewed build; its SNI exclusion does not describe the later
+candidate. The original-server DoT capture did not measure ClientHello SNI,
+and S05/S06 integrated acceptance remains open.
+
 ## Reproduction and handoff
 
 Run from the repository root on Linux. Use the exact namespace setup and
