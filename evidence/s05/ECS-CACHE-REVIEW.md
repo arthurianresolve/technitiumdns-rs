@@ -40,6 +40,13 @@ The [matched IPv6 schedule](resolver-ecs-v6-overlap-live-inputs.json) repeats th
 
 The [Rust daemon replay](../../crates/tdnsd/tests/forwarding_config.rs) uses the frozen IPv6 client query bytes and the same peer answers and ECS scopes. Its third reply contains the live narrow `192.0.2.56` with scope `/56` and no third peer request. An extra outside-narrow query receives cached `192.0.2.48` with scope `/48` without a peer request. This extends the documented `S05-ECS-LONGEST` difference to the integrated IPv6 resolver path. A reverse-order normal resolver schedule, remaining Q043 controls and independent review are still pending.
 
+An [in-process daemon route regression](../../crates/tdnsd/src/dns.rs) now replays the exact three frozen IPv4 client queries through `ConfiguredResolver`. Its controlled peer receives the two priming queries with the original ECS source fields and returns the original A answers and reported scopes. The production route cache contains one entry after the narrow reply, two after the broad reply, and two after the third client query. Rust returns the live narrow `192.0.2.24` with public scope `/24` and no third peer packet in a 50 ms window; the original retained the same two scopes but returned the broad `/16` answer. This complements the separate daemon socket replay. It does not directly inspect the cache inside that separately launched process or approve the compatibility difference. The first test build failed before behavior ran because the fixture attempted to clone the non-`Clone` `ForwardTarget`; constructing the target for each route corrected it. The focused test and strict Clippy then passed on Rust 1.99.1.
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdnsd --bin tdnsd dns::tests::s05_ecs_001_daemon_route_keeps_both_live_overlapping_scopes -- --exact
+cargo +1.99.1 clippy --locked --offline -p tdnsd --bin tdnsd --tests -- -D warnings
+```
+
 ```sh
 bash tools/reference/capture_resolver_reply.sh --ecs-v6-overlap-live
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_chooses_live_

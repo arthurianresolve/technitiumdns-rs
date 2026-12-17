@@ -743,8 +743,9 @@ pub(crate) fn start_native(
 mod tests {
     use super::*;
 
-    use hickory_proto::op::{Message, MessageType, OpCode, Query};
+    use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query};
     use hickory_proto::rr::rdata::A;
+    use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsOption};
     use hickory_proto::rr::{Name, RData, Record, RecordType};
     use tdns_policy::forwarding::{ForwardTarget, ForwardTransport};
     use tdns_transport::Transport;
@@ -793,6 +794,194 @@ mod tests {
         }
     }
 
+    fn selected_udp_resolver(peer: SocketAddr) -> (Arc<ConfiguredResolver>, PeerForwarder) {
+        let base = PeerForwarder::new(
+            peer,
+            OutboundSources::default(),
+            ForwarderLimits {
+                cache: CacheLimits {
+                    entries: NonZeroUsize::new(8).unwrap(),
+                    bytes: NonZeroUsize::new(4096).unwrap(),
+                },
+                active: NonZeroUsize::new(2).unwrap(),
+                waiters: NonZeroUsize::new(2).unwrap(),
+                udp_payload: 1232,
+                max_ecs_v4: 24,
+                max_ecs_v6: 56,
+            },
+        )
+        .unwrap();
+        let target = ForwardTarget {
+            transport: ForwardTransport::Udp,
+            endpoint: "shared-peer".to_owned(),
+            validate_dnssec: false,
+        };
+        let resolver = Arc::new(ConfiguredResolver {
+            base: Some(base.clone()),
+            default_enabled: false,
+            routes: Some(RoutePeers {
+                peers: HashMap::from([(
+                    TargetKey::selected(&target),
+                    Peer {
+                        address: peer,
+                        protocol: PeerProtocol::Udp,
+                        tls_name: None,
+                        doh_uri: None,
+                    },
+                )]),
+                trust: None,
+                doh_trust: None,
+                ids: Mutex::new(RouteIds::default()),
+            }),
+        });
+        (resolver, base)
+    }
+
+    #[tokio::test]
+    async fn s05_ecs_001_daemon_route_keeps_both_live_overlapping_scopes() {
+        let inputs: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../evidence/s05/resolver-ecs-overlap-live-inputs.json"
+        ))
+        .unwrap();
+        let original: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../evidence/s05/resolver-ecs-overlap-live-reference.json"
+        ))
+        .unwrap();
+        let rows = original["trial"]["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 3);
+        assert_eq!(
+            original["comparison"]["peer_requests"],
+            serde_json::json!([1, 1, 0])
+        );
+        assert_eq!(
+            original["comparison"]["retained"].as_array().unwrap().len(),
+            2
+        );
+        assert_eq!(
+            original["comparison"]["responses"][2]["answer"],
+            "192.0.2.16"
+        );
+        assert_eq!(original["comparison"]["responses"][2]["scope"], 16);
+
+        let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let (resolver, base) = selected_udp_resolver(peer.local_addr().unwrap());
+        let target = || ForwardTarget {
+            transport: ForwardTransport::Udp,
+            endpoint: "shared-peer".to_owned(),
+            validate_dnssec: false,
+        };
+        let route = || ForwardRoute {
+            network: "127.0.0.31/32".parse().unwrap(),
+            group: "one",
+            rule: Arc::from(inputs["name"].as_str().unwrap()),
+            targets: Arc::from([target()]),
+        };
+        let decode_query = |row: &serde_json::Value| {
+            let hex = row["query_hex"].as_str().unwrap();
+            let bytes = (0..hex.len())
+                .step_by(2)
+                .map(|index| u8::from_str_radix(&hex[index..index + 2], 16).unwrap())
+                .collect::<Vec<_>>();
+            Datagram::decode(&bytes).unwrap()
+        };
+        let mut buffer = [0; 4096];
+        for index in 0..2 {
+            let request = decode_query(&rows[index]);
+            let resolver_for_query = Arc::clone(&resolver);
+            let selected_route = route();
+            let task = tokio::spawn(async move {
+                resolver_for_query
+                    .resolve_selected(
+                        &request,
+                        ingress(Duration::from_secs(2)),
+                        Some(selected_route),
+                    )
+                    .await
+            });
+            let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+                .await
+                .unwrap()
+                .unwrap();
+            let upstream = Message::from_vec(&buffer[..size]).unwrap();
+            let step = &inputs["steps"][index];
+            let upstream_ecs = Datagram::decode(&buffer[..size])
+                .unwrap()
+                .request_ecs()
+                .unwrap()
+                .unwrap();
+            assert_eq!(
+                (
+                    upstream_ecs.address,
+                    upstream_ecs.source_prefix,
+                    upstream_ecs.scope_prefix
+                ),
+                (step["address"].as_str().unwrap().parse().unwrap(), 24, 0)
+            );
+            let mut answer = Message::new(
+                upstream.metadata.id,
+                MessageType::Response,
+                upstream.metadata.op_code,
+            );
+            answer.queries.clone_from(&upstream.queries);
+            answer.metadata.recursion_available = true;
+            answer.add_answer(Record::from_rdata(
+                upstream.queries[0].name.clone(),
+                120,
+                RData::A(A(step["peer_answer"].as_str().unwrap().parse().unwrap())),
+            ));
+            let mut edns = Edns::new();
+            edns.options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(
+                    step["address"].as_str().unwrap().parse().unwrap(),
+                    24,
+                    step["peer_scope"].as_u64().unwrap() as u8,
+                )));
+            answer.set_edns(edns);
+            peer.send_to(&answer.to_vec().unwrap(), source)
+                .await
+                .unwrap();
+            let reply = task.await.unwrap().unwrap();
+            let message = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+            assert_eq!(reply.id(), decode_query(&rows[index]).id());
+            assert!((1..=120).contains(&message.answers[0].ttl));
+            assert_eq!(message.answers[0].data, answer.answers[0].data);
+            let public_ecs = reply.ecs_option().unwrap().unwrap();
+            assert_eq!(public_ecs.source_prefix, 24);
+            assert_eq!(
+                public_ecs.scope_prefix,
+                step["peer_scope"].as_u64().unwrap() as u8
+            );
+            assert_eq!(base.cache_entries().await, index + 1);
+        }
+
+        let reply = resolver
+            .resolve_selected(
+                &decode_query(&rows[2]),
+                ingress(Duration::from_secs(2)),
+                Some(route()),
+            )
+            .await
+            .unwrap();
+        let message = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+        assert_eq!(reply.id(), decode_query(&rows[2]).id());
+        assert!((1..=120).contains(&message.answers[0].ttl));
+        assert_eq!(
+            message.answers[0].data,
+            RData::A(A("192.0.2.24".parse().unwrap()))
+        );
+        let public_ecs = reply.ecs_option().unwrap().unwrap();
+        assert_eq!(
+            (public_ecs.source_prefix, public_ecs.scope_prefix),
+            (24, 24)
+        );
+        assert_eq!(base.cache_entries().await, 2);
+        assert!(
+            timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+                .await
+                .is_err()
+        );
+    }
+
     #[tokio::test]
     async fn s05_ecs_001_daemon_route_keeps_two_private_view_cache_entries() {
         let inputs: serde_json::Value = serde_json::from_str(include_str!(
@@ -825,41 +1014,7 @@ mod tests {
         for (trial_index, trial) in original["trials"].as_array().unwrap().iter().enumerate() {
             assert_eq!(trial["order"], inputs["trials"][trial_index]["order"]);
             let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-            let base = PeerForwarder::new(
-                peer.local_addr().unwrap(),
-                OutboundSources::default(),
-                ForwarderLimits {
-                    cache: CacheLimits {
-                        entries: NonZeroUsize::new(8).unwrap(),
-                        bytes: NonZeroUsize::new(4096).unwrap(),
-                    },
-                    active: NonZeroUsize::new(2).unwrap(),
-                    waiters: NonZeroUsize::new(2).unwrap(),
-                    udp_payload: 1232,
-                    max_ecs_v4: 24,
-                    max_ecs_v6: 56,
-                },
-            )
-            .unwrap();
-            let peers_by_target = HashMap::from([(
-                TargetKey::selected(&target()),
-                Peer {
-                    address: peer.local_addr().unwrap(),
-                    protocol: PeerProtocol::Udp,
-                    tls_name: None,
-                    doh_uri: None,
-                },
-            )]);
-            let resolver = Arc::new(ConfiguredResolver {
-                base: Some(base.clone()),
-                default_enabled: false,
-                routes: Some(RoutePeers {
-                    peers: peers_by_target,
-                    trust: None,
-                    doh_trust: None,
-                    ids: Mutex::new(RouteIds::default()),
-                }),
-            });
+            let (resolver, base) = selected_udp_resolver(peer.local_addr().unwrap());
             let order = trial["order"]
                 .as_array()
                 .unwrap()
