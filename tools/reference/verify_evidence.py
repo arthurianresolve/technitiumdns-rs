@@ -71,6 +71,7 @@ from compare_resolver_view_admission import validate_report as validate_view_adm
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
 from compare_resolver_multi_cap import validate_reference as validate_multi_cap_reference
 from compare_resolver_multi_stale import validate_reference as validate_multi_stale_reference
+from compare_resolver_multi_stale_failure import validate_reference as validate_multi_stale_failure_reference
 from compare_resolver_multi_target_sharing import validate_report as validate_multi_target_sharing_report
 from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
@@ -1101,6 +1102,16 @@ verify_group(ROOT, [multi_stale_input_path, multi_stale_report_path],
              'ac5de7396037f9d7df418540c644b9072bd322709bcba2c9d50dac5b6c2fe7f5',
              'S05 original two-target stale refresh reference')
 print('S05 original two-target stale refresh kept the old answer while both peers were held, then published either selected peer answer.')
+
+multi_stale_failure_input_path = s05 / 'resolver-multi-stale-failure-inputs.json'
+multi_stale_failure_report_path = s05 / 'resolver-multi-stale-failure-reference.json'
+multi_stale_failure_inputs = json.loads(multi_stale_failure_input_path.read_bytes())
+multi_stale_failure_report = json.loads(multi_stale_failure_report_path.read_bytes())
+validate_multi_stale_failure_reference(multi_stale_failure_report, multi_stale_failure_inputs)
+verify_group(ROOT, [multi_stale_failure_input_path, multi_stale_failure_report_path],
+             '2564a098644e5adec4447b48e5ddb27bc01233fc3e054df957a0df2331c405c5',
+             'S05 original two-target stale early failure reference')
+print('S05 original two-target early SERVFAIL returned stale TTL 10 and EDE 3, then reused it without peer work.')
 
 multi_share_input_path = s05 / 'resolver-multi-target-sharing-inputs.json'
 multi_share_report_path = s05 / 'resolver-multi-target-sharing-reference.json'

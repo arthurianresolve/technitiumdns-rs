@@ -18,13 +18,14 @@ internal static class ResolverMultiStale
     public static async Task CaptureAsync(JsonElement spec, int index, string directory, object assemblies)
     {
         var trial = spec.GetProperty("trials")[index];
-        int refreshWinner = trial.GetProperty("refresh_winner").GetInt32();
+        bool failure = trial.TryGetProperty("failure_kind", out var failureKind);
+        int refreshWinner = failure ? -1 : trial.GetProperty("refresh_winner").GetInt32();
         string name = spec.GetProperty("name").GetString()!;
         var serverEndpoint = IPEndPoint.Parse(spec.GetProperty("server").GetString()!);
         var clientEndpoint = IPEndPoint.Parse(spec.GetProperty("client").GetString()!);
         var peerEndpoints = spec.GetProperty("peers").EnumerateArray()
             .Select(value => IPEndPoint.Parse(value.GetString()!)).ToArray();
-        if (peerEndpoints.Length != 2 || refreshWinner is < 0 or > 1 ||
+        if (peerEndpoints.Length != 2 || (!failure && refreshWinner is < 0 or > 1) ||
             peerEndpoints[0].Equals(peerEndpoints[1]))
             throw new InvalidDataException("Invalid multi-target stale fixture");
 
@@ -82,6 +83,37 @@ internal static class ResolverMultiStale
         object prime = await primeClient;
 
         await Task.Delay(1300, timeout.Token);
+        if (failure)
+        {
+            if (failureKind.GetString() != "both-servfail-early")
+                throw new InvalidDataException("Unknown multi-stale failure schedule");
+            Task<UdpReceiveResult>[] failedPending = peers.Select(peer => peer.ReceiveAsync(timeout.Token).AsTask()).ToArray();
+            Task<object> failedClient = QueryAsync(checked((ushort)(firstId + 1)));
+            UdpReceiveResult[] failedQueries = await Task.WhenAll(failedPending);
+            byte[][] failedPeerReplies = await Task.WhenAll(failedQueries.Select((packet, peer) => FailAsync(peer, packet)));
+            object failed = await failedClient;
+            await Task.Delay(100, timeout.Token);
+            using var quietFailure = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+            Task<UdpReceiveResult>[] extraFailure = peers.Select(peer => peer.ReceiveAsync(quietFailure.Token).AsTask()).ToArray();
+            object warmFailure = await QueryAsync(checked((ushort)(firstId + 2)));
+            await Task.Delay(50, timeout.Token);
+            bool warmPeerQueryFailure = extraFailure.Any(task => task.IsCompletedSuccessfully);
+            quietFailure.Cancel();
+            await server.StopAsync();
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+                culture = CultureInfo.CurrentCulture.Name, assemblies,
+                case_ids = spec.GetProperty("case_ids").EnumerateArray().Select(value => value.GetString()).ToArray(),
+                trial = trial.GetProperty("id").GetString(), failure_kind = failureKind.GetString(),
+                prime_peer_queries = PeerQueries(primeQueries),
+                failure_peer_queries = PeerQueries(failedQueries),
+                prime_peer_response_hex = Convert.ToHexStringLower(primePeerReply),
+                failure_peer_response_hex = failedPeerReplies.Select(Convert.ToHexStringLower).ToArray(),
+                prime, failed, warm = warmFailure, warm_peer_query = warmPeerQueryFailure,
+                routes = routeObserver.Traces.ToArray(),
+            }));
+            return;
+        }
         Task<UdpReceiveResult>[] refreshPending = peers.Select(peer => peer.ReceiveAsync(timeout.Token).AsTask()).ToArray();
         Task<object> refreshClient = QueryAsync(checked((ushort)(firstId + 1)));
         UdpReceiveResult[] refreshQueries = await Task.WhenAll(refreshPending);
@@ -159,6 +191,19 @@ internal static class ResolverMultiStale
             var response = new DnsDatagram(query.Identifier, true, DnsOpcode.StandardQuery,
                 false, false, true, true, false, false, DnsResponseCode.NoError,
                 query.Question, [answer], udpPayloadSize: 1232);
+            byte[] wire = Wire(response);
+            await peers[peer].SendAsync(wire, received.RemoteEndPoint, timeout.Token);
+            return wire;
+        }
+
+        async Task<byte[]> FailAsync(int peer, UdpReceiveResult received)
+        {
+            var query = Read(received.Buffer);
+            if (query.IsResponse || !query.Question.Single().Equals(question))
+                throw new InvalidDataException("Unexpected multi-stale failure peer query");
+            var response = new DnsDatagram(query.Identifier, true, DnsOpcode.StandardQuery,
+                false, false, true, true, false, false, DnsResponseCode.ServerFailure,
+                query.Question, [], udpPayloadSize: 1232);
             byte[] wire = Wire(response);
             await peers[peer].SendAsync(wire, received.RemoteEndPoint, timeout.Token);
             return wire;

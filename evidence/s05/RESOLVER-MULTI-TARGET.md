@@ -196,9 +196,33 @@ The Rust daemon still rejects the combined mode before readiness. Its
 per-target cache and route-wide flight registry need a winner-aware stale
 selection and refresh rule; removing the startup guard alone could publish
 an answer from a peer that did not win the route race. This capture proves
-the two successful replacement schedules only. Failure, cancellation,
-negative answers, second views and signed data remain unmeasured for the
-combined mode. `S05-MULTI-STALE` and S05 acceptance remain open.
+the two successful replacement schedules only.
+
+The separate [early failure inputs](resolver-multi-stale-failure-inputs.json)
+prime the same one-second answer, then answer both peer refresh queries with
+SERVFAIL immediately. The client received the old A with TTL 10 and EDE 3
+before the 600 ms stale wait. Its immediate warm read returned the same old
+answer, TTL 10 and EDE 3, while observers armed before that read measured zero
+peer requests through a 50 ms post-reply window. Both independent process
+pairs gave the same [normalized failure report](resolver-multi-stale-failure-reference.json),
+SHA-256 `777cf77b9e72100e3d78b4873589ec3edd3974cf2790143cd00d60d8731bc02a`.
+The comparator checks exact query and SERVFAIL packets, client replies, EDE,
+route, loaded assemblies and independent process identities. It rejected
+seven mutations. The first capture under ignored `run.9DqWlm/` exited after
+capture because its comparator had not yet been written; the completed
+comparator accepted its observations. Fresh `run.QjqhZR/` passed directly.
+The expanded runner also repeated the successful schedules in `run.UX6twr/`;
+its normalized report was byte-identical to the earlier success report.
+
+```sh
+bash tools/reference/capture_resolver_views.sh --multi-stale-failure
+bash tools/reference/capture_resolver_views.sh --multi-stale-failure
+python3 -B tools/reference/verify_evidence.py
+```
+
+Cancellation, negative answers, second views and signed data remain
+unmeasured for the combined mode. `S05-MULTI-STALE` and S05 acceptance remain
+open.
 
 The original-generated EDE text exposes concrete peer addresses. The Rust
 candidate omits those addresses from generated diagnostics while retaining
