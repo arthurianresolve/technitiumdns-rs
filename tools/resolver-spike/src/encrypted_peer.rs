@@ -378,8 +378,14 @@ pub fn address_reply(query: &Message, question: &Query) -> io::Result<Message> {
 
 pub async fn read_frame(stream: &mut (impl AsyncRead + Unpin)) -> io::Result<Option<Vec<u8>>> {
     let mut prefix = [0; 2];
-    if stream.read(&mut prefix[..1]).await? == 0 {
-        return Ok(None);
+    match stream.read(&mut prefix[..1]).await {
+        Ok(0) => return Ok(None),
+        // A TLS peer can close its TCP socket after a complete exchange
+        // without sending close_notify. Treat this as end-of-stream only at
+        // a frame boundary; read_exact below still rejects truncated frames.
+        Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => return Ok(None),
+        Err(error) => return Err(error),
+        Ok(_) => {}
     }
     stream.read_exact(&mut prefix[1..]).await?;
     let size = usize::from(u16::from_be_bytes(prefix));
@@ -413,4 +419,36 @@ pub async fn read_body(mut body: h2::RecvStream) -> io::Result<Vec<u8>> {
         packet.extend_from_slice(&bytes);
     }
     Ok(packet)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{pin::Pin, task::Context};
+    use tokio::io::ReadBuf;
+
+    struct MissingCloseNotify;
+
+    impl AsyncRead for MissingCloseNotify {
+        fn poll_read(
+            self: Pin<&mut Self>,
+            _: &mut Context<'_>,
+            _: &mut ReadBuf<'_>,
+        ) -> Poll<io::Result<()>> {
+            Poll::Ready(Err(io::ErrorKind::UnexpectedEof.into()))
+        }
+    }
+
+    #[tokio::test]
+    async fn tls_close_at_frame_boundary_does_not_hide_truncation() {
+        assert!(read_frame(&mut MissingCloseNotify).await.unwrap().is_none());
+
+        let (mut writer, mut reader) = tokio::io::duplex(16);
+        writer.write_all(&[0, 12, 1, 2]).await.unwrap();
+        writer.shutdown().await.unwrap();
+        assert_eq!(
+            read_frame(&mut reader).await.unwrap_err().kind(),
+            io::ErrorKind::UnexpectedEof
+        );
+    }
 }
