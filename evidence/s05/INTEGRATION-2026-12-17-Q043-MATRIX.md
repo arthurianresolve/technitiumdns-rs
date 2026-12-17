@@ -158,3 +158,38 @@ two private-view cache entries but cannot inspect entries inside the separate
 daemon process. This run supplies no new original-server process or approval;
 the complete matched Q043 comparison and independent deviation review remain
 open before merged S05/S06 acceptance.
+
+## In-process daemon route cache-state follow-up
+
+The candidate based on local and remote `dev` `b558f513b3f70949e344fb3abb4675e817e7a141`
+adds a test in the daemon's `ConfiguredResolver` path. It reads the exact
+frozen joint-view client queries from `resolver-ecs-joint-reference.json` in
+both recorded arrival orders. Both private routes use the same rule, target
+identity and **one** controlled UDP peer, which returns distinct A answers in
+the scheduled order despite the same question and public ECS source. This is a
+candidate-only stronger view-isolation control; the matched original and
+daemon socket replay use two peers. The base forwarder and selected route
+clones share the production cache. The entry count was **one** after the first
+cold query, **two** after the second,
+and **two** after both warm queries in each order. The shared peer received no
+warm packet in the 50 ms observer window. The Rust warm public ECS scope remained
+zero; the pinned original's warm scope was 32, as documented above.
+
+After fetching `origin/dev` and `origin/plan`, these Rust 1.99.1 locked offline
+commands exited zero:
+
+```sh
+cargo +1.99.1 fmt --all
+cargo +1.99.1 test --locked --offline -p tdnsd --bin tdnsd dns::tests::s05_ecs_001_daemon_route_keeps_two_private_view_cache_entries -- --exact
+cargo +1.99.1 clippy --locked --offline -p tdnsd --bin tdnsd --tests -- -D warnings
+cargo +1.99.1 fmt --all -- --check
+cargo +1.99.1 test --locked --offline -p tdnsd --bin tdnsd
+```
+
+The focused test passed once with zero failures or ignored tests. The full
+binary unit suite passed ten tests, and Clippy reported no warnings. Three
+earlier test builds failed on test-only type comparisons or inference before
+behavior ran; the corrected source passed. This count is
+from the in-process daemon route implementation. It does not expose cache
+entries inside the separately launched daemon used by the socket test, and it
+does not settle independent deviation review or merged S05 acceptance.

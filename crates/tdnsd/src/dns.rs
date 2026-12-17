@@ -746,6 +746,7 @@ mod tests {
     use hickory_proto::op::{Message, MessageType, OpCode, Query};
     use hickory_proto::rr::rdata::A;
     use hickory_proto::rr::{Name, RData, Record, RecordType};
+    use tdns_policy::forwarding::{ForwardTarget, ForwardTransport};
     use tdns_transport::Transport;
     use tokio::time::{Instant, timeout};
 
@@ -789,6 +790,184 @@ mod tests {
             peer: "127.0.0.1:53001".parse().unwrap(),
             transport: Transport::Udp,
             deadline: Instant::now() + deadline,
+        }
+    }
+
+    #[tokio::test]
+    async fn s05_ecs_001_daemon_route_keeps_two_private_view_cache_entries() {
+        let inputs: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../evidence/s05/resolver-ecs-joint-inputs.json"
+        ))
+        .unwrap();
+        let original: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../evidence/s05/resolver-ecs-joint-reference.json"
+        ))
+        .unwrap();
+        let client_ips = ["127.0.0.31", "127.0.0.32"];
+        let answers = ["192.0.2.41", "192.0.2.42"];
+        assert_eq!(inputs["clients"], serde_json::json!(client_ips));
+        assert_eq!(inputs["answers"], serde_json::json!(answers));
+        let target = || ForwardTarget {
+            transport: ForwardTransport::Udp,
+            endpoint: "shared-peer".to_owned(),
+            validate_dnssec: false,
+        };
+        let route = |view: usize| ForwardRoute {
+            network: format!("{}/32", client_ips[view]).parse().unwrap(),
+            group: ["first", "second"][view],
+            rule: Arc::from(inputs["name"].as_str().unwrap()),
+            targets: Arc::from([target()]),
+        };
+        let ingress = |view: usize| Ingress {
+            peer: SocketAddr::new(client_ips[view].parse::<IpAddr>().unwrap(), 53001),
+            ..ingress(Duration::from_secs(2))
+        };
+        for (trial_index, trial) in original["trials"].as_array().unwrap().iter().enumerate() {
+            assert_eq!(trial["order"], inputs["trials"][trial_index]["order"]);
+            let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+            let base = PeerForwarder::new(
+                peer.local_addr().unwrap(),
+                OutboundSources::default(),
+                ForwarderLimits {
+                    cache: CacheLimits {
+                        entries: NonZeroUsize::new(8).unwrap(),
+                        bytes: NonZeroUsize::new(4096).unwrap(),
+                    },
+                    active: NonZeroUsize::new(2).unwrap(),
+                    waiters: NonZeroUsize::new(2).unwrap(),
+                    udp_payload: 1232,
+                    max_ecs_v4: 24,
+                    max_ecs_v6: 56,
+                },
+            )
+            .unwrap();
+            let peers_by_target = HashMap::from([(
+                TargetKey::selected(&target()),
+                Peer {
+                    address: peer.local_addr().unwrap(),
+                    protocol: PeerProtocol::Udp,
+                    tls_name: None,
+                    doh_uri: None,
+                },
+            )]);
+            let resolver = Arc::new(ConfiguredResolver {
+                base: Some(base.clone()),
+                default_enabled: false,
+                routes: Some(RoutePeers {
+                    peers: peers_by_target,
+                    trust: None,
+                    doh_trust: None,
+                    ids: Mutex::new(RouteIds::default()),
+                }),
+            });
+            let order = trial["order"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|view| view.as_u64().unwrap() as usize)
+                .collect::<Vec<_>>();
+            let query = |view: usize| {
+                let hex = trial["cold"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|row| row["view"].as_u64() == Some(view as u64))
+                    .unwrap()["query_hex"]
+                    .as_str()
+                    .unwrap();
+                (0..hex.len())
+                    .step_by(2)
+                    .map(|index| u8::from_str_radix(&hex[index..index + 2], 16).unwrap())
+                    .collect::<Vec<_>>()
+            };
+            let mut buffer = [0; 4096];
+            for (position, &view) in order.iter().enumerate() {
+                assert_eq!(trial["cold"][position]["view"].as_u64(), Some(view as u64));
+                assert_eq!(trial["cold"][position]["address"], answers[view]);
+                assert_eq!(trial["cold"][position]["ecs_scope"], 0);
+                let resolver_for_query = Arc::clone(&resolver);
+                let bytes = query(view);
+                let request = Datagram::decode(&bytes).unwrap();
+                let selected_route = route(view);
+                let selected_ingress = ingress(view);
+                let task = tokio::spawn(async move {
+                    resolver_for_query
+                        .resolve_selected(&request, selected_ingress, Some(selected_route))
+                        .await
+                });
+                let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+                    .await
+                    .unwrap()
+                    .unwrap();
+                let upstream = Message::from_vec(&buffer[..size]).unwrap();
+                let upstream_ecs = Datagram::decode(&buffer[..size])
+                    .unwrap()
+                    .request_ecs()
+                    .unwrap()
+                    .unwrap();
+                assert_eq!(
+                    (
+                        upstream_ecs.address,
+                        upstream_ecs.source_prefix,
+                        upstream_ecs.scope_prefix
+                    ),
+                    ("198.51.100.0".parse().unwrap(), 24, 0)
+                );
+                let mut reply = Message::new(
+                    upstream.metadata.id,
+                    MessageType::Response,
+                    upstream.metadata.op_code,
+                );
+                reply.queries.clone_from(&upstream.queries);
+                reply.metadata.recursion_available = true;
+                reply.add_answer(Record::from_rdata(
+                    upstream.queries[0].name.clone(),
+                    60,
+                    RData::A(A(answers[view].parse().unwrap())),
+                ));
+                peer.send_to(&reply.to_vec().unwrap(), source)
+                    .await
+                    .unwrap();
+                let answer = task.await.unwrap().unwrap();
+                let message = Message::from_vec(&answer.encode_public().unwrap()).unwrap();
+                assert_eq!(message.answers[0].ttl, 60);
+                assert_eq!(
+                    message.answers[0].data,
+                    RData::A(A(answers[view].parse().unwrap()))
+                );
+                assert_eq!(answer.ecs_option().unwrap().unwrap().scope_prefix, 0);
+                assert_eq!(base.cache_entries().await, position + 1);
+            }
+            for (position, &view) in order.iter().enumerate() {
+                assert_eq!(trial["warm"][position]["view"].as_u64(), Some(view as u64));
+                assert_eq!(trial["warm"][position]["address"], answers[view]);
+                assert_eq!(trial["warm"][position]["ecs_scope"], 32);
+                assert_eq!(
+                    trial["warm"][position]["query_hex"],
+                    trial["cold"][position]["query_hex"]
+                );
+                let request = Datagram::decode(&query(view)).unwrap();
+                let answer = timeout(
+                    Duration::from_millis(200),
+                    resolver.resolve_selected(&request, ingress(view), Some(route(view))),
+                )
+                .await
+                .unwrap()
+                .unwrap();
+                let message = Message::from_vec(&answer.encode_public().unwrap()).unwrap();
+                assert!((1..=60).contains(&message.answers[0].ttl));
+                assert_eq!(
+                    message.answers[0].data,
+                    RData::A(A(answers[view].parse().unwrap()))
+                );
+                assert_eq!(answer.ecs_option().unwrap().unwrap().scope_prefix, 0);
+                assert_eq!(base.cache_entries().await, 2);
+            }
+            assert!(
+                timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+                    .await
+                    .is_err()
+            );
         }
     }
 
