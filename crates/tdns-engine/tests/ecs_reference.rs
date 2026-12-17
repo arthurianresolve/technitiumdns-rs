@@ -74,6 +74,81 @@ fn s05_ecs_001_bounded_cache_replays_frozen_overlap_inputs() {
 }
 
 #[test]
+fn s05_ecs_001_source_zero_and_global_entries_replay_the_pinned_difference() {
+    let inputs: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-zero-coexist-inputs.json"
+    ))
+    .unwrap();
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-zero-coexist-reference.json"
+    ))
+    .unwrap();
+    let cases = inputs["scenarios"].as_array().unwrap();
+    let rows = reference["rows"].as_array().unwrap();
+    let comparisons = reference["comparisons"].as_array().unwrap();
+    assert_eq!((cases.len(), rows.len(), comparisons.len()), (8, 8, 8));
+    for ((case, original), expected) in cases.iter().zip(rows).zip(comparisons) {
+        assert_eq!(case["id"], original["id"]);
+        assert_eq!(case["id"], expected["id"]);
+        assert_eq!(original["selected_address"], expected["original_address"]);
+        assert_eq!(original["selected_scope"], expected["original_scope"]);
+        assert_eq!(
+            original["entries"].as_array().unwrap().len(),
+            usize::try_from(expected["original_retained_entries"].as_u64().unwrap()).unwrap()
+        );
+        let mut cache = scoped_cache();
+        for entry in case["entries"].as_array().unwrap() {
+            assert!(cache.insert(
+                cache_key(),
+                entry["address"].as_str().unwrap().parse().unwrap(),
+                u8::try_from(entry["source"].as_u64().unwrap()).unwrap(),
+                32,
+                UpstreamEcsScope::Reported(u8::try_from(entry["scope"].as_u64().unwrap()).unwrap()),
+                120,
+                1,
+                entry["answer"].as_str().unwrap().to_owned(),
+            ));
+        }
+        assert_eq!(
+            cache.len(),
+            usize::try_from(expected["rfc_retained_entries"].as_u64().unwrap()).unwrap()
+        );
+        let client: IpAddr = case["query"]["address"].as_str().unwrap().parse().unwrap();
+        let source = u8::try_from(case["query"]["source"].as_u64().unwrap()).unwrap();
+        let hit = cache.lookup(&cache_key(), client, Some(source), 0);
+        assert_eq!(
+            hit.as_ref().map(|hit| hit.answer.as_str()),
+            expected["rfc_address"].as_str()
+        );
+        assert_eq!(
+            hit.and_then(|hit| hit.public_scope.map(u64::from)),
+            expected["rfc_scope"].as_u64()
+        );
+    }
+    assert_eq!(
+        comparisons
+            .iter()
+            .filter(|row| row["selection_deviation"] == true)
+            .count(),
+        3
+    );
+    assert_eq!(
+        comparisons
+            .iter()
+            .filter(|row| row["scope_deviation"] == true)
+            .count(),
+        1
+    );
+    assert_eq!(
+        comparisons
+            .iter()
+            .filter(|row| row["retention_deviation"] == true)
+            .count(),
+        4
+    );
+}
+
+#[test]
 fn s05_ecs_001_bounded_cache_replays_frozen_exact_source_inputs() {
     let inputs: Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-special-inputs.json"

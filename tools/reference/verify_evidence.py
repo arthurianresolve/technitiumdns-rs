@@ -23,6 +23,7 @@ from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, 
 from compare_resolver_disconnect import (CONTROLS as RESOLVER_DISCONNECT_CONTROLS,
                                          SHARED_CONTROLS, validate_trial as validate_resolver_disconnect)
 from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
+from compare_resolver_ecs_zero_coexist import validate_reference as validate_resolver_ecs_zero_coexist_reference
 from compare_resolver_ecs_overlap_live import validate_reference as validate_resolver_ecs_overlap_live_reference
 from compare_resolver_ecs_overlap_expiry import validate_reference as validate_resolver_ecs_overlap_expiry_reference
 from compare_resolver_ecs_overlap_narrow_expiry import validate_reference as validate_resolver_ecs_overlap_narrow_expiry_reference
@@ -860,6 +861,18 @@ verify_group(ROOT, [ecs_input_path, ecs_report_path],
              'c74f0f5dfd06d683318f42be4a43c50c712832b5156dca07d49ea570a829f73d',
              'S05 original ECS cache selection reference')
 print('S05 direct cache path selects the broader matching ECS scope in three overlapping cases.')
+ecs_zero_coexist_input_path = s05 / 'resolver-ecs-zero-coexist-inputs.json'
+ecs_zero_coexist_report_path = s05 / 'resolver-ecs-zero-coexist-reference.json'
+ecs_zero_coexist_input_bytes = ecs_zero_coexist_input_path.read_bytes()
+ecs_zero_coexist_inputs = json.loads(ecs_zero_coexist_input_bytes)
+ecs_zero_coexist_report = json.loads(ecs_zero_coexist_report_path.read_bytes())
+validate_resolver_ecs_zero_coexist_reference(ecs_zero_coexist_report,
+                                             ecs_zero_coexist_inputs,
+                                             ecs_zero_coexist_input_bytes)
+verify_group(ROOT, [ecs_zero_coexist_input_path, ecs_zero_coexist_report_path],
+             '264cfb34ce4b09e79d165080b9932082673428f81dbcc30e9921f3e6cf5a80c3',
+             'S05 original ECS source-zero/global coexistence reference')
+print('S05 direct cache path collapsed source-zero and global /0 entries in both insertion orders.')
 ecs_overlap_input_path = s05 / 'resolver-ecs-overlap-live-inputs.json'
 ecs_overlap_report_path = s05 / 'resolver-ecs-overlap-live-reference.json'
 ecs_overlap_input_bytes = ecs_overlap_input_path.read_bytes()
