@@ -104,14 +104,26 @@ Q033 and S05 remain open.
 A separate [post-expiry candidate run](resolver-spike-production-cache-expiry.json)
 repeated the two bogus chains twice in fresh network namespaces with the same
 11.25-second wait as the pinned original. The
-[comparison](resolver-production-cache-expiry-comparison.json) matches all 48
-client reply fields and four of six peer-count fields. Both candidate warm
-phases made zero new peer requests. After expiry, Rust fetched eight records
-for each chain, versus one new A query for an altered signature and A plus
-DNSKEY for the wrong delegation key in the original. This confirms that the
-project-owned cache does not yet retain validated delegation material across
-failure-cache expiry. The result remains an open S05 gap, not a deliberate
-compatibility exception.
+[comparison](resolver-production-cache-expiry-comparison.json) now matches all
+48 client reply fields and all six peer-count fields. Both candidate warm
+phases made zero new peer requests. After expiry, the candidate made one new A
+query for an altered signature and A plus DNSKEY for the wrong delegation key,
+matching the original. The earlier candidate observation made eight requests
+for each chain; its failed comparison remains in Git history. The updated
+comparator rejects that previous observation as a negative control. The correction
+reuses only DS/DNSKEY packets whose RRsets and covering signatures were
+locally proven secure, bounds that separate cache by entries and estimated
+bytes, partitions it by `Namespace`, ages record TTLs, rebinds the query ID,
+checks the new question, and refuses expired signatures. Recollection skips
+live entries so it cannot restart their DNS TTL. The packet is validated again
+on reuse.
+The paired replay ran twice in independent namespaces; the candidate fixture
+was updated only after both runs agreed. A new negative control initially
+found that a secure RRset with an unproven signature could be admitted; the
+guard now requires a secure covering signature and the corrected control
+passes. This closes the measured post-expiry query-count gap for these two
+synthetic chains. It does not yet prove daemon integration, arbitrary
+delegations or a reviewed S05 acceptance.
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdns-resolver dnssec::cache

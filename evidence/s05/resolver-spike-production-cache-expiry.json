@@ -66,7 +66,7 @@
           }
         ]
       },
-      "after_expiry_peer_queries": 8
+      "after_expiry_peer_queries": 1
     },
     {
       "scenario": "wrong_delegation_key",
@@ -133,7 +133,7 @@
           }
         ]
       },
-      "after_expiry_peer_queries": 8
+      "after_expiry_peer_queries": 2
     }
   ]
 }

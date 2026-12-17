@@ -95,12 +95,7 @@ def compare_expiry(original_path=EXPIRY_ORIGINAL, candidate_path=EXPIRY_CANDIDAT
             if actual != expected:
                 findings.append({"scenario": source["scenario"], "phase": phase,
                                  "field": "peer_queries", "original": expected, "candidate": actual})
-    expected_gaps = [
-        {"scenario": "altered_signature", "phase": "after_expiry", "field": "peer_queries",
-         "original": 1, "candidate": 8},
-        {"scenario": "wrong_delegation_key", "phase": "after_expiry", "field": "peer_queries",
-         "original": 2, "candidate": 8},
-    ]
+    expected_gaps = []
     if findings != expected_gaps:
         raise ValueError(f"unexpected expiry comparison findings: {findings!r}")
     return {
@@ -110,7 +105,7 @@ def compare_expiry(original_path=EXPIRY_ORIGINAL, candidate_path=EXPIRY_CANDIDAT
         "matched_reply_fields": len(scenarios) * 3 * len(FIELDS),
         "matched_peer_count_fields": len(scenarios) * 3 - len(findings),
         "open_gaps": findings,
-        "status": "partial; S05/Q033 open",
+        "status": "expiry match; S05/Q033 integration review open",
     }
 
 

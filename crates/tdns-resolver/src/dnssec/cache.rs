@@ -15,8 +15,10 @@ use tdns_wire::datagram::Datagram;
 use tokio::sync::Mutex;
 use tokio::time::{Instant, timeout_at};
 
+use super::delegation::VerifiedDelegationCache;
 use super::{
-    BogusReason, ValidatedA, ValidationError, checked_question_name, validate_forwarded_a,
+    BogusReason, ValidatedA, ValidationError, checked_question_name,
+    validate_forwarded_a_with_delegation,
 };
 use crate::validate_peer;
 
@@ -161,6 +163,7 @@ pub struct ValidatingUdpForwarder {
     limits: CacheLimits,
     server_limit: u16,
     state: Arc<Mutex<State>>,
+    delegation: Arc<VerifiedDelegationCache>,
 }
 
 impl ValidatingUdpForwarder {
@@ -182,6 +185,7 @@ impl ValidatingUdpForwarder {
             limits,
             server_limit,
             state: Arc::new(Mutex::new(State::default())),
+            delegation: Arc::new(VerifiedDelegationCache::new(limits)),
         })
     }
 
@@ -224,12 +228,13 @@ impl ValidatingUdpForwarder {
         {
             return Ok(reply);
         }
-        let outcome = match validate_forwarded_a(
+        let outcome = match validate_forwarded_a_with_delegation(
             request,
             self.peer,
             self.sources,
             Arc::clone(&self.anchors),
             deadline,
+            Some((namespace, Arc::clone(&self.delegation))),
         )
         .await
         {

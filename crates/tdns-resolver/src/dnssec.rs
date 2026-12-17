@@ -23,6 +23,7 @@ use hickory_proto::op::{
     DnsRequest, DnsRequestOptions, DnsResponse, Edns, Message, Query, ResponseCode,
 };
 use hickory_proto::rr::{DNSClass, Name, RData, RecordType};
+use tdns_cache::Namespace;
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::{Datagram, ValidatedDnssecStatus};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -32,6 +33,9 @@ use tokio::time::{Instant, timeout_at};
 use crate::validate_peer;
 
 pub mod cache;
+mod delegation;
+
+use delegation::VerifiedDelegationCache;
 
 const MAX_VALIDATION_QUERIES: usize = 64;
 type SharedValidationQueries = Arc<Mutex<HashMap<Vec<u8>, Arc<OnceCell<DnsResponse>>>>>;
@@ -227,6 +231,7 @@ struct BoundUdpHandle {
     deadline: Instant,
     requests: Arc<AtomicUsize>,
     shared: SharedValidationQueries,
+    delegation: Option<(Namespace, Arc<VerifiedDelegationCache>)>,
 }
 
 impl DnsHandle for BoundUdpHandle {
@@ -258,6 +263,17 @@ impl BoundUdpHandle {
             .set_dnssec_ok(true)
             .set_max_payload(1232);
         let wire = message.to_vec()?;
+        if let Some((namespace, cache)) = &self.delegation {
+            let question = &message.queries[0];
+            let kind = question.query_type();
+            if matches!(kind, RecordType::DS | RecordType::DNSKEY)
+                && let Some(response) = cache
+                    .get(*namespace, question.name(), kind, &wire, self.deadline)
+                    .await
+            {
+                return Ok(response);
+            }
+        }
         // DNS IDs differ between concurrent validation branches. Every other
         // wire byte must match before the branches may share peer work.
         let mut key = wire.clone();
@@ -374,14 +390,25 @@ impl BoundUdpHandle {
 
 /// Validate one forwarding A answer against an explicit trust-anchor set.
 /// The same absolute deadline bounds the answer and every DNSKEY/DS request.
-/// This first adapter uses UDP with TCP retry on truncation and no public ECS; route admission remains
-/// disabled until failure caching and daemon routing are integrated.
+/// This adapter uses UDP with TCP retry on truncation and no public ECS.
+/// The separate daemon route does not use this validating forwarder yet.
 pub async fn validate_forwarded_a(
     request: &Datagram,
     peer: SocketAddr,
     sources: OutboundSources,
     anchors: Arc<TrustAnchors>,
     deadline: Instant,
+) -> Result<ValidatedA, ValidationError> {
+    validate_forwarded_a_with_delegation(request, peer, sources, anchors, deadline, None).await
+}
+
+async fn validate_forwarded_a_with_delegation(
+    request: &Datagram,
+    peer: SocketAddr,
+    sources: OutboundSources,
+    anchors: Arc<TrustAnchors>,
+    deadline: Instant,
+    delegation: Option<(Namespace, Arc<VerifiedDelegationCache>)>,
 ) -> Result<ValidatedA, ValidationError> {
     let question_name = checked_question_name(request)?;
     validate_peer(peer).map_err(|_| ValidationError::InvalidPeer)?;
@@ -397,13 +424,15 @@ pub async fn validate_forwarded_a(
     message.add_query(Query::query(question_name.clone(), RecordType::A));
     let mut options = DnsRequestOptions::default();
     options.edns_payload_len = 1232;
+    let shared = Arc::new(Mutex::new(HashMap::new()));
     let handle = DnssecDnsHandle::with_trust_anchor(
         BoundUdpHandle {
             peer,
             sources,
             deadline,
             requests: Arc::new(AtomicUsize::new(0)),
-            shared: Arc::new(Mutex::new(HashMap::new())),
+            shared: Arc::clone(&shared),
+            delegation: delegation.clone(),
         },
         anchors,
     );
@@ -416,7 +445,7 @@ pub async fn validate_forwarded_a(
     .await
     .map_err(|_| ValidationError::Network(NetError::Timeout))?
     .map_err(ValidationError::Network)?;
-    match checked_a_response(response, question_name) {
+    let outcome = match checked_a_response(response, question_name) {
         Err(ValidationError::BogusAnswer { response, .. }) => {
             let reason = if request.has_edns() {
                 diagnose_bogus(&handle, &response, question_name, deadline).await
@@ -426,7 +455,11 @@ pub async fn validate_forwarded_a(
             Err(ValidationError::BogusAnswer { response, reason })
         }
         result => result,
+    };
+    if let Some((namespace, cache)) = delegation {
+        cache.collect(namespace, &handle, &shared, deadline).await;
     }
+    outcome
 }
 
 fn checked_question_name(request: &Datagram) -> Result<&Name, ValidationError> {
@@ -971,6 +1004,7 @@ mod tests {
             deadline: Instant::now() + Duration::from_secs(1),
             requests: Arc::new(AtomicUsize::new(0)),
             shared: Arc::new(Mutex::new(HashMap::new())),
+            delegation: None,
         };
         let mut question = Message::query();
         question.metadata.recursion_desired = true;
@@ -1037,6 +1071,7 @@ mod tests {
             deadline: Instant::now() + Duration::from_secs(1),
             requests: Arc::clone(&requests),
             shared: Arc::new(Mutex::new(HashMap::new())),
+            delegation: None,
         };
         let mut query = Message::query();
         query.metadata.id = 101;
@@ -1104,6 +1139,7 @@ mod tests {
             deadline: Instant::now() + Duration::from_secs(1),
             requests: Arc::clone(&requests),
             shared: Arc::new(Mutex::new(HashMap::new())),
+            delegation: None,
         };
         let mut query = Message::query();
         query.metadata.id = 201;
@@ -1170,6 +1206,7 @@ mod tests {
             deadline: Instant::now() + Duration::from_secs(2),
             requests: Arc::new(AtomicUsize::new(0)),
             shared: Arc::new(Mutex::new(HashMap::new())),
+            delegation: None,
         };
         let mut question = Message::query();
         question.metadata.recursion_desired = true;
