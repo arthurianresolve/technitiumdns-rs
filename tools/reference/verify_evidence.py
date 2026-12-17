@@ -30,6 +30,7 @@ from compare_resolver_ecs_zero_coexist_wire import validate_reference as validat
 from compare_resolver_ecs_chronological import validate_reference as validate_resolver_ecs_chronological_reference
 from compare_resolver_ecs_overlap_live import validate_reference as validate_resolver_ecs_overlap_live_reference
 from compare_resolver_ecs_overlap_reverse import validate_reference as validate_resolver_ecs_overlap_reverse_reference
+from compare_resolver_ecs_overlap_concurrent import validate_reference as validate_resolver_ecs_overlap_concurrent_reference
 from compare_resolver_ecs_overlap_expiry import validate_reference as validate_resolver_ecs_overlap_expiry_reference
 from compare_resolver_ecs_overlap_narrow_expiry import validate_reference as validate_resolver_ecs_overlap_narrow_expiry_reference
 from compare_resolver_ecs_special import validate_reference as validate_resolver_ecs_special_reference
@@ -1076,6 +1077,18 @@ verify_group(ROOT, [ecs_reverse_input_path, ecs_reverse_report_path],
              'cb80daed9d38dfc1a0480dc08ea171c2c7505c673f61819ee1039affcc91a251',
              'S05 original live reverse ECS overlap resolver reference')
 print('S05 broad-first live resolver sent one peer request; later narrow-address reads reused the broad entry.')
+ecs_concurrent_input_path = s05 / 'resolver-ecs-overlap-concurrent-inputs.json'
+ecs_concurrent_report_path = s05 / 'resolver-ecs-overlap-concurrent-reference.json'
+ecs_concurrent_input_bytes = ecs_concurrent_input_path.read_bytes()
+ecs_concurrent_inputs = json.loads(ecs_concurrent_input_bytes)
+ecs_concurrent_report = json.loads(ecs_concurrent_report_path.read_bytes())
+validate_resolver_ecs_overlap_concurrent_reference(ecs_concurrent_report,
+                                                   ecs_concurrent_inputs,
+                                                   ecs_concurrent_input_bytes)
+verify_group(ROOT, [ecs_concurrent_input_path, ecs_concurrent_report_path],
+             '21498b30b5be6340cdaf1b268656afb1cee7eb72b18640abe3f32c7cd20d178b',
+             'S05 original concurrent broad-first ECS overlap resolver reference')
+print('S05 concurrent broad-first live resolver retained two scopes, then served /16 to a /24 client.')
 ecs_v6_overlap_input_path = s05 / 'resolver-ecs-v6-overlap-live-inputs.json'
 ecs_v6_overlap_report_path = s05 / 'resolver-ecs-v6-overlap-live-reference.json'
 ecs_v6_overlap_input_bytes = ecs_v6_overlap_input_path.read_bytes()

@@ -1349,6 +1349,163 @@ fn s05_ecs_001_daemon_broad_first_prevents_narrow_peer_fill() {
 }
 
 #[test]
+fn s05_ecs_001_daemon_keeps_concurrently_primed_narrow_scope() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-overlap-concurrent-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-overlap-concurrent-reference.json"
+    ))
+    .unwrap();
+    assert_eq!(inputs["concurrent_priming"], true);
+    assert_eq!(
+        reference["comparison"]["peer_requests"],
+        serde_json::json!([1, 1, 0])
+    );
+    assert_eq!(
+        reference["comparison"]["responses"][2]["answer"],
+        "192.0.2.16"
+    );
+    assert_eq!(reference["trial"]["retained"].as_array().unwrap().len(), 2);
+
+    let scratch = Scratch::new();
+    let config = scratch.0.join("ecs-overlap-concurrent.json");
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.31/32":"one"},
+        "forwarders": [{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":[peer.local_addr().unwrap().to_string()],"dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{"domains":[inputs["name"].as_str().unwrap()],"forwarders":["peer"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) = start_with_options(&config, None, None, &["--ecs-max-v4", "24"]);
+    let client = UdpSocket::bind("127.0.0.31:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let rows = reference["trial"]["rows"].as_array().unwrap();
+    let steps = inputs["steps"].as_array().unwrap();
+    let decode_hex = |value: &str| {
+        (0..value.len())
+            .step_by(2)
+            .map(|offset| u8::from_str_radix(&value[offset..offset + 2], 16).unwrap())
+            .collect::<Vec<_>>()
+    };
+    for row in rows.iter().take(2) {
+        client
+            .send_to(&decode_hex(row["query_hex"].as_str().unwrap()), listener)
+            .unwrap();
+    }
+    let mut buffer = [0; 4096];
+    let mut priming: [Option<(Message, SocketAddr)>; 2] = std::array::from_fn(|_| None);
+    for _ in 0..2 {
+        let (size, origin) = peer.recv_from(&mut buffer).unwrap();
+        let upstream = Message::from_vec(&buffer[..size]).unwrap();
+        let Some(EdnsOption::Subnet(subnet)) = upstream
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .get(EdnsCode::Subnet)
+        else {
+            panic!("concurrent overlap peer query omitted ECS")
+        };
+        let index = steps[..2]
+            .iter()
+            .position(|step| {
+                subnet.addr() == step["address"].as_str().unwrap().parse::<IpAddr>().unwrap()
+            })
+            .expect("unexpected concurrent overlap peer source");
+        assert!(
+            priming[index].is_none(),
+            "duplicate concurrent overlap peer source"
+        );
+        assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
+        priming[index] = Some((upstream, origin));
+    }
+    for index in 0..2 {
+        let (upstream, origin) = priming[index].take().unwrap();
+        let mut answer = Message::new(
+            upstream.metadata.id,
+            MessageType::Response,
+            upstream.metadata.op_code,
+        );
+        answer.queries.clone_from(&upstream.queries);
+        answer.metadata.recursion_desired = upstream.metadata.recursion_desired;
+        answer.metadata.recursion_available = true;
+        answer.add_answer(Record::from_rdata(
+            upstream.queries[0].name.clone(),
+            inputs["ttl"].as_u64().unwrap() as u32,
+            RData::A(A(steps[index]["peer_answer"]
+                .as_str()
+                .unwrap()
+                .parse()
+                .unwrap())),
+        ));
+        let mut edns = Edns::new();
+        edns.set_max_payload(inputs["udp_limit"].as_u64().unwrap() as u16);
+        edns.options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(
+                steps[index]["address"].as_str().unwrap().parse().unwrap(),
+                24,
+                steps[index]["peer_scope"].as_u64().unwrap() as u8,
+            )));
+        answer.set_edns(edns);
+        peer.send_to(&answer.to_vec().unwrap(), origin).unwrap();
+        let (size, _) = client.recv_from(&mut buffer).unwrap();
+        let response = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(
+            response.metadata.id,
+            inputs["first_id"].as_u64().unwrap() as u16 + index as u16
+        );
+        assert_eq!(
+            response.answers[0].data,
+            RData::A(A(steps[index]["peer_answer"]
+                .as_str()
+                .unwrap()
+                .parse()
+                .unwrap()))
+        );
+    }
+    client
+        .send_to(
+            &decode_hex(rows[2]["query_hex"].as_str().unwrap()),
+            listener,
+        )
+        .unwrap();
+    let (size, _) = client.recv_from(&mut buffer).unwrap();
+    let response = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(
+        response.metadata.id,
+        inputs["first_id"].as_u64().unwrap() as u16 + 2
+    );
+    assert_eq!(response.answers.len(), 1);
+    assert_eq!(
+        response.answers[0].data,
+        RData::A(A("192.0.2.24".parse().unwrap()))
+    );
+    let Some(EdnsOption::Subnet(subnet)) = response
+        .edns
+        .as_ref()
+        .unwrap()
+        .options()
+        .get(EdnsCode::Subnet)
+    else {
+        panic!("concurrent narrow client reply omitted ECS")
+    };
+    assert_eq!(subnet.addr(), "198.51.100.0".parse::<IpAddr>().unwrap());
+    assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 24));
+    peer.set_read_timeout(Some(Duration::from_millis(
+        inputs["observation_ms"].as_u64().unwrap(),
+    )))
+    .unwrap();
+    assert!(matches!(peer.recv_from(&mut buffer), Err(error)
+        if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)));
+    stop(&mut daemon);
+}
+
+#[test]
 fn s05_ecs_001_daemon_replays_pinned_refused_fallback() {
     let inputs: serde_json::Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-refused-inputs.json"
