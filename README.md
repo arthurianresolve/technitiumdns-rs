@@ -182,7 +182,8 @@ The opt-in `--resolver-config` path above implements iterative resolution,
 DNSSEC validation, negative and failure caching, and configurable stale
 serving and prefetch. `--forwarding-config` adds native multi-target routes.
 These paths still need the integrated S05/S06 review; general upstream
-connection reuse remains open.
+connection reuse remains open. A [loopback DoT profile](evidence/s05/DOT-CONNECTION-PROFILE.md)
+records the current cold-connection cost without claiming release performance.
 The [daemon packet run](evidence/s05/DAEMON-FORWARDING.md) uses a disposable
 loopback peer.
 
