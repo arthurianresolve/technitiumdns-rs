@@ -29,7 +29,7 @@ these decisions explicit and testable while avoiding a long-lived deep fork.
 The first production piece is [`tdns-cache`](../../crates/tdns-cache/src/lib.rs).
 It owns a bounded positive-answer ECS cache keyed by a canonical question
 tuple supplied by the future resolver and by private policy, route and
-validation generations. It enforces the Q034 admission, selection and
+validation generations. It enforces the Q043 admission, selection and
 provenance rules documented in [the ECS review](ECS-CACHE-REVIEW.md). The
 existing `tdns-engine::ecs_cache` path remains a re-export for the frozen
 differential tests. The [typed ECS wire boundary](../../crates/tdns-wire/src/datagram.rs)
@@ -90,7 +90,7 @@ The [Q031 daemon source trial](RESOLVER-DAEMON-EGRESS.md) now checks an
 operator-selected IPv4 or IPv6 source through each available resolver
 transport on isolated non-loopback peers. Runtime source changes, socket
 reuse and the S09 settings API rerun remain open.
-The [Q034 daemon ECS trial](ECS-CACHE-REVIEW.md#daemon-exact-source-packet-path)
+The [Q043 daemon ECS trial](ECS-CACHE-REVIEW.md#daemon-exact-source-packet-path)
 uses the original `/32` source maximum and frozen client inputs to observe the
 intentional exact-source cache difference on routed DNS packets. Broader
 matched ECS schedules and independent deviation review remain open.
@@ -99,7 +99,7 @@ charge includes query and response wire sizes, the retained answer structure,
 fixed cache-key and scoped-entry structures, and the name bytes. Hash-table capacity, heap
 allocation overhead and actual resident memory remain unmeasured.
 
-Open gates remain Q010, Q025–Q027, Q031, Q033 and Q034 through the integrated
+Open gates remain Q010, Q025–Q027, Q031, Q033 and Q043 through the integrated
 Rust resolver. Client response shaping for AD/CD/EDE, DNSSEC reason retention,
 local authority interaction, source binding after runtime settings changes, actual socket
 reuse, upstream ECS echo validation and memory/work limits need controlled

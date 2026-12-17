@@ -1,6 +1,6 @@
 {
   "case_id": "S05-ECS-001",
-  "question": "Q034",
+  "question": "Q043",
   "candidate_commit": "e4ab768165c365edac40ae995ccc3030766bf8f3",
   "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
   "cargo_lock_sha256": "db48de71bbe37befcbff0ffeae43b260867b88ba735c928392e61ddf4636d042",

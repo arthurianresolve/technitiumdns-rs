@@ -72,7 +72,7 @@ warm client replies keep source `/25`, report scope 0 after no upstream ECS,
 and retain each view's distinct A answer with zero warm peer requests.
 The [exact-source daemon replay](ECS-CACHE-REVIEW.md#daemon-exact-source-packet-path)
 sets the original `/32` maximum and observes the intended `/25` cache miss
-through the DNS listener. It does not complete the broader Q034 matrix.
+through the DNS listener. It does not complete the broader Q043 matrix.
 The [DoT route test](RESOLVER-DOT.md) uses the pinned fixture's named endpoint
 form, verifies a trusted cold exchange and warm hit, and rejects both a wrong
 certificate name and an untrusted certificate before DNS payload delivery.
