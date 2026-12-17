@@ -13,7 +13,7 @@ an intentionally stricter result as a compatibility match.
 
 | ID | Engineering disposition | Remaining evidence or decision |
 | --- | --- | --- |
-| S05-ECS-ZERO-COLLISION | Retain RFC 7871 separation of explicit source zero from a global response; paired chronology shows a real client-answer difference. | Observe daemon cache occupancy, finish Q043 matrix, independent review of answer and ECS scope. |
+| S05-ECS-ZERO-COLLISION | Retain RFC 7871 separation of explicit source zero from a global response; paired chronology shows a real client-answer difference. | In-process daemon route counts two retained entries; finish Q043 matrix and independent review of answer and ECS scope. |
 | S05-ECS-LONGEST | Retain longest live eligible scope; IPv4 and IPv6 narrow-first replays support it. | Reverse dual-entry normal priming is preempted by a broad hit; review the direct-cache proxy and approve the difference independently. |
 | S05-ECS-EXPIRED | Retain live narrow answer when broad entry expires; both natural-expiry replays passed. | Finish Q043 integration and independent review. |
 | S05-ECS-EXACT | Retain exact-source admission for an upstream /32 scope and do not widen it to a /25 client. | Compare complete state, peer traffic and scope across the pinned query forms; independent review. |

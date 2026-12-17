@@ -795,6 +795,13 @@ mod tests {
     }
 
     fn selected_udp_resolver(peer: SocketAddr) -> (Arc<ConfiguredResolver>, PeerForwarder) {
+        selected_udp_resolver_with_max(peer, 24)
+    }
+
+    fn selected_udp_resolver_with_max(
+        peer: SocketAddr,
+        max_ecs_v4: u8,
+    ) -> (Arc<ConfiguredResolver>, PeerForwarder) {
         let base = PeerForwarder::new(
             peer,
             OutboundSources::default(),
@@ -806,7 +813,7 @@ mod tests {
                 active: NonZeroUsize::new(2).unwrap(),
                 waiters: NonZeroUsize::new(2).unwrap(),
                 udp_payload: 1232,
-                max_ecs_v4: 24,
+                max_ecs_v4,
                 max_ecs_v6: 56,
             },
         )
@@ -835,6 +842,161 @@ mod tests {
             }),
         });
         (resolver, base)
+    }
+
+    #[tokio::test]
+    async fn s05_ecs_001_daemon_route_keeps_source_zero_and_global_entries() {
+        let inputs: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../evidence/s05/resolver-ecs-chronological-inputs.json"
+        ))
+        .unwrap();
+        let original: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../evidence/s05/resolver-ecs-chronological-reference.json"
+        ))
+        .unwrap();
+        let trial = &original["trials"][0];
+        assert_eq!(trial["peer_requests"], serde_json::json!([1, 1, 0, 0]));
+        assert_eq!(
+            trial["client_addresses"],
+            serde_json::json!(["192.0.2.10", "192.0.2.20", "192.0.2.10", "192.0.2.20"])
+        );
+        for (index, state) in trial["retained_cache"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+        {
+            assert_eq!(
+                state.as_array().unwrap().len(),
+                if index == 0 { 1 } else { 2 }
+            );
+        }
+
+        let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let (resolver, base) = selected_udp_resolver_with_max(peer.local_addr().unwrap(), 32);
+        let route = || ForwardRoute {
+            network: "127.0.0.31/32".parse().unwrap(),
+            group: "one",
+            rule: Arc::from(inputs["name"].as_str().unwrap()),
+            targets: Arc::from([ForwardTarget {
+                transport: ForwardTransport::Udp,
+                endpoint: "shared-peer".to_owned(),
+                validate_dnssec: false,
+            }]),
+        };
+        let queries = trial["client_queries"].as_array().unwrap();
+        let steps = inputs["steps"].as_array().unwrap();
+        let mut buffer = [0; 4096];
+        for (index, query_hex) in queries.iter().enumerate() {
+            let query_hex = query_hex.as_str().unwrap();
+            let bytes = (0..query_hex.len())
+                .step_by(2)
+                .map(|offset| u8::from_str_radix(&query_hex[offset..offset + 2], 16).unwrap())
+                .collect::<Vec<_>>();
+            let query = Datagram::decode(&bytes).unwrap();
+            let step = &steps[index];
+            let reply = if index < 2 {
+                let resolver_for_query = Arc::clone(&resolver);
+                let selected_route = route();
+                let task = tokio::spawn(async move {
+                    resolver_for_query
+                        .resolve_selected(
+                            &query,
+                            ingress(Duration::from_secs(2)),
+                            Some(selected_route),
+                        )
+                        .await
+                });
+                let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+                    .await
+                    .unwrap()
+                    .unwrap();
+                let upstream = Message::from_vec(&buffer[..size]).unwrap();
+                let upstream_ecs = Datagram::decode(&buffer[..size])
+                    .unwrap()
+                    .request_ecs()
+                    .unwrap()
+                    .unwrap();
+                assert_eq!(
+                    (
+                        upstream_ecs.address,
+                        upstream_ecs.source_prefix,
+                        upstream_ecs.scope_prefix
+                    ),
+                    (
+                        step["client_ecs"]["address"]
+                            .as_str()
+                            .unwrap()
+                            .parse()
+                            .unwrap(),
+                        step["client_ecs"]["source"].as_u64().unwrap() as u8,
+                        0
+                    )
+                );
+                let response = &step["peer_reply"];
+                let mut answer = Message::new(
+                    upstream.metadata.id,
+                    MessageType::Response,
+                    upstream.metadata.op_code,
+                );
+                answer.queries.clone_from(&upstream.queries);
+                answer.metadata.recursion_available = true;
+                answer.add_answer(Record::from_rdata(
+                    upstream.queries[0].name.clone(),
+                    inputs["ttl"].as_u64().unwrap() as u32,
+                    RData::A(A(response["answer"].as_str().unwrap().parse().unwrap())),
+                ));
+                let ecs = &response["ecs"];
+                let mut edns = Edns::new();
+                edns.options_mut()
+                    .insert(EdnsOption::Subnet(ClientSubnet::new(
+                        ecs["address"].as_str().unwrap().parse().unwrap(),
+                        ecs["source"].as_u64().unwrap() as u8,
+                        ecs["scope"].as_u64().unwrap() as u8,
+                    )));
+                answer.set_edns(edns);
+                peer.send_to(&answer.to_vec().unwrap(), source)
+                    .await
+                    .unwrap();
+                task.await.unwrap().unwrap()
+            } else {
+                resolver
+                    .resolve_selected(&query, ingress(Duration::from_secs(2)), Some(route()))
+                    .await
+                    .unwrap()
+            };
+            let response = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+            let expected = if index == 0 { &steps[0] } else { &steps[1] };
+            assert_eq!(
+                reply.id(),
+                inputs["first_id"].as_u64().unwrap() as u16 + index as u16
+            );
+            assert_eq!(
+                response.answers[0].data,
+                RData::A(A(expected["peer_reply"]["answer"]
+                    .as_str()
+                    .unwrap()
+                    .parse()
+                    .unwrap()))
+            );
+            assert!((1..=120).contains(&response.answers[0].ttl));
+            let public_ecs = reply.ecs_option().unwrap().unwrap();
+            assert_eq!(
+                (public_ecs.source_prefix, public_ecs.scope_prefix),
+                (
+                    step["client_ecs"]["source"].as_u64().unwrap() as u8,
+                    expected["peer_reply"]["ecs"]["scope"].as_u64().unwrap() as u8
+                )
+            );
+            assert_eq!(base.cache_entries().await, if index == 0 { 1 } else { 2 });
+            if index >= 2 {
+                assert!(
+                    timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
+                        .await
+                        .is_err()
+                );
+            }
+        }
     }
 
     #[tokio::test]
