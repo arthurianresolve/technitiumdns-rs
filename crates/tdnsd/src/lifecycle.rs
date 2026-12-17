@@ -44,6 +44,17 @@ impl Config {
 }
 
 pub async fn serve(listener: TcpListener, shutdown: impl Future<Output = ()>) -> io::Result<()> {
+    managed(listener, shutdown, None).await
+}
+#[cfg(feature = "dnscrypt")]
+type Access = crate::crypt_admin::Access;
+#[cfg(not(feature = "dnscrypt"))]
+type Access = ();
+pub(crate) async fn managed(
+    listener: TcpListener,
+    shutdown: impl Future<Output = ()>,
+    access: Option<std::sync::Arc<Access>>,
+) -> io::Result<()> {
     let mut tasks = JoinSet::new();
     tokio::pin!(shutdown);
     let mut retry_at = tokio::time::Instant::now();
@@ -57,8 +68,9 @@ pub async fn serve(listener: TcpListener, shutdown: impl Future<Output = ()>) ->
                 listener.accept().await
             }, if tasks.len() < MAX_CONNECTIONS => match incoming {
                 Ok((stream, _)) => {
+                    let access = access.clone();
                     tasks.spawn(async move {
-                        let _ = timeout(REQUEST_TIMEOUT, respond(stream)).await;
+                        let _ = timeout(REQUEST_TIMEOUT, respond(stream, access)).await;
                     });
                 }
                 Err(error) => {
@@ -85,8 +97,8 @@ pub async fn serve(listener: TcpListener, shutdown: impl Future<Output = ()>) ->
     }
 }
 
-async fn respond(mut stream: TcpStream) -> io::Result<()> {
-    let mut request = [0; MAX_REQUEST_BYTES];
+async fn respond(mut stream: TcpStream, _access: Option<std::sync::Arc<Access>>) -> io::Result<()> {
+    let mut request = zeroize::Zeroizing::new([0; MAX_REQUEST_BYTES]);
     let mut used = 0;
     while used < request.len() {
         let start = used.saturating_sub(3);
@@ -96,6 +108,13 @@ async fn respond(mut stream: TcpStream) -> io::Result<()> {
         }
         used += count;
         if request[start..used].windows(4).any(|w| w == b"\r\n\r\n") {
+            #[cfg(feature = "dnscrypt")]
+            if let Some(access) = _access
+                && let Some(reply) = access.respond(&request[..used], stream.local_addr()?).await
+            {
+                stream.write_all(&reply).await?;
+                return stream.shutdown().await;
+            }
             let readiness_request = request[..used].starts_with(b"GET /healthz HTTP/1.1\r\n")
                 || request[..used].starts_with(b"GET /healthz HTTP/1.0\r\n");
             let reply: &[u8] = if readiness_request {

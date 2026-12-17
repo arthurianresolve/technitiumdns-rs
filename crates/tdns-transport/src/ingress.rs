@@ -278,7 +278,14 @@ where
                 Ok((stream, peer)) => {
                     let Ok(listener) = stream.local_addr() else { continue };
                     if !active.has_slot(peer.ip()) {
-                        continue;
+                        // Give completed connections one turn to return their slots.
+                        tokio::task::yield_now().await;
+                        while let Some(done) = active.pending.try_join_next() {
+                            active.finish(done)?;
+                        }
+                        if !active.has_slot(peer.ip()) {
+                            continue;
+                        }
                     }
                     if stream.set_nodelay(true).is_err() {
                         continue;

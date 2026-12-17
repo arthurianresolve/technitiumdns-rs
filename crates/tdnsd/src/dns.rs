@@ -106,7 +106,10 @@ impl Config {
             let reload =
                 tokio::signal::unix::signal(tokio::signal::unix::SignalKind::user_defined2())?;
             let (tcp, udp) = bind_dns(addr).await?;
-            listeners.push(Listener::Crypt(tcp, udp, server, path, reload));
+            let (commands, requests) = tokio::sync::mpsc::channel(1);
+            listeners.push(Listener::Crypt(
+                tcp, udp, server, path, reload, commands, requests,
+            ));
         }
         if let Some(addr) = self.dns {
             let (tcp, udp) = bind_dns(addr).await?;
@@ -187,6 +190,8 @@ pub(crate) enum Listener {
         Arc<tdns_dnscrypt::Server>,
         PathBuf,
         tokio::signal::unix::Signal,
+        tokio::sync::mpsc::Sender<crate::crypt_admin::Command>,
+        tokio::sync::mpsc::Receiver<crate::crypt_admin::Command>,
     ),
     Dns(TcpListener, UdpSocket),
     Dot(TcpListener, Arc<TlsIdentity>),
@@ -223,14 +228,14 @@ impl Listener {
     {
         match self {
             #[cfg(feature = "dnscrypt")]
-            Self::Crypt(tcp, udp, server, path, mut reload) => {
+            Self::Crypt(tcp, udp, server, path, mut reload, _, mut requests) => {
                 let (active, keys) = watch::channel(server);
                 let mut shutdown = stop.clone();
                 services.spawn(async move {
                     let mut expiry=tokio::time::interval(std::time::Duration::from_secs(1));
                     expiry.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
                     loop {
-                        tokio::select! {
+                        let response=tokio::select! {
                             _ = expiry.tick() => {
                                 let retired = active.borrow().retire_expired()?;
                                 if let Some(next) = retired {
@@ -240,8 +245,15 @@ impl Listener {
                                 continue;
                             }
                             _ = shutdown.changed() => return Ok(()),
-                            Some(()) = reload.recv() => {}
-                        }
+                            Some(()) = reload.recv() => None,
+                            Some(cmd) = requests.recv() => match cmd {
+                                crate::crypt_admin::Command::Status(reply)=>{
+                                    let _=reply.send(active.borrow().clone());
+                                    continue;
+                                }
+                                crate::crypt_admin::Command::Reload(reply)=>Some(reply),
+                            }
+                        };
                         let current = active.borrow().clone();
                         let path = path.clone();
                         let result = tokio::task::spawn_blocking(move || {
@@ -249,17 +261,22 @@ impl Listener {
                         })
                         .await
                         .map_err(io::Error::other)?;
+                        let applied = result.is_ok();
+                        let source = if response.is_some() { "operator" } else { "signal" };
                         match result {
                             Ok(next) => {
                                 eprintln!(
-                                    "DNSCrypt bundle reloaded, latest expiry {}",
-                                    next.latest_expiry()
+                                    "DNSCrypt bundle reloaded, latest expiry {} source={source} schedule={:?}",
+                                    next.latest_expiry(), next.schedule()
                                 );
                                 active.send_replace(Arc::new(next));
                             }
                             Err(error) => eprintln!(
-                                "DNSCrypt reload rejected, keeping previous bundle: {error}"
+                                "DNSCrypt reload rejected, keeping previous bundle source={source}: {error}"
                             ),
+                        }
+                        if let Some(reply) = response {
+                            let _ = reply.send(applied);
                         }
                     }
                 });

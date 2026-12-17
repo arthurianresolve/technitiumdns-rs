@@ -272,3 +272,45 @@ async fn udp_admission_is_per_ip_and_slow_handlers_release_their_slot() {
     .await
     .unwrap();
 }
+
+#[tokio::test]
+async fn tcp_recheck_respects_held_peer_slot() {
+    timeout(WINDOW, async {
+        let socket = TcpListener::bind(ipv4()).await.unwrap();
+        let listener = socket.local_addr().unwrap();
+        let (stop, wait) = oneshot::channel();
+        let server = tokio::spawn(serve_tcp(
+            socket,
+            IngressLimits {
+                slots_per_peer: NonZeroUsize::MIN,
+                ..IngressLimits::default()
+            },
+            |r| async move { Some(r.payload) },
+            async {
+                let _ = wait.await;
+            },
+        ));
+        let mut first = TcpStream::connect(listener).await.unwrap();
+        let bytes = query(12);
+        first.write_u16(bytes.len() as u16).await.unwrap();
+        first.write_all(&bytes).await.unwrap();
+        let mut echoed = vec![0; bytes.len()];
+        assert_eq!(first.read_u16().await.unwrap() as usize, bytes.len());
+        first.read_exact(&mut echoed).await.unwrap();
+        assert_eq!(echoed, bytes);
+        let mut extra = TcpStream::connect(listener).await.unwrap();
+        assert_eq!(extra.read(&mut echoed).await.unwrap(), 0);
+        first.shutdown().await.unwrap();
+        assert_eq!(first.read(&mut echoed).await.unwrap(), 0);
+        let mut next = TcpStream::connect(listener).await.unwrap();
+        next.write_u16(bytes.len() as u16).await.unwrap();
+        next.write_all(&bytes).await.unwrap();
+        assert_eq!(next.read_u16().await.unwrap() as usize, bytes.len());
+        next.read_exact(&mut echoed).await.unwrap();
+        assert_eq!(echoed, bytes);
+        stop.send(()).unwrap();
+        server.await.unwrap().unwrap();
+    })
+    .await
+    .unwrap();
+}

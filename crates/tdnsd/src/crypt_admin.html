@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNSCrypt · tdnsd</title>
+<style>
+*{box-sizing:border-box}body{margin:8vh auto;padding:0 20px;max-width:820px;background:#f4f7f9;color:#162f43;font:16px/1.5 system-ui}
+main{background:white;border:1px solid #d5dfe6;border-radius:16px;padding:clamp(16px,4vw,36px)}h1{margin:4px 0 16px}
+small{font-weight:700;color:#14665b;letter-spacing:.1em}input,button,textarea{font:inherit;border:1px solid #93a6b1;border-radius:6px;padding:10px}
+input,textarea{display:block;width:100%;margin:6px 0 16px}button{background:#154f67;color:white;cursor:pointer;margin:0 8px 8px 0}
+button:disabled{opacity:.55}textarea{font:14px/1.6 monospace;resize:vertical}li{margin-bottom:12px}output{display:block;margin:10px 0;color:#12544c}
+</style>
+<main><small>TDNSD · LOCAL ADMINISTRATION</small><h1>DNSCrypt certificates</h1>
+<label>Access token<input id="token" type="password" autocomplete="off" spellcheck="false"></label>
+<button id="read">View schedule</button><button id="reload" disabled>Reload configured bundle</button>
+<output id="message" aria-live="polite">Use a reader or operator token. Only operators can reload.</output>
+<section hidden id="details"><h2>Certificate schedule</h2><ul id="schedule"></ul>
+<label>Public DNS stamp<textarea id="stamp" rows="4" readonly></textarea></label>
+<p>Keep unexpired certificates during rotation. Removing a certificate withdraws it immediately.</p></section></main>
+<script src="/dnscrypt/app.js"></script></html>

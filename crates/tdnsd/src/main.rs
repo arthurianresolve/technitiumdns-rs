@@ -1,5 +1,7 @@
 mod authority;
 mod blocking;
+#[cfg(feature = "dnscrypt")]
+mod crypt_admin;
 mod dns;
 mod forwarding;
 mod lifecycle;
@@ -47,9 +49,13 @@ struct Args {
     resolver_waiters: NonZeroUsize,
     dns_request_timeout: Duration,
     dns_slots_per_peer: NonZeroUsize,
+    #[cfg(feature = "dnscrypt")]
+    access: Option<PathBuf>,
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
+    #[cfg(feature = "dnscrypt")]
+    let mut access = None;
     let mut admin = None;
     let mut blocking = None;
     let mut resolver = None;
@@ -73,7 +79,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                 println!("{USAGE}");
                 #[cfg(feature = "dnscrypt")]
                 println!(
-                    "    [--dnscrypt-listen IP:PORT --dnscrypt-stamp SDNS --dnscrypt-bundle PATH]"
+                    "    [--dnscrypt-listen IP:PORT --dnscrypt-stamp SDNS --dnscrypt-bundle PATH [--dnscrypt-admin ACCESS_FILE]]"
                 );
                 return Ok(None);
             }
@@ -86,6 +92,10 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                     Config::with_admin(address_arg(&mut args)?)
                         .map_err(|error| error.to_string())?,
                 );
+            }
+            #[cfg(feature = "dnscrypt")]
+            "--dnscrypt-admin" if access.is_none() => {
+                access = Some(args.next().ok_or(USAGE)?.into())
             }
             #[cfg(feature = "dnscrypt")]
             "--dnscrypt-listen" if dns.crypt.is_none() => {
@@ -255,19 +265,20 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     {
         return Err("resolver limits require a resolver peer".into());
     }
-    if (dns_request_timeout.is_some() || dns_slots_per_peer.is_some())
-        && [
-            dns.dns,
-            dns.dot,
-            dns.doh2,
-            dns.doh3,
-            dns.doq,
-            dns.proxy_udp,
-            dns.proxy_tcp,
-        ]
-        .iter()
-        .all(Option::is_none)
-    {
+    let has_dns_listener = [
+        dns.dns,
+        dns.dot,
+        dns.doh2,
+        dns.doh3,
+        dns.doq,
+        dns.proxy_udp,
+        dns.proxy_tcp,
+    ]
+    .iter()
+    .any(Option::is_some);
+    #[cfg(feature = "dnscrypt")]
+    let has_dns_listener = has_dns_listener || dns.crypt.is_some();
+    if (dns_request_timeout.is_some() || dns_slots_per_peer.is_some()) && !has_dns_listener {
         return Err("DNS ingress limits require a DNS listener".into());
     }
     Ok(Some(Args {
@@ -287,6 +298,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         resolver_waiters: resolver_waiters.unwrap_or(NonZeroUsize::new(256).unwrap()),
         dns_request_timeout: dns_request_timeout.unwrap_or(Duration::from_secs(3)),
         dns_slots_per_peer: dns_slots_per_peer.unwrap_or(NonZeroUsize::new(16).unwrap()),
+        #[cfg(feature = "dnscrypt")]
+        access,
     }))
 }
 
@@ -317,6 +330,39 @@ fn dns_address_arg(args: &mut impl Iterator<Item = String>) -> Result<SocketAddr
         return Err("DNS ingress requires a concrete listen address".into());
     }
     Ok(addr)
+}
+
+#[cfg(all(test, feature = "dnscrypt"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn s05_dc_002_dnscrypt_only_listener_accepts_ingress_limits() {
+        let mut key = [0x66; 32];
+        key[0] = 0x58;
+        let stamp = tdns_dnscrypt::Stamp::new(
+            "127.0.0.1:5443".parse().unwrap(),
+            key,
+            "2.dnscrypt-cert.example",
+        )
+        .unwrap()
+        .encode();
+        let args = [
+            "--dnscrypt-listen".to_owned(),
+            "127.0.0.1:5443".to_owned(),
+            "--dnscrypt-stamp".to_owned(),
+            stamp,
+            "--dnscrypt-bundle".to_owned(),
+            "unused-fixture-bundle".to_owned(),
+            "--dns-request-timeout-ms".to_owned(),
+            "1000".to_owned(),
+            "--dns-slots-per-peer".to_owned(),
+            "2".to_owned(),
+        ];
+        let config = arguments(args.into_iter()).unwrap().unwrap();
+        assert_eq!(config.dns_request_timeout, Duration::from_secs(1));
+        assert_eq!(config.dns_slots_per_peer.get(), 2);
+    }
 }
 
 #[tokio::main(flavor = "current_thread")]
@@ -356,6 +402,11 @@ async fn run(config: Args) -> io::Result<()> {
         ..IngressLimits::default()
     };
     let listeners = config.dns.bind(ingress_limits).await?;
+    #[cfg(feature = "dnscrypt")]
+    let management = config
+        .access
+        .map(|file| crypt_admin::Access::load(file, &listeners))
+        .transpose()?;
     let native_setup = if let Some(path) = config.resolver {
         if listeners.is_empty() {
             return Err(io::Error::new(
@@ -413,6 +464,17 @@ async fn run(config: Args) -> io::Result<()> {
     } else {
         None
     };
+    #[cfg(feature = "dnscrypt")]
+    if let Some(access) = management {
+        services.spawn(lifecycle::managed(
+            admin,
+            wait_for_shutdown(watch.clone()),
+            Some(access),
+        ));
+    } else {
+        services.spawn(serve(admin, wait_for_shutdown(watch.clone())));
+    }
+    #[cfg(not(feature = "dnscrypt"))]
     services.spawn(serve(admin, wait_for_shutdown(watch.clone())));
     let policy = blocking.map(|service| service.start(&mut services, watch.clone()));
     if let Some(authority) = native_authority {

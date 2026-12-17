@@ -10,9 +10,11 @@ import time
 from pathlib import Path
 
 
-def address():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
+def address(ip="127.0.0.1"):
+    with socket.socket(socket.AF_INET6 if ip == "::1" else socket.AF_INET) as sock:
+        sock.bind((ip, 0))
+        if ip == "::1":
+            return f"[::1]:{sock.getsockname()[1]}"
         return f"127.0.0.1:{sock.getsockname()[1]}"
 
 
@@ -26,16 +28,18 @@ def process(*args):
             child.wait(timeout=5)
 
 
-def verify(directory, peer, suite, temp):
+def verify(directory, peer, suite, temp, ipv6=False):
+    host = "::1" if ipv6 else "127.0.0.1"
+    source = "::1" if ipv6 else "127.0.0.2"
     key = directory / "tdns-dnscrypt-key"
     seed, bundle, config = temp / "seed", temp / "bundle", temp / "resolver.json"
-    upstream = address()
+    upstream = address(host)
     with process(peer, suite, upstream) as server:
         stamp = server.stdout.readline().strip()
         assert stamp.startswith("sdns://")
-        target = dict(mode="dnscrypt", stamp=stamp, validate=False, source="127.0.0.2")
-        config.write_text(json.dumps(dict(views=[dict(clients="127.0.0.1/32", default=target)])))
-        listen = address()
+        target = dict(mode="dnscrypt", stamp=stamp, validate=False, source=source)
+        config.write_text(json.dumps(dict(views=[dict(clients="::1/128" if ipv6 else "127.0.0.1/32", default=target)])))
+        listen = address(host)
         sp.run([key, "init", seed], check=True)
         now = int(time.time())
         sp.run([key, "issue", seed, bundle, "1", str(now-1), str(now+600)], check=True)
@@ -50,7 +54,7 @@ def verify(directory, peer, suite, temp):
                 sp.run([peer, "client", public, str(serial)], timeout=12, check=True)
                 for incoming in ("udp", "tcp"):
                     for outgoing in ("udp", "tcp"):
-                        expected = f"{outgoing} {serial}.{incoming}.lab.example.com. 127.0.0.2:"
+                        expected = f"{outgoing} {serial}.{incoming}.lab.example.com. " + ("[::1]:" if ipv6 else "127.0.0.2:")
                         observed = server.stdout.readline()
                         assert observed.startswith(expected), (observed, expected)
 
@@ -67,10 +71,12 @@ def verify(directory, peer, suite, temp):
             daemon.send_signal(signal.SIGUSR2)
             assert "bundle reloaded" in daemon.stderr.readline()
             check(2)
-            print(suite, "passed")
+            print(suite, host, "passed")
 
 
 if __name__ == "__main__":
     for construction in ("chacha", "salsa"):
         with tempfile.TemporaryDirectory() as work:
             verify(Path(sys.argv[1]), sys.argv[2], construction, Path(work))
+        with tempfile.TemporaryDirectory() as work:
+            verify(Path(sys.argv[1]), sys.argv[2], construction, Path(work), ipv6=True)
