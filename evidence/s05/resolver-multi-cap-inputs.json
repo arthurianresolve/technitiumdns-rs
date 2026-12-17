@@ -1,0 +1,13 @@
+{
+  "case_id": "S05-FORWARD-002",
+  "name": "multi-cap.lab.example.com",
+  "server": "127.0.0.10:53053",
+  "client": "127.0.0.31:0",
+  "peer_address": "127.0.0.11",
+  "first_peer_port": 53100,
+  "query_id": 32200,
+  "trials": [
+    {"id": "at-limit", "targets": 64},
+    {"id": "above-limit", "targets": 65}
+  ]
+}

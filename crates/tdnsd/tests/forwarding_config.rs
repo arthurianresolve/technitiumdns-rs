@@ -2242,7 +2242,7 @@ fn forwarding_config_rejects_unavailable_route_capabilities_before_readiness() {
         (
             "too-many-targets",
             serde_json::json!([{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":(1..=65).map(|port| format!("127.0.0.1:{}", 55300 + port)).collect::<Vec<_>>(),"dnssecValidation":false}]),
-            "exceeds 64 concurrent forward targets",
+            "exceeds 64 configured forward targets",
         ),
         (
             "hostname",

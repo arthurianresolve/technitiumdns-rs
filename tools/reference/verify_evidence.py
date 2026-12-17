@@ -69,6 +69,7 @@ from compare_resolver_validation_failure_expiry import (
 from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
 from compare_resolver_view_admission import validate_report as validate_view_admission_report
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
+from compare_resolver_multi_cap import validate_reference as validate_multi_cap_reference
 from compare_resolver_multi_target_sharing import validate_report as validate_multi_target_sharing_report
 from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
@@ -1079,6 +1080,16 @@ verify_group(ROOT, [multi_input_path, multi_report_path],
              '706c435f703f930080f06283570288ff9b60ad324fffc8451e2a973f81424b89',
              'S05 original concurrent multi-target forwarder reference')
 print('S05 original same-priority forwarders both received the query; first success and all-failure EDE order match the pinned schedules.')
+
+multi_cap_input_path = s05 / 'resolver-multi-cap-inputs.json'
+multi_cap_report_path = s05 / 'resolver-multi-cap-reference.json'
+multi_cap_inputs = json.loads(multi_cap_input_path.read_bytes())
+multi_cap_report = json.loads(multi_cap_report_path.read_bytes())
+validate_multi_cap_reference(multi_cap_report, multi_cap_inputs)
+verify_group(ROOT, [multi_cap_input_path, multi_cap_report_path],
+             'f001bdb0d7e317832287cee7c80c3e6641d5e69946e1068afd02e262205a8345',
+             'S05 original 64 and 65 forward-target boundary reference')
+print('S05 original admitted 64 and 65 same-priority targets, queried every configured peer and returned the first answer.')
 
 multi_share_input_path = s05 / 'resolver-multi-target-sharing-inputs.json'
 multi_share_report_path = s05 / 'resolver-multi-target-sharing-reference.json'

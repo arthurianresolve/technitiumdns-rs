@@ -71,7 +71,7 @@ impl Prepared {
                         continue;
                     }
                     if count > 64 {
-                        return Err(invalid("route exceeds 64 concurrent forward targets"));
+                        return Err(invalid("route exceeds 64 configured forward targets"));
                     }
                     has_multiple_targets |= count > 1;
                     for &index in &rule.forwarders {

@@ -11,10 +11,11 @@ case "${1:-}" in
     --admission-reverse) fixture=resolver-view-admission-reverse; comparator=compare_resolver_view_admission; mode=(--admission) ;;
     --ecs-joint) fixture=resolver-ecs-joint; comparator=compare_resolver_ecs_joint; mode=(--ecs-joint) ;;
     --multi-target) fixture=resolver-multi-target; comparator=compare_resolver_multi_target; mode=(--multi-target) ;;
+    --multi-cap) fixture=resolver-multi-cap; comparator=compare_resolver_multi_cap; mode=(--multi-cap) ;;
     --multi-target-sharing) fixture=resolver-multi-target-sharing; comparator=compare_resolver_multi_target_sharing; mode=(--multi-target-sharing) ;;
     --doh-forwarding) fixture=resolver-doh-forwarding; comparator=compare_resolver_doh_forwarding; mode=(--doh-forwarding) ;;
     --dot-forwarding) fixture=resolver-dot-forwarding; comparator=compare_resolver_dot_forwarding; mode=(--dot-forwarding) ;;
-    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-target-sharing|--doh-forwarding|--dot-forwarding]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-cap|--multi-target-sharing|--doh-forwarding|--dot-forwarding]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")

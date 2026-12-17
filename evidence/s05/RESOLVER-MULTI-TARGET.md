@@ -112,10 +112,55 @@ are recorded in the [candidate regression record](resolver-multi-target-candidat
 
 Two current limits are deliberate admission rules and are recorded in the
 [compatibility deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv):
-more than 64 concurrent targets fail before readiness, and multi-target
+more than 64 configured targets fail before readiness, and multi-target
 routes with serve-stale enabled fail before readiness. Their pinned-server
-admission behavior has not been captured, so neither is approved as a
-compatibility exception.
+admission behavior had not been captured at that review. The 64/65 boundary
+is now measured below; the combined serve-stale mode remains unmeasured.
+
+### Why the Rust daemon rejects 65 targets
+
+The hard boundary was introduced in `4e6df163` with first-success forwarding.
+[`Prepared::load`](../../crates/tdnsd/src/forwarding.rs) sums the declared
+address counts for each active rule and returns `InvalidData` when the total
+exceeds 64. [`resolve_first_success`](../../crates/tdns-resolver/src/lib.rs)
+has a second `candidates.len() > 64` guard. The first guard runs before the
+daemon writes readiness, so a 65-target route prevents startup. This is a
+project-owned resource policy, not an upstream parsing limit. The resolver
+spawns one task per selected target in a `JoinSet`; all targets share the
+resolver's active-work semaphore. Its default is 64 permits and its CLI range
+is 1–64. A lower configured active limit can queue peers even for a route
+within the static cap. Thus the guard bounds spawned jobs per lookup; it does
+not by itself prove 64 peers always run concurrently.
+
+The [pinned boundary inputs](resolver-multi-cap-inputs.json) configured 64
+and 65 distinct UDP targets in a disposable network namespace. The original
+Advanced Forwarding app admitted both configurations. Before any peer was
+answered, the isolated observer received a valid query at **every**
+configured endpoint: 64/64 and 65/65. Peer 0 then returned `192.0.2.11` at
+TTL 60, and the original client received that answer. Four fresh .NET
+processes in each of two capture runs produced the same
+[normalized report](resolver-multi-cap-reference.json), SHA-256
+`7f9beb65e8579066419cfd915529e735f557c4b5fbaea45ba00a26b2771ca034`.
+The comparator checks exact query packets, endpoint order, source address,
+client reply, loaded assembly SHA-256 and process independence. It rejected
+five mutations. The first capture exited only because the comparator had not
+yet been written; its raw observations were retained under ignored
+`.reference/resolver-multi-cap-runs/run.WCh0bw/` and later passed the completed
+comparator. The second capture passed directly under `run.f6xwRU/`.
+
+```sh
+bash tools/reference/capture_resolver_views.sh --multi-cap
+bash tools/reference/capture_resolver_views.sh --multi-cap
+python3 -B tools/reference/verify_evidence.py
+```
+
+This establishes a compatibility difference at 65 targets. Keeping a bounded
+fan-out protects the Rust daemon from a configuration-driven task burst, but
+the exact ceiling and its interaction with the active-work budget need an
+operator-facing decision and load evidence. Raising the constant alone would
+not preserve the original's 65 pre-reply peer queries under the default
+64-permit budget. `S05-MULTI-CAP` and S05 acceptance remain pending independent
+review; no Rust production limit changed in this capture.
 The original-generated EDE text exposes concrete peer addresses. The Rust
 candidate omits those addresses from generated diagnostics while retaining
 the upstream-provided EDE data, codes and ordering. The
