@@ -10,6 +10,8 @@ on:
       - 'tools/decision-coverage/dnscrypt*'
       - 'tools/transport/dnscrypt/paired.py'
       - 'evidence/dnscrypt/**'
+      - 'evidence/s05/resolver-ecs-joint-inputs.json'
+      - 'evidence/s05/resolver-ecs-joint-reference.json'
       - '.github/workflows/dnscrypt-evidence.yml'
 
 permissions:

@@ -14,6 +14,7 @@ if not __debug__:
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path("crates/tdns-dnscrypt/src")
+ECS_FIXTURES = ("resolver-ecs-joint-inputs.json", "resolver-ecs-joint-reference.json")
 # Case@N names a specific invocation within the case (one-based).
 # Each row gives the neutral run followed by one independent toggle per operand.
 SITES = [
@@ -352,6 +353,10 @@ def capture(src, rules, package, case, options, trace=True):
         for file in ("Cargo.toml", "Cargo.lock"):
             shutil.copy(ROOT / file, root)
         shutil.copytree(ROOT / "crates", root / "crates")
+        fixtures = root / "evidence/s05"
+        fixtures.mkdir(parents=True)
+        for name in ECS_FIXTURES:
+            shutil.copy(ROOT / "evidence/s05" / name, fixtures / name)
         supplement = Path(__file__).with_name("dnscrypt_cases.rs")
         client = Path(__file__).with_name("dnscrypt_client.rs")
         server = Path(__file__).with_name("dnscrypt_server.rs")
@@ -388,6 +393,7 @@ def capture(src, rules, package, case, options, trace=True):
             files.extend([client, server])
         files.extend(sorted((ROOT / "crates").glob("*/Cargo.toml")))
         files.extend(sorted((ROOT / "crates").glob("*/src/**/*.*")))
+        files.extend(ROOT / "evidence/s05" / name for name in ECS_FIXTURES)
         events = [line[line.index("DC-"):] for line in log.splitlines() if "DC-" in line]
         inputs = {str(p.relative_to(ROOT)): sha(p) for p in files}
         return dict(rule="DC-TRACE-2", profile="release" if profile else "test",
