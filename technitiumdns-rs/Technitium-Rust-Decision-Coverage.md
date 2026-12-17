@@ -10,7 +10,7 @@ Modified condition/decision coverage (MC/DC) asks whether each condition can ind
 
 ## Scope before measurement
 
-For DNSCrypt use the [release-profile observations](../evidence/dnscrypt/REVIEW.md#decision-evidence) to seed the critical inventory. Reproduce with `python3 tools/decision-coverage/dnscrypt.py --release --check` after the locked fetch. Review each skipped operand independently and reconcile additional guards and the compiled release configuration before assigning credit. The two test binaries supply separate observations.
+For DNSCrypt use the [release-profile observations](../evidence/dnscrypt/REVIEW.md#decision-evidence) to seed the critical inventory. Reproduce with `python3 tools/decision-coverage/dnscrypt.py --release --check` after the locked fetch. Use the [DNSCrypt gap register](../evidence/dnscrypt/DECISIONS.md) for unmatched conditions and mapping constraints. Review each skipped operand independently and reconcile additional guards and the compiled release configuration before assigning credit. The two test binaries supply separate observations.
 
 Use the [scope table](Technitium-Rust-Decision-Scope.tsv) to plan the first cases. Its rows point to audited C# methods. The prefix identifies the slice responsible for the check. Carry earlier cases forward, for example from S09 restore to S14 interrupted migration. One area may map to many Rust decisions. Count each compiled occurrence once even when several areas exercise it.
 
