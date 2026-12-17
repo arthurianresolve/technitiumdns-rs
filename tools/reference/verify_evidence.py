@@ -72,6 +72,7 @@ from compare_resolver_multi_target import validate_report as validate_multi_targ
 from compare_resolver_multi_cap import validate_reference as validate_multi_cap_reference
 from compare_resolver_multi_stale import validate_reference as validate_multi_stale_reference
 from compare_resolver_multi_stale_failure import validate_reference as validate_multi_stale_failure_reference
+from compare_resolver_multi_stale_negative import validate_reference as validate_multi_stale_negative_reference
 from compare_resolver_multi_target_sharing import validate_report as validate_multi_target_sharing_report
 from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
@@ -1112,6 +1113,16 @@ verify_group(ROOT, [multi_stale_failure_input_path, multi_stale_failure_report_p
              '2564a098644e5adec4447b48e5ddb27bc01233fc3e054df957a0df2331c405c5',
              'S05 original two-target stale early failure reference')
 print('S05 original two-target early SERVFAIL returned stale TTL 10 and EDE 3, then reused it without peer work.')
+
+multi_stale_negative_input_path = s05 / 'resolver-multi-stale-negative-inputs.json'
+multi_stale_negative_report_path = s05 / 'resolver-multi-stale-negative-reference.json'
+multi_stale_negative_inputs = json.loads(multi_stale_negative_input_path.read_bytes())
+multi_stale_negative_report = json.loads(multi_stale_negative_report_path.read_bytes())
+validate_multi_stale_negative_reference(multi_stale_negative_report, multi_stale_negative_inputs)
+verify_group(ROOT, [multi_stale_negative_input_path, multi_stale_negative_report_path],
+             'f78f682c90271871eeb34e78a2b25b193363acc9e1af847d3cd2ec6eb2fa2621',
+             'S05 original two-target stale negative refresh reference')
+print('S05 original two-target late NXDOMAIN replaced the stale A with warm NXDOMAIN and no new peer work.')
 
 multi_share_input_path = s05 / 'resolver-multi-target-sharing-inputs.json'
 multi_share_report_path = s05 / 'resolver-multi-target-sharing-reference.json'

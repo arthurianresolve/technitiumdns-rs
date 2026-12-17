@@ -19,13 +19,15 @@ internal static class ResolverMultiStale
     {
         var trial = spec.GetProperty("trials")[index];
         bool failure = trial.TryGetProperty("failure_kind", out var failureKind);
+        bool negative = trial.TryGetProperty("negative_kind", out var negativeKind);
         int refreshWinner = failure ? -1 : trial.GetProperty("refresh_winner").GetInt32();
         string name = spec.GetProperty("name").GetString()!;
         var serverEndpoint = IPEndPoint.Parse(spec.GetProperty("server").GetString()!);
         var clientEndpoint = IPEndPoint.Parse(spec.GetProperty("client").GetString()!);
         var peerEndpoints = spec.GetProperty("peers").EnumerateArray()
             .Select(value => IPEndPoint.Parse(value.GetString()!)).ToArray();
-        if (peerEndpoints.Length != 2 || (!failure && refreshWinner is < 0 or > 1) ||
+        if (peerEndpoints.Length != 2 || (failure && negative) ||
+            (!failure && refreshWinner is < 0 or > 1) ||
             peerEndpoints[0].Equals(peerEndpoints[1]))
             throw new InvalidDataException("Invalid multi-target stale fixture");
 
@@ -120,9 +122,20 @@ internal static class ResolverMultiStale
         bool staleBeforeRelease = await Task.WhenAny(refreshClient,
             Task.Delay(1200, timeout.Token)) == refreshClient;
         object? stale = staleBeforeRelease ? await refreshClient : null;
-        var refreshPeerReply = await ReplyAsync(refreshWinner, refreshQueries[refreshWinner],
-            refreshWinner == 0 ? "192.0.2.21" : "192.0.2.22",
-            spec.GetProperty("refresh_ttl").GetUInt32());
+        byte[] refreshPeerReply;
+        if (negative)
+        {
+            if (negativeKind.GetString() != "nxdomain-after-stale")
+                throw new InvalidDataException("Unknown multi-stale negative schedule");
+            refreshPeerReply = await NegativeAsync(refreshWinner, refreshQueries[refreshWinner],
+                spec.GetProperty("negative_zone").GetString()!, spec.GetProperty("refresh_ttl").GetUInt32());
+        }
+        else
+        {
+            refreshPeerReply = await ReplyAsync(refreshWinner, refreshQueries[refreshWinner],
+                refreshWinner == 0 ? "192.0.2.21" : "192.0.2.22",
+                spec.GetProperty("refresh_ttl").GetUInt32());
+        }
         object refresh = stale ?? await refreshClient;
         await Task.Delay(100, timeout.Token);
         using var quiet = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
@@ -175,6 +188,10 @@ internal static class ResolverMultiStale
                 address = (response.Answer.SingleOrDefault(record => record.Type == DnsResourceRecordType.A)?.RDATA
                     as DnsARecordData)?.Address.ToString(),
                 ttl = response.Answer.SingleOrDefault()?.TTL,
+                authority = response.Authority.Select(record => new {
+                    type = (int)record.Type, ttl = record.TTL,
+                    serial = (record.RDATA as DnsSOARecordData)?.Serial,
+                }).ToArray(),
                 ede = response.EDNS?.Options.Select(option => option.Data)
                     .OfType<EDnsExtendedDnsErrorOptionData>()
                     .Select(error => new { code = (int)error.InfoCode, text = error.ExtraText ?? "" }).ToArray() ?? [],
@@ -204,6 +221,21 @@ internal static class ResolverMultiStale
             var response = new DnsDatagram(query.Identifier, true, DnsOpcode.StandardQuery,
                 false, false, true, true, false, false, DnsResponseCode.ServerFailure,
                 query.Question, [], udpPayloadSize: 1232);
+            byte[] wire = Wire(response);
+            await peers[peer].SendAsync(wire, received.RemoteEndPoint, timeout.Token);
+            return wire;
+        }
+
+        async Task<byte[]> NegativeAsync(int peer, UdpReceiveResult received, string zone, uint ttl)
+        {
+            var query = Read(received.Buffer);
+            if (query.IsResponse || !query.Question.Single().Equals(question))
+                throw new InvalidDataException("Unexpected multi-stale negative peer query");
+            var soa = new DnsResourceRecord(zone, DnsResourceRecordType.SOA, DnsClass.IN, ttl,
+                new DnsSOARecordData($"ns.{zone}", $"hostmaster.{zone}", 2, 60, 60, 600, ttl));
+            var response = new DnsDatagram(query.Identifier, true, DnsOpcode.StandardQuery,
+                false, false, true, true, false, false, DnsResponseCode.NxDomain,
+                query.Question, [], [soa], udpPayloadSize: 1232);
             byte[] wire = Wire(response);
             await peers[peer].SendAsync(wire, received.RemoteEndPoint, timeout.Token);
             return wire;

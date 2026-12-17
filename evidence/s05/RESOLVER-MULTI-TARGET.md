@@ -220,9 +220,33 @@ bash tools/reference/capture_resolver_views.sh --multi-stale-failure
 python3 -B tools/reference/verify_evidence.py
 ```
 
-Cancellation, negative answers, second views and signed data remain
-unmeasured for the combined mode. `S05-MULTI-STALE` and S05 acceptance remain
-open.
+The failure capture does not exercise negative replacement, cancellation,
+second views or signed data.
+
+The [negative refresh inputs](resolver-multi-stale-negative-inputs.json)
+prime the same one-second A and hold both peer queries until the client
+receives stale A with TTL 30 and EDE 3. Either selected peer then returns
+NXDOMAIN with an SOA at TTL 20. The next client read receives that NXDOMAIN
+and SOA, with zero observed peer requests after the warm query. Two process
+pairs gave byte-identical [normalized negative results](resolver-multi-stale-negative-reference.json),
+SHA-256 `46e1da8fa5390ff665676a46e71bcac54edc6cc250fcaa6477f4ccc39ed6b7f7`.
+The comparator checks exact query, synthetic SOA and client reply packets,
+route, loaded assemblies and process independence; eight mutations were
+rejected. The first capture under ignored `run.vootyX/` exited only because
+the comparator was not yet present, then passed the completed comparator.
+Fresh `run.4Qvzyv/` passed directly.
+Post-change successful and early-failure reruns `run.sukhse/` and `run.XmKpsS/`
+also reproduced their respective pinned normalized reports byte for byte.
+
+```sh
+bash tools/reference/capture_resolver_views.sh --multi-stale-negative
+bash tools/reference/capture_resolver_views.sh --multi-stale-negative
+python3 -B tools/reference/verify_evidence.py
+```
+
+Cancellation, second views and signed data remain unmeasured for this
+combined mode. The production guard remains until route-aware publication
+and stale selection are implemented and reviewed.
 
 The original-generated EDE text exposes concrete peer addresses. The Rust
 candidate omits those addresses from generated diagnostics while retaining
