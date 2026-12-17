@@ -31,6 +31,7 @@ from compare_resolver_ecs_special_wire import validate_reference as validate_res
 from compare_resolver_ecs_cap_wire import validate_reference as validate_resolver_ecs_cap_wire_reference
 from compare_resolver_ecs_v6_cap_wire import validate_reference as validate_resolver_ecs_v6_cap_wire_reference
 from compare_resolver_ecs_zero_wire import validate_reference as validate_resolver_ecs_zero_wire_reference
+from compare_resolver_ecs_refused import validate_reference as validate_resolver_ecs_refused_reference
 from compare_resolver_ecs_expiry import validate_reference as validate_resolver_ecs_expiry_reference
 from compare_resolver_ecs_expiry_wire import validate_reference as validate_resolver_ecs_expiry_wire_reference
 from compare_resolver_ecs_views import validate_reference as validate_resolver_ecs_views_reference
@@ -934,6 +935,17 @@ verify_group(ROOT, [ecs_special_wire_input_path, ecs_special_wire_report_path],
              'ad8aabdead7f8618fab242e401ea8f44a04ed26c23889568eea9e911e6ae964f',
              'S05 original ECS exact-source client-wire reference')
 print('S05 original UDP ECS /25 query reused a /24 exact-source entry with zero peer queries; /23 missed and reached the peer once.')
+ecs_refused_input_path = s05 / 'resolver-ecs-refused-inputs.json'
+ecs_refused_report_path = s05 / 'resolver-ecs-refused-reference.json'
+ecs_refused_input_bytes = ecs_refused_input_path.read_bytes()
+ecs_refused_inputs = json.loads(ecs_refused_input_bytes)
+ecs_refused_report = json.loads(ecs_refused_report_path.read_bytes())
+validate_resolver_ecs_refused_reference(ecs_refused_report, ecs_refused_inputs,
+                                        ecs_refused_input_bytes)
+verify_group(ROOT, [ecs_refused_input_path, ecs_refused_report_path],
+             '7bbecd2ff358a662bd3b182cb8742efcc32f56f1053a537e7a7f57ad3b72a2ea',
+             'S05 original ECS REFUSED fallback reference')
+print('S05 original resolver retried ECS REFUSED without ECS, returned A and served the warm query without a peer request.')
 ecs_cap_input_path = s05 / 'resolver-ecs-cap-wire-inputs.json'
 ecs_cap_report_path = s05 / 'resolver-ecs-cap-wire-reference.json'
 ecs_cap_input_bytes = ecs_cap_input_path.read_bytes()

@@ -36,7 +36,8 @@ bool ecsOverlapExpiry = args.Length == 6 && args[5] == "--ecs-overlap-expiry";
 bool ecsOverlapNarrowExpiry = args.Length == 6 && args[5] == "--ecs-overlap-narrow-expiry";
 bool ecsV6OverlapLive = args.Length == 6 && args[5] == "--ecs-v6-overlap-live";
 bool ecsSpecialCoveringLive = args.Length == 6 && args[5] == "--ecs-special-covering-live";
-if ((args.Length != 5 && !stale && !staleSharing && !staleSharingIneligible && !sharing && !sharingDot && !sharingDoh2 && !allExpired && !allExpiredRecovery && !disconnect && !sharedDisconnect && !sharedDisconnectDot && !admission && !ecs && !ecsWire && !ecsExpiry && !ecsExpiryWire && !ecsViews && !ecsSpecial && !ecsSpecialWire && !ecsCapWire && !ecsOverlapLive && !ecsOverlapExpiry && !ecsOverlapNarrowExpiry && !ecsV6OverlapLive && !ecsSpecialCoveringLive) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+bool ecsRefused = args.Length == 6 && args[5] == "--ecs-refused";
+if ((args.Length != 5 && !stale && !staleSharing && !staleSharingIneligible && !sharing && !sharingDot && !sharingDoh2 && !allExpired && !allExpiredRecovery && !disconnect && !sharedDisconnect && !sharedDisconnectDot && !admission && !ecs && !ecsWire && !ecsExpiry && !ecsExpiryWire && !ecsViews && !ecsSpecial && !ecsSpecialWire && !ecsCapWire && !ecsOverlapLive && !ecsOverlapExpiry && !ecsOverlapNarrowExpiry && !ecsV6OverlapLive && !ecsSpecialCoveringLive && !ecsRefused) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run via the isolated recursive reply harness");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -106,6 +107,11 @@ if (ecsCapWire)
 if (ecsOverlapLive || ecsOverlapExpiry || ecsOverlapNarrowExpiry || ecsV6OverlapLive || ecsSpecialCoveringLive)
 {
     await ResolverEcsOverlapLive.CaptureAsync(spec, args[4], assemblies);
+    return;
+}
+if (ecsRefused)
+{
+    await ResolverEcsRefused.CaptureAsync(spec, args[4], assemblies);
     return;
 }
 

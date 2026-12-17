@@ -1,0 +1,12 @@
+{
+  "case": "S05-ECS-001",
+  "name": "refused-ecs.lab.example.com",
+  "client_address": "198.51.100.0",
+  "client_source": 24,
+  "answer": "192.0.2.55",
+  "ttl": 60,
+  "first_id": 28600,
+  "max_source": 24,
+  "udp_limit": 1232,
+  "observation_ms": 50
+}

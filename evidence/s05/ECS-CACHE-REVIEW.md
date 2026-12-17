@@ -373,7 +373,7 @@ additional views. Independent review and the full Q043/S05 matched run
 remain pending. The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 still lists this as unapproved.
 
-## ECS REFUSED fallback · candidate-only observation
+## ECS REFUSED fallback · pinned reference and candidate observations
 
 [RFC 7871 §7.3](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3)
 requires an ECS-aware resolver to retry a REFUSED upstream query without ECS.
@@ -387,14 +387,37 @@ ECS address and verifies that the resolver rejects the reply without issuing
 the fallback or caching it. The wire helper test checks that removing ECS
 retains the request ID, question, DO flag and an unrelated EDNS option.
 
-These are Rust candidate observations only. No pinned original-server REFUSED
-capture or matched daemon listener replay exists for this case. They neither
-establish a compatibility difference nor close Q043 or S05. Reproduce the
-focused checks with:
+The [pinned original-server capture](resolver-ecs-refused-reference.json) uses
+the [synthetic input](resolver-ecs-refused-inputs.json) and a controlled peer
+in a private loopback namespace. Independent process pairs `1977256`/`1977304`
+and `1979830`/`1979878` produced byte-identical normalized results. The first
+client query carried `198.51.100.0/24`; the original server sent it to the
+peer with ECS. The peer returned REFUSED without ECS. The server retried the
+same question without ECS, received `192.0.2.55` at TTL 60, and returned that
+answer to the client with ECS source `/24`, scope `/0`. A second client query
+received the same A answer and ECS fields with zero peer requests during the
+50 ms observed quiet window. The comparator checks the complete client and
+peer packets, source endpoints, loaded assembly SHA-256 values, separate
+process IDs and positive observer control. Eight mutations were rejected,
+including an ECS option retained on the fallback request, a changed REFUSED
+response code, a hidden peer request and a changed assembly digest. The first
+pair was collected before the comparator existed; its raw files remain ignored
+under `.reference/resolver-ecs-refused-runs.0jU1Mz/` and later passed the
+comparator. The second pair completed through the documented capture command.
+
+The [matched Rust daemon replay](../../crates/tdnsd/tests/forwarding_config.rs)
+uses both frozen original client packets. Its controlled peer receives ECS on
+the first query and no ECS on the retry, then the daemon returns the A answer
+and public ECS scope zero to both client queries with no extra peer request.
+The original server and Rust daemon agree on the observed retry and warm-hit
+sequence. This focused match does not close the broader Q043 matrix or S05.
+Reproduce the checks with:
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdns-resolver --test ecs_forwarding s05_ecs_001 -- --test-threads=1
 cargo +1.99.1 test --locked --offline -p tdns-wire --test datagram ecs_refusal_retry_removes_only_subnet_option
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_replays_pinned_refused_fallback -- --test-threads=1
+bash tools/reference/capture_resolver_reply.sh --ecs-refused
 ```
 
 ```sh

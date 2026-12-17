@@ -1,0 +1,94 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "path": "DnsServer UDP/Forwarder",
+    "case_id": "S05-ECS-001",
+    "peer_observer_control": true,
+    "max_source": 24,
+    "forwarder_peer": "127.0.0.11:53011",
+    "observation_ms": 50
+  },
+  "trial": {
+    "case": "S05-ECS-001",
+    "rows": [
+      {
+        "id": 28600,
+        "query_hex": "6fb8010000010000000000010b726566757365642d656373036c6162076578616d706c6503636f6d000001000100002904d000000000000b0008000700011800c63364",
+        "response_hex": "6fb8818000010001000000010b726566757365642d656373036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000023700002904d000000000000b0008000700011800c63364",
+        "peer_requests": 2,
+        "peers": [
+          {
+            "query_hex": "0000010000010000000000010b726566757365642d656373036c6162076578616d706c6503636f6d000001000100002904d000000000000b0008000700011800c63364",
+            "response_hex": "0000818500010000000000010b726566757365642d656373036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+            "requester": "127.0.0.1:*",
+            "refused": true
+          },
+          {
+            "query_hex": "0000010000010000000000010b726566757365642d656373036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+            "response_hex": "0000818000010001000000010b726566757365642d656373036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000023700002904d0000000000000",
+            "requester": "127.0.0.1:*",
+            "refused": false
+          }
+        ]
+      },
+      {
+        "id": 28601,
+        "query_hex": "6fb9010000010000000000010b726566757365642d656373036c6162076578616d706c6503636f6d000001000100002904d000000000000b0008000700011800c63364",
+        "response_hex": "6fb9818000010001000000010b726566757365642d656373036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000023700002904d000000000000b0008000700011800c63364",
+        "peer_requests": 0,
+        "peers": []
+      }
+    ],
+    "peer_requests": 2
+  },
+  "comparison": {
+    "peer_requests": [
+      2,
+      0
+    ],
+    "first_peer_ecs_source": 24,
+    "fallback_peer_ecs": null,
+    "client_rcodes": [
+      0,
+      0
+    ],
+    "client_answers": [
+      "192.0.2.55",
+      "192.0.2.55"
+    ],
+    "cold_and_warm_client_ecs": {
+      "source": 24,
+      "scope": 0
+    }
+  },
+  "normalization": {
+    "peer_dns_id": "zero after checking each query-response pair",
+    "peer_udp_source_port": "replace valid 127.0.0.1 port with *"
+  },
+  "input_sha256": "4a7fe04d9cb94e4c3322ff5756ea3ed8936c96474adf5601989e96851e879f39",
+  "controls_rejected": [
+    "changed client answer",
+    "changed warm client ECS",
+    "kept ECS on fallback peer query",
+    "changed first peer response code",
+    "added hidden peer request",
+    "removed peer observer control",
+    "changed loaded assembly digest",
+    "reused process"
+  ]
+}
