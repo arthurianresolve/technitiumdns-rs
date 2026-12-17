@@ -96,6 +96,15 @@ executable digests. Both retained their 57 and 18 site maps and event digests.
 This is provenance maintenance, with no added MC/DC credit. CI on the
 committed candidate remains to be observed.
 
+The `tdns-transport` ingress recovery change made the recorded source digests
+stale. A full Rust 1.99.1 release-profile capture and
+a separate disposable `--release --check` replay passed. The 57 protocol and
+18 management site maps and both event digests are unchanged. Only the two
+input digests and the management instrumented/plain executable digests changed.
+The protocol executable digest is unchanged. The updated record remains
+provenance evidence, with no new MC/DC credit. CI for this source revision is
+pending.
+
 | Cases | What stays fixed when a later operand is skipped |
 |---|---|
 | endpoint, label, character, stamp-prefix | Address cases preserve a valid name. Name length and prefix cases preserve legal labels. Empty and edge-hyphen cases use the second label. The short binary stamp retains the protocol byte. |
