@@ -62,7 +62,7 @@ independent deviation decisions or integrated S05 acceptance.
 | Both insertion orders and one-scope control | [Direct cache capture](resolver-ecs-reference.json) | Cache and engine tests passed both orders; a broad-first normal resolver [capture](resolver-ecs-overlap-reverse-reference.json) and daemon replay observed one retained broad entry. A normal reverse-order path cannot fill a narrow entry while the live broad answer already satisfies its query. |
 | Live overlap and IPv6 | [IPv4](resolver-ecs-overlap-live-reference.json) and [IPv6](resolver-ecs-v6-overlap-live-reference.json) client-wire captures | Matched-input daemon tests passed; the selected answer and public scope retain the documented standards-oriented difference. |
 | Natural expiry | [Broad-expired](resolver-ecs-overlap-expiry-reference.json) and [narrow-expired](resolver-ecs-overlap-narrow-expiry-reference.json) captures | Both daemon directions passed with controlled peer counts and remaining TTL assertions. |
-| Second private view | [Joint public-ECS/private-view capture](resolver-ecs-joint-reference.json) | The exact frozen client-wire daemon test passed in both view orders. It checks view-specific answers, peer choice, TTL bounds, public ECS source and scope, and warm peer silence. The pinned Advanced Forwarding route omitted public ECS upstream, while Rust forwards the explicit client prefix. View-specific upstream ECS scopes therefore have no matched original route observation; internal daemon cache occupancy and independent review remain open. |
+| Second private view | [Joint public-ECS/private-view capture](resolver-ecs-joint-reference.json) | The exact frozen client-wire daemon test passed in both view orders. It checks view-specific answers, peer choice, TTL bounds, public ECS source and scope, and warm peer silence. An in-process resolver replay counted two retained private-view entries after the cold reads and two after the warm reads. The pinned Advanced Forwarding route omitted public ECS upstream, while Rust forwards the explicit client prefix. View-specific upstream ECS scopes therefore have no matched original route observation; internal daemon cache occupancy and independent review remain open. |
 | Source shorter than reported scope | [Exact-source direct](resolver-ecs-special-reference.json) and [normal-wire](resolver-ecs-special-wire-reference.json) captures | Daemon, cache and resolver tests passed the `/23`, `/24`, `/25` and maximum-source controls. The original `/25` cache reuse and Rust miss remain a documented deviation. |
 | Source zero versus global scope | [Direct cache](resolver-ecs-zero-coexist-reference.json), [directly primed client-wire](resolver-ecs-zero-coexist-wire-reference.json), and [chronological default-forwarder](resolver-ecs-chronological-reference.json) captures | Cache and daemon coexistence tests passed. A new matched chronological daemon replay observed the documented difference: original source-zero warm A10 without ECS, Rust global A20 with ECS scope 0; both saw two cold and zero warm peer requests. Rust internal cache occupancy and independent review remain open. |
 
@@ -97,3 +97,34 @@ The exact frozen-client replay passed once; the full daemon ECS filter passed
 replay missing. The replay does not reveal the daemon's internal cache entries
 or resolve the independent deviation decision. The other component tests in
 the 38-check historical matrix were not rerun in this diagnostic.
+
+## In-process private-view cache-state follow-up
+
+On local `dev` based on `fc4b2100d776a096ad0cb624ecd5ece718384115`, the
+[resolver integration test](../../crates/tdns-resolver/tests/ecs_forwarding.rs)
+was updated to use both exact frozen joint client-query orders and the two
+distinct reference A answers. One controlled UDP peer returned no ECS. After
+the first and second cold reads, the production `PeerForwarder` cache reported
+one and two entries; both warm reads returned their own view's answer and
+public scope zero, with two entries still retained and no new peer packet in
+the 50 ms window. The daemon socket test separately checks selected peers and
+client replies. These are complementary observations; the daemon process's
+internal cache count remains unobserved.
+
+After fetching `origin/dev` and `origin/plan`, these commands passed on Rust
+1.99.1 with the modified integration test:
+
+```sh
+cargo +1.99.1 fmt --check
+cargo +1.99.1 test --locked --offline -p tdns-resolver --test ecs_forwarding
+cargo +1.99.1 clippy --locked --offline -p tdns-resolver --all-targets -- -D warnings
+python3 -B tools/reference/verify_evidence.py
+```
+
+The test binary passed 10 tests, Clippy had no warnings, and the offline
+evidence verifier passed 204 tests. The first test build failed with Rust
+`E0284` because a test-only expected IPv4 address parse lacked a concrete
+type. An explicit `Ipv4Addr` parse corrected that fixture compile error; no
+resolver behavior ran in the failed build. The first formatting check also
+reported only layout changes, which `cargo +1.99.1 fmt` applied before the
+passing check. Neither failed attempt supplies behavioral evidence.

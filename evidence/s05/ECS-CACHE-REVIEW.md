@@ -178,6 +178,17 @@ The Rust trial sends those frozen bytes for
 both cold and warm requests. The daemon socket test does not inspect internal
 cache occupancy.
 
+An in-process [resolver replay](../../crates/tdns-resolver/tests/ecs_forwarding.rs)
+now uses the same frozen joint client packets in both view orders. One
+controlled peer returns each view's distinct reference A answer without ECS;
+the Rust resolver sends the explicit public `/24` ECS upstream. Its actual
+cache entry count grows from one to two after the two cold reads and stays two
+after the warm reads. Each warm view returns its own answer with public scope
+zero and no new peer packet in the 50 ms observation window. This observes
+the production resolver cache object through its public entry count, while
+the separate daemon socket replay checks route choice and client wire. It
+does not expose the daemon process's internal cache entries.
+
 The trial also observes a separate upstream difference. The pinned Advanced
 Forwarding peer query omitted public ECS. Rust sends the explicit client
 `198.51.100.0/24` ECS to the selected peer, with source `/24`, scope 0;
@@ -225,7 +236,7 @@ These are deliberate standards-oriented compatibility deviations from the pinned
 | Pinned original | Cold replies advertise scope 0; warm replies advertise scope 32 after peers returned no ECS. Both views keep their correct A data and TTL 60. |
 | Intended Rust result | Scope 0 on both cold and warm replies when the upstream response had no ECS; the private `PolicyViewId` remains a separate cache namespace and does not supply a public scope. |
 | Reason | RFC 7871 §7.3 treats absent upstream ECS as scope 0. Advertising the private marker length as a public scope misstates the response's public ECS provenance and may prompt unnecessarily specific future queries. |
-| Review decision | Pending. The cache keeps scope metadata and the differential regression exists. The daemon replays the frozen original client packets in both view orders and checks view-specific A data, peer selection, cold/warm TTL bounds, public ECS source and scope, and warm peer silence. Rust returns scope 0 on both phases where the original returns scope 32 warm. Internal daemon cache occupancy, independent review and S05 approval remain open. |
+| Review decision | Pending. The cache keeps scope metadata and the differential regression exists. The daemon replays the frozen original client packets in both view orders and checks view-specific A data, peer selection, cold/warm TTL bounds, public ECS source and scope, and warm peer silence. The in-process resolver replay counts two retained private-view entries. Rust returns scope 0 on both phases where the original returns scope 32 warm. Internal daemon cache occupancy, independent review and S05 approval remain open. |
 | Regression | `crates/tdns-engine/tests/ecs_reference.rs` checks the four warm differences against the independently captured reference. `ecs_cache.rs` checks absent, explicit and no-client ECS cases. |
 | Re-evaluation | Review again if upstream ECS scope is present, the pinned server or RFC interpretation changes, or the Rust resolver integrates this rule. |
 

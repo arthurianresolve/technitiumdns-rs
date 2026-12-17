@@ -629,81 +629,144 @@ async fn s05_ecs_001_dispatcher_encodes_cold_and_warm_scope_from_peer_provenance
 }
 
 #[tokio::test]
-async fn s05_ecs_001_no_upstream_ecs_stays_scope_zero_across_private_views() {
-    let reference: Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
+async fn s05_ecs_001_joint_reference_retains_two_private_cache_entries() {
+    let inputs: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-joint-inputs.json"
     ))
     .unwrap();
-    let row = &reference["rows"][0];
-    let query_wire = decode_hex(row["query_hex"].as_str().unwrap());
-    let mut response =
-        Message::from_vec(&decode_hex(row["response_hex"].as_str().unwrap())).unwrap();
-    response
-        .edns
-        .as_mut()
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-joint-reference.json"
+    ))
+    .unwrap();
+    let answers: [Ipv4Addr; 2] = inputs["answers"]
+        .as_array()
         .unwrap()
-        .options_mut()
-        .remove(EdnsCode::Subnet);
-    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-    let peer_addr = peer.local_addr().unwrap();
-    let (observed, mut requests) = mpsc::channel(8);
-    let worker = tokio::spawn(async move {
-        let mut buffer = [0; 4096];
-        loop {
-            let (size, source) = peer.recv_from(&mut buffer).await.unwrap();
-            let query = Message::from_vec(&buffer[..size]).unwrap();
-            observed.send(query.metadata.id).await.unwrap();
-            let mut answer = response.clone();
-            answer.metadata.id = query.metadata.id;
-            peer.send_to(&answer.to_vec().unwrap(), source)
-                .await
-                .unwrap();
+        .iter()
+        .map(|value| value.as_str().unwrap().parse().unwrap())
+        .collect::<Vec<_>>()
+        .try_into()
+        .unwrap();
+    for (trial, original) in inputs["trials"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(reference["trials"].as_array().unwrap())
+    {
+        assert_eq!(trial["id"], original["trial"]);
+        assert_eq!(trial["order"], original["order"]);
+        assert_eq!(original["cache_by_view"], inputs["answers"]);
+        assert_eq!(original["entries"].as_array().unwrap().len(), 2);
+        let order: Vec<usize> = trial["order"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|value| value.as_u64().unwrap() as usize)
+            .collect();
+        let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let peer_addr = peer.local_addr().unwrap();
+        let (observed, mut requests) = mpsc::channel(8);
+        let peer_order = order.clone();
+        let name = Name::from_ascii(format!("{}.", inputs["name"].as_str().unwrap())).unwrap();
+        let worker = tokio::spawn(async move {
+            let mut buffer = [0; 4096];
+            let mut received = 0;
+            loop {
+                let (size, source) = peer.recv_from(&mut buffer).await.unwrap();
+                let query = Message::from_vec(&buffer[..size]).unwrap();
+                assert_eq!(query.queries[0].name, name);
+                let view = peer_order.get(received).copied();
+                received += 1;
+                let Some(EdnsOption::Subnet(subnet)) =
+                    query.edns.as_ref().unwrap().options().get(EdnsCode::Subnet)
+                else {
+                    panic!("selected peer lost public ECS")
+                };
+                assert_eq!(subnet.addr(), "198.51.100.0".parse::<IpAddr>().unwrap());
+                assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
+                observed.send(view).await.unwrap();
+                let mut answer = Message::new(
+                    query.metadata.id,
+                    MessageType::Response,
+                    query.metadata.op_code,
+                );
+                answer.queries.clone_from(&query.queries);
+                answer.metadata.recursion_desired = query.metadata.recursion_desired;
+                answer.add_answer(Record::from_rdata(
+                    query.queries[0].name.clone(),
+                    60,
+                    RData::A(A(answers[view.unwrap_or(0)])),
+                ));
+                let mut edns = query.edns.unwrap();
+                edns.options_mut().remove(EdnsCode::Subnet);
+                answer.edns = Some(edns);
+                peer.send_to(&answer.to_vec().unwrap(), source)
+                    .await
+                    .unwrap();
+            }
+        });
+        let forwarder = UdpForwarder::new(peer_addr, OutboundSources::default(), limits()).unwrap();
+        for phase in ["cold", "warm"] {
+            for (position, &view) in order.iter().enumerate() {
+                let row = &original[phase][position];
+                assert_eq!(row["view"].as_u64(), Some(view as u64));
+                assert_eq!(
+                    row["peer_requests"].as_u64(),
+                    Some(if phase == "cold" { 1 } else { 0 })
+                );
+                assert_eq!(
+                    row["ecs_scope"].as_u64(),
+                    Some(if phase == "cold" { 0 } else { 32 })
+                );
+                let request =
+                    Datagram::decode(&decode_hex(row["query_hex"].as_str().unwrap())).unwrap();
+                let client_ip: IpAddr = inputs["clients"][view].as_str().unwrap().parse().unwrap();
+                let reply = forwarder
+                    .resolve(
+                        &request,
+                        client_ip,
+                        namespace(view as u64 + 1),
+                        Instant::now() + Duration::from_secs(1),
+                    )
+                    .await
+                    .unwrap();
+                assert!(reply.is_answer_to(&request));
+                let (address, ttl) = answer_a(&reply);
+                assert_eq!(
+                    address,
+                    row["address"]
+                        .as_str()
+                        .unwrap()
+                        .parse::<Ipv4Addr>()
+                        .unwrap()
+                );
+                if phase == "cold" {
+                    assert_eq!(ttl, row["ttl"].as_u64().unwrap() as u32);
+                    assert_eq!(
+                        timeout(Duration::from_secs(1), requests.recv())
+                            .await
+                            .unwrap(),
+                        Some(Some(view))
+                    );
+                } else {
+                    assert!((1..=row["ttl"].as_u64().unwrap() as u32).contains(&ttl));
+                }
+                let ecs = reply.ecs_option().unwrap().unwrap();
+                assert_eq!(ecs.address, "198.51.100.0".parse::<IpAddr>().unwrap());
+                assert_eq!((ecs.source_prefix, ecs.scope_prefix), (24, 0));
+                assert_eq!(
+                    forwarder.cache_entries().await,
+                    if phase == "cold" { position + 1 } else { 2 }
+                );
+            }
         }
-    });
-    let forwarder = UdpForwarder::new(peer_addr, OutboundSources::default(), limits()).unwrap();
-    let request = Datagram::decode(&query_wire).unwrap();
-    let client_ip: IpAddr = "127.0.0.31".parse().unwrap();
-    for view in [1, 2] {
-        let cold = forwarder
-            .resolve(
-                &request,
-                client_ip,
-                namespace(view),
-                Instant::now() + Duration::from_secs(1),
-            )
-            .await
-            .unwrap();
-        assert_eq!(cold.ecs_option().unwrap().unwrap().scope_prefix, 0);
-        assert_eq!(
-            timeout(Duration::from_secs(1), requests.recv())
+        assert_eq!(forwarder.cache_entries().await, 2);
+        assert!(
+            timeout(Duration::from_millis(50), requests.recv())
                 .await
-                .unwrap(),
-            Some(28400)
+                .is_err()
         );
+        worker.abort();
     }
-    assert_eq!(forwarder.cache_entries().await, 2);
-    let mut repeat = Message::from_vec(&query_wire).unwrap();
-    repeat.metadata.id = 30002;
-    let repeat = Datagram::decode(&repeat.to_vec().unwrap()).unwrap();
-    for view in [2, 1] {
-        let warm = forwarder
-            .resolve(
-                &repeat,
-                client_ip,
-                namespace(view),
-                Instant::now() + Duration::from_secs(1),
-            )
-            .await
-            .unwrap();
-        assert!(warm.is_answer_to(&repeat));
-        assert_eq!(warm.ecs_option().unwrap().unwrap().scope_prefix, 0);
-    }
-    assert!(
-        timeout(Duration::from_millis(50), requests.recv())
-            .await
-            .is_err()
-    );
-    worker.abort();
 }
 
 #[tokio::test]
