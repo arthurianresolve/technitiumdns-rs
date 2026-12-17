@@ -139,6 +139,8 @@ extended error.
   change requires restart. The [S03 comparison](../s03/EGRESS-PAIRED.md)
   covers switching preferences with an existing connection. No claim is made
   that an established connection survives removal of its local address.
+  The [post-integration namespace rerun](INTEGRATION-2026-12-17-EGRESS-REPLAY.md)
+  passed twice on the later local candidate; S09 settings activation remains open.
 - [First candidate](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49902256924)
   returned an extra RRSIG with iterative validation disabled.
   [Second candidate](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49902774773)
