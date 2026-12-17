@@ -21,6 +21,7 @@ case "${1:-}" in
     --admission) fixture=resolver-admission; comparator=compare_resolver_admission; mode=(--admission) ;;
     --ecs) fixture=resolver-ecs; comparator=compare_resolver_ecs; mode=(--ecs) ;;
     --ecs-zero-coexist) fixture=resolver-ecs-zero-coexist; comparator=compare_resolver_ecs_zero_coexist; mode=(--ecs) ;;
+    --ecs-zero-coexist-wire) fixture=resolver-ecs-zero-coexist-wire; comparator=compare_resolver_ecs_zero_coexist_wire; mode=(--ecs-zero-coexist-wire) ;;
     --ecs-wire) fixture=resolver-ecs-wire; input_fixture=resolver-ecs; comparator=compare_resolver_ecs_wire; mode=(--ecs-wire) ;;
     --ecs-expiry) fixture=resolver-ecs-expiry; comparator=compare_resolver_ecs_expiry; mode=(--ecs-expiry) ;;
     --ecs-expiry-wire) fixture=resolver-ecs-expiry-wire; comparator=compare_resolver_ecs_expiry_wire; mode=(--ecs-expiry-wire) ;;

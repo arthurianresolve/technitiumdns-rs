@@ -24,6 +24,7 @@ from compare_resolver_disconnect import (CONTROLS as RESOLVER_DISCONNECT_CONTROL
                                          SHARED_CONTROLS, validate_trial as validate_resolver_disconnect)
 from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
 from compare_resolver_ecs_zero_coexist import validate_reference as validate_resolver_ecs_zero_coexist_reference
+from compare_resolver_ecs_zero_coexist_wire import validate_reference as validate_resolver_ecs_zero_coexist_wire_reference
 from compare_resolver_ecs_overlap_live import validate_reference as validate_resolver_ecs_overlap_live_reference
 from compare_resolver_ecs_overlap_expiry import validate_reference as validate_resolver_ecs_overlap_expiry_reference
 from compare_resolver_ecs_overlap_narrow_expiry import validate_reference as validate_resolver_ecs_overlap_narrow_expiry_reference
@@ -873,6 +874,18 @@ verify_group(ROOT, [ecs_zero_coexist_input_path, ecs_zero_coexist_report_path],
              '264cfb34ce4b09e79d165080b9932082673428f81dbcc30e9921f3e6cf5a80c3',
              'S05 original ECS source-zero/global coexistence reference')
 print('S05 direct cache path collapsed source-zero and global /0 entries in both insertion orders.')
+ecs_zero_wire_input_path = s05 / 'resolver-ecs-zero-coexist-wire-inputs.json'
+ecs_zero_wire_report_path = s05 / 'resolver-ecs-zero-coexist-wire-reference.json'
+ecs_zero_wire_input_bytes = ecs_zero_wire_input_path.read_bytes()
+ecs_zero_wire_inputs = json.loads(ecs_zero_wire_input_bytes)
+ecs_zero_wire_report = json.loads(ecs_zero_wire_report_path.read_bytes())
+validate_resolver_ecs_zero_coexist_wire_reference(ecs_zero_wire_report,
+                                                  ecs_zero_wire_inputs,
+                                                  ecs_zero_wire_input_bytes)
+verify_group(ROOT, [ecs_zero_wire_input_path, ecs_zero_wire_report_path],
+             'ee2ea9aae256d432b6d57ec662e3b87a02a9e364b2a68a6680d4886b02b192d1',
+             'S05 original ECS source-zero/global client-wire reference')
+print('S05 original client-wire source-zero queries bypassed the primed cache; ordinary /24 queries reused its collapsed /0 entry.')
 ecs_overlap_input_path = s05 / 'resolver-ecs-overlap-live-inputs.json'
 ecs_overlap_report_path = s05 / 'resolver-ecs-overlap-live-reference.json'
 ecs_overlap_input_bytes = ecs_overlap_input_path.read_bytes()

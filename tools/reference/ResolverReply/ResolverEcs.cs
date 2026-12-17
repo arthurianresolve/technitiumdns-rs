@@ -10,7 +10,7 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverEcs
 {
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool wire)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool wire, bool observePeer = false)
     {
         string name = spec.GetProperty("name").GetString()!;
         uint ttl = spec.GetProperty("ttl").GetUInt32();
@@ -136,23 +136,30 @@ internal static class ResolverEcs
                 var answerTask = clientSocket.ReceiveAsync(timeout.Token).AsTask();
                 UdpReceiveResult? forwarded = null;
                 byte[]? forwardedResponse = null;
-                if (scenario.TryGetProperty("forward_answer", out var forwardAnswer))
+                bool requiredForward = scenario.TryGetProperty("forward_answer", out var forwardAnswer);
+                if (requiredForward || observePeer)
                 {
-                    if (await Task.WhenAny(answerTask, unexpected!) != unexpected)
+                    if (await Task.WhenAny(answerTask, unexpected!) == unexpected)
+                    {
+                        forwarded = await unexpected!;
+                        var upstream = Read(forwarded.Value.Buffer);
+                        if (upstream.IsResponse || upstream.Question.Count != 1 ||
+                            !upstream.Question.Single().Equals(question))
+                            throw new InvalidDataException("ECS forwarded query did not match the client question");
+                        uint forwardTtl = requiredForward ? scenario.GetProperty("forward_ttl").GetUInt32()
+                            : spec.GetProperty("fallback_ttl").GetUInt32();
+                        string answerAddress = requiredForward ? forwardAnswer.GetString()!
+                            : spec.GetProperty("fallback_answer").GetString()!;
+                        forwardedResponse = Write(new DnsDatagram(upstream.Identifier, true,
+                            DnsOpcode.StandardQuery, false, false, true, true, false, false,
+                            DnsResponseCode.NoError, [question],
+                            [new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN,
+                                forwardTtl, new DnsARecordData(IPAddress.Parse(answerAddress)))]));
+                        await peer!.SendAsync(forwardedResponse, forwarded.Value.RemoteEndPoint, timeout.Token);
+                        unexpected = peer.ReceiveAsync(timeout.Token).AsTask();
+                    }
+                    else if (requiredForward)
                         throw new InvalidDataException("ECS expiry miss did not reach the controlled peer");
-                    forwarded = await unexpected!;
-                    var upstream = Read(forwarded.Value.Buffer);
-                    if (upstream.IsResponse || upstream.Question.Count != 1 ||
-                        !upstream.Question.Single().Equals(question))
-                        throw new InvalidDataException("ECS forwarded query did not match the client question");
-                    uint forwardTtl = scenario.GetProperty("forward_ttl").GetUInt32();
-                    forwardedResponse = Write(new DnsDatagram(upstream.Identifier, true,
-                        DnsOpcode.StandardQuery, false, false, true, true, false, false,
-                        DnsResponseCode.NoError, [question],
-                        [new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN,
-                            forwardTtl, new DnsARecordData(IPAddress.Parse(forwardAnswer.GetString()!)))]));
-                    await peer!.SendAsync(forwardedResponse, forwarded.Value.RemoteEndPoint, timeout.Token);
-                    unexpected = peer.ReceiveAsync(timeout.Token).AsTask();
                 }
                 else if (await Task.WhenAny(answerTask, unexpected!) != answerTask)
                     throw new InvalidDataException("ECS lookup reached the controlled peer despite a cache entry");

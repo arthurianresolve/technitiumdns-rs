@@ -1,0 +1,156 @@
+{
+  "case": "S05-ECS-001",
+  "name": "ecs-zero-coexist.lab.example.com",
+  "ttl": 120,
+  "udp_limit": 1232,
+  "first_id": 32100,
+  "max_source": 32,
+  "scenarios": [
+    {
+      "id": "special-first-zero",
+      "entries": [
+        {
+          "address": "0.0.0.0",
+          "source": 0,
+          "scope": 32,
+          "answer": "192.0.2.10"
+        },
+        {
+          "address": "198.51.100.0",
+          "source": 24,
+          "scope": 0,
+          "answer": "192.0.2.20"
+        }
+      ],
+      "query": {
+        "address": "0.0.0.0",
+        "source": 0
+      }
+    },
+    {
+      "id": "special-first-ordinary",
+      "entries": [
+        {
+          "address": "0.0.0.0",
+          "source": 0,
+          "scope": 32,
+          "answer": "192.0.2.10"
+        },
+        {
+          "address": "198.51.100.0",
+          "source": 24,
+          "scope": 0,
+          "answer": "192.0.2.20"
+        }
+      ],
+      "query": {
+        "address": "198.51.100.0",
+        "source": 24
+      }
+    },
+    {
+      "id": "global-first-zero",
+      "entries": [
+        {
+          "address": "198.51.100.0",
+          "source": 24,
+          "scope": 0,
+          "answer": "192.0.2.20"
+        },
+        {
+          "address": "0.0.0.0",
+          "source": 0,
+          "scope": 32,
+          "answer": "192.0.2.10"
+        }
+      ],
+      "query": {
+        "address": "0.0.0.0",
+        "source": 0
+      }
+    },
+    {
+      "id": "global-first-ordinary",
+      "entries": [
+        {
+          "address": "198.51.100.0",
+          "source": 24,
+          "scope": 0,
+          "answer": "192.0.2.20"
+        },
+        {
+          "address": "0.0.0.0",
+          "source": 0,
+          "scope": 32,
+          "answer": "192.0.2.10"
+        }
+      ],
+      "query": {
+        "address": "198.51.100.0",
+        "source": 24
+      }
+    },
+    {
+      "id": "special-only-zero",
+      "entries": [
+        {
+          "address": "0.0.0.0",
+          "source": 0,
+          "scope": 32,
+          "answer": "192.0.2.10"
+        }
+      ],
+      "query": {
+        "address": "0.0.0.0",
+        "source": 0
+      }
+    },
+    {
+      "id": "special-only-ordinary",
+      "entries": [
+        {
+          "address": "0.0.0.0",
+          "source": 0,
+          "scope": 32,
+          "answer": "192.0.2.10"
+        }
+      ],
+      "query": {
+        "address": "198.51.100.0",
+        "source": 24
+      }
+    },
+    {
+      "id": "global-only-zero",
+      "entries": [
+        {
+          "address": "198.51.100.0",
+          "source": 24,
+          "scope": 0,
+          "answer": "192.0.2.20"
+        }
+      ],
+      "query": {
+        "address": "0.0.0.0",
+        "source": 0
+      }
+    },
+    {
+      "id": "global-only-ordinary",
+      "entries": [
+        {
+          "address": "198.51.100.0",
+          "source": 24,
+          "scope": 0,
+          "answer": "192.0.2.20"
+        }
+      ],
+      "query": {
+        "address": "198.51.100.0",
+        "source": 24
+      }
+    }
+  ],
+  "fallback_answer": "192.0.2.99",
+  "fallback_ttl": 90
+}
