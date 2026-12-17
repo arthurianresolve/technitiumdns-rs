@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - Cargo.lock
+      - fuzz/Cargo.lock
       - .github/workflows/rust-advisory.yml
   push:
     branches: [dev]
     paths:
       - Cargo.lock
+      - fuzz/Cargo.lock
       - .github/workflows/rust-advisory.yml
   schedule:
     - cron: '23 7 * * 1'

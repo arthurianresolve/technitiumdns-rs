@@ -1,0 +1,26 @@
+# Isolated DNS datagram fuzz target
+
+This development-only Cargo workspace exercises `tdns-wire::Datagram` with
+arbitrary DNS payloads. It reaches the bounded decoder, opaque/private record
+iterators and unsigned internal encoder. Errors are allowed; a panic or sanitizer
+failure is a finding. The four seeds in `seed_corpus.py` are synthetic: an A
+query, an ECS query, a compressed A response and a private ANAME response.
+No reference capture or production traffic is used.
+
+From the repository root, using `cargo-fuzz` 0.13.2:
+
+```sh
+FUZZ_CORPUS_DIR=$(mktemp -d)
+python3 fuzz/seed_corpus.py "$FUZZ_CORPUS_DIR"
+cargo +1.99.1 fuzz run --fuzz-dir fuzz --sanitizer none dns_datagram \
+  "$FUZZ_CORPUS_DIR" -- -runs=10000 -max_len=4096 -seed=20261217
+```
+
+The checked-in **separate** `fuzz/Cargo.lock` pins the fuzz dependencies. The
+fuzz dependency and its artifacts do not enter the production workspace,
+required CI, or the Rust daemon. `--sanitizer none` permits this bounded run on
+Rust 1.99.1; an AddressSanitizer campaign requires a separate nightly toolchain.
+Neither run changes the host default toolchain. A bounded run is a crash check,
+not conformance or proof that every wire input is safe. The clean temporary
+corpus and fixed fuzzer seed make the bounded run repeatable. Retain any crash under
+ignored `fuzz/artifacts/` and add a focused regression before fixing it.

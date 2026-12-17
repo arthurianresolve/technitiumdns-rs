@@ -10,4 +10,5 @@ if [[ ${version##* } != "$expected_version" ]]; then
 fi
 
 cd "$root"
-exec cargo-audit audit --file Cargo.lock --deny warnings
+cargo-audit audit --file Cargo.lock --deny warnings
+cargo-audit audit --file fuzz/Cargo.lock --deny warnings

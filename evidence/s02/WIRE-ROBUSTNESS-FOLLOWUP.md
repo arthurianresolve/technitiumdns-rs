@@ -18,6 +18,24 @@ decoder. Acceptance of a particular mutated packet is not inferred from a
 Rust-produced expected answer. This deterministic regression is **not** a
 coverage-guided fuzz campaign or a conformance claim.
 
+A later follow-up added the [isolated datagram fuzz target](../../fuzz/README.md)
+with a separate lockfile and four synthetic seeds. On Rust 1.99.1 with
+`cargo-fuzz` 0.13.2 and sanitizer disabled, a bounded 10,000-input run completed
+without a crash. This is a new candidate-only check, not a retroactive claim
+about S02 acceptance or exhaustive coverage. The default AddressSanitizer run
+failed before compilation because the stable compiler rejects its nightly
+`-Zsanitizer` flag; that environment limitation is distinct from a parser
+finding. S15 still needs a sustained fuzz campaign and broader conformance.
+The final fixed-seed run loaded four synthetic packets and completed all
+10,000 requested executions. The separate fuzz lockfile scanned clean against
+1,659 RustSec advisories with `cargo audit --file fuzz/Cargo.lock --deny warnings`.
+The advisory workflow now audits both lockfiles on a fuzz-lockfile change and
+on its weekly schedule.
+Root metadata still lists 12 workspace packages and excludes the fuzz package;
+the production `Cargo.lock` did not change. The 19 datagram tests, workspace
+build, fuzz-target Clippy and formatting, 206 evidence-checker tests, and
+287-pair API plan check passed on the same candidate tree.
+
 | Proposed architectural change | Current disposition |
 | --- | --- |
 | Lock-free zone snapshots and a split control plane | `tdns-authority::Store` already publishes immutable `Arc<Snapshot>` generations through a short `RwLock` read, with serialized writes. The daemon keeps management separate from DNS dispatch. Replacing the lock needs a measured Q042 workload and publication/cancellation replay. |

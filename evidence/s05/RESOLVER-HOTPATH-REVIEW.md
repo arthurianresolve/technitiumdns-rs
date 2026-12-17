@@ -72,7 +72,7 @@ against `tdnsd`. The following dispositions use the current code and plan:
 | dnsdist-style front end | Ingress admission, client policy and forwarding already have separate components and S05/S06 comparisons. A new process or layer needs a specific failing route, rate-limit or health-check case. |
 | Unbound-style validation, NSEC, stale, minimization and work limits | Hickory validation and minimization, project-owned negative/stale caches and bounded workers already cover parts of this. Cross-name RFC 8198 synthesis and validation peer-work parity remain open. The nondefault stale retry is now measured above. |
 | Pluggable file, SQLite and remote zone backends | S06 has immutable zone snapshots and a durable publisher. No second backend or required contract is evidenced; S09/S13 storage decisions should precede a new trait. |
-| Fuzzing and conformance | Workspace lint forbids unsafe code; bounded mutation regressions exist for `tdns-wire`. Dedicated fuzz targets and comparative conformance runs remain useful verification work, but no coverage claim follows from the supplied comparison. |
+| Fuzzing and conformance | Workspace lint forbids unsafe code; bounded mutation regressions exist for `tdns-wire`. An [isolated datagram fuzz target](../s02/WIRE-ROBUSTNESS-FOLLOWUP.md) now supports bounded local runs. Sustained fuzzing and comparative conformance remain S15 work; no coverage claim follows from the supplied comparison. |
 
 The concrete implementation from this review is the nondefault stale retry
 and AAAA captures, frozen offline checks and matched daemon replay. It changes no

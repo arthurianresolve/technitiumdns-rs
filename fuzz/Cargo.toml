@@ -1,0 +1,22 @@
+[package]
+name = "tdns-wire-fuzz"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.99.1"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "=0.4.13"
+tdns-wire = { path = "../crates/tdns-wire" }
+
+[[bin]]
+name = "dns_datagram"
+path = "fuzz_targets/dns_datagram.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

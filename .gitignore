@@ -3,5 +3,9 @@ __pycache__/
 **/bin/
 **/obj/
 /target/
+/fuzz/target/
+/fuzz/artifacts/
+/fuzz/coverage/
+/fuzz/corpus/
 /tools/resolver-spike/target/
 /tools/decode-alloc/target/
