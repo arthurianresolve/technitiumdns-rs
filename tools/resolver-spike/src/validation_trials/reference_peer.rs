@@ -13,10 +13,37 @@ use super::{
 };
 use crate::QUESTION;
 use hickory_resolver::proto::dnssec::Verifier;
+use hickory_resolver::proto::op::ResponseCode;
 use hickory_resolver::proto::rr::rdata::A;
 use hickory_resolver::proto::rr::rdata::opt::EdnsCode;
 
 pub(crate) const SHORT_SIGNATURE_LIFETIME: Duration = Duration::from_secs(10);
+const DENIED_NAME: &str = "absent.lab.example.com.";
+
+#[cfg(test)]
+mod canonical_order_tests {
+    use super::{DENIED_NAME, Name};
+
+    #[test]
+    fn pinned_hickory_orders_the_negative_proof_names_canonically() {
+        // RFC 4034 6.1 orders rootward labels first and folds ASCII case.
+        let names = [
+            "lab.example.com.",
+            "*.lab.example.com.",
+            DENIED_NAME,
+            "ns.lab.example.com.",
+            "z.lab.example.com.",
+        ];
+        let parsed: Vec<_> = names
+            .iter()
+            .map(|name| Name::from_ascii(name).unwrap())
+            .collect();
+        let mut sorted = parsed.clone();
+        sorted.sort();
+        assert_eq!(parsed, sorted);
+        assert_eq!(Name::from_ascii("Z.LAB.EXAMPLE.COM.").unwrap(), parsed[4]);
+    }
+}
 
 pub(crate) enum PeerMode {
     ReferenceCapture,
@@ -201,6 +228,8 @@ pub(crate) async fn serve_at(
         | "mixed_bogus"
         | "nodata"
         | "bad_denial"
+        | "nxdomain"
+        | "bad_nxdomain"
         | "stale_valid"
         | "stale_bogus_early"
         | "stale_bogus_late"
@@ -515,6 +544,37 @@ pub(crate) async fn serve_at(
             }
             let mut reply = encrypted_peer::response(&message, question);
             reply.metadata.authoritative = true;
+            reply.add_authorities(signed(&child, apex, soa, inception)?);
+            reply.add_authorities(denial);
+            reply
+        } else if name == DENIED_NAME
+            && kind == RecordType::A
+            && matches!(workload, "nxdomain" | "bad_nxdomain")
+        {
+            use super::{NSEC, SOA};
+            let apex = child.signer_name();
+            let ns = Name::from_ascii("ns.lab.example.com.").map_err(io::Error::other)?;
+            let mail = Name::from_ascii("hostmaster.lab.example.com.").map_err(io::Error::other)?;
+            let soa = RData::SOA(SOA::new(ns, mail, 1, 60, 60, 600, 60));
+            // The apex-to-z interval denies both the absent owner and its
+            // wildcard. The zone's apex still exists and signs this proof.
+            let proof = RData::DNSSEC(DNSSECRData::NSEC(NSEC::new(
+                Name::from_ascii("z.lab.example.com.").map_err(io::Error::other)?,
+                [
+                    RecordType::NS,
+                    RecordType::SOA,
+                    RecordType::RRSIG,
+                    RecordType::NSEC,
+                    RecordType::DNSKEY,
+                ],
+            )));
+            let mut denial = signed(&child, apex, proof, inception)?;
+            if workload == "bad_nxdomain" {
+                alter_signature(&mut denial)?;
+            }
+            let mut reply = encrypted_peer::response(&message, question);
+            reply.metadata.authoritative = true;
+            reply.metadata.response_code = ResponseCode::NXDomain;
             reply.add_authorities(signed(&child, apex, soa, inception)?);
             reply.add_authorities(denial);
             reply

@@ -96,7 +96,9 @@ Console.WriteLine(JsonSerializer.Serialize(new { process = Environment.ProcessId
 using var client = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
 client.Connect(endpoint);
 ushort id = spec.GetProperty("first_id").GetUInt16();
-var question = new DnsQuestionRecord(spec.GetProperty("name").GetString()!, DnsResourceRecordType.A, DnsClass.IN);
+string questionName = trial.TryGetProperty("name", out var trialName)
+    ? trialName.GetString()! : spec.GetProperty("name").GetString()!;
+var question = new DnsQuestionRecord(questionName, DnsResourceRecordType.A, DnsClass.IN);
 if (stale)
 {
     var signedStale = await ResolverSignedStale.CaptureAsync(spec, trial, server, question, client, endpoint,
@@ -122,7 +124,13 @@ else
             options: clientOptions);
         var exchange = await ValidationExchange.QueryAsync(client, endpoint, request, timeout.Token);
         await Task.Delay(observationMs, timeout.Token);
-        Console.WriteLine(JsonSerializer.Serialize(exchange.Observe(query.GetProperty("phase").GetString()!, File.ReadLines(peerTrace).Count())));
+        string phase = query.GetProperty("phase").GetString()!;
+        int peerQueries = File.ReadLines(peerTrace).Count();
+        object observation = spec.TryGetProperty("record_authorities", out var recordAuthorities)
+            && recordAuthorities.GetBoolean()
+            ? exchange.ObserveNegative(phase, peerQueries)
+            : exchange.Observe(phase, peerQueries);
+        Console.WriteLine(JsonSerializer.Serialize(observation));
     }
 }
 if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))

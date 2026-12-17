@@ -16,7 +16,8 @@ case "${1:-}" in
     --no-do-cd) fixture=resolver-validation-no-do-cd; comparator=compare_resolver_validation_no_do_cd ;;
     --dual-signature) fixture=resolver-validation-dual-signature; comparator=compare_resolver_validation_dual_signature ;;
     --failure-expiry) fixture=resolver-validation-failure-expiry; comparator=compare_resolver_validation_failure_expiry ;;
-    *) printf 'Usage: %s [--stale|--edns-isolation|--no-do|--no-edns|--cold-cd|--no-edns-cd|--no-do-cd|--dual-signature|--failure-expiry]\n' "$0" >&2; exit 2 ;;
+    --negative-proof) fixture=resolver-negative-proof; comparator=compare_resolver_negative_proof ;;
+    *) printf 'Usage: %s [--stale|--edns-isolation|--no-do|--no-edns|--cold-cd|--no-edns-cd|--dual-signature|--failure-expiry|--negative-proof]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")

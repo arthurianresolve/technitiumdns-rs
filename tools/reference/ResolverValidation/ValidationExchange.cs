@@ -30,4 +30,17 @@ internal sealed record ValidationExchange(byte[] Sent, byte[] Received, DnsDatag
             .Select(error => new { code = (int)error.InfoCode, text = error.ExtraText ?? "" }),
         peer_queries = peerQueries,
     };
+
+    public object ObserveNegative(string phase, int peerQueries) => new {
+        id = Reply.Identifier, phase,
+        query_hex = Convert.ToHexStringLower(Sent), response_hex = Convert.ToHexStringLower(Received),
+        rcode = (int)Reply.RCODE, ad = Reply.AuthenticData, cd = Reply.CheckingDisabled,
+        answers = Reply.Answer.Select(record => (int)record.Type),
+        authority = Reply.Authority.Select(record => new {
+            name = record.Name, type = (int)record.Type, ttl = record.TTL,
+        }),
+        ede = Reply.EDNS?.Options.Select(option => option.Data).OfType<EDnsExtendedDnsErrorOptionData>()
+            .Select(error => new { code = (int)error.InfoCode, text = error.ExtraText ?? "" }),
+        peer_queries = peerQueries,
+    };
 }

@@ -126,6 +126,10 @@ of all denial records or AD on authenticated negative replies. No equivalence
 claim applies to untested key algorithms, arbitrary alias graphs or every
 extended error.
 
+The later [signed-negative reference](NEGATIVE-PROOF-REVIEW.md) measures full
+NODATA and NXDOMAIN proof sections and AD/CD behavior in the pinned original.
+The corresponding Rust daemon comparison remains open under Q040.
+
 ## Integration reruns and discrepancies
 
 - The [first integrated run](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/49905047099)
