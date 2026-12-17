@@ -15,7 +15,7 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverMultiStaleDisconnect
 {
-    public static async Task CaptureAsync(JsonElement spec, string directory, object assemblies)
+    public static async Task CaptureAsync(JsonElement spec, string directory, object assemblies, bool joined = false)
     {
         string name = spec.GetProperty("name").GetString()!;
         ushort firstId = spec.GetProperty("first_id").GetUInt16();
@@ -32,8 +32,10 @@ internal static class ResolverMultiStaleDisconnect
         using var peer0 = new UdpClient(peerEndpoints[0]);
         using var peer1 = new UdpClient(peerEndpoints[1]);
         using var warmClient = new UdpClient(new IPEndPoint(clientAddress, 0));
+        using var joinedClient = new UdpClient(new IPEndPoint(clientAddress, 0));
         UdpClient[] peers = [peer0, peer1];
         warmClient.Connect(serverEndpoint);
+        joinedClient.Connect(serverEndpoint);
         await using var log = new LogManager(true, directory);
         await using var server = new DnsServer(directory, directory, serverEndpoint, log, "fixture.example");
         server.Recursion = DnsServerRecursion.Allow;
@@ -98,6 +100,57 @@ internal static class ResolverMultiStaleDisconnect
             await tcpClient.GetStream().WriteAsync(framed, timeout.Token);
             UdpReceiveResult[] refreshObserved = await Task.WhenAll(refreshPending);
             object[] refreshQueries = PeerQueries(refreshObserved);
+            if (joined)
+            {
+                using var quietJoined = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+                Task<UdpReceiveResult>[] extraJoined = peers.Select(peer => peer.ReceiveAsync(quietJoined.Token).AsTask()).ToArray();
+                long joinedAt = Stopwatch.GetTimestamp();
+                Task<object> joinedTask = QueryAsync(checked((ushort)(refreshId + 1)), joinedClient);
+                await Task.Delay(spec.GetProperty("join_delay_ms").GetInt32(), timeout.Token);
+                bool joinedPendingBeforeClose = !joinedTask.IsCompleted;
+                bool responsePendingAtClose = !tcpClient.GetStream().DataAvailable;
+                tcpClient.Client.Shutdown(SocketShutdown.Both);
+                tcpClient.Close();
+                await Task.Delay(spec.GetProperty("disconnect_observation_ms").GetInt32(), timeout.Token);
+                int workerAfterClose = PendingWorkers();
+                object joinedStale = await joinedTask;
+                int joinedElapsedMs = (int)Stopwatch.GetElapsedTime(joinedAt).TotalMilliseconds;
+                int workerAfterStale = PendingWorkers();
+                bool extraPeerQuery = extraJoined.Any(task => task.IsCompletedSuccessfully);
+                quietJoined.Cancel();
+
+                byte[] joinedRefreshReply = await ReplyAsync(1, refreshObserved[1], "192.0.2.22",
+                    spec.GetProperty("refresh_ttl").GetUInt32());
+                await WaitUntilAsync(() => PendingWorkers() == 0);
+                await Task.Delay(100, timeout.Token);
+                using var quietWarm = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+                Task<UdpReceiveResult>[] extraWarm = peers.Select(peer => peer.ReceiveAsync(quietWarm.Token).AsTask()).ToArray();
+                object joinedWarm = await QueryAsync(checked((ushort)(refreshId + 2)));
+                await Task.Delay(spec.GetProperty("observation_ms").GetInt32(), timeout.Token);
+                bool joinedWarmPeerQuery = extraWarm.Any(task => task.IsCompletedSuccessfully);
+                quietWarm.Cancel();
+                await server.StopAsync();
+                Console.WriteLine(JsonSerializer.Serialize(new {
+                    process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+                    culture = CultureInfo.CurrentCulture.Name, assemblies,
+                    case_ids = spec.GetProperty("case_ids").EnumerateArray().Select(value => value.GetString()).ToArray(),
+                    trial = spec.GetProperty("trials")[0].GetProperty("id").GetString(),
+                    prime, prime_peer_queries = primeQueries,
+                    prime_peer_response_hex = Convert.ToHexStringLower(primeReply),
+                    tcp_query_hex = Convert.ToHexStringLower(framed),
+                    refresh_peer_queries = refreshQueries,
+                    joined_pending_before_close = joinedPendingBeforeClose,
+                    response_pending_at_close = responsePendingAtClose,
+                    worker_count_after_close = workerAfterClose,
+                    joined_stale = joinedStale, joined_elapsed_ms = joinedElapsedMs,
+                    worker_count_after_stale = workerAfterStale,
+                    extra_peer_query_after_join = extraPeerQuery,
+                    refresh_peer_response_hex = Convert.ToHexStringLower(joinedRefreshReply),
+                    warm = joinedWarm, warm_peer_query = joinedWarmPeerQuery,
+                    routes = routeObserver.Traces.ToArray(),
+                }));
+                return;
+            }
             bool responsePendingAtDisconnect = !tcpClient.GetStream().DataAvailable;
             tcpClient.Client.Shutdown(SocketShutdown.Both);
             tcpClient.Close();
@@ -155,14 +208,15 @@ internal static class ResolverMultiStaleDisconnect
                 query_id = request.Identifier, query_hex = Convert.ToHexStringLower(packet.Buffer) };
         }).ToArray();
 
-        async Task<object> QueryAsync(ushort id)
+        async Task<object> QueryAsync(ushort id, UdpClient? client = null)
         {
+            client ??= warmClient;
             var request = new DnsDatagram(id, false, DnsOpcode.StandardQuery,
                 false, false, true, false, false, false, DnsResponseCode.NoError,
                 [question], udpPayloadSize: 1232);
             byte[] sent = Wire(request);
-            await warmClient.SendAsync(sent, timeout.Token);
-            var packet = await warmClient.ReceiveAsync(timeout.Token);
+            await client.SendAsync(sent, timeout.Token);
+            var packet = await client.ReceiveAsync(timeout.Token);
             var response = Read(packet.Buffer);
             if (!packet.RemoteEndPoint.Equals(serverEndpoint) || !response.IsResponse ||
                 response.Identifier != id || !response.Question.Single().Equals(question))

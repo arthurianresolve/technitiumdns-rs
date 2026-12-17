@@ -23,10 +23,11 @@ bool multiStaleFailure = args.Length == 8 && args[7] == "--multi-stale-failure";
 bool multiStaleNegative = args.Length == 8 && args[7] == "--multi-stale-negative";
 bool multiStaleViews = args.Length == 8 && args[7] == "--multi-stale-views";
 bool multiStaleDisconnect = args.Length == 8 && args[7] == "--multi-stale-disconnect";
+bool multiStaleJoinedDisconnect = args.Length == 8 && args[7] == "--multi-stale-joined-disconnect";
 bool multiSharing = args.Length == 8 && args[7] == "--multi-target-sharing";
 bool dohForwarding = args.Length == 8 && args[7] == "--doh-forwarding";
 bool dotForwarding = args.Length == 8 && args[7] == "--dot-forwarding";
-if ((args.Length != 7 && !admission && !ecsJoint && !multiTarget && !multiCap && !multiStale && !multiStaleFailure && !multiStaleNegative && !multiStaleViews && !multiStaleDisconnect && !multiSharing && !dohForwarding && !dotForwarding) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+if ((args.Length != 7 && !admission && !ecsJoint && !multiTarget && !multiCap && !multiStale && !multiStaleFailure && !multiStaleNegative && !multiStaleViews && !multiStaleDisconnect && !multiStaleJoinedDisconnect && !multiSharing && !dohForwarding && !dotForwarding) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run through the isolated resolver view capture script");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -84,9 +85,9 @@ if (multiStaleViews)
     await ResolverMultiStaleViews.CaptureAsync(spec, int.Parse(args[4], CultureInfo.InvariantCulture), args[6], assemblies);
     return;
 }
-if (multiStaleDisconnect)
+if (multiStaleDisconnect || multiStaleJoinedDisconnect)
 {
-    await ResolverMultiStaleDisconnect.CaptureAsync(spec, args[6], assemblies);
+    await ResolverMultiStaleDisconnect.CaptureAsync(spec, args[6], assemblies, multiStaleJoinedDisconnect);
     return;
 }
 if (multiSharing)
