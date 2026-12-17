@@ -548,7 +548,7 @@ pub(crate) async fn serve_at(
             reply.add_authorities(denial);
             reply
         } else if name == DENIED_NAME
-            && kind == RecordType::A
+            && matches!(kind, RecordType::A | RecordType::NS)
             && matches!(workload, "nxdomain" | "bad_nxdomain")
         {
             use super::{NSEC, SOA};

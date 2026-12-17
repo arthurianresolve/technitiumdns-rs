@@ -11,7 +11,7 @@ use hickory_resolver::{
     net::{DnsError, DnsHandle, NetError, runtime::TokioRuntimeProvider},
     proto::{
         op::{DnsRequest, DnsResponse, Message, OpCode, ResponseCode},
-        rr::{Name, Record, rdata::SOA},
+        rr::{Name, Record, RecordType, rdata::SOA},
     },
     recursor::{DnssecConfig, DnssecPolicy, Recursor, RecursorError, RecursorOptions},
 };
@@ -19,6 +19,7 @@ use std::{
     io,
     net::{IpAddr, SocketAddr},
     pin::Pin,
+    sync::Arc,
     time::{Duration, Instant},
 };
 
@@ -346,12 +347,10 @@ impl Backend {
                         }
                         reply
                     }
-                    Err(RecursorError::Net(error)) => translate(key, error, None)?,
+                    Err(RecursorError::Net(error)) => translate(key, error, None, self.validate)?,
                     Err(RecursorError::Negative(info))
                         if *info.query == key.query && info.is_no_records_found() =>
                     {
-                        // This conversion retains only SOA/TTL; any proof RRs
-                        // in info.authorities are not available to the cache.
                         negative(
                             key,
                             if info.is_nx_domain() {
@@ -360,6 +359,7 @@ impl Backend {
                                 ResponseCode::NoError
                             },
                             info.soa.map(|v| *v),
+                            self.validate.then_some(info.authorities).flatten(),
                             None,
                         )?
                     }
@@ -380,10 +380,10 @@ impl Backend {
                         .await
                     {
                         Ok(lookup) => lookup.message().clone(),
-                        Err(error) => translate(key, error, self.peer)?,
+                        Err(error) => translate(key, error, self.peer, self.validate)?,
                     }
                 }
-                Err(error) => translate(key, error, self.peer)?,
+                Err(error) => translate(key, error, self.peer, self.validate)?,
             },
         };
         Ok(reply)
@@ -397,7 +397,12 @@ fn verified_bogus(reply: &Message) -> bool {
         .any(|r| r.proof == hickory_resolver::proto::dnssec::Proof::Bogus)
 }
 
-fn translate(key: &Key, error: NetError, peer: Option<SocketAddr>) -> Result<Message, Failure> {
+fn translate(
+    key: &Key,
+    error: NetError,
+    peer: Option<SocketAddr>,
+    preserve_proof: bool,
+) -> Result<Message, Failure> {
     match error {
         NetError::Dns(DnsError::NoRecordsFound(info))
             if info.query.as_ref() == &key.query
@@ -407,6 +412,7 @@ fn translate(key: &Key, error: NetError, peer: Option<SocketAddr>) -> Result<Mes
                 key,
                 info.response_code,
                 info.soa.as_deref().cloned(),
+                preserve_proof.then_some(info.authorities).flatten(),
                 info.negative_ttl,
             )
         }
@@ -423,6 +429,7 @@ fn negative(
     key: &Key,
     rcode: ResponseCode,
     soa: Option<Record<SOA>>,
+    authorities: Option<Arc<[Record]>>,
     ttl: Option<u32>,
 ) -> Result<Message, Failure> {
     if !matches!(rcode, ResponseCode::NXDomain | ResponseCode::NoError) {
@@ -431,6 +438,31 @@ fn negative(
     let mut msg = Message::response(0, OpCode::Query);
     msg.metadata.response_code = rcode;
     msg.add_query(key.query.clone());
+    let mut records: Vec<Record> = authorities.as_deref().unwrap_or_default().to_vec();
+    let zone = soa.as_ref().map(|record| &record.name).or_else(|| {
+        records
+            .iter()
+            .find(|record| record.record_type() == RecordType::SOA)
+            .map(|record| &record.name)
+    });
+    if records.len() > 32 || (!records.is_empty() && zone.is_none()) {
+        return Err(Failure::Upstream);
+    }
+    if let Some(zone) = zone
+        && (!zone.zone_of(key.query.name())
+            || records.iter().any(|record| {
+                record.dns_class != key.query.query_class()
+                    || record.record_type() == RecordType::NS
+                    || !matches!(
+                        record.record_type(),
+                        RecordType::SOA | RecordType::RRSIG | RecordType::NSEC | RecordType::NSEC3
+                    )
+                    || (record.record_type() == RecordType::SOA && &record.name != zone)
+                    || !zone.zone_of(&record.name)
+            }))
+    {
+        return Err(Failure::Upstream);
+    }
     if let Some(mut record) = soa {
         if record.dns_class != key.query.query_class() || !record.name.zone_of(key.query.name()) {
             return Err(Failure::Upstream);
@@ -439,8 +471,17 @@ fn negative(
             .ttl
             .min(record.data.minimum)
             .min(ttl.unwrap_or(u32::MAX));
-        msg.add_authority(record.into_record_of_rdata());
+        if !records
+            .iter()
+            .any(|item| item.record_type() == RecordType::SOA)
+        {
+            records.insert(0, record.into_record_of_rdata());
+        }
     }
+    if records.len() > 32 {
+        return Err(Failure::Upstream);
+    }
+    msg.add_authorities(records);
     Ok(msg)
 }
 

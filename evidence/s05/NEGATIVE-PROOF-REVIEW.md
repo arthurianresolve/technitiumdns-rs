@@ -56,6 +56,42 @@ ignored `.reference` directory.
 The Resolver trial workflow checks the frozen projection with Python and
 needs no .NET runtime.
 
+## Rust daemon replay
+
+The first daemon replay at `1dcdc7799877f092bf28cecd1e8389b2221436f8`
+failed on valid NODATA cold: it returned only the SOA with AD clear, instead
+of SOA, both RRSIGs, NSEC and AD set. The native backend was discarding
+Hickory's validated `authorities` when converting a negative result.
+
+The corrected local candidate preserves bounded authority proof records and
+sets AD only when the validated negative response contains a signed SOA and
+signed denial record. A corrupt denial leaves checked replies as SERVFAIL
+with EDE 6; CD can inspect the proof without conferring AD. The
+[daemon replay](../../tools/reference/replay_daemon_negative_proof.py) checks
+the exact normalized client projection from this frozen reference, including
+NSEC successor and type bitmap, in a disposable loopback network namespace.
+Two independent post-change runs each matched all 16 replies; the existing
+signed daemon matrix also passed. The added CI step repeats the replay twice.
+After the synthetic peer's absent-name NS branch was extended for the daemon
+trial, `bash tools/reference/capture_resolver_validation.sh --negative-proof`
+rebuilt the pinned .NET runner and peer in isolation and again reported four
+signed-negative trials agreed and seven controls rejected. This confirms the
+new peer branch did not change the frozen original-server projection.
+
+| Scenario | Original cold peer requests | Corrected local candidate | Extra Rust requests |
+| --- | ---: | ---: | --- |
+| Valid NODATA | 8 | 9 | One child DNSKEY |
+| Corrupt NODATA denial | 8 | 11 | Child DNSKEY, apex NS and DS |
+| Valid NXDOMAIN | 8 | 9 | One child DNSKEY |
+| Corrupt NXDOMAIN denial | 8 | 12 | Child DNSKEY, absent-name NS, apex NS and DS |
+
+All warm, CD and checked-after-CD reads added zero peer requests in these
+runs. The extra cold work is a measured difference in Hickory's route-local
+resolution and validation path. It has no approved compatibility-deviation
+disposition or performance acceptance. Q040 remains open pending peer-work
+adjudication and independent review; S05/S06 integrated acceptance also
+remains open.
+
 ## Reproduce
 
 From the repository root, with the S00 pinned .NET 10 reference checkout and
@@ -66,6 +102,16 @@ git fetch origin dev plan
 cargo +1.99.1 test --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation pinned_hickory_orders_the_negative_proof_names_canonically
 python3 -B tools/reference/check_resolver_negative_proof_reference.py
 bash tools/reference/capture_resolver_validation.sh --negative-proof
+```
+
+For the Rust candidate, build a fixture-root daemon and validation peer, then
+run twice with a fresh network namespace each time:
+
+```sh
+cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
+cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
+outer=$(readlink /proc/self/ns/net)
+unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; python3 -B tools/reference/replay_daemon_negative_proof.py target/debug/tdnsd tools/resolver-spike/target/debug/tdns-resolver-spike "$1"' sh "$outer"
 ```
 
 Repeat the capture command for a second independent invocation and compare

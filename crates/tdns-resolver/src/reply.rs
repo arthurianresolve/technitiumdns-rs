@@ -2,7 +2,7 @@ use super::Key;
 use hickory_resolver::proto::{
     dnssec::{Proof, rdata::RRSIG},
     op::{Edns, Message, ResponseCode},
-    rr::{Record, RecordType, SerialNumber, rdata::opt::EdnsOption},
+    rr::{Name, Record, RecordType, SerialNumber, rdata::opt::EdnsOption},
 };
 use std::{
     net::SocketAddr,
@@ -22,6 +22,11 @@ pub(super) enum Failure {
     Bogus,
 }
 
+pub(super) enum Diagnostic {
+    Answer(u16),
+    Denial { owner: Name, kind: RecordType },
+}
+
 pub(super) struct Answer {
     message: Message,
     pub ttl: u32,
@@ -29,7 +34,7 @@ pub(super) struct Answer {
     pub bytes: usize,
     secure: bool,
     pub stale_allowed: bool,
-    pub diagnostic: Option<u16>,
+    pub diagnostic: Option<Diagnostic>,
     pub errors: Vec<EdnsOption>,
     pub forwarded: bool,
     pub validating: bool,
@@ -52,6 +57,29 @@ fn signature_limit<'a>(records: impl Iterator<Item = &'a Record>, stale: bool) -
         }
     }
     Some(limit)
+}
+
+fn has_signature(records: &[Record], owner: &Name, covered: RecordType) -> bool {
+    records.iter().any(|record| {
+        &record.name == owner
+            && record
+                .try_borrow::<RRSIG>()
+                .is_some_and(|signature| signature.data().input().type_covered == covered)
+    })
+}
+
+pub(super) fn signed_negative_proof(message: &Message) -> bool {
+    let records = &message.authorities;
+    let soa = records
+        .iter()
+        .find(|record| record.record_type() == RecordType::SOA);
+    let mut denials = records
+        .iter()
+        .filter(|record| matches!(record.record_type(), RecordType::NSEC | RecordType::NSEC3))
+        .peekable();
+    soa.is_some_and(|record| has_signature(records, &record.name, RecordType::SOA))
+        && denials.peek().is_some()
+        && denials.all(|record| has_signature(records, &record.name, record.record_type()))
 }
 
 impl Answer {
@@ -84,7 +112,7 @@ impl Answer {
             return Err(Failure::Bogus);
         }
         let secure = checked
-            && !message.answers.is_empty()
+            && (!message.answers.is_empty() || signed_negative_proof(&message))
             && records.clone().all(|r| r.proof == Proof::Secure);
         let signed = records
             .clone()
@@ -207,13 +235,25 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
             if !cached || answer.diagnostic.is_some() {
                 options.extend(answer.errors.iter().cloned());
             }
-            if let Some(code) = answer.diagnostic {
+            if let Some(diagnostic) = &answer.diagnostic {
                 let name = q.name().to_ascii();
                 let name = name.trim_end_matches('.');
-                let text = if code == 9 {
-                    format!("Attack detected! No SEP matching the DS found for {name}")
-                } else {
-                    format!("Attack detected! {name} {} IN", q.query_type())
+                let (code, text) = match diagnostic {
+                    Diagnostic::Answer(9) => (
+                        9,
+                        format!("Attack detected! No SEP matching the DS found for {name}"),
+                    ),
+                    Diagnostic::Answer(code) => (
+                        *code,
+                        format!("Attack detected! {name} {} IN", q.query_type()),
+                    ),
+                    Diagnostic::Denial { owner, kind } => (
+                        6,
+                        format!(
+                            "Attack detected! {} {kind} IN",
+                            owner.to_ascii().trim_end_matches('.')
+                        ),
+                    ),
                 };
                 ede = Some((code, text));
             } else if dnssec && answer.forwarded && !answer.validating {
@@ -242,7 +282,9 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
                 let mut record = record.clone();
                 // The shortest lifetime evicts the entire cached chain. It
                 // does not change an unrelated RRset's advertised lifetime.
-                let ttl = if !answer.validating && answer.positive() && kind != RecordType::RRSIG {
+                let ttl = if (answer.diagnostic.is_some() && request.metadata.checking_disabled)
+                    || (!answer.validating && answer.positive() && kind != RecordType::RRSIG)
+                {
                     record.ttl
                 } else {
                     record.ttl.min(answer.ttl)
@@ -254,9 +296,9 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
                 out.metadata.response_code = ResponseCode::ServFail;
             } else {
                 out.answers.extend(msg.answers.iter().filter_map(select));
+                out.authorities
+                    .extend(msg.authorities.iter().filter_map(select));
             }
-            out.authorities
-                .extend(msg.authorities.iter().filter_map(select));
             if stale_ttl.is_some() {
                 let code = if msg.metadata.response_code == ResponseCode::NXDomain {
                     19

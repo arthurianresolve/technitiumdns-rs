@@ -1,6 +1,7 @@
 //! Observe only this worker's terminal response. Validation stays in Hickory.
 //! A DS mismatch can refine a failure but can never confer trust.
 use super::{Answer, Backend, Failure, Key};
+use crate::native::reply::{Diagnostic, signed_negative_proof};
 use hickory_resolver::proto::{
     dnssec::rdata::{DNSKEY, DS},
     op::{DnsResponse, Message, Query, ResponseCode},
@@ -21,6 +22,7 @@ pub(super) fn current() -> Option<Trace> {
 pub(super) struct Evidence {
     question: Query,
     answer: Option<Message>,
+    negative: Option<Message>,
     keys: Vec<DNSKEY>,
     delegations: Vec<DS>,
     ambiguous: bool,
@@ -35,16 +37,49 @@ impl Evidence {
         if query.name() != question.name()
             || query.query_class() != question.query_class()
             || response.metadata.truncation
-            || response.metadata.response_code != ResponseCode::NoError
+            || !matches!(
+                response.metadata.response_code,
+                ResponseCode::NoError | ResponseCode::NXDomain
+            )
         {
             return;
         }
         // Keep only the terminal RRsets for this name. Referrals are not answers.
         if query == question && !response.answers.is_empty() {
-            if self.answer.is_some() || response.answers.len() > 16 {
+            if self.answer.is_some() || self.negative.is_some() || response.answers.len() > 16 {
                 self.ambiguous = true;
             } else {
                 self.answer = Some(response.clone().into_message());
+            }
+        } else if query == question && response.answers.is_empty() {
+            let raw = response.clone().into_message();
+            let zone = raw
+                .authorities
+                .iter()
+                .find(|record| record.record_type() == RecordType::SOA)
+                .map(|record| &record.name);
+            if raw.authorities.len() <= 16
+                && signed_negative_proof(&raw)
+                && zone.is_some_and(|zone| {
+                    zone.zone_of(question.name())
+                        && raw.authorities.iter().all(|record| {
+                            zone.zone_of(&record.name)
+                                && record.dns_class == question.query_class()
+                                && matches!(
+                                    record.record_type(),
+                                    RecordType::SOA
+                                        | RecordType::RRSIG
+                                        | RecordType::NSEC
+                                        | RecordType::NSEC3
+                                )
+                        })
+                })
+            {
+                if self.answer.is_some() || self.negative.is_some() {
+                    self.ambiguous = true;
+                } else {
+                    self.negative = Some(raw);
+                }
             }
         }
         for record in &response.answers {
@@ -92,6 +127,7 @@ pub(super) async fn lookup(backend: &Backend, key: &Key) -> Result<Answer, Failu
     let trace = Arc::new(Mutex::new(Evidence {
         question: key.query.clone(),
         answer: None,
+        negative: None,
         keys: Vec::new(),
         delegations: Vec::new(),
         ambiguous: false,
@@ -101,27 +137,47 @@ pub(super) async fn lookup(backend: &Backend, key: &Key) -> Result<Answer, Failu
     // A poisoned observer cannot supply trustworthy diagnostic evidence.
     let mut observed = trace.lock().map_err(|_| Failure::Upstream)?;
     let leaf = observed.answer.take().filter(|_| !observed.ambiguous);
+    let negative = observed.negative.take().filter(|_| !observed.ambiguous);
     let mut answer = match result {
         Ok(message) => Answer::new(key, message, checked)?,
         Err(Failure::Bogus) if checked => {
-            let raw = leaf.as_ref().ok_or(Failure::Bogus)?;
-            // Retain a short, isolated failure for checked clients. CD may
-            // inspect only the exact RRset, never unrelated data or glue.
-            if !raw.authorities.is_empty()
-                || !raw
-                    .answers
+            // The validator alone declares failure. Retain only a bounded
+            // terminal RRset or denial for a CD inspection of that failure.
+            let (raw, diagnostic) = if let Some(raw) = leaf.as_ref() {
+                if !raw.authorities.is_empty()
+                    || !raw
+                        .answers
+                        .iter()
+                        .any(|r| r.record_type() == key.query.query_type())
+                    || raw.answers.iter().any(|r| {
+                        &r.name != key.query.name()
+                            || (r.record_type() != key.query.query_type()
+                                && r.record_type() != RecordType::RRSIG)
+                    })
+                {
+                    return Err(Failure::Bogus);
+                }
+                (raw, Diagnostic::Answer(observed.bogus_code(&key.query)))
+            } else if let Some(raw) = negative.as_ref() {
+                let denial = raw
+                    .authorities
                     .iter()
-                    .any(|r| r.record_type() == key.query.query_type())
-                || raw.answers.iter().any(|r| {
-                    &r.name != key.query.name()
-                        || (r.record_type() != key.query.query_type()
-                            && r.record_type() != RecordType::RRSIG)
-                })
-            {
+                    .find(|record| {
+                        matches!(record.record_type(), RecordType::NSEC | RecordType::NSEC3)
+                    })
+                    .ok_or(Failure::Bogus)?;
+                (
+                    raw,
+                    Diagnostic::Denial {
+                        owner: denial.name.clone(),
+                        kind: denial.record_type(),
+                    },
+                )
+            } else {
                 return Err(Failure::Bogus);
-            }
-            let mut answer = Answer::new(key, raw.clone(), false)?;
-            answer.diagnostic = Some(observed.bogus_code(&key.query));
+            };
+            let mut answer = Answer::new(key, raw.clone(), false).map_err(|_| Failure::Bogus)?;
+            answer.diagnostic = Some(diagnostic);
             answer.ttl = answer.ttl.min(5);
             answer.stale_allowed = false;
             answer

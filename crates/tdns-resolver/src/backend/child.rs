@@ -117,7 +117,7 @@ impl Authority {
         };
         let mut msg = match reply {
             Ok(reply) => reply.into_message(),
-            Err(err) => translate(key, err, None)?,
+            Err(err) => translate(key, err, None, self.provider.request_signatures)?,
         };
         // Positive answers have no use for a fresh delegation or additional data.
         if !msg.answers.is_empty() {
