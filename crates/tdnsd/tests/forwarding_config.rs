@@ -1,5 +1,5 @@
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{IpAddr, SocketAddr, TcpListener, UdpSocket};
+use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
@@ -2863,6 +2863,178 @@ fn s05_multi_stale_daemon_keeps_two_private_views_isolated() {
         }
         stop(&mut daemon);
     }
+}
+
+#[test]
+fn s05_multi_stale_daemon_keeps_refresh_after_sole_tcp_caller_disconnects() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-stale-disconnect-inputs.json"
+    ))
+    .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-stale-disconnect-reference.json"
+    ))
+    .unwrap();
+    let expected = &reference["trials"][0];
+    assert_eq!(expected["prime_peer_queries"].as_u64(), Some(2));
+    assert_eq!(expected["refresh_peer_queries"].as_u64(), Some(2));
+    assert_eq!(
+        expected["worker_pending_after_client_timeout"].as_bool(),
+        Some(true)
+    );
+    assert_eq!(expected["warm_peer_queries"].as_u64(), Some(0));
+    let scratch = Scratch::new();
+    let config = scratch.0.join("multi-stale-disconnect.json");
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+    ];
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    }
+    let name = inputs["name"].as_str().unwrap();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.1/32":"one"},
+        "forwarders": [{"name":"both","forwarderProtocol":"Udp",
+            "forwarderAddresses":peers.iter().map(|peer| peer.local_addr().unwrap().to_string()).collect::<Vec<_>>(),
+            "dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{"domains":[name],"forwarders":["both"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let stale_window = inputs["stale_window"].as_u64().unwrap().to_string();
+    let request_timeout = inputs["client_timeout_ms"].as_u64().unwrap().to_string();
+    let (mut daemon, listener) = start_with_options(
+        &config,
+        None,
+        None,
+        &[
+            "--serve-stale-seconds",
+            &stale_window,
+            "--dns-request-timeout-ms",
+            &request_timeout,
+        ],
+    );
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    let first_id = inputs["first_id"].as_u64().unwrap() as u16;
+    let question = Query::query(Name::from_ascii(format!("{name}.")).unwrap(), RecordType::A);
+    let query = |id| {
+        let mut request = Message::new(id, MessageType::Query, OpCode::Query);
+        request.metadata.recursion_desired = true;
+        request.add_query(question.clone());
+        let mut edns = Edns::new();
+        edns.set_max_payload(1232);
+        request.set_edns(edns);
+        request.to_vec().unwrap()
+    };
+    let read_peers = || {
+        peers
+            .iter()
+            .map(|peer| {
+                let mut packet = [0; 4096];
+                let (size, source) = peer.recv_from(&mut packet).unwrap();
+                let request = Message::from_vec(&packet[..size]).unwrap();
+                assert_eq!(request.queries.as_slice(), std::slice::from_ref(&question));
+                (request, source)
+            })
+            .collect::<Vec<_>>()
+    };
+    let respond = |index: usize, request: &Message, source: SocketAddr, address: &str, ttl| {
+        let mut answer = Message::new(
+            request.metadata.id,
+            MessageType::Response,
+            request.metadata.op_code,
+        );
+        answer.queries.clone_from(&request.queries);
+        answer.add_answer(Record::from_rdata(
+            question.name().clone(),
+            ttl,
+            RData::A(A(address.parse().unwrap())),
+        ));
+        peers[index]
+            .send_to(&answer.to_vec().unwrap(), source)
+            .unwrap();
+    };
+    let receive = || {
+        let mut packet = [0; 4096];
+        let (size, _) = client.recv_from(&mut packet).unwrap();
+        Message::from_vec(&packet[..size]).unwrap()
+    };
+    client.send_to(&query(first_id), listener).unwrap();
+    let prime_peers = read_peers();
+    respond(
+        0,
+        &prime_peers[0].0,
+        prime_peers[0].1,
+        expected["prime_address"].as_str().unwrap(),
+        expected["prime_ttl"].as_u64().unwrap() as u32,
+    );
+    let prime = receive();
+    assert_eq!(prime.metadata.id, first_id);
+    assert_eq!(
+        prime.answers[0].ttl,
+        expected["prime_ttl"].as_u64().unwrap() as u32
+    );
+    assert_eq!(
+        prime.answers[0].data,
+        RData::A(A(expected["prime_address"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()))
+    );
+    thread::sleep(Duration::from_millis(1300));
+
+    let refresh_wire = query(first_id + 1);
+    let mut tcp = TcpStream::connect_timeout(&listener, Duration::from_secs(2)).unwrap();
+    tcp.write_all(&u16::try_from(refresh_wire.len()).unwrap().to_be_bytes())
+        .unwrap();
+    tcp.write_all(&refresh_wire).unwrap();
+    let refresh_peers = read_peers();
+    tcp.shutdown(std::net::Shutdown::Both).unwrap();
+    drop(tcp);
+    thread::sleep(Duration::from_millis(
+        inputs["disconnect_wait_ms"].as_u64().unwrap(),
+    ));
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_millis(50)))
+            .unwrap();
+        let mut packet = [0; 4096];
+        assert!(matches!(peer.recv_from(&mut packet), Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)));
+    }
+    respond(
+        1,
+        &refresh_peers[1].0,
+        refresh_peers[1].1,
+        expected["warm_address"].as_str().unwrap(),
+        expected["warm_ttl"].as_u64().unwrap() as u32,
+    );
+    thread::sleep(Duration::from_millis(100));
+    client.send_to(&query(first_id + 2), listener).unwrap();
+    let warm = receive();
+    assert_eq!(warm.metadata.id, first_id + 2);
+    assert_eq!(
+        warm.answers[0].data,
+        RData::A(A(expected["warm_address"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()))
+    );
+    assert_eq!(
+        warm.answers[0].ttl,
+        expected["warm_ttl"].as_u64().unwrap() as u32
+    );
+    assert!(ede_details(&warm).is_empty());
+    for peer in &peers {
+        let mut packet = [0; 4096];
+        assert!(matches!(peer.recv_from(&mut packet), Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)));
+    }
+    stop(&mut daemon);
 }
 
 #[test]
