@@ -48,6 +48,7 @@ string zoneName = input.GetProperty("zone").GetString()!;
 string existingName = input.GetProperty("existing").GetString()!;
 string addedName = input.GetProperty("added").GetString()!;
 var endpoint = IPEndPoint.Parse(input.GetProperty("server").GetString()!);
+var secondaryEndpoint = IPEndPoint.Parse(input.GetProperty("secondary_server").GetString()!);
 ushort firstId = input.GetProperty("first_id").GetUInt16();
 uint initialSerial = input.GetProperty("initial_serial").GetUInt32();
 var observations = new List<object>();
@@ -63,6 +64,10 @@ object customAfterRestart;
 object customFieldsBefore;
 object customFieldsAfterRestart;
 object multiFrame;
+object secondaryBefore;
+object secondaryAfterRestart;
+var secondaryObservations = new List<object>();
+string secondaryDirectory = Path.Combine(args[0], "secondary");
 
 {
     await using var log = new LogManager(true, args[0]);
@@ -159,6 +164,33 @@ object multiFrame;
         .GetRecords(zoneName, zoneName, DnsResourceRecordType.SOA).Single().RDATA).Serial;
     multiFrame = new { added_records = count, serial,
         observation = await ExchangeFrames("multi-frame-axfr", count + 5) };
+    Directory.CreateDirectory(secondaryDirectory);
+    {
+        await using var secondaryLog = new LogManager(true, secondaryDirectory);
+        await using var secondary = NewServer(secondaryLog, secondaryDirectory, secondaryEndpoint);
+        secondary.AuthZoneManager.LoadAllZoneFiles();
+        await secondary.StartAsync(true);
+        var secondaryZone = await secondary.AuthZoneManager.CreateSecondaryZoneAsync(
+            zoneName, [new NameServerAddress(endpoint, DnsTransportProtocol.Tcp)]) ??
+            throw new InvalidDataException("secondary zone was not created");
+        secondaryZone.ZoneTransfer = AuthZoneTransfer.Allow;
+        await WaitSecondary(secondary.AuthZoneManager, serial, count + 5);
+        secondary.AuthZoneManager.SaveZoneFile(zoneName);
+        secondaryBefore = SecondaryState(secondary.AuthZoneManager);
+        secondaryObservations.Add(await ExchangeFrames("secondary-axfr", count + 5,
+            secondaryEndpoint));
+        await secondary.StopAsync();
+    }
+    {
+        await using var secondaryLog = new LogManager(true, secondaryDirectory);
+        await using var secondary = NewServer(secondaryLog, secondaryDirectory, secondaryEndpoint);
+        secondary.AuthZoneManager.LoadAllZoneFiles();
+        secondaryAfterRestart = SecondaryState(secondary.AuthZoneManager);
+        await secondary.StartAsync(true);
+        secondaryObservations.Add(await ExchangeFrames("secondary-restart-axfr", count + 5,
+            secondaryEndpoint));
+        await secondary.StopAsync();
+    }
     await server.StopAsync();
 }
 
@@ -176,14 +208,50 @@ Console.WriteLine(JsonSerializer.Serialize(new {
         fields_before = customFieldsBefore, fields_after_restart = customFieldsAfterRestart,
         observations = soaObservations },
     multi_frame = multiFrame,
+    secondary = new { before = secondaryBefore, after_restart = secondaryAfterRestart,
+        observations = secondaryObservations },
 }));
 
-DnsServer NewServer(LogManager log)
+DnsServer NewServer(LogManager log, string? directory = null, IPEndPoint? listener = null)
 {
-    var server = new DnsServer(args[0], args[0], endpoint, log, "ns." + zoneName);
+    var server = new DnsServer(directory ?? args[0], directory ?? args[0],
+        listener ?? endpoint, log, "ns." + zoneName);
     server.Recursion = DnsServerRecursion.Deny;
     server.DnssecValidation = server.EnableCachePrefetch = server.ServeStale = false;
     return server;
+}
+
+async Task WaitSecondary(AuthZoneManager manager, uint serial, int records)
+{
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+    while (true)
+    {
+        var zone = manager.GetAuthZoneInfo(zoneName);
+        if (zone is not null)
+        {
+            var soa = manager.GetRecords(zoneName, zoneName, DnsResourceRecordType.SOA);
+            if (soa.Count == 1 && ((DnsSOARecordData)soa[0].RDATA).Serial == serial &&
+                manager.QueryZoneTransferRecords(zoneName).Count == records)
+                return;
+        }
+        await Task.Delay(50, deadline.Token);
+    }
+}
+
+object SecondaryState(AuthZoneManager manager)
+{
+    var zone = manager.GetAuthZoneInfo(zoneName) ??
+        throw new InvalidDataException("secondary zone disappeared");
+    var soa = manager.GetRecords(zoneName, zoneName, DnsResourceRecordType.SOA).Single();
+    return new {
+        type = zone.Type.ToString(), policy = zone.ZoneTransfer.ToString(),
+        serial = ((DnsSOARecordData)soa.RDATA).Serial,
+        records = manager.QueryZoneTransferRecords(zoneName).Count,
+        existing = manager.GetRecords(zoneName, existingName, DnsResourceRecordType.A)
+            .Select(record => ((DnsARecordData)record.RDATA).Address.ToString()).ToArray(),
+        bulk_last = manager.GetRecords(zoneName, $"bulk-0399.{zoneName}", DnsResourceRecordType.A)
+            .Select(record => ((DnsARecordData)record.RDATA).Address.ToString()).ToArray(),
+    };
 }
 
 DnsResourceRecord Address(string name, string address) => new(name,
@@ -286,7 +354,7 @@ async Task<object> Exchange(string label, DnsResourceRecordType type, uint? seri
     };
 }
 
-async Task<object> ExchangeFrames(string label, int expectedAnswers)
+async Task<object> ExchangeFrames(string label, int expectedAnswers, IPEndPoint? target = null)
 {
     ushort id = checked((ushort)(firstId + observations.Count + authObservations.Count + soaObservations.Count));
     var request = new DnsDatagram(id, false, DnsOpcode.StandardQuery, false, false, false,
@@ -297,7 +365,7 @@ async Task<object> ExchangeFrames(string label, int expectedAnswers)
     byte[] query = payload.ToArray();
     using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
     using var tcp = new TcpClient();
-    await tcp.ConnectAsync(endpoint, deadline.Token);
+    await tcp.ConnectAsync(target ?? endpoint, deadline.Token);
     using var stream = tcp.GetStream();
     byte[] length = new byte[2];
     BinaryPrimitives.WriteUInt16BigEndian(length, checked((ushort)query.Length));

@@ -4,6 +4,7 @@
   "existing": "host.transfer.example.com",
   "added": "added.transfer.example.com",
   "server": "127.0.0.10:54066",
+  "secondary_server": "127.0.0.11:54067",
   "first_id": 62000,
   "initial_serial": 100,
   "missing_history_serial": 99,

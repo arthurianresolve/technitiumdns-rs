@@ -44,6 +44,10 @@ def flip_tsig_mac(packet_hex):
     return wire.hex()
 
 
+def corrupt_secondary_frame(report):
+    report['observation']['secondary']['observations'][1]['frame_sha256'][1] = '0' * 64
+
+
 def provenance():
     core = json.loads((ROOT / 'evidence/s04/core-wire-reference.json').read_bytes())['provenance']
     assemblies = [row for row in core['assemblies'] if row['identity'].split(',')[0] in
@@ -122,13 +126,48 @@ def validate(row, input):
     require(answers[5] == answers[6], 'IXFR changed after restart')
     baseline = {key: value for key, value in row.items()
                 if key not in ('auth_observations', 'after_auth', 'auth_policy', 'custom_soa',
-                               'multi_frame')}
+                               'multi_frame', 'secondary')}
     require(hashlib.sha256(json.dumps(baseline, sort_keys=True,
                                     separators=(',', ':')).encode()).hexdigest() == BASELINE_SHA256,
             'original seven-case transfer baseline changed')
     validate_auth(row, input)
     validate_custom_soa(row, input)
     validate_multi_frame(row, input)
+    validate_secondary(row, input)
+
+
+def validate_secondary(row, input):
+    secondary = row['secondary']
+    primary = row['multi_frame']['observation']
+    require(input['secondary_server'] != input['server'],
+            'secondary and primary share a listener')
+    expected_state = dict(type='Secondary', policy='Allow',
+                          serial=row['multi_frame']['serial'],
+                          records=input['multi_frame']['records'] + 5,
+                          existing=[input['initial_address']],
+                          bulk_last=[input['multi_frame']['address']])
+    require(secondary['before'] == secondary['after_restart'] == expected_state,
+            'secondary changed or lost its durable zone state')
+    observations = secondary['observations']
+    require(len(observations) == 2 and
+            [item['id'] for item in observations] ==
+            ['secondary-axfr', 'secondary-restart-axfr'],
+            'downstream transfer case inventory drift')
+    query_digest = hashlib.sha256(bytes.fromhex(primary['query_hex'])).hexdigest()
+    frame_digests = [hashlib.sha256(bytes.fromhex(frame['reply_hex'])).hexdigest()
+                     for frame in primary['frames']]
+    counts = [len(frame['answers']) for frame in primary['frames']]
+    for observed in observations:
+        if 'frames' in observed:
+            require(observed['query_hex'] == primary['query_hex'] and
+                    observed['frames'] == primary['frames'],
+                    'secondary downstream wire or typed records differ from primary')
+        else:
+            require(set(observed) == {'id', 'query_sha256', 'frame_sha256', 'answer_counts'} and
+                    observed['query_sha256'] == query_digest and
+                    observed['frame_sha256'] == frame_digests and
+                    observed['answer_counts'] == counts,
+                    'secondary downstream digest differs from primary')
 
 
 def validate_multi_frame(row, input):
@@ -357,6 +396,13 @@ def paired(directory):
             packets.append(dict(id=signed['id'], query_hex=signed['query_hex'],
                                 reply_hex=signed['reply_hex']))
             signed['query_hex'] = signed['reply_hex'] = SIGNED_MARKER
+        for observed in row['secondary']['observations']:
+            observed['query_sha256'] = hashlib.sha256(
+                bytes.fromhex(observed.pop('query_hex'))).hexdigest()
+            frames = observed.pop('frames')
+            observed['frame_sha256'] = [hashlib.sha256(
+                bytes.fromhex(frame['reply_hex'])).hexdigest() for frame in frames]
+            observed['answer_counts'] = [len(frame['answers']) for frame in frames]
         signed_runs.append(dict(process=pids[-1], packets=packets))
         rows.append(row)
     require(all(type(pid) is int and pid > 0 for pid in pids) and
@@ -395,6 +441,9 @@ def controls(report, input):
         lambda r: r['observation']['multi_frame']['observation']['frames'].pop(),
         lambda r: r['observation']['multi_frame']['observation']['frames'][1].update(reply_hex='00'),
         lambda r: r['observation']['multi_frame'].update(added_records=399),
+        lambda r: r['observation']['secondary']['before'].update(serial=501),
+        lambda r: r['observation']['secondary']['after_restart'].update(records=404),
+        corrupt_secondary_frame,
     ):
         trial = copy.deepcopy(report)
         mutate(trial)
@@ -441,10 +490,10 @@ if __name__ == '__main__':
             json.dump(report, file, indent=2)
             file.write('\n')
         controls(report, json.loads(INPUT.read_bytes()))
-        print(f'Paired transfer observations and eighteen controls passed; review {output}')
+        print(f'Paired transfer observations and twenty-one controls passed; review {output}')
     else:
         report = json.loads(FROZEN.read_bytes())
         input = json.loads(INPUT.read_bytes())
         check_report(report, input)
         controls(report, input)
-        print('Frozen transfer observation and eighteen controls passed')
+        print('Frozen transfer observation and twenty-one controls passed')
