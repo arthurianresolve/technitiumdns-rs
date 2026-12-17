@@ -19,6 +19,7 @@
     {"id":"unsigned-tsig-required", "policy":"Allow", "prerequisite":"none", "operation":"replace-ttl", "ttl":90, "security":"require-tsig"},
     {"id":"unknown-tsig-key", "policy":"Allow", "prerequisite":"none", "operation":"replace-ttl", "ttl":90, "security":"require-tsig", "signature":"unknown-key"},
     {"id":"bad-tsig-mac", "policy":"Allow", "prerequisite":"none", "operation":"replace-ttl", "ttl":90, "security":"require-tsig", "signature":"bad-mac"},
+    {"id":"authenticated-unlisted-key", "policy":"Allow", "prerequisite":"none", "operation":"replace-ttl", "ttl":120, "security":"require-tsig", "signature":"other-key"},
     {"id":"valid-tsig-ttl-only", "policy":"Allow", "prerequisite":"none", "operation":"replace-ttl", "ttl":120, "security":"require-tsig", "signature":"valid"}
   ]
 }

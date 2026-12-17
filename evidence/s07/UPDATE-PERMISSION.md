@@ -5,27 +5,31 @@ first four observations were captured from local `dev` at `9855b62`; the
 TTL-only extension was captured from local `dev` at `73287d1`; the unsigned
 TSIG-policy extension was captured from local `dev` at `0f46a15`; and the
 invalid-TSIG extension was captured from local `dev` at `dc68e40`. The valid
-signed extension was captured from local `dev` at `1707728`. No Rust UPDATE
-path was implemented. S05/S06 integrated acceptance remains open.
+signed extension was captured from local `dev` at `1707728`. The
+authenticated-unlisted-key extension was captured from local `dev` based on
+`7ff4166`. No Rust UPDATE path was implemented. S05/S06 integrated acceptance
+remains open.
 
 The [synthetic inputs](update-permission-inputs.json) create one primary zone
 with an existing A record and SOA serial 100. A loopback-only original server
-process sends ten UPDATE packets through its real UDP listener, probes the
+process sends eleven UPDATE packets through its real UDP listener, probes the
 added name after each packet, saves the zone and restarts the server. Each of
 two paired runs used fresh network namespaces and distinct .NET processes.
 All four processes agreed on the typed state and first nine exact wire pairs.
-The final signed request and response carry process-specific time and MAC
-values; both exact pairs from the frozen capture remain in `signed_runs`. The
-[normalized reference](update-permission-reference.json)
+The final two signed requests and responses carry process-specific time and
+MAC values; all four exact pairs from the frozen capture remain in
+`signed_runs`. The [normalized reference](update-permission-reference.json)
 retains the exact requests, replies and probe responses, journal entries,
 RRsets, policy and serial before and after restart. The comparator checks the
 pinned source manifest, three actual loaded assembly SHA-256 digests, culture,
 runtime and process independence. The paired runs are retained under
-ignored `.reference/update-permission-runs/run.646U3b/` (processes `2217748`
-and `2217814`) and `run.l6OhhS/` (processes `2218195` and `2218260`). The
+ignored `.reference/update-permission-runs/run.AYkcyo/` (processes `2227478`
+and `2227542`) and `run.gqvSOo/` (processes `2227679` and `2227741`). The
 normalized observations and provenance match across both pairs. The frozen
 second report has SHA-256
-`1233056d3a6e020ef68b900841fbc733568ebcd9b701997a2995855cd1d2798c`.
+`7e8587affa433bb43f785edfb5cae105a6836327c6796b30d1323971e8eeae9b`.
+Both builds had zero warnings and errors, and all four process stderr files
+were empty.
 Raw logs and zone files remain under ignored
 `.reference/update-permission-runs/`.
 
@@ -41,6 +45,7 @@ Raw logs and zone files remain under ignored
 | unsigned-tsig-required | Allow + TSIG policy | no | REFUSED | 103 | `192.0.2.10`, TTL 90 | 14 |
 | unknown-tsig-key | Allow + TSIG policy | no | NOTAUTH, BADKEY | 103 | `192.0.2.10`, TTL 90 | 14 |
 | bad-tsig-mac | Allow + TSIG policy | no | NOTAUTH, BADSIG | 103 | `192.0.2.10`, TTL 90 | 14 |
+| authenticated-unlisted-key | Allow + TSIG policy | no | REFUSED, signed | 103 | `192.0.2.10`, TTL 90 | 14 |
 | valid-tsig-ttl-only | Allow + TSIG policy | no | NOERROR, signed | 105 | `192.0.2.10`, TTL 120 | 20 |
 | Restart | Allow | — | positive A probe | 105 | `192.0.2.10`, TTL 120 | 20 |
 
@@ -91,7 +96,17 @@ All seven preceding observations match the previous frozen report after the
 new `signature` and `tsig_error` fields are omitted. These invalid-signature
 cases do not prove successful authentication or signed response verification.
 
-The tenth request uses the configured key and HMAC-SHA256 with a current
+The tenth request uses a second configured HMAC-SHA256 key whose name is absent
+from the zone's UPDATE security policy. Its public synthetic key bytes are
+32 repetitions of `0x01`; the listed key uses 32 zero bytes. The independent
+comparator verifies the complete signed request and REFUSED response with the
+second key, including both MACs, DNS IDs, timestamps, TSIG fields and exact
+unsigned DNS messages. The original server therefore authenticated the key
+but denied its zone policy access. Serial 103, the TTL-90 RRset and the
+14-entry journal remain fixed. The following listed-key request uses the
+same operation and requested TTL, isolating the key-policy decision.
+
+The eleventh request uses the listed key and HMAC-SHA256 with a current
 timestamp and a five-minute fudge. The original verified it, returned a
 signed NOERROR response, changed the served TTL from 90 to 120 and advanced
 the SOA serial twice, from 103 to 105. The journal added six records,
@@ -99,8 +114,9 @@ including intermediate serial 104. After restart the policy binding, serial,
 RRset and TTL-120 response remain. The C# runner verifies the signed response;
 the Python comparator independently reconstructs the unsigned DNS messages
 and verifies both HMACs using the public test vector. The frozen report keeps
-both exact signed packet pairs and checks their process identities. A changed
-request MAC, response MAC or resulting serial is rejected by separate controls.
+all four exact signed packet pairs and checks their process identities. A
+changed request MAC, response MAC or resulting serial is rejected by separate
+controls for each signed case.
 The nine earlier observations are byte-identical to their prior frozen fields.
 The test vector is public and unsuitable for deployment.
 
@@ -133,15 +149,17 @@ print('stable UPDATE observation and provenance match')
 PY
 ```
 
-The paired comparator rejected twenty mutation controls: changed denied reply,
+The paired comparator rejected twenty-three mutation controls: changed denied
+reply,
 removed prerequisite, changed denied serial, changed denied journal, lost
 restart record, changed TTL-only query RDATA, changed denied TTL, lost one
 serial increment, changed intermediate journal serial, changed probe TTL,
 removed TSIG policy key, changed allowed record type, mutated denied journal,
 changed BADKEY reply, changed invalid MAC request, changed valid request MAC,
-changed valid response MAC, lost signed serial increment, wrong loaded assembly
-digest and reused process identity. The first 15-control run caught the changed
-intermediate serial at the new denied-step journal
+changed valid response MAC, lost signed serial increment, changed unlisted-key
+request MAC, changed unlisted-key response MAC, changed denied serial, wrong
+loaded assembly digest and reused process identity. The first 15-control run
+caught the changed intermediate serial at the new denied-step journal
 equality check, before the test's expected sequence check. The corrected
 mutation changes the same retained history in the permitted, denied and
 restart snapshots; it now reaches and fails the intended sequence check. An
@@ -158,6 +176,6 @@ first ten-step run under `.reference/update-permission-runs/run.646U3b/`
 exited at the old nine-step comparator; its complete raw captures passed the
 extended comparator. The later paired run passed directly.
 
-Q038 remains **open**. Cross-key, disallowed owner/type, post-restart signed
+Q038 remains **open**. Disallowed owner/type, post-restart signed
 updates, notification, transfer and downstream consumer outcomes are missing.
 S07 production implementation must await the integrated S05/S06 gates.

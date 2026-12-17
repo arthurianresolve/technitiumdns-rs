@@ -63,8 +63,12 @@ object before;
     server.AuthZoneManager.LoadAllZoneFiles();
     await server.StartAsync(true);
     string keyName = "fixture-key." + zoneName;
+    string otherKeyName = "other-key." + zoneName;
     server.TsigKeys = new Dictionary<string, TsigKey>(StringComparer.OrdinalIgnoreCase) {
         [keyName] = new TsigKey(keyName, Convert.ToBase64String(new byte[32]),
+            TsigAlgorithm.HMAC_SHA256),
+        [otherKeyName] = new TsigKey(otherKeyName,
+            Convert.ToBase64String(Enumerable.Repeat((byte)1, 32).ToArray()),
             TsigAlgorithm.HMAC_SHA256),
     };
     var manager = server.AuthZoneManager;
@@ -123,14 +127,20 @@ object before;
             "unknown-key" => [InvalidTsig("unknown-key." + zoneName, id)],
             "bad-mac" => [InvalidTsig(keyName, id)],
             "valid" => [],
+            "other-key" => [],
             _ => throw new ArgumentException("Unknown UPDATE capture signature"),
         };
         var unsignedUpdate = new DnsDatagram(id, false, DnsOpcode.Update, false, false, false,
             false, false, false, DnsResponseCode.NoError,
             [new DnsQuestionRecord(zoneName, DnsResourceRecordType.SOA, DnsClass.IN)],
             prerequisite, changes, authentication);
-        var update = signature == "valid"
-            ? unsignedUpdate.SignRequest(server.TsigKeys[keyName], 300) : unsignedUpdate;
+        string? signingKey = signature switch {
+            "valid" => keyName,
+            "other-key" => otherKeyName,
+            _ => null,
+        };
+        var update = signingKey is not null
+            ? unsignedUpdate.SignRequest(server.TsigKeys[signingKey], 300) : unsignedUpdate;
         byte[] requestWire = Wire(update);
         await client.SendAsync(requestWire, timeout.Token);
         var packet = await client.ReceiveAsync(timeout.Token);
@@ -138,8 +148,8 @@ object before;
         if (!packet.RemoteEndPoint.Equals(serverEndpoint) || response.Identifier != id ||
             !response.IsResponse || response.OPCODE != DnsOpcode.Update)
             throw new InvalidDataException("UPDATE reply is not correlated");
-        if (signature == "valid" &&
-            (!response.VerifySignedResponse(update, server.TsigKeys[keyName], out _,
+        if (signingKey is not null &&
+            (!response.VerifySignedResponse(update, server.TsigKeys[signingKey], out _,
                 out bool requestFailed, out DnsResponseCode signedRcode,
                 out DnsTsigError signedError, out _) || requestFailed ||
              signedRcode != DnsResponseCode.NoError || signedError != DnsTsigError.NoError))

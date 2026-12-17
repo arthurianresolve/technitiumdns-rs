@@ -26,11 +26,13 @@ STEPS = (
     ('unsigned-tsig-required', 'Allow', 'none', 'replace-ttl', 90, 'require-tsig', 'none', 'Refused', 'NoError', 14, 103, 90),
     ('unknown-tsig-key', 'Allow', 'none', 'replace-ttl', 90, 'require-tsig', 'unknown-key', 'NotAuth', 'BADKEY', 14, 103, 90),
     ('bad-tsig-mac', 'Allow', 'none', 'replace-ttl', 90, 'require-tsig', 'bad-mac', 'NotAuth', 'BADSIG', 14, 103, 90),
+    ('authenticated-unlisted-key', 'Allow', 'none', 'replace-ttl', 120, 'require-tsig', 'other-key', 'Refused', 'NoError', 14, 103, 90),
     ('valid-tsig-ttl-only', 'Allow', 'none', 'replace-ttl', 120, 'require-tsig', 'valid', 'NoError', 'NoError', 20, 105, 120),
 )
 RCODES = {'NoError': 0, 'NxDomain': 3, 'Refused': 5, 'NotAuth': 9}
 TSIG_ERRORS = {'BADKEY': 17, 'BADSIG': 16}
 SIGNED_WIRE_MARKER = '<exact signed wire in signed_runs>'
+SIGNED_STEPS = ((9, 'authenticated-unlisted-key'), (10, 'valid-tsig-ttl-only'))
 
 
 def sha(path):
@@ -132,8 +134,10 @@ def signed_parts(wire, owner, ident):
     return unsigned, fields, signed_at, mac, answer, authority
 
 
-def check_valid_signed_wire(input, step, observed, ident):
-    owner = 'fixture-key.' + input['zone']
+def check_authenticated_signed_wire(input, step, observed, ident, rcode):
+    key, material = (('other-key', bytes([1]) * 32) if step['signature'] == 'other-key'
+                     else ('fixture-key', bytes(32)))
+    owner = key + '.' + input['zone']
     query = bytes.fromhex(observed['update_query_hex'])
     reply = bytes.fromhex(observed['update_reply_hex'])
     unsigned_query, request_fields, request_time, request_mac, answers, authority = signed_parts(
@@ -141,15 +145,15 @@ def check_valid_signed_wire(input, step, observed, ident):
     unsigned_step = {**step, 'signature': 'none'}
     require(unsigned_query == expected_update_wire(input, unsigned_step, ident) and
             not answers and len(authority) == 2, 'signed UPDATE request wire drift')
-    expected_request_mac = hmac.digest(bytes(32), unsigned_query + request_fields, 'sha256')
+    expected_request_mac = hmac.digest(material, unsigned_query + request_fields, 'sha256')
     require(hmac.compare_digest(request_mac, expected_request_mac),
             'signed UPDATE request MAC mismatch')
     unsigned_reply, response_fields, response_time, response_mac, answers, authority = signed_parts(
         reply, owner, ident)
-    require(unsigned_reply == expected_reply_wire(input, ident, 'NoError', 'none') and
+    require(unsigned_reply == expected_reply_wire(input, ident, rcode, 'none') and
             not answers and not authority and abs(response_time - request_time) <= 300,
             'signed UPDATE response wire drift')
-    expected_response_mac = hmac.digest(bytes(32), struct.pack('!H', len(request_mac)) +
+    expected_response_mac = hmac.digest(material, struct.pack('!H', len(request_mac)) +
                                request_mac + unsigned_reply + response_fields, 'sha256')
     require(hmac.compare_digest(response_mac, expected_response_mac),
             'signed UPDATE response MAC mismatch')
@@ -242,8 +246,8 @@ def check_observation(row, input):
                 (label, policy, prerequisite, operation, security, signature, rcode, tsig_error),
                 'UPDATE typed reply drift')
         ident = input['first_id'] + index
-        if signature == 'valid':
-            check_valid_signed_wire(input, step, observed, ident)
+        if signature in ('valid', 'other-key'):
+            check_authenticated_signed_wire(input, step, observed, ident, rcode)
         else:
             require(bytes.fromhex(observed['update_query_hex']) == expected_update_wire(input, step, ident),
                     'UPDATE query wire drift')
@@ -290,11 +294,15 @@ def paired(directory):
         check_observation(row, input)
     signed_runs = []
     for pid, row in zip(processes, rows, strict=True):
-        signed = row['observations'][-1]
-        signed_runs.append(dict(process=pid, update_query_hex=signed['update_query_hex'],
+        packets = []
+        for index, step_id in SIGNED_STEPS:
+            signed = row['observations'][index]
+            require(signed['id'] == step_id, 'UPDATE signed step order drift')
+            packets.append(dict(step_id=step_id, update_query_hex=signed['update_query_hex'],
                                 update_reply_hex=signed['update_reply_hex']))
-        signed['update_query_hex'] = SIGNED_WIRE_MARKER
-        signed['update_reply_hex'] = SIGNED_WIRE_MARKER
+            signed['update_query_hex'] = SIGNED_WIRE_MARKER
+            signed['update_reply_hex'] = SIGNED_WIRE_MARKER
+        signed_runs.append(dict(process=pid, packets=packets))
     require(rows[0] == rows[1], 'UPDATE reference processes disagree')
     return dict(provenance=expected, input_sha256=sha(INPUT), runs=2,
                 observation=rows[0], signed_runs=signed_runs)
@@ -308,19 +316,28 @@ def verify():
             len({item['process'] for item in report['signed_runs']}) == 2 and
             all(type(item['process']) is int and item['process'] > 0 for item in report['signed_runs']),
             'UPDATE frozen signed process identities drift')
-    require(report['observation']['observations'][-1]['update_query_hex'] == SIGNED_WIRE_MARKER and
-            report['observation']['observations'][-1]['update_reply_hex'] == SIGNED_WIRE_MARKER,
-            'UPDATE signed wire marker drift')
+    for index, step_id in SIGNED_STEPS:
+        marked = report['observation']['observations'][index]
+        require(marked['id'] == step_id and marked['update_query_hex'] == SIGNED_WIRE_MARKER and
+                marked['update_reply_hex'] == SIGNED_WIRE_MARKER,
+                'UPDATE signed wire marker drift')
     input = json.loads(INPUT.read_bytes())
     for item in report['signed_runs']:
         row = copy.deepcopy(report['observation'])
-        row['observations'][-1]['update_query_hex'] = item['update_query_hex']
-        row['observations'][-1]['update_reply_hex'] = item['update_reply_hex']
+        restore_signed(row, item['packets'])
         check_observation(row, input)
     restored = copy.deepcopy(report)
-    restored['observation']['observations'][-1]['update_query_hex'] = report['signed_runs'][0]['update_query_hex']
-    restored['observation']['observations'][-1]['update_reply_hex'] = report['signed_runs'][0]['update_reply_hex']
+    restore_signed(restored['observation'], report['signed_runs'][0]['packets'])
     return restored
+
+
+def restore_signed(row, packets):
+    require(len(packets) == len(SIGNED_STEPS) and
+            [packet['step_id'] for packet in packets] == [step_id for _, step_id in SIGNED_STEPS],
+            'UPDATE signed packet inventory drift')
+    for (index, _), packet in zip(SIGNED_STEPS, packets, strict=True):
+        row['observations'][index]['update_query_hex'] = packet['update_query_hex']
+        row['observations'][index]['update_reply_hex'] = packet['update_reply_hex']
 
 
 if __name__ == '__main__':
@@ -338,4 +355,4 @@ if __name__ == '__main__':
         print(f'Paired UPDATE observations written to {out}')
     else:
         verify()
-        print('Ten original UPDATE replies, signed MACs, state transitions and restart observations verified.')
+        print('Eleven original UPDATE replies, signed MACs, state transitions and restart observations verified.')
