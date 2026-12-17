@@ -5,6 +5,7 @@ use hickory_resolver::proto::{
     rr::{Record, RecordType, SerialNumber, rdata::opt::EdnsOption},
 };
 use std::{
+    net::SocketAddr,
     sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -16,6 +17,7 @@ pub(super) enum Failure {
     Busy,
     Deadline,
     Upstream,
+    PeerServFail(SocketAddr),
     Bogus,
 }
 
@@ -166,6 +168,12 @@ pub(super) struct Hit {
     pub cached: bool,
 }
 
+fn extended_error(code: u16, text: &str) -> EdnsOption {
+    let mut raw = Vec::from(code.to_be_bytes());
+    raw.extend_from_slice(text.as_bytes());
+    EdnsOption::Unknown(15, raw)
+}
+
 pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<Datagram> {
     let q = request.queries.first()?;
     let mut out = Message::response(request.metadata.id, request.metadata.op_code);
@@ -275,6 +283,15 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
                     Some((0, "Waiting for resolver. Please try again.".to_string()))
                 }
                 Failure::Bogus => Some((6, String::new())),
+                Failure::PeerServFail(peer) => {
+                    let question = format!("{} {} IN", q.name().to_ascii(), q.query_type());
+                    options.push(extended_error(
+                        22,
+                        &format!("{peer} returned RCODE=ServerFailure for {question}"),
+                    ));
+                    options.push(extended_error(13, &question));
+                    None
+                }
                 _ => None,
             };
         }
@@ -286,9 +303,7 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
             opt.options_mut().insert(option);
         }
         if let Some((code, text)) = ede {
-            let mut raw = Vec::from(u16::to_be_bytes(code));
-            raw.extend_from_slice(text.as_bytes());
-            opt.options_mut().insert(EdnsOption::Unknown(15, raw));
+            opt.options_mut().insert(extended_error(code, &text));
         }
         out.set_edns(opt);
     }

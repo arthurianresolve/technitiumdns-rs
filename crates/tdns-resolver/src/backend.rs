@@ -142,6 +142,7 @@ pub(super) struct Backend {
     // Keep unchecked data out of both the validated cache and in-flight work.
     unchecked: Option<Client>,
     pub validate: bool,
+    peer: Option<SocketAddr>,
 }
 
 fn usable(ip: IpAddr) -> bool {
@@ -169,6 +170,9 @@ impl Backend {
             }
             _ => None,
         };
+        let peer = target.address;
+        #[cfg(feature = "dnscrypt")]
+        let peer = peer.or_else(|| stamp.as_ref().map(|value| value.address()));
         let make = |checking_disabled: bool| -> io::Result<Client> {
             let validate = target.validate && !checking_disabled;
             let budget = Duration::from_millis(limits.worker_ms);
@@ -297,6 +301,7 @@ impl Backend {
             normal: make(false)?,
             unchecked: target.validate.then(|| make(true)).transpose()?,
             validate: target.validate,
+            peer,
         })
     }
 
@@ -323,7 +328,7 @@ impl Backend {
                         }
                         reply
                     }
-                    Err(RecursorError::Net(error)) => translate(key, error)?,
+                    Err(RecursorError::Net(error)) => translate(key, error, None)?,
                     Err(RecursorError::Negative(info))
                         if *info.query == key.query && info.is_no_records_found() =>
                     {
@@ -348,7 +353,7 @@ impl Backend {
                 .await
             {
                 Ok(lookup) => lookup.message().clone(),
-                Err(error) => translate(key, error)?,
+                Err(error) => translate(key, error, self.peer)?,
             },
         };
         Ok(reply)
@@ -362,7 +367,7 @@ fn verified_bogus(reply: &Message) -> bool {
         .any(|r| r.proof == hickory_resolver::proto::dnssec::Proof::Bogus)
 }
 
-fn translate(key: &Key, error: NetError) -> Result<Message, Failure> {
+fn translate(key: &Key, error: NetError, peer: Option<SocketAddr>) -> Result<Message, Failure> {
     match error {
         NetError::Dns(DnsError::NoRecordsFound(info))
             if info.query.as_ref() == &key.query
@@ -376,6 +381,9 @@ fn translate(key: &Key, error: NetError) -> Result<Message, Failure> {
             )
         }
         NetError::Dns(DnsError::DnssecBogus) => Err(Failure::Bogus),
+        NetError::Dns(DnsError::ResponseCode(ResponseCode::ServFail)) => {
+            Err(peer.map_or(Failure::Upstream, Failure::PeerServFail))
+        }
         _ => Err(Failure::Upstream),
     }
 }

@@ -87,6 +87,7 @@ impl Backend {
             normal: client(anchor),
             unchecked: anchor.map(|_| client(None)),
             validate: anchor.is_some(),
+            peer: None,
         })
     }
 }
@@ -116,7 +117,7 @@ impl Authority {
         };
         let mut msg = match reply {
             Ok(reply) => reply.into_message(),
-            Err(err) => translate(key, err)?,
+            Err(err) => translate(key, err, None)?,
         };
         // Positive answers have no use for a fresh delegation or additional data.
         if !msg.answers.is_empty() {

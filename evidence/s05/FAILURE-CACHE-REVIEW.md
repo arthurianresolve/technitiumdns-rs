@@ -1,13 +1,13 @@
 # S05-FAILURE-001: native resolver failure cache candidate
 
 Status: paired original and daemon observations for cold SERVFAIL; S05 remains
-open. The response EDE differs and has no approved compatibility deviation.
-Cold timeout remains a separate uncaptured case.
+open. The response EDE difference was corrected on the candidate after a
+failing test. Cold timeout remains a separate uncaptured case.
 
 The source is [`native/pool.rs`](../../crates/tdns-resolver/src/pool.rs) and its
 loopback and state tests in [`native/pool/tests.rs`](../../crates/tdns-resolver/src/pool/tests.rs).
 The route key includes the resolver generation, question, route and checking
-mode. A cold `Upstream` or `Bogus` result is retained for the configured
+mode. A cold `Upstream`, typed peer SERVFAIL or `Bogus` result is retained for the configured
 `failure_secs` (1–300 seconds, default 10). A matching repeat returns the same
 SERVFAIL category without starting upstream work. Local `Busy` and `Deadline`
 outcomes are not retained. Existing fresh or eligible stale answers keep their
@@ -62,11 +62,17 @@ seconds it sent a second peer request and returned the controlled A record
 The Rust daemon test
 `s05_failure_001_cold_servfail_matches_reference_peer_and_expiry` uses the
 same name, IDs, peer response sequence, default ten-second failure lifetime,
-11.25-second delay and 100 ms quiet window. It passed and observed the same
-SERVFAIL, zero warm peer packets, and positive post-expiry recovery. The Rust
-SERVFAIL replies have **no EDE**. This is a measured response deviation,
-not an approved improvement or exact compatibility match. The existing
-timeout test remains a separate 1-second configured-lifetime candidate case.
+11.25-second delay and 100 ms quiet window. The first run with an exact EDE
+assertion failed: the Rust reply had `[]` where the frozen reference required
+EDE 22 with the controlled peer address and EDE 13 with the question. Hickory
+reports the upstream RCODE as `DnsError::ResponseCode(ServFail)`; the Rust
+adapter had collapsed it into generic `Failure::Upstream`. The corrected
+adapter retains a typed peer SERVFAIL through the failure cache and renders
+both observed EDE options only for that category. The focused daemon test then
+passed: SERVFAIL, EDE 22 and 13 on cold and warm replies, zero warm peer
+packets, and positive post-expiry recovery. The separate no-response timeout
+test still requires no peer-specific EDE. These checks cover the frozen input
+fields; they do not prove all forwarding error categories or full S05 parity.
 
 ## First discrepancy and corrected observation
 
@@ -104,8 +110,8 @@ reply was checked for ID, question and source. The exact final test passed in
 two separate `cargo test` invocations, each with a fresh daemon process.
 
 The no-response test establishes candidate daemon behavior, not pinned-original
-timeout behavior. Before S05 reacceptance, review the measured cold SERVFAIL
-EDE deviation, capture the original cold timeout twice on matched inputs,
+timeout behavior. Before S05 reacceptance, review this correction and capture
+the original cold timeout twice on matched inputs,
 test checked DNSSEC failure and stale recovery through the daemon, and review
 any intentional difference. Production performance acceptance remains separate.
 
@@ -144,6 +150,31 @@ cargo +1.99.1 test --locked --offline -p tdnsd --features dnscrypt --test resolv
 The DNSCrypt-enabled invocation also passed once. Workspace all-targets
 Clippy with `-D warnings`, formatting and `git diff --check` passed after the
 daemon test was added.
+
+## Peer SERVFAIL diagnostic correction
+
+On the candidate based on `fb6873c`, the focused test first failed with an
+empty Rust EDE list versus the original's ordered EDE 22 and 13. After retaining
+`DnsError::ResponseCode(ServFail)` as a peer-specific failure and preserving it
+through the bounded failure cache, these commands passed:
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdnsd --test resolver_failure
+cargo +1.99.1 test --workspace --locked --offline
+cargo +1.99.1 test --locked --offline -p tdnsd --features dnscrypt --test resolver_failure
+cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings
+cargo +1.99.1 fmt --all -- --check
+python3 -B tools/reference/verify_evidence.py
+python3 -B tools/check_api_plan.py
+git diff --check
+```
+
+The focused default and DNSCrypt-enabled tests each passed two tests. The
+workspace test command exited zero; its ignored specialist cases remain
+outside this run. The offline evidence verifier passed 204 tests. The API
+checker reported 287 pairs and one fallback, with upstream and client source
+comparison unavailable without the optional inputs. This is a candidate
+correction, not a renewed S05 acceptance review.
 
 ## Default lifetime correction
 

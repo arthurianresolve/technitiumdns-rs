@@ -143,11 +143,11 @@ impl State {
                 self.remove(key);
                 self.remember_failure(key, Failure::Bogus, limits);
             }
-            Err(Failure::Upstream) => {
+            Err(reason @ (Failure::Upstream | Failure::PeerServFail(_))) => {
                 if let Some(entry) = self.cache.get_mut(key) {
                     entry.retry = Some(Instant::now() + Duration::from_secs(10));
                 } else {
-                    self.remember_failure(key, Failure::Upstream, limits);
+                    self.remember_failure(key, *reason, limits);
                 }
             }
             Err(Failure::Busy | Failure::Deadline) => {}

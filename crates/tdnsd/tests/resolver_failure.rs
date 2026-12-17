@@ -11,7 +11,7 @@ use std::thread;
 use std::time::Duration;
 
 use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
-use hickory_proto::rr::rdata::opt::EdnsCode;
+use hickory_proto::rr::rdata::opt::{EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType, rdata::A};
 use serde_json::json;
 
@@ -88,21 +88,27 @@ fn query(id: u16, name: &str) -> Message {
     message
 }
 
-fn assert_upstream_failure(reply: &Message, id: u16, name: &str) {
+fn assert_upstream_failure(reply: &Message, id: u16, name: &str, expected_ede: &[(u16, String)]) {
     assert_eq!(reply.metadata.id, id);
     assert_eq!(reply.queries, query(id, name).queries);
     assert_eq!(reply.metadata.response_code, ResponseCode::ServFail);
     assert!(reply.metadata.recursion_desired);
     assert!(reply.metadata.recursion_available);
     assert!(reply.answers.is_empty());
-    assert!(
-        reply
-            .edns
-            .as_ref()
-            .and_then(|edns| edns.options().get(EdnsCode::Unknown(15)))
-            .is_none(),
-        "worker failure must not be reported as a client-wait timeout"
-    );
+    let ede = reply
+        .edns
+        .as_ref()
+        .into_iter()
+        .flat_map(|edns| edns.options().get_all(EdnsCode::Unknown(15)))
+        .map(|option| match option {
+            EdnsOption::Unknown(15, data) if data.len() >= 2 => (
+                u16::from_be_bytes([data[0], data[1]]),
+                String::from_utf8(data[2..].to_vec()).unwrap(),
+            ),
+            _ => panic!("unexpected EDE option"),
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(ede, expected_ede);
 }
 
 fn receive(socket: &UdpSocket, source: SocketAddr) -> Message {
@@ -168,13 +174,13 @@ fn s05_failure_001_daemon_suppresses_cold_failure_and_recovers_after_expiry() {
         query(1001, FAILED).queries
     );
     let failed = receive(&client, listener);
-    assert_upstream_failure(&failed, 1001, FAILED);
+    assert_upstream_failure(&failed, 1001, FAILED, &[]);
 
     client
         .send_to(&query(1002, FAILED).to_vec().unwrap(), listener)
         .unwrap();
     let cached = receive(&client, listener);
-    assert_upstream_failure(&cached, 1002, FAILED);
+    assert_upstream_failure(&cached, 1002, FAILED, &[]);
     peer.set_read_timeout(Some(Duration::from_millis(100)))
         .unwrap();
     no_peer_packet(&peer);
@@ -239,13 +245,23 @@ fn s05_failure_001_cold_servfail_matches_reference_peer_and_expiry() {
     assert_eq!(request.queries, query(54100, FAILED).queries);
     fail(&peer, &request, source);
     let first = receive(&client, listener);
-    assert_upstream_failure(&first, 54100, FAILED);
+    let expected_ede = vec![
+        (
+            22,
+            format!(
+                "{} returned RCODE=ServerFailure for {FAILED} A IN",
+                peer.local_addr().unwrap()
+            ),
+        ),
+        (13, format!("{FAILED} A IN")),
+    ];
+    assert_upstream_failure(&first, 54100, FAILED, &expected_ede);
 
     client
         .send_to(&query(54101, FAILED).to_vec().unwrap(), listener)
         .unwrap();
     let warm = receive(&client, listener);
-    assert_upstream_failure(&warm, 54101, FAILED);
+    assert_upstream_failure(&warm, 54101, FAILED, &expected_ede);
     peer.set_read_timeout(Some(Duration::from_millis(100)))
         .unwrap();
     no_peer_packet(&peer);

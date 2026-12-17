@@ -2,6 +2,9 @@
 
 Codex reviewed the Linux daemon and its isolated resolver tests on 16 December 2026.
 **S05 accepted for the tested functional scope.** S06 is the next gate.
+Later integration reopened S05. The pinned cold SERVFAIL comparison and Rust
+correction are recorded in [S05-FAILURE-001](FAILURE-CACHE-REVIEW.md); this
+historical acceptance does not cover that change or the still-open Q043 review.
 This record follows the [S04 review](../s04/REVIEW-02.md) and supersedes the
 open items in the [initial integration review](RESOLVER-SERVICE.md) for the
 cases below. The [component decision](RESOLVER-CLIENTS.md) stands. Use
