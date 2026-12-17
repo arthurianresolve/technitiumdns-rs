@@ -1,5 +1,6 @@
 """Exercise the actual Rust daemon with private, loopback-only peers and reviewed replies."""
 import contextlib
+import hashlib
 import ipaddress
 import json
 from pathlib import Path
@@ -22,8 +23,12 @@ OPT = struct.pack('!BHHIH', 0, 41, 1232, 0, 0)
 
 
 def fixture(name):
-    return tuple(json.loads((FOLDER / f'resolver-{name}-{kind}.json').read_bytes())
-                 for kind in ('inputs', 'reference'))
+    stem = 'resolver-service-admission' if name == 'admission' else f'resolver-{name}'
+    inputs = (FOLDER / f'{stem}-inputs.json').read_bytes()
+    report = json.loads((FOLDER / f'{stem}-reference.json').read_bytes())
+    require(hashlib.sha256(inputs).hexdigest() == report['input_sha256'],
+            f'{stem} reference input digest differs')
+    return json.loads(inputs), report
 
 
 def labels(name):

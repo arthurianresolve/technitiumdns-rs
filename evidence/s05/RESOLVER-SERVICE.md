@@ -28,7 +28,12 @@ produced the same [observations](resolver-admission-reference.json) for the
 | Warm name at capacity | Cached A with TTL 60 |
 | After release | All 50 callbacks drained, zero pending resolver keys, retry reached the peer and succeeded |
 
-The [daemon replay](../../tools/reference/replay_resolver_service.py) uses one worker,
+The [daemon replay](../../tools/reference/replay_resolver_service.py) uses the
+original admission [inputs](resolver-service-admission-inputs.json) and
+[reference](resolver-service-admission-reference.json), copied byte-for-byte
+from commit `ec84587`. The later `resolver-admission-*` files describe a
+different 50-slot capture and must not be substituted into this replay. The
+replay uses one worker,
 two waiter permits and no queue for the saturated case. It compares five packets
 against those original replies and crosses UDP and TCP on the shared lookup. The
 production default has a zero-length queue. Explicit queue slots share the worker
