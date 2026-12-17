@@ -14,6 +14,7 @@ pub use config::SkippedDomains;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum ForwardTransport {
+    DnsCrypt,
     Udp,
     Tcp,
     Tls,

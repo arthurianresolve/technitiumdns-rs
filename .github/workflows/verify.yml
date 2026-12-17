@@ -73,3 +73,7 @@ jobs:
           for pass in 1 2; do
             timeout 65 sudo unshare --net -- bash tools/reference/daemon_egress.sh "$(readlink /proc/self/ns/net)" "$(id -u)" "$(id -g)" "$(mktemp -d)"
           done
+      - name: Check optional DNSCrypt transport on the MSRV
+        run: |
+          cargo +1.99.1 clippy --locked --offline --workspace --all-targets --features tdnsd/dnscrypt -- -D warnings
+          cargo +1.99.1 test --locked --offline --workspace --features tdnsd/dnscrypt dnscrypt

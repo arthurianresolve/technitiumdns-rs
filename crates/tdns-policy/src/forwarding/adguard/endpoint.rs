@@ -26,6 +26,21 @@ pub(super) fn parse_address(
     bootstrap: Option<&str>,
     validation: bool,
 ) -> Option<(ForwardTarget, String)> {
+    #[cfg(feature = "dnscrypt")]
+    if address.starts_with("sdns://") {
+        if bootstrap.is_some() {
+            return None;
+        }
+        let stamp = address.parse::<tdns_dnscrypt::Stamp>().ok()?;
+        return Some((
+            ForwardTarget {
+                transport: ForwardTransport::DnsCrypt,
+                endpoint: stamp.encode(),
+                validate_dnssec: validation,
+            },
+            stamp.address().ip().to_string(),
+        ));
+    }
     let bootstrap = match bootstrap {
         Some(value) => {
             let (host, port) = parse_socket(value.trim())?;

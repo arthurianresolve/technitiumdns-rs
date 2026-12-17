@@ -71,6 +71,10 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         match flag.as_str() {
             "--help" | "-h" => {
                 println!("{USAGE}");
+                #[cfg(feature = "dnscrypt")]
+                println!(
+                    "    [--dnscrypt-listen IP:PORT --dnscrypt-stamp SDNS --dnscrypt-bundle PATH]"
+                );
                 return Ok(None);
             }
             "--version" => {
@@ -82,6 +86,23 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                     Config::with_admin(address_arg(&mut args)?)
                         .map_err(|error| error.to_string())?,
                 );
+            }
+            #[cfg(feature = "dnscrypt")]
+            "--dnscrypt-listen" if dns.crypt.is_none() => {
+                dns.crypt = Some(dns_address_arg(&mut args)?)
+            }
+            #[cfg(feature = "dnscrypt")]
+            "--dnscrypt-stamp" if dns.stamp.is_none() => {
+                dns.stamp = Some(
+                    args.next()
+                        .ok_or(USAGE)?
+                        .parse()
+                        .map_err(|_| "invalid DNSCrypt stamp")?,
+                )
+            }
+            #[cfg(feature = "dnscrypt")]
+            "--dnscrypt-bundle" if dns.bundle.is_none() => {
+                dns.bundle = Some(args.next().ok_or(USAGE)?.into())
             }
             "--dns-listen" if dns.dns.is_none() => dns.dns = Some(dns_address_arg(&mut args)?),
             "--dot-listen" if dns.dot.is_none() => dns.dot = Some(dns_address_arg(&mut args)?),

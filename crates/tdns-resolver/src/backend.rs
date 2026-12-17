@@ -24,6 +24,8 @@ use std::{
 
 #[derive(Clone)]
 struct Provider {
+    #[cfg(feature = "dnscrypt")]
+    crypt: Option<std::sync::Arc<tdns_dnscrypt::Client>>,
     runtime: TokioRuntimeProvider,
     source: Option<IpAddr>,
     budget: Duration,
@@ -32,8 +34,14 @@ struct Provider {
 }
 type Inner = <TokioRuntimeProvider as ConnectionProvider>::Conn;
 #[derive(Clone)]
+enum Channel {
+    Standard(Inner),
+    #[cfg(feature = "dnscrypt")]
+    Crypt(std::sync::Arc<tdns_dnscrypt::Client>),
+}
+#[derive(Clone)]
 struct Connection {
-    inner: Inner,
+    inner: Channel,
     settings: Provider,
 }
 
@@ -52,11 +60,27 @@ impl DnsHandle for Connection {
             edns.set_dnssec_ok(true);
         }
         let trace = diagnostics::current();
-        Box::pin(self.inner.send(query).inspect_ok(move |reply| {
+        let observe = move |reply: &DnsResponse| {
             if let Some(trace) = &trace {
                 trace.lock().unwrap().observe(reply);
             }
-        }))
+        };
+        match &self.inner {
+            Channel::Standard(inner) => Box::pin(inner.send(query).inspect_ok(observe)),
+            #[cfg(feature = "dnscrypt")]
+            Channel::Crypt(client) => {
+                let client = client.clone();
+                let exchange = async move {
+                    let bytes = client
+                        .query(&query)
+                        .await
+                        .map_err(|_| NetError::from("DNSCrypt exchange failed"))?;
+                    DnsResponse::from_buffer(bytes)
+                        .map_err(|_| NetError::from("invalid DNSCrypt response"))
+                };
+                Box::pin(futures_util::stream::once(exchange).inspect_ok(observe))
+            }
+        }
     }
 }
 impl ConnectionProvider for Provider {
@@ -76,11 +100,19 @@ impl ConnectionProvider for Provider {
             }
             config.bind_addr = Some(SocketAddr::new(source, 0));
         }
+        #[cfg(feature = "dnscrypt")]
+        if let Some(client) = &self.crypt {
+            let conn = Connection {
+                inner: Channel::Crypt(client.clone()),
+                settings: self.clone(),
+            };
+            return Ok(Box::pin(async move { Ok(conn) }));
+        }
         let inner = self.runtime.new_connection(ip, &config, context)?;
         let settings = self.clone();
         Ok(Box::pin(async move {
             Ok(Connection {
-                inner: inner.await?,
+                inner: Channel::Standard(inner.await?),
                 settings,
             })
         }))
@@ -113,10 +145,32 @@ impl Backend {
         }
         #[cfg(feature = "fixture-roots")]
         let anchor = fixture_anchor(&target)?;
+        #[cfg(feature = "dnscrypt")]
+        let stamp = match (target.mode, target.stamp.as_deref()) {
+            (Mode::DnsCrypt, Some(s))
+                if target.address.is_none()
+                    && target.tls_name.is_none()
+                    && target.roots.is_empty() =>
+            {
+                Some(s.parse::<tdns_dnscrypt::Stamp>()?)
+            }
+            (Mode::DnsCrypt, _) | (_, Some(_)) => {
+                return Err(invalid("DNSCrypt requires a stamp as its only endpoint"));
+            }
+            _ => None,
+        };
         let make = |checking_disabled: bool| -> io::Result<Client> {
             let validate = target.validate && !checking_disabled;
             let budget = Duration::from_millis(limits.worker_ms);
             let provider = Provider {
+                #[cfg(feature = "dnscrypt")]
+                crypt: stamp
+                    .clone()
+                    .map(|s| {
+                        tdns_dnscrypt::Client::new(s, target.source, budget)
+                            .map(std::sync::Arc::new)
+                    })
+                    .transpose()?,
                 runtime: TokioRuntimeProvider::default(),
                 source: target.source,
                 budget,
@@ -169,9 +223,10 @@ impl Backend {
                     .map_err(io::Error::other)?;
                 return Ok(Client::Iterate(Box::new(recursor)));
             }
-            let address = target
-                .address
-                .ok_or_else(|| invalid("missing forwarder address"))?;
+            let address = target.address;
+            #[cfg(feature = "dnscrypt")]
+            let address = address.or_else(|| stamp.as_ref().map(|s| s.address()));
+            let address = address.ok_or_else(|| invalid("missing forwarder address"))?;
             if !target.roots.is_empty()
                 || !usable(address.ip())
                 || address.port() == 0
@@ -182,6 +237,9 @@ impl Backend {
                 return Err(invalid("invalid forwarder address or source"));
             }
             let mut server = match (target.mode, target.tls_name.as_deref()) {
+                #[cfg(feature = "dnscrypt")]
+                // One logical connection. Provider intercepts it before any standard socket opens.
+                (Mode::DnsCrypt, None) => NameServerConfig::tcp(address.ip()),
                 (Mode::Udp, None) => NameServerConfig::udp_and_tcp(address.ip()),
                 (Mode::Tcp, None) => NameServerConfig::tcp(address.ip()),
                 (mode @ (Mode::Tls | Mode::Https), Some(name))
@@ -346,6 +404,16 @@ fn fixture_anchor(
     let Some(bytes) = target.fixture_key else {
         return Ok(None);
     };
+    #[cfg(feature = "dnscrypt")]
+    if let Some(stamp) = &target.stamp
+        && !stamp
+            .parse::<tdns_dnscrypt::Stamp>()?
+            .address()
+            .ip()
+            .is_loopback()
+    {
+        return Err(invalid("fixture routes must be loopback"));
+    }
     if target.roots.iter().any(|ip| !ip.is_loopback())
         || target.address.is_some_and(|addr| !addr.ip().is_loopback())
     {

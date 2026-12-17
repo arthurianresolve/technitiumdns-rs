@@ -38,6 +38,8 @@ pub async fn bind_dns(addr: SocketAddr) -> io::Result<(TcpListener, UdpSocket)> 
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Transport {
+    DnsCryptUdp,
+    DnsCryptTcp,
     Udp,
     Tcp,
     Dot,

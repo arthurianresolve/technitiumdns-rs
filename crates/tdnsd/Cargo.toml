@@ -6,8 +6,12 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
+[features]
+dnscrypt = ["dep:tdns-dnscrypt", "tdns-resolver/dnscrypt"]
+
 [dependencies]
 http.workspace = true
+tdns-dnscrypt = { path = "../tdns-dnscrypt", optional = true }
 ipnet.workspace = true
 tdns-authority = { path = "../tdns-authority" }
 tdns-cache = { path = "../tdns-cache" }

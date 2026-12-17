@@ -31,6 +31,8 @@ Target Linux x86_64 first and ARM64 second. Defer the Windows tray and installer
 ```mermaid
 flowchart TD
     C[DNS clients] --> I[Ingress transport + client identity]
+    I --> DC[Optional DNSCrypt v2 codec]
+    N --> DC
     I --> E[Request engine and hook dispatcher]
     E --> A[Authority and zone model]
     E --> P[Policy and group routing]
@@ -67,6 +69,7 @@ Arrows represent proposed component dependencies/data flow, not a reconstruction
 | `tdns-wire` | Hickory proto adapter, private RR codec, opaque RR, EDNS/EDE/TSIG wire semantics, zone-file import/export. |
 | `tdns-legacy` | Versioned .NET binary format readers/writers and ZIP backup migration. Depends on types/wire, never engine. |
 | `tdns-config` | Schema, config validation, durable store and snapshot generation; secret refs rather than raw secrets in logs. |
+| `tdns-dnscrypt` | Optional stamp, provider certificate, authenticated packet and client exchange code. The daemon owns socket admission and key reload. The resolver retains route selection and DNSSEC. |
 | `tdns-transport` | UDP/TCP/DoT/DoH2/DoH3/DoQ, PROXY and interface binding; per-client limits, framing and deadlines. Own ingress and egress interfaces separately. |
 | `tdns-authority` | Suffix index, zone/node/record metadata, local zone answers, delegation, wildcard, updates/transfers, secondary lifecycle. |
 | `tdns-policy` | Global allow/block, advanced groups, regex and domain list parsing, conditional forwarding plans, shadow ECS replacement, split-horizon rule evaluation. |
@@ -227,6 +230,10 @@ The [authority and transport checks](Technitium-Rust-Authority-Checks.md) add 18
 2. Keep draft DELEG interpretation disabled by default. Preserve unknown data and prove ordinary referrals work independently. Recheck draft and registry changes before testing optional behaviour.
 3. Reuse S02 and S03 adapters for bounded decoding and encrypted listener regressions. S06 is the first gate for the new cases. Keep earlier acceptance scoped to its original evidence.
 4. Keep key recovery separate from signing authority. Use independently anchored DNSSEC evidence. Treat `kdig` as an optional diagnostic. Retain the socket implementation regardless of any acceleration experiment.
+
+### Optional DNSCrypt transport
+
+The [DNSCrypt implementation and verification plan](Technitium-Rust-DNSCrypt.md) defines separate S03, S04, S05, S09, S14 and S15 extension cases. Keep the existing Technitium scope and S07 sequencing. Enable the daemon with the dnscrypt feature. Use the existing socket limits and dispatcher after decryption. Keep cryptographic state separate from DNS response caches and bind discovery to a configured provider. The default daemon has no DNSCrypt runtime dependency. Record independent peer results separately from compatibility evidence.
 
 ## 5. Implementation slices and release gates
 
