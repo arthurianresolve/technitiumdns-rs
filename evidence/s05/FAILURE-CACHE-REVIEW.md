@@ -8,7 +8,7 @@ The source is [`native/pool.rs`](../../crates/tdns-resolver/src/pool.rs) and its
 loopback and state tests in [`native/pool/tests.rs`](../../crates/tdns-resolver/src/pool/tests.rs).
 The route key includes the resolver generation, question, route and checking
 mode. A cold `Upstream` or `Bogus` result is retained for the configured
-`failure_secs` (1–300 seconds, default 1). A matching repeat returns the same
+`failure_secs` (1–300 seconds, default 10). A matching repeat returns the same
 SERVFAIL category without starting upstream work. Local `Busy` and `Deadline`
 outcomes are not retained. Existing fresh or eligible stale answers keep their
 prior refresh and backoff behavior. Failure entries are bounded to the smaller
@@ -19,11 +19,17 @@ validation failure cannot suppress an unchecked query.
 
 This behavior follows [RFC 9520 §3.2](https://www.rfc-editor.org/rfc/rfc9520.html#section-3.2),
 which requires bounded failure caching for 1–300 seconds and recommends an
-operator-configurable minimum. The one-second default favors recovery after a
-transient peer failure. The original's response, retry timing and state for a
-matched cold failure remain missing; compare them before classifying a
-compatibility difference. The broader failed-zone and ancestor-query rules
-in RFC 9520 §3.3 are not established by this per-question cache.
+operator-configurable minimum. The default is 10 seconds, matching the pinned
+[`CacheZoneManager.FAILURE_RECORD_TTL`](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs#L41).
+The existing
+[paired bad-cache expiry capture](resolver-validation-failure-expiry-reference.json)
+observes a DNSSEC validation failure reused without upstream work, then
+queried again after 11.25 seconds. That is related evidence, not a matched
+observation of this new cold timeout case. The original's response, retry
+timing and state for a matched cold timeout remain missing; compare them
+before classifying a compatibility difference. The broader failed-zone and
+ancestor-query rules in RFC 9520 §3.3 are not established by this per-question
+cache.
 
 ## First discrepancy and corrected observation
 
@@ -100,3 +106,14 @@ cargo +1.99.1 test --locked --offline -p tdnsd --features dnscrypt --test resolv
 The DNSCrypt-enabled invocation also passed once. Workspace all-targets
 Clippy with `-D warnings`, formatting and `git diff --check` passed after the
 daemon test was added.
+
+## Default lifetime correction
+
+The first candidate set `failure_secs` to one second by default. Reviewing the
+pinned `CacheZoneManager` and its paired bad-cache expiry observation showed a
+10-second default. The candidate default was corrected to 10 seconds, while
+the daemon recovery test requests one second explicitly to exercise operator
+configuration. On the corrected candidate, all nine native pool tests and the
+daemon test passed; workspace all-targets Clippy with `-D warnings`, formatting
+and `git diff --check` passed. This correction does not turn the related
+DNSSEC observation into a matched cold-timeout comparison.

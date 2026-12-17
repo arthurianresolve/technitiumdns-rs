@@ -196,7 +196,7 @@ impl Default for Limits {
             waiters: 512,
             entries: 4096,
             cache_bytes: 16 * 1024 * 1024,
-            failure_secs: 1,
+            failure_secs: 10,
             client_ms: 2500,
             worker_ms: 4000,
             stale_secs: 0,
