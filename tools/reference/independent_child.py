@@ -102,24 +102,31 @@ def main():
     require(len(sys.argv) == 2, 'usage: independent_child.py path-to-tdnsd')
     now = int(time.time())
     spec, _ = fixture('validation')
-    root, cases = generate(spec, now)
-    signed, wrong = cases['signed'], cases['wrong_delegation_key']
-    require(chain(signed, root, now) == 'secure' and chain(wrong, root, now) == 'bogus',
-            'independent DS controls failed')
-    data, sigs = signed[LEAF, A]
-    sig = sigs[0]
-    bad = sig.replace(signature=bytes(len(sig.signature)))
-    altered = signed | {(LEAF, A): (data, dns.rrset.from_rdata(LEAF, TTL, bad))}
-    try:
-        verify(altered[LEAF, A], LEAF, altered, now)
-    except ValidationFailure:
-        pass
-    else:
-        raise ValueError('independent RRSIG control failed')
-    trial('signed', signed)
-    trial('wrong_delegation_key', wrong)
-    trial('validation_disabled_with_ds', signed, validate=False)
-    trial('altered_signature', altered)
+    for algorithm, number, key_bytes, signature_bytes in (
+            ('ED25519', 15, 32, 64), ('ECDSAP384SHA384', 14, 96, 96)):
+        root, cases = generate(spec, now, algorithm)
+        signed, wrong = cases['signed'], cases['wrong_delegation_key']
+        dnskey = signed[LEAF, DNSKEY][0][0]
+        data, sigs = signed[LEAF, A]
+        sig = sigs[0]
+        require(dnskey.algorithm == number and len(dnskey.key) == key_bytes
+                and sig.algorithm == number and len(sig.signature) == signature_bytes,
+                f'{algorithm} fixture wire shape changed')
+        require(chain(signed, root, now) == 'secure' and chain(wrong, root, now) == 'bogus',
+                f'{algorithm} independent DS controls failed')
+        bad = sig.replace(signature=bytes(len(sig.signature)))
+        altered = signed | {(LEAF, A): (data, dns.rrset.from_rdata(LEAF, TTL, bad))}
+        try:
+            verify(altered[LEAF, A], LEAF, altered, now)
+        except ValidationFailure:
+            pass
+        else:
+            raise ValueError(f'{algorithm} independent RRSIG control failed')
+        print('S06-REFERRAL-001 algorithm', algorithm)
+        trial('signed', signed)
+        trial('wrong_delegation_key', wrong)
+        trial('validation_disabled_with_ds', signed, validate=False)
+        trial('altered_signature', altered)
 
 
 if __name__ == '__main__':

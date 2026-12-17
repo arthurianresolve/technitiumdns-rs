@@ -18,6 +18,7 @@ import time
 from collections import Counter
 
 import cryptography
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 import dns.dnssec as dnssec
 import dns.edns
@@ -39,11 +40,17 @@ ROOT, COM, PARENT, LEAF = ZONES = tuple(map(dns.name.from_text, (
 EXPECTED = {'signed': 'secure', 'wrong_delegation_key': 'bogus', 'insecure_delegation': 'insecure'}
 
 
-def generate(spec, now):
+def generate(spec, now, algorithm='ED25519'):
     """Reuse the exact DNSKEYs, signed answer and upstream chain across all cases."""
     require(spec['name'] + '.' == LEAF.to_text(), 'unexpected S05 origin')
-    private = {zone: Ed25519PrivateKey.generate() for zone in ZONES}
-    keys = {zone: dnssec.make_dnskey(key.public_key(), 'ED25519') for zone, key in private.items()}
+    if algorithm == 'ED25519':
+        new_key = Ed25519PrivateKey.generate
+    elif algorithm == 'ECDSAP384SHA384':
+        new_key = lambda: ec.generate_private_key(ec.SECP384R1())
+    else:
+        raise ValueError(f'unsupported synthetic DNSSEC algorithm: {algorithm}')
+    private = {zone: new_key() for zone in ZONES}
+    keys = {zone: dnssec.make_dnskey(key.public_key(), algorithm) for zone, key in private.items()}
 
     def signed(signer, rrset):
         sig = dnssec.sign(rrset, private[signer], signer, keys[signer],
@@ -60,7 +67,7 @@ def generate(spec, now):
         common[child, DS] = delegation(parent, child, keys[child])
     common[LEAF, A] = signed(LEAF, dns.rrset.from_text(LEAF, TTL, 'IN', 'A', spec['address']))
     common[LEAF, NS] = (dns.rrset.from_text(LEAF, TTL, 'IN', 'NS', 'ns.example.com.'),)
-    unrelated = dnssec.make_dnskey(Ed25519PrivateKey.generate().public_key(), 'ED25519')
+    unrelated = dnssec.make_dnskey(new_key().public_key(), algorithm)
     soa = dns.rrset.from_text(PARENT, TTL, 'IN', 'SOA',
                               'ns.example.com. hostmaster.example.com. 1 60 60 600 60')
     nsec = dns.rrset.from_text(LEAF, TTL, 'IN', 'NSEC', 'later.example.com. NS RRSIG NSEC')

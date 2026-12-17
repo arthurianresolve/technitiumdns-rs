@@ -181,6 +181,12 @@ These signed checks are independent Rust controls, separate from the
 32-case original comparison. Multi-key rollover, signed denial and deeper
 delegations remain unverified here.
 
+A later [algorithm review](../s05/DNSSEC-ALGORITHM-REVIEW.md) retained the
+Ed25519 fixture and added an ECDSA P-384 signed-child control. Both algorithms
+passed matching-DS, wrong-DS, validation-disabled and altered-signature cases
+twice in fresh namespaces. The original-server P-384 result remains unmeasured;
+this follow-up does not revise the historical S06 acceptance decision.
+
 Use the default daemon build and a loopback-only namespace. The signed
 test uses the optional dnspython DNSSEC environment from
 [the independent validation procedure](../../tools/reference/independent_dnssec.py).

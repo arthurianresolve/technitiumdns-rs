@@ -12,6 +12,11 @@ cargo build --release --locked -p tdnsd -p tdns-dnscrypt --features tdnsd/dnscry
 
 A default build of tdnsd excludes the DNSCrypt client, listener and crypto dependencies. A workspace build also builds the independent protocol crate and key tool. The Rust production path uses RustCrypto crypto_secretbox for the KDF and authenticated encryption, curve25519-dalek 5.1 or later in the 5.x series for X25519 and public key checks and ed25519-dalek for certificate signing and verification. It reuses getrandom, zeroize, base64, Hickory and Tokio. The independent AdGuard peer is an optional development tool.
 
+The [algorithm review](../evidence/s05/DNSSEC-ALGORITHM-REVIEW.md) retains
+Ed25519 for DNSCrypt certificates because the protocol fixes that signature
+format. ECDSA P-384 is a separate DNSSEC validation control, not a DNSCrypt
+certificate replacement.
+
 ### Forwarding
 
 Use a DNSCrypt stamp from a trusted source. The stamp pins a provider verification key, a provider name and a numeric endpoint. Its properties do not set DNSSEC policy. A minimal resolver JSON file looks like this after replacing the placeholder.
