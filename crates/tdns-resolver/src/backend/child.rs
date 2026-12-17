@@ -85,6 +85,7 @@ impl Backend {
         Ok(Self {
             normal: client(anchor),
             unchecked: anchor.map(|_| client(None)),
+            plain_fallback: None,
             validate: anchor.is_some(),
             peer: None,
         })

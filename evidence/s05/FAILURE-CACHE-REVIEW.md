@@ -1,9 +1,9 @@
 # S05-FAILURE-001: native resolver failure cache candidate
 
-Status: paired original and daemon observations for cold SERVFAIL and cold
-timeout; S05 remains open. Response EDE differences were corrected after
-failing tests. The original's plain retry after an EDNS timeout remains an
-unimplemented Rust resolution difference.
+Status: paired original and daemon observations for cold SERVFAIL, cold
+timeout and EDNS-timeout recovery; S05 remains open. Response EDE differences
+and the missing plain retry were corrected after failing tests. Integrated
+review and release qualification remain open.
 
 The source is [`native/pool.rs`](../../crates/tdns-resolver/src/pool.rs) and its
 loopback and state tests in [`native/pool/tests.rs`](../../crates/tdns-resolver/src/pool/tests.rs).
@@ -110,10 +110,10 @@ and one quarter of `worker_ms` for adapter completion; before that correction
 the underlying transport timeout and the outer worker deadline raced, and
 the typed error was not stable. The daemon test now passes cold EDE 22 and 13,
 warm cached EDE with zero peer packets, and positive post-expiry recovery.
-In one observed candidate run the Rust peer received one cold packet, while
-the pinned original sent an EDNS query then a plain retry. This is an open
-resolution-compatibility and resilience difference; no claim of superior
-behavior or approval is made for omitting the fallback.
+In one observed candidate run before the fallback correction, the Rust peer
+received one cold packet, while the pinned original sent an EDNS query then a
+plain retry. The corrected behavior and its remaining transaction-ID difference
+are recorded below.
 
 The first attempt at the Rust daemon test requested `client_ms=5000` and
 correctly failed configuration validation at the production 2,900 ms ceiling.
@@ -140,7 +140,7 @@ cargo +1.99.1 fmt --all -- --check
 python3 -B tools/check_api_plan.py
 ```
 
-The final reference pairs matched and rejected seven controls each. The
+The earlier reference pairs matched and rejected seven controls each. The
 offline verifier passed 204 tests. The final Rust resolver library run passed
 30 tests, the default and DNSCrypt daemon failure runs passed three each,
 and the full workspace test command exited zero. Workspace Clippy and format
@@ -151,6 +151,69 @@ passed the four isolated signed-child probes (`signed`,
 The optional probe environment emitted DSA import deprecation warnings; the
 synthetic probe itself used Ed25519. These checks do not constitute an S05 or
 S06 reacceptance review.
+
+## EDNS-timeout recovery
+
+[`resolver-timeout-fallback-inputs.json`](resolver-timeout-fallback-inputs.json)
+fixes one unsigned UDP A query with `client_timeout_ms=2900`, one-second
+forwarder timeout and one retry. The controlled peer silently discards the
+first EDNS query and answers the second plain query with `192.0.2.29` and TTL
+60. The pinned original sent exactly those two questions with the same peer DNS
+ID, returned A on the first client query, retained that A in cache, and
+answered a new-ID warm client with zero new peer packets in 100 ms. The two
+independent isolated pairs in ignored
+`.reference/resolver-timeout-fallback-runs/run.DSLVXy` and `run.rPSv7t`
+used four different .NET processes. Both pairs produced the same
+[`normalized report`](resolver-timeout-fallback-reference.json), SHA-256
+`2230ee9c92bc562054cecd1dbcc2aa3d409fcf641d00f66c6dba26fa24bda2f2`.
+The input SHA-256 is
+`532ea2fd955c9a4acf2d855f13594699699941f75c9bb8a7344e9329710eddd9`.
+The comparator checks client and peer wire fields, culture, three loaded
+assembly digests, process independence, configured budgets, cache state and
+warm peer silence. It rejected seven mutations in each pair.
+
+The first daemon regression failed at the second peer read: no plain question
+arrived within three seconds. The failure is retained in ignored
+`.reference/resolver-timeout-fallback-runs/candidate-before.log`.
+The first corrected run then failed an exact peer-ID assertion: the two Rust
+queries used IDs 54864 and 61773, while the pinned original reused one ID.
+The assertion was removed because per-exchange randomization is intentional;
+client IDs and the plain peer response correlation remain checked.
+The corrected unsigned UDP backend reserves the peer budget inside the worker
+deadline, splits it between an EDNS attempt and one plain attempt when at
+least two seconds are available, and retries only after an EDNS timeout. The
+daemon test now receives a plain second question, answers it and observes a
+cold and warm A. A separate complete-outage test observes exactly two peer
+queries, a typed timeout reply and zero warm peer work. Budgets shorter than
+two seconds keep one attempt. Checked DNSSEC, iterative, child and encrypted
+routes do not use the plain fallback. A checked UDP route control with the same
+worker budget observed one DO-bearing EDNS question, no plain retry and a
+SERVFAIL after the peer stayed silent.
+
+The pinned original reuses its upstream DNS ID for the retry. Hickory chooses
+an independently randomized ID for each Rust exchange; the candidate does not
+force ID reuse. The client ID and plain peer response correlation are checked.
+This wire-level difference is recorded in the
+[compatibility register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+and awaits independent review. This correction does not itself reaccept S05.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --timeout-fallback
+python3 -B tools/reference/compare_resolver_timeout_fallback.py \
+  .reference/resolver-timeout-fallback-runs/run.DSLVXy \
+  evidence/s05/resolver-timeout-fallback-inputs.json
+python3 -B tools/reference/verify_evidence.py
+cargo +1.99.1 test --locked --offline -p tdnsd --test resolver_failure
+```
+
+At the candidate under preparation, the two reference pairs matched and
+rejected seven controls each. The default and DNSCrypt-enabled locked offline
+workspace runs passed before the final validated-route control was added.
+That control passed on the default build; all six failure-path daemon tests
+then passed with DNSCrypt enabled. Strict workspace Clippy, formatting, the
+offline evidence verifier and the API plan checker passed. The S05 integrated
+review, independent deviation review, MC/DC and performance gates remain
+open.
 
 ## First discrepancy and corrected observation
 
@@ -191,7 +254,7 @@ two separate `cargo test` invocations, each with a fresh daemon process.
 
 The 250 ms no-response test establishes candidate daemon behavior with a
 short operator lifetime; the matched original uses the 2,900 ms client budget
-below. Before S05 reacceptance, review the EDNS/plain fallback difference,
+below. Before S05 reacceptance, review the recorded peer-ID difference,
 test checked DNSSEC failure and stale recovery through the daemon, and review
 any intentional difference. Production performance acceptance remains separate.
 

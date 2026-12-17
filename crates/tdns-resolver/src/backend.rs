@@ -141,6 +141,7 @@ pub(super) struct Backend {
     normal: Client,
     // Keep unchecked data out of both the validated cache and in-flight work.
     unchecked: Option<Client>,
+    plain_fallback: Option<Client>,
     pub validate: bool,
     peer: Option<SocketAddr>,
 }
@@ -173,9 +174,24 @@ impl Backend {
         let peer = target.address;
         #[cfg(feature = "dnscrypt")]
         let peer = peer.or_else(|| stamp.as_ref().map(|value| value.address()));
-        let make = |checking_disabled: bool| -> io::Result<Client> {
+        // The pinned forwarder retries a silent EDNS peer once without EDNS.
+        // Reserve at least a second for each attempt; smaller worker budgets
+        // keep their single attempt instead of doubling traffic under overload.
+        let total_budget = limits.peer_budget();
+        let plain_fallback =
+            target.mode == Mode::Udp && !target.validate && total_budget >= Duration::from_secs(2);
+        let edns_budget = if plain_fallback {
+            total_budget / 2
+        } else {
+            total_budget
+        };
+        let make = |checking_disabled: bool, plain: bool| -> io::Result<Client> {
             let validate = target.validate && !checking_disabled;
-            let budget = limits.peer_budget();
+            let budget = if plain {
+                total_budget - edns_budget
+            } else {
+                edns_budget
+            };
             let provider = Provider {
                 child: None,
                 #[cfg(feature = "dnscrypt")]
@@ -291,6 +307,7 @@ impl Backend {
             // RetryDnsHandle counts retries after the initial send.
             opts.attempts = 0;
             opts.timeout = budget;
+            opts.edns0 = !plain;
             opts.cache_size = 0;
             opts.preserve_intermediates = true;
             Ok(Client::Forward(Box::new(
@@ -298,8 +315,9 @@ impl Backend {
             )))
         };
         Ok(Self {
-            normal: make(false)?,
-            unchecked: target.validate.then(|| make(true)).transpose()?,
+            normal: make(false, false)?,
+            unchecked: target.validate.then(|| make(true, false)).transpose()?,
+            plain_fallback: plain_fallback.then(|| make(false, true)).transpose()?,
             validate: target.validate,
             peer,
         })
@@ -353,6 +371,18 @@ impl Backend {
                 .await
             {
                 Ok(lookup) => lookup.message().clone(),
+                Err(NetError::Timeout)
+                    if !key.unchecked
+                        && let Some(Client::Forward(plain)) = &self.plain_fallback =>
+                {
+                    match plain
+                        .lookup(key.query.name().clone(), key.query.query_type())
+                        .await
+                    {
+                        Ok(lookup) => lookup.message().clone(),
+                        Err(error) => translate(key, error, self.peer)?,
+                    }
+                }
                 Err(error) => translate(key, error, self.peer)?,
             },
         };

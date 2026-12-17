@@ -98,9 +98,11 @@ and a nonempty `roots` list of literal IPs in place of `address`. Supply
 `validate` explicitly on every target. An optional `source` selects the local
 IP. The tested DoT connector verifies the certificate name without sending SNI. Use an endpoint that does not depend on SNI. Reload by restarting the daemon. The cache is in memory only.
 
-The cache byte limit counts encoded reply bytes. Process memory also includes
-keys, allocator overhead, transport buffers and backend state. Stale serving
-and prefetch are off by default. See the [S05 exit review](evidence/s05/EXIT.md)
+The explicit-peer cache charges retained query and reply bytes plus estimated
+entry and key metadata. The native resolver pool charges encoded answer bytes
+and has a separate bounded failure cache. Neither limit equals process RSS:
+allocator overhead, transport buffers and backend state also consume memory.
+Stale serving and prefetch are off by default. See the [S05 exit review](evidence/s05/EXIT.md)
 for test coverage and remaining limits before using the development build.
 Cold upstream and DNSSEC validation failures are cached for `failure_secs`
 (1–300 seconds, default 10) per route, question and checking mode. The failure
@@ -111,6 +113,11 @@ deadline; `worker_ms` can be longer for background publication.
 The upstream exchange receives at most `worker_ms` minus the smaller of 250 ms
 and one quarter of `worker_ms`. The remaining worker budget lets the adapter
 classify and publish a peer timeout before the absolute worker deadline.
+For an unsigned UDP forwarder with at least two seconds of peer budget, that
+budget is split between one EDNS attempt and one plain-DNS retry after an EDNS
+timeout. Shorter budgets and validated, iterative or encrypted routes keep
+their existing behavior without this plain fallback. The [paired fallback observation](evidence/s05/FAILURE-CACHE-REVIEW.md#edns-timeout-recovery)
+records the upstream transaction-ID difference.
 
 The offline TTL reader is available through
 `cargo +1.99.1 run -p tdns-testkit -- path/to/observed.jsonl`.

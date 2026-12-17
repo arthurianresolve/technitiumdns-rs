@@ -29,6 +29,10 @@ impl Drop for Daemon {
 }
 
 fn start(peer: SocketAddr, limits: Value) -> (Daemon, SocketAddr) {
+    start_with_validation(peer, limits, false)
+}
+
+fn start_with_validation(peer: SocketAddr, limits: Value, validate: bool) -> (Daemon, SocketAddr) {
     let directory = std::env::temp_dir().join(format!(
         "tdns-resolver-failure-{}-{}",
         std::process::id(),
@@ -37,7 +41,7 @@ fn start(peer: SocketAddr, limits: Value) -> (Daemon, SocketAddr) {
     fs::create_dir(&directory).unwrap();
     let config = json!({
         "views": [{"clients":"127.0.0.1/32", "default":{
-            "mode":"udp", "address":peer.to_string(), "validate":false
+            "mode":"udp", "address":peer.to_string(), "validate":validate
         }}],
         "limits":limits
     });
@@ -360,4 +364,147 @@ fn s05_failure_001_cold_timeout_keeps_typed_failure_until_expiry() {
             .as_ref()
             .is_none_or(|edns| edns.options().get(EdnsCode::Unknown(15)).is_none())
     );
+}
+
+#[test]
+fn s05_failure_001_edns_timeout_plain_retry_recovers_and_caches() {
+    const NAME: &str = "fallback.lab.example.com.";
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let (_daemon, listener) = start(
+        peer.local_addr().unwrap(),
+        json!({"workers":1,"queue":0,"waiters":2,"worker_ms":2500,"client_ms":2900}),
+    );
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    client
+        .send_to(&query(54300, NAME).to_vec().unwrap(), listener)
+        .unwrap();
+
+    let mut bytes = [0; 4096];
+    let (size, _) = peer.recv_from(&mut bytes).unwrap();
+    let first = Message::from_vec(&bytes[..size]).unwrap();
+    assert_eq!(first.queries, query(54300, NAME).queries);
+    assert!(first.edns.is_some());
+
+    let (size, source) = peer.recv_from(&mut bytes).unwrap();
+    let plain = Message::from_vec(&bytes[..size]).unwrap();
+    assert_eq!(plain.queries, first.queries);
+    // Each Hickory upstream exchange gets a fresh random transaction ID.
+    // The pinned original reused its first ID; both replies are correlated.
+    assert!(plain.edns.is_none());
+    answer(&peer, &plain, source, A::new(192, 0, 2, 29));
+
+    let cold = receive(&client, listener);
+    assert_eq!(cold.metadata.id, 54300);
+    assert_eq!(cold.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(cold.answers.len(), 1);
+    assert_eq!(cold.answers[0].ttl, 60);
+    assert_eq!(cold.answers[0].data, RData::A(A::new(192, 0, 2, 29)));
+
+    client
+        .send_to(&query(54301, NAME).to_vec().unwrap(), listener)
+        .unwrap();
+    let warm = receive(&client, listener);
+    assert_eq!(warm.metadata.id, 54301);
+    assert_eq!(warm.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(warm.answers[0].data, cold.answers[0].data);
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    no_peer_packet(&peer);
+}
+
+#[test]
+fn s05_failure_001_edns_and_plain_timeout_are_bounded_and_cached() {
+    const NAME: &str = "both-time-out.lab.example.com.";
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    let (_daemon, listener) = start(
+        peer.local_addr().unwrap(),
+        json!({"workers":1,"queue":0,"waiters":2,"worker_ms":2500,"client_ms":2900}),
+    );
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    client
+        .send_to(&query(54310, NAME).to_vec().unwrap(), listener)
+        .unwrap();
+    let first_client = client.try_clone().unwrap();
+    let first_reply = thread::spawn(move || receive(&first_client, listener));
+    let mut peer_queries = Vec::new();
+    let mut bytes = [0; 4096];
+    while !first_reply.is_finished() {
+        match peer.recv_from(&mut bytes) {
+            Ok((size, _)) => {
+                let request = Message::from_vec(&bytes[..size]).unwrap();
+                assert_eq!(request.queries, query(54310, NAME).queries);
+                peer_queries.push(request.edns.is_some());
+            }
+            Err(error) if matches!(error.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock) => {}
+            Err(error) => panic!("fallback outage peer read failed: {error}"),
+        }
+    }
+    let first = first_reply.join().unwrap();
+    assert_eq!(peer_queries, [true, false]);
+    let expected_ede = vec![
+        (22, format!("Request timed out for {NAME} A IN")),
+        (13, format!("{NAME} A IN")),
+    ];
+    assert_upstream_failure(&first, 54310, NAME, &expected_ede);
+
+    client
+        .send_to(&query(54311, NAME).to_vec().unwrap(), listener)
+        .unwrap();
+    let warm = receive(&client, listener);
+    assert_upstream_failure(&warm, 54311, NAME, &expected_ede);
+    no_peer_packet(&peer);
+}
+
+#[test]
+fn s05_failure_001_validated_route_does_not_downgrade_to_plain_dns() {
+    const NAME: &str = "checked-timeout.lab.example.com.";
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    let (_daemon, listener) = start_with_validation(
+        peer.local_addr().unwrap(),
+        json!({"workers":1,"queue":0,"waiters":2,"worker_ms":2500,"client_ms":2900}),
+        true,
+    );
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    client
+        .send_to(&query(54320, NAME).to_vec().unwrap(), listener)
+        .unwrap();
+    let waiting_client = client.try_clone().unwrap();
+    let reply = thread::spawn(move || receive(&waiting_client, listener));
+    let mut peer_queries = Vec::new();
+    let mut bytes = [0; 4096];
+    while !reply.is_finished() {
+        match peer.recv_from(&mut bytes) {
+            Ok((size, _)) => {
+                let request = Message::from_vec(&bytes[..size]).unwrap();
+                assert_eq!(request.queries, query(54320, NAME).queries);
+                peer_queries.push(
+                    request
+                        .edns
+                        .as_ref()
+                        .is_some_and(|edns| edns.flags().dnssec_ok),
+                );
+            }
+            Err(error) if matches!(error.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock) => {}
+            Err(error) => panic!("validated timeout peer read failed: {error}"),
+        }
+    }
+    let response = reply.join().unwrap();
+    assert_eq!(response.metadata.id, 54320);
+    assert_eq!(response.metadata.response_code, ResponseCode::ServFail);
+    assert_eq!(peer_queries, [true]);
+    no_peer_packet(&peer);
 }
