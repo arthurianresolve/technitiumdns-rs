@@ -88,7 +88,9 @@ internal static class ResolverEcsOverlapLive
             await client.SendAsync(queryBytes, timeout.Token);
             var clientTask = client.ReceiveAsync(timeout.Token).AsTask();
             var first = await Task.WhenAny(clientTask, pendingPeer);
-            if (index < 2 && first != pendingPeer)
+            bool requirePeer = step.TryGetProperty("require_peer", out var requirement)
+                ? requirement.GetBoolean() : index < 2;
+            if (requirePeer && first != pendingPeer)
                 throw new InvalidDataException("ECS overlap priming request missed controlled peer");
             object? peerRow = null;
             if (first == pendingPeer)

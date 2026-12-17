@@ -26,6 +26,7 @@ from compare_resolver_ecs import validate_reference as validate_resolver_ecs_ref
 from compare_resolver_ecs_zero_coexist import validate_reference as validate_resolver_ecs_zero_coexist_reference
 from compare_resolver_ecs_zero_coexist_wire import validate_reference as validate_resolver_ecs_zero_coexist_wire_reference
 from compare_resolver_ecs_overlap_live import validate_reference as validate_resolver_ecs_overlap_live_reference
+from compare_resolver_ecs_overlap_reverse import validate_reference as validate_resolver_ecs_overlap_reverse_reference
 from compare_resolver_ecs_overlap_expiry import validate_reference as validate_resolver_ecs_overlap_expiry_reference
 from compare_resolver_ecs_overlap_narrow_expiry import validate_reference as validate_resolver_ecs_overlap_narrow_expiry_reference
 from compare_resolver_ecs_special import validate_reference as validate_resolver_ecs_special_reference
@@ -897,6 +898,17 @@ verify_group(ROOT, [ecs_overlap_input_path, ecs_overlap_report_path],
              '2e5e33b1a1526ea22d71cdad9d4e89c3ec1f95d520f1d268e70220dae9dbb4d7',
              'S05 original live ECS overlap resolver reference')
 print('S05 original live resolver retained /16 and /24 ECS answers, then served /16 to a /24 client without a peer request.')
+ecs_reverse_input_path = s05 / 'resolver-ecs-overlap-reverse-inputs.json'
+ecs_reverse_report_path = s05 / 'resolver-ecs-overlap-reverse-reference.json'
+ecs_reverse_input_bytes = ecs_reverse_input_path.read_bytes()
+ecs_reverse_inputs = json.loads(ecs_reverse_input_bytes)
+ecs_reverse_report = json.loads(ecs_reverse_report_path.read_bytes())
+validate_resolver_ecs_overlap_reverse_reference(ecs_reverse_report, ecs_reverse_inputs,
+                                                ecs_reverse_input_bytes)
+verify_group(ROOT, [ecs_reverse_input_path, ecs_reverse_report_path],
+             'cb80daed9d38dfc1a0480dc08ea171c2c7505c673f61819ee1039affcc91a251',
+             'S05 original live reverse ECS overlap resolver reference')
+print('S05 broad-first live resolver sent one peer request; later narrow-address reads reused the broad entry.')
 ecs_v6_overlap_input_path = s05 / 'resolver-ecs-v6-overlap-live-inputs.json'
 ecs_v6_overlap_report_path = s05 / 'resolver-ecs-v6-overlap-live-reference.json'
 ecs_v6_overlap_input_bytes = ecs_v6_overlap_input_path.read_bytes()

@@ -120,7 +120,19 @@ bash tools/reference/capture_resolver_reply.sh --ecs-wire
 python3 -B tools/reference/verify_evidence.py
 ```
 
-This is a synthetic loopback client and peer, not the public issue reporter's unpublished sequence. It establishes the pinned server's result for these exact live inputs, with measured zero upstream activity. The matched daemon replays above compare the normal resolver path for narrow-first IPv4 and IPv6 schedules; other orders and the separate expiry and shadow-view controls remain open.
+This is a synthetic loopback client and peer, not the public issue reporter's unpublished sequence. It establishes the pinned server's result for these exact live inputs, with measured zero upstream activity. The matched daemon replays above compare the normal resolver path for narrow-first IPv4 and IPv6 schedules. The broad-first normal path is measured below; the separate expiry and shadow-view controls retain their own evidence.
+
+### Broad-first normal resolver control
+
+The [reverse-order input](resolver-ecs-overlap-reverse-inputs.json) sends an ordinary `/24` ECS query from `198.51.101.0` and receives `192.0.2.16` with scope `/16`. It then queries `198.51.100.0/24` twice while the broad entry is live. The [pinned report](resolver-ecs-overlap-reverse-reference.json) records one peer request for the first query and **zero** for each later query. All three client replies contain `192.0.2.16`, TTL 120 and public scope `/16`. The original retained one unexpired `198.51.0.0/16` entry; the peer never received the proposed narrower answer. A broad-first pair therefore cannot populate both overlapping entries by ordinary queries while the broad entry remains live. The direct-cache and separately primed wire captures above remain the evidence for both insertion orders with two entries present.
+
+Two isolated pairs of original .NET 10 processes (`2092987`, `2093037`; `2093732`, `2093781`) produced byte-identical normalized reports, SHA-256 `f67e5a5fae049cfb4ae9dd4bf9d98eaf3b62d9df1b94e259fff745f0b1e49e99`. The comparator checks exact client and peer DNS packets, the sole retained entry, loaded assembly identities and digests, the positive peer observer, peer source and quiet window. It rejected eight mutations, including a hidden narrow peer request and a reused process. The first pair captured successfully but exited because the comparator was not yet present; its raw observations were preserved under ignored `.reference/resolver-ecs-overlap-reverse-runs/` and later passed the completed comparator. The [Rust daemon regression](../../crates/tdnsd/tests/forwarding_config.rs) replays the frozen client packets with the same peer response and observes the same `[1, 0, 0]` peer sequence, A answer and scope. This establishes the normal broad-first path, not dual-entry selection under reverse insertion. Q043 and independent review remain open.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --ecs-overlap-reverse
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_broad_first_prevents_narrow_peer_fill -- --exact
+python3 -B tools/reference/verify_evidence.py
+```
 
 ## Original UDP expiry wire capture
 

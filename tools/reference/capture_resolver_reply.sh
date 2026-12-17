@@ -33,6 +33,7 @@ case "${1:-}" in
     --ecs-zero-wire) fixture=resolver-ecs-zero-wire; comparator=compare_resolver_ecs_zero_wire; mode=(--ecs-cap-wire) ;;
     --ecs-v6-cap-wire) fixture=resolver-ecs-v6-cap-wire; comparator=compare_resolver_ecs_v6_cap_wire; mode=(--ecs-cap-wire) ;;
     --ecs-overlap-live) fixture=resolver-ecs-overlap-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-overlap-live) ;;
+    --ecs-overlap-reverse) fixture=resolver-ecs-overlap-reverse; comparator=compare_resolver_ecs_overlap_reverse; mode=(--ecs-overlap-live) ;;
     --ecs-overlap-expiry) fixture=resolver-ecs-overlap-expiry; comparator=compare_resolver_ecs_overlap_expiry; mode=(--ecs-overlap-expiry) ;;
     --ecs-overlap-narrow-expiry) fixture=resolver-ecs-overlap-narrow-expiry; comparator=compare_resolver_ecs_overlap_narrow_expiry; mode=(--ecs-overlap-narrow-expiry) ;;
     --ecs-v6-overlap-live) fixture=resolver-ecs-v6-overlap-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-v6-overlap-live) ;;
