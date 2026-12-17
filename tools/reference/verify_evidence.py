@@ -73,6 +73,7 @@ from compare_resolver_multi_cap import validate_reference as validate_multi_cap_
 from compare_resolver_multi_stale import validate_reference as validate_multi_stale_reference
 from compare_resolver_multi_stale_failure import validate_reference as validate_multi_stale_failure_reference
 from compare_resolver_multi_stale_negative import validate_reference as validate_multi_stale_negative_reference
+from compare_resolver_multi_stale_views import validate_reference as validate_multi_stale_views_reference
 from compare_resolver_multi_target_sharing import validate_report as validate_multi_target_sharing_report
 from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
@@ -1123,6 +1124,16 @@ verify_group(ROOT, [multi_stale_negative_input_path, multi_stale_negative_report
              'f78f682c90271871eeb34e78a2b25b193363acc9e1af847d3cd2ec6eb2fa2621',
              'S05 original two-target stale negative refresh reference')
 print('S05 original two-target late NXDOMAIN replaced the stale A with warm NXDOMAIN and no new peer work.')
+
+multi_stale_views_input_path = s05 / 'resolver-multi-stale-views-inputs.json'
+multi_stale_views_report_path = s05 / 'resolver-multi-stale-views-reference.json'
+multi_stale_views_inputs = json.loads(multi_stale_views_input_path.read_bytes())
+multi_stale_views_report = json.loads(multi_stale_views_report_path.read_bytes())
+validate_multi_stale_views_reference(multi_stale_views_report, multi_stale_views_inputs)
+verify_group(ROOT, [multi_stale_views_input_path, multi_stale_views_report_path],
+             '57205748f4b8b4171aa9661d47d5214a49797dcc34816c074984e6004f0ea2ed',
+             'S05 original two-view multi-target stale refresh reference')
+print('S05 original two private stale route views kept distinct prime, stale and warm answers in both orders.')
 
 multi_share_input_path = s05 / 'resolver-multi-target-sharing-inputs.json'
 multi_share_report_path = s05 / 'resolver-multi-target-sharing-reference.json'

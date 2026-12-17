@@ -15,10 +15,11 @@ case "${1:-}" in
     --multi-stale) fixture=resolver-multi-stale; comparator=compare_resolver_multi_stale; mode=(--multi-stale) ;;
     --multi-stale-failure) fixture=resolver-multi-stale-failure; comparator=compare_resolver_multi_stale_failure; mode=(--multi-stale-failure) ;;
     --multi-stale-negative) fixture=resolver-multi-stale-negative; comparator=compare_resolver_multi_stale_negative; mode=(--multi-stale-negative) ;;
+    --multi-stale-views) fixture=resolver-multi-stale-views; comparator=compare_resolver_multi_stale_views; mode=(--multi-stale-views) ;;
     --multi-target-sharing) fixture=resolver-multi-target-sharing; comparator=compare_resolver_multi_target_sharing; mode=(--multi-target-sharing) ;;
     --doh-forwarding) fixture=resolver-doh-forwarding; comparator=compare_resolver_doh_forwarding; mode=(--doh-forwarding) ;;
     --dot-forwarding) fixture=resolver-dot-forwarding; comparator=compare_resolver_dot_forwarding; mode=(--dot-forwarding) ;;
-    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-cap|--multi-stale|--multi-stale-failure|--multi-stale-negative|--multi-target-sharing|--doh-forwarding|--dot-forwarding]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-cap|--multi-stale|--multi-stale-failure|--multi-stale-negative|--multi-stale-views|--multi-target-sharing|--doh-forwarding|--dot-forwarding]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")

@@ -1,0 +1,35 @@
+import copy
+import json
+import unittest
+
+from compare import ROOT
+from compare_resolver_multi_stale_views import validate_reference
+
+
+class MultiStaleViewsReferenceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        root = ROOT / 'evidence/s05'
+        cls.inputs = json.loads((root / 'resolver-multi-stale-views-inputs.json').read_text())
+        cls.report = json.loads((root / 'resolver-multi-stale-views-reference.json').read_text())
+
+    def test_pinned_report(self):
+        validate_reference(self.report, self.inputs)
+
+    def test_rejects_cross_view_warm_answer(self):
+        changed = copy.deepcopy(self.report)
+        changed['trials'][0]['views'][1]['warm_address'] = '192.0.2.21'
+        with self.assertRaisesRegex(ValueError, 'submitted trial differs'):
+            validate_reference(changed, self.inputs)
+
+    def test_rejects_lost_stale_ede(self):
+        changed = copy.deepcopy(self.report)
+        changed['trials'][1]['views'][0]['stale_ede'] = 0
+        with self.assertRaisesRegex(ValueError, 'submitted trial differs'):
+            validate_reference(changed, self.inputs)
+
+    def test_rejects_changed_assembly(self):
+        changed = copy.deepcopy(self.report)
+        changed['provenance']['assemblies'][0]['sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'submitted provenance differs'):
+            validate_reference(changed, self.inputs)
