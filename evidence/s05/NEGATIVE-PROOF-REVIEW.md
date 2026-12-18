@@ -175,6 +175,35 @@ The [Resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/action
 and [Verify](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50206831765)
 workflows passed at `a80c596da671ea6b9321a68fe6f35d7b29dca94b`.
 
+### Exact-owner NXDOMAIN contradiction
+
+A later review found a narrower boundary gap. A single secure-marked NSEC
+whose owner equals the queried name was already rejected because its interval
+does not cover its owner; that first added test passed and did not reproduce a
+defect. The corrected synthetic test includes two NSEC records: one owns the
+queried name, while another interval covers it. Before the follow-up fix,
+`cargo +1.99.1 test --locked --offline -p tdns-resolver
+s05_validation_002_rejects_secure_marked_false_nsec_denials -- --nocapture`
+exited 101 at the NXDOMAIN assertion: the interval had overridden the
+exact-owner contradiction. These records carry `Proof::Secure` and placeholder
+signature bytes solely to test `Answer::new`; their cryptographic validity is
+not asserted. The boundary now rejects NXDOMAIN if **any** NSEC names the
+queried owner, even when another interval covers it. The focused test,
+full `tdns-resolver` suite, formatting and strict resolver Clippy passed.
+Locked offline workspace tests passed 468 default and 473 DNSCrypt-enabled
+tests, zero failures and 11 ignored in each. Strict workspace Clippy, the
+offline evidence verifier (212 comparator tests) and the pinned-upstream API
+plan checker (287 pairs across 14 files) passed.
+
+Two fresh isolated signed-negative daemon replays passed with identical log
+SHA-256 `a48811374d40059d10f10829ea9c19235fc3612fefa6be4c707d7c230edb9ac9`;
+two broader DNSSEC daemon replays passed with identical log SHA-256
+`ccb9ffca27cf8ab6cefca7748c3fe81c04771b7b5cf7df23286e0c8cb727f266`.
+Those existing real-signature trials did not exercise the new synthetic
+two-NSEC contradiction. The previous [`1945aeb` integrated rerun](INTEGRATION-2026-12-18-1945AEB.md)
+predates this follow-up source change; a current-candidate integrated rerun
+and independent review remain open.
+
 ## Reproduce
 
 From the repository root, with the S00 pinned .NET 10 reference checkout and

@@ -123,17 +123,24 @@ fn nsec_denial_contradicts(message: &Message, query: &Query) -> bool {
                     && (record.data().type_set().contains(query.query_type())
                         || record.data().type_set().contains(RecordType::CNAME))
             }),
-        ResponseCode::NXDomain => !message
-            .authorities
-            .iter()
-            .filter_map(|record| record.try_borrow::<NSEC>())
-            .any(|record| {
-                nsec_covers(
+        ResponseCode::NXDomain => {
+            let mut covered = false;
+            for record in message
+                .authorities
+                .iter()
+                .filter_map(|record| record.try_borrow::<NSEC>())
+            {
+                if record.name() == query.name() {
+                    return true;
+                }
+                covered |= nsec_covers(
                     record.name(),
                     record.data().next_domain_name(),
                     query.name(),
-                )
-            }),
+                );
+            }
+            !covered
+        }
         _ => false,
     }
 }
@@ -505,6 +512,13 @@ mod tests {
                 None,
                 false,
             ),
+            (
+                &apex,
+                ResponseCode::NXDomain,
+                "z.lab.example.com.",
+                None,
+                false,
+            ),
         ] {
             let query = Query::query(name.clone(), RecordType::A);
             let key = Key {
@@ -536,6 +550,41 @@ mod tests {
                             type_covered: kind,
                             algorithm: Algorithm::ED25519,
                             num_labels: apex.num_labels(),
+                            original_ttl: 60,
+                            sig_expiration: SerialNumber::new(now + 120),
+                            sig_inception: SerialNumber::new(now - 30),
+                            key_tag: 1,
+                            signer_name: apex.clone(),
+                        },
+                        vec![1],
+                    ))),
+                );
+                signature.proof = Proof::Secure;
+                message.add_authority(signature);
+            }
+            if rcode == ResponseCode::NXDomain && name == &apex {
+                // A covering interval cannot erase an exact owner proved by
+                // another NSEC in the same secure-marked response.
+                let owner = Name::from_ascii("z.lab.example.com.").unwrap();
+                let next = Name::from_ascii("a.lab.example.com.").unwrap();
+                let mut record = Record::from_rdata(
+                    owner.clone(),
+                    60,
+                    RData::DNSSEC(DNSSECRData::NSEC(NSEC::new_cover_self(
+                        next,
+                        [RecordType::A],
+                    ))),
+                );
+                record.proof = Proof::Secure;
+                message.add_authority(record);
+                let mut signature = Record::from_rdata(
+                    owner.clone(),
+                    60,
+                    RData::DNSSEC(DNSSECRData::RRSIG(RRSIG::from_sig(
+                        SigInput {
+                            type_covered: RecordType::NSEC,
+                            algorithm: Algorithm::ED25519,
+                            num_labels: owner.num_labels(),
                             original_ttl: 60,
                             sig_expiration: SerialNumber::new(now + 120),
                             sig_inception: SerialNumber::new(now - 30),
