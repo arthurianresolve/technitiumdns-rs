@@ -1,0 +1,41 @@
+{
+  "case": "S05-ECS-001",
+  "variant": "expired-lower-scope-upper-socket-client-ipv6",
+  "name": "ecs-v6-stale-covering.lab.example.com",
+  "ttl": 120,
+  "udp_limit": 1232,
+  "max_source": 64,
+  "first_id": 29800,
+  "observation_ms": 50,
+  "wait_before_lookup_ms": 1500,
+  "stale_refresh": true,
+  "refresh_wait_ms": 100,
+  "client_timeout_ms": 3000,
+  "forwarder_timeout_ms": 2000,
+  "stale_window": 20,
+  "stale_answer_ttl": 30,
+  "expiry_reset_ttl": 10,
+  "steps": [
+    {
+      "id": "prime-lower-half",
+      "client_bind": "2001:db8:1:100::8",
+      "address": "2001:db8:1:100::",
+      "source": 64,
+      "peer_answer": "192.0.2.25",
+      "peer_scope": 64,
+      "peer_ttl": 1,
+      "require_peer": true
+    },
+    {
+      "id": "lookup-upper-half-after-expiry",
+      "client_bind": "2001:db8:1:180::8",
+      "address": "2001:db8:1:100::",
+      "source": 56,
+      "peer_answer": "192.0.2.99",
+      "peer_scope": 0,
+      "peer_ttl": 90,
+      "peer_delay_ms": 850,
+      "require_peer": false
+    }
+  ]
+}

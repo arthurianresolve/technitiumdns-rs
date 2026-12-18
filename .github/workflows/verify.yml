@@ -51,6 +51,21 @@ jobs:
             ' sh "$(id -u)" "$(id -g)"
             echo "isolated IPv6 ECS replay pass $pass passed"
           done
+      - name: Replay expired IPv6 ECS scope against held peer twice
+        run: |
+          set -euo pipefail
+          for pass in 1 2; do
+            # The positional parameters expand in the nested shell.
+            # shellcheck disable=SC2016
+            timeout 30 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              ip -6 address add 2001:db8:1:100::8/128 dev lo
+              ip -6 address add 2001:db8:1:180::8/128 dev lo
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                python3 -Bu tools/reference/replay_ecs_v6_stale_covering.py target/debug/tdnsd
+            ' sh "$(id -u)" "$(id -g)"
+            echo "isolated IPv6 stale ECS replay pass $pass passed"
+          done
       - name: Compare authority replies and upstream routes twice on isolated loopback
         run: |
           set -euo pipefail

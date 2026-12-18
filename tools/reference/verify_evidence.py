@@ -31,6 +31,7 @@ from compare_resolver_ecs_chronological import validate_reference as validate_re
 from compare_resolver_ecs_overlap_live import validate_reference as validate_resolver_ecs_overlap_live_reference
 from compare_resolver_ecs_covering_client import validate_reference as validate_resolver_ecs_covering_client_reference
 from compare_resolver_ecs_covering_lower import validate_reference as validate_resolver_ecs_covering_lower_reference
+from compare_resolver_ecs_v6_stale_covering import validate_reference as validate_ecs_v6_stale_covering_reference
 from compare_resolver_ecs_overlap_reverse import validate_reference as validate_resolver_ecs_overlap_reverse_reference
 from compare_resolver_ecs_overlap_concurrent import validate_reference as validate_resolver_ecs_overlap_concurrent_reference
 from compare_resolver_cache_admission import validate_reference as validate_resolver_cache_admission_reference
@@ -110,6 +111,7 @@ from compare_resolver_dot_sni import validate_report as validate_dot_sni_report
 from compat_deviations import check as check_compat_deviations, check_adjudication
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
+from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
 
 folder = ROOT / 'evidence/s00'
 verify_s00(folder)
@@ -1185,6 +1187,22 @@ verify_group(ROOT, [ecs_v6_daemon_path],
              'fee3cedd4fe72669d7c42ac4453ab785ce8ed1ce36bb199f9408f59a3e7e7196',
              'S05 matched Rust IPv6 ECS daemon replay')
 print('S05 Rust IPv6 daemon replay selected live /64 for the covered lower client in both frozen schedules with zero measured warm peer requests.')
+ecs_v6_stale_input_path = s05 / 'resolver-ecs-v6-stale-covering-inputs.json'
+ecs_v6_stale_reference_path = s05 / 'resolver-ecs-v6-stale-covering-reference.json'
+ecs_v6_stale_input_bytes = ecs_v6_stale_input_path.read_bytes()
+ecs_v6_stale_inputs = json.loads(ecs_v6_stale_input_bytes)
+validate_ecs_v6_stale_covering_reference(
+    json.loads(ecs_v6_stale_reference_path.read_bytes()),
+    ecs_v6_stale_inputs, ecs_v6_stale_input_bytes)
+verify_group(ROOT, [ecs_v6_stale_input_path, ecs_v6_stale_reference_path],
+             'da6df8771a7acc4b05fe120a830bfc274baf0a66034e46305b333716e3e9418a',
+             'S05 original IPv6 stale covering-client reference')
+ecs_v6_stale_daemon_path = s05 / 'resolver-ecs-v6-stale-covering-daemon.json'
+validate_ecs_v6_stale_daemon_replay(json.loads(ecs_v6_stale_daemon_path.read_bytes()))
+verify_group(ROOT, [ecs_v6_stale_daemon_path],
+             '5faa3172a012b8a9ce68b6c4353ff13fe419e7317a7bb857ed2bd0eaa2e0a5b3',
+             'S05 matched Rust IPv6 stale covering-client replay')
+print('S05 pinned original and Rust daemon withheld stale /64 from an upper IPv6 client while the peer answer was held past both stale wait limits.')
 ecs_reverse_input_path = s05 / 'resolver-ecs-overlap-reverse-inputs.json'
 ecs_reverse_report_path = s05 / 'resolver-ecs-overlap-reverse-reference.json'
 ecs_reverse_input_bytes = ecs_reverse_input_path.read_bytes()

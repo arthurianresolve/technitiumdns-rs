@@ -1,0 +1,28 @@
+{
+  "held_peer_ms": 850,
+  "observations": [
+    {
+      "answer": "192.0.2.25",
+      "peer_requests": 1,
+      "scope": 64,
+      "source": 64,
+      "step": "prime-lower-half",
+      "ttl": 1
+    },
+    {
+      "answer": "192.0.2.99",
+      "client_before_peer_reply": false,
+      "peer_requests": 1,
+      "scope": 0,
+      "source": 56,
+      "step": "lookup-upper-half-after-expiry",
+      "ttl": 90
+    }
+  ],
+  "provenance": {
+    "input_sha256": "b7196f4f2eea671d37a7eaa272c53dfd4706bd30c33b7379a6e30b090d3f023f",
+    "reference_sha256": "45e3ccf26eb5afdf66797930a71c5c348a3beb3ffbadc4a242ba5ad279e2fdd3"
+  },
+  "variant": "expired-lower-scope-upper-socket-client-ipv6",
+  "wait_before_lookup_ms": 1500
+}

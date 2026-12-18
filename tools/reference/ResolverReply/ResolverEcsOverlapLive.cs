@@ -151,30 +151,51 @@ internal static class ResolverEcsOverlapLive
             if (requirePeer && first != pendingPeer)
                 throw new InvalidDataException("ECS overlap priming request missed controlled peer");
             object? peerRow = null;
+            bool? clientBeforePeerReply = null;
             if (first == pendingPeer)
             {
                 var forwarded = await pendingPeer;
-                peerRow = await RespondToPeer(forwarded, step);
+                if (step.TryGetProperty("peer_delay_ms", out var peerDelay))
+                {
+                    await Task.Delay(peerDelay.GetInt32(), timeout.Token);
+                    clientBeforePeerReply = false;
+                }
+                peerRow = await RespondToPeer(forwarded, step,
+                    clientBeforePeerReply is null ? null : () => clientBeforePeerReply = clientTask.IsCompleted);
                 pendingPeer = peer.ReceiveAsync(timeout.Token).AsTask();
             }
+            else if (step.TryGetProperty("peer_delay_ms", out _))
+                clientBeforePeerReply = true;
             byte[] response = await ReceiveClient(id, clientTask);
             if (staleRefresh)
             {
                 var records = new List<DnsResourceRecord>();
                 server.CacheZoneManager.ListAllRecords(name, records);
-                rows.Add(new {
-                    id = step.GetProperty("id").GetString(),
-                    query_hex = Convert.ToHexStringLower(queryBytes),
-                    response_hex = Convert.ToHexStringLower(response),
-                    peer_requests = peerRow is null ? 0 : 1, peer = peerRow,
-                    retained_after = records.Where(record => record.Type == DnsResourceRecordType.A)
-                        .Select(record => new {
-                            scope = record.Tag?.GetType().GetProperty("EDnsClientSubnet")?.GetValue(record.Tag)?.ToString(),
-                            address = (record.RDATA as DnsARecordData)?.Address.ToString(),
-                            ttl = record.TTL, original_ttl = record.OriginalTtlValue,
-                            stale = record.IsStale, expired = record.IsExpired(false),
-                        }).OrderBy(record => record.scope, StringComparer.Ordinal).ToArray(),
-                });
+                var retainedAfter = records.Where(record => record.Type == DnsResourceRecordType.A)
+                    .Select(record => new {
+                        scope = record.Tag?.GetType().GetProperty("EDnsClientSubnet")?.GetValue(record.Tag)?.ToString(),
+                        address = (record.RDATA as DnsARecordData)?.Address.ToString(),
+                        ttl = record.TTL, original_ttl = record.OriginalTtlValue,
+                        stale = record.IsStale, expired = record.IsExpired(false),
+                    }).OrderBy(record => record.scope, StringComparer.Ordinal).ToArray();
+                if (clientBeforePeerReply is not null)
+                    rows.Add(new {
+                        id = step.GetProperty("id").GetString(),
+                        query_hex = Convert.ToHexStringLower(queryBytes),
+                        response_hex = Convert.ToHexStringLower(response),
+                        peer_requests = peerRow is null ? 0 : 1, peer = peerRow,
+                        client_before_peer_reply = clientBeforePeerReply.Value,
+                        client_source = queryClient.Client.LocalEndPoint!.ToString(),
+                        retained_after = retainedAfter,
+                    });
+                else
+                    rows.Add(new {
+                        id = step.GetProperty("id").GetString(),
+                        query_hex = Convert.ToHexStringLower(queryBytes),
+                        response_hex = Convert.ToHexStringLower(response),
+                        peer_requests = peerRow is null ? 0 : 1, peer = peerRow,
+                        retained_after = retainedAfter,
+                    });
             }
             else if (boundClient is not null)
                 rows.Add(new {
@@ -221,7 +242,7 @@ internal static class ResolverEcsOverlapLive
                 step.GetProperty("source").GetByte(), 0,
                 IPAddress.Parse(step.GetProperty("address").GetString()!)));
 
-        async Task<object> RespondToPeer(UdpReceiveResult forwarded, JsonElement step)
+        async Task<object> RespondToPeer(UdpReceiveResult forwarded, JsonElement step, Action? beforeSend = null)
         {
             var peerQuery = Read(forwarded.Buffer);
             if (peerQuery.IsResponse || peerQuery.Question.Count != 1 ||
@@ -240,6 +261,7 @@ internal static class ResolverEcsOverlapLive
                 options: EDnsClientSubnetOptionData.GetEDnsClientSubnetOption(
                     subnet.SourcePrefixLength, step.GetProperty("peer_scope").GetByte(), subnet.Address));
             byte[] replyBytes = Wire(reply);
+            beforeSend?.Invoke();
             await peer.SendAsync(replyBytes, forwarded.RemoteEndPoint, timeout.Token);
             return new {
                 query_hex = Convert.ToHexStringLower(forwarded.Buffer),

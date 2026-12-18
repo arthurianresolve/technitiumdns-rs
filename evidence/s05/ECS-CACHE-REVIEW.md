@@ -330,8 +330,8 @@ report's SHA-256 is
 `7014d022fafa517a14af8853665c6432a944738e1881aba8a633458908c9e583`;
 its input and original-report digests are validated offline. The Verify
 workflow now repeats this replay twice in fresh namespaces on each candidate
-revision. Independent deviation review, a pinned stale-path observation and
-the remaining Q043 matrix are still required.
+revision. Independent deviation review and the remaining Q043 matrix are
+still required. The pinned stale-path observation follows below.
 
 ```sh
 cargo +1.99.1 build --locked --offline -p tdnsd
@@ -346,13 +346,62 @@ done
 python3 -B tools/reference/verify_evidence.py
 ```
 
+### Expired IPv6 scope outside the socket client's range
+
+The [frozen stale input](resolver-ecs-v6-stale-covering-inputs.json) primes a
+`2001:db8:1:100::/64` A answer at TTL 1 from a lower client. After 1,500 ms,
+an upper client at `2001:db8:1:180::8` asks with a covering `/56` ECS prefix.
+The controlled peer holds its fallback `192.0.2.99` reply for 850 ms, beyond
+the pinned server's 100 ms and Rust's 600 ms stale wait limits. This tests
+whether the expired lower scope can be served to a client it does not cover.
+All addresses and peers exist only in fresh isolated namespaces.
+
+The [original report](resolver-ecs-v6-stale-covering-reference.json) records
+the expired `/64` as retained and stale before the upper lookup. The upper
+client received no reply before peer release, then received `192.0.2.99`,
+TTL 90, source `/56`, scope zero. The peer received one query for each client.
+Two independent original-process pairs using the final runner
+(`3283743`/`3283793` and `3283935`/`3283984`) yielded identical normalized reports, SHA-256
+`45e3ccf26eb5afdf66797930a71c5c348a3beb3ffbadc4a242ba5ad279e2fdd3`.
+The [comparator](../../tools/reference/compare_resolver_ecs_v6_stale_covering.py)
+checks exact client and peer packets, actual socket source, stale cache state,
+held-peer ordering and loaded assembly identities; it rejected ten controls
+in each pair. The initial 300 ms exploratory capture is retained only under
+ignored `.reference/`; its peer delay was shorter than Rust's stale wait and
+cannot establish the matched timing result.
+
+The [matched Rust daemon replay](resolver-ecs-v6-stale-covering-daemon.json)
+used the original client and peer packets through the production UDP listener.
+Two independent namespace processes returned the same fresh fallback only
+after peer release, with one peer request per step and no early stale reply;
+their JSON SHA-256 was
+`703730886a36000e02333bed1e599c4e1ff11e9cf67224ce077b1f444b9e5b8b`.
+The daemon process does not expose cache occupancy. Its reply, timing and peer
+observations establish socket-level stale isolation, not an internal entry
+count. The Verify workflow repeats the replay twice. Independent review and
+the remaining Q043 views and exact-source matrix remain open.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --ecs-v6-stale-covering
+cargo +1.99.1 build --locked --offline -p tdnsd
+for pass in 1 2; do
+  timeout 30 unshare --user --map-root-user --net -- sh -ec '
+    ip link set lo up
+    ip -6 address add 2001:db8:1:100::8/128 dev lo
+    ip -6 address add 2001:db8:1:180::8/128 dev lo
+    exec python3 -Bu tools/reference/replay_ecs_v6_stale_covering.py target/debug/tdnsd
+  '
+done
+python3 -B tools/reference/verify_evidence.py
+```
+
 A separate [Rust stale-path regression](../../crates/tdns-resolver/tests/stale_forwarding.rs)
 primes a `/25` A at TTL 1 from the lower-half client, waits for expiry and
 holds the next peer response beyond the configured stale wait. The upper-half
 client's `/24` query remains pending instead of receiving the lower-half stale
 A; after the controlled peer answers, it receives the fresh `/24` A. The
-focused test passed. This is candidate-only scope-isolation evidence. The
-pinned-original two-step capture above did not exercise stale service.
+focused test passed. This was candidate-only scope-isolation evidence until
+the matched IPv6 stale schedule above.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --ecs-covering-lower

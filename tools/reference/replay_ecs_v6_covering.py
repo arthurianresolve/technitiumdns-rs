@@ -48,7 +48,7 @@ def fixture(stem):
     }
 
 
-def check_reply(wire, query, inputs, step, answer, scope):
+def check_reply(wire, query, inputs, step, answer, scope, ttl_min=119, ttl_max=120):
     name = inputs['name']
     question = question_wire(name)
     require(len(wire) >= 12 + len(question)
@@ -61,7 +61,7 @@ def check_reply(wire, query, inputs, step, answer, scope):
             and answers[0].owner == name and answers[0].kind == 1
             and answers[0].dns_class == 1
             and answers[0].data == ipaddress.ip_address(answer).packed
-            and 119 <= answers[0].ttl <= 120,
+            and ttl_min <= answers[0].ttl <= ttl_max,
             'IPv6 daemon A answer or TTL differs')
     opt = additional[0]
     expected_ecs = ecs_option(ipaddress.ip_address(step['address']),
