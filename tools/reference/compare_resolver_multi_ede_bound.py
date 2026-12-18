@@ -2,6 +2,7 @@
 """Compare two isolated pinned-original oversized EDE forwarding observations."""
 
 import argparse
+import copy
 import hashlib
 import json
 import os
@@ -36,6 +37,23 @@ EXPECTED_INPUT = {
     'ede_codes': [22, 23], 'ede_text_bytes': 40960,
     'first_reply_hold_ms': 50, 'observation_ms': 100,
     'client_timeout_ms': 6000, 'forwarder_timeout_ms': 1500,
+}
+CONTROLS = (
+    'peer EDE payload changed', 'second peer observation removed',
+    'client timeout changed', 'server overflow category changed',
+    'loaded assembly digest changed', 'runner source digest changed',
+    'reference process reused', 'namespace isolation removed',
+)
+EXPECTED_CLIENT = {
+    'kind': 'timeout', 'rcode': None, 'truncation': None, 'ede': [],
+    'error_category': 'OperationCanceledException',
+    'wire_bytes': None, 'wire_sha256': None,
+}
+EXPECTED_SERVER_EXCEPTION = {
+    'category': 'System.OverflowException',
+    'serialization_site': 'DnsResourceRecordData.WriteTo:104',
+    'tcp_site': 'DnsDatagram.WriteToTcpAsync:1144',
+    'server_site': 'DnsServer.ProcessStreamRequestAsync:2336',
 }
 
 
@@ -225,6 +243,92 @@ def project(row, inputs):
             'late_peer_data': row['late_peer_data']}
 
 
+def expected_peers(inputs):
+    result = []
+    for index, peer in enumerate(inputs['peers']):
+        prefix = f'peer-{index}:'.encode()
+        text = prefix + bytes((ord('A') + index,)) * (inputs['ede_text_bytes'] - len(prefix))
+        result.append({'peer': peer, 'query_bytes': 54, 'reply_bytes': 41020,
+                       'ede': [{'code': inputs['ede_codes'][index], 'text_bytes': len(text),
+                                'text_sha256': hashlib.sha256(text).hexdigest()}]})
+    return result
+
+
+def server_log(record, capture):
+    paths = list((record / f'config-{capture}' / 'logs').glob('*.log'))
+    require(len(paths) == 1, 'multi-EDE original server log missing')
+    data = paths[0].read_text()
+    require(data.count('System.OverflowException:') == 1
+            and 'DnsResourceRecordData.WriteTo(Stream s, List`1 domainEntries)'
+                in data and 'DnsResourceRecordData.cs:line 104' in data
+            and 'DnsDatagram.WriteToTcpAsync(Stream s, MemoryStream sharedBuffer'
+                in data and 'DnsDatagram.cs:line 1144' in data
+            and 'DnsServer.ProcessStreamRequestAsync(Stream stream'
+                in data and 'DnsServer.cs:line 2336' in data,
+            'multi-EDE original server overflow stack differs')
+    return dict(EXPECTED_SERVER_EXCEPTION), sha(paths[0])
+
+
+def validate_report(report, inputs):
+    require(inputs == EXPECTED_INPUT and report['input_sha256'] == sha(INPUT)
+            and report['status'] == 'captured original timeout and overflow'
+            and report['controls_rejected'] == list(CONTROLS),
+            'multi-EDE frozen input or controls differ')
+    build_provenance(report['build'])
+    header = dict(report['provenance'])
+    header['process'] = report['process_ids'][0]
+    header['netns'] = report['network_namespaces'][0]
+    header_matches(header, inputs)
+    require(len(report['process_ids']) == len(set(report['process_ids'])) == 2
+            and len(report['network_namespaces']) == 2
+            and all(namespace.startswith('net:[')
+                    and namespace != header['parent_netns']
+                    for namespace in report['network_namespaces']),
+            'multi-EDE independent process or namespace isolation differs')
+    require(report['comparison']['peer'] == expected_peers(inputs)
+            and report['comparison']['late_peer_connection'] is False
+            and report['comparison']['late_peer_data'] == ['none', 'none'],
+            'multi-EDE peer observation differs')
+    require(report['comparison']['client'] == EXPECTED_CLIENT,
+            'multi-EDE pinned client timeout differs')
+    require(report['server_exception'] == EXPECTED_SERVER_EXCEPTION
+            and len(report['server_log_sha256']) == 2
+            and all(len(value) == 64 and bytes.fromhex(value)
+                    for value in report['server_log_sha256']),
+            'multi-EDE original server exception differs')
+
+
+def negative_controls(report, inputs):
+    def reject(label, reason, change):
+        altered = copy.deepcopy(report)
+        change(altered)
+        try:
+            validate_report(altered, inputs)
+        except ValueError as error:
+            require(reason in str(error), f'{label} rejected for wrong reason: {error}')
+        else:
+            raise ValueError(f'multi-EDE negative control accepted: {label}')
+
+    reject(CONTROLS[0], 'peer observation differs',
+           lambda bad: bad['comparison']['peer'][0]['ede'][0]
+           .__setitem__('text_sha256', '0' * 64))
+    reject(CONTROLS[1], 'peer observation differs',
+           lambda bad: bad['comparison']['peer'].pop())
+    reject(CONTROLS[2], 'client timeout differs',
+           lambda bad: bad['comparison']['client'].__setitem__('kind', 'eof'))
+    reject(CONTROLS[3], 'server exception differs',
+           lambda bad: bad['server_exception'].__setitem__('category', 'System.IOException'))
+    reject(CONTROLS[4], 'loaded assembly identity or digest differs',
+           lambda bad: bad['provenance']['assemblies'][0].__setitem__('sha256', '0' * 64))
+    reject(CONTROLS[5], 'source changed',
+           lambda bad: bad['build']['source_sha256'].__setitem__(SOURCES[0], '0' * 64))
+    reject(CONTROLS[6], 'independent process or namespace isolation differs',
+           lambda bad: bad['process_ids'].__setitem__(1, bad['process_ids'][0]))
+    reject(CONTROLS[7], 'independent process or namespace isolation differs',
+           lambda bad: bad['network_namespaces'].__setitem__(1,
+               bad['provenance']['parent_netns']))
+
+
 def run(record):
     inputs = input_spec()
     build = json.loads((record / 'provenance.json').read_bytes())
@@ -237,9 +341,8 @@ def run(record):
         header_matches(header, inputs)
         require(header['parent_netns'] == os.readlink('/proc/self/ns/net'),
                 'multi-EDE capture parent namespace differs')
-    require(len({header['process'] for header in headers}) == 2
-            and len({header['netns'] for header in headers}) == 2,
-            'multi-EDE independent process or namespace reused')
+    require(len({header['process'] for header in headers}) == 2,
+            'multi-EDE independent process reused')
     independent_headers = [
         {key: value for key, value in header.items() if key not in ('process', 'netns')}
         for header in headers
@@ -249,21 +352,42 @@ def run(record):
     projections = [project(rows[0], inputs) for _, rows in captures]
     require(projections[0] == projections[1],
             'multi-EDE independent normalized observations differ')
+    exceptions = [server_log(record, suffix) for suffix in 'ab']
+    require(exceptions[0][0] == exceptions[1][0],
+            'multi-EDE independent original server exception differs')
     report = {'build': build, 'input_sha256': sha(INPUT),
               'provenance': {key: value for key, value in headers[0].items()
                              if key not in ('process', 'netns')},
               'process_ids': [header['process'] for header in headers],
               'network_namespaces': [header['netns'] for header in headers],
-              'comparison': projections[0], 'status': 'provisional observation'}
+              'comparison': projections[0],
+              'server_exception': exceptions[0][0],
+              'server_log_sha256': [item[1] for item in exceptions],
+              'controls_rejected': list(CONTROLS),
+              'status': 'captured original timeout and overflow'}
+    validate_report(report, inputs)
+    negative_controls(report, inputs)
     (record / 'comparison.json').write_text(json.dumps(report, indent=2) + '\n')
     print(record / 'comparison.json')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('run', type=Path)
-    parser.add_argument('inputs', type=Path)
+    parser.add_argument('run', type=Path, nargs='?')
+    parser.add_argument('inputs', type=Path, nargs='?')
+    parser.add_argument('--report', type=Path)
     args = parser.parse_args()
+    if args.report is not None:
+        require(args.run is None and args.inputs is None,
+                'multi-EDE offline validation does not start capture')
+        inputs = input_spec()
+        report = json.loads(args.report.read_bytes())
+        validate_report(report, inputs)
+        negative_controls(report, inputs)
+        print('Pinned original oversized multi-EDE evidence verified offline.')
+        raise SystemExit(0)
+    require(args.run is not None and args.inputs is not None,
+            'multi-EDE capture requires run and input paths')
     require(args.inputs == INPUT or args.inputs.resolve() == INPUT,
             'multi-EDE capture input path differs')
     run(args.run)
