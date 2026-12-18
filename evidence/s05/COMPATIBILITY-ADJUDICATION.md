@@ -10,7 +10,7 @@ decision. They are **not independent approval**. The architecture requires
 both an integrated candidate comparison and independent review before a
 deviation leaves pending status. Approved differences: **zero**. Do not treat
 an intentionally stricter result as a compatibility match.
-The [latest completed local `6428dab` rerun](INTEGRATION-2026-12-18-6428DAB.md) exercises the
+The [latest completed local `1945aeb` rerun](INTEGRATION-2026-12-18-1945AEB.md) exercises the
 available integrated controls, including the later TTL-zero and signed-denial
 regressions. It does not fill the unmatched Q043 matrix or replace a reviewer
 decision for any of the 41 rows.
