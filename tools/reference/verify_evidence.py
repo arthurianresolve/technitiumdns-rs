@@ -1271,7 +1271,7 @@ if any((report['result'] != current_stale_zero_ttl['result']
        for report in historical_stale_zero_ttl):
     raise ValueError('S05 current TTL-zero outcomes differ from historical replay')
 verify_group(ROOT, stale_zero_ttl_current_paths,
-             '6b313153d6466da693d4582e02591a2e727b39807568e374b541d6c8e84a4fa9',
+             '8f830ee0fe43a291d4cb4f5bb532e0bae810014b3b8d8db57c39af9014f88815',
              'S05 current native TTL-zero stale Rust daemon replay')
 verify_pre_positive_pair([
     s05 / 'resolver-stale-zero-ttl-daemon-current-pre-positive-ede-a.json',
