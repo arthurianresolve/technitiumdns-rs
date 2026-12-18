@@ -17,15 +17,15 @@ decision for any of the 42 rows. The later pinned-original covering-client
 capture confirms the corrected upper-half miss. Its lower-half broad-scope
 selection remains under `S05-ECS-LONGEST`; the later covered IPv6 socket-client
 capture repeats the upper miss and lower broad selection at `/64` and `/56`.
-A separate lower-only IPv4 capture
-establishes `S05-ECS-COVERING-SHORT-SOURCE`; its focused Rust regressions
-postdate the local integrated rerun.
+Separate lower-only IPv4 and IPv6 captures establish
+`S05-ECS-COVERING-SHORT-SOURCE`; the focused Rust regressions postdate the
+local integrated rerun.
 
 | ID | Engineering disposition | Remaining evidence or decision |
 | --- | --- | --- |
 | S05-ECS-ZERO-COLLISION | Retain RFC 7871 separation of explicit source zero from a global response; paired chronology shows a real client-answer difference. | In-process daemon route counts two retained entries; finish Q043 matrix and independent review of answer and ECS scope. |
 | S05-ECS-LONGEST | Retain longest live eligible scope; IPv4 and IPv6 narrow-first and concurrent broad-first replays support it. The original retained both live entries yet selected /16 or /48 for a client inside the narrower /24 or /56; Rust selected /24 or /56 without new peer work. The later [covered socket-client captures](ECS-CACHE-REVIEW.md#pinned-original-with-a-covered-socket-client) selected broad /24 over live /25 and broad IPv6 /56 over live /64 for lower clients, while correctly missing the narrow scopes for upper clients. | Review both families and insertion orders independently, then complete the remaining Q043 view/source matrix. |
-| S05-ECS-COVERING-SHORT-SOURCE | Keep a live ordinary /25 scope eligible for a /24 ECS query whose actual socket client lies inside that /25, as RFC 7871 §7.3.2 directs. The [lower-only pinned capture](ECS-CACHE-REVIEW.md#shorter-source-query-with-only-a-live-narrow-entry) refetched despite retaining only the live /25; the Rust resolver and daemon returned the cached /25 without peer work. A separate Rust stale-path control kept an upper-half client out of the expired lower-half scope. | Independently review the measured fresh-answer, scope and peer-work difference; obtain a pinned stale observation before claiming stale compatibility. Finish the wider Q043 matrix and current integrated acceptance. |
+| S05-ECS-COVERING-SHORT-SOURCE | Keep a live ordinary /25 or IPv6 /64 scope eligible for a shorter-source /24 or /56 ECS query whose actual socket client lies inside it, as RFC 7871 §7.3.2 directs. The [lower-only pinned captures](ECS-CACHE-REVIEW.md#shorter-source-query-with-only-a-live-narrow-entry) refetched despite retaining only the live narrow entry; the Rust resolver reused the narrow answer in both families, and the IPv4 daemon did likewise. A separate Rust stale-path control kept an upper-half IPv4 client out of the expired lower-half scope. | Independently review the measured fresh-answer, scope and peer-work difference; obtain a matched IPv6 daemon-listener and pinned stale observation before claiming those paths. Finish the wider Q043 matrix and current integrated acceptance. |
 | S05-ECS-EXPIRED | Retain live narrow answer when broad entry expires; both natural-expiry replays passed. | Finish Q043 integration and independent review. |
 | S05-ECS-EXACT | Retain exact-source admission for an upstream /32 scope and do not widen it to a /25 client. | Compare complete state, peer traffic and scope across the pinned query forms; independent review. |
 | S05-ECS-CAP-REPLY | Retain client source /25 and upstream reported scope in cold and warm replies. The [paired scoped stale refresh](CACHE-ADMISSION-REVIEW.md#pinned-disjoint-ecs-ttl-zero-refresh) adds a /24 reported-scope control: original cold source /24 and warm source /25; Rust preserves /25 in both phases. | Broader ECS matrix and independent review of scope provenance. |

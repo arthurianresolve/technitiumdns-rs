@@ -1166,6 +1166,18 @@ verify_group(ROOT, [ecs_covering_lower_input_path, ecs_covering_lower_report_pat
              '1baa06e1a572e2eac5f71e20e8a756c8f17c89ef158e03af16d8ce4f6ad3feff',
              'S05 original ECS lower-client shorter-source reference')
 print('S05 original lower-half client missed its only live /25 when querying with /24 ECS, despite the socket address being inside /25.')
+ecs_v6_covering_lower_input_path = s05 / 'resolver-ecs-v6-covering-lower-inputs.json'
+ecs_v6_covering_lower_report_path = s05 / 'resolver-ecs-v6-covering-lower-reference.json'
+ecs_v6_covering_lower_input_bytes = ecs_v6_covering_lower_input_path.read_bytes()
+ecs_v6_covering_lower_inputs = json.loads(ecs_v6_covering_lower_input_bytes)
+ecs_v6_covering_lower_report = json.loads(ecs_v6_covering_lower_report_path.read_bytes())
+validate_resolver_ecs_covering_lower_reference(ecs_v6_covering_lower_report,
+                                               ecs_v6_covering_lower_inputs,
+                                               ecs_v6_covering_lower_input_bytes)
+verify_group(ROOT, [ecs_v6_covering_lower_input_path, ecs_v6_covering_lower_report_path],
+             '549bbf7709eab5456046fe68910acfbce1a4de2a4c2a62626f4b3f72928f4a34',
+             'S05 original IPv6 ECS lower-client shorter-source reference')
+print('S05 original IPv6 lower client missed its only live /64 when querying with /56 ECS, despite its socket address lying inside /64.')
 ecs_reverse_input_path = s05 / 'resolver-ecs-overlap-reverse-inputs.json'
 ecs_reverse_report_path = s05 / 'resolver-ecs-overlap-reverse-reference.json'
 ecs_reverse_input_bytes = ecs_reverse_input_path.read_bytes()

@@ -249,7 +249,8 @@ the peer's `192.0.2.24` with scope `/56`; the final lower client also receives
 that broad answer without peer work even though `/64` remains live. The
 Rust resolver instead selects the narrow `/64` for the final client. This
 extends the measured `S05-ECS-LONGEST` difference to a covered IPv6 socket
-client; it does not establish a lower-only IPv6 shorter-source difference.
+client. The separate lower-only capture below isolates the shorter-source
+case without a broad cache entry.
 
 Two independent original-process pairs (`3244464`/`3244515` and
 `3245714`/`3245790`) produced identical normalized SHA-256
@@ -265,6 +266,31 @@ review and the remaining Q043 matrix are open.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --ecs-v6-covering-client
+python3 -B tools/reference/verify_evidence.py
+```
+
+The [lower-only IPv6 input](resolver-ecs-v6-covering-lower-inputs.json) primes
+only a live `2001:db8:1:100::/64` A, then asks from the same bound
+`2001:db8:1:100::8` socket with `/56` ECS. The [pinned result](resolver-ecs-v6-covering-lower-reference.json)
+shows a second `/56` peer request and fallback `192.0.2.99`, scope zero,
+while the `/64` entry remains live. This is the IPv6 counterpart of the
+measured `S05-ECS-COVERING-SHORT-SOURCE` difference. The Rust resolver test
+reuses `/64` for this lower client without peer work, as RFC 7871 §7.3.2
+directs. There is no matched IPv6 daemon-listener replay yet.
+
+Two independent original-process pairs (`3250512`/`3250564` and
+`3251339`/`3251393`) produced the same normalized SHA-256
+`f14b44aaf55c6a82c60d570673561a8d5154df17fd37c0eb2fc5f41c3fc84433`.
+The comparator checks exact client and peer packets, the sole live cache
+entry, actual IPv6 socket source, peer observer, culture and loaded assembly
+digests; nine mutations were rejected. The first pair's capture wrapper
+exited only because the comparator had not yet been extended for IPv6; its
+raw observations remain ignored under `.reference/` and passed the completed
+comparator. Independent review, the stale-path comparison and the rest of
+Q043 remain open.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --ecs-v6-covering-lower
 python3 -B tools/reference/verify_evidence.py
 ```
 

@@ -1,0 +1,29 @@
+{
+  "case": "S05-ECS-001",
+  "variant": "lower-socket-client-covered-by-ecs-ipv6",
+  "name": "ecs-v6-covering-lower.lab.example.com",
+  "ttl": 120,
+  "udp_limit": 1232,
+  "max_source": 64,
+  "first_id": 29600,
+  "observation_ms": 50,
+  "steps": [
+    {
+      "id": "prime-lower-half",
+      "client_bind": "2001:db8:1:100::8",
+      "address": "2001:db8:1:100::",
+      "source": 64,
+      "peer_answer": "192.0.2.25",
+      "peer_scope": 64
+    },
+    {
+      "id": "lookup-lower-half",
+      "client_bind": "2001:db8:1:100::8",
+      "address": "2001:db8:1:100::",
+      "source": 56,
+      "peer_answer": "192.0.2.99",
+      "peer_scope": 0,
+      "require_peer": false
+    }
+  ]
+}
