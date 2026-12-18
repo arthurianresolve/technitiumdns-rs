@@ -68,6 +68,7 @@ CONTROLS = (
     'disjoint warm peer work introduced',
     'first scope refetch removed',
     'peer ECS source changed',
+    'controlled peer TTL changed',
     'client ECS scope changed',
     'peer observer missing',
     'daemon source digest changed',
@@ -176,6 +177,23 @@ def inspect_client_reply(wire, inputs, ident):
             'ttl': records[0].ttl, 'ecs': ecs(wire, inputs, 'client reply')}
 
 
+def inspect_peer_reply(wire, inputs, ident):
+    actual, flags, questions, answers, authorities, additionals = struct.unpack_from('!6H', wire)
+    question = question_wire(inputs['name'])
+    require(actual == ident
+            and (flags, questions, answers, authorities, additionals) == (0x8180, 1, 1, 0, 1)
+            and wire[12:12 + len(question)] == question,
+            'scoped TTL-zero controlled peer reply header or question differs')
+    records, negative, _opt = record_sections(wire)
+    require(len(records) == 1 and not negative
+            and records[0].owner == inputs['name']
+            and records[0].kind == 1 and records[0].dns_class == 1
+            and len(records[0].data) == 4,
+            'scoped TTL-zero controlled peer A answer shape differs')
+    return {'answer': str(ipaddress.IPv4Address(records[0].data)),
+            'ttl': records[0].ttl, 'ecs': ecs(wire, inputs, 'peer response')}
+
+
 def trace(folder, kind, wire):
     with (folder / 'wire.jsonl').open('a') as output:
         output.write(json.dumps({'event': kind, 'wire_hex': wire.hex()}) + '\n')
@@ -200,10 +218,11 @@ def exchange(client, peer, query, peer_response, inputs, folder):
                     'scoped TTL-zero peer work unbounded or non-loopback')
             peer_id, outbound_ecs = inspect_peer_query(wire, inputs)
             response = struct.pack('!H', peer_id) + peer_response[2:]
+            controlled = inspect_peer_reply(response, inputs, peer_id)
             trace(folder, 'peer_response', response)
             peer.sendto(response, remote)
             peer_rows.append({'query_ecs': outbound_ecs,
-                              'response_ecs': ecs(response, inputs, 'peer response'),
+                              'response': controlled,
                               'query_hex': wire.hex(), 'response_hex': response.hex(),
                               'requester': f'{remote[0]}:{remote[1]}'})
         if client in ready:
@@ -307,8 +326,10 @@ def validate_candidate(result, inputs):
                             (step['address'], inputs['max_source']), strict=False).network_address)}
             require(peer_row['query_ecs'] == peer_ecs,
                     f'scoped TTL-zero step {index} peer ECS query differs')
-            require(peer_row['response_ecs'] == dict(peer_ecs, scope=step['peer_scope']),
-                    f'scoped TTL-zero step {index} peer ECS response differs')
+            require(peer_row['response'] == {'answer': step['peer_answer'],
+                                            'ttl': step['peer_ttl'],
+                                            'ecs': dict(peer_ecs, scope=step['peer_scope'])},
+                    f'scoped TTL-zero step {index} peer response differs')
             host, port = peer_row['requester'].rsplit(':', 1)
             require(host == '127.0.0.1' and port.isdecimal() and 0 < int(port) <= 65535,
                     f'scoped TTL-zero step {index} peer requester differs')
@@ -328,12 +349,14 @@ def negative_controls(result, inputs):
          'step 4 peer work differs'),
         (lambda row: row['rows'][2]['peer'][0]['query_ecs'].__setitem__('source', 25),
          'step 2 peer ECS query differs'),
+        (lambda row: row['rows'][2]['peer'][0]['response'].__setitem__('ttl', 30),
+         'step 2 peer response differs'),
         (lambda row: row['rows'][3]['reply']['ecs'].__setitem__('scope', 0),
          'step 3 client ECS differs'),
         (lambda row: row.__setitem__('peer_observer_control', False),
          'observer or row count differs'),
     )
-    for label, (change, reason) in zip(CONTROLS[:8], changes, strict=True):
+    for label, (change, reason) in zip(CONTROLS[:9], changes, strict=True):
         bad = copy.deepcopy(result)
         change(bad)
         try:
@@ -376,9 +399,9 @@ def validate_report(report):
         validate_sources(build['source_commit'], changed)
     except ValueError as error:
         require('source changed' in str(error),
-                f'{CONTROLS[8]} rejected for wrong reason: {error}')
+                f'{CONTROLS[9]} rejected for wrong reason: {error}')
     else:
-        raise ValueError(f'negative control accepted: {CONTROLS[8]}')
+        raise ValueError(f'negative control accepted: {CONTROLS[9]}')
     require(report['reference_comparison'] == comparison(report['result'], reference)
             and report['controls_rejected'] == list(CONTROLS),
             'scoped TTL-zero original comparison or controls differ')
@@ -418,18 +441,18 @@ def compare_independent(first_path, second_path):
         compare_pair(first, bad)
     except ValueError as error:
         require('daemon executable digest differs' in str(error),
-                f'{CONTROLS[9]} rejected for wrong reason: {error}')
+                f'{CONTROLS[10]} rejected for wrong reason: {error}')
     else:
-        raise ValueError(f'negative control accepted: {CONTROLS[9]}')
+        raise ValueError(f'negative control accepted: {CONTROLS[10]}')
     bad = copy.deepcopy(second)
     bad['process_id'] = first['process_id']
     try:
         compare_pair(first, bad)
     except ValueError as error:
         require('daemon process reused' in str(error),
-                f'{CONTROLS[10]} rejected for wrong reason: {error}')
+                f'{CONTROLS[11]} rejected for wrong reason: {error}')
     else:
-        raise ValueError(f'negative control accepted: {CONTROLS[10]}')
+        raise ValueError(f'negative control accepted: {CONTROLS[11]}')
     return {'case': first['case'], 'source_commit': first['provenance']['source_commit'],
             'daemon_executable_sha256': first['provenance']['daemon_executable_sha256'],
             'first_report': str(first_path), 'first_sha256': sha(first_path),
