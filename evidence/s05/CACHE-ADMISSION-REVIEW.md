@@ -379,6 +379,53 @@ between harnesses; both controlled peers replied immediately. The TTL and
 retained-state difference remains `S05-STALE-ZERO-TTL`; the cold public ECS
 source difference is already tracked as `S05-ECS-CAP-REPLY`.
 
+### Matched native daemon replay
+
+The [first Rust daemon report](resolver-ecs-stale-zero-ttl-daemon-candidate-a.json)
+and [independent repeat](resolver-ecs-stale-zero-ttl-daemon-candidate-b.json)
+replayed the frozen five client queries and controlled peer responses through
+`tdnsd --resolver-config` in two fresh loopback-only namespaces with no other
+interfaces or routes. A clean `cargo +1.99.1 build --locked --offline -p tdnsd`
+used `CARGO_PROFILE_DEV_DEBUG=0` and `CARGO_INCREMENTAL=0` under an ignored
+target directory. Both processes used committed source `44fcfca588f88fb37bfdc67cc8ea6cab6b2b9c01`
+and executable SHA-256 `3c061707479c68310a8f98d062510daf5f8dd12215885ed6b896c7f8ed422c70`.
+The distinct daemon PIDs were `4047371` and `4047453`. The report SHA-256
+digests were `1e8ebda23a9f79afca86ca19cf9e368ad4188cb4f0dbc5a2205cf18df4bdf2b0`
+and `af64ed699e416fbd7018d297adc24ac266c7d62ab360e57a4f5bd213505a7b8b`.
+The offline pair comparator rechecked committed source blobs, exact original
+input/reference digests, the executable digest, independent PIDs and 12
+cause-specific mutations. It normalized validated loopback source ports and
+bounded the live disjoint TTL to 58–60 for pair comparison; both measured 59.
+
+| Step | Original client A / TTL | Rust daemon client A / TTL | Peer requests | Rust client ECS source / scope |
+| --- | --- | --- | --- | --- |
+| Prime first | `192.0.2.1 / 1` | `192.0.2.1 / 1` | `1` | `/25 /24` |
+| Prime disjoint | `192.0.2.2 / 60` | `192.0.2.2 / 60` | `1` | `/25 /24` |
+| Refresh first with peer TTL zero | `192.0.2.3 / 30` | `192.0.2.3 / 0` | `1` | `/25 /24` |
+| Warm disjoint | `192.0.2.2 / 59` | `192.0.2.2 / 59` | `0` | `/25 /24` |
+| Read first after zero | `192.0.2.4 / 60` | `192.0.2.4 / 60` | `1` | `/25 /24` |
+
+Both implementations made peer requests `[1, 1, 1, 0, 1]`; the Rust peer
+queries used capped source `/24` and the controlled replies reported scope
+`/24`. The original returned source `/24` on cold replies and `/25` on the
+warm disjoint reply, while Rust retained `/25` throughout. The original
+direct cache observation retained the zero-TTL first scope as stale with TTL
+30. **The daemon replay does not expose Rust cache entries.** The separate
+in-process Rust regression observes one remaining entry immediately after
+refresh, the live disjoint scope; the daemon's zero-TTL client reply and
+next first-scope refetch support that behavior without proving internal state.
+Both differences remain pending independent adjudication and integrated S05
+rerun. The earlier failed clean build stopped at link with `No space left on
+device`, before DNS traffic; its build log/provenance remain under ignored
+`.reference/native-ecs-stale-zero-ttl-runs/capture.t4Xfl3/`. The first passing
+pair before port normalization also remains ignored. Only the normalized
+typed reports above are committed.
+
+```sh
+tools/reference/capture_native_ecs_stale_zero_ttl.sh
+python3 -B tools/reference/replay_native_ecs_stale_zero_ttl.py --compare evidence/s05/resolver-ecs-stale-zero-ttl-daemon-candidate-a.json evidence/s05/resolver-ecs-stale-zero-ttl-daemon-candidate-b.json
+```
+
 The earlier `--ecs-overlap-live` and `--stale-zero-ttl` captures were rerun
 after the runner extension and retained their frozen normalized SHA-256
 digests `6f79adfa435b4fc175e1994bf63f2342b3a98e39f412b0fe91c3c65b857fc103`
