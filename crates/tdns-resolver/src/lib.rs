@@ -15,7 +15,7 @@ use http::Uri;
 use ipnet::IpNet;
 use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
-use tdns_transport::{OutboundSources, TlsTrust, exchange_doh};
+use tdns_transport::{DoqTrust, OutboundSources, TlsTrust, exchange_doh, exchange_doq};
 use tdns_wire::datagram::{Datagram, EcsOption, ResponseCode, WireError};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, watch};
@@ -47,8 +47,14 @@ struct TlsKey {
 #[derive(Clone)]
 struct TlsRoute {
     key: TlsKey,
-    trust: TlsTrust,
+    trust: EncryptedTrust,
     uri: Option<Uri>,
+}
+
+#[derive(Clone)]
+enum EncryptedTrust {
+    Stream(TlsTrust),
+    Quic(DoqTrust),
 }
 
 #[derive(Clone)]
@@ -266,6 +272,7 @@ pub enum PeerProtocol {
     Tcp,
     Tls,
     Https,
+    Quic,
 }
 
 #[derive(Clone)]
@@ -687,7 +694,10 @@ impl PeerForwarder {
         sources: OutboundSources,
         limits: ForwarderLimits,
     ) -> Result<Self, ResolveError> {
-        if matches!(protocol, PeerProtocol::Tls | PeerProtocol::Https) {
+        if matches!(
+            protocol,
+            PeerProtocol::Tls | PeerProtocol::Https | PeerProtocol::Quic
+        ) {
             return Err(ResolveError::Unsupported);
         }
         validate_peer(peer)?;
@@ -783,7 +793,10 @@ impl PeerForwarder {
     /// protocol, TLS name and trust digest are part of both cache and flight keys, so a response cannot
     /// cross this boundary even if the caller reuses a namespace.
     pub fn for_peer(&self, peer: SocketAddr, protocol: PeerProtocol) -> Result<Self, ResolveError> {
-        if matches!(protocol, PeerProtocol::Tls | PeerProtocol::Https) {
+        if matches!(
+            protocol,
+            PeerProtocol::Tls | PeerProtocol::Https | PeerProtocol::Quic
+        ) {
             return Err(ResolveError::Unsupported);
         }
         validate_peer(peer)?;
@@ -816,7 +829,34 @@ impl PeerForwarder {
                 trust_digest: trust.digest(),
                 uri: None,
             },
-            trust,
+            trust: EncryptedTrust::Stream(trust),
+            uri: None,
+        });
+        Ok(selected)
+    }
+
+    /// Select a certificate-authenticated DNS-over-QUIC peer.
+    pub fn for_quic_peer(
+        &self,
+        peer: SocketAddr,
+        name: &str,
+        trust: DoqTrust,
+    ) -> Result<Self, ResolveError> {
+        validate_peer(peer)?;
+        let name = name.trim_end_matches('.').to_ascii_lowercase();
+        if name.is_empty() || TlsTrust::validate_name(&name).is_err() {
+            return Err(ResolveError::InvalidPeer);
+        }
+        let mut selected = self.clone();
+        selected.peer = peer;
+        selected.protocol = PeerProtocol::Quic;
+        selected.tls = Some(TlsRoute {
+            key: TlsKey {
+                name,
+                trust_digest: trust.digest(),
+                uri: None,
+            },
+            trust: EncryptedTrust::Quic(trust),
             uri: None,
         });
         Ok(selected)
@@ -859,7 +899,7 @@ impl PeerForwarder {
                 trust_digest: trust.digest(),
                 uri: Some(uri.to_owned()),
             },
-            trust,
+            trust: EncryptedTrust::Stream(trust),
             uri: Some(parsed),
         });
         Ok(selected)
@@ -1684,6 +1724,7 @@ impl PeerForwarder {
             PeerProtocol::Tcp => self.tcp_exchange(query_bytes, deadline).await,
             PeerProtocol::Tls => self.tls_exchange(query_bytes, deadline).await,
             PeerProtocol::Https => self.doh_exchange(query_bytes, deadline).await,
+            PeerProtocol::Quic => self.doq_exchange(query_bytes, deadline).await,
         }
     }
 
@@ -1706,8 +1747,10 @@ impl PeerForwarder {
         deadline: Instant,
     ) -> Result<(Datagram, usize), ResolveError> {
         let route = self.tls.as_ref().ok_or(ResolveError::Unsupported)?;
-        let stream = route
-            .trust
+        let EncryptedTrust::Stream(trust) = &route.trust else {
+            return Err(ResolveError::Unsupported);
+        };
+        let stream = trust
             .connect(self.sources, self.peer, &route.key.name, deadline)
             .await
             .map_err(map_io)?;
@@ -1720,12 +1763,15 @@ impl PeerForwarder {
         deadline: Instant,
     ) -> Result<(Datagram, usize), ResolveError> {
         let route = self.tls.as_ref().ok_or(ResolveError::Unsupported)?;
+        let EncryptedTrust::Stream(trust) = &route.trust else {
+            return Err(ResolveError::Unsupported);
+        };
         let uri = route.uri.as_ref().ok_or(ResolveError::Unsupported)?;
         let mut doh_query = query_bytes.to_vec();
         let client_id = [doh_query[0], doh_query[1]];
         doh_query[..2].copy_from_slice(&0u16.to_be_bytes());
         let (wire, age_seconds) = exchange_doh(
-            &route.trust,
+            trust,
             self.sources,
             self.peer,
             &route.key.name,
@@ -1744,6 +1790,40 @@ impl PeerForwarder {
         let length = client_wire.len();
         let mut response = Datagram::decode(&client_wire)?;
         response.age_resource_records(age_seconds);
+        Ok((response, length))
+    }
+
+    async fn doq_exchange(
+        &self,
+        query_bytes: &[u8],
+        deadline: Instant,
+    ) -> Result<(Datagram, usize), ResolveError> {
+        let route = self.tls.as_ref().ok_or(ResolveError::Unsupported)?;
+        let EncryptedTrust::Quic(trust) = &route.trust else {
+            return Err(ResolveError::Unsupported);
+        };
+        let mut doq_query = query_bytes.to_vec();
+        let client_id = [doq_query[0], doq_query[1]];
+        doq_query[..2].copy_from_slice(&0u16.to_be_bytes());
+        let mut wire = exchange_doq(
+            trust,
+            self.sources,
+            self.peer,
+            &route.key.name,
+            &doq_query,
+            deadline,
+        )
+        .await
+        .map_err(|error| {
+            if error.kind() == io::ErrorKind::InvalidData {
+                ResolveError::InvalidResponse
+            } else {
+                map_io(error)
+            }
+        })?;
+        wire[..2].copy_from_slice(&client_id);
+        let length = wire.len();
+        let response = Datagram::decode(&wire)?;
         Ok((response, length))
     }
 }

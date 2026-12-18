@@ -377,6 +377,7 @@ struct RoutePeers {
     peers: HashMap<TargetKey, Peer>,
     trust: Option<TlsTrust>,
     doh_trust: Option<TlsTrust>,
+    quic_trust: Option<tdns_transport::DoqTrust>,
     ids: Mutex<RouteIds>,
 }
 
@@ -442,6 +443,11 @@ impl ConfiguredResolver {
                             peer.tls_name.as_deref()?,
                             peer.doh_uri.as_deref()?,
                             routes.doh_trust.clone()?,
+                        ),
+                        PeerProtocol::Quic => base.for_quic_peer(
+                            peer.address,
+                            peer.tls_name.as_deref()?,
+                            routes.quic_trust.clone()?,
                         ),
                         _ => base.for_peer(peer.address, peer.protocol),
                     };
@@ -581,7 +587,10 @@ pub(crate) fn start(
         .map(|peer| {
             let forwarder = PeerForwarder::with_protocol(
                 peer.address,
-                if matches!(peer.protocol, PeerProtocol::Tls | PeerProtocol::Https) {
+                if matches!(
+                    peer.protocol,
+                    PeerProtocol::Tls | PeerProtocol::Https | PeerProtocol::Quic
+                ) {
                     PeerProtocol::Udp
                 } else {
                     peer.protocol
@@ -634,6 +643,7 @@ pub(crate) fn start(
                 peers: prepared.peers,
                 trust: prepared.trust,
                 doh_trust: prepared.doh_trust,
+                quic_trust: prepared.quic_trust,
                 ids: Mutex::new(RouteIds::default()),
             }),
         ),
@@ -840,6 +850,7 @@ mod tests {
                 )]),
                 trust: None,
                 doh_trust: None,
+                quic_trust: None,
                 ids: Mutex::new(RouteIds::default()),
             }),
         });

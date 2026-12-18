@@ -17,7 +17,9 @@ use hickory_proto::rr::{Name, RData, Record, RecordType};
 use ipnet::IpNet;
 use rustls::pki_types::PrivateKeyDer;
 use rustls::{ServerConfig, ServerConnection, StreamOwned};
-use tdns_transport::{IngressLimits, TlsIdentity, serve_doh2, serve_dot};
+use tdns_transport::{
+    IngressLimits, QuicListener, QuicProtocol, TlsIdentity, serve_doh2, serve_dot,
+};
 
 const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
 static SCRATCH_ID: AtomicU64 = AtomicU64::new(0);
@@ -5078,24 +5080,30 @@ fn s05_forward_002_named_tls_route_authenticates_and_keeps_warm_answer_private()
 
 #[test]
 fn s05_ecs_001_dot_rejects_unsolicited_peer_ecs_before_global_cache() {
-    rejects_unsolicited_encrypted_peer_ecs(false);
+    rejects_unsolicited_encrypted_peer_ecs(0);
 }
 
 #[test]
 fn s05_ecs_001_doh2_rejects_unsolicited_peer_ecs_before_global_cache() {
-    rejects_unsolicited_encrypted_peer_ecs(true);
+    rejects_unsolicited_encrypted_peer_ecs(1);
 }
 
-fn rejects_unsolicited_encrypted_peer_ecs(doh2: bool) {
+#[test]
+fn s05_ecs_001_doq_rejects_unsolicited_peer_ecs_before_global_cache() {
+    rejects_unsolicited_encrypted_peer_ecs(2);
+}
+
+fn rejects_unsolicited_encrypted_peer_ecs(mode: u8) {
     let input: serde_json::Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-unsolicited-dot-inputs.json"
     ))
     .unwrap();
     let first_id = u16::try_from(input["first_id"].as_u64().unwrap()).unwrap();
-    let reference: serde_json::Value = serde_json::from_str(if doh2 {
-        include_str!("../../../evidence/s05/resolver-ecs-unsolicited-doh2-reference.json")
-    } else {
-        include_str!("../../../evidence/s05/resolver-ecs-unsolicited-dot-reference.json")
+    let reference: serde_json::Value = serde_json::from_str(match mode {
+        0 => include_str!("../../../evidence/s05/resolver-ecs-unsolicited-dot-reference.json"),
+        1 => include_str!("../../../evidence/s05/resolver-ecs-unsolicited-doh2-reference.json"),
+        2 => include_str!("../../../evidence/s05/resolver-ecs-unsolicited-doq-reference.json"),
+        _ => unreachable!(),
     })
     .unwrap();
     assert_eq!(
@@ -5106,15 +5114,18 @@ fn rejects_unsolicited_encrypted_peer_ecs(doh2: bool) {
         reference["comparison"]["peer_requests"],
         serde_json::json!([1, 0])
     );
-    if doh2 {
+    if mode == 1 {
         assert_eq!(reference["trial"]["http"][0]["version"], "HTTP/2");
         assert_eq!(reference["trial"]["http"][0]["path"], "/dns-query");
-    } else {
+    } else if mode == 0 {
         assert_eq!(reference["trial"]["tls_handshakes"], 1);
         assert_eq!(
             reference["trial"]["tls_names"],
             serde_json::json!(["localhost"])
         );
+    } else {
+        assert_eq!(reference["trial"]["alpn"], "doq");
+        assert_eq!(reference["trial"]["quic_connections"], 1);
     }
 
     let scratch = Scratch::new();
@@ -5152,8 +5163,31 @@ fn rejects_unsolicited_encrypted_peer_ecs(doh2: bool) {
             .build()
             .unwrap();
         runtime.block_on(async move {
-            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-            ready_tx.send(listener.local_addr().unwrap()).unwrap();
+            let listener = if mode == 2 {
+                None
+            } else {
+                Some(tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap())
+            };
+            let quic = if mode == 2 {
+                Some(
+                    QuicListener::bind(
+                        "127.0.0.1:0".parse().unwrap(),
+                        QuicProtocol::Doq,
+                        &identity,
+                        IngressLimits::default(),
+                    )
+                    .unwrap(),
+                )
+            } else {
+                None
+            };
+            ready_tx
+                .send(if let Some(listener) = &listener {
+                    listener.local_addr().unwrap()
+                } else {
+                    quic.as_ref().unwrap().local_addr().unwrap()
+                })
+                .unwrap();
             let handler = move |request: tdns_transport::ClientRequest| {
                 observed_tx.send(request.payload.clone()).unwrap();
                 let query = Message::from_vec(&request.payload).unwrap();
@@ -5184,9 +5218,11 @@ fn rejects_unsolicited_encrypted_peer_ecs(doh2: bool) {
             let shutdown = async {
                 let _ = stop_rx.await;
             };
-            if doh2 {
+            if mode == 2 {
+                quic.unwrap().serve(handler, shutdown).await.unwrap();
+            } else if mode == 1 {
                 serve_doh2(
-                    listener,
+                    listener.unwrap(),
                     &identity,
                     IngressLimits::default(),
                     handler,
@@ -5196,7 +5232,7 @@ fn rejects_unsolicited_encrypted_peer_ecs(doh2: bool) {
                 .unwrap();
             } else {
                 serve_dot(
-                    listener,
+                    listener.unwrap(),
                     &identity,
                     IngressLimits::default(),
                     handler,
@@ -5208,11 +5244,13 @@ fn rejects_unsolicited_encrypted_peer_ecs(doh2: bool) {
         });
     });
     let peer_address: SocketAddr = ready_rx.recv_timeout(Duration::from_secs(2)).unwrap();
-    let endpoint = if doh2 {
+    let endpoint = if mode == 1 {
         format!(
             "https://localhost:{}/dns-query ({peer_address})",
             peer_address.port()
         )
+    } else if mode == 2 {
+        format!("quic://localhost:{} ({peer_address})", peer_address.port())
     } else {
         format!("tls://localhost:{} ({peer_address})", peer_address.port())
     };
@@ -5220,7 +5258,7 @@ fn rejects_unsolicited_encrypted_peer_ecs(doh2: bool) {
         &config,
         serde_json::json!({
             "networkGroupMap": {"127.0.0.0/8":"one"},
-            "forwarders": [{"name":"peer","forwarderProtocol":if doh2 { "Https" } else { "Tls" },
+            "forwarders": [{"name":"peer","forwarderProtocol":match mode { 1 => "Https", 2 => "Quic", _ => "Tls" },
                 "forwarderAddresses":[endpoint],"dnssecValidation":false}],
             "groups": [{"name":"one","forwardings":[{
                 "domains":[name, alternate],"forwarders":["peer"]}]}]

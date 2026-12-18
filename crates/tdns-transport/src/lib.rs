@@ -4,6 +4,7 @@ mod doh;
 mod doh3;
 mod doh_client;
 mod doq;
+mod doq_client;
 #[cfg(test)]
 mod early_data;
 mod egress;
@@ -15,6 +16,7 @@ mod tls;
 
 pub use doh::serve_doh2;
 pub use doh_client::exchange_doh;
+pub use doq_client::{DoqTrust, exchange_doq};
 pub use egress::{OutboundSources, TlsTrust, is_tls_certificate_error};
 pub use ingress::{
     ClientRequest, Ingress, IngressLimits, ListenerName, Transport, bind_dns, serve_tcp, serve_udp,

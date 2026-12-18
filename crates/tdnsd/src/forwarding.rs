@@ -10,7 +10,7 @@ use http::Uri;
 use tdns_config::forwarding::{ForwardingConfig, Protocol};
 use tdns_policy::forwarding::{ForwardTarget, ForwardTransport, ForwardingPolicy};
 use tdns_resolver::PeerProtocol;
-use tdns_transport::TlsTrust;
+use tdns_transport::{DoqTrust, TlsTrust};
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct TargetKey {
@@ -41,6 +41,7 @@ pub(crate) struct Prepared {
     pub(crate) first: Option<Peer>,
     pub(crate) trust: Option<TlsTrust>,
     pub(crate) doh_trust: Option<TlsTrust>,
+    pub(crate) quic_trust: Option<DoqTrust>,
 }
 
 impl Prepared {
@@ -51,6 +52,7 @@ impl Prepared {
         let mut first = None;
         let mut trust = None;
         let mut doh_trust = None;
+        let mut quic_trust = None;
         if config.enabled {
             for group in &config.groups {
                 if !group.enabled {
@@ -83,7 +85,7 @@ impl Prepared {
                             Protocol::Tcp => (ForwardTransport::Tcp, PeerProtocol::Tcp),
                             Protocol::Tls => (ForwardTransport::Tls, PeerProtocol::Tls),
                             Protocol::Https => (ForwardTransport::Https, PeerProtocol::Https),
-                            _ => return Err(invalid("route transport is not available")),
+                            Protocol::Quic => (ForwardTransport::Quic, PeerProtocol::Quic),
                         };
                         for endpoint in &forwarder.addresses {
                             let (address, tls_name, doh_uri) = match protocol {
@@ -100,6 +102,13 @@ impl Prepared {
                                     }
                                     let (address, name, uri) = parse_https_peer(endpoint)?;
                                     (address, Some(name), Some(uri))
+                                }
+                                PeerProtocol::Quic => {
+                                    if quic_trust.is_none() {
+                                        quic_trust = Some(DoqTrust::from_pem(&read_ca(ca)?)?);
+                                    }
+                                    let (address, name) = parse_quic_peer(endpoint)?;
+                                    (address, Some(name), None)
                                 }
                                 _ => (parse_peer(endpoint, 53)?, None, None),
                             };
@@ -133,6 +142,7 @@ impl Prepared {
             first,
             trust,
             doh_trust,
+            quic_trust,
         })
     }
 }
@@ -230,6 +240,24 @@ fn parse_tls_peer(endpoint: &str) -> io::Result<(SocketAddr, String)> {
     }
 }
 
+fn parse_quic_peer(endpoint: &str) -> io::Result<(SocketAddr, String)> {
+    let endpoint = endpoint.strip_prefix("quic://").unwrap_or(endpoint);
+    if endpoint.contains("://") {
+        return Err(invalid("invalid DoQ endpoint scheme"));
+    }
+    if let Some(ip) = endpoint
+        .strip_prefix('[')
+        .and_then(|value| value.strip_suffix(']'))
+    {
+        let ip = ip
+            .parse::<IpAddr>()
+            .map_err(|_| invalid("invalid DoQ IP address"))?;
+        let address = parse_peer(&ip.to_string(), 853)?;
+        return Ok((address, ip.to_string()));
+    }
+    parse_tls_peer(endpoint)
+}
+
 fn parse_peer(endpoint: &str, default_port: u16) -> io::Result<SocketAddr> {
     let address = endpoint
         .parse::<SocketAddr>()
@@ -257,7 +285,26 @@ fn invalid(message: &'static str) -> io::Error {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_https_peer;
+    use super::{parse_https_peer, parse_quic_peer};
+
+    #[test]
+    fn quic_requires_a_concrete_peer_and_matching_bootstrap_port() {
+        let (peer, name) = parse_quic_peer("quic://localhost:55304 (127.0.0.1:55304)").unwrap();
+        assert_eq!(peer.to_string(), "127.0.0.1:55304");
+        assert_eq!(name, "localhost");
+        let (peer, name) = parse_quic_peer("quic://[::1]").unwrap();
+        assert_eq!(peer.to_string(), "[::1]:853");
+        assert_eq!(name, "::1");
+        for endpoint in [
+            "quic://localhost:853",
+            "quic://localhost:853 (127.0.0.1:854)",
+            "quic://localhost:0 (127.0.0.1:0)",
+            "tls://127.0.0.1:853",
+            "quic://224.0.0.1:853",
+        ] {
+            assert!(parse_quic_peer(endpoint).is_err(), "accepted {endpoint}");
+        }
+    }
 
     #[test]
     fn https_requires_concrete_bootstrap_and_matching_port() {

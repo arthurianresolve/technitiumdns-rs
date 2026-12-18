@@ -11,10 +11,11 @@ use http::{Request, Response, StatusCode, header};
 use quinn::crypto::rustls::QuicClientConfig;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName};
 use rustls::{ClientConfig, RootCertStore, ServerConfig};
+use sha2::Digest;
 use tdns_transport::{
-    ClientRequest, Ingress, IngressLimits, ListenerName, OutboundSources, QuicListener,
-    QuicProtocol, TlsIdentity, TlsTrust, Transport, exchange_doh, is_tls_certificate_error,
-    serve_doh2, serve_dot,
+    ClientRequest, DoqTrust, Ingress, IngressLimits, ListenerName, OutboundSources, QuicListener,
+    QuicProtocol, TlsIdentity, TlsTrust, Transport, exchange_doh, exchange_doq,
+    is_tls_certificate_error, serve_doh2, serve_dot,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -793,6 +794,100 @@ async fn doq_fin_and_message_id_gate_dispatch_on_each_stream() {
         listener.await.unwrap().unwrap();
         assert!(log.try_recv().is_err());
     }).await.unwrap();
+}
+
+#[tokio::test]
+async fn authenticated_doq_egress_frames_and_verifies_the_peer() {
+    timeout(WINDOW, async {
+        let (identity, cert) = certificate();
+        let pem = format!(
+            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+            STANDARD.encode(cert.as_ref())
+        );
+        let trust = DoqTrust::from_pem(pem.as_bytes()).unwrap();
+        let expected_digest: [u8; 32] = sha2::Sha256::digest(pem.as_bytes()).into();
+        assert_eq!(trust.digest(), expected_digest);
+        let server = QuicListener::bind(
+            loopback(),
+            QuicProtocol::Doq,
+            &identity,
+            IngressLimits::default(),
+        )
+        .unwrap();
+        let local = server.local_addr().unwrap();
+        let (stop, wait) = oneshot::channel();
+        let (seen, mut log) = mpsc::unbounded_channel();
+        let listener = tokio::spawn(server.serve(echo(seen), async {
+            let _ = wait.await;
+        }));
+        let request = query(0);
+        let result = exchange_doq(
+            &trust,
+            OutboundSources::default(),
+            local,
+            "localhost",
+            &request,
+            tokio::time::Instant::now() + WINDOW,
+        )
+        .await
+        .unwrap();
+        assert_eq!(result, answer(request.clone()));
+        let (ingress, name) = log.recv().await.unwrap();
+        assert_eq!(ingress.listener, local);
+        assert_eq!(ingress.transport, Transport::Doq);
+        assert_eq!(ingress.peer.ip(), local.ip());
+        assert_eq!(name, Some(ListenerName::Tls("localhost".into())));
+        assert!(
+            exchange_doq(
+                &trust,
+                OutboundSources::default(),
+                local,
+                "other.localhost",
+                &request,
+                tokio::time::Instant::now() + WINDOW,
+            )
+            .await
+            .is_err()
+        );
+        let (_, unrelated) = certificate();
+        let unrelated_pem = format!(
+            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+            STANDARD.encode(unrelated.as_ref())
+        );
+        let wrong_trust = DoqTrust::from_pem(unrelated_pem.as_bytes()).unwrap();
+        assert!(
+            exchange_doq(
+                &wrong_trust,
+                OutboundSources::default(),
+                local,
+                "localhost",
+                &request,
+                tokio::time::Instant::now() + WINDOW,
+            )
+            .await
+            .is_err()
+        );
+        let bad = query(1);
+        assert_eq!(
+            exchange_doq(
+                &trust,
+                OutboundSources::default(),
+                local,
+                "localhost",
+                &bad,
+                tokio::time::Instant::now() + WINDOW
+            )
+            .await
+            .unwrap_err()
+            .kind(),
+            std::io::ErrorKind::InvalidData,
+        );
+        assert!(log.try_recv().is_err());
+        stop.send(()).unwrap();
+        listener.await.unwrap().unwrap();
+    })
+    .await
+    .unwrap();
 }
 
 #[test]

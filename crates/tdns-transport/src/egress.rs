@@ -172,21 +172,26 @@ impl OutboundSources {
         }
     }
 
+    pub(crate) fn datagram_binding(self, upstream: SocketAddr) -> (SocketAddr, SocketAddr) {
+        let upstream = canonical_upstream(upstream);
+        let local = self.source(upstream).unwrap_or_else(|| {
+            if upstream.is_ipv4() {
+                SocketAddr::from(([0; 4], 0))
+            } else {
+                SocketAddr::from(([0; 16], 0))
+            }
+        });
+        (upstream, local)
+    }
+
     /// Connect a datagram socket to the selected peer, retaining its local source.
     pub async fn connect_udp(
         self,
         upstream: SocketAddr,
         deadline: Instant,
     ) -> io::Result<UdpSocket> {
-        let upstream = canonical_upstream(upstream);
+        let (upstream, local) = self.datagram_binding(upstream);
         connect_before(deadline, async {
-            let local = self.source(upstream).unwrap_or_else(|| {
-                if upstream.is_ipv4() {
-                    SocketAddr::from(([0; 4], 0))
-                } else {
-                    SocketAddr::from(([0; 16], 0))
-                }
-            });
             let socket = UdpSocket::bind(local).await?;
             socket.connect(upstream).await?;
             Ok(socket)
