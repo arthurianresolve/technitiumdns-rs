@@ -8,7 +8,7 @@
   "soa_ttl": 30,
   "soa_minimum": 20,
   "client_timeout_ms": 1500,
-  "forwarder_timeout_ms": 700,
+  "forwarder_timeout_ms": 1000,
   "observation_ms": 100,
   "scenarios": [
     {"id": "S05-NEG-VALID", "name": "valid-negative.example", "soa_owner": "example", "ede": "none"},

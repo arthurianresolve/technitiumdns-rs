@@ -29,7 +29,7 @@ EXPECTED_INPUT = {
     'case': 'S05-STALE-001', 'path': 'DnsServer UDP/Forwarder/CacheZoneManager',
     'peer': '127.0.0.12:8855', 'listen': '127.0.0.1:54059',
     'udp_limit': 1232, 'first_id': 6400, 'soa_ttl': 30, 'soa_minimum': 20,
-    'client_timeout_ms': 1500, 'forwarder_timeout_ms': 700,
+    'client_timeout_ms': 1500, 'forwarder_timeout_ms': 1000,
     'observation_ms': 100,
     'scenarios': [
         {'id': 'S05-NEG-VALID', 'name': 'valid-negative.example',
