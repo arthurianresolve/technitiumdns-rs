@@ -107,7 +107,9 @@ impl Connection {
 }
 
 fn questions_match(response: &DnsResponse, request: &DnsRequest) -> bool {
-    response.queries.len() == request.queries.len()
+    response.metadata.id == request.metadata.id
+        && response.metadata.op_code == request.metadata.op_code
+        && response.queries.len() == request.queries.len()
         && response
             .queries
             .iter()
