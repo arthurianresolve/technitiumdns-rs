@@ -40,6 +40,7 @@ SOURCES = (
     'crates/tdns-resolver/src/native.rs',
     'crates/tdns-resolver/src/pool.rs',
     'crates/tdns-resolver/src/backend.rs',
+    'crates/tdns-resolver/src/backend/udp.rs',
     'crates/tdns-resolver/src/backend/diagnostics.rs',
     'crates/tdns-resolver/src/config.rs',
     'crates/tdns-resolver/src/lib.rs',
@@ -304,7 +305,7 @@ def provenance(binary):
             'input_sha256': sha(INPUT), 'original_reference_sha256': sha(REFERENCE)}
 
 
-def validate_report(report):
+def validate_report(report, *, require_current=True):
     spec, original = fixture()
     build = report['provenance']
     commit = build['source_commit']
@@ -319,14 +320,17 @@ def validate_report(report):
                                cwd=ROOT, check=False, capture_output=True).returncode == 0
             and len(build['daemon_executable_sha256']) == 64
             and bytes.fromhex(build['daemon_executable_sha256'])
-            and set(build['source_sha256']) == set(SOURCES),
+            and (set(build['source_sha256']) == set(SOURCES)
+                 if require_current else
+                 set(build['source_sha256']) == set(SOURCES) -
+                 {'crates/tdns-resolver/src/backend/udp.rs'}),
             'native view identity or provenance differs')
     for path, digest in build['source_sha256'].items():
         blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
                               check=False, capture_output=True)
         require(blob.returncode == 0
                 and hashlib.sha256(blob.stdout).hexdigest() == digest
-                and sha(ROOT / path) == digest,
+                and (not require_current or sha(ROOT / path) == digest),
                 f'native view candidate source changed: {path}')
     require(len(report['process_ids']) == len(spec['trials']) == 3
             and len(set(report['process_ids'])) == 3,
@@ -379,20 +383,30 @@ def main():
     parser.add_argument('binary', nargs='?', help='tdnsd executable for isolated capture')
     parser.add_argument('--check-sources', action='store_true')
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--historical-report', type=Path)
     parser.add_argument('--compare', nargs=2, type=Path, metavar=('FIRST', 'SECOND'))
     args = parser.parse_args()
     if args.check_sources:
-        require(args.binary is None and args.report is None and args.compare is None,
+        require(args.binary is None and args.report is None and args.compare is None
+                and args.historical_report is None,
                 'source check does not capture')
         check_sources()
         return
     if args.report:
-        require(args.binary is None and args.compare is None, 'offline report does not capture')
+        require(args.binary is None and args.compare is None
+                and args.historical_report is None, 'offline report does not capture')
         validate_report(json.loads(args.report.read_bytes()))
         print('Committed native view candidate evidence verified offline.')
         return
+    if args.historical_report:
+        require(args.binary is None and args.compare is None,
+                'historical report does not capture')
+        validate_report(json.loads(args.historical_report.read_bytes()), require_current=False)
+        print('Historical native view candidate evidence verified offline.')
+        return
     if args.compare:
-        require(args.binary is None, 'independent comparison does not capture')
+        require(args.binary is None and args.historical_report is None,
+                'independent comparison does not capture')
         print(json.dumps(compare_independent(*args.compare), indent=2))
         return
     require(args.binary is not None and Path.cwd().resolve() == ROOT,
