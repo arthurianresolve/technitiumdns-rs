@@ -210,6 +210,10 @@ serving and prefetch. `--forwarding-config` adds native multi-target routes.
 These paths still need the integrated S05/S06 review; general upstream
 connection reuse remains open. A [loopback DoT profile](evidence/s05/DOT-CONNECTION-PROFILE.md)
 records the current cold-connection cost without claiming release performance.
+The tested `--resolver-config` UDP forwarding path does not propagate client
+ECS upstream or include it in client responses; its [native ECS boundary](evidence/s05/NATIVE-ECS-BOUNDARY.md)
+remains open under Q043. Other native transports have no matched ECS replay.
+The explicit-peer path has separate scoped ECS cache and replay evidence.
 The [daemon packet run](evidence/s05/DAEMON-FORWARDING.md) uses a disposable
 loopback peer.
 

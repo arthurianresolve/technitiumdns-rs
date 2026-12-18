@@ -32,3 +32,10 @@ backend reconciliation at a pinned candidate. Q043, peer-work differences,
 independent deviation approval and S05/S06 integrated acceptance remain open.
 No unmeasured performance or compatibility claim follows from this component
 selection.
+
+The [native ECS diagnostic](NATIVE-ECS-BOUNDARY.md) confirms that the tested
+UDP forwarding route sends no ECS upstream and returns no ECS to clients,
+including when the client sent one. Its question-keyed pool reuses the same
+global result across the measured prefixes. Other native transports have no
+matched ECS replay. This is a scoped feature gap, not evidence that the
+explicit-peer ECS selector applies to the native path.

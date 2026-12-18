@@ -1,0 +1,27 @@
+{
+  "binary_sha256": "43d9d9e49b46f2a5976dbcbce7e8405eb7dfaf273b761409a215d25eecdf0796",
+  "case": "S05-ECS-001",
+  "client_ecs_sources": [
+    "198.51.100.0/24",
+    "198.51.101.0/24"
+  ],
+  "first": {
+    "answer": "192.0.2.10",
+    "ecs_present": false,
+    "opt_data_hex": "",
+    "peer_requests": 1,
+    "ttl": 120
+  },
+  "outbound_ecs_present": false,
+  "outbound_opt_data_hex": "",
+  "path": "--resolver-config/udp",
+  "peer_quiet_window_ms": 50,
+  "query_input_sha256": "ae040a92fe85ccf8c26b6560a72fc7257dfebf4471d744fe29b56772b85aeeee",
+  "second": {
+    "answer": "192.0.2.10",
+    "ecs_present": false,
+    "opt_data_hex": "",
+    "peer_requests": 0,
+    "ttl": 120
+  }
+}
