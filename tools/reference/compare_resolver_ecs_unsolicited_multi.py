@@ -30,26 +30,31 @@ CONTROLS = (
     'changed early-response observation',
 )
 
+ALL_INVALID_CONTROL = 'removed second unsolicited peer ECS'
+
 
 def profile(inputs):
-    require(inputs == {
+    common = {
         'case': 'S05-ECS-001',
-        'name': 'other.unsolicited-ecs.lab.example.com',
         'server': '127.0.0.10:54058',
         'clients': ['127.0.0.31', '127.0.0.32'],
         'peers': ['127.0.0.11:53011', '127.0.0.12:53012'],
-        'first_id': 28622,
         'udp_limit': 1232,
         'ttl': 60,
         'ecs_address': '198.51.100.0',
         'ecs_source': 24,
         'ecs_scope': 24,
         'scoped_answer': '192.0.2.10',
-        'plain_answer': '192.0.2.20',
         'hold_ms': 100,
         'warm_settle_ms': 100,
         'observation_ms': 100,
-    }, 'multi-target unsolicited ECS input profile differs')
+    }
+    mixed = {**common, 'name': 'other.unsolicited-ecs.lab.example.com',
+             'first_id': 28622, 'plain_answer': '192.0.2.20'}
+    all_invalid = {**common, 'name': 'unsolicited-ecs.lab.example.com',
+                   'first_id': 28620, 'all_invalid': True}
+    require(inputs in (mixed, all_invalid),
+            'multi-target unsolicited ECS input profile differs')
 
 
 def validate(row, inputs, *, normalized=False):
@@ -75,7 +80,7 @@ def validate(row, inputs, *, normalized=False):
     ]
     require(row['route_traces'] == expected_routes,
             'multi-target unsolicited ECS selected route differs')
-    require(row['answered_before_plain_peer'] is True,
+    require(row['answered_before_second_peer'] is True,
             'multi-target unsolicited ECS early-response observation differs')
     question = question_wire(inputs['name'])
     for offset, field in enumerate(('first', 'warm')):
@@ -106,10 +111,11 @@ def validate(row, inputs, *, normalized=False):
         require(observed['query_hex'] ==
                 packet(ident, 0x0100, question, inputs['udp_limit']),
                 'multi-target unsolicited ECS outbound peer query differs')
+        scoped = index == 0 or inputs.get('all_invalid', False)
         option = (ecs_option(ipaddress.ip_address(inputs['ecs_address']),
                              inputs['ecs_source'], inputs['ecs_scope'])
-                  if index == 0 else b'')
-        address = inputs['scoped_answer'] if index == 0 else inputs['plain_answer']
+                  if scoped else b'')
+        address = inputs['scoped_answer'] if scoped else inputs['plain_answer']
         require(observed['response_hex'] == packet(ident, 0x8180, question,
                 inputs['udp_limit'], answer=(inputs['ttl'], address), option=option),
                 'multi-target unsolicited ECS peer response differs')
@@ -120,7 +126,7 @@ def validate(row, inputs, *, normalized=False):
         'peer_requests': [2, 0],
         'client_answers': [inputs['scoped_answer'], inputs['scoped_answer']],
         'client_ecs': None,
-        'first_response_before_plain_peer': True,
+        'first_response_before_second_peer': True,
         'direct_core_cache_address': None,
     }
 
@@ -189,7 +195,7 @@ def negative_controls(first, second, inputs):
     faults.append(bad)
     faults.append(first)
     bad = copy.deepcopy(second)
-    bad['answered_before_plain_peer'] = False
+    bad['answered_before_second_peer'] = False
     faults.append(bad)
     reasons = (
         'client response differs', 'client response differs',
@@ -199,7 +205,13 @@ def negative_controls(first, second, inputs):
         'loaded assembly digest differs', 'reused process identity',
         'early-response observation differs',
     )
-    for label, fault, reason in zip(CONTROLS, faults, reasons, strict=True):
+    if inputs.get('all_invalid', False):
+        bad = copy.deepcopy(second)
+        bad['first_peers'][1]['response_hex'] = bad['first_peers'][1]['response_hex'][:-26] + '0000'
+        faults.append(bad)
+    labels = (*CONTROLS, ALL_INVALID_CONTROL) if inputs.get('all_invalid', False) else CONTROLS
+    reasons = (*reasons, 'peer response differs') if inputs.get('all_invalid', False) else reasons
+    for label, fault, reason in zip(labels, faults, reasons, strict=True):
         try:
             compare(first, fault, inputs)
         except ValueError as error:
@@ -221,7 +233,8 @@ def validate_reference(report, inputs, input_bytes):
                 'peer_dns_id': 'zero after checking each query-response pair',
                 'socket_ports': 'replace valid 127.0.0.1, .31 and .32 ports with *',
             } and
-            report['controls_rejected'] == list(CONTROLS) and
+            report['controls_rejected'] == list((*CONTROLS, ALL_INVALID_CONTROL)
+                                                if inputs.get('all_invalid', False) else CONTROLS) and
             report['input_sha256'] == hashlib.sha256(input_bytes).hexdigest(),
             'stored multi-target unsolicited ECS comparison differs')
 
@@ -238,11 +251,12 @@ def main():
     result = compare(first, second, inputs)
     negative_controls(first, second, inputs)
     result['input_sha256'] = hashlib.sha256(inputs_bytes).hexdigest()
-    result['controls_rejected'] = list(CONTROLS)
+    controls = (*CONTROLS, ALL_INVALID_CONTROL) if inputs.get('all_invalid', False) else CONTROLS
+    result['controls_rejected'] = list(controls)
     (args.run / 'resolver-ecs-unsolicited-multi-comparison.json').write_text(
         json.dumps(result, indent=2) + '\n')
     print(f"One two-target unsolicited ECS trial matched in processes {first['process']} and {second['process']}")
-    print(f'{len(CONTROLS)} negative controls rejected')
+    print(f'{len(controls)} negative controls rejected')
 
 
 if __name__ == '__main__':

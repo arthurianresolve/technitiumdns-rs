@@ -108,10 +108,11 @@ and [TCP](../evidence/s05/resolver-ecs-unsolicited-tcp-reference.json) and
 [DoT](../evidence/s05/resolver-ecs-unsolicited-dot-reference.json) captures
 accepted the scoped A, served it warm to another client and retained it in a
 direct cache lookup without ECS metadata. The
-[two-target UDP capture](../evidence/s05/resolver-ecs-unsolicited-multi-reference.json)
-also returned the unsolicited scoped A before a held plain target replied,
-then served it warm with no further peer work; its direct core cache lookup
-had no entry. The
+[mixed-peer](../evidence/s05/resolver-ecs-unsolicited-multi-reference.json)
+and [all-invalid](../evidence/s05/resolver-ecs-unsolicited-multi-all-invalid-reference.json)
+two-target UDP captures also returned the first unsolicited scoped A before
+the second target replied, then served it warm with no further peer work;
+their direct core cache lookups had no entry. The
 [Rust guard](../evidence/s05/NATIVE-ECS-BOUNDARY.md#unsolicited-peer-ecs-while-native-ecs-is-disabled)
 rejects it on native UDP/TCP, explicit DoT and two-target UDP routes; review
 this security deviation and capture the remaining encrypted, iterative and

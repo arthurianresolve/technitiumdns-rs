@@ -129,13 +129,22 @@ original answered with that A before the held plain target replied. The
 second client received the scoped A warm with zero additional peer requests.
 Four fresh isolated processes in two capture invocations agreed on the
 normalized report, SHA-256
-`1cdf827261eade131c4bc800ec8477cb597e261d72352712fec7e9f3398435c9`.
+`0733ed74a74b576359d99cb3f895df0d9a0044017de8781f54b0c6327f274c8e`.
 The comparator checked exact client and peer packets, both selected routes,
 two positive peer observer controls, four loaded assembly digests and eleven
 mutation controls. A direct core cache-zone lookup returned no entry on this
 Advanced Forwarding path; the warm client result proves answer reuse but does
-not identify its internal cache owner. The pinned original's all-invalid
-two-target schedule and encrypted multi-target routes remain unmeasured.
+not identify its internal cache owner. The separate
+[all-invalid two-target capture](resolver-ecs-unsolicited-multi-all-invalid-reference.json)
+uses the same base name and client IDs as the Rust all-invalid regression.
+Both peers returned unsolicited `/24` scoped A answers; the original returned
+the first peer's A before the second replied and served it warm with zero new
+peer requests. Four further isolated processes in two capture invocations
+produced the same normalized report, SHA-256
+`f33cb00ca023938a561958f56d306432da7c87fc16a3385de6e570a1d3486f12`.
+The comparator rejected twelve controls, including removal of ECS from the
+second peer. The direct core cache lookup again had no entry. Encrypted
+multi-target routes remain unmeasured.
 The first exploratory wrapper exited 2 after both processes because the new
 comparator file was not yet present; it was a harness failure. Two subsequent
 full capture invocations and the offline evidence verifier passed.
@@ -184,6 +193,7 @@ bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-tcp
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-dot
 bash tools/reference/capture_resolver_views.sh --multi-ecs-unsolicited
+bash tools/reference/capture_resolver_views.sh --multi-ecs-unsolicited-all-invalid
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config \
   s05_ecs_001_dot_rejects_unsolicited_peer_ecs_before_global_cache -- --exact
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config \

@@ -34,7 +34,10 @@ internal static class ResolverMultiEcsUnsolicited
         byte ecsSource = spec.GetProperty("ecs_source").GetByte();
         byte ecsScope = spec.GetProperty("ecs_scope").GetByte();
         var scopedAnswer = IPAddress.Parse(spec.GetProperty("scoped_answer").GetString()!);
-        var plainAnswer = IPAddress.Parse(spec.GetProperty("plain_answer").GetString()!);
+        bool allInvalid = spec.TryGetProperty("all_invalid", out var allInvalidValue) &&
+            allInvalidValue.GetBoolean();
+        var secondAnswer = allInvalid ? scopedAnswer :
+            IPAddress.Parse(spec.GetProperty("plain_answer").GetString()!);
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
         using var peer0 = new UdpClient(peerEndpoints[0]);
@@ -114,9 +117,9 @@ internal static class ResolverMultiEcsUnsolicited
         var scopedResponse = Reply(firstQueries[0].query, scopedAnswer, true);
         await peer0.SendAsync(Wire(scopedResponse), firstPeerQueries[0].Result.RemoteEndPoint, timeout.Token);
         var delay = Task.Delay(holdMs, timeout.Token);
-        bool answeredBeforePlainPeer = await Task.WhenAny(firstClientReply, delay) == firstClientReply;
-        var plainResponse = Reply(firstQueries[1].query, plainAnswer, false);
-        await peer1.SendAsync(Wire(plainResponse), firstPeerQueries[1].Result.RemoteEndPoint, timeout.Token);
+        bool answeredBeforeSecondPeer = await Task.WhenAny(firstClientReply, delay) == firstClientReply;
+        var secondResponse = Reply(firstQueries[1].query, secondAnswer, allInvalid);
+        await peer1.SendAsync(Wire(secondResponse), firstPeerQueries[1].Result.RemoteEndPoint, timeout.Token);
         var firstReceived = await firstClientReply;
         await Task.Delay(warmSettleMs, timeout.Token);
 
@@ -137,7 +140,7 @@ internal static class ResolverMultiEcsUnsolicited
             var query = Read(forwarded.Buffer);
             if (query.IsResponse || query.Question.Count != 1 || !query.Question.Single().Equals(question))
                 throw new InvalidDataException("Unexpected multi-target warm peer question");
-            var reply = Reply(query, plainAnswer, false);
+            var reply = Reply(query, secondAnswer, false);
             byte[] replyBytes = Wire(reply);
             await peers[index].SendAsync(replyBytes, forwarded.RemoteEndPoint, timeout.Token);
             warmPeers.Add(new { peer = peerEndpoints[index].ToString(),
@@ -167,7 +170,7 @@ internal static class ResolverMultiEcsUnsolicited
             case_id = spec.GetProperty("case").GetString(),
             peer_observer_control = true, ecs_enabled = server.EDnsClientSubnet,
             route_traces = routeObserver.Traces.ToArray(),
-            hold_ms = holdMs, answered_before_plain_peer = answeredBeforePlainPeer,
+            hold_ms = holdMs, answered_before_second_peer = answeredBeforeSecondPeer,
             warm_settle_ms = warmSettleMs, observation_ms = observationMs,
             first = new { client = client0.Client.LocalEndPoint!.ToString(), id = firstId,
                 query_hex = Convert.ToHexStringLower(Wire(firstRequest)),
@@ -178,7 +181,7 @@ internal static class ResolverMultiEcsUnsolicited
                 peer_requests = warmPeers },
             first_peers = firstQueries.Select((row, index) => new {
                 row.peer, row.requester, row.query_hex,
-                response_hex = Convert.ToHexStringLower(Wire(index == 0 ? scopedResponse : plainResponse))
+                response_hex = Convert.ToHexStringLower(Wire(index == 0 ? scopedResponse : secondResponse))
             }).ToArray(),
             cache_lookup = new {
                 address = (cachedAnswer?.RDATA as DnsARecordData)?.Address.ToString(),

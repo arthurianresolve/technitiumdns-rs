@@ -1362,9 +1362,20 @@ validate_resolver_ecs_unsolicited_multi_reference(
     json.loads(ecs_unsolicited_multi_input_bytes),
     ecs_unsolicited_multi_input_bytes)
 verify_group(ROOT, [ecs_unsolicited_multi_input_path, ecs_unsolicited_multi_report_path],
-             '0a22faad15597e41d4617dadb7c7881ec32e9f0077464bd91257d1b81fca3743',
+             'a4ee8eb9e1d6aab1df57af07341f90fc99e74256bf61d0bf735b88abb55d1e2a',
              'S05 original two-target unsolicited ECS reference')
 print('S05 original two-target route accepted unsolicited ECS before the other peer replied, then served it warm with zero new peer requests; the direct core cache lookup had no entry.')
+ecs_unsolicited_multi_invalid_input_path = s05 / 'resolver-ecs-unsolicited-multi-all-invalid-inputs.json'
+ecs_unsolicited_multi_invalid_report_path = s05 / 'resolver-ecs-unsolicited-multi-all-invalid-reference.json'
+ecs_unsolicited_multi_invalid_input_bytes = ecs_unsolicited_multi_invalid_input_path.read_bytes()
+validate_resolver_ecs_unsolicited_multi_reference(
+    json.loads(ecs_unsolicited_multi_invalid_report_path.read_bytes()),
+    json.loads(ecs_unsolicited_multi_invalid_input_bytes),
+    ecs_unsolicited_multi_invalid_input_bytes)
+verify_group(ROOT, [ecs_unsolicited_multi_invalid_input_path, ecs_unsolicited_multi_invalid_report_path],
+             '7dbe39a5228eca9f0283fa8d41f1d119fe36859923711e4657e51721cd704552',
+             'S05 original all-invalid two-target unsolicited ECS reference')
+print('S05 original all-invalid two-target route also served the first unsolicited scoped A warm before the second invalid peer replied; twelve controls were rejected.')
 ecs_cap_input_path = s05 / 'resolver-ecs-cap-wire-inputs.json'
 ecs_cap_report_path = s05 / 'resolver-ecs-cap-wire-reference.json'
 ecs_cap_input_bytes = ecs_cap_input_path.read_bytes()

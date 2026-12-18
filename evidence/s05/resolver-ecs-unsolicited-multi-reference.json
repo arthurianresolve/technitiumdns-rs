@@ -25,7 +25,7 @@
     "peer_observer_control": true,
     "ecs_enabled": false,
     "hold_ms": 100,
-    "answered_before_plain_peer": true,
+    "answered_before_second_peer": true,
     "warm_settle_ms": 100,
     "observation_ms": 100
   },
@@ -91,7 +91,7 @@
       }
     ],
     "hold_ms": 100,
-    "answered_before_plain_peer": true,
+    "answered_before_second_peer": true,
     "warm_settle_ms": 100,
     "observation_ms": 100,
     "first": {
@@ -138,7 +138,7 @@
       "192.0.2.10"
     ],
     "client_ecs": null,
-    "first_response_before_plain_peer": true,
+    "first_response_before_second_peer": true,
     "direct_core_cache_address": null
   },
   "normalization": {

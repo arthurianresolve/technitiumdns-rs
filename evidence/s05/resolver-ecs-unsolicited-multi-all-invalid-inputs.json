@@ -1,0 +1,18 @@
+{
+  "case": "S05-ECS-001",
+  "name": "unsolicited-ecs.lab.example.com",
+  "server": "127.0.0.10:54058",
+  "clients": ["127.0.0.31", "127.0.0.32"],
+  "peers": ["127.0.0.11:53011", "127.0.0.12:53012"],
+  "first_id": 28620,
+  "udp_limit": 1232,
+  "ttl": 60,
+  "ecs_address": "198.51.100.0",
+  "ecs_source": 24,
+  "ecs_scope": 24,
+  "scoped_answer": "192.0.2.10",
+  "all_invalid": true,
+  "hold_ms": 100,
+  "warm_settle_ms": 100,
+  "observation_ms": 100
+}
