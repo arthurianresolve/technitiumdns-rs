@@ -2137,6 +2137,124 @@ fn s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope() {
 }
 
 #[test]
+fn s05_ecs_001_daemon_uses_covered_socket_client_for_cache_selection() {
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let (mut daemon, listener) =
+        start_default_udp(peer.local_addr().unwrap(), &["--ecs-max-v4", "32"]);
+    let lower = UdpSocket::bind("127.0.0.8:0").unwrap();
+    let upper = UdpSocket::bind("127.0.0.200:0").unwrap();
+    for client in [&lower, &upper] {
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+    }
+    let name = Name::from_ascii("ecs-covering-client.lab.example.com.").unwrap();
+    let ecs_address: IpAddr = "127.0.0.0".parse().unwrap();
+    let steps = [
+        (&lower, 25, Some((25, "192.0.2.25")), 25, "192.0.2.25"),
+        (&upper, 24, Some((24, "192.0.2.24")), 24, "192.0.2.24"),
+        (&lower, 24, None, 25, "192.0.2.25"),
+    ];
+    let mut buffer = [0; 4096];
+    for (index, (client, source_prefix, peer_answer, reply_scope, expected_a)) in
+        steps.into_iter().enumerate()
+    {
+        let id = 29100 + index as u16;
+        let mut query = Message::new(id, MessageType::Query, OpCode::Query);
+        query.metadata.recursion_desired = true;
+        query.add_query(Query::query(name.clone(), RecordType::A));
+        let mut edns = Edns::new();
+        edns.set_max_payload(1232);
+        edns.options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(
+                ecs_address,
+                source_prefix,
+                0,
+            )));
+        query.set_edns(edns);
+        client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+
+        if let Some((peer_scope, answer_ip)) = peer_answer {
+            let (size, origin) = peer.recv_from(&mut buffer).unwrap();
+            let upstream = Message::from_vec(&buffer[..size]).unwrap();
+            assert_eq!(upstream.queries, query.queries);
+            let Some(EdnsOption::Subnet(subnet)) = upstream
+                .edns
+                .as_ref()
+                .unwrap()
+                .options()
+                .get(EdnsCode::Subnet)
+            else {
+                panic!("covered-client peer query omitted ECS")
+            };
+            assert_eq!(subnet.addr(), ecs_address);
+            assert_eq!(
+                (subnet.source_prefix(), subnet.scope_prefix()),
+                (source_prefix, 0)
+            );
+            let mut answer = Message::new(
+                upstream.metadata.id,
+                MessageType::Response,
+                upstream.metadata.op_code,
+            );
+            answer.queries.clone_from(&upstream.queries);
+            answer.metadata.recursion_desired = true;
+            answer.metadata.recursion_available = true;
+            answer.add_answer(Record::from_rdata(
+                name.clone(),
+                120,
+                RData::A(A(answer_ip.parse().unwrap())),
+            ));
+            let mut peer_edns = Edns::new();
+            peer_edns.set_max_payload(1232);
+            peer_edns
+                .options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(
+                    ecs_address,
+                    source_prefix,
+                    peer_scope,
+                )));
+            answer.set_edns(peer_edns);
+            peer.send_to(&answer.to_vec().unwrap(), origin).unwrap();
+        }
+
+        let (size, source) = client.recv_from(&mut buffer).unwrap();
+        assert_eq!(source, listener);
+        let response = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(response.metadata.id, id);
+        assert_eq!(response.metadata.response_code, ResponseCode::NoError);
+        assert_eq!(response.answers.len(), 1);
+        assert_eq!(
+            response.answers[0].data,
+            RData::A(A(expected_a.parse().unwrap()))
+        );
+        let Some(EdnsOption::Subnet(subnet)) = response
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .get(EdnsCode::Subnet)
+        else {
+            panic!("covered-client response omitted ECS")
+        };
+        assert_eq!(subnet.addr(), ecs_address);
+        assert_eq!(
+            (subnet.source_prefix(), subnet.scope_prefix()),
+            (source_prefix, reply_scope)
+        );
+    }
+    peer.set_read_timeout(Some(Duration::from_millis(50)))
+        .unwrap();
+    assert!(matches!(
+        peer.recv_from(&mut buffer),
+        Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+    ));
+    stop(&mut daemon);
+}
+
+#[test]
 fn s05_ecs_001_daemon_chooses_live_ipv6_narrow_scope_over_broad_scope() {
     live_ecs_overlap_daemon_trial(
         include_str!("../../../evidence/s05/resolver-ecs-v6-overlap-live-inputs.json"),

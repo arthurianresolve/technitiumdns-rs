@@ -170,13 +170,22 @@ The comparator checks exact query and reply packets, both retained entries,
 socket sources, peer counts, observer control, culture and loaded assemblies;
 it rejects nine mutations. Only the normalized synthetic report is committed.
 The Rust resolver regression now uses the same client and ECS addresses and
-name; a separate daemon-socket replay and independent review remain open.
-Q043 stays open for the broader source, view, family and expiry matrix.
+name. A [separate daemon UDP test](../../crates/tdnsd/tests/forwarding_config.rs)
+binds actual loopback sources `127.0.0.8` and `127.0.0.200` and sends matching
+`/25`, `/24`, `/24` ECS shapes through the production listener. Its upper-half
+read missed `/25` and reached the peer; its lower-half read selected the live
+`/25` without peer work. This is a structural socket-path replay, with
+different address bytes from the pinned documentation-range capture. Exact
+daemon packet pairing and independent review remain open. Q043 stays open for
+the broader source, view, family and expiry matrix. The locked offline
+`forwarding_config` binary passed all 48 tests, and workspace strict Clippy
+and formatting passed on Rust 1.99.1.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --ecs-covering-client
 python3 -B tools/reference/verify_evidence.py
 cargo +1.99.1 test --locked --offline -p tdns-resolver --test ecs_forwarding s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection -- --exact
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_uses_covered_socket_client_for_cache_selection -- --exact
 ```
 
 ## Exact-source UDP client-wire control
