@@ -1673,15 +1673,45 @@ verify_group(ROOT, [ecs_v6_cap_input_path, ecs_v6_cap_report_path],
              '7522daa5ae8d3cd8cc7dd9f24814aadbf308f6ae4f91c77e4f4a62559fcb1258',
              'S05 original IPv6 ECS source-cap client-wire reference')
 print('S05 original /64 IPv6 ECS query reached its peer at /56; cold scope /128 became warm scope /56 with one peer request.')
+historical_native_ecs_v6_cap_paths = [
+    s05 / 'resolver-ecs-v6-cap-native-candidate-9e0d1ad-a.json',
+    s05 / 'resolver-ecs-v6-cap-native-candidate-9e0d1ad-b.json',
+]
+historical_native_ecs_v6_cap = [json.loads(path.read_bytes())
+                                for path in historical_native_ecs_v6_cap_paths]
+for report in historical_native_ecs_v6_cap:
+    build = report['provenance']
+    commit = build['source_commit']
+    if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                      cwd=ROOT, check=False, capture_output=True).returncode != 0:
+        raise ValueError('S05 historical IPv6 ECS source commit is not an ancestor')
+    for source, expected_digest in build['source_sha256'].items():
+        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
+                              check=False, capture_output=True)
+        if (blob.returncode != 0
+                or hashlib.sha256(blob.stdout).hexdigest() != expected_digest):
+            raise ValueError(f'S05 historical IPv6 ECS source blob changed: {source}')
+if set(historical_native_ecs_v6_cap[0]['process_ids']) & set(
+        historical_native_ecs_v6_cap[1]['process_ids']):
+    raise ValueError('S05 historical IPv6 ECS daemon process identity reused')
+verify_group(ROOT, historical_native_ecs_v6_cap_paths,
+             '5aca27f72ca34317c48d7f9254a7758fc0b3216be2a63497dc2ee5cbe037daa1',
+             'S05 historical native IPv6 ECS source-cap Rust daemon replay')
 native_ecs_v6_cap_paths = [
     s05 / 'resolver-ecs-v6-cap-native-candidate-a.json',
     s05 / 'resolver-ecs-v6-cap-native-candidate-b.json',
 ]
 compare_native_ecs_v6_cap(*native_ecs_v6_cap_paths)
+current_native_ecs_v6_cap = json.loads(native_ecs_v6_cap_paths[0].read_bytes())
+if any((report['result'] != current_native_ecs_v6_cap['result']
+        or report['reference_comparison'] != current_native_ecs_v6_cap['reference_comparison']
+        or report['controls_rejected'] != current_native_ecs_v6_cap['controls_rejected'])
+       for report in historical_native_ecs_v6_cap):
+    raise ValueError('S05 current IPv6 ECS source-cap outcomes differ from historical replay')
 verify_group(ROOT, native_ecs_v6_cap_paths,
-             'ccd19d625e7b67c0e3b7a07acf36de36f51618fd4138e5a35869733fc36aea0e',
-             'S05 native IPv6 ECS source-cap Rust daemon replay')
-print('S05 native IPv6 ECS source-cap daemon replay retained client /64 and upstream scope /128 in two independent processes; direct cache metadata remains unobserved.')
+             '4550d1465157e307292ca3a5cdf9ccc7649bed18a14e13f77666b5be88fa8f33',
+             'S05 current native IPv6 ECS source-cap Rust daemon replay')
+print('S05 current native IPv6 ECS source-cap daemon replay matched historical outcomes in two independent processes; direct cache metadata remains unobserved.')
 ecs_zero_input_path = s05 / 'resolver-ecs-zero-wire-inputs.json'
 ecs_zero_report_path = s05 / 'resolver-ecs-zero-wire-reference.json'
 ecs_zero_input_bytes = ecs_zero_input_path.read_bytes()
