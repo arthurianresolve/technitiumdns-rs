@@ -40,6 +40,7 @@ SOURCES = (
     'crates/tdns-resolver/src/native.rs',
     'crates/tdns-resolver/src/pool.rs',
     'crates/tdns-resolver/src/backend.rs',
+    'crates/tdns-resolver/src/backend/udp.rs',
     'crates/tdns-resolver/src/reply.rs',
     'crates/tdns-resolver/src/config.rs',
     'crates/tdns-cache/src/lib.rs',
