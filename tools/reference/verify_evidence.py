@@ -25,6 +25,7 @@ from compare_resolver_iterative_ecs import validate_reference as validate_iterat
 from compare_resolver_ecs_reporting import validate_report as validate_resolver_ecs_reporting_report
 from compare_resolver_ecs_private import validate_report as validate_resolver_ecs_private_report
 from compare_resolver_ecs_benchmark_source import validate_reference as validate_ecs_benchmark_source_reference
+from compare_resolver_ecs_benchmark_distinct import validate_reference as validate_ecs_benchmark_distinct_reference
 from compare_resolver_ecs_explicit_zero_net import validate_reference as validate_ecs_explicit_zero_net_reference
 from compare_resolver_ecs_cap_zero_no_client import validate_reference as validate_ecs_cap_zero_no_client_reference
 from compare_resolver_ecs_cap_zero_explicit import validate_reference as validate_ecs_cap_zero_explicit_reference
@@ -61,6 +62,7 @@ from replay_native_ecs_benchmark_source import (
     compare_independent as compare_native_ecs_benchmark_source,
     validate_report as validate_native_ecs_benchmark_source_report,
 )
+from replay_native_ecs_benchmark_distinct import compare_independent as compare_native_ecs_benchmark_distinct
 from compare_resolver_stale_cname_scope import validate_report as validate_stale_cname_scope_reference
 from replay_native_stale_cname_scope import (
     compare_independent as compare_native_stale_cname_scope,
@@ -850,6 +852,27 @@ verify_group(ROOT, native_benchmark_paths,
              '7e57b59a9b17ea5ab54cd83506056b090edc6ecd89295bba97fffd90278e67fe',
              'S05 current native disjoint Benchmarking source pair')
 print('S05 original Benchmarking source capture partitioned two /24 ranges, while current Rust withheld inferred ECS and shared one unscoped answer across them; direct Rust cache metadata is unobserved.')
+benchmark_distinct_original_paths = [
+    s05 / 'resolver-ecs-benchmark-distinct-inputs.json',
+    s05 / 'resolver-ecs-benchmark-distinct-reference.json',
+]
+validate_ecs_benchmark_distinct_reference(
+    json.loads(benchmark_distinct_original_paths[1].read_bytes()))
+verify_group(ROOT, benchmark_distinct_original_paths,
+             'b2ef6d27a68a9a61d057008af3560d1e7c83fd37d3fd48edb4a4acb81daef2a7',
+             'S05 source-dependent original Benchmarking ECS answer pair')
+benchmark_distinct_native_paths = [
+    s05 / 'resolver-ecs-benchmark-distinct-native-a.json',
+    s05 / 'resolver-ecs-benchmark-distinct-native-b.json',
+]
+benchmark_distinct_pair_path = s05 / 'resolver-ecs-benchmark-distinct-native-pair.json'
+benchmark_distinct_pair = compare_native_ecs_benchmark_distinct(*benchmark_distinct_native_paths)
+if benchmark_distinct_pair != json.loads(benchmark_distinct_pair_path.read_bytes()):
+    raise ValueError('S05 source-dependent Benchmarking ECS pair result changed')
+verify_group(ROOT, [*benchmark_distinct_native_paths, benchmark_distinct_pair_path],
+             'c27ca17a42b7d2081778aa9df2bfb3debe6552443f1b3084701ef20b421f966f',
+             'S05 source-dependent native Benchmarking ECS answer pair')
+print('S05 source-dependent Benchmarking peer returned A85 to the original disjoint client and A84 to Rust after inferred ECS was withheld; privacy policy approval remains open.')
 stale_cname_scope_original_paths = [
     s05 / 'resolver-stale-cname-scope-inputs.json',
     s05 / 'resolver-stale-cname-scope-reference.json',

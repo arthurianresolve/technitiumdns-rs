@@ -1,0 +1,22 @@
+{
+  "case": "S05-ECS-001",
+  "source_commit": "5c1058607d94477238aaa0bf941f5dad4d237d78",
+  "daemon_executable_sha256": "1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de",
+  "first_sha256": "338797ac227cd0b230414c3e50945b13d9fdb2fb66d67a584909c35900848383",
+  "second_sha256": "1d8ca94683f8efb1a46366f32ce6021c440e56fc1db99522d43446bc7141deda",
+  "process_ids": [
+    353666,
+    353806
+  ],
+  "controls_rejected": [
+    "changed client A answer",
+    "added peer query ECS",
+    "added disjoint peer work",
+    "added client response ECS",
+    "changed committed source digest"
+  ],
+  "pair_controls_rejected": [
+    "reused process across captures",
+    "changed daemon digest across captures"
+  ]
+}
