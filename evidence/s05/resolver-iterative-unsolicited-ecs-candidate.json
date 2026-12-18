@@ -1,16 +1,16 @@
 {
   "case": "S05-ECS-001",
-  "source_commit": "27599a66376bb0045318a7fa51f8124fbb69b9e4",
+  "source_commit": "fdd2d610be54a3123689027bcb6188b2b65f7f36",
   "source_sha256": {
     "tools/reference/replay_iterative_unsolicited_ecs.py": "ca4c6c125573687b5f1bba8a13b63d8607e2b748b0f08b71fe535dadb965758a",
     "tools/resolver-spike/src/validation_trials/reference_peer.rs": "b6f3b5666a74660b323e62495e7ffaf495c11a41a23958e675961e752daabcd4",
-    "crates/tdns-resolver/src/backend.rs": "32647bbf6149f909c93792c853e6054e59f7e4ea00321ddf3dd242a0e1381c7c",
-    "crates/tdns-resolver/src/backend/child.rs": "909b5c181d9ab38bf61d1c5e69a82c29e25f826c71118664c17a399bc234c546",
-    "crates/tdns-resolver/src/native.rs": "0282ed982f75fdb0b21ef9527df21d90e8f439e6df36d64552b6dfd5e0a9f678",
+    "crates/tdns-resolver/src/backend.rs": "2b4d39fbc0c8288ed5c4be0142ee112eca4dc06f6df272a98dc5bfb61ec14e99",
+    "crates/tdns-resolver/src/backend/child.rs": "5def3801bd863df80ae0d7f80736edf8785a51efa8c0a1d933523d386fce2742",
+    "crates/tdns-resolver/src/native.rs": "c260b3b3eb24c7e07c5c29520debaf7588522a8f62f64c505203f0c4c5552a49",
     "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934"
   },
-  "daemon_executable_sha256": "3421fa50d3b6152eed74d02c5f711b6f61fec072f9253ec9b9a9ebbf6befefae",
-  "peer_executable_sha256": "2c9925a71d01cd84097b9420fa77ec53efabd2ea38d83995cda198d7fd8cc5a0",
+  "daemon_executable_sha256": "db34b945a08493e9a13efd4c5a2682f381381d0a4cc8dd366d0248663c435463",
+  "peer_executable_sha256": "d8252832b643a8b445c239dd2fdf0beff427d4049157718fb321bb2ea8fd764c",
   "profiles": [
     {
       "validation": false,

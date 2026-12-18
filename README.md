@@ -2,7 +2,7 @@
 
 Rust-native reimplementation project for Technitium DNS Server.
 
-The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S06 have scoped acceptance records for earlier builds. Later resolver and authority integration reopened S05 and S06. The [integrated rerun at `b93c94e`](evidence/s05/INTEGRATION-2026-12-17-B93C94E.md) leaves Q027 (stale service) and [Q043 (ECS selection)](evidence/s05/ECS-CACHE-REVIEW.md) open. The [S06 review](evidence/s06/EXIT.md) covers its tested native authority and forwarding scope. [S07](technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery) is planned for authenticated updates and transfers. The project targets Rust 2024 with MSRV 1.99.1.
+The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S06 have scoped acceptance records for earlier builds. Later resolver and authority integration reopened S05 and S06. The [prior integrated rerun at `98fff65`](evidence/s05/INTEGRATION-2026-12-18-98FFF65.md) leaves Q027 (stale service) and [Q043 (ECS selection)](evidence/s05/ECS-CACHE-REVIEW.md) open. The [S06 review](evidence/s06/EXIT.md) covers its tested native authority and forwarding scope. [S07](technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery) is planned for authenticated updates and transfers. The project targets Rust 2024 with MSRV 1.99.1.
 
 The [optional DNSCrypt v2 guide](technitiumdns-rs/Technitium-Rust-DNSCrypt.md) covers Rust listeners, forwarding, stamp import, key rotation and the opt-in loopback panel. The [verification report](evidence/dnscrypt/REVIEW.md) records signed forwarding, transport measurements and open release gates.
 
@@ -210,9 +210,12 @@ serving and prefetch. `--forwarding-config` adds native multi-target routes.
 These paths still need the integrated S05/S06 review; general upstream
 connection reuse remains open. A [loopback DoT profile](evidence/s05/DOT-CONNECTION-PROFILE.md)
 records the current cold-connection cost without claiming release performance.
-The tested `--resolver-config` UDP forwarding path does not propagate client
-ECS upstream or include it in client responses; its [native ECS boundary](evidence/s05/NATIVE-ECS-BOUNDARY.md)
-remains open under Q043. Other native transports have no matched ECS replay.
+The native `--resolver-config` path now has opt-in ECS for UDP/TCP forwarders,
+with scoped cache entries, bounded source prefixes and private-source
+suppression. Its [pinned private-source capture](evidence/s05/RESOLVER-ECS-PRIVATE.md)
+and [historical disabled-route boundary](evidence/s05/NATIVE-ECS-BOUNDARY.md)
+leave Q043 open: the complete daemon matrix, encrypted and iterative ECS
+routes, and independent deviation review remain outstanding.
 The explicit-peer path has separate scoped ECS cache and replay evidence.
 The [daemon packet run](evidence/s05/DAEMON-FORWARDING.md) uses a disposable
 loopback peer.

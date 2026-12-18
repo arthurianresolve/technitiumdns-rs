@@ -33,9 +33,11 @@ independent deviation approval and S05/S06 integrated acceptance remain open.
 No unmeasured performance or compatibility claim follows from this component
 selection.
 
-The [native ECS diagnostic](NATIVE-ECS-BOUNDARY.md) confirms that the tested
-UDP forwarding route sends no ECS upstream and returns no ECS to clients,
-including when the client sent one. Its question-keyed pool reuses the same
-global result across the measured prefixes. Other native transports have no
-matched ECS replay. This is a scoped feature gap, not evidence that the
-explicit-peer ECS selector applies to the native path.
+The [historical native ECS diagnostic](NATIVE-ECS-BOUNDARY.md) measured an
+ECS-disabled UDP route that sent no ECS upstream or to clients and reused one
+global result. The current native pool has its own opt-in scoped ECS path for
+UDP/TCP forwarders and private-source controls. The [pinned private-source
+reference](RESOLVER-ECS-PRIVATE.md) is a narrow original comparison; the full
+native mode matrix, encrypted and iterative ECS routes, and independent
+deviation review remain open. The explicit-peer selector has separate state
+and evidence.

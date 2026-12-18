@@ -22,6 +22,7 @@ from compare_forwarding import validate_forwarding
 from compare_resolver_iterative import verify_report as verify_iterative_report
 from compare_resolver_iterative_ecs import validate_reference as validate_iterative_ecs_reference
 from compare_resolver_ecs_reporting import validate_report as validate_resolver_ecs_reporting_report
+from compare_resolver_ecs_private import validate_report as validate_resolver_ecs_private_report
 from check_iterative_ecs_candidate import validate as validate_iterative_ecs_candidate
 from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
@@ -312,10 +313,18 @@ verify_group(ROOT, [iterative_ecs_input_path, ecs_reporting_report_path],
              'c6e06f42cb7ebc6e13455751d45ad15b4472d555391418b14f2532a9a4829cb5',
              'S05 original unsolicited ECS reporting reference')
 print('S05 original unsolicited ECS reporting shows a cache hit on the second client with no ECS field in the file log or direct cache A record.')
+ecs_private_input_path = s05 / 'resolver-ecs-private-source-inputs.json'
+ecs_private_report_path = s05 / 'resolver-ecs-private-source-reference.json'
+validate_resolver_ecs_private_report(
+    json.loads(ecs_private_report_path.read_bytes()), ecs_private_input_path, ROOT)
+verify_group(ROOT, [ecs_private_input_path, ecs_private_report_path],
+             'c28fdf43c527517f04fa7e08a1cabb91d09cd2fe9e1e87460dd2c310286b9830',
+             'S05 original ECS private-source reference')
+print('S05 original private socket and private client ECS cases sent no ECS upstream; explicit private ECS was omitted from the warm client reply.')
 iterative_ecs_candidate_path = s05 / 'resolver-iterative-unsolicited-ecs-candidate.json'
 validate_iterative_ecs_candidate(json.loads(iterative_ecs_candidate_path.read_bytes()), ROOT)
 verify_group(ROOT, [iterative_ecs_candidate_path],
-             'd8503541759f3444a2fb1c045015a5cb5fe80f89906aa5189b0a4c6970761b37',
+             '6574710fd695a9c109b19da2fa55a5e04c7f617c866a16473d45703b09b59e20',
              'S05 native iterative unsolicited ECS replay')
 print('S05 Rust iterative resolver rejected the unsolicited ECS leaf before cache admission in both validation modes.')
 cache_admission_input_path = s05 / 'resolver-cache-admission-inputs.json'

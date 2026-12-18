@@ -1,6 +1,7 @@
 """Offline integrity and outcome check for the native iterative ECS replay."""
 
 import hashlib
+import subprocess
 
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
@@ -19,7 +20,7 @@ DNSSEC_PATH = PATH + [
     ['127.0.0.12:53', 'com.', 43],
     ['127.0.0.12:53', '.', 48],
 ]
-SOURCE_COMMIT = '27599a66376bb0045318a7fa51f8124fbb69b9e4'
+SOURCE_COMMIT = 'fdd2d610be54a3123689027bcb6188b2b65f7f36'
 SOURCES = (
     'tools/reference/replay_iterative_unsolicited_ecs.py',
     'tools/resolver-spike/src/validation_trials/reference_peer.rs',
@@ -34,12 +35,19 @@ def validate(report, root):
     require(report['case'] == 'S05-ECS-001'
             and report['source_commit'] == SOURCE_COMMIT
             and set(report['source_sha256']) == set(SOURCES)
+            and subprocess.run(['git', 'merge-base', '--is-ancestor', SOURCE_COMMIT, 'HEAD'],
+                               cwd=root, check=False, capture_output=True).returncode == 0
             and all(len(report[key]) == 64 and bytes.fromhex(report[key])
                     for key in ('daemon_executable_sha256', 'peer_executable_sha256')),
             'iterative ECS candidate identity or executable digest changed')
     for path, digest in report['source_sha256'].items():
         require(hashlib.sha256((root / path).read_bytes()).hexdigest() == digest,
                 f'iterative ECS candidate source changed: {path}')
+        recorded = subprocess.run(['git', 'show', f'{SOURCE_COMMIT}:{path}'], cwd=root,
+                                  check=False, capture_output=True)
+        require(recorded.returncode == 0
+                and hashlib.sha256(recorded.stdout).hexdigest() == digest,
+                f'iterative ECS candidate source was not committed: {path}')
     require(len(report['profiles']) == 2, 'iterative ECS candidate profile count changed')
     for validating, profile in zip((False, True), report['profiles'], strict=True):
         failure = {'rcode': 2, 'ad': False, 'answers': [],

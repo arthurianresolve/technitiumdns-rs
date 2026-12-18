@@ -118,7 +118,18 @@ rejects it on native UDP/TCP, explicit DoT and two-target UDP routes; review
 this security deviation. The paired [original iterative capture](../evidence/s05/resolver-iterative-unsolicited-ecs-reference.json)
 and candidate [iterative replay](../evidence/s05/NATIVE-ECS-BOUNDARY.md#native-iterative-unsolicited-ecs-control)
 confirm the same security difference with validation off and on. They do not
-establish native opt-in ECS support or complete Q043 adjudication.
+establish native opt-in ECS parity or complete Q043 adjudication.
+
+The [source-bound private-source capture](../evidence/s05/RESOLVER-ECS-PRIVATE.md)
+measured an ECS-enabled original UDP forwarder: loopback clients with no ECS
+sent none upstream, explicit private `10.77.88.0/24` sent none upstream and
+lost client ECS on the warm reply, while a TEST-NET socket originated `/24`
+upstream ECS. The native opt-in UDP/TCP path now suppresses private sources,
+keeps scope-zero ECS on both explicit-private client replies and suppresses
+inferred TEST-NET ECS. The last two are intentional differences requiring
+individual adjudication. Repeat with IPv6, source zero, zero configured caps,
+private view changes, validation and encrypted/iterative routes before closing
+Q043. The two ignored CNAME-terminal negative probes remain a separate S05 gap.
 
 The [pinned-original reporting capture](../evidence/s05/RESOLVER-ECS-REPORTING.md)
 measured the file query log, `StatsManager` lifetime counters and direct cache
@@ -128,7 +139,10 @@ exposed ECS. Repeat this path in S08 for valid and rejected ECS, and for Q027
 stale and Q040 negative replies: compare client attribution, recursive/cached
 and error counters, log redaction and bounded rejection diagnostics. Exercise
 resolver and main logs for application closest-delegation failures, and distinguish
-accepted, exported and omitted query-log rows when an optional exporter saturates. In S09,
+accepted, stored, exported and omitted query-log rows when a SQL provider or
+optional exporter saturates. Exercise trusted full-prefix ECS source-address
+override with QPM sampling across a limit transition, observing effective
+client attribution, main-log transition and subsequent query admission. In S09,
 compare the authenticated cache-list, lifetime and time-window dashboard
 statistics, application query logs, file-log list/download and CSV export
 through the actual management API. Compare the separate DNS Client diagnostic `resolve` output and its `rawResponses` under an explicit ECS query with import disabled. Check a configured query-log provider and

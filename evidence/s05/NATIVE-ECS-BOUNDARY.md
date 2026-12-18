@@ -1,14 +1,14 @@
 # Native resolver ECS boundary
 
-**Candidate-only diagnostic, S05-ECS-001 / Q043.** The opt-in
-`--resolver-config` service currently treats client ECS as unused input. Its
-[`Key`](../../crates/tdns-resolver/src/native.rs) contains the DNS question,
-route, generation and checking mode, with no ECS field. The
-[`Provider`](../../crates/tdns-resolver/src/backend.rs) creates outbound
-requests without copying client ECS. The [reply renderer](../../crates/tdns-resolver/src/reply.rs)
-adds EDNS but does not add an ECS option. Hickory's final response cache is
-disabled for these routes; the project pool owns the global cached answer.
-This is a distinct production path from the explicit-peer scoped cache.
+**Historical candidate-only diagnostic, S05-ECS-001 / Q043.** The tested
+`--resolver-config` route had ECS disabled and treated client ECS as unused
+input. At that tested build, its question-keyed pool held a global answer,
+the provider omitted outbound ECS, and the reply omitted ECS. The current
+native implementation has a separate opt-in UDP/TCP ECS path with scoped
+pool entries, described in the [private-source record](RESOLVER-ECS-PRIVATE.md).
+Hickory's final response cache remains disabled; the project pool owns final
+answer admission. This is a distinct production path from the explicit-peer
+scoped cache.
 
 The [controlled daemon probe](../../tools/reference/probe_native_ecs.py)
 sends two A queries for the same name through the native UDP-forwarding view,
@@ -22,21 +22,17 @@ window, the same A in both replies, and no response ECS option. The daemon
 binary SHA-256 was
 `43d9d9e49b46f2a5976dbcbce7e8405eb7dfaf273b761409a215d25eecdf0796`;
 its Rust production source was unchanged from the earlier integrated rerun.
-This probe measures the current candidate only. It is not a pinned-original
-comparison, an acceptance result or an assertion that the native path has
-scope-aware ECS caching.
+This probe measures that earlier candidate only. It is not a pinned-original
+comparison, an acceptance result or evidence about the new opt-in route.
 
 [RFC 7871 §11.3](https://www.rfc-editor.org/rfc/rfc7871.html#section-11.3)
 recommends disabling ECS in default configurations because of cache pressure.
-The native path's global answer is therefore a defensible disabled-ECS
-behavior for this controlled peer. If native ECS is enabled later, its
-request, cache and response semantics need their own scoped implementation:
-bounded source prefixes and privacy, per-query outbound ECS, validated echo,
-longest eligible scope within the view and route, exact-source fallback,
-negative and failure isolation, stale selection, and public response ECS.
-The UDP, TCP, encrypted and iterative modes need separate evidence. The
-current Q043 replay set covers the explicit-peer path and cannot establish
-those native-mode properties. Keep Q043 and integrated S05 review open.
+The global answer was a defensible disabled-ECS behavior for this controlled
+peer. The opt-in UDP/TCP route now has candidate regressions for prefix caps,
+privacy, outbound echo validation, scoped selection, REFUSED retry, negative
+and failure isolation, stale selection and client response ECS. Encrypted,
+DNSCrypt and iterative ECS remain unsupported by native configuration; the
+full native daemon matrix and independent Q043 adjudication remain open.
 
 ## Unsolicited peer ECS while native ECS is disabled
 
@@ -135,7 +131,7 @@ development-only Rust peer. The [normalized candidate report](resolver-iterative
 records both validation profiles, the typed client replies, exact peer paths,
 source commit and SHA-256 digests of the daemon, peer and relevant sources.
 Two separate candidate invocations produced byte-identical reports (SHA-256
-`ac5393dfa49f04b729620fbf9f41ffca45dac3c55e367907bcb97a2fa4e908e3`).
+`c6d0eb810733806dc12b5089649a2a2a4caa306bbfb0a882ec06768d40cb292f`).
 
 The [pinned-original iterative input](resolver-iterative-unsolicited-ecs-inputs.json)
 and [normalized reference report](resolver-iterative-unsolicited-ecs-reference.json)
@@ -345,8 +341,8 @@ reviewable failing-run evidence.
 This conservative response admission is registered as
 `S05-ECS-UNSOLICITED`. The Rust rejection is an intentional security
 deviation from the measured original UDP, TCP, DoT, DoH/2 and DoQ behavior;
-independent review and the wider Q043 matrix remain open. It does not enable native ECS
-forwarding.
+independent review and the wider Q043 matrix remain open. This historical
+disabled-route probe does not establish opt-in native ECS forwarding.
 
 The first exploratory packet used a trailing-dot name with the old synthetic
 question encoder and received FORMERR before reaching the peer. The encoder
