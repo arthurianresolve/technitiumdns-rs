@@ -24,17 +24,17 @@
     ]
   },
   "fixture_build": {
-    "source_commit": "7a8d1e729df072b725eb7cb4445a591b1c5bb3f7",
+    "source_commit": "7500d90a8d5ab6946a7d327ea862674058b61b4e",
     "source_sha256": {
       "tools/reference/capture_resolver_iterative.sh": "8a9f0799310743b191c6026e331c3b139f2e086a5fa32f1968195f59db8b01d3",
-      "tools/reference/compare_resolver_iterative_ecs.py": "f90f02c4471cd95170560ec59193a2a4e01753af058ddaae91dc082a26c498de",
-      "tools/reference/ResolverValidation/Program.cs": "9cdc3fe8a9e6a77040c4e2f6764e3ad515a45aedc598eefddc22f7c6af76fcfe",
+      "tools/reference/compare_resolver_iterative_ecs.py": "d2e6ba97a490009a030fc723bb2bda5d62417ebbc5925f622a89965289d1377a",
+      "tools/reference/ResolverValidation/Program.cs": "05fd6621bdcc9f89ab5900692eeaaebfd747471fa2f7c91c01fd68658b04c68d",
       "tools/resolver-spike/src/validation_trials/reference_peer.rs": "b6f3b5666a74660b323e62495e7ffaf495c11a41a23958e675961e752daabcd4",
       "evidence/s05/resolver-iterative-unsolicited-ecs-inputs.json": "7026ce1980ec7213d522318a25d77b4b2657af6dca009b42ea18f91555799925"
     },
     "input_sha256": "7026ce1980ec7213d522318a25d77b4b2657af6dca009b42ea18f91555799925",
     "peer_executable_sha256": "2c9925a71d01cd84097b9420fa77ec53efabd2ea38d83995cda198d7fd8cc5a0",
-    "runner_dll_sha256": "70e90bf6b7189aaceeb6820c9522abf75b0968da25ce560ee876ae4ce941278a",
+    "runner_dll_sha256": "aaa3302fee17e1203692513f95dd06c04013e5e54e0341b9460358cec99c31fe",
     "dotnet_sdk": "10.0.405",
     "technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
     "dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7"
@@ -65,7 +65,17 @@
           ],
           "signatures": [],
           "client_source": "127.0.0.31",
-          "client_ecs": null
+          "client_ecs": null,
+          "cache_lookup": {
+            "hit": true,
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "ecs_source": null,
+            "ecs_scope": null,
+            "answer_types": [
+              1
+            ]
+          }
         },
         {
           "id": 49501,
@@ -83,7 +93,17 @@
           ],
           "signatures": [],
           "client_source": "127.0.0.32",
-          "client_ecs": null
+          "client_ecs": null,
+          "cache_lookup": {
+            "hit": true,
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "ecs_source": null,
+            "ecs_scope": null,
+            "answer_types": [
+              1
+            ]
+          }
         }
       ],
       "peer": [
@@ -160,7 +180,17 @@
           ],
           "signatures": [],
           "client_source": "127.0.0.31",
-          "client_ecs": null
+          "client_ecs": null,
+          "cache_lookup": {
+            "hit": true,
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "ecs_source": null,
+            "ecs_scope": null,
+            "answer_types": [
+              1
+            ]
+          }
         },
         {
           "id": 49501,
@@ -178,7 +208,17 @@
           ],
           "signatures": [],
           "client_source": "127.0.0.32",
-          "client_ecs": null
+          "client_ecs": null,
+          "cache_lookup": {
+            "hit": true,
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "ecs_source": null,
+            "ecs_scope": null,
+            "answer_types": [
+              1
+            ]
+          }
         }
       ],
       "peer": [
@@ -271,7 +311,18 @@
             }
           ],
           "client_source": "127.0.0.31",
-          "client_ecs": null
+          "client_ecs": null,
+          "cache_lookup": {
+            "hit": true,
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "ecs_source": null,
+            "ecs_scope": null,
+            "answer_types": [
+              1,
+              46
+            ]
+          }
         },
         {
           "id": 49501,
@@ -295,7 +346,18 @@
             }
           ],
           "client_source": "127.0.0.32",
-          "client_ecs": null
+          "client_ecs": null,
+          "cache_lookup": {
+            "hit": true,
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "ecs_source": null,
+            "ecs_scope": null,
+            "answer_types": [
+              1,
+              46
+            ]
+          }
         }
       ],
       "peer": [
@@ -418,7 +480,18 @@
             }
           ],
           "client_source": "127.0.0.31",
-          "client_ecs": null
+          "client_ecs": null,
+          "cache_lookup": {
+            "hit": true,
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "ecs_source": null,
+            "ecs_scope": null,
+            "answer_types": [
+              1,
+              46
+            ]
+          }
         },
         {
           "id": 49501,
@@ -442,7 +515,18 @@
             }
           ],
           "client_source": "127.0.0.32",
-          "client_ecs": null
+          "client_ecs": null,
+          "cache_lookup": {
+            "hit": true,
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "ecs_source": null,
+            "ecs_scope": null,
+            "answer_types": [
+              1,
+              46
+            ]
+          }
         }
       ],
       "peer": [
@@ -553,6 +637,8 @@
     "peer response ECS",
     "peer leaf",
     "loaded assembly",
-    "reused process"
+    "reused process",
+    "direct cache address",
+    "direct cache TTL"
   ]
 }

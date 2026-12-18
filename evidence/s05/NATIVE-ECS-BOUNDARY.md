@@ -141,9 +141,10 @@ The [pinned-original iterative input](resolver-iterative-unsolicited-ecs-inputs.
 and [normalized reference report](resolver-iterative-unsolicited-ecs-reference.json)
 cover a signed leaf and an unsolicited ECS leaf with DNSSEC validation off
 and on. Two separate capture invocations agreed byte for byte (report SHA-256
-`e47d2edc569544d4773cd1921ff71847d3e5123e270200d984c3b2fb87019709`).
+`dd6c22e2b68ea11ac9980d84816cf24adbd0f2118c86024cf4a37b5cb28ea9ec`).
 Each invocation used eight fresh .NET processes, verified all loaded assembly
-digests and rejected eight comparator mutations for their intended reasons.
+digests and rejected ten comparator mutations for their intended reasons,
+including changed direct cache address and TTL.
 The anomalous peer wire contained source/scope `198.51.100.0/24`, while every
 outbound query lacked ECS. Original cold clients at `127.0.0.31` and warm
 clients at `127.0.0.32` both received NOERROR A `192.0.2.1` without ECS,
@@ -151,13 +152,15 @@ with zero additional warm peer requests. Validation off made five cold peer
 requests and returned no AD; validation on made nine, returned A, RRSIG and
 AD. The normal signed-leaf controls had the same answer and peer counts.
 The original's unsolicited cold replies had no EDE; the normal cold controls
-had EDE 0. The Rust anomalous path made four cold peer requests in both
-profiles, rejected the packet before DNSSEC follow-up, and returned SERVFAIL
+had EDE 0. Direct `CacheZoneManager.Query` after each cold and warm client
+returned a live A `192.0.2.1` with TTL 60 and no ECS source or scope in every
+original process. Validation on also retained the RRSIG. Thus the second
+client's warm answer depends on the first invalid response being accepted
+into the unscoped cache. The Rust anomalous path made four cold peer requests
+in both profiles, rejected the packet before DNSSEC follow-up, and returned SERVFAIL
 without AD or ECS. Thus the original and Rust traces establish a real
-client outcome and peer-work difference, while their DNSSEC query schedules
-are intentionally different. The reference report is an observation of
-client replies and peer work; direct original iterative cache state was not
-inspected.
+client outcome, cache-state and peer-work difference, while their DNSSEC query
+schedules are intentionally different.
 
 The pinned C# source explains the observed cross-client reuse:
 `TechnitiumLibrary.Net/Dns/ClientConnection/DnsClientConnection.cs`
