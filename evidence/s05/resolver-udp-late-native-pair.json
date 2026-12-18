@@ -1,0 +1,26 @@
+{
+  "case": "S05-SHARING-002",
+  "source_commit": "3bcb8c693147d386cdea3bf1a8c7f8aee2e53fc2",
+  "daemon_executable_sha256": "1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de",
+  "reports": [
+    "evidence/s05/resolver-udp-late-native-a.json",
+    "evidence/s05/resolver-udp-late-native-b.json"
+  ],
+  "sha256": [
+    "be37f334aee9680320f04bd949d3815cb417da03ee52bfcdca166e9485230476",
+    "32efeb40c1e46796ae3ec0e4dd7b75fdb98101c60bbe05ebe516ff3ae086369b"
+  ],
+  "process_ids": [
+    386064,
+    386176
+  ],
+  "controls_rejected": [
+    "client answer changed",
+    "premature client reply introduced",
+    "warm peer work introduced",
+    "injected packet changed",
+    "daemon executable digest changed",
+    "daemon process reused"
+  ],
+  "direct_cache_metadata": "not observed"
+}

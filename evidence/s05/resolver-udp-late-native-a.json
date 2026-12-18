@@ -1,0 +1,175 @@
+{
+  "case": "S05-SHARING-002",
+  "path": "--resolver-config/udp",
+  "provenance": {
+    "source_commit": "3bcb8c693147d386cdea3bf1a8c7f8aee2e53fc2",
+    "source_sha256": {
+      "tools/reference/capture_native_udp_late.sh": "a29c9b3cf05aa4beb3d3678beea0871466d482c4ff2576bf550903d52bae7095",
+      "tools/reference/replay_native_udp_late.py": "0be0e83465bb00c158b0a1ae16e9b2c3b02276da83b5f70059620398687055e7",
+      "tools/reference/replay_resolver_service.py": "bb37f2502f1137dcd392975c4fa03b317ea780e006b77721af3ad1f505f036b0",
+      "tools/reference/compare_resolver_udp_late.py": "07ba1dc0e903a0bece5a8c5147881819253e2838c4d5b8c67d6fecda2e0b2eaf",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+      "evidence/s05/resolver-udp-late-inputs.json": "404ab4470c1128eea8809951853dcf42fba4bfcd57fa4de38b3d0fe5b90f479c",
+      "evidence/s05/resolver-udp-late-reference.json": "f98ddd29a93f359f79b2e0202d0822989db3b4f5cd2bae476bfbbe68f3213428",
+      "crates/tdns-resolver/src/lib.rs": "d7b765f133e2caf27210d5cd75b33cb10c3dc09e1a9c1edbd500113ca47d5a2c",
+      "crates/tdns-resolver/src/native.rs": "c260b3b3eb24c7e07c5c29520debaf7588522a8f62f64c505203f0c4c5552a49",
+      "crates/tdns-resolver/src/pool.rs": "d71adbed2a81861a5a89d684d194810aae593f5eae2cf5aede006b5123f9b67d",
+      "crates/tdns-resolver/src/backend.rs": "43173930409b962c2371b850020fdad6a6499cd9459f7b3db4ae59269e7052cc",
+      "crates/tdns-resolver/src/backend/child.rs": "485a254df12abe22d373d830dbede140a90e78db7f27ee982afe95f77f86b64e",
+      "crates/tdns-resolver/src/backend/diagnostics.rs": "6ce8eaf94169377672e89ef11c7854a5f63baa373450317c24355973f4c0afba",
+      "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+      "crates/tdns-resolver/src/reply.rs": "610dce5020ce7cf21d8e842e2ad1a4364ee0b316dbabe80f74599d00d6955720",
+      "crates/tdns-resolver/src/config.rs": "901dc4ec34ec57e2574b4c5bcff24b70c216adcebc082d14305d449a904b8f5c",
+      "crates/tdns-cache/src/lib.rs": "900413503005e0e64fa095258d42dd085efcd575bc21dd1f48d07f69a2243123",
+      "crates/tdnsd/src/dns.rs": "b0c425e06160b486abbfb317c8c86055158f5d78e06e545a40d751672e069411",
+      "crates/tdnsd/src/main.rs": "3d0cdeefb096861b51f39f97ce3d84ef06a30cd32f616fbf6c7db99509c6378f",
+      "crates/tdns-transport/src/ingress.rs": "8c4b088fc8c66c31fa0c7ed284480640cdf55074e2d3dfa7bb6f58a78184a21a",
+      "crates/tdns-wire/src/datagram.rs": "8c1b1ad332b06fa8eaaa0328768c948dd2196eae4eb6c40626657d3e6b440997",
+      "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
+      "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934"
+    },
+    "daemon_executable_sha256": "1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de",
+    "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "input_sha256": "404ab4470c1128eea8809951853dcf42fba4bfcd57fa4de38b3d0fe5b90f479c",
+    "original_reference_sha256": "f98ddd29a93f359f79b2e0202d0822989db3b4f5cd2bae476bfbbe68f3213428"
+  },
+  "process_id": 386064,
+  "rows": [
+    {
+      "scenario": "S05-UDP-STALE-ID",
+      "client_source": "127.0.0.1",
+      "injections": [
+        {
+          "kind": "full_wrong_id",
+          "wire_hex": "00ff81800001000100000001076c6174652d6964076578616d706c650000010001c00c000100010000003c0004c000020100002904d0000000000000"
+        }
+      ],
+      "peer_wrong_id_relation": -1,
+      "observation_window_ms": 100,
+      "early_client_reply": false,
+      "early_peer_request": false,
+      "cold": {
+        "id": 502,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "rcode": 0
+      },
+      "warm": {
+        "id": 602,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "rcode": 0
+      },
+      "peer_requests": [
+        1,
+        0
+      ],
+      "peer_observer_control": true,
+      "direct_cache_metadata_observed": false
+    },
+    {
+      "scenario": "S05-UDP-STALE-MALFORMED",
+      "client_source": "127.0.0.1",
+      "injections": [
+        {
+          "kind": "three_byte_wrong_id",
+          "wire_hex": "00ffff"
+        },
+        {
+          "kind": "one_byte",
+          "wire_hex": "ff"
+        }
+      ],
+      "peer_wrong_id_relation": -1,
+      "observation_window_ms": 100,
+      "early_client_reply": false,
+      "early_peer_request": false,
+      "cold": {
+        "id": 503,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "rcode": 0
+      },
+      "warm": {
+        "id": 603,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "rcode": 0
+      },
+      "peer_requests": [
+        1,
+        0
+      ],
+      "peer_observer_control": true,
+      "direct_cache_metadata_observed": false
+    }
+  ],
+  "comparison": [
+    {
+      "scenario": "S05-UDP-STALE-ID",
+      "original_cold": {
+        "id": 502,
+        "answer": null,
+        "ttl": null,
+        "rcode": 2,
+        "ede": [
+          {
+            "code": 0,
+            "text": "Resolver exception for late-id.example. A IN: Invalid response was received: query ID mismatch."
+          },
+          {
+            "code": 13,
+            "text": "late-id.example. A IN"
+          }
+        ]
+      },
+      "rust_cold": {
+        "id": 502,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "rcode": 0
+      },
+      "original_stage": "before_correlated_release",
+      "rust_stage": "after_correlated_release",
+      "rust_warm": {
+        "id": 602,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "rcode": 0
+      },
+      "rust_direct_cache_metadata": "not observed"
+    },
+    {
+      "scenario": "S05-UDP-STALE-MALFORMED",
+      "original_cold": {
+        "id": 503,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "rcode": 0,
+        "ede": []
+      },
+      "rust_cold": {
+        "id": 503,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "rcode": 0
+      },
+      "original_stage": "after_correlated_release",
+      "rust_stage": "after_correlated_release",
+      "rust_warm": {
+        "id": 603,
+        "answer": "192.0.2.2",
+        "ttl": 60,
+        "rcode": 0
+      },
+      "rust_direct_cache_metadata": "not observed"
+    }
+  ],
+  "controls_rejected": [
+    "client answer changed",
+    "premature client reply introduced",
+    "warm peer work introduced",
+    "injected packet changed"
+  ]
+}

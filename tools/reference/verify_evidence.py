@@ -46,6 +46,10 @@ from replay_native_tc_incomplete import (
     validate_report as validate_native_tc_incomplete_report,
 )
 from compare_resolver_udp_late import validate_report as validate_udp_late_reference
+from replay_native_udp_late import (
+    compare_independent as compare_native_udp_late,
+    validate_report as validate_native_udp_late_report,
+)
 from replay_native_cname_negative import (
     compare_independent as compare_native_cname_negative,
     validate_report as validate_native_cname_negative_report,
@@ -1030,6 +1034,20 @@ verify_group(ROOT, udp_late_paths,
              '3085bf5efa126f76cc41f7d45f5d4aa9494b320e94e8e4bdb765a8efd3e3bca6',
              'S05 original late wrong-ID UDP reference')
 print('S05 original complete wrong-ID UDP reply caused early SERVFAIL and a failure-cache diagnostic; short malformed packets waited for the correlated reply.')
+udp_late_native_paths = [
+    s05 / 'resolver-udp-late-native-a.json',
+    s05 / 'resolver-udp-late-native-b.json',
+]
+udp_late_native_pair = s05 / 'resolver-udp-late-native-pair.json'
+for path in udp_late_native_paths:
+    validate_native_udp_late_report(json.loads(path.read_bytes()))
+if (compare_native_udp_late(*(path.relative_to(ROOT) for path in udp_late_native_paths))
+        != json.loads(udp_late_native_pair.read_bytes())):
+    raise ValueError('S05 native late-UDP paired comparison changed')
+verify_group(ROOT, [*udp_late_native_paths, udp_late_native_pair],
+             'd6ea8ebef55dde034ef55257fc802f8d3bc437122b030f8f410f31185bb3bde0',
+             'S05 exact-input native late-UDP daemon replay')
+print('S05 native late-UDP pair ignored the complete preceding-ID reply and short malformed packets, then returned the correlated A with no warm peer work; six controls rejected.')
 iterative_ecs_candidate_path = s05 / 'resolver-iterative-unsolicited-ecs-candidate.json'
 historical_iterative_ecs_candidate = json.loads(iterative_ecs_candidate_path.read_bytes())
 validate_iterative_ecs_candidate(historical_iterative_ecs_candidate, ROOT,

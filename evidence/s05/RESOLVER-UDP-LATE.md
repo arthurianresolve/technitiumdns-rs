@@ -66,11 +66,47 @@ The existing Rust
 [`sharing.rs`](../../crates/tdns-resolver/tests/sharing.rs) regressions passed
 all three related MSRV tests: wrong-ID wait and recovery, malformed old-ID wait
 and recovery, and malformed current-ID rejection without cache admission.
-Those in-process trials have not yet been replayed against this exact frozen
-input through the Rust daemon.
+
+## Exact input through the Rust daemon
+
+The [source-bound native runner](../../tools/reference/replay_native_udp_late.py)
+and [capture wrapper](../../tools/reference/capture_native_udp_late.sh) replayed
+the frozen client questions, peer response body and each injected packet through
+two independent loopback-only Rust daemon processes. The randomized peer DNS ID
+was rebound while preserving the original preceding-ID relation; the runner
+checks the packet bodies against the pinned original report. Source
+`3bcb8c693147d386cdea3bf1a8c7f8aee2e53fc2`, Rust 1.99.1 and daemon
+SHA-256 `1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de`
+are recorded in [first](resolver-udp-late-native-a.json),
+[second](resolver-udp-late-native-b.json) and
+[paired](resolver-udp-late-native-pair.json) reports. Daemon process IDs
+`386064` and `386176` were distinct. The reports have SHA-256
+`be37f334aee9680320f04bd949d3815cb417da03ee52bfcdca166e9485230476`
+and `32efeb40c1e46796ae3ec0e4dd7b75fdb98101c60bbe05ebe516ff3ae086369b`.
+
+In both Rust runs, neither injected schedule produced a client reply or another
+peer request during the 100 ms held observation. The correlated peer reply then
+produced A `192.0.2.2` TTL 60; the warm query returned the same A with no new
+peer request. For the complete preceding-ID reply, this differs from the
+original early SERVFAIL and ten-second failure-cache record. The malformed
+short-packet schedule matches the original observable client and peer outcome.
+Four report mutations and two independence mutations were rejected, including
+the daemon executable digest and process ID. Direct Rust cache metadata was
+not observed. Raw packet traces and build logs remain ignored under
+`.reference/native-udp-late-runs/capture.1QJk6X/`.
+
+Reproduce the isolated capture and offline checks with:
+
+```sh
+bash tools/reference/capture_native_udp_late.sh
+python3 -B tools/reference/replay_native_udp_late.py --report evidence/s05/resolver-udp-late-native-a.json
+python3 -B tools/reference/replay_native_udp_late.py --report evidence/s05/resolver-udp-late-native-b.json
+python3 -B tools/reference/replay_native_udp_late.py --compare evidence/s05/resolver-udp-late-native-a.json evidence/s05/resolver-udp-late-native-b.json
+```
 
 The injection comes from the controlled peer into an active query, with a
 preceding ID. It does not reproduce an older transaction or kernel reuse of a
 source port. The measurements establish this precise original-server boundary;
-broader late-packet schedules and independent adjudication remain open. No
-S05 approval is implied.
+broader late-packet schedules and independent adjudication remain open. The
+earlier Rust prechange test failure lacked an immutable run log. No S05 approval
+is implied.
