@@ -4822,6 +4822,231 @@ fn s05_forward_002_named_tls_route_authenticates_and_keeps_warm_answer_private()
 }
 
 #[test]
+fn s05_ecs_001_dot_rejects_unsolicited_peer_ecs_before_global_cache() {
+    let input: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-unsolicited-dot-inputs.json"
+    ))
+    .unwrap();
+    let first_id = u16::try_from(input["first_id"].as_u64().unwrap()).unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-unsolicited-dot-reference.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        reference["comparison"]["client_answers"][0],
+        input["scoped_answer"]
+    );
+    assert_eq!(
+        reference["comparison"]["peer_requests"],
+        serde_json::json!([1, 0])
+    );
+    assert_eq!(reference["trial"]["tls_handshakes"], 1);
+    assert_eq!(
+        reference["trial"]["tls_names"],
+        serde_json::json!(["localhost"])
+    );
+
+    let scratch = Scratch::new();
+    let ca = scratch.0.join("upstream-ca.pem");
+    let config = scratch.0.join("forwarding.json");
+    let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+    std::fs::write(
+        &ca,
+        format!(
+            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+            base64::engine::general_purpose::STANDARD.encode(pair.cert.der().as_ref()),
+        ),
+    )
+    .unwrap();
+    let identity = TlsIdentity::from_der(
+        vec![pair.cert.der().clone()],
+        PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
+    )
+    .unwrap();
+    let (ready_tx, ready_rx) = mpsc::channel();
+    let (observed_tx, observed_rx) = mpsc::channel();
+    let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
+    let address = A(input["scoped_answer"].as_str().unwrap().parse().unwrap());
+    let plain = A(input["plain_answer"].as_str().unwrap().parse().unwrap());
+    let source = input["ecs_source"].as_u64().unwrap() as u8;
+    let scope = input["ecs_scope"].as_u64().unwrap() as u8;
+    let subnet = input["ecs_address"].as_str().unwrap().parse().unwrap();
+    let name = input["name"].as_str().unwrap();
+    let alternate = format!("other.{name}");
+    let alternate_wire = Name::from_ascii(format!("{alternate}.")).unwrap();
+    let original_attempts = Arc::new(AtomicU64::new(0));
+    let peer = thread::spawn(move || {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async move {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            ready_tx.send(listener.local_addr().unwrap()).unwrap();
+            serve_dot(
+                listener,
+                &identity,
+                IngressLimits::default(),
+                move |request| {
+                    observed_tx.send(request.payload.clone()).unwrap();
+                    let query = Message::from_vec(&request.payload).unwrap();
+                    let scoped = query.queries[0].name != alternate_wire
+                        && original_attempts.fetch_add(1, Ordering::SeqCst) == 0;
+                    let mut answer = Message::new(
+                        query.metadata.id,
+                        MessageType::Response,
+                        query.metadata.op_code,
+                    );
+                    answer.metadata.recursion_desired = query.metadata.recursion_desired;
+                    answer.metadata.recursion_available = true;
+                    answer.queries.clone_from(&query.queries);
+                    answer.add_answer(Record::from_rdata(
+                        query.queries[0].name.clone(),
+                        60,
+                        RData::A(if scoped { address } else { plain }),
+                    ));
+                    if scoped {
+                        let mut edns = Edns::new();
+                        edns.set_max_payload(1232);
+                        edns.options_mut()
+                            .insert(EdnsOption::Subnet(ClientSubnet::new(subnet, source, scope)));
+                        answer.set_edns(edns);
+                    }
+                    std::future::ready(Some(answer.to_vec().unwrap()))
+                },
+                async {
+                    let _ = stop_rx.await;
+                },
+            )
+            .await
+            .unwrap();
+        });
+    });
+    let peer_address: SocketAddr = ready_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+    let endpoint = format!("tls://localhost:{} ({peer_address})", peer_address.port());
+    std::fs::write(
+        &config,
+        serde_json::json!({
+            "networkGroupMap": {"127.0.0.0/8":"one"},
+            "forwarders": [{"name":"peer","forwarderProtocol":"Tls",
+                "forwarderAddresses":[endpoint],"dnssecValidation":false}],
+            "groups": [{"name":"one","forwardings":[{
+                "domains":[name, alternate],"forwarders":["peer"]}]}]
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let (mut daemon, listener) = start_with_ca(&config, None, Some(&ca));
+    let first = UdpSocket::bind("127.0.0.31:0").unwrap();
+    let second = UdpSocket::bind("127.0.0.32:0").unwrap();
+    for client in [&first, &second] {
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+    }
+    let question = Query::query(Name::from_ascii(format!("{name}.")).unwrap(), RecordType::A);
+    for (index, client) in [&first, &second].into_iter().enumerate() {
+        let id = first_id.checked_add(index as u16).unwrap();
+        let mut query = Message::new(id, MessageType::Query, OpCode::Query);
+        query.metadata.recursion_desired = true;
+        query.add_query(question.clone());
+        let mut edns = Edns::new();
+        edns.set_max_payload(1232);
+        query.set_edns(edns);
+        client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+        let mut buffer = [0; 4096];
+        let (size, source) = client.recv_from(&mut buffer).unwrap();
+        assert_eq!(source, listener);
+        let response = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(response.metadata.id, id);
+        assert_eq!(response.metadata.response_code, ResponseCode::ServFail);
+        assert!(response.answers.is_empty());
+        assert!(
+            response
+                .edns
+                .as_ref()
+                .is_none_or(|edns| { edns.options().get(EdnsCode::Subnet).is_none() })
+        );
+        if index == 0 {
+            let wire = observed_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+            let outbound = Message::from_vec(&wire).unwrap();
+            assert_eq!(outbound.queries, vec![question.clone()]);
+            assert!(
+                outbound
+                    .edns
+                    .as_ref()
+                    .is_none_or(|edns| { edns.options().get(EdnsCode::Subnet).is_none() })
+            );
+        }
+    }
+    let extra = observed_rx.recv_timeout(Duration::from_millis(100));
+    assert!(
+        matches!(extra, Err(mpsc::RecvTimeoutError::Timeout)),
+        "{extra:?}"
+    );
+    let mut valid = Message::new(first_id + 2, MessageType::Query, OpCode::Query);
+    valid.metadata.recursion_desired = true;
+    valid.add_query(Query::query(
+        Name::from_ascii(format!("other.{name}.")).unwrap(),
+        RecordType::A,
+    ));
+    first.send_to(&valid.to_vec().unwrap(), listener).unwrap();
+    let mut buffer = [0; 4096];
+    let (size, _) = first.recv_from(&mut buffer).unwrap();
+    let reply = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(reply.answers[0].data, RData::A(plain));
+    let forwarded =
+        Message::from_vec(&observed_rx.recv_timeout(Duration::from_secs(2)).unwrap()).unwrap();
+    assert_eq!(forwarded.queries, valid.queries);
+    valid.metadata.id += 1;
+    second.send_to(&valid.to_vec().unwrap(), listener).unwrap();
+    let (size, _) = second.recv_from(&mut buffer).unwrap();
+    let warm = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(warm.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(warm.answers[0].data, RData::A(plain));
+    assert!(matches!(
+        observed_rx.recv_timeout(Duration::from_millis(100)),
+        Err(mpsc::RecvTimeoutError::Timeout)
+    ));
+    thread::sleep(Duration::from_millis(10_100));
+    let mut recovered = Message::new(first_id + 4, MessageType::Query, OpCode::Query);
+    recovered.metadata.recursion_desired = true;
+    recovered.add_query(question);
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    recovered.set_edns(edns);
+    second
+        .send_to(&recovered.to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, _) = second.recv_from(&mut buffer).unwrap();
+    let recovered_reply = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(
+        recovered_reply.metadata.response_code,
+        ResponseCode::NoError
+    );
+    assert_eq!(recovered_reply.answers[0].data, RData::A(plain));
+    let forwarded =
+        Message::from_vec(&observed_rx.recv_timeout(Duration::from_secs(2)).unwrap()).unwrap();
+    assert_eq!(forwarded.queries, recovered.queries);
+    recovered.metadata.id += 1;
+    first
+        .send_to(&recovered.to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, _) = first.recv_from(&mut buffer).unwrap();
+    let warm = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(warm.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(warm.answers[0].data, RData::A(plain));
+    assert!(matches!(
+        observed_rx.recv_timeout(Duration::from_millis(100)),
+        Err(mpsc::RecvTimeoutError::Timeout)
+    ));
+    stop(&mut daemon);
+    stop_tx.send(()).unwrap();
+    peer.join().unwrap();
+}
+
+#[test]
 fn s05_forward_002_dot_replays_pinned_reference() {
     let input: serde_json::Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-dot-forwarding-inputs.json"

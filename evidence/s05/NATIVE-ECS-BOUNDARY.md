@@ -67,8 +67,12 @@ used the same input fields over a framed TCP forwarder. Two independent
 processes again returned the scoped A to both clients with one cold peer
 request, zero warm peer requests, and a direct cache lookup of the A at TTL
 60 without ECS metadata. Its comparator checked the DNS wire bytes after
-TCP frame removal and rejected the same nine mutation controls. Encrypted
-and iterative peers remain unmeasured.
+TCP frame removal and rejected the same nine mutation controls. The
+[pinned-original DoT capture](resolver-ecs-unsolicited-dot-reference.json)
+repeated this result in two further independent process pairs. Each TLS peer
+observed one authenticated handshake requesting `localhost`; the comparator
+rejected eleven controls, including changed handshake and requested-name
+observations. DoH, DoQ and iterative peers remain unmeasured.
 
 The [native connection adapter](../../crates/tdns-resolver/src/backend.rs)
 now rejects unsolicited ECS before the response reaches Hickory resolution,
@@ -85,9 +89,35 @@ uses a framed controlled peer that accepts either a reused connection or a
 new connection. The outbound TCP question has no ECS. Both clients receive
 SERVFAIL after the unsolicited scoped A, with zero second peer requests;
 after failure expiry, one plain A is fetched and served warm across clients.
+The [explicit DoT forwarding regression](../../crates/tdnsd/tests/forwarding_config.rs)
+uses a disposable trusted TLS peer and the pinned DoT fixture. Both clients
+receive SERVFAIL without the scoped A. Its first version confirmed the first
+upstream request but failed the zero-second-peer-request assertion: the
+explicit `PeerForwarder` had no retained invalid-response state. The
+[bounded correction](../../crates/tdns-resolver/src/lib.rs) keeps an invalid
+response for ten seconds under the route, TLS trust and query flight key, with
+at most 1,024 entries or the configured cache-entry limit, whichever is
+smaller. It also charges the duplicated query/key storage against the smaller
+of 1 MiB and the configured cache byte limit; allocator overhead remains
+outside this accounting. The corrected test observes zero second peer
+requests and confirms
+that a different name still reaches the peer, returns a plain A and warms
+across clients. After 10.1 seconds the original name reaches the peer again,
+accepts a plain A and serves it warm across clients. This timed recovery
+passed twice; a deterministic unit test also checks expiry and capacity
+without waiting for wall time. This covers the explicit single-peer DoT path;
+the multi-peer route still needs a direct invalid-response test.
+MC/DC evidence for the new cache admission, expiry and eviction decisions is
+not measured by these functional tests.
+The initial DoT test and its extra peer request were observed with an
+uncommitted test on source `7c7b715`; there is no immutable failing candidate
+commit for that intermediate state. Reproducing the missing suppression
+requires running this test against that source with the test-only additions,
+so this result is a recorded reproduction gap rather than independently
+reviewable failing-run evidence.
 This conservative response admission is registered as
 `S05-ECS-UNSOLICITED`. The Rust rejection is an intentional security
-deviation from the measured original UDP and TCP behavior; independent review and
+deviation from the measured original UDP, TCP and DoT behavior; independent review and
 the full native transport matrix remain open. It does not enable native ECS
 forwarding.
 
@@ -107,6 +137,9 @@ capture does not isolate every intermediate admission decision.
 ```sh
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-tcp
+bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-dot
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config \
+  s05_ecs_001_dot_rejects_unsolicited_peer_ecs_before_global_cache -- --exact
 cargo +1.99.1 build --locked --offline -p tdnsd
 for pass in a b; do
   python3 -Bu tools/reference/probe_native_ecs.py target/debug/tdnsd \

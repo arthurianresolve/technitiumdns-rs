@@ -2,7 +2,7 @@
 //! `native` module supplies separate iterative and routed resolution, DNSSEC
 //! validation, and bounded failure caching for the resolver-config path.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fmt;
 use std::future::Future;
 use std::io;
@@ -149,6 +149,68 @@ struct FlightKey {
     query: Vec<u8>,
 }
 
+// Keep invalid peer replies out of the answer cache while suppressing repeat
+// work for the same route, TLS trust and client query for one bounded interval.
+#[derive(Default)]
+struct InvalidResponseCache {
+    entries: HashMap<FlightKey, (Instant, usize)>,
+    order: VecDeque<(FlightKey, Instant)>,
+    bytes: usize,
+}
+
+const INVALID_RESPONSE_TTL: Duration = Duration::from_secs(10);
+const MAX_INVALID_RESPONSE_ENTRIES: usize = 1024;
+const MAX_INVALID_RESPONSE_BYTES: usize = 1024 * 1024;
+
+impl InvalidResponseCache {
+    fn contains(&mut self, key: &FlightKey, now: Instant) -> bool {
+        match self.entries.get(key).copied() {
+            Some((expires, _)) if expires > now => true,
+            Some(_) => {
+                if let Some((_, charge)) = self.entries.remove(key) {
+                    self.bytes -= charge;
+                }
+                false
+            }
+            None => false,
+        }
+    }
+
+    fn remember(&mut self, key: FlightKey, now: Instant, capacity: usize, byte_limit: usize) {
+        let tls_bytes = key.tls.as_ref().map_or(0, |tls| {
+            tls.name.len() + tls.uri.as_ref().map_or(0, String::len)
+        });
+        let charge = 2 * (std::mem::size_of::<FlightKey>() + key.query.len() + tls_bytes)
+            + std::mem::size_of::<(Instant, usize)>();
+        if charge > byte_limit {
+            return;
+        }
+        if let Some((_, prior)) = self.entries.remove(&key) {
+            self.bytes -= prior;
+        }
+        let expires = now + INVALID_RESPONSE_TTL;
+        self.bytes += charge;
+        self.entries.insert(key.clone(), (expires, charge));
+        self.order.push_back((key, expires));
+        while let Some((old, due)) = self.order.front() {
+            if self.entries.len() <= capacity && self.bytes <= byte_limit && *due > now {
+                break;
+            }
+            let old = old.clone();
+            let due = *due;
+            self.order.pop_front();
+            if self
+                .entries
+                .get(&old)
+                .is_some_and(|(expires, _)| *expires == due)
+                && let Some((_, charge)) = self.entries.remove(&old)
+            {
+                self.bytes -= charge;
+            }
+        }
+    }
+}
+
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 struct MultiTargetKey {
     namespace: Namespace,
@@ -190,6 +252,7 @@ pub struct PeerForwarder {
     queued_capacity: usize,
     waiters: Arc<Semaphore>,
     cache: Arc<Mutex<ScopedCache<QuestionKey, CachedReply>>>,
+    invalid_responses: Arc<Mutex<InvalidResponseCache>>,
     flights: Arc<Mutex<HashMap<FlightKey, Arc<Flight>>>>,
     multi_flights: Arc<Mutex<HashMap<MultiFlightKey, Arc<Flight>>>>,
 }
@@ -584,6 +647,7 @@ impl PeerForwarder {
             queued_capacity,
             waiters: Arc::new(Semaphore::new(limits.waiters.get())),
             cache: Arc::new(Mutex::new(ScopedCache::new(limits.cache))),
+            invalid_responses: Arc::new(Mutex::new(InvalidResponseCache::default())),
             flights: Arc::new(Mutex::new(HashMap::new())),
             multi_flights: Arc::new(Mutex::new(HashMap::new())),
             limits,
@@ -1116,6 +1180,13 @@ impl PeerForwarder {
             tls: self.tls.as_ref().map(|route| route.key.clone()),
             query,
         };
+        if timeout_at(deadline, self.invalid_responses.lock())
+            .await
+            .map_err(|_| ResolveError::TimedOut)?
+            .contains(&key, Instant::now())
+        {
+            return Err(ResolveError::InvalidResponse);
+        }
         let flight = {
             let mut flights = timeout_at(deadline, self.flights.lock())
                 .await
@@ -1152,6 +1223,24 @@ impl PeerForwarder {
                             },
                         )
                         .await;
+                    if matches!(&answer, Err(ResolveError::InvalidResponse)) {
+                        worker.invalid_responses.lock().await.remember(
+                            key.clone(),
+                            Instant::now(),
+                            worker
+                                .limits
+                                .cache
+                                .entries
+                                .get()
+                                .min(MAX_INVALID_RESPONSE_ENTRIES),
+                            worker
+                                .limits
+                                .cache
+                                .bytes
+                                .get()
+                                .min(MAX_INVALID_RESPONSE_BYTES),
+                        );
+                    }
                     if refresh_failed(&answer, &original) {
                         worker
                             .record_refresh_failure(&original, client_ip, namespace)
@@ -1686,5 +1775,42 @@ async fn before_deadline<T>(
         biased;
         _ = sleep_until(deadline) => Err(ResolveError::TimedOut),
         result = operation => result.map_err(map_io),
+    }
+}
+
+#[cfg(test)]
+mod invalid_response_cache_tests {
+    use super::*;
+
+    #[test]
+    fn invalid_response_suppression_is_bounded_and_expires() {
+        let namespace = Namespace {
+            policy_view: 1,
+            route: 1,
+            route_generation: 1,
+            validation_policy: 0,
+            validation_generation: 1,
+            policy_generation: 1,
+        };
+        let key = |query| FlightKey {
+            namespace,
+            peer: "127.0.0.1:53".parse().unwrap(),
+            protocol: PeerProtocol::Tls,
+            tls: None,
+            query: vec![query],
+        };
+        let now = Instant::now();
+        let mut cache = InvalidResponseCache::default();
+        cache.remember(key(1), now, 2, 4096);
+        cache.remember(key(2), now, 2, 4096);
+        assert!(cache.contains(&key(1), now + Duration::from_secs(9)));
+        cache.remember(key(3), now, 2, 4096);
+        assert!(!cache.contains(&key(1), now));
+        assert!(cache.contains(&key(2), now));
+        assert!(cache.contains(&key(3), now));
+        assert!(!cache.contains(&key(2), now + Duration::from_secs(10)));
+        assert!(!cache.contains(&key(3), now + Duration::from_secs(10)));
+        cache.remember(key(4), now, 2, 1);
+        assert!(!cache.contains(&key(4), now));
     }
 }
