@@ -21,14 +21,14 @@ binary_sha=$(sha256sum "$binary" | cut -d' ' -f1)
 printf 'daemon_sha256: %s\n' "$binary_sha" >> "$record/build-provenance.txt"
 parent_netns=$(readlink /proc/self/ns/net)
 
-first=$(TDNS_STALE_CNAME_SOURCE_COMMIT="$source_commit" TDNS_STALE_CNAME_PARENT_NETNS="$parent_netns" \
+first=$(TDNS_STALE_CNAME_PHASE=post_fix TDNS_STALE_CNAME_SOURCE_COMMIT="$source_commit" TDNS_STALE_CNAME_PARENT_NETNS="$parent_netns" \
   timeout 30 unshare --user --map-root-user --net -- \
   python3 -B tools/reference/replay_native_stale_cname_scope.py "$binary")
 printf '%s\n' "$first" > "$record/first.path"
 test "$(sha256sum "$binary" | cut -d' ' -f1)" = "$binary_sha"
 test "$(git rev-parse HEAD)" = "$source_commit"
 
-second=$(TDNS_STALE_CNAME_SOURCE_COMMIT="$source_commit" TDNS_STALE_CNAME_PARENT_NETNS="$parent_netns" \
+second=$(TDNS_STALE_CNAME_PHASE=post_fix TDNS_STALE_CNAME_SOURCE_COMMIT="$source_commit" TDNS_STALE_CNAME_PARENT_NETNS="$parent_netns" \
   timeout 30 unshare --user --map-root-user --net -- \
   python3 -B tools/reference/replay_native_stale_cname_scope.py "$binary")
 printf '%s\n' "$second" > "$record/second.path"

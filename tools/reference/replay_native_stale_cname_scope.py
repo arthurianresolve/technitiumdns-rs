@@ -35,6 +35,16 @@ CONTROLS = (
     'committed source digest changed', 'daemon binary digest changed',
     'daemon process reused',
 )
+POST_FIX_CONTROLS = (
+    'recovery scoped answer changed', 'changed CNAME peer work removed',
+    'held reply ordering reversed', 'peer observer missing',
+    'committed source digest changed', 'daemon binary digest changed',
+    'daemon process reused',
+)
+
+
+def controls_for(phase):
+    return CONTROLS if phase == 'pre_fix' else POST_FIX_CONTROLS
 SOURCES = (
     'tools/reference/capture_native_stale_cname_scope.sh',
     'tools/reference/replay_native_stale_cname_scope.py',
@@ -261,9 +271,28 @@ def capture(folder, binary, spec):
             'direct_cache_state_observed': False}, processes[0].pid
 
 
-def validate_result(result, spec):
+def validate_result(result, spec, phase):
     def same_reply(actual, expected):
         return {**actual, 'ecs': list(actual['ecs']) if actual['ecs'] else None} == expected
+
+    def same_peer(actual, expected):
+        normalized = copy.deepcopy(actual)
+        normalized['query_ecs'] = list(normalized['query_ecs'])
+        normalized['response']['ecs'] = list(normalized['response']['ecs'])
+        return normalized == expected
+
+    def expected_peer(step, owner, kind, value):
+        return {'qname': owner,
+                'query_ecs': [step['address'], step['source'], 0],
+                'response': {
+                    'rcode': 0,
+                    'answers': [{'owner': owner, 'type': kind,
+                                 'ttl': step['peer_ttl'], 'data': value}],
+                    'authority_types': [],
+                    'ecs': [step['address'], step['source'], step['peer_scope']],
+                }}
+
+    require(phase in ('pre_fix', 'post_fix'), 'native stale CNAME scope phase changed')
 
     require(result['peer_observer_control'] is True
             and result['direct_cache_state_observed'] is False
@@ -278,8 +307,19 @@ def validate_result(result, spec):
     rows = result['rows']
     require([row['peer_requests'] for row in rows] == [1, 2, 1],
             'native stale CNAME scope peer work changed')
-    require(rows[2]['client_before_peer_reply'] is True,
-            'native stale CNAME scope held early ordering changed')
+    require(rows[2]['client_before_peer_reply'] is (phase == 'pre_fix'),
+            'native stale CNAME scope held reply ordering changed')
+    expected_peers = (
+        [expected_peer(spec['steps'][0], spec['name'], 1, spec['old_address'])],
+        [expected_peer(spec['steps'][1], spec['name'], 5, spec['target']),
+         expected_peer(spec['steps'][1], spec['target'], 1, spec['target_address'])],
+        [expected_peer(spec['steps'][2], spec['name'], 1, spec['recovery_address'])],
+    )
+    require(all(len(row['peers']) == len(expected)
+                and all(same_peer(actual, peer)
+                        for actual, peer in zip(row['peers'], expected))
+                for row, expected in zip(rows, expected_peers)),
+            'native stale CNAME scope typed peer transcript changed')
     require(same_reply(rows[0]['reply'], {
         'rcode': 0, 'answers': [{'owner': spec['name'], 'type': 1,
                                 'ttl': 1, 'data': spec['old_address']}],
@@ -292,32 +332,39 @@ def validate_result(result, spec):
              'data': spec['target_address']}],
         'authority_types': [], 'ecs': ['198.51.100.0', 24, 24],
     }), 'native stale CNAME scope zero-TTL CNAME reply changed')
+    third = ({'ttl': 30, 'data': spec['old_address'], 'scope': 16}
+             if phase == 'pre_fix' else
+             {'ttl': spec['ttl'], 'data': spec['recovery_address'], 'scope': 24})
     require(same_reply(rows[2]['reply'], {
         'rcode': 0, 'answers': [{'owner': spec['name'], 'type': 1,
-                                'ttl': 30, 'data': spec['old_address']}],
-        'authority_types': [], 'ecs': ['198.51.100.0', 24, 16],
-    }), 'native stale CNAME scope old broad fallback answer changed')
+                                'ttl': third['ttl'], 'data': third['data']}],
+        'authority_types': [], 'ecs': ['198.51.100.0', 24, third['scope']],
+    }), ('native stale CNAME scope old broad fallback answer changed'
+         if phase == 'pre_fix' else
+         'native stale CNAME scope recovery scoped answer changed'))
 
 
-def negative_controls(result, build):
+def negative_controls(result, build, phase):
+    controls = controls_for(phase)
     def reject(label, reason, change):
         bad = copy.deepcopy(result)
         change(bad)
         try:
-            validate_result(bad, fixture()[0])
+            validate_result(bad, fixture()[0], phase)
         except ValueError as error:
             require(reason in str(error), f'{label} rejected for wrong reason: {error}')
         else:
             raise ValueError(f'native stale CNAME scope control accepted: {label}')
 
-    reject(CONTROLS[0], 'old broad fallback answer changed',
+    reject(controls[0], ('old broad fallback answer changed' if phase == 'pre_fix'
+                         else 'recovery scoped answer changed'),
            lambda row: row['rows'][2]['reply']['answers'][0].__setitem__(
-               'data', '192.0.2.99'))
-    reject(CONTROLS[1], 'peer work changed',
+               'data', '192.0.2.77'))
+    reject(controls[1], 'peer work changed',
            lambda row: row['rows'][1].__setitem__('peer_requests', 1))
-    reject(CONTROLS[2], 'held early ordering changed',
-           lambda row: row['rows'][2].__setitem__('client_before_peer_reply', False))
-    reject(CONTROLS[3], 'result membership changed',
+    reject(controls[2], 'held reply ordering changed',
+           lambda row: row['rows'][2].__setitem__('client_before_peer_reply', phase == 'post_fix'))
+    reject(controls[3], 'result membership changed',
            lambda row: row.__setitem__('peer_observer_control', False))
     changed = copy.deepcopy(build['source_sha256'])
     changed[SOURCES[0]] = '0' * 64
@@ -325,14 +372,15 @@ def negative_controls(result, build):
         validate_sources(build['source_commit'], changed, require_current=False)
     except ValueError as error:
         require('source changed' in str(error),
-                f'{CONTROLS[4]} rejected for wrong reason: {error}')
+                f'{controls[4]} rejected for wrong reason: {error}')
     else:
-        raise ValueError(f'native stale CNAME scope control accepted: {CONTROLS[4]}')
+        raise ValueError(f'native stale CNAME scope control accepted: {controls[4]}')
 
 
 def validate_report(report, *, require_current=True):
     spec, reference = fixture()
     build = report['provenance']
+    phase = report.get('candidate_phase', 'pre_fix')
     require(report['case'] == spec['case']
             and report['path'] == '--resolver-config/udp'
             and build['source_committed'] is True
@@ -345,19 +393,23 @@ def validate_report(report, *, require_current=True):
             'native stale CNAME scope provenance changed')
     validate_sources(build['source_commit'], build['source_sha256'],
                      require_current=require_current)
-    validate_result(report['result'], spec)
-    negative_controls(report['result'], build)
+    validate_result(report['result'], spec, phase)
+    negative_controls(report['result'], build, phase)
     require(report['original_peer_requests']
             == [row['peer_requests'] for row in reference['comparison']['rows']]
-            and report['controls_rejected'] == list(CONTROLS),
+            and report['controls_rejected'] == list(controls_for(phase)),
             'native stale CNAME scope original work comparison changed')
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, require_current=True):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current)
+    validate_report(second, require_current=require_current)
+    require(first.get('candidate_phase', 'pre_fix')
+            == second.get('candidate_phase', 'pre_fix'),
+            'native stale CNAME scope pair phase changed')
+    controls = controls_for(first.get('candidate_phase', 'pre_fix'))
     require(first['process_id'] != second['process_id'],
             'native stale CNAME scope process reused')
     require(first['provenance']['daemon_executable_sha256']
@@ -369,8 +421,8 @@ def compare_independent(first_path, second_path):
     right.pop('process_id')
     require(left == right, 'native stale CNAME scope normalized outcomes differ')
     for label, field, reason in (
-            (CONTROLS[5], 'daemon_executable_sha256', 'binary digest changed'),
-            (CONTROLS[6], 'process_id', 'process reused')):
+            (controls[5], 'daemon_executable_sha256', 'binary digest changed'),
+            (controls[6], 'process_id', 'process reused')):
         bad = copy.deepcopy(second)
         if field == 'process_id':
             bad[field] = first[field]
@@ -401,6 +453,7 @@ def main():
     parser.add_argument('--check-sources', action='store_true')
     parser.add_argument('--report', type=Path)
     parser.add_argument('--compare', nargs=2, type=Path)
+    parser.add_argument('--historical', action='store_true')
     args = parser.parse_args()
     if args.check_sources:
         require(args.binary is None and args.report is None and args.compare is None,
@@ -410,16 +463,21 @@ def main():
     if args.report:
         require(args.binary is None and args.compare is None,
                 'native stale CNAME scope report check starts no daemon')
-        validate_report(json.loads(args.report.read_bytes()))
+        validate_report(json.loads(args.report.read_bytes()),
+                        require_current=not args.historical)
         print(f'native stale CNAME scope report passed: {args.report}')
         return
     if args.compare:
         require(args.binary is None, 'native stale CNAME scope pair check starts no daemon')
-        print(json.dumps(compare_independent(*args.compare), indent=2))
+        print(json.dumps(compare_independent(*args.compare,
+                                             require_current=not args.historical), indent=2))
         return
     require(args.binary is not None and Path.cwd().resolve() == ROOT,
             'native stale CNAME scope capture needs daemon binary and repository root')
     isolated()
+    require(not args.historical, 'native stale CNAME scope capture cannot be historical')
+    phase = os.environ.get('TDNS_STALE_CNAME_PHASE', 'pre_fix')
+    require(phase in ('pre_fix', 'post_fix'), 'native stale CNAME scope capture phase changed')
     spec, reference = fixture()
     folder = Path(tempfile.mkdtemp(prefix='run.',
                                    dir=ROOT / '.reference/native-stale-cname-scope-runs'))
@@ -427,6 +485,7 @@ def main():
         result, process_id = capture(folder, args.binary, spec)
         commit, hashes = sources()
         report = {'case': spec['case'], 'path': '--resolver-config/udp',
+                  'candidate_phase': phase,
                   'provenance': {'source_commit': commit, 'source_committed': True,
                                  'source_sha256': hashes,
                                  'daemon_executable_sha256': sha(args.binary),
@@ -437,7 +496,7 @@ def main():
                   'process_id': process_id, 'result': result,
                   'original_peer_requests': [row['peer_requests']
                                              for row in reference['comparison']['rows']],
-                  'controls_rejected': list(CONTROLS)}
+                  'controls_rejected': list(controls_for(phase))}
         (folder / 'comparison.json').write_text(json.dumps(report, indent=2) + '\n')
         validate_report(report)
     except Exception as error:
