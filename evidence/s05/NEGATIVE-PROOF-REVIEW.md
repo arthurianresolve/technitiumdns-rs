@@ -167,8 +167,8 @@ logs were byte-identical, SHA-256
 Two broader DNSSEC daemon processes also produced identical passing logs,
 SHA-256 `ccb9ffca27cf8ab6cefca7748c3fe81c04771b7b5cf7df23286e0c8cb727f266`.
 This adds a project-owned fail-closed check without changing the observed
-first-read Rust verdict or the EDE 6-versus-12 difference. The [current local
-integrated rerun](INTEGRATION-2026-12-18-1945AEB.md) passed on this source;
+first-read Rust verdict or the EDE 6-versus-12 difference. The [local
+`1945aeb` integrated rerun](INTEGRATION-2026-12-18-1945AEB.md) passed on that source;
 independent review, integrated acceptance and Q040 closure remain open.
 
 The [Resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50206831626)
@@ -200,9 +200,9 @@ SHA-256 `a48811374d40059d10f10829ea9c19235fc3612fefa6be4c707d7c230edb9ac9`;
 two broader DNSSEC daemon replays passed with identical log SHA-256
 `ccb9ffca27cf8ab6cefca7748c3fe81c04771b7b5cf7df23286e0c8cb727f266`.
 Those existing real-signature trials did not exercise the new synthetic
-two-NSEC contradiction. The previous [`1945aeb` integrated rerun](INTEGRATION-2026-12-18-1945AEB.md)
-predates this follow-up source change; a current-candidate integrated rerun
-and independent review remain open.
+two-NSEC contradiction. The [current-candidate integrated rerun](INTEGRATION-2026-12-18-ED50B23.md)
+passed on `ed50b23`; independent review, integrated acceptance and Q040
+closure remain open.
 
 ## Reproduce
 
