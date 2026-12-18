@@ -319,6 +319,11 @@ async fn exhausted_multi_target_worker_reports_peer_timeout() {
 
 #[tokio::test]
 async fn invalid_udp_reply_cannot_mask_another_peers_io_failure() {
+    mixed_invalid_and_io_failure(false).await;
+    mixed_invalid_and_io_failure(true).await;
+}
+
+async fn mixed_invalid_and_io_failure(invalid_first: bool) {
     let udp_peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let tcp_peer = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let first = UdpForwarder::new(
@@ -360,14 +365,17 @@ async fn invalid_udp_reply_cannot_mask_another_peers_io_failure() {
         .await
         .unwrap()
         .unwrap();
-    drop(stream);
-    timeout(Duration::from_secs(1), async {
-        while first.work_counts().active != 1 {
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
-    .await
-    .unwrap();
+    let mut stream = Some(stream);
+    if !invalid_first {
+        drop(stream.take());
+        timeout(Duration::from_secs(1), async {
+            while first.work_counts().active != 1 {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+    }
     let mut invalid = Message::from_vec(&answer(&outbound, Ipv4Addr::new(192, 0, 2, 10))).unwrap();
     let mut edns = Edns::new();
     edns.options_mut()
@@ -381,6 +389,11 @@ async fn invalid_udp_reply_cannot_mask_another_peers_io_failure() {
         .send_to(&invalid.to_vec().unwrap(), source)
         .await
         .unwrap();
+    if invalid_first {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(!first_call.is_finished());
+        drop(stream.take());
+    }
     let first_result = first_call.await.unwrap();
     assert!(
         matches!(&first_result, Err(ResolveError::Io(_))),

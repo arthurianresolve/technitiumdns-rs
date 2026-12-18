@@ -156,8 +156,12 @@ last-error aggregation on `59936b8`, with the uncommitted test added, returned
 suppress retry of the entire route for ten seconds even though the TCP target
 had an operational failure. The corrected aggregation retains the non-invalid
 I/O error, and the next query reaches the UDP target and accepts a plain A.
-The focused Rust integration test then passed. The failing test state was
-uncommitted, so the exact failing source is a reproduction gap; the original
+The focused Rust integration test then passed. The test now exercises both
+arrival orders: the TCP failure before the invalid UDP reply, and the invalid
+UDP reply while the TCP connection remains open before that connection closes.
+In both cases the route remains immediately retryable and accepts a plain A
+on the next query. This remains candidate-only evidence. The failing test state
+was uncommitted, so the exact failing source is a reproduction gap; the original
 server's invalid-plus-I/O schedule has not been captured. A test-only name
 shadowing error first prevented compilation and was corrected before the
 product regression was exercised.
