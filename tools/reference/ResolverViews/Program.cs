@@ -18,6 +18,7 @@ bool admission = args.Length == 8 && args[7] == "--admission";
 bool ecsJoint = args.Length == 8 && args[7] == "--ecs-joint";
 bool multiTarget = args.Length == 8 && args[7] == "--multi-target";
 bool multiEcsUnsolicited = args.Length == 8 && args[7] == "--multi-ecs-unsolicited";
+bool multiEcsMixedIo = args.Length == 8 && args[7] == "--multi-ecs-mixed-io";
 bool multiCap = args.Length == 8 && args[7] == "--multi-cap";
 bool multiStale = args.Length == 8 && args[7] == "--multi-stale";
 bool multiStaleFailure = args.Length == 8 && args[7] == "--multi-stale-failure";
@@ -29,7 +30,7 @@ bool multiSharing = args.Length == 8 && args[7] == "--multi-target-sharing";
 bool multiEdnsSharing = args.Length == 8 && args[7] == "--multi-target-edns-sharing";
 bool dohForwarding = args.Length == 8 && args[7] == "--doh-forwarding";
 bool dotForwarding = args.Length == 8 && args[7] == "--dot-forwarding";
-if ((args.Length != 7 && !admission && !ecsJoint && !multiTarget && !multiEcsUnsolicited && !multiCap && !multiStale && !multiStaleFailure && !multiStaleNegative && !multiStaleViews && !multiStaleDisconnect && !multiStaleJoinedDisconnect && !multiSharing && !multiEdnsSharing && !dohForwarding && !dotForwarding) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+if ((args.Length != 7 && !admission && !ecsJoint && !multiTarget && !multiEcsUnsolicited && !multiEcsMixedIo && !multiCap && !multiStale && !multiStaleFailure && !multiStaleNegative && !multiStaleViews && !multiStaleDisconnect && !multiStaleJoinedDisconnect && !multiSharing && !multiEdnsSharing && !dohForwarding && !dotForwarding) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run through the isolated resolver view capture script");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -75,6 +76,11 @@ if (multiTarget)
 if (multiEcsUnsolicited)
 {
     await ResolverMultiEcsUnsolicited.CaptureAsync(spec, args[6], assemblies);
+    return;
+}
+if (multiEcsMixedIo)
+{
+    await ResolverMultiEcsMixedIo.CaptureAsync(spec, args[6], assemblies);
     return;
 }
 if (multiCap)

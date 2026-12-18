@@ -48,6 +48,7 @@ from compare_resolver_ecs_zero_wire import validate_reference as validate_resolv
 from compare_resolver_ecs_refused import validate_reference as validate_resolver_ecs_refused_reference
 from compare_resolver_ecs_unsolicited import validate_reference as validate_resolver_ecs_unsolicited_reference
 from compare_resolver_ecs_unsolicited_multi import validate_reference as validate_resolver_ecs_unsolicited_multi_reference
+from compare_resolver_ecs_mixed_io import validate_reference as validate_resolver_ecs_mixed_io_reference
 from compare_resolver_ecs_expiry import validate_reference as validate_resolver_ecs_expiry_reference
 from compare_resolver_ecs_expiry_wire import validate_reference as validate_resolver_ecs_expiry_wire_reference
 from compare_resolver_ecs_views import validate_reference as validate_resolver_ecs_views_reference
@@ -1376,6 +1377,17 @@ verify_group(ROOT, [ecs_unsolicited_multi_invalid_input_path, ecs_unsolicited_mu
              '7dbe39a5228eca9f0283fa8d41f1d119fe36859923711e4657e51721cd704552',
              'S05 original all-invalid two-target unsolicited ECS reference')
 print('S05 original all-invalid two-target route also served the first unsolicited scoped A warm before the second invalid peer replied; twelve controls were rejected.')
+ecs_mixed_io_input_path = s05 / 'resolver-ecs-unsolicited-mixed-io-inputs.json'
+ecs_mixed_io_report_path = s05 / 'resolver-ecs-unsolicited-mixed-io-reference.json'
+ecs_mixed_io_input_bytes = ecs_mixed_io_input_path.read_bytes()
+validate_resolver_ecs_mixed_io_reference(
+    json.loads(ecs_mixed_io_report_path.read_bytes()),
+    json.loads(ecs_mixed_io_input_bytes),
+    ecs_mixed_io_input_bytes)
+verify_group(ROOT, [ecs_mixed_io_input_path, ecs_mixed_io_report_path],
+             '4b9ade6e5395d8f8b2ee9b4ae3a0b45edef00a1e988163a6ef8aac4c35925910',
+             'S05 original mixed-I/O unsolicited ECS reference')
+print('S05 original mixed TCP reset and invalid UDP ECS route served the scoped A warm after one request to each peer; thirteen controls were rejected.')
 ecs_cap_input_path = s05 / 'resolver-ecs-cap-wire-inputs.json'
 ecs_cap_report_path = s05 / 'resolver-ecs-cap-wire-reference.json'
 ecs_cap_input_bytes = ecs_cap_input_path.read_bytes()

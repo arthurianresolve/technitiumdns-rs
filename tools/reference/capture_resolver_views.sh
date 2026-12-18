@@ -13,6 +13,7 @@ case "${1:-}" in
     --multi-target) fixture=resolver-multi-target; comparator=compare_resolver_multi_target; mode=(--multi-target) ;;
     --multi-ecs-unsolicited) fixture=resolver-ecs-unsolicited-multi; comparator=compare_resolver_ecs_unsolicited_multi; mode=(--multi-ecs-unsolicited) ;;
     --multi-ecs-unsolicited-all-invalid) fixture=resolver-ecs-unsolicited-multi-all-invalid; comparator=compare_resolver_ecs_unsolicited_multi; mode=(--multi-ecs-unsolicited) ;;
+    --multi-ecs-mixed-io) fixture=resolver-ecs-unsolicited-mixed-io; comparator=compare_resolver_ecs_mixed_io; mode=(--multi-ecs-mixed-io) ;;
     --multi-cap) fixture=resolver-multi-cap; comparator=compare_resolver_multi_cap; mode=(--multi-cap) ;;
     --multi-stale) fixture=resolver-multi-stale; comparator=compare_resolver_multi_stale; mode=(--multi-stale) ;;
     --multi-stale-failure) fixture=resolver-multi-stale-failure; comparator=compare_resolver_multi_stale_failure; mode=(--multi-stale-failure) ;;
@@ -25,7 +26,7 @@ case "${1:-}" in
     --doh-forwarding) fixture=resolver-doh-forwarding; comparator=compare_resolver_doh_forwarding; mode=(--doh-forwarding) ;;
     --doh-hostname) fixture=resolver-doh-hostname; comparator=compare_resolver_doh_hostname; mode=(--doh-forwarding) ;;
     --dot-forwarding) fixture=resolver-dot-forwarding; comparator=compare_resolver_dot_forwarding; mode=(--dot-forwarding) ;;
-    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-ecs-unsolicited|--multi-ecs-unsolicited-all-invalid|--multi-cap|--multi-stale|--multi-stale-failure|--multi-stale-negative|--multi-stale-views|--multi-stale-disconnect|--multi-stale-joined-disconnect|--multi-target-sharing|--multi-target-edns-sharing|--doh-forwarding|--doh-hostname|--dot-forwarding]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-ecs-unsolicited|--multi-ecs-unsolicited-all-invalid|--multi-ecs-mixed-io|--multi-cap|--multi-stale|--multi-stale-failure|--multi-stale-negative|--multi-stale-views|--multi-stale-disconnect|--multi-stale-joined-disconnect|--multi-target-sharing|--multi-target-edns-sharing|--doh-forwarding|--doh-hostname|--dot-forwarding]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -74,7 +75,7 @@ if [[ ${1:-} == --admission || ${1:-} == --admission-reverse ]]; then
     runner=(taskset -c "$cpu" "$dotnet")
     count=1
 else
-    if [[ ${1:-} == --multi-ecs-unsolicited || ${1:-} == --multi-ecs-unsolicited-all-invalid ]]; then
+    if [[ ${1:-} == --multi-ecs-unsolicited || ${1:-} == --multi-ecs-unsolicited-all-invalid || ${1:-} == --multi-ecs-mixed-io ]]; then
         count=1
     else
         count=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["trials"]))' "$inputs")

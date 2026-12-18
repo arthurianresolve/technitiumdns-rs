@@ -161,10 +161,29 @@ arrival orders: the TCP failure before the invalid UDP reply, and the invalid
 UDP reply while the TCP connection remains open before that connection closes.
 In both cases the route remains immediately retryable and accepts a plain A
 on the next query. This remains candidate-only evidence. The failing test state
-was uncommitted, so the exact failing source is a reproduction gap; the original
-server's invalid-plus-I/O schedule has not been captured. A test-only name
+was uncommitted, so the exact failing source is a reproduction gap. A test-only name
 shadowing error first prevented compilation and was corrected before the
 product regression was exercised.
+
+The [pinned-original mixed TCP/UDP capture](resolver-ecs-unsolicited-mixed-io-reference.json)
+configured a TCP peer before a UDP peer on one Advanced Forwarding route. The
+TCP peer received the ECS-free question and sent a reset without a DNS reply.
+After a 100 ms hold, the UDP peer returned a scoped A with unsolicited `/24`
+ECS. The original returned that A to the first client and served it warm to
+the second without another TCP connection or UDP request during the 100 ms
+observation window; the direct core cache lookup had no entry. Four fresh
+isolated processes in two capture invocations yielded byte-identical
+normalized report SHA-256
+`5d52b899f5cf0e8262988879781f47e1d587bd2751781e719cb1a2968bac9718`.
+The comparator checked exact DNS packets, both selected routes, TCP and UDP
+peer controls, loaded assembly digests and thirteen mutation controls. The
+first exploratory run failed its TCP observer control because the control
+socket used the wrong address family. A corrected run captured both processes
+but exited 2 because its comparator had not yet been added. The two later
+full runs passed. The TCP reset is a controlled peer action; the server's
+internal exception category was not observed. This reference shows the
+original accepts the invalid UDP answer in this schedule, while Rust
+deliberately rejects it and keeps the mixed-failure route retryable.
 MC/DC evidence for the new cache admission, expiry and eviction decisions is
 not measured by these functional tests.
 The initial DoT test and its extra peer request were observed with an
