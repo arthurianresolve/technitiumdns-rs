@@ -25,6 +25,7 @@ from compare_resolver_iterative_ecs import validate_reference as validate_iterat
 from compare_resolver_ecs_reporting import validate_report as validate_resolver_ecs_reporting_report
 from compare_resolver_ecs_private import validate_report as validate_resolver_ecs_private_report
 from compare_resolver_cname_negative import validate_report as validate_cname_negative_reference
+from compare_resolver_tc_incomplete import validate_report as validate_tc_incomplete_reference
 from replay_native_cname_negative import compare_independent as compare_native_cname_negative
 from replay_native_ecs_private import (
     compare_independent as compare_native_ecs_private,
@@ -423,6 +424,14 @@ verify_group(ROOT, [*cname_negative_current, cname_negative_pair],
              'e38b3693677e6aae54b8faa291eda69f0b19baf0a1c40189685afe1f7f0070ed',
              'S05 current CNAME terminal denial Rust daemon replay')
 print('S05 CNAME terminal denials retain alias TTL 60; Rust caps negative SOA to 45, uses one extra cold alias query, and makes zero warm peer requests.')
+tc_incomplete_input_path = s05 / 'resolver-tc-incomplete-inputs.json'
+tc_incomplete_reference_path = s05 / 'resolver-tc-incomplete-reference.json'
+validate_tc_incomplete_reference(json.loads(tc_incomplete_reference_path.read_bytes()),
+                                 tc_incomplete_input_path)
+verify_group(ROOT, [tc_incomplete_input_path, tc_incomplete_reference_path],
+             'ebbb93c5de18308c5742abe4fec68fef8004043f1362e7a6801f461ec2abe466',
+             'S05 original incomplete TC UDP/TCP fallback reference')
+print('S05 original incomplete TC UDP reply caused same-ID TCP retry; client A TTL 60 was cached warm with no new peer work.')
 iterative_ecs_candidate_path = s05 / 'resolver-iterative-unsolicited-ecs-candidate.json'
 historical_iterative_ecs_candidate = json.loads(iterative_ecs_candidate_path.read_bytes())
 validate_iterative_ecs_candidate(historical_iterative_ecs_candidate, ROOT,

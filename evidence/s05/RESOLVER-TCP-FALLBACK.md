@@ -25,8 +25,22 @@ The failing run used an unstaged new test and has no immutable run log, so
 the paired-run link remains a reproduction gap. This pending robustness
 choice is `S05-TC-INCOMPLETE` in the
 [compatibility deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
-The pinned original has no matched incomplete-TC observation; Q033 and S05
-remain open for that reference comparison and independent review.
+The [pinned original-server capture](resolver-tc-incomplete-reference.json)
+now covers the same incomplete-TC condition with a separate synthetic A
+fixture. Its UDP peer reply has the matching transaction ID and TC bit, claims
+one answer, and stops after the question. `DnsDatagram.ReadFrom` records
+`System.IO.EndOfStreamException`; the original server retries the same DNS ID
+over TCP, accepts the complete A answer with TTL 60, and returns it to the
+cold client. The second client receives the cached A at TTL 60 with no new
+peer request. Direct `CacheZoneManager` inspection found the A at TTL 60;
+the 100 ms post-reply observation found no late UDP or TCP peer request. Two
+independent .NET 10.0.405 processes in fresh loopback-only namespaces agreed,
+and the comparator rejected ten deliberate mutations. The actual loaded
+DnsServerCore, TechnitiumLibrary.Net, ApplicationCommon and BouncyCastle
+assembly SHA-256 values match the pinned inventories. Raw packets remain in
+ignored `.reference/resolver-tc-incomplete-runs/` directories. This closes the
+original-observation gap for the exact fixture; source-bound Rust daemon
+comparison and independent adjudication are still pending.
 
 The [resolver peer tests](../../crates/tdns-resolver/tests/tcp_fallback.rs)
 use a disposable UDP socket and TCP listener on the same loopback port. A
@@ -42,9 +56,9 @@ The [daemon process test](../../crates/tdnsd/tests/process.rs) also sends a
 truncated UDP reply to the opt-in daemon and then a full TCP answer on the
 same peer port. The client receives the full A answer with TC clear; its warm
 lookup makes no additional UDP or TCP peer request. These are Rust candidate
-observations. The matched original-server response, ECS variants, TCP source
-binding, connection reuse, multiple peers, signed responses and failure
-diagnostics remain unverified. Q033 and S05 stay open.
+observations. ECS variants, TCP source binding, connection reuse, multiple
+peers, signed responses and failure diagnostics remain unverified. S05
+acceptance remains open.
 
 The first full workspace test run passed, but strict Clippy rejected an
 unnecessary `ClientSubnet::clone()` in the new test because that type is
@@ -64,4 +78,6 @@ cargo +1.99.1 test --locked --offline --workspace
 cargo +1.99.1 clippy --locked --offline --workspace --all-targets -- -D warnings
 python3 -B tools/reference/verify_evidence.py
 python3 tools/check_api_plan.py --server .reference/DnsServer
+bash tools/reference/capture_resolver_tc_incomplete.sh
+python3 -B tools/reference/compare_resolver_tc_incomplete.py --report evidence/s05/resolver-tc-incomplete-reference.json
 ```
