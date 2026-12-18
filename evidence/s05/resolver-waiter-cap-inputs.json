@@ -1,0 +1,16 @@
+{
+  "case": "S05-WAITER-CAP",
+  "path": "original_forwarder_same_key",
+  "listen": "127.0.0.1:54073",
+  "peer": "127.0.0.12:8854",
+  "name": "held.waiter.example",
+  "first_id": 32500,
+  "udp_limit": 1232,
+  "answer": "192.0.2.73",
+  "ttl": 60,
+  "same_key_callers": 3,
+  "hold_ms": 150,
+  "quiet_ms": 100,
+  "client_timeout_ms": 3000,
+  "forwarder_timeout_ms": 1000
+}
