@@ -88,6 +88,10 @@ def fixture():
 def source_commit():
     commit = os.environ.get('TDNS_TIMEOUT_FALLBACK_SOURCE_COMMIT') or subprocess.check_output(
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    runtime_dirty = subprocess.check_output(
+        ['git', 'status', '--porcelain', '--untracked-files=all', '--',
+         'crates', 'Cargo.toml', 'Cargo.lock'], cwd=ROOT, text=True).strip()
+    require(not runtime_dirty, 'timeout-fallback Rust workspace source is uncommitted')
     dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
                                     cwd=ROOT, text=True).strip()
     require(not dirty, 'timeout-fallback daemon source is uncommitted')
@@ -97,7 +101,12 @@ def source_commit():
                               capture_output=True, check=False)
         require(blob.returncode == 0 and digest(blob.stdout) == value,
                 f'timeout-fallback daemon source changed: {path}')
-    return commit, digests
+    crates_tree = subprocess.check_output(
+        ['git', 'rev-parse', f'{commit}:crates'], cwd=ROOT, text=True).strip()
+    require(crates_tree == subprocess.check_output(
+        ['git', 'rev-parse', 'HEAD:crates'], cwd=ROOT, text=True).strip(),
+        'timeout-fallback Rust crates tree changed')
+    return commit, digests, crates_tree
 
 
 def require_namespace():
@@ -276,12 +285,19 @@ def validate_report(report):
             and source['original_reference_sha256'] == sha(ORIGINAL)
             and source['rustc_version'].startswith('rustc 1.99.1 ')
             and set(source['source_sha256']) == set(SOURCES)
+            and len(source['workspace_crates_tree']) == 40
             and len(source['daemon_executable_sha256']) == 64
             and report['reference_comparison'] == comparison(report['rows'], original),
             'timeout-fallback report identity or comparison differs')
     require(subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                            cwd=ROOT, check=False, capture_output=True).returncode == 0,
             'timeout-fallback source is not an ancestor')
+    captured_tree = subprocess.check_output(
+        ['git', 'rev-parse', f'{commit}:crates'], cwd=ROOT, text=True).strip()
+    current_tree = subprocess.check_output(
+        ['git', 'rev-parse', 'HEAD:crates'], cwd=ROOT, text=True).strip()
+    require(source['workspace_crates_tree'] == captured_tree == current_tree,
+            'timeout-fallback Rust crates tree digest differs')
     for path, value in source['source_sha256'].items():
         blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
                               capture_output=True, check=False)
@@ -421,10 +437,11 @@ def main():
     folder = Path(tempfile.mkdtemp(prefix='run.', dir=run_root))
     try:
         rows, pid = capture(binary, folder, spec, original)
-        commit, digests = source_commit()
+        commit, digests, crates_tree = source_commit()
         report = {'case': spec['case'], 'path': '--resolver-config/udp',
                   'process_id': pid, 'network_namespace': namespace,
                   'provenance': {'source_commit': commit, 'source_sha256': digests,
+                                 'workspace_crates_tree': crates_tree,
                                  'input_sha256': sha(INPUT),
                                  'original_reference_sha256': sha(ORIGINAL),
                                  'parent_network_namespace': os.environ[
