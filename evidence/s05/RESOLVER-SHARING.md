@@ -376,9 +376,13 @@ reply with the preceding ID, observed that the lookup remained pending, then
 delivered the current reply and verified its ID and cache admission. Before
 this change the first stray reply ended the Rust lookup as `InvalidResponse`.
 The standalone backend trials observed late reply rejection after source-port
-reuse, but the pinned original server's behavior for this exact injected
-packet has not been captured. This choice improves resilience without
-accepting the stale data; malformed correlated replies still fail decoding.
+reuse. The [paired pinned-server injection](RESOLVER-UDP-LATE.md) now measures
+the active-query wrong-ID boundary: the original returns early SERVFAIL with
+EDE 0 and 13 and caches a ten-second failure, whereas Rust waits for the
+correlated reply. This remains an intentional resilience improvement pending
+independent adjudication. The controlled injection does not recreate an older
+transaction or source-port reuse. Malformed correlated replies still fail
+decoding.
 
 The UDP receive boundary now checks the two-byte transaction ID before DNS
 decoding. A malformed packet with another ID, or one too short to carry an ID,
@@ -394,8 +398,12 @@ deviation in the [register](../../technitiumdns-rs/Technitium-Rust-Compatibility
 The prechange test ran against revision `39f2dc5` with the new test still
 unstaged; no immutable failure log or paired run IDs were retained, so that
 reproduction-link requirement remains open.
-The pinned server has no matched malformed old-ID observation, so original
-parity and independent review remain open under `S05-SHARING-002` (Q026).
+The [paired pinned-server injection](RESOLVER-UDP-LATE.md) also sent a
+three-byte packet with the preceding ID followed by a one-byte packet. The
+original held its client lookup until the correlated answer, then returned and
+cached the fresh A record without extra peer work. This measured schedule
+matches the Rust correction; wider late-packet schedules and independent
+review remain open under `S05-SHARING-002` (Q026).
 
 ## Multi-target candidate sharing
 

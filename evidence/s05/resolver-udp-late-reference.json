@@ -1,0 +1,156 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "path": "DnsServer UDP/Forwarder",
+    "case_id": "S05-SHARING-002",
+    "peer_observer_control": true,
+    "forwarder_peer": "127.0.0.12:8854",
+    "observation_ms": 100
+  },
+  "build": {
+    "source_commit": "ff70c8a3e3608e9353daada6433bb984f3ecb522",
+    "source_sha256": {
+      "tools/reference/ResolverUdpLate/ResolverUdpLate.csproj": "90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549",
+      "tools/reference/ResolverUdpLate/Program.cs": "8722ca8d20cb59f960690fbc7f33d397661e27e4e96a7e5333b9d3816f06e8c8",
+      "tools/reference/capture_resolver_udp_late.sh": "85e2127596ab0beca53b070174ffbcdd3006650cb4a1d6f888a678e0a744317b",
+      "tools/reference/compare_resolver_udp_late.py": "42466a470dece1db15313266883ed5c8a3b685610039a30a1d2ebf5c60ebd4f0",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+      "evidence/s05/resolver-udp-late-inputs.json": "404ab4470c1128eea8809951853dcf42fba4bfcd57fa4de38b3d0fe5b90f479c",
+      "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+      "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48"
+    },
+    "runner_dll_sha256": "2f5b44f091cf42f9ea9ed07048995222cef52ca75fe54a4e6b0c455208b0d595",
+    "dotnet_sdk": "10.0.405",
+    "technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+    "dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7"
+  },
+  "process_ids": [
+    4105396,
+    4105446
+  ],
+  "rows": [
+    {
+      "case": "S05-SHARING-002",
+      "scenario": "S05-UDP-STALE-ID",
+      "client_query_hex": "01f601000001000000000001076c6174652d6964076578616d706c65000001000100002904d0000000000000",
+      "peer_query_hex": "010001000001000000000001076c6174652d6964076578616d706c65000001000100002904d0000000000000",
+      "peer_requester": "127.0.0.1:*",
+      "injections": [
+        {
+          "kind": "full_wrong_id",
+          "wire_hex": "00ff81800001000100000001076c6174652d6964076578616d706c650000010001c00c000100010000003c0004c000020100002904d0000000000000"
+        }
+      ],
+      "correct_peer_response_hex": "010081800001000100000001076c6174652d6964076578616d706c650000010001c00c000100010000003c0004c000020200002904d0000000000000",
+      "client_response_hex": "01f681820001000000000001076c6174652d6964076578616d706c65000001000100002904d0000000000080000f006100005265736f6c76657220657863657074696f6e20666f72206c6174652d69642e6578616d706c652e204120494e3a20496e76616c696420726573706f6e7365207761732072656365697665643a207175657279204944206d69736d617463682e000f0017000d6c6174652d69642e6578616d706c652e204120494e",
+      "client_reply_stage": "before_correlated_release",
+      "client_reply_rcode": 2,
+      "early_client_reply": true,
+      "early_peer_request": false,
+      "late_client_reply": false,
+      "late_peer_request": false,
+      "peer_requests": 1,
+      "cache_records": [
+        {
+          "owner": "late-id.example",
+          "type": 1,
+          "ttl": 10,
+          "data": "FailureCache: ServerFailure; Other: Resolver exception for late-id.example. A IN: Invalid response was received: query ID mismatch."
+        }
+      ],
+      "exception_category_observed": true
+    },
+    {
+      "case": "S05-SHARING-002",
+      "scenario": "S05-UDP-STALE-MALFORMED",
+      "client_query_hex": "01f7010000010000000000010e6c6174652d6d616c666f726d6564076578616d706c65000001000100002904d0000000000000",
+      "peer_query_hex": "0100010000010000000000010e6c6174652d6d616c666f726d6564076578616d706c65000001000100002904d0000000000000",
+      "peer_requester": "127.0.0.1:*",
+      "injections": [
+        {
+          "kind": "three_byte_wrong_id",
+          "wire_hex": "00ffff"
+        },
+        {
+          "kind": "one_byte",
+          "wire_hex": "ff"
+        }
+      ],
+      "correct_peer_response_hex": "0100818000010001000000010e6c6174652d6d616c666f726d6564076578616d706c650000010001c00c000100010000003c0004c000020200002904d0000000000000",
+      "client_response_hex": "01f7818000010001000000010e6c6174652d6d616c666f726d6564076578616d706c650000010001c00c000100010000003c0004c000020200002904d0000000000000",
+      "client_reply_stage": "after_correlated_release",
+      "client_reply_rcode": 0,
+      "early_client_reply": false,
+      "early_peer_request": false,
+      "late_client_reply": false,
+      "late_peer_request": false,
+      "peer_requests": 1,
+      "cache_records": [
+        {
+          "owner": "late-malformed.example",
+          "type": 1,
+          "ttl": 60,
+          "data": "192.0.2.2"
+        }
+      ],
+      "exception_category_observed": false
+    }
+  ],
+  "comparison": [
+    {
+      "id": 502,
+      "answer": null,
+      "ttl": null,
+      "rcode": 2,
+      "ede": [
+        {
+          "code": 0,
+          "text": "Resolver exception for late-id.example. A IN: Invalid response was received: query ID mismatch."
+        },
+        {
+          "code": 13,
+          "text": "late-id.example. A IN"
+        }
+      ]
+    },
+    {
+      "id": 503,
+      "answer": "192.0.2.2",
+      "ttl": 60,
+      "rcode": 0,
+      "ede": []
+    }
+  ],
+  "normalization": {
+    "peer_id": "verify raw relation then map current to 0100 and wrong to 00ff",
+    "peer_source_port": "verify loopback port then replace with *",
+    "cache_ttl": "bound to 8..10 or 58..60 then map to 10 or 60"
+  },
+  "input_sha256": "404ab4470c1128eea8809951853dcf42fba4bfcd57fa4de38b3d0fe5b90f479c",
+  "controls_rejected": [
+    "wrong-ID SERVFAIL diagnostic changed",
+    "malformed injection removed",
+    "wrong-ID relation changed",
+    "early client reply removed",
+    "extra peer work introduced",
+    "loaded assembly digest changed",
+    "runner source digest changed",
+    "reference process reused"
+  ]
+}
