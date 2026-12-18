@@ -121,7 +121,24 @@ single-peer failures. The new test initially failed with exit 101 on source
 `c4f760d` because the second client sent another peer request. The test-only
 failing state was uncommitted, so its exact failing run is a reproduction gap;
 the corrected source passed the focused regression. This is candidate-only
-evidence. The pinned original multi-target behavior has not been captured.
+evidence. The pinned-original [two-target capture](resolver-ecs-unsolicited-multi-reference.json)
+now supplies the corresponding mixed-peer schedule with the same alternate
+name and client IDs as the Rust regression: both UDP targets saw the ECS-free
+query; target zero returned the unsolicited `/24` scoped A and the
+original answered with that A before the held plain target replied. The
+second client received the scoped A warm with zero additional peer requests.
+Four fresh isolated processes in two capture invocations agreed on the
+normalized report, SHA-256
+`1cdf827261eade131c4bc800ec8477cb597e261d72352712fec7e9f3398435c9`.
+The comparator checked exact client and peer packets, both selected routes,
+two positive peer observer controls, four loaded assembly digests and eleven
+mutation controls. A direct core cache-zone lookup returned no entry on this
+Advanced Forwarding path; the warm client result proves answer reuse but does
+not identify its internal cache owner. The pinned original's all-invalid
+two-target schedule and encrypted multi-target routes remain unmeasured.
+The first exploratory wrapper exited 2 after both processes because the new
+comparator file was not yet present; it was a harness failure. Two subsequent
+full capture invocations and the offline evidence verifier passed.
 MC/DC evidence for the new cache admission, expiry and eviction decisions is
 not measured by these functional tests.
 The initial DoT test and its extra peer request were observed with an
@@ -153,6 +170,7 @@ capture does not isolate every intermediate admission decision.
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-tcp
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-dot
+bash tools/reference/capture_resolver_views.sh --multi-ecs-unsolicited
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config \
   s05_ecs_001_dot_rejects_unsolicited_peer_ecs_before_global_cache -- --exact
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config \

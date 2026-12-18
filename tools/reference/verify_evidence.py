@@ -47,6 +47,7 @@ from compare_resolver_ecs_v6_cap_wire import validate_reference as validate_reso
 from compare_resolver_ecs_zero_wire import validate_reference as validate_resolver_ecs_zero_wire_reference
 from compare_resolver_ecs_refused import validate_reference as validate_resolver_ecs_refused_reference
 from compare_resolver_ecs_unsolicited import validate_reference as validate_resolver_ecs_unsolicited_reference
+from compare_resolver_ecs_unsolicited_multi import validate_reference as validate_resolver_ecs_unsolicited_multi_reference
 from compare_resolver_ecs_expiry import validate_reference as validate_resolver_ecs_expiry_reference
 from compare_resolver_ecs_expiry_wire import validate_reference as validate_resolver_ecs_expiry_wire_reference
 from compare_resolver_ecs_views import validate_reference as validate_resolver_ecs_views_reference
@@ -1353,6 +1354,17 @@ verify_group(ROOT, [ecs_unsolicited_dot_input_path, ecs_unsolicited_dot_report_p
              '7143aba965d3dc56e2eecb2234383ac883d425e3d52c5607d4e56ecb99633d4e',
              'S05 original DoT unsolicited ECS reference')
 print('S05 original DoT forwarder accepted the unsolicited scoped A, reused it across clients and retained it without ECS metadata; TLS name localhost was observed.')
+ecs_unsolicited_multi_input_path = s05 / 'resolver-ecs-unsolicited-multi-inputs.json'
+ecs_unsolicited_multi_report_path = s05 / 'resolver-ecs-unsolicited-multi-reference.json'
+ecs_unsolicited_multi_input_bytes = ecs_unsolicited_multi_input_path.read_bytes()
+validate_resolver_ecs_unsolicited_multi_reference(
+    json.loads(ecs_unsolicited_multi_report_path.read_bytes()),
+    json.loads(ecs_unsolicited_multi_input_bytes),
+    ecs_unsolicited_multi_input_bytes)
+verify_group(ROOT, [ecs_unsolicited_multi_input_path, ecs_unsolicited_multi_report_path],
+             '0a22faad15597e41d4617dadb7c7881ec32e9f0077464bd91257d1b81fca3743',
+             'S05 original two-target unsolicited ECS reference')
+print('S05 original two-target route accepted unsolicited ECS before the other peer replied, then served it warm with zero new peer requests; the direct core cache lookup had no entry.')
 ecs_cap_input_path = s05 / 'resolver-ecs-cap-wire-inputs.json'
 ecs_cap_report_path = s05 / 'resolver-ecs-cap-wire-reference.json'
 ecs_cap_input_bytes = ecs_cap_input_path.read_bytes()

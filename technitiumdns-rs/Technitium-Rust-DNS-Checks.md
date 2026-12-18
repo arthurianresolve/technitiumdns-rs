@@ -108,9 +108,14 @@ and [TCP](../evidence/s05/resolver-ecs-unsolicited-tcp-reference.json) and
 [DoT](../evidence/s05/resolver-ecs-unsolicited-dot-reference.json) captures
 accepted the scoped A, served it warm to another client and retained it in a
 direct cache lookup without ECS metadata. The
+[two-target UDP capture](../evidence/s05/resolver-ecs-unsolicited-multi-reference.json)
+also returned the unsolicited scoped A before a held plain target replied,
+then served it warm with no further peer work; its direct core cache lookup
+had no entry. The
 [Rust guard](../evidence/s05/NATIVE-ECS-BOUNDARY.md#unsolicited-peer-ecs-while-native-ecs-is-disabled)
-rejects it on native UDP/TCP and explicit DoT routes; review this security deviation and
-capture the remaining encrypted, iterative and candidate transport matrix.
+rejects it on native UDP/TCP, explicit DoT and two-target UDP routes; review
+this security deviation and capture the remaining encrypted, iterative and
+candidate transport matrix.
 
 **Control.** Swap the selected answer while retaining the same scope and peer trace; require a mismatch. A cache entry list or source inspection alone cannot stand in for the measured DNS reply. Do not copy the candidate output into the reference expectation.
 
