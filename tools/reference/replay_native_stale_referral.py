@@ -62,6 +62,7 @@ CONTROLS = (
     'referral peer target changed',
     'post-first peer work introduced',
     'daemon source digest changed',
+    'daemon process reused',
 )
 
 
@@ -78,7 +79,8 @@ def original():
 
 
 def source_commit():
-    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    commit = os.environ.get('TDNS_STALE_REFERRAL_SOURCE_COMMIT') or subprocess.check_output(
+        ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     digests = {name: sha(ROOT / name) for name in SOURCES}
     dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
                                     cwd=ROOT, text=True).strip()
@@ -361,16 +363,29 @@ def compare_independent(first_path, second_path):
     second = json.loads(second_path.read_bytes())
     validate_report(first)
     validate_report(second)
-    require(first['process_id'] != second['process_id'], 'native stale-referral process reused')
-    one = {key: value for key, value in first.items() if key != 'process_id'}
-    two = {key: value for key, value in second.items() if key != 'process_id'}
-    require(one == two, 'native stale-referral observations differ across processes')
+    compare_pair(first, second)
+    reused = copy.deepcopy(second)
+    reused['process_id'] = first['process_id']
+    try:
+        compare_pair(first, reused)
+    except ValueError as error:
+        require('process reused' in str(error),
+                f'{CONTROLS[-1]} rejected for wrong reason: {error}')
+    else:
+        raise ValueError(f'native stale-referral negative control accepted: {CONTROLS[-1]}')
     return {'case': first['case'], 'source_commit': first['provenance']['source_commit'],
             'daemon_executable_sha256': first['provenance']['daemon_executable_sha256'],
             'first_report': str(first_path), 'first_sha256': sha(first_path),
             'second_report': str(second_path), 'second_sha256': sha(second_path),
             'process_ids': [first['process_id'], second['process_id']],
             'controls_rejected': first['controls_rejected']}
+
+
+def compare_pair(first, second):
+    require(first['process_id'] != second['process_id'], 'native stale-referral process reused')
+    one = {key: value for key, value in first.items() if key != 'process_id'}
+    two = {key: value for key, value in second.items() if key != 'process_id'}
+    require(one == two, 'native stale-referral observations differ across processes')
 
 
 def main():
