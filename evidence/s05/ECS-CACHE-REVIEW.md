@@ -850,3 +850,19 @@ cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_
 cargo +1.99.1 test --locked --offline -p tdnsd --test process rejects_invalid_ecs_source_maxima_before_readiness
 python3 -B tools/reference/verify_evidence.py
 ```
+
+## Current native ECS rerun after scoped-cache correction
+
+The five current paired `--resolver-config` daemon reports below were recaptured from committed source `fb62623b97e06fdecdb7bcd8035f6a6cbff1df60` after the [scoped TTL-zero correction](../../crates/tdns-resolver/src/pool.rs). Each pair passed its standalone offline report and independent-process comparator; all ten preceding reports were preserved as byte-identical [pre-scope archives](resolver-ecs-zero-boundaries-native-pre-scope-a.json) and validated against their committed source blobs. The normalized DNS outcomes in all five pairs equal their respective pre-scope reports. The source change did not alter these frozen schedules.
+
+| Current pair | Distinct process IDs | Report SHA-256 A / B | Controls |
+| --- | --- | --- | ---: |
+| [Zero boundary](resolver-ecs-zero-boundaries-native-candidate-a.json) / [B](resolver-ecs-zero-boundaries-native-candidate-b.json) | `257568,257569,257731,257732` | `23a67fd4… / f76c88b0…` | 6 report + 2 pair |
+| [Private source](resolver-ecs-private-daemon-candidate-a.json) / [B](resolver-ecs-private-daemon-candidate-b.json) | `262173,262174,262175,262289,262290,262291` | `267d20ad… / 62a8dd42…` | 4 report |
+| [IPv6 cap](resolver-ecs-v6-cap-native-candidate-a.json) / [B](resolver-ecs-v6-cap-native-candidate-b.json) | `266589,266680` | `050e278a… / bf274c16…` | 7 report |
+| [Iterative unsolicited ECS](resolver-iterative-unsolicited-ecs-candidate-a.json) / [B](resolver-iterative-unsolicited-ecs-candidate-b.json) | `274529,274533,274535,274537,274539,274587,274591,274593,274618,274624` | `bffc4d21… / 084414ed…` | 4 report |
+| [Benchmarking source](resolver-ecs-benchmark-source-native-candidate-a.json) / [B](resolver-ecs-benchmark-source-native-candidate-b.json) | `278793,278921` | `9883d44c… / ca29d8d4…` | 5 report + 2 pair |
+
+The UDP/TCP daemon SHA-256 for the four non-iterative pairs was `1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de`. The iterative fixture-roots daemon SHA-256 was `0c42723b57ebf34e397c17410b4cb2dc07a920d3b5c6de4133a05413852e71f0`, and its independent peer executable SHA-256 was `9105899f62e63d7bb1fdaef16486b62f2e05e4ac613978c898c6517d797cdad6`. Full report digests and source maps are in the JSON reports and [offline verifier](../../tools/reference/verify_evidence.py). All raw packets, build logs and failed attempts remain ignored under `.reference/`; only generated Cargo target trees were cleaned.
+
+This rerun does not add direct Rust daemon cache metadata. Private-source disclosure and warm ECS differences, the original's separate `/24` Benchmarking-range cache tags versus Rust's shared unscoped answer, zero-cap policy, validated outbound routes and encrypted ECS routes still require individual review or additional observations. Q043 and S05 remain open; no deviation is approved by this freshness rerun.
