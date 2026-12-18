@@ -397,6 +397,17 @@ impl Datagram {
             })
     }
 
+    /// Omit malformed upstream EDE from a client reply. Keep the upstream
+    /// response intact until cache admission has examined its options.
+    pub fn discard_malformed_response_ede(&mut self) {
+        if let Some(edns) = self.0.edns.as_mut() {
+            edns.options_mut().options.retain(|(code, option)| {
+                *code != EdnsCode::Unknown(policy::EDE_OPTION)
+                    || !matches!(option, EdnsOption::Unknown(15, data) if data.len() < 2)
+            });
+        }
+    }
+
     /// A warm validated answer retains its proof and records, but the
     /// upstream's cold diagnostic does not recur on a positive cache hit.
     pub fn clear_response_ede(&mut self) {

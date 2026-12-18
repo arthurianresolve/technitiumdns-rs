@@ -1564,6 +1564,7 @@ impl PeerForwarder {
         };
         let mut client_response = response.clone();
         client_response.shape_recursive_response(request, self.limits.udp_payload)?;
+        client_response.discard_malformed_response_ede();
         if client_ecs.is_some() {
             let scope = match upstream_ecs {
                 UpstreamEcsScope::Absent => 0,

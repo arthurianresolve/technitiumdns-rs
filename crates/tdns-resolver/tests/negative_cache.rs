@@ -105,8 +105,7 @@ fn malformed_ede_answer(wire: &[u8]) -> Vec<u8> {
     .unwrap();
     let edns = reply.edns.as_mut().unwrap();
     edns.options_mut().remove(EdnsCode::Unknown(15));
-    edns.options_mut()
-        .insert(EdnsOption::Unknown(15, vec![0]));
+    edns.options_mut().insert(EdnsOption::Unknown(15, vec![0]));
     reply.to_vec().unwrap()
 }
 
