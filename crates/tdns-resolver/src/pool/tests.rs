@@ -5,7 +5,10 @@ use super::*;
 use crate::Setup;
 use hickory_resolver::proto::{
     op::{Message, OpCode, Query},
-    rr::{Name, RData, Record, RecordType, rdata::A},
+    rr::{
+        Name, RData, Record, RecordType,
+        rdata::{A, CNAME},
+    },
 };
 use serde_json::json;
 use tdns_cache::ecs_cache::UpstreamEcsScope;
@@ -41,6 +44,168 @@ fn scoped_answer(key: &Key, address: [u8; 4], scope: u8, age: u64) -> Arc<Answer
     answer.ecs_scope = Some(UpstreamEcsScope::Reported(scope));
     answer.received = Instant::now() - Duration::from_secs(age);
     Arc::new(answer)
+}
+
+fn zero_scoped_answer(key: &Key, scope: u8, cname: bool) -> Arc<Answer> {
+    let mut message = Message::response(0, OpCode::Query);
+    message.add_query(key.query.clone());
+    if cname {
+        let target = Name::from_ascii("target.example.").unwrap();
+        message.add_answer(Record::from_rdata(
+            key.query.name().clone(),
+            0,
+            RData::CNAME(CNAME(target.clone())),
+        ));
+        message.add_answer(Record::from_rdata(
+            target,
+            0,
+            RData::A(A([192, 0, 2, 24].into())),
+        ));
+    } else {
+        message.add_answer(Record::from_rdata(
+            key.query.name().clone(),
+            0,
+            RData::A(A([192, 0, 2, 3].into())),
+        ));
+    }
+    let mut answer = Answer::new(key, message, false).unwrap();
+    answer.ecs_scope = Some(UpstreamEcsScope::Reported(scope));
+    assert_eq!(answer.ttl, 0);
+    assert!(answer.positive());
+    Arc::new(answer)
+}
+
+#[test]
+fn s05_stale_002_positive_zero_ttl_scope_invalidates_only_overlapping_covering_entries() {
+    let limits = Limits {
+        stale_secs: 120,
+        ..Limits::default()
+    };
+    let broad = ecs_key("198.51.0.0/16");
+    let narrow = ecs_key("198.51.100.0/24");
+    let disjoint = ecs_key("198.51.101.0/24");
+    // The /17 entry reports /24 and is usable only for a /17-source query.
+    let exact_source = ecs_key("198.51.0.0/17");
+    for cname in [false, true] {
+        let mut state = State::default();
+        state.publish(
+            &broad,
+            &Ok(scoped_answer(&broad, [192, 0, 2, 16], 16, 61)),
+            limits,
+        );
+        state.publish(
+            &disjoint,
+            &Ok(scoped_answer(&disjoint, [192, 0, 2, 101], 24, 0)),
+            limits,
+        );
+        state.publish(
+            &exact_source,
+            &Ok(scoped_answer(&exact_source, [192, 0, 2, 17], 24, 0)),
+            limits,
+        );
+        state.publish(&narrow, &Ok(zero_scoped_answer(&narrow, 24, cname)), limits);
+        assert!(
+            !state.cache.contains_key(&broad),
+            "old broad fallback survived cname={cname}"
+        );
+        assert!(!state.cache.contains_key(&narrow));
+        assert!(state.cache.contains_key(&disjoint));
+        assert!(state.cache.contains_key(&exact_source));
+        assert_eq!(
+            state.selected_key(
+                &narrow,
+                Some("198.51.100.77".parse().unwrap()),
+                limits,
+                false
+            ),
+            None
+        );
+        assert_eq!(
+            state.selected_key(
+                &disjoint,
+                Some("198.51.101.77".parse().unwrap()),
+                limits,
+                true
+            ),
+            Some(disjoint.clone())
+        );
+        assert_eq!(
+            state.bytes,
+            state.cache[&disjoint].charge + state.cache[&exact_source].charge
+        );
+        assert_eq!(state.order.len(), 2);
+    }
+
+    let mut state = State::default();
+    let outside = ecs_key("203.0.113.0/24");
+    state.publish(
+        &narrow,
+        &Ok(scoped_answer(&narrow, [192, 0, 2, 1], 24, 0)),
+        limits,
+    );
+    state.publish(
+        &outside,
+        &Ok(scoped_answer(&outside, [192, 0, 2, 101], 24, 0)),
+        limits,
+    );
+    state.publish(&broad, &Ok(zero_scoped_answer(&broad, 16, false)), limits);
+    assert!(!state.cache.contains_key(&narrow));
+    assert!(state.cache.contains_key(&outside));
+
+    let mut state = State::default();
+    state.publish(
+        &broad,
+        &Ok(scoped_answer(&broad, [192, 0, 2, 16], 16, 0)),
+        limits,
+    );
+    let mut empty = Message::response(0, OpCode::Query);
+    empty.add_query(narrow.query.clone());
+    let mut empty = Answer::new(&narrow, empty, false).unwrap();
+    empty.ecs_scope = Some(UpstreamEcsScope::Reported(24));
+    assert!(!empty.positive());
+    state.publish(&narrow, &Ok(Arc::new(empty)), limits);
+    state.publish(
+        &exact_source,
+        &Ok(zero_scoped_answer(&exact_source, 24, false)),
+        limits,
+    );
+    assert!(state.cache.contains_key(&broad));
+}
+
+#[tokio::test]
+async fn s05_stale_002_cd_checked_shortcut_prefers_fresh_broad_over_stale_narrow() {
+    let limits = Limits {
+        stale_secs: 120,
+        ..Limits::default()
+    };
+    let pool = Pool::new(Vec::new(), limits);
+    let broad = ecs_key("198.51.0.0/16");
+    let narrow = ecs_key("198.51.100.0/24");
+    let mut broad_answer = scoped_answer(&broad, [192, 0, 2, 16], 16, 0);
+    Arc::get_mut(&mut broad_answer).unwrap().validating = true;
+    let mut narrow_answer = scoped_answer(&narrow, [192, 0, 2, 24], 24, 61);
+    let narrow_mut = Arc::get_mut(&mut narrow_answer).unwrap();
+    narrow_mut.validating = true;
+    narrow_mut.stale_allowed = true;
+    {
+        let mut state = pool.state.lock().unwrap();
+        state.publish(&broad, &Ok(broad_answer.clone()), limits);
+        state.publish(&narrow, &Ok(narrow_answer), limits);
+        state.cache.get_mut(&narrow).unwrap().retry =
+            Some(Instant::now() + Duration::from_secs(10));
+    }
+    let mut cd = narrow;
+    cd.unchecked = true;
+    let hit = pool
+        .lookup_with_address(
+            cd,
+            Some("198.51.100.77".parse().unwrap()),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert!(Arc::ptr_eq(&hit.answer, &broad_answer));
+    assert_eq!(hit.stale_ttl, None);
 }
 
 #[test]
