@@ -1,0 +1,24 @@
+{
+  "case": "S05-ECS-001",
+  "source_commit": "ea0094d0efe82186c291d7676fba81df93317651",
+  "daemon_executable_sha256": "9adf4b988fc9dee99b52a7e5b225a264b37a815cf320d7ff8f58080cb5306b74",
+  "first_report": "evidence/s05/resolver-cname-negative-native-a.json",
+  "first_sha256": "0f604e521ebf2eaacc49fc60d03947e0f4fd02721418a5651e2306e1623b4462",
+  "second_report": "evidence/s05/resolver-cname-negative-native-b.json",
+  "second_sha256": "811e8557b456c697b7e40751995a911f1fe9e8246188b0dd4abd0b2dd62b6331",
+  "process_ids": [
+    3997799,
+    3997825,
+    3997953,
+    3997966
+  ],
+  "controls_rejected": [
+    "client CNAME removed",
+    "client ECS scope changed",
+    "warm peer work introduced",
+    "terminal peer query changed",
+    "peer observer missing",
+    "daemon executable digest changed",
+    "daemon process reused"
+  ]
+}
