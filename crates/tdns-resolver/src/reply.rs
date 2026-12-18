@@ -329,7 +329,7 @@ pub(super) fn render(
                 return None;
             }
             if ecs_query {
-                ecs_scope = answer.ecs_scope;
+                ecs_scope = Some(answer.ecs_scope.unwrap_or(UpstreamEcsScope::Absent));
             }
             let stale_ttl = if answer.secure
                 && let Some(ttl) = stale_ttl

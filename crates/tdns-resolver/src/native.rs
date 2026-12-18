@@ -15,7 +15,7 @@ use hickory_resolver::proto::{
 };
 use ipnet::IpNet;
 use reply::Failure;
-use std::{collections::BTreeMap, future::Future, sync::Arc};
+use std::{collections::BTreeMap, future::Future, net::IpAddr, sync::Arc};
 use tdns_engine::{Delegation, ForwardRoute, Resolve, SilentDrop};
 use tdns_policy::forwarding::ForwardTarget;
 use tdns_transport::Ingress;
@@ -30,6 +30,51 @@ struct Key {
     // This is the outbound, privacy-capped source, not a private policy view.
     ecs: Option<IpNet>,
     client_source: Option<u8>,
+}
+
+// Match the pinned server's private-address policy for an explicit client ECS,
+// with 0/8 suppressed as an extra privacy guard. Preserve synthetic TEST-NET
+// ECS observations used by the Q043 fixtures.
+fn private_ecs_source(address: IpAddr) -> bool {
+    match address.to_canonical() {
+        IpAddr::V4(ip) => {
+            let [a, b, _, _] = ip.octets();
+            a == 0
+                || a == 10
+                || a == 127
+                || (a == 100 && b & 0xc0 == 64)
+                || (a == 169 && b == 254)
+                || (a == 172 && b & 0xf0 == 16)
+                || (a == 192 && b == 168)
+        }
+        IpAddr::V6(ip) => ip.octets()[0] & 0xe0 != 0x20,
+    }
+}
+
+// Inferred ECS would disclose an address the client did not supply. Use a
+// stricter public-unicast check for the socket source.
+fn routable_ecs_source(address: IpAddr) -> bool {
+    if private_ecs_source(address) {
+        return false;
+    }
+    match address.to_canonical() {
+        IpAddr::V4(ip) => {
+            let [a, b, c, _] = ip.octets();
+            !(a >= 224
+                || (a == 192 && ((b == 0 && (c == 0 || c == 2)) || (b == 88 && c == 99)))
+                || (a == 198 && ((b & 0xfe) == 18 || (b == 51 && c == 100)))
+                || (a == 203 && b == 0 && c == 113))
+        }
+        IpAddr::V6(ip) => {
+            let octets = ip.octets();
+            octets[0] & 0xe0 == 0x20
+                && !(octets[0] == 0x20
+                    && octets[1] == 0x01
+                    && octets[2] == 0x0d
+                    && octets[3] == 0xb8)
+                && !(octets[0] == 0x20 && octets[1] == 0x01 && octets[2] <= 1)
+        }
+    }
 }
 
 struct ClientView {
@@ -168,9 +213,16 @@ impl Service {
             let address = client.map_or(peer, |client| client.address);
             let maximum = self.pool.ecs_maximum(address);
             let source = client.map_or(maximum, |client| client.source_prefix.min(maximum));
-            let outbound = IpNet::new(address, source)
-                .ok()
-                .map(|network| network.trunc());
+            let send_ecs = client.map_or(routable_ecs_source(peer), |client| {
+                client.source_prefix == 0 || !private_ecs_source(client.address)
+            });
+            let outbound = if send_ecs {
+                IpNet::new(address, source)
+                    .ok()
+                    .map(|network| network.trunc())
+            } else {
+                None
+            };
             let lookup = client.map_or(peer, |client| {
                 if IpNet::new(client.address, client.source_prefix)
                     .is_ok_and(|network| network.contains(&peer))
@@ -188,6 +240,7 @@ impl Service {
         } else {
             (None, None, None)
         };
+        let client_ecs_query = client_source.is_some();
         let key = Key {
             route: index,
             generation,
@@ -195,7 +248,7 @@ impl Service {
             unchecked: incoming.metadata.checking_disabled
                 && self.pool.validates(index) == Some(true),
             ecs,
-            client_source,
+            client_source: if ecs.is_some() { client_source } else { None },
         };
         let result = self
             .pool
@@ -204,6 +257,6 @@ impl Service {
         if matches!(result, Err(Failure::Busy)) {
             return Err(SilentDrop);
         }
-        Ok(reply::render(&incoming, result, client_source.is_some()))
+        Ok(reply::render(&incoming, result, client_ecs_query))
     }
 }

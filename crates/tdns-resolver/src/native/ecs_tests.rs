@@ -49,8 +49,12 @@ fn query(id: u16, address: Ipv4Addr) -> Datagram {
 }
 
 fn ingress() -> Ingress {
+    ingress_with_peer("127.0.0.31:53000")
+}
+
+fn ingress_with_peer(peer: &str) -> Ingress {
     Ingress {
-        peer: "127.0.0.31:53000".parse().unwrap(),
+        peer: peer.parse().unwrap(),
         proxy_peer: None,
         listener: "127.0.0.1:53001".parse().unwrap(),
         transport: Transport::Udp,
@@ -453,7 +457,7 @@ async fn s05_ecs_001_native_no_client_ecs_uses_capped_socket_and_no_public_optio
         let service = Arc::clone(&service);
         tokio::spawn(async move {
             service
-                .lookup(&first, ingress(), 0, 0)
+                .lookup(&first, ingress_with_peer("8.8.8.31:53000"), 0, 0)
                 .await
                 .unwrap()
                 .unwrap()
@@ -462,7 +466,7 @@ async fn s05_ecs_001_native_no_client_ecs_uses_capped_socket_and_no_public_optio
     let outbound = receive(&socket).await;
     assert_eq!(
         outbound_ecs(&outbound.0).addr(),
-        "127.0.0.0".parse::<IpAddr>().unwrap()
+        "8.8.8.0".parse::<IpAddr>().unwrap()
     );
     assert_eq!(outbound_ecs(&outbound.0).source_prefix(), 24);
     respond(&socket, outbound, Ipv4Addr::new(192, 0, 2, 7), Some(24)).await;
@@ -470,14 +474,233 @@ async fn s05_ecs_001_native_no_client_ecs_uses_capped_socket_and_no_public_optio
     assert_eq!(answer(&first), Ipv4Addr::new(192, 0, 2, 7));
     assert!(first.ecs_option().unwrap().is_none());
 
-    let with_ecs = query(602, Ipv4Addr::new(127, 0, 0, 32));
+    let with_ecs = query(602, Ipv4Addr::new(8, 8, 8, 32));
     let warm = service
-        .lookup(&with_ecs, ingress(), 0, 0)
+        .lookup(&with_ecs, ingress_with_peer("8.8.8.31:53000"), 0, 0)
         .await
         .unwrap()
         .unwrap();
     assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 7));
     assert_eq!(warm.ecs_option().unwrap().unwrap().scope_prefix, 24);
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+}
+
+#[test]
+fn s05_ecs_001_native_private_and_inferred_source_policy() {
+    for address in [
+        "0.1.2.3",
+        "127.0.0.31",
+        "10.1.2.3",
+        "100.64.1.2",
+        "169.254.1.2",
+        "172.16.1.2",
+        "192.168.1.2",
+        "::1",
+        "fe80::1",
+        "fc00::1",
+        "::",
+    ] {
+        let address: IpAddr = address.parse().unwrap();
+        assert!(private_ecs_source(address), "{address}");
+        assert!(!routable_ecs_source(address), "{address}");
+    }
+    for address in ["192.0.2.1", "198.51.100.1", "203.0.113.1", "2001:db8::1"] {
+        let address: IpAddr = address.parse().unwrap();
+        assert!(!private_ecs_source(address), "{address}");
+        assert!(!routable_ecs_source(address), "{address}");
+    }
+    for address in ["8.8.8.8", "2606:4700:4700::1111"] {
+        let address: IpAddr = address.parse().unwrap();
+        assert!(!private_ecs_source(address), "{address}");
+        assert!(routable_ecs_source(address), "{address}");
+    }
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_admitted_view_separates_private_and_public_inferred_ecs() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let config = json!({
+        "views":[{"clients":"0.0.0.0/0", "default":{
+            "mode":"udp", "address":socket.local_addr().unwrap(),
+            "validate":false, "ecs":true
+        }}],
+        "limits":{"max_ecs_v4":24,"failure_secs":1}
+    });
+    let service = Arc::new(Setup::read(config.to_string().as_bytes()).unwrap().service);
+
+    let private = custom_query(609, None, RecordType::A, DNSClass::IN);
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .resolve_or_drop(&private, ingress(), None)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    let outbound = receive(&socket).await;
+    assert!(
+        outbound
+            .0
+            .edns
+            .as_ref()
+            .is_none_or(|edns| { edns.options().get_all(EdnsCode::Subnet).is_empty() })
+    );
+    respond(&socket, outbound, Ipv4Addr::new(192, 0, 2, 13), None).await;
+    assert_eq!(answer(&worker.await.unwrap()), Ipv4Addr::new(192, 0, 2, 13));
+
+    let public = custom_query(610, None, RecordType::A, DNSClass::IN);
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .resolve_or_drop(&public, ingress_with_peer("8.8.8.31:53000"), None)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    let outbound = receive(&socket).await;
+    assert_eq!(
+        outbound_ecs(&outbound.0).addr(),
+        "8.8.8.0".parse::<IpAddr>().unwrap()
+    );
+    respond(&socket, outbound, Ipv4Addr::new(192, 0, 2, 14), Some(24)).await;
+    assert_eq!(answer(&worker.await.unwrap()), Ipv4Addr::new(192, 0, 2, 14));
+
+    let private = custom_query(611, None, RecordType::A, DNSClass::IN);
+    let warm = service
+        .resolve_or_drop(&private, ingress(), None)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 13));
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_private_socket_omits_inferred_ecs_and_reuses_global_answer() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    let first = custom_query(603, None, RecordType::A, DNSClass::IN);
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&first, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    let outbound = receive(&socket).await;
+    assert!(
+        outbound
+            .0
+            .edns
+            .as_ref()
+            .is_none_or(|edns| { edns.options().get_all(EdnsCode::Subnet).is_empty() })
+    );
+    respond(&socket, outbound, Ipv4Addr::new(192, 0, 2, 10), None).await;
+    let response = worker.await.unwrap();
+    assert_eq!(answer(&response), Ipv4Addr::new(192, 0, 2, 10));
+    assert!(response.ecs_option().unwrap().is_none());
+
+    let second = custom_query(604, None, RecordType::A, DNSClass::IN);
+    let warm = service
+        .lookup(&second, ingress_with_peer("10.1.2.3:53000"), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 10));
+    assert!(warm.ecs_option().unwrap().is_none());
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+
+    // A public ECS client must not inherit the plain answer's provenance.
+    let public = query(607, Ipv4Addr::new(198, 51, 100, 77));
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&public, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    let outbound = receive(&socket).await;
+    assert_eq!(outbound_ecs(&outbound.0).source_prefix(), 24);
+    respond(&socket, outbound, Ipv4Addr::new(192, 0, 2, 12), Some(24)).await;
+    let public = worker.await.unwrap();
+    assert_eq!(answer(&public), Ipv4Addr::new(192, 0, 2, 12));
+
+    let private = custom_query(608, None, RecordType::A, DNSClass::IN);
+    let warm = service
+        .lookup(&private, ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 10));
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_explicit_private_ecs_omitted_upstream_but_answered_scope_zero() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    let first = query(605, Ipv4Addr::new(10, 1, 2, 77));
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&first, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    let outbound = receive(&socket).await;
+    assert!(
+        outbound
+            .0
+            .edns
+            .as_ref()
+            .is_none_or(|edns| { edns.options().get_all(EdnsCode::Subnet).is_empty() })
+    );
+    respond(&socket, outbound, Ipv4Addr::new(192, 0, 2, 11), None).await;
+    let response = worker.await.unwrap();
+    assert_eq!(answer(&response), Ipv4Addr::new(192, 0, 2, 11));
+    let ecs = response.ecs_option().unwrap().unwrap();
+    assert_eq!(ecs.address, IpAddr::V4(Ipv4Addr::new(10, 1, 2, 77)));
+    assert_eq!(ecs.scope_prefix, 0);
+
+    let second = query(606, Ipv4Addr::new(192, 168, 9, 88));
+    let warm = service
+        .lookup(&second, ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 11));
+    let ecs = warm.ecs_option().unwrap().unwrap();
+    assert_eq!(ecs.address, IpAddr::V4(Ipv4Addr::new(192, 168, 9, 88)));
+    assert_eq!(ecs.scope_prefix, 0);
     assert!(
         timeout(Duration::from_millis(50), receive(&socket))
             .await
