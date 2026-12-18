@@ -30,6 +30,7 @@ for capture in a b; do
       python3 -B tools/reference/replay_native_multi_ede_bound.py "$binary")
   printf '%s\n' "$report" > "$record/$capture.path"
   test "$(sha256sum "$binary" | cut -d' ' -f1)" = "$binary_sha"
+  test "$(git rev-parse HEAD)" = "$source_commit"
 done
 
 python3 -B tools/reference/replay_native_multi_ede_bound.py --compare \

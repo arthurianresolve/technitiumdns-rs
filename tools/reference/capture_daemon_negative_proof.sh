@@ -14,6 +14,7 @@ PY
 )
 git ls-files --error-unmatch -- "${source_paths[@]}" >/dev/null
 git diff --quiet HEAD -- "${source_paths[@]}"
+source_commit=$(git rev-parse HEAD)
 
 mkdir -p .reference/negative-candidate-runs
 record=$(mktemp -d "$root/.reference/negative-candidate-runs/run.XXXXXX")
@@ -31,6 +32,7 @@ CARGO_TARGET_DIR="$target_dir" cargo +1.99.1 build --locked --offline -p tdnsd \
 CARGO_TARGET_DIR="$target_dir" cargo +1.99.1 build --locked --offline \
   --manifest-path tools/resolver-spike/Cargo.toml \
   --features validation > "$record/peer-build.log" 2>&1
+test "$(git rev-parse HEAD)" = "$source_commit"
 
 python3 -B - "$record" "$daemon_binary" "$peer_binary" <<'PY'
 import hashlib
@@ -65,6 +67,7 @@ outer=$(readlink /proc/self/ns/net)
 for capture in a b; do
   git fetch origin
   git merge-base --is-ancestor origin/dev HEAD
+  test "$(git rev-parse HEAD)" = "$source_commit"
   git diff --quiet HEAD -- "${source_paths[@]}"
   timeout 70 unshare --user --map-root-user --net -- sh -ec '
     ip link set lo up
@@ -73,6 +76,7 @@ for capture in a b; do
       "$1" "$2"
   ' sh "$outer" "$record/$capture.json" "$daemon_binary" "$peer_binary" \
     > "$record/$capture.stdout" 2> "$record/$capture.stderr"
+  test "$(git rev-parse HEAD)" = "$source_commit"
 done
 python3 -B tools/reference/compare_resolver_negative_candidate.py \
   "$record" "$daemon_binary" "$peer_binary"

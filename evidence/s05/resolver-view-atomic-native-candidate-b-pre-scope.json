@@ -1,0 +1,278 @@
+{
+  "case": "S05-VIEW-001/002",
+  "path": "--resolver-config/udp",
+  "provenance": {
+    "source_commit": "fd39f5c09bbbdb0d72a23900a80390b8de2a7eeb",
+    "source_committed": true,
+    "source_sha256": {
+      "tools/reference/capture_native_view_atomic.sh": "8529779990f8de7b2b9f3f70cb2e00af7b7cafd819eb65180f67710d8b463d60",
+      "tools/reference/replay_native_view_atomic.py": "d31a1f4028a91fb820975889d320d13dbbeca6c2f772c3b9cd4232da2e7f481f",
+      "tools/reference/replay_resolver_service.py": "bb37f2502f1137dcd392975c4fa03b317ea780e006b77721af3ad1f505f036b0",
+      "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/compare_resolver_views.py": "2f17c6571b4899d9684118f3b34960f499846c4374b64f810057a3279f0d5422",
+      "crates/tdns-resolver/src/native.rs": "c260b3b3eb24c7e07c5c29520debaf7588522a8f62f64c505203f0c4c5552a49",
+      "crates/tdns-resolver/src/pool.rs": "6debfe38008be49ec54cb59e8123e8bbef220deff7cda572df5877a9bc83eb36",
+      "crates/tdns-resolver/src/backend.rs": "43173930409b962c2371b850020fdad6a6499cd9459f7b3db4ae59269e7052cc",
+      "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+      "crates/tdns-resolver/src/backend/diagnostics.rs": "6ce8eaf94169377672e89ef11c7854a5f63baa373450317c24355973f4c0afba",
+      "crates/tdns-resolver/src/config.rs": "901dc4ec34ec57e2574b4c5bcff24b70c216adcebc082d14305d449a904b8f5c",
+      "crates/tdns-resolver/src/lib.rs": "d7b765f133e2caf27210d5cd75b33cb10c3dc09e1a9c1edbd500113ca47d5a2c",
+      "crates/tdns-resolver/src/reply.rs": "610dce5020ce7cf21d8e842e2ad1a4364ee0b316dbabe80f74599d00d6955720",
+      "crates/tdns-cache/src/lib.rs": "900413503005e0e64fa095258d42dd085efcd575bc21dd1f48d07f69a2243123",
+      "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
+      "crates/tdnsd/src/dns.rs": "b0c425e06160b486abbfb317c8c86055158f5d78e06e545a40d751672e069411",
+      "crates/tdnsd/src/main.rs": "3d0cdeefb096861b51f39f97ce3d84ef06a30cd32f616fbf6c7db99509c6378f",
+      "crates/tdns-wire/src/datagram.rs": "8c1b1ad332b06fa8eaaa0328768c948dd2196eae4eb6c40626657d3e6b440997",
+      "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
+      "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934"
+    },
+    "daemon_executable_sha256": "d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2",
+    "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "input_sha256": "bb697e4d8d508a7a6e931b21e34aa2e130aac8ab92f9db4a8cd712869077d318",
+    "original_reference_sha256": "0eb6fdbe6f3afbf9afc2e6ac215ad88e6a201d5331620f0948062f81df92dba1"
+  },
+  "process_ids": [
+    200481,
+    200482,
+    200483
+  ],
+  "results": [
+    {
+      "case": "S05-VIEW-001",
+      "scenario": "equal",
+      "send_order": [
+        0,
+        1
+      ],
+      "overlap": true,
+      "peer_by_view": [
+        "127.0.0.11:53011",
+        "127.0.0.12:53012"
+      ],
+      "peer_sources": [
+        "127.0.0.1",
+        "127.0.0.1"
+      ],
+      "cold": [
+        {
+          "address": "192.0.2.1",
+          "ttl": 60,
+          "rcode": 0,
+          "ad": false,
+          "cd": false
+        },
+        {
+          "address": "192.0.2.1",
+          "ttl": 60,
+          "rcode": 0,
+          "ad": false,
+          "cd": false
+        }
+      ],
+      "warm": [
+        {
+          "address": "192.0.2.1",
+          "ttl": 60,
+          "rcode": 0,
+          "ad": false,
+          "cd": false
+        },
+        {
+          "address": "192.0.2.1",
+          "ttl": 60,
+          "rcode": 0,
+          "ad": false,
+          "cd": false
+        }
+      ],
+      "cold_peer_requests": [
+        1,
+        1
+      ],
+      "warm_peer_requests": [
+        0,
+        0
+      ],
+      "late_peer_request": false,
+      "cache_record_observed": false,
+      "peer_observer_control": true
+    },
+    {
+      "case": "S05-VIEW-002",
+      "scenario": "different-forward",
+      "send_order": [
+        0,
+        1
+      ],
+      "overlap": true,
+      "peer_by_view": [
+        "127.0.0.11:53011",
+        "127.0.0.12:53012"
+      ],
+      "peer_sources": [
+        "127.0.0.1",
+        "127.0.0.1"
+      ],
+      "cold": [
+        {
+          "address": "192.0.2.1",
+          "ttl": 60,
+          "rcode": 0,
+          "ad": false,
+          "cd": false
+        },
+        {
+          "address": "192.0.2.2",
+          "ttl": 60,
+          "rcode": 0,
+          "ad": false,
+          "cd": false
+        }
+      ],
+      "warm": [
+        {
+          "address": "192.0.2.1",
+          "ttl": 60,
+          "rcode": 0,
+          "ad": false,
+          "cd": false
+        },
+        {
+          "address": "192.0.2.2",
+          "ttl": 60,
+          "rcode": 0,
+          "ad": false,
+          "cd": false
+        }
+      ],
+      "cold_peer_requests": [
+        1,
+        1
+      ],
+      "warm_peer_requests": [
+        0,
+        0
+      ],
+      "late_peer_request": false,
+      "cache_record_observed": false,
+      "peer_observer_control": true
+    },
+    {
+      "case": "S05-VIEW-002",
+      "scenario": "different-reverse",
+      "send_order": [
+        1,
+        0
+      ],
+      "overlap": true,
+      "peer_by_view": [
+        "127.0.0.11:53011",
+        "127.0.0.12:53012"
+      ],
+      "peer_sources": [
+        "127.0.0.1",
+        "127.0.0.1"
+      ],
+      "cold": [
+        {
+          "address": "192.0.2.1",
+          "ttl": 60,
+          "rcode": 0,
+          "ad": false,
+          "cd": false
+        },
+        {
+          "address": "192.0.2.2",
+          "ttl": 60,
+          "rcode": 0,
+          "ad": false,
+          "cd": false
+        }
+      ],
+      "warm": [
+        {
+          "address": "192.0.2.1",
+          "ttl": 60,
+          "rcode": 0,
+          "ad": false,
+          "cd": false
+        },
+        {
+          "address": "192.0.2.2",
+          "ttl": 60,
+          "rcode": 0,
+          "ad": false,
+          "cd": false
+        }
+      ],
+      "cold_peer_requests": [
+        1,
+        1
+      ],
+      "warm_peer_requests": [
+        0,
+        0
+      ],
+      "late_peer_request": false,
+      "cache_record_observed": false,
+      "peer_observer_control": true
+    }
+  ],
+  "reference_comparison": [
+    {
+      "scenario": "equal",
+      "original_cold_cache_missing_view_by_capture": [
+        1,
+        1
+      ],
+      "original_warm_peer_requests_by_capture": [
+        1,
+        1
+      ],
+      "rust_warm_peer_requests": [
+        0,
+        0
+      ],
+      "rust_direct_cache_record": "unobserved"
+    },
+    {
+      "scenario": "different-forward",
+      "original_cold_cache_missing_view_by_capture": [
+        null,
+        1
+      ],
+      "original_warm_peer_requests_by_capture": [
+        0,
+        1
+      ],
+      "rust_warm_peer_requests": [
+        0,
+        0
+      ],
+      "rust_direct_cache_record": "unobserved"
+    },
+    {
+      "scenario": "different-reverse",
+      "original_cold_cache_missing_view_by_capture": [
+        0,
+        1
+      ],
+      "original_warm_peer_requests_by_capture": [
+        1,
+        1
+      ],
+      "rust_warm_peer_requests": [
+        0,
+        0
+      ],
+      "rust_direct_cache_record": "unobserved"
+    }
+  ],
+  "controls_rejected": [
+    "cold route swapped with equal answers",
+    "held misses did not overlap",
+    "warm peer work introduced",
+    "daemon process reused"
+  ]
+}
