@@ -114,7 +114,7 @@ def check_trial(header, row, inputs, *, normalized=False):
                      label='benchmark-source peer reply')
     cache = [{'type': 1, 'address': inputs['answer'], 'ttl': inputs['ttl'],
               'tag_type': 'DnsServerCore.Dns.ResourceRecords.CacheRecordInfo',
-              'ecs_property_present': True, 'ecs': prefix} for prefix in networks]
+              'ecs_property_present': True, 'ecs': prefix} for prefix in reversed(networks)]
     require(row['cache_records'] == cache,
             'benchmark-source direct cache ECS metadata changed')
     return {'scenario': scenario['name'],
@@ -228,11 +228,11 @@ def negative_controls(first, second, inputs, build):
     reject(CONTROLS[3], 'cold/warm/disjoint peer work changed', bad)
 
     bad = copy.deepcopy(second)
-    bad[1]['cache_records'][0]['ecs'] = None
+    bad[1]['cache_records'][1]['ecs'] = None
     reject(CONTROLS[4], 'direct cache ECS metadata changed', bad)
 
     bad = copy.deepcopy(second)
-    bad[1]['cache_records'][1]['ecs'] = None
+    bad[1]['cache_records'][0]['ecs'] = None
     reject(CONTROLS[5], 'direct cache ECS metadata changed', bad)
 
     bad = copy.deepcopy(second)
