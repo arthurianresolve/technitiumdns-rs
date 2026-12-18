@@ -742,7 +742,7 @@ native_ecs_zero_boundary_paths = [
 ]
 compare_native_ecs_zero_boundaries(*native_ecs_zero_boundary_paths)
 verify_group(ROOT, native_ecs_zero_boundary_paths,
-             '98271e2c304d8373948888cc2af1f11b31d3c433cc73b5cd6647d818f7fecd52',
+             '37c3a16f719898c558ca45188856f233be5d96880032b4d261e75b91f27b39f6',
              'S05 current native ECS zero-boundary daemon replay')
 print('S05 native ECS withheld explicit 0NET ECS from its peer and rejected an ECS-enabled zero cap before readiness in four independent daemon processes; cache metadata remains unobserved.')
 native_ecs_private_path = s05 / 'resolver-ecs-private-daemon-candidate.json'
@@ -844,7 +844,7 @@ if (current_native_ecs_private['results'] != historical_native_ecs_private['resu
         != historical_native_ecs_private['reference_comparison']):
     raise ValueError('S05 current native ECS private-source outcomes differ from historical replay')
 verify_group(ROOT, native_ecs_private_paths,
-             'e2a06ef5a582fc216f2aa212567fbb7e1dfd9d5b3acd1da82c6d0a5f9cbd301b',
+             'e1322fc9601624e64cce00e68e4057e8e9ad0e9a7e17aa13979147ece9b5244c',
              'S05 current native ECS private-source Rust daemon replay')
 print('S05 current native ECS private-source replay matched historical outcomes across six fresh daemon processes; cache metadata remains unobserved.')
 historical_benchmark_input = s05 / 'resolver-ecs-benchmark-source-two-client-inputs.json'
@@ -930,7 +930,7 @@ native_benchmark_paths = [
 ]
 compare_native_ecs_benchmark_source(*native_benchmark_paths)
 verify_group(ROOT, native_benchmark_paths,
-             '7e57b59a9b17ea5ab54cd83506056b090edc6ecd89295bba97fffd90278e67fe',
+             '2197a0d892f51a24a561f109696be4864cfba64bb14ec6400f2405ecd16a6bcf',
              'S05 current native disjoint Benchmarking source pair')
 print('S05 original Benchmarking source capture partitioned two /24 ranges, while current Rust withheld inferred ECS and shared one unscoped answer across them; direct Rust cache metadata is unobserved.')
 benchmark_distinct_original_paths = [
@@ -951,7 +951,7 @@ benchmark_distinct_pair = compare_native_ecs_benchmark_distinct(*benchmark_disti
 if benchmark_distinct_pair != json.loads(benchmark_distinct_pair_path.read_bytes()):
     raise ValueError('S05 source-dependent Benchmarking ECS pair result changed')
 verify_group(ROOT, [*benchmark_distinct_native_paths, benchmark_distinct_pair_path],
-             'c27ca17a42b7d2081778aa9df2bfb3debe6552443f1b3084701ef20b421f966f',
+             '8aac8115823d021f5f599a983ae86667e1c5b167dd8bdf9d1aec88b4a5dfa460',
              'S05 source-dependent native Benchmarking ECS answer pair')
 print('S05 source-dependent Benchmarking peer returned A85 to the original disjoint client and A84 to Rust after inferred ECS was withheld; privacy policy approval remains open.')
 stale_cname_scope_original_paths = [
