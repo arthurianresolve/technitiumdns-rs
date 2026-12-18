@@ -1,0 +1,16 @@
+{
+  "case": "S05-MULTI-EDE-BOUND",
+  "path": "DnsServer/AdvancedForwardingApp/ConcurrentConditionalForwarderResolveAsync/TCP",
+  "server": "127.0.0.1:54060",
+  "client_source": "127.0.0.31",
+  "peers": ["127.0.0.11:8856", "127.0.0.12:8857"],
+  "name": "oversized-ede.lab.example",
+  "query_id": 6450,
+  "udp_limit": 1232,
+  "ede_codes": [22, 23],
+  "ede_text_bytes": 40960,
+  "first_reply_hold_ms": 50,
+  "observation_ms": 100,
+  "client_timeout_ms": 6000,
+  "forwarder_timeout_ms": 1500
+}
