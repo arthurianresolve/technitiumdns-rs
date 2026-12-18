@@ -23,13 +23,13 @@ matched the pinned original's observable client and peer fields, and the
 schedules against source `0f1770f`. These observations narrow the queues below;
 all 48 deviation rows still await independent approval.
 
-The [prior implementation-source `98fff65` rerun](INTEGRATION-2026-12-18-98FFF65.md) exercised the
-available integrated controls, including the later TTL-zero, signed-denial,
-unsolicited-ECS and explicit-peer invalid-response cache regressions. It does
-not fill the unmatched Q043 matrix or replace a reviewer decision for any of
-the 48 rows. The [current native-source rerun](INTEGRATION-2026-12-18-CURRENT-NATIVE.md)
-passed its available integrated checks, but they still omit opt-in native ECS
-and do not approve any deviation. The later
+The [source-`4df8ca3` candidate rerun](INTEGRATION-2026-12-18-4DF8CA3.md)
+passed the Rust 1.99.1 workspace, native/authority replays, signed-negative
+and iterative ECS controls, and the offline evidence checker. Its manifest
+retains the command and digest provenance. The native route replay itself
+does not cover the full opt-in ECS matrix; separate current-source ECS pairs
+are linked below. This candidate result does not replace independent review
+of any of the 48 rows. The later
 pinned-original covering-client capture confirms the corrected upper-half
 miss. Its lower-half broad-scope
 selection remains under `S05-ECS-LONGEST`; the later covered IPv6 socket-client
