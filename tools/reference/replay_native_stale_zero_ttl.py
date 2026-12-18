@@ -118,7 +118,8 @@ def require_isolated_namespace():
 
 
 def source_commit():
-    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    commit = os.environ.get('TDNS_STALE_SOURCE_COMMIT') or subprocess.check_output(
+        ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     digests = {name: sha(ROOT / name) for name in SOURCES}
     dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
                                     cwd=ROOT, text=True).strip()
