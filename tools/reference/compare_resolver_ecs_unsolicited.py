@@ -112,7 +112,7 @@ def normalize(trial):
     return result
 
 
-def compare(first, second, inputs):
+def compare(first, second, inputs, path='DnsServer UDP/Forwarder'):
     left, first_rows = first
     right, second_rows = second
     require(type(left['process']) is int and type(right['process']) is int and
@@ -122,7 +122,7 @@ def compare(first, second, inputs):
     provenance = {key: value for key, value in left.items() if key != 'process'}
     other = {key: value for key, value in right.items() if key != 'process'}
     for actual in (provenance, other):
-        validate_provenance(actual, inputs, 'DnsServer UDP/Forwarder')
+        validate_provenance(actual, inputs, path)
         require(actual['peer_observer_control'] is True and
                 actual['ecs_enabled'] is False and
                 actual['forwarder_peer'] == '127.0.0.11:53011' and
@@ -145,7 +145,7 @@ def compare(first, second, inputs):
             }}
 
 
-def negative_controls(first, second, inputs):
+def negative_controls(first, second, inputs, path='DnsServer UDP/Forwarder'):
     faults = []
     bad = copy.deepcopy(second)
     wire = bad[1][0]['rows'][0]['response_hex']
@@ -190,7 +190,7 @@ def negative_controls(first, second, inputs):
     )
     for label, fault, message in zip(CONTROLS, faults, messages, strict=True):
         try:
-            compare(first, fault, inputs)
+            compare(first, fault, inputs, path)
         except ValueError as error:
             require(message in str(error),
                     f'unsolicited ECS control failed for wrong reason: {label}: {error}')
@@ -198,9 +198,9 @@ def negative_controls(first, second, inputs):
             raise ValueError(f'unsolicited ECS negative control accepted: {label}')
 
 
-def validate_reference(report, inputs, input_bytes):
+def validate_reference(report, inputs, input_bytes, path='DnsServer UDP/Forwarder'):
     profile(inputs)
-    validate_provenance(report['provenance'], inputs, 'DnsServer UDP/Forwarder')
+    validate_provenance(report['provenance'], inputs, path)
     require(report['provenance']['peer_observer_control'] is True and
             report['provenance']['ecs_enabled'] is False and
             report['provenance']['forwarder_peer'] == '127.0.0.11:53011' and

@@ -61,8 +61,14 @@ cache-zone query returned `192.0.2.10` with TTL 60 and no ECS option. The
 comparator checked the exact wire packets, typed cache result, peer observer
 control, independent process IDs and three loaded assembly digests, and
 rejected nine mutation controls. This measures cross-client answer reuse and
-cache retention on this UDP forwarding path. It does not establish behavior
-for TCP, encrypted or iterative peers.
+cache retention on this UDP forwarding path. The separate
+[pinned-original TCP capture](resolver-ecs-unsolicited-tcp-reference.json)
+used the same input fields over a framed TCP forwarder. Two independent
+processes again returned the scoped A to both clients with one cold peer
+request, zero warm peer requests, and a direct cache lookup of the A at TTL
+60 without ECS metadata. Its comparator checked the DNS wire bytes after
+TCP frame removal and rejected the same nine mutation controls. Encrypted
+and iterative peers remain unmeasured.
 
 The [native connection adapter](../../crates/tdns-resolver/src/backend.rs)
 now rejects unsolicited ECS before the response reaches Hickory resolution,
@@ -79,10 +85,9 @@ uses a framed controlled peer that accepts either a reused connection or a
 new connection. The outbound TCP question has no ECS. Both clients receive
 SERVFAIL after the unsolicited scoped A, with zero second peer requests;
 after failure expiry, one plain A is fetched and served warm across clients.
-The pinned original has not been captured on this TCP route.
 This conservative response admission is registered as
 `S05-ECS-UNSOLICITED`. The Rust rejection is an intentional security
-deviation from the measured original UDP behavior; independent review and
+deviation from the measured original UDP and TCP behavior; independent review and
 the full native transport matrix remain open. It does not enable native ECS
 forwarding.
 
@@ -101,6 +106,7 @@ capture does not isolate every intermediate admission decision.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited
+bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-tcp
 cargo +1.99.1 build --locked --offline -p tdnsd
 for pass in a b; do
   python3 -Bu tools/reference/probe_native_ecs.py target/debug/tdnsd \

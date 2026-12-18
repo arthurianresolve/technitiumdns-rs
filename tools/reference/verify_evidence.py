@@ -1326,6 +1326,19 @@ verify_group(ROOT, [ecs_unsolicited_input_path, ecs_unsolicited_report_path],
              'c3e0af1f09db5d8284eec4c270742bb6412f857dff7c285778804e7371407e20',
              'S05 original unsolicited ECS reference')
 print('S05 original served an unsolicited scoped A to another client with zero second peer requests; direct cache lookup retained the A without ECS.')
+ecs_unsolicited_tcp_input_path = s05 / 'resolver-ecs-unsolicited-tcp-inputs.json'
+ecs_unsolicited_tcp_report_path = s05 / 'resolver-ecs-unsolicited-tcp-reference.json'
+ecs_unsolicited_tcp_input_bytes = ecs_unsolicited_tcp_input_path.read_bytes()
+ecs_unsolicited_tcp_inputs = json.loads(ecs_unsolicited_tcp_input_bytes)
+ecs_unsolicited_tcp_report = json.loads(ecs_unsolicited_tcp_report_path.read_bytes())
+validate_resolver_ecs_unsolicited_reference(ecs_unsolicited_tcp_report,
+                                            ecs_unsolicited_tcp_inputs,
+                                            ecs_unsolicited_tcp_input_bytes,
+                                            'DnsServer UDP/TCP Forwarder')
+verify_group(ROOT, [ecs_unsolicited_tcp_input_path, ecs_unsolicited_tcp_report_path],
+             '43566fde998ca2428ad377ed19983a2051b919edead7ed1d8b646d0f89bff4e8',
+             'S05 original TCP unsolicited ECS reference')
+print('S05 original TCP forwarder also served an unsolicited scoped A warm across clients and retained the A without ECS metadata.')
 ecs_cap_input_path = s05 / 'resolver-ecs-cap-wire-inputs.json'
 ecs_cap_report_path = s05 / 'resolver-ecs-cap-wire-reference.json'
 ecs_cap_input_bytes = ecs_cap_input_path.read_bytes()
