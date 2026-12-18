@@ -37,6 +37,7 @@ from compare_resolver_source_settings import validate_report as validate_source_
 from compare_resolver_stale_broad_fallback import validate_report as validate_stale_broad_reference
 from replay_native_negative_malformed import compare_independent as compare_native_negative_malformed
 from replay_native_positive_ede import compare_independent as compare_native_positive_ede
+from replay_native_timeout_fallback import compare_independent as compare_native_timeout_fallback
 from replay_native_stale_broad_fallback import (
     compare_results as compare_native_stale_broad,
     validate_report as validate_native_stale_broad,
@@ -1744,6 +1745,20 @@ if (fallback['input_sha256'] != hashlib.sha256(fallback_inputs).hexdigest()
     raise ValueError('S05 timeout-fallback provenance or controls changed')
 validate_timeout_fallback_report(fallback, json.loads(fallback_inputs))
 print('S05 original EDNS timeout recovered through a plain retry, then served a warm cached A with zero peer queries.')
+timeout_fallback_native = [
+    s05 / 'resolver-timeout-fallback-native-candidate-a.json',
+    s05 / 'resolver-timeout-fallback-native-candidate-b.json',
+]
+timeout_fallback_pair = s05 / 'resolver-timeout-fallback-native-comparison.json'
+if json.loads(timeout_fallback_pair.read_bytes()) != compare_native_timeout_fallback(
+        *timeout_fallback_native):
+    raise ValueError('S05 native timeout-fallback pair comparison changed')
+verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
+                    s05 / 'resolver-timeout-fallback-reference.json',
+                    *timeout_fallback_native, timeout_fallback_pair],
+             '336a3032eadf944370bd8463da492de67fa1251d090a4b2a6e134f6ffd71c398',
+             'S05 native EDNS timeout-fallback source-bound pair')
+print('S05 native EDNS timeout-fallback pair kept the original A but refetched on the warm query; nine controls rejected.')
 if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),
                    compare_forwarded_validation()):
     raise ValueError('S05 forwarded validation comparison changed')
