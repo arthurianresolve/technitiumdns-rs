@@ -1,0 +1,20 @@
+{
+  "case": "S05-MULTI-EDE-BOUND",
+  "source_commit": "46d20acc85a10bfb20612a3e57ab38afab408599",
+  "daemon_executable_sha256": "aafa8693e604d9c09698982525aed3888eaabee5ce62c4f4261f4bd02feda86d",
+  "first_sha256": "b949d1da1d2f788140fec09ea483ec279655b33a1ae72ae74d9333a0435c5bc0",
+  "second_sha256": "e8b406b029db4d03d4580ae9436a9cfa84c86cfd27b47811f9952609e9d837c2",
+  "process_ids": [
+    50111,
+    50218
+  ],
+  "intended_bound_observed": true,
+  "controls_rejected": [
+    "client outcome changed",
+    "second peer observation removed",
+    "client diagnostic changed",
+    "daemon executable digest changed",
+    "source digest changed",
+    "daemon process reused"
+  ]
+}

@@ -345,7 +345,7 @@ def intended_bound(result, original):
             and newest in client['ede'])
 
 
-def validate_report(report):
+def validate_report(report, *, require_current=True):
     inputs, original = fixture()
     source = report['provenance']
     commit = source['source_commit']
@@ -366,7 +366,7 @@ def validate_report(report):
         blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
                               capture_output=True, check=False)
         require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == digest
-                and sha(ROOT / path) == digest,
+                and (not require_current or sha(ROOT / path) == digest),
                 f'native multi-EDE source digest differs: {path}')
     result = report['result']
     require(len(result['peer']) == 2 and result['late_peer_connection'] is False
@@ -432,6 +432,7 @@ def main():
     parser.add_argument('daemon', nargs='?')
     parser.add_argument('--check-sources', action='store_true')
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--historical-report', type=Path)
     parser.add_argument('--compare', nargs=2, type=Path)
     args = parser.parse_args()
     if args.check_sources:
@@ -440,6 +441,10 @@ def main():
     if args.report:
         validate_report(json.loads(args.report.read_bytes()))
         print('Native multi-EDE report verified offline.')
+        return
+    if args.historical_report:
+        validate_report(json.loads(args.historical_report.read_bytes()), require_current=False)
+        print('Historical native multi-EDE report verified against its committed source.')
         return
     if args.compare:
         print(json.dumps(compare_independent(*args.compare), indent=2))

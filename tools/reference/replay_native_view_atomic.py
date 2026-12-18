@@ -322,8 +322,9 @@ def validate_report(report, *, require_current=True):
             and bytes.fromhex(build['daemon_executable_sha256'])
             and (set(build['source_sha256']) == set(SOURCES)
                  if require_current else
-                 set(build['source_sha256']) == set(SOURCES) -
-                 {'crates/tdns-resolver/src/backend/udp.rs'}),
+                 set(build['source_sha256']) in (
+                     set(SOURCES),
+                     set(SOURCES) - {'crates/tdns-resolver/src/backend/udp.rs'})),
             'native view identity or provenance differs')
     for path, digest in build['source_sha256'].items():
         blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
