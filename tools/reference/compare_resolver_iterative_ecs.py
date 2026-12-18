@@ -19,7 +19,7 @@ EDE_ZERO = bytes.fromhex('000f00020000')
 CONTROLS = (
     'client AD', 'client answer', 'client ECS', 'client source',
     'peer response ECS', 'peer leaf', 'loaded assembly', 'reused process',
-    'direct cache address',
+    'direct cache address', 'direct cache TTL',
 )
 SOURCES = (
     'tools/reference/capture_resolver_iterative.sh',
@@ -125,7 +125,7 @@ def normalize(trials, inputs):
                     f'iterative original client outcome changed: {trial} {query["phase"]}')
             cache = row['cache_lookup']
             require(cache['hit'] is True and cache['address'] == inputs['address']
-                    and type(cache['ttl']) is int and 0 < cache['ttl'] <= 60
+                    and type(cache['ttl']) is int and cache['ttl'] == 60
                     and cache['ecs_source'] is None and cache['ecs_scope'] is None
                     and type(cache['answer_types']) is list
                     and 1 in cache['answer_types'],
@@ -133,9 +133,8 @@ def normalize(trials, inputs):
             normalized_rows.append(dict(observed, client_source=row['client_source'],
                                         client_ecs=None,
                                         cache_lookup={key: cache[key] for key in (
-                                            'hit', 'address', 'ecs_source', 'ecs_scope',
-                                            'answer_types')}
-                                        | {'ttl_live': True}))
+                                            'hit', 'address', 'ttl', 'ecs_source', 'ecs_scope',
+                                            'answer_types')}))
         output.append(dict(trial, replies=normalized_rows,
                            peer=normalized_peer, peer_response_ecs=response_ecs))
     return output
@@ -210,6 +209,8 @@ def reject_controls(first, second, inputs, provenance):
                            'reused a process'))
     results.append(mutated(8, lambda c: c[1][0][1][1]['cache_lookup'].__setitem__(
         'address', '192.0.2.99'), 'iterative original direct cache lookup changed'))
+    results.append(mutated(9, lambda c: c[1][0][1][1]['cache_lookup'].__setitem__(
+        'ttl', 0), 'iterative original direct cache lookup changed'))
     return results
 
 
@@ -250,6 +251,11 @@ def validate_reference(report, inputs, raw, root, baseline_provenance):
                 'peer_queries': len(peer), 'addresses': [inputs['address']],
                 'signatures': [{'type_covered': 1, 'algorithm': 15}] if validating else [],
                 'client_source': query['client_source'], 'client_ecs': None,
+                'cache_lookup': {
+                    'hit': True, 'address': inputs['address'], 'ttl': 60,
+                    'ecs_source': None, 'ecs_scope': None,
+                    'answer_types': [1, 46] if validating else [1],
+                },
             })
         expected = dict(trial, replies=replies, peer=peer,
                         peer_response_ecs={'family': 1, 'source': 24, 'scope': 24,
@@ -276,7 +282,7 @@ def main(directory, path):
     (directory / 'resolver-iterative-unsolicited-ecs-comparison.json').write_text(
         json.dumps(result, indent=2) + '\n')
     print('Four paired original trials agreed across eight fresh processes; '
-          'all eight iterative ECS controls rejected.')
+          'all ten iterative ECS controls rejected.')
 
 
 if __name__ == '__main__':
