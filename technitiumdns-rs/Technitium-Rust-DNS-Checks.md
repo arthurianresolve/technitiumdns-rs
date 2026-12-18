@@ -120,6 +120,20 @@ and candidate [iterative replay](../evidence/s05/NATIVE-ECS-BOUNDARY.md#native-i
 confirm the same security difference with validation off and on. They do not
 establish native opt-in ECS support or complete Q043 adjudication.
 
+The [pinned-original reporting capture](../evidence/s05/RESOLVER-ECS-REPORTING.md)
+measured the file query log, `StatsManager` lifetime counters and direct cache
+record metadata for that unsolicited-ECS case. The second client incremented
+the cached counter, while neither its query-log line nor the cached A record
+exposed ECS. Repeat this path in S08 for valid and rejected ECS, and for Q027
+stale and Q040 negative replies: compare client attribution, recursive/cached
+and error counters, log redaction and bounded rejection diagnostics. Exercise
+resolver and main logs for application closest-delegation failures, and distinguish
+accepted, exported and omitted query-log rows when an optional exporter saturates. In S09,
+compare the authenticated cache-list, lifetime and time-window dashboard
+statistics, application query logs, file-log list/download and CSV export
+through the actual management API. Check a configured query-log provider and
+the optional first-party exporter, including EDE with EDNS logging on and off, separately; those outputs remain unmeasured.
+
 **Control.** Swap the selected answer while retaining the same scope and peer trace; require a mismatch. A cache entry list or source inspection alone cannot stand in for the measured DNS reply. Do not copy the candidate output into the reference expectation.
 
 ## Q028 · Origin of blocked answers

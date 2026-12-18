@@ -21,6 +21,7 @@ from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
 from compare_resolver_iterative import verify_report as verify_iterative_report
 from compare_resolver_iterative_ecs import validate_reference as validate_iterative_ecs_reference
+from compare_resolver_ecs_reporting import validate_report as validate_resolver_ecs_reporting_report
 from check_iterative_ecs_candidate import validate as validate_iterative_ecs_candidate
 from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
@@ -304,6 +305,13 @@ verify_group(ROOT, [iterative_ecs_input_path, iterative_ecs_report_path],
              'd79e8ee5f1f0a1e612d439249213c6a6c653b3512c309d4ff4df943da07be556',
              'S05 original iterative unsolicited ECS reference')
 print('S05 original iterative resolver served an unsolicited ECS leaf warm across clients with zero second peer requests, both validation modes.')
+ecs_reporting_report_path = s05 / 'resolver-ecs-reporting-reference.json'
+validate_resolver_ecs_reporting_report(
+    json.loads(ecs_reporting_report_path.read_bytes()), iterative_ecs_input_path, ROOT)
+verify_group(ROOT, [iterative_ecs_input_path, ecs_reporting_report_path],
+             'c6e06f42cb7ebc6e13455751d45ad15b4472d555391418b14f2532a9a4829cb5',
+             'S05 original unsolicited ECS reporting reference')
+print('S05 original unsolicited ECS reporting shows a cache hit on the second client with no ECS field in the file log or direct cache A record.')
 iterative_ecs_candidate_path = s05 / 'resolver-iterative-unsolicited-ecs-candidate.json'
 validate_iterative_ecs_candidate(json.loads(iterative_ecs_candidate_path.read_bytes()), ROOT)
 verify_group(ROOT, [iterative_ecs_candidate_path],

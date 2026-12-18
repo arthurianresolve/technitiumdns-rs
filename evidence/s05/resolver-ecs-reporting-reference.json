@@ -1,0 +1,353 @@
+{
+  "case": "S05-ECS-001",
+  "input_sha256": "7026ce1980ec7213d522318a25d77b4b2657af6dca009b42ea18f91555799925",
+  "provenance": {
+    "culture": "en-US",
+    "observation_ms": 50,
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "identity": "BouncyCastle.Cryptography, Version=2.0.0.0, Culture=neutral, PublicKeyToken=072edcf4a5328938",
+        "sha256": "ef92fc661e8d7ba8ec4d39a7cdfcdba41f14cb327f0d24fe79d0b5bb428899b5"
+      }
+    ]
+  },
+  "fixture_build": {
+    "source_commit": "713c1251f77116fa81b068daf3c7d5cc0fcddccd",
+    "peer_source_commit": "7500d90a8d5ab6946a7d327ea862674058b61b4e",
+    "peer_tree_verified": true,
+    "source_committed": true,
+    "source_sha256": {
+      "tools/reference/ResolverReporting/ResolverReporting.csproj": "d25117a87e90615eab552b52a62c74dbc21a65e5f681c1ef7c0a89f8487644c8",
+      "tools/reference/ResolverReporting/Program.cs": "b2d8d21cedf62aa26a2cd9065dc12fd8fd017931b25d7efccb930c9dc8d7ff68",
+      "tools/reference/ResolverValidation/ValidationExchange.cs": "b5aea6ed133337958db0ecae524e99fc4fe61f6806cad1b1a97d638475c20f74",
+      "tools/reference/capture_resolver_ecs_reporting.sh": "a00119c2a3f5be03c298e4004a39502e8eb76e3e91aa8ac56bf0d3fceb095c21",
+      "tools/reference/compare_resolver_ecs_reporting.py": "a99cdb7bd61e8b490e27fd16f4d5163de1556fc44782a308154ec5ed65a5b2dc",
+      "tools/reference/compare_resolver_iterative_ecs.py": "d2e6ba97a490009a030fc723bb2bda5d62417ebbc5925f622a89965289d1377a",
+      "tools/reference/compare_resolver_iterative.py": "4dbe6d28ba31fa135b9d2025497e2b0be8e55528d479419e19677b639059b8d3",
+      "tools/reference/compare_resolver_validation.py": "2f3410896f8f83bd8cdf4d6eec313f12a259565259149c0726229aabeac786a4",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+      "tools/resolver-spike/src/validation_trials/reference_peer.rs": "b6f3b5666a74660b323e62495e7ffaf495c11a41a23958e675961e752daabcd4",
+      "evidence/s05/resolver-iterative-unsolicited-ecs-inputs.json": "7026ce1980ec7213d522318a25d77b4b2657af6dca009b42ea18f91555799925",
+      "evidence/s05/resolver-iterative-unsolicited-ecs-reference.json": "dd6c22e2b68ea11ac9980d84816cf24adbd0f2118c86024cf4a37b5cb28ea9ec",
+      "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+      "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48"
+    },
+    "input_sha256": "7026ce1980ec7213d522318a25d77b4b2657af6dca009b42ea18f91555799925",
+    "peer_executable_sha256": "75f9f28df8f4f23bc0c6010dde3d245d042c0ca3ccceb353fd47c62917a119f8",
+    "runner_dll_sha256": "c214bb52296d6697e153a2bab47ae387022564dbe69d46eff386fa2a30e87903",
+    "dotnet_sdk": "10.0.405",
+    "technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+    "dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7"
+  },
+  "process_ids": {
+    "a": [
+      3772931,
+      3773133,
+      3773214,
+      3773281
+    ],
+    "b": [
+      3773351,
+      3773411,
+      3773473,
+      3773533
+    ]
+  },
+  "reporting": [
+    {
+      "scenario": "signed",
+      "validation": false,
+      "replies": [
+        {
+          "phase": "cold",
+          "query_log": {
+            "source": "127.0.0.31",
+            "name": "lab.example.com",
+            "type": "A",
+            "class": "IN",
+            "rcode": "NoError",
+            "address_present": true,
+            "signature_present": false,
+            "response_ecs": null
+          },
+          "stats": {
+            "total_queries": 1,
+            "total_no_error": 1,
+            "total_recursive": 1,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "total_clients": 1
+          },
+          "cache_records": [
+            {
+              "type": 1,
+              "address": "192.0.2.1",
+              "tag_type": "DnsServerCore.Dns.ResourceRecords.CacheRecordInfo",
+              "ecs_property_present": true,
+              "ecs": null
+            }
+          ]
+        },
+        {
+          "phase": "warm",
+          "query_log": {
+            "source": "127.0.0.32",
+            "name": "lab.example.com",
+            "type": "A",
+            "class": "IN",
+            "rcode": "NoError",
+            "address_present": true,
+            "signature_present": false,
+            "response_ecs": null
+          },
+          "stats": {
+            "total_queries": 2,
+            "total_no_error": 2,
+            "total_recursive": 1,
+            "total_cached": 1,
+            "total_dropped": 0,
+            "total_clients": 2
+          },
+          "cache_records": [
+            {
+              "type": 1,
+              "address": "192.0.2.1",
+              "tag_type": "DnsServerCore.Dns.ResourceRecords.CacheRecordInfo",
+              "ecs_property_present": true,
+              "ecs": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "unsolicited_ecs",
+      "validation": false,
+      "replies": [
+        {
+          "phase": "cold",
+          "query_log": {
+            "source": "127.0.0.31",
+            "name": "lab.example.com",
+            "type": "A",
+            "class": "IN",
+            "rcode": "NoError",
+            "address_present": true,
+            "signature_present": false,
+            "response_ecs": null
+          },
+          "stats": {
+            "total_queries": 1,
+            "total_no_error": 1,
+            "total_recursive": 1,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "total_clients": 1
+          },
+          "cache_records": [
+            {
+              "type": 1,
+              "address": "192.0.2.1",
+              "tag_type": "DnsServerCore.Dns.ResourceRecords.CacheRecordInfo",
+              "ecs_property_present": true,
+              "ecs": null
+            }
+          ]
+        },
+        {
+          "phase": "warm",
+          "query_log": {
+            "source": "127.0.0.32",
+            "name": "lab.example.com",
+            "type": "A",
+            "class": "IN",
+            "rcode": "NoError",
+            "address_present": true,
+            "signature_present": false,
+            "response_ecs": null
+          },
+          "stats": {
+            "total_queries": 2,
+            "total_no_error": 2,
+            "total_recursive": 1,
+            "total_cached": 1,
+            "total_dropped": 0,
+            "total_clients": 2
+          },
+          "cache_records": [
+            {
+              "type": 1,
+              "address": "192.0.2.1",
+              "tag_type": "DnsServerCore.Dns.ResourceRecords.CacheRecordInfo",
+              "ecs_property_present": true,
+              "ecs": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "signed",
+      "validation": true,
+      "replies": [
+        {
+          "phase": "cold",
+          "query_log": {
+            "source": "127.0.0.31",
+            "name": "lab.example.com",
+            "type": "A",
+            "class": "IN",
+            "rcode": "NoError",
+            "address_present": true,
+            "signature_present": true,
+            "response_ecs": null
+          },
+          "stats": {
+            "total_queries": 1,
+            "total_no_error": 1,
+            "total_recursive": 1,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "total_clients": 1
+          },
+          "cache_records": [
+            {
+              "type": 1,
+              "address": "192.0.2.1",
+              "tag_type": "DnsServerCore.Dns.ResourceRecords.CacheRecordInfo",
+              "ecs_property_present": true,
+              "ecs": null
+            }
+          ]
+        },
+        {
+          "phase": "warm",
+          "query_log": {
+            "source": "127.0.0.32",
+            "name": "lab.example.com",
+            "type": "A",
+            "class": "IN",
+            "rcode": "NoError",
+            "address_present": true,
+            "signature_present": true,
+            "response_ecs": null
+          },
+          "stats": {
+            "total_queries": 2,
+            "total_no_error": 2,
+            "total_recursive": 1,
+            "total_cached": 1,
+            "total_dropped": 0,
+            "total_clients": 2
+          },
+          "cache_records": [
+            {
+              "type": 1,
+              "address": "192.0.2.1",
+              "tag_type": "DnsServerCore.Dns.ResourceRecords.CacheRecordInfo",
+              "ecs_property_present": true,
+              "ecs": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "unsolicited_ecs",
+      "validation": true,
+      "replies": [
+        {
+          "phase": "cold",
+          "query_log": {
+            "source": "127.0.0.31",
+            "name": "lab.example.com",
+            "type": "A",
+            "class": "IN",
+            "rcode": "NoError",
+            "address_present": true,
+            "signature_present": true,
+            "response_ecs": null
+          },
+          "stats": {
+            "total_queries": 1,
+            "total_no_error": 1,
+            "total_recursive": 1,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "total_clients": 1
+          },
+          "cache_records": [
+            {
+              "type": 1,
+              "address": "192.0.2.1",
+              "tag_type": "DnsServerCore.Dns.ResourceRecords.CacheRecordInfo",
+              "ecs_property_present": true,
+              "ecs": null
+            }
+          ]
+        },
+        {
+          "phase": "warm",
+          "query_log": {
+            "source": "127.0.0.32",
+            "name": "lab.example.com",
+            "type": "A",
+            "class": "IN",
+            "rcode": "NoError",
+            "address_present": true,
+            "signature_present": true,
+            "response_ecs": null
+          },
+          "stats": {
+            "total_queries": 2,
+            "total_no_error": 2,
+            "total_recursive": 1,
+            "total_cached": 1,
+            "total_dropped": 0,
+            "total_clients": 2
+          },
+          "cache_records": [
+            {
+              "type": 1,
+              "address": "192.0.2.1",
+              "tag_type": "DnsServerCore.Dns.ResourceRecords.CacheRecordInfo",
+              "ecs_property_present": true,
+              "ecs": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "controls_rejected": [
+    "query log ECS",
+    "query log client",
+    "query log missing",
+    "counter no-error",
+    "counter cached",
+    "cache record ECS",
+    "cache record metadata observer",
+    "cache record address",
+    "loaded assembly",
+    "reused process",
+    "query log RRSIG"
+  ],
+  "scope": [
+    "original query log",
+    "StatsManager counters",
+    "direct cache A-record metadata"
+  ]
+}
