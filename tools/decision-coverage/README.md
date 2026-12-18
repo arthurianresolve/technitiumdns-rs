@@ -22,6 +22,16 @@ branch and the function was independently observed exactly once. Native MC/DC
 records and condition pairing need separate validation before they can support
 product coverage. The pattern example currently has no condition mapping.
 
+## S05 multi-peer error aggregation
+
+Run `python3 tools/decision-coverage/s05_multi_error.py` for three isolated
+evaluations of `record_multi_error`. Use `--replay` with the printed run
+directory to recheck the binary, profiles, test verdicts and compiled branch
+mapping. The [S05 observation](../../evidence/s05/multi-error-decision-candidate.json)
+records candidate pairs for both conditions. This collector reports the
+nightly compiler's **zero native MC/DC records** as a measured gap; it does
+not award release MC/DC credit. Other resolver decisions still need coverage.
+
 ## S03 recursion pair rule
 
 Run `python3 tools/decision-coverage/s03_recursion.py` to take one profile

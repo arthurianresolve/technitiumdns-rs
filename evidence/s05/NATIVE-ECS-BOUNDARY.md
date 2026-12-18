@@ -184,8 +184,29 @@ full runs passed. The TCP reset is a controlled peer action; the server's
 internal exception category was not observed. This reference shows the
 original accepts the invalid UDP answer in this schedule, while Rust
 deliberately rejects it and keeps the mixed-failure route retryable.
-MC/DC evidence for the new cache admission, expiry and eviction decisions is
-not measured by these functional tests.
+The focused [multi-error decision collector](../../tools/decision-coverage/s05_multi_error.py)
+profiles the last-error guard in three independent test processes on the
+committed source `0172f35`. The [normalized observation](multi-error-decision-candidate.json)
+maps the same compiled `record_multi_error` occurrence at line 608, columns 8
+and 59. An invalid reply after `Some(Busy)` takes `FF` and retains `Busy`;
+`TimedOut` after `Some(Busy)` takes `T-` and replaces it; a first invalid
+reply takes `FT` and stores `InvalidResponse`. Each function ran once and each
+test assertion passed on Rust 1.99.1. The source, collector, lockfile, binary
+and individual profiles have SHA-256 digests in the observation. `FF`/`T-`
+and `FF`/`FT` are candidate independence pairs. The first pair completes
+the skipped `is_none()` from the unchanged `Some(Busy)` input; the second
+holds the invalid-response input fixed. LLVM 23.1.5 reported **zero native
+MC/DC records**, so this provides branch-path diagnostics only and earns no
+MC/DC credit. Pair-rule/tool validation and independent review remain open.
+Cache admission, expiry, eviction and the other S05 decisions remain
+unmeasured for MC/DC. Raw profiles and executable stay under ignored
+`.reference/`; the report contains no DNS capture or deployment configuration.
+
+```sh
+python3 tools/decision-coverage/s05_multi_error.py
+python3 tools/decision-coverage/s05_multi_error.py --replay \
+  .reference/s05-multi-error.w5fuuco4
+```
 The initial DoT test and its extra peer request were observed with an
 uncommitted test on source `7c7b715`; there is no immutable failing candidate
 commit for that intermediate state. Reproducing the missing suppression

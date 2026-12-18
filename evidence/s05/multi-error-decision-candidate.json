@@ -1,0 +1,122 @@
+{
+  "case_id": "S05-ECS-001",
+  "decision": "S05-ECS-001.record_multi_error",
+  "commit": "0172f35cdef01278525b37f39477c13ee45518b6",
+  "build": {
+    "compiler": [
+      "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+      "binary: rustc",
+      "commit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+      "commit-date: 2026-11-08",
+      "host: x86_64-unknown-linux-gnu",
+      "release: 1.102.0-nightly",
+      "LLVM version: 23.1.5"
+    ],
+    "target": "x86_64-unknown-linux-gnu",
+    "llvm_cov": [
+      "LLVM (http://llvm.org/):",
+      "  LLVM version 23.1.5-rust-1.102.0-nightly",
+      "  Optimized build."
+    ],
+    "flags": "-C instrument-coverage -Z coverage-options=condition"
+  },
+  "flags": "-C instrument-coverage -Z coverage-options=condition -C opt-level=0",
+  "inputs": {
+    "crates/tdns-resolver/src/lib.rs": "5623cdc390a26032e9965d60a663645b67b4b988b1478763ae9f21c48f65cbed",
+    "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934",
+    "tools/decision-coverage/s05_multi_error.py": "e2da4d4296ac9d39c2e8400547d934cd31f1cf54936d3f653abc1a57f1d0c860",
+    "tools/decision-coverage/s03_recursion.py": "2cf4b0c6bc0f543c8c73f0dbf57319e29eae48f2a37a9b8655f3370e2d877428"
+  },
+  "binary_sha256": "80fa319a0edeec1fbc3657c9b6e4784f056336d86e1152775ba2e14f882d9e31",
+  "msrv_sha256": "311a644397bc7b0dfcdc69276185ca4b4b2eee476920042c5b894587ae373112",
+  "source": "crates/tdns-resolver/src/lib.rs",
+  "line": 608,
+  "condition_columns": [
+    8,
+    59
+  ],
+  "conditions": [
+    "!matches!(error, ResolveError::InvalidResponse)",
+    "last_error.is_none()"
+  ],
+  "observations": [
+    {
+      "case": "s05_ecs_001_multi_error_invalid_after_operational_failure",
+      "asserted_error": "Busy",
+      "path": "FF",
+      "branch_counts_true_false": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "function": "_RNvCsct5bloThdWu_13tdns_resolver18record_multi_error",
+      "function_invocations": 1,
+      "native_mcdc_records": 0,
+      "profile_sha256": "93717806fed64a076ed78afea97c735a247a20360bd644d27647959f20195713"
+    },
+    {
+      "case": "s05_ecs_001_multi_error_operational_after_operational_failure",
+      "asserted_error": "TimedOut",
+      "path": "T-",
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "function": "_RNvCsct5bloThdWu_13tdns_resolver18record_multi_error",
+      "function_invocations": 1,
+      "native_mcdc_records": 0,
+      "profile_sha256": "98d99bcd7da25960d15e0dfa11c52c65f05efb7b0345ad9b971deb9fafb79612"
+    },
+    {
+      "case": "s05_ecs_001_multi_error_first_invalid_response",
+      "asserted_error": "InvalidResponse",
+      "path": "FT",
+      "branch_counts_true_false": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "function": "_RNvCsct5bloThdWu_13tdns_resolver18record_multi_error",
+      "function_invocations": 1,
+      "native_mcdc_records": 0,
+      "profile_sha256": "248546d940eea3fc2b1e693c6c3d6399f4d39243bff6dee4ed4b61293d74ee69"
+    }
+  ],
+  "candidate_pairs": [
+    {
+      "condition": 1,
+      "cases": [
+        "s05_ecs_001_multi_error_invalid_after_operational_failure",
+        "s05_ecs_001_multi_error_operational_after_operational_failure"
+      ],
+      "non_target_proof": "Both tests initialize last_error to Some(Busy); is_none is pure and false, but skipped in T-."
+    },
+    {
+      "condition": 2,
+      "cases": [
+        "s05_ecs_001_multi_error_invalid_after_operational_failure",
+        "s05_ecs_001_multi_error_first_invalid_response"
+      ],
+      "non_target_proof": "Both tests supply InvalidResponse, so the first condition evaluates false."
+    }
+  ],
+  "native_mcdc_records_total": 0,
+  "mcdc_credit": "none; native records absent and independent review pending",
+  "scope": "Only record_multi_error; integration and other S05 decisions remain open."
+}
