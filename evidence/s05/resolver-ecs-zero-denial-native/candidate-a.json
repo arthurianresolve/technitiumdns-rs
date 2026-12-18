@@ -1,0 +1,648 @@
+{
+  "case": "S05-STALE-ZERO-DENIAL",
+  "path": "--resolver-config/udp",
+  "provenance": {
+    "source_commit": "6a8cc8c305c42cab49d9b1e4d829ca470e9b176e",
+    "source_committed": true,
+    "source_sha256": {
+      "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934",
+      "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
+      "crates/tdns-authority/Cargo.toml": "f85b0ee4f02647dc1ade779f5522f667246f4abedc0641064bac5eff9d052e79",
+      "crates/tdns-authority/src/lib.rs": "f005b0d0941a9689a8e95a1648347b31d1ce35cbe1074c48dad7e76740d0ddb4",
+      "crates/tdns-authority/src/special.rs": "c12be2a197168174f7c61046cb2b44fefd6613d67628a9e83a5e1a87e5100410",
+      "crates/tdns-authority/src/store.rs": "bd492739e4eb9ce7496392976ca349ef41a0816bc3f3c85b83607086b5a11a4e",
+      "crates/tdns-authority/src/store/tests/publication.rs": "847b860ec58d59904a8511e786c470175af9f4e3a1312911f537c9db6f5bba1d",
+      "crates/tdns-authority/src/zone.rs": "116d4b1df2599f05d942843869395a37cbb76ccc950d7dc9ca160fe8e26b5db6",
+      "crates/tdns-authority/tests/zone.rs": "4aec7475c86a7c203141f017322afbc3269bd640aea7c4ab153b218b97d5b82b",
+      "crates/tdns-cache/Cargo.toml": "e60ad509ba771fa452a95ec126f78e6e596ade26f25a037a3341e4cd4ff2e50a",
+      "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
+      "crates/tdns-cache/src/lib.rs": "900413503005e0e64fa095258d42dd085efcd575bc21dd1f48d07f69a2243123",
+      "crates/tdns-config/Cargo.toml": "d67ea5b25d33a8bab55ff3b03c372904b065c07ddfe0d09b0d2df9fcc49bbc71",
+      "crates/tdns-config/src/blocking.rs": "44511ac86284c15bf4abc44365fd93b3dfc85da34519469f7ecd18813bc1a6ed",
+      "crates/tdns-config/src/blocking/advanced.rs": "9220ecf66de866937e6f8b42fdc82d3a9c90a261648ffd1ff4fc4cc9a6181ebc",
+      "crates/tdns-config/src/forwarding.rs": "f6186d92d1f05b3c15f0806bb5d861c9057d3ba8c2e956394261b10322fde984",
+      "crates/tdns-config/src/lib.rs": "5c036d408e86c5e2cc49a83942ab6de88e06ffc5bc6f67b6cc9a761242a7bf05",
+      "crates/tdns-config/tests/blocking.rs": "b930bfc4719822ee634622cbaebfe766881872526c6e7fbb2bd85e69d7c73390",
+      "crates/tdns-config/tests/forwarding.rs": "7f305879da0779909fcbc388e6fe2c505f8ef7d75db897f016e2e81a90010549",
+      "crates/tdns-dnscrypt/Cargo.toml": "78a019278fe69bb76db7f5f8c5aced641d05107fd1f72ee7e19c647e2387bc16",
+      "crates/tdns-dnscrypt/src/bin/tdns-dnscrypt-key.rs": "3e21b92cb95610f0353586080a8cbe94d18c1341aabb41ddf4feef40b60d1230",
+      "crates/tdns-dnscrypt/src/client.rs": "8a731ea63e3737d837d240f2397e6ecd6b5e811e932207cc3ff9540f9026de4a",
+      "crates/tdns-dnscrypt/src/lib.rs": "64704e2fafcd8a5e41a61baf3881d0229d181069b7392ab9325cd3701a18b6c5",
+      "crates/tdns-dnscrypt/src/server.rs": "5ed013a208f5e43103734941cf72cfe02d2a50f5c6e1441e31363f14c0febf95",
+      "crates/tdns-dnscrypt/src/stamp.rs": "2e8bb5d284dc9d9c5e8636b9634017cd8861f531f4a7ca32ca42392c8d8e756e",
+      "crates/tdns-dnscrypt/src/tests.rs": "b7ddd771fc4e204bd4ec500f6aeb881ae149f325e4533e4e425bf1fe0cf40795",
+      "crates/tdns-engine/Cargo.toml": "a4ba719b25b9ebb92fa676785a896b4fa765f1fab0f22dd8f13b6b24c8014721",
+      "crates/tdns-engine/src/blocking.rs": "d3bdf91ecbf7e505d37f6b9c3d578c6a764e5dab0cefce710869e287babd8e75",
+      "crates/tdns-engine/src/blocking/advanced.rs": "9c19aee633f47baef1bfd27ceefcd61387bf7b79b1e3b97957a48d1b6b1fd34c",
+      "crates/tdns-engine/src/feeds.rs": "230ac739e107b9623d36c1d05512932414d87c1bd5163950485511781d4ba2e9",
+      "crates/tdns-engine/src/lib.rs": "a8ab11f1bde6fbb6f19f2965f7b9083f959a4239eb435c35e53e8ea25f3a4e85",
+      "crates/tdns-engine/tests/cname_policy.rs": "df7a31c3ee771e3b65a6ecbdf09508332375988e75ca44ebf481cf8022aa1c59",
+      "crates/tdns-engine/tests/decode_ingress.rs": "bcca52ebb3fe41dc284ce3c7f39ec01d4ecf12d4d636acc7a04faedaaa10918e",
+      "crates/tdns-engine/tests/dispatch.rs": "c5ad981215addcc7dd1800bc2235ba99382cd4964a4be75c19a3435408fea706",
+      "crates/tdns-engine/tests/ecs_reference.rs": "1f0b5b378a951656ecbd6c0ecc3b6ecd124c880fe0646a5661c2095a37ab96e6",
+      "crates/tdns-engine/tests/feed_refresh.rs": "dc55f611521fb944ddfdaffa1f563e9f851d861f258a0881da650ef91ae0b3fd",
+      "crates/tdns-engine/tests/forwarding.rs": "466d29daea8f4284ac5b80832bf6c01c77674d1b725a7df0460f75c4221f3ba4",
+      "crates/tdns-engine/tests/resolver_outcome.rs": "cc763be33dfcc3abf141330b28167b5fadedd224d583367bca621a5628047930",
+      "crates/tdns-engine/tests/support/mod.rs": "745be627f2544ccefe508d03ec5116df1af0ab242bdf1b9974ce30d959867748",
+      "crates/tdns-legacy/Cargo.toml": "c8058e126f6754e6e9172adc31e577e34059bad9c9a8630bcd20a4cd164ae5e1",
+      "crates/tdns-legacy/src/envelope.rs": "732b7ae3e0a893dc15179a1c3a73bc87e619254c8188f3f22364834e9117d715",
+      "crates/tdns-legacy/src/lib.rs": "b40c6beeb4739f88e681f40908a51dfbdc199faa49d4fce39a71e7e257ef0b7a",
+      "crates/tdns-legacy/src/zone.rs": "f861756ab8e47e6b7cbc79e9f828737a1e9e39aad6d3a52f4ceb9fa0f951dea9",
+      "crates/tdns-legacy/tests/zone_fixture.rs": "e6883c8d22bd860bc650964a5fa7436789bd9b2a5b5ff5a362e477e5e590cfc7",
+      "crates/tdns-policy/Cargo.toml": "c473f0294b5f8b32fe5831e2c076f1a2e250b972433878119e83db982d692639",
+      "crates/tdns-policy/src/forwarding.rs": "94f1ed7ca1b876561a66e6c60e0b284aa30c465d41cd6eba67e38d96dea3bc79",
+      "crates/tdns-policy/src/forwarding/adguard.rs": "76580b4477aca77d0a16350f289e00f1e4f61a8d8dd8405a77a0e4f997f54683",
+      "crates/tdns-policy/src/forwarding/adguard/endpoint.rs": "fe5c4b63f7b7f5336e6fa275799fd8a0b2460fe64b4213b0ac36ef96dc3f0c9c",
+      "crates/tdns-policy/src/forwarding/config.rs": "2a4419c9272508e57586683b5213505146482a1c96d02f82d673c929e1071f08",
+      "crates/tdns-policy/src/lib.rs": "aecda1e3ba6432adaec59e93434a82bc7e5b5a1471dbb17d0032343bdcf2f4d1",
+      "crates/tdns-policy/src/patterns.rs": "dda0a777ab8fbfd4275c1c4ee8ef0608757b759a47c1b379df6e4f6ea1b03276",
+      "crates/tdns-policy/src/refresh.rs": "c8236b1632dd9ca43e088c782872332f23eb22c260df130b7a63974e18c02f62",
+      "crates/tdns-policy/src/selector.rs": "8a0ad697dcf6f5ea7d6151b1acfc5f24c9e56be94b42b7bab6f68f11a2b8bbd9",
+      "crates/tdns-policy/tests/adguard_reload.rs": "fd3fe627d7a14193ff95fb6061d5b9a00d878e4b3e5df9d33f32ec0f6bc38fa1",
+      "crates/tdns-policy/tests/feed.rs": "71f5aed21e3891473c8b106984eec0feff26b9bff2bfb40c8ed61bf169b32286",
+      "crates/tdns-policy/tests/forwarding_tiebreak.rs": "3770d4aeec90b13c1681e45843910013aa18d523d3070881a2031bd16a15529c",
+      "crates/tdns-policy/tests/refresh.rs": "7631386e1cc8928a617a5f32bb286e1cc069b1b0819a5c714c23b442745ad72b",
+      "crates/tdns-policy/tests/selector.rs": "59676b21ac8e54910fc6db4a77e7288c9d8b6b7dce141b44d9d0aea52df633c8",
+      "crates/tdns-resolver/Cargo.toml": "8258deb1cea17f08a717a7e86369965bba0a25625e3fea08f8ea8f347ec9b01a",
+      "crates/tdns-resolver/src/backend.rs": "d2e4147601b6c1c195c0ce533ea84f0b6898715a5c7b2e6e09f77e7e2bd2ad18",
+      "crates/tdns-resolver/src/backend/child.rs": "485a254df12abe22d373d830dbede140a90e78db7f27ee982afe95f77f86b64e",
+      "crates/tdns-resolver/src/backend/diagnostics.rs": "bb9d02b5fbc8d5d8ca970a3bf84316a4ec0f51b61d998af39556ad07920f65f9",
+      "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+      "crates/tdns-resolver/src/config.rs": "901dc4ec34ec57e2574b4c5bcff24b70c216adcebc082d14305d449a904b8f5c",
+      "crates/tdns-resolver/src/dnssec.rs": "749d04dbca7d2f8023391b59c995b9269ade54a3b3ff3d4b8fe9eeb39015c2e5",
+      "crates/tdns-resolver/src/dnssec/cache.rs": "5c84f4f1c10a0d91e1b404057d08097fc76a236ffc9e9367b985ef1d4cc3472c",
+      "crates/tdns-resolver/src/dnssec/delegation.rs": "e9d3e69ab1f58202330e86367a6a0bb52830c5deee02a01c6532455c4121edfc",
+      "crates/tdns-resolver/src/lib.rs": "d7b765f133e2caf27210d5cd75b33cb10c3dc09e1a9c1edbd500113ca47d5a2c",
+      "crates/tdns-resolver/src/native.rs": "a7d9fc9596aa1a48f048be782f3fcf4a7e1dd703db7792d8605ce386a64f0708",
+      "crates/tdns-resolver/src/native/do_tests.rs": "abb53cd9128d51190b40559b2fcfa785592c9433f1281a746973d8d1ab4a736d",
+      "crates/tdns-resolver/src/native/ecs_tests.rs": "44e0cf63223e2f6f8e7b4a23fe49b45b9f169e66950ebe304c461734ef9a403b",
+      "crates/tdns-resolver/src/pool.rs": "a63f2a78d3a8d89ca9055af54072fdf11d3cc1ca3ffd3f508d305d7c97d89080",
+      "crates/tdns-resolver/src/pool/tests.rs": "ef6329c68f161dbc0d0b3c75635efac9c2c85f3cfacc4cad4643e8b5322e807b",
+      "crates/tdns-resolver/src/pool/tests/native_admission.rs": "66aa7773f3611acdd367b433e3ee5d6ec86b9d4ecd620e611949c0a94f1e9889",
+      "crates/tdns-resolver/src/reply.rs": "360b3707165366f9d578289f62344d04bb27dd37fe33ebe53f3381037ef6436b",
+      "crates/tdns-resolver/tests/cache_admission.rs": "9874218f82f10b20881e2084d6ef0157ff9262c03159d531e9de0fd7daa69450",
+      "crates/tdns-resolver/tests/direct_tcp.rs": "609883efe2f77fb2bc54c5d6eff8e508b290b6bf99534d66e1e611bd6f51d881",
+      "crates/tdns-resolver/tests/doh_forwarding.rs": "7fba481efbd352a721b3d9546dcb513b9d8dbe767866af1ce3e9dd145658fc44",
+      "crates/tdns-resolver/tests/dot_forwarding.rs": "7af1e652ddbf72e53f1e664fde64c28fc7b0ec478ba97c52963ad87bce75e056",
+      "crates/tdns-resolver/tests/ecs_forwarding.rs": "c7cf97c7664642902e96921d079abc2a72319985e9f5b21fb2f697a40990062c",
+      "crates/tdns-resolver/tests/multi_target.rs": "579413d3f4b31967a5038d9656dbf0090e36d7324fc0e500f292dd122dcc333a",
+      "crates/tdns-resolver/tests/native_udp_response_admission.rs": "e6a803d075af3b26e0d29ba4d968d4d4267da5bb1b0806b7477f583106505226",
+      "crates/tdns-resolver/tests/negative_cache.rs": "950469db93f5283b985085f91e4a7bc2a819f5a27ef6cdcf3e624d98c640f616",
+      "crates/tdns-resolver/tests/sharing.rs": "5888daa1fcad5a60c00ce2c28ccd7bd38632b3529e4e7ec3d98e0aec9fa42355",
+      "crates/tdns-resolver/tests/stale_forwarding.rs": "fe926d5a6b8a2d8d6e47d3f5f5ca9f9f51cc17185bc29b652cb9a3eb4af57218",
+      "crates/tdns-resolver/tests/tcp_fallback.rs": "ce605e31a3824a1b69fc3eb1c9e52fcd484cc6a642eb6d4010526d53262a0afc",
+      "crates/tdns-testkit/Cargo.toml": "3aee5609fb35f43f3be5f171b000fae3582c888af8a2f3c6d9d6d6dc7545647d",
+      "crates/tdns-testkit/src/dns_fixtures.rs": "854203baca4cb190a34356c92246ce4d4ff0ff2d0eb94698228e84ae478d9d34",
+      "crates/tdns-testkit/src/lib.rs": "d71abb5f4219cee7a396a7bc9e6faf4ebbf73b04ed22d70ef32ff0ada54ce4d5",
+      "crates/tdns-testkit/src/main.rs": "2f6b063cc5c5d6aec85a8e60e809d11a12c9d2b66178984765d262f6bd43107d",
+      "crates/tdns-testkit/tests/replay.rs": "fdd49a535879b96b5487a5cb95073cd499526a75cbe3676402498507a8969b07",
+      "crates/tdns-transport/Cargo.toml": "33893ccd574f9ba78392b774c95a04827e6423c9cc40f42c1289ae7938559a80",
+      "crates/tdns-transport/src/doh.rs": "d3543e3dfa0a1c88dbf491ad7854bc2a2a99f594c4bf1eae28dcbe106eb289b5",
+      "crates/tdns-transport/src/doh3.rs": "3a14b74d2f7442721013ebe814da8176bddc81587b644bb328c34c18f4090643",
+      "crates/tdns-transport/src/doh3/quinn_adapter.rs": "5e34997361355049970aa40e94d7ff95402724c4be0c0e3ca1447b5e644228a4",
+      "crates/tdns-transport/src/doh_client.rs": "0d29d0852a9ec1214d841b114cd993fa85bd66ea99f0fac939035e238b79bb25",
+      "crates/tdns-transport/src/doq.rs": "2332614c60a570677f12ec39d2e5053ea8b62a6c99ff624fbded7e112098ff11",
+      "crates/tdns-transport/src/doq_client.rs": "84ead1442bad30cdb0be514b12f85e85029010cf5925eb5783d8e8c0eb0f5f00",
+      "crates/tdns-transport/src/early_data.rs": "ab7c8079e24e262cc098a80a7ee1301e517405091e3e2fa895b93cfd5c695a0e",
+      "crates/tdns-transport/src/egress.rs": "189d20d3f73ae2c8c2bbfc1c783ba7b521e21c91dc95fad7d187aa3ae649a4fe",
+      "crates/tdns-transport/src/feed.rs": "1cbb8f137a7367caa39b5a01fc8980b5f4577d56cfe13c225e815b652da06678",
+      "crates/tdns-transport/src/feed/tests.rs": "059d7a181f2da4dafc2ca754687a5d72726003f91b8aed29b442d98b3a3a5253",
+      "crates/tdns-transport/src/ingress.rs": "8c4b088fc8c66c31fa0c7ed284480640cdf55074e2d3dfa7bb6f58a78184a21a",
+      "crates/tdns-transport/src/lib.rs": "cd6028f878129eae8cbf9d36c09d965aeef36089ac3cd370d510e16eba3e51c0",
+      "crates/tdns-transport/src/proxy.rs": "da0bec2463b6a36facc79b7181e3d2abbdf672d8a16e2b86fb1a068d00a67900",
+      "crates/tdns-transport/src/quic.rs": "e7d5b98dd8f4306b78e29cf169bb23dfe98438e545b75e9b6f11e339c8c3b51c",
+      "crates/tdns-transport/src/tls.rs": "f19e576b883472c1759fb13cc9352179da4c4bac208519dcf8c45f9a7a23440c",
+      "crates/tdns-transport/tests/admission.rs": "c9dd42e7ad92db71d972997dc1933ab686cb351a0bcf26b087280e1ca9f90d22",
+      "crates/tdns-transport/tests/egress.rs": "2cf0bffcb8e9aa44f62132e71e1a50f0072024a476929955508a972e8201aad5",
+      "crates/tdns-transport/tests/encrypted.rs": "cafe1a2e63addf27a140448ea43921f45a83ecc83c159df1ea7293e92e3172fa",
+      "crates/tdns-transport/tests/encrypted/pressure.rs": "1c42f71caca3910320e0bc4ba9239394d8dab8251acd7b15e8bcb50688165d90",
+      "crates/tdns-transport/tests/feed.rs": "714922113b785e6cdf558956ebe1a187a6a22f05b220d315b273f3b2c7dd82d3",
+      "crates/tdns-transport/tests/ingress.rs": "6f796fb8a5ba4a3e0c9e93ddec1b1871e1b6b639ce1690d565fea16b526bf475",
+      "crates/tdns-transport/tests/ingress_recovery.rs": "5d7a6b005134e8a07a7dd672186ee47b16cd683263f89922cbcd7e12d602f4c0",
+      "crates/tdns-transport/tests/proxy.rs": "6aae06e1ae1072b108c57ccf734122c3279d7e72f5a773d0302ebc7c9f05755a",
+      "crates/tdns-transport/tests/udp_budget.rs": "dfe9fbb21fcc577d6bd367165beea01eaddeb288c98116348b85b8d67d9a0ca0",
+      "crates/tdns-wire/Cargo.toml": "fa0e054a9f6b564ffd5183ad8b814e32d699934c2fa9b21551c0adb775a8d3da",
+      "crates/tdns-wire/src/datagram.rs": "8c1b1ad332b06fa8eaaa0328768c948dd2196eae4eb6c40626657d3e6b440997",
+      "crates/tdns-wire/src/datagram/ecs_wire.rs": "4528bf292f581670072adb2e9a46e2b6594118bfe98d4663decf9dd0c59e4d73",
+      "crates/tdns-wire/src/datagram/measure.rs": "64142051bd1cc552dc44021bc301fac44e65885bd93a2ae847833d23c15edd4d",
+      "crates/tdns-wire/src/datagram/policy.rs": "4e72f3fd1d592ce9557d9076bc5bef1b84dd8dbea321c39459cd79e983079c27",
+      "crates/tdns-wire/src/lib.rs": "8ee74c6872d5d0c52f193f8a514de8eac5d9835d0b6532eab78d7fb2c84e759d",
+      "crates/tdns-wire/src/private_rdata.rs": "2641f25d085fe52c7af486cb61121a49d0d93fe63b51a90f98af055296b3e790",
+      "crates/tdns-wire/src/standalone.rs": "979765ec627d4c1276903e7a63c169c67ba0da627c78cb5ddfa23158b693aeb4",
+      "crates/tdns-wire/src/ttl.rs": "24a46e41f150326f992b81daab03db7b884569a6183d32bcbfcd3e276addab7f",
+      "crates/tdns-wire/tests/advanced_reply.rs": "ed992f1ad806b99b95d51c49f3a7cb955cff254adf75c3ceea4d37d295bd96cd",
+      "crates/tdns-wire/tests/authority_wire.rs": "c0a9f3694daebb759a3da65fdad66c0ad4ab9ef4255f59832b82d851b1aeb4f4",
+      "crates/tdns-wire/tests/blocking_report.rs": "27e8f55043adece856f3507e6dc5a489fcfdf7284ebf191339d91446952bcabf",
+      "crates/tdns-wire/tests/datagram.rs": "1b08107470c53bd13c34708397fe84d0e28e3955672277c8ac2d0cac6958576f",
+      "crates/tdns-wire/tests/decode_reference.rs": "9cd9c26253a3fb6d54543fd0e3521e0aa83129a8727b1d914ef18172e8fe93a3",
+      "crates/tdns-wire/tests/private_rdata.rs": "f70673e094b8aff9fee80c70b407dc70d97f6807186923a897a02c6fb25f98c1",
+      "crates/tdns-wire/tests/private_rdata_roundtrip.rs": "361835f942efaca5828d18d59a530fa394ed02d001f677a431efc7a626247026",
+      "crates/tdns-wire/tests/standalone.rs": "1fde33c8c263836264b53637d9966f84927eb033b73b97390f32b30258a67456",
+      "crates/tdns-wire/tests/ttl.rs": "ffd19d907ee2e0d3dc5ec9b53ea371556958a32c3040b2b4c201fc9006162b0a",
+      "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c",
+      "crates/tdnsd/src/authority.rs": "b3c68c0f292dce6996cd6f92e213e136e0b515c3ea665494ac1954cb9adf1ff8",
+      "crates/tdnsd/src/blocking.rs": "527507572c252c15c393a4cb3438c3de98e25eea6dd89b34e754669ca83b2a5a",
+      "crates/tdnsd/src/blocking/advanced.rs": "897eecb9baf1ad83970e74fc35e144e45571a518569750b0ebe9fc7b8240ad59",
+      "crates/tdnsd/src/crypt_admin.html": "706a46268c061830960d940ca2d008fd82191a66b5d8f13c2f85afed254f79de",
+      "crates/tdnsd/src/crypt_admin.js": "e14a273acd2457664dc61726861a9012a324abe2385098b0b31ee19b68e27fbc",
+      "crates/tdnsd/src/crypt_admin.rs": "63e61e2700dbaaec1d40e1f9d106ccc45ce9c7d595e5ab23f5439953e2eef600",
+      "crates/tdnsd/src/dns.rs": "b0c425e06160b486abbfb317c8c86055158f5d78e06e545a40d751672e069411",
+      "crates/tdnsd/src/forwarding.rs": "371c6940d7d37eb46fa2947e789c2d4a60d7673ab31a8988a22a41d4b487afbf",
+      "crates/tdnsd/src/lifecycle.rs": "c1d3815e0b80074c9c515a1134d413043af9c9962fce4be31f55362907562d66",
+      "crates/tdnsd/src/main.rs": "3d0cdeefb096861b51f39f97ce3d84ef06a30cd32f616fbf6c7db99509c6378f",
+      "crates/tdnsd/tests/authority.rs": "c067ceb8c1e5a71bdebdc6a8490b0f33d09038ba33aaccd06f18c9919498dd7f",
+      "crates/tdnsd/tests/authority/admission.rs": "8821e309b462554554681ecc5815be9abcc973b18043373be9928dff2c8136a6",
+      "crates/tdnsd/tests/authority/child.rs": "f42b6a34bab32a21e7421ad2adb1150976791cd91266a951129d672d3f0e485c",
+      "crates/tdnsd/tests/authority/delegation.rs": "0cfd179938bdbb46e5974b7b3a1f7374c8f31a3857a2203ee8877080d6594f33",
+      "crates/tdnsd/tests/authority/forwarder_zone.rs": "652562b239261359b39af37e79002d9e54b7fd1140d56ff53f4aa35287954214",
+      "crates/tdnsd/tests/authority/publication.rs": "066a2e52f9865d9576aa85f4fdd5d9f688289294c6edad9088abdbaf152d42e4",
+      "crates/tdnsd/tests/blocking.rs": "df92502b58df9c58ab8fcf8cf266c769c74cf74a032b6b420210b76c91e88974",
+      "crates/tdnsd/tests/forwarding_config.rs": "3438bfc9d8325386417bbe64e17fffaae22992976cc909c115ba962bca9ac649",
+      "crates/tdnsd/tests/process.rs": "30b669464fe4561ece98f18fd8435ddc8d26ef808d051aa7a4dfb84592acb35c",
+      "crates/tdnsd/tests/resolver_admission.rs": "95ca1aa176af8081625cbab15888d4f4ac1fad7b35067c9152428c098c7f3c17",
+      "crates/tdnsd/tests/resolver_ecs_validation.rs": "30f2258f2feccea62025667dd347b35a72950f396c0cb9294dc555bd84501407",
+      "crates/tdnsd/tests/resolver_encrypted_sharing.rs": "066275f51469ad2dad04483452e4444228283ade701c760b2d3eaf185f4af24c",
+      "crates/tdnsd/tests/resolver_failure.rs": "fad5b2452b29e25cebc48afe42bf6b4b85dee575f57c1cfca1fe4f4db5a8bf01",
+      "crates/tdnsd/tests/resolver_view_admission.rs": "79fc01c9bd5b2f8e1e32135171264e959553446ec07e53049485f9241320bb36",
+      "evidence/s05/resolver-ecs-zero-denial-inputs.json": "13d693cbee4cc93974ee7f34c7e6793d671cbd1eeedc2254f646f0d319049597",
+      "evidence/s05/resolver-ecs-zero-denial-reference.json": "faac083bacdb70e4ea74dd2e1704bbdd7dce52d24ecd86353e763f22de50e5ff",
+      "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+      "tools/reference/capture_native_ecs_zero_denial.sh": "43d98f912092062ee797ec2606eed3d05527e701b90080c513eacefae4e88d43",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/compare_resolver_ecs.py": "87922cc770545145b395159601ce5cf3cf9616e58863b4fa3b503c5d49a49bb3",
+      "tools/reference/compare_resolver_ecs_wire.py": "bc1c2c033ea0b7494d24c09eee0bfeac9cb67905329429c6e0ba12adcd85ce10",
+      "tools/reference/compare_resolver_sharing.py": "6b8048dfb5b6407c878e6f065a46cf557195cbadc5055856cf5cd7eb520f2cd3",
+      "tools/reference/compare_resolver_stale.py": "179a2c767b25da33d9b7260afaba4784ea464f83b3609232a6cc6255b3552352",
+      "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+      "tools/reference/replay_native_ecs_zero_denial.py": "8d67ac59efafbba071d231099de235633e67f86022fc7c90fab70d4c9b227b48",
+      "tools/reference/replay_resolver_service.py": "bb37f2502f1137dcd392975c4fa03b317ea780e006b77721af3ad1f505f036b0"
+    },
+    "crates_tree_oid": "c697ead22909724079346cda0330e636e8bfbcaf",
+    "daemon_executable_sha256": "669fa05d90b175243b8983f6085cb551d228c3779a49066151aa13c6edfa26b1",
+    "raw_capture_sha256": "9d1adc1e7e85c5e0c7ec5656d0776bccb19045b07df653884fc9549218f5ae98",
+    "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "input_sha256": "13d693cbee4cc93974ee7f34c7e6793d671cbd1eeedc2254f646f0d319049597",
+    "original_reference_sha256": "faac083bacdb70e4ea74dd2e1704bbdd7dce52d24ecd86353e763f22de50e5ff"
+  },
+  "process_id": 647032,
+  "result": {
+    "observer_control": true,
+    "direct_cache_state_observed": false,
+    "in_process_regression": "crates/tdns-resolver/src/pool/tests.rs::s05_stale_002_zero_ttl_denial_invalidates_overlapping_stale_scope",
+    "scenarios": [
+      {
+        "scenario": "nxdomain",
+        "name": "zero-nx.example",
+        "direct_cache_state_observed": false,
+        "rows": [
+          {
+            "id": "prime-broad",
+            "client": {
+              "id": 6930,
+              "flags": 33152,
+              "rcode": 0,
+              "answer": "192.0.2.16",
+              "answer_ttl": 1,
+              "soa": null,
+              "ecs": {
+                "source": 25,
+                "scope": 16,
+                "address": "198.51.100.0"
+              },
+              "ede": [],
+              "dnssec_ok": false,
+              "other_edns": []
+            },
+            "client_query_sha256": "c8fe4f1598ce2a3f25eba84fe84c1640aac2811899e14b7b81d1975d342e402d",
+            "client_response_sha256": "e060354fa9fb80b456f2a1e59ca4eecf46d9340a646c892371eea27d1880c180",
+            "peer_requests": 1,
+            "peer_after_client": false,
+            "peer": [
+              {
+                "query": {
+                  "id": 55757,
+                  "flags": 256,
+                  "rcode": 0,
+                  "answer": null,
+                  "answer_ttl": null,
+                  "soa": null,
+                  "ecs": {
+                    "source": 24,
+                    "scope": 0,
+                    "address": "198.51.100.0"
+                  },
+                  "ede": [],
+                  "dnssec_ok": true,
+                  "other_edns": []
+                },
+                "reply_sha256": "975d5317538eb81cc3056b1805192b08840e7dffffc4bae0d8181e4b4aef528c",
+                "original_peer_bytes_observed": true
+              }
+            ]
+          },
+          {
+            "id": "prime-disjoint",
+            "client": {
+              "id": 6931,
+              "flags": 33152,
+              "rcode": 0,
+              "answer": "192.0.2.113",
+              "answer_ttl": 60,
+              "soa": null,
+              "ecs": {
+                "source": 25,
+                "scope": 24,
+                "address": "203.0.113.0"
+              },
+              "ede": [],
+              "dnssec_ok": false,
+              "other_edns": []
+            },
+            "client_query_sha256": "5e48b49fab8de7a98bf764bfa77de3b242fab948c21978c18c6cde520de2088e",
+            "client_response_sha256": "aae8fdfe946c2079e80b89e91abc892d9d729422148f1b4443e43f42dc514fb2",
+            "peer_requests": 1,
+            "peer_after_client": false,
+            "peer": [
+              {
+                "query": {
+                  "id": 54285,
+                  "flags": 256,
+                  "rcode": 0,
+                  "answer": null,
+                  "answer_ttl": null,
+                  "soa": null,
+                  "ecs": {
+                    "source": 24,
+                    "scope": 0,
+                    "address": "203.0.113.0"
+                  },
+                  "ede": [],
+                  "dnssec_ok": true,
+                  "other_edns": []
+                },
+                "reply_sha256": "4c02b8018e70c67fa75e48450c49cb89b7cc00ddce592c2a0459c452839ed1d3",
+                "original_peer_bytes_observed": true
+              }
+            ]
+          },
+          {
+            "id": "deny-covered",
+            "client": {
+              "id": 6932,
+              "flags": 33155,
+              "rcode": 3,
+              "answer": null,
+              "answer_ttl": null,
+              "soa": {
+                "owner": "example",
+                "ttl": 0,
+                "minimum": 0,
+                "primary": "ns.example",
+                "responsible": "hostmaster.example",
+                "serial": 1,
+                "refresh": 60,
+                "retry": 60,
+                "expire": 600
+              },
+              "ecs": {
+                "source": 25,
+                "scope": 24,
+                "address": "198.51.100.0"
+              },
+              "ede": [],
+              "dnssec_ok": false,
+              "other_edns": []
+            },
+            "client_query_sha256": "591f6f528eb46e1c7488875b34f5c4ac7d54c222dffd04da464ee118b1d621ac",
+            "client_response_sha256": "8493503fcc523ac26cd3918faebe02404f20f99cde4104b22457a74f6b631f20",
+            "peer_requests": 1,
+            "peer_after_client": false,
+            "peer": [
+              {
+                "query": {
+                  "id": 37501,
+                  "flags": 256,
+                  "rcode": 0,
+                  "answer": null,
+                  "answer_ttl": null,
+                  "soa": null,
+                  "ecs": {
+                    "source": 24,
+                    "scope": 0,
+                    "address": "198.51.100.0"
+                  },
+                  "ede": [],
+                  "dnssec_ok": true,
+                  "other_edns": []
+                },
+                "reply_sha256": "17a5a48b0f400a2f82aa610b2244c0ad5e68025f6fda271caee240b4594d7365",
+                "original_peer_bytes_observed": true
+              }
+            ]
+          },
+          {
+            "id": "read-covered",
+            "client": {
+              "id": 6933,
+              "flags": 33152,
+              "rcode": 0,
+              "answer": "192.0.2.99",
+              "answer_ttl": 60,
+              "soa": null,
+              "ecs": {
+                "source": 25,
+                "scope": 24,
+                "address": "198.51.100.0"
+              },
+              "ede": [],
+              "dnssec_ok": false,
+              "other_edns": []
+            },
+            "client_query_sha256": "b9a7b22e164ec23e5aaf37b39421857d0d35315c0381d08e9603ac4a585b142a",
+            "client_response_sha256": "a840d5adc1a4176e2d197ab87c2213b3b485a181c7fa3e05c0767a3c6581ffd7",
+            "peer_requests": 1,
+            "peer_after_client": false,
+            "peer": [
+              {
+                "query": {
+                  "id": 28871,
+                  "flags": 256,
+                  "rcode": 0,
+                  "answer": null,
+                  "answer_ttl": null,
+                  "soa": null,
+                  "ecs": {
+                    "source": 24,
+                    "scope": 0,
+                    "address": "198.51.100.0"
+                  },
+                  "ede": [],
+                  "dnssec_ok": true,
+                  "other_edns": []
+                },
+                "reply_sha256": "be17a6acb7d4f9d3ec91df5efa17efd95ec701e75e9fe5d6e351de3f5abd46c8",
+                "original_peer_bytes_observed": true
+              }
+            ]
+          },
+          {
+            "id": "read-disjoint",
+            "client": {
+              "id": 6934,
+              "flags": 33152,
+              "rcode": 0,
+              "answer": "192.0.2.113",
+              "answer_ttl": 59,
+              "soa": null,
+              "ecs": {
+                "source": 25,
+                "scope": 24,
+                "address": "203.0.113.0"
+              },
+              "ede": [],
+              "dnssec_ok": false,
+              "other_edns": []
+            },
+            "client_query_sha256": "be5b2f7c8ae094344732b18b738353dbe6128c3a4e538598ec205cf506e34055",
+            "client_response_sha256": "4cb5de6a3fa038de011c136f0b71f50c3df30e1673f285be30880e9842adabeb",
+            "peer_requests": 0,
+            "peer_after_client": false,
+            "peer": []
+          }
+        ]
+      },
+      {
+        "scenario": "nodata",
+        "name": "zero-no.example",
+        "direct_cache_state_observed": false,
+        "rows": [
+          {
+            "id": "prime-broad",
+            "client": {
+              "id": 6935,
+              "flags": 33152,
+              "rcode": 0,
+              "answer": "192.0.2.16",
+              "answer_ttl": 1,
+              "soa": null,
+              "ecs": {
+                "source": 25,
+                "scope": 16,
+                "address": "198.51.100.0"
+              },
+              "ede": [],
+              "dnssec_ok": false,
+              "other_edns": []
+            },
+            "client_query_sha256": "0b945a04cba36c1638120eafe5abd23c4f7250cb61e540956dff8f2cec895dc8",
+            "client_response_sha256": "21108311ef98b193bed6276de821fd0a997832e6a75f9030e38dd1b4971a88ac",
+            "peer_requests": 1,
+            "peer_after_client": false,
+            "peer": [
+              {
+                "query": {
+                  "id": 2991,
+                  "flags": 256,
+                  "rcode": 0,
+                  "answer": null,
+                  "answer_ttl": null,
+                  "soa": null,
+                  "ecs": {
+                    "source": 24,
+                    "scope": 0,
+                    "address": "198.51.100.0"
+                  },
+                  "ede": [],
+                  "dnssec_ok": true,
+                  "other_edns": []
+                },
+                "reply_sha256": "04c5e530e07f5710f7fe9492d01c95c767c67eba163e4eaf7b4ccc3c3d82bf6a",
+                "original_peer_bytes_observed": true
+              }
+            ]
+          },
+          {
+            "id": "prime-disjoint",
+            "client": {
+              "id": 6936,
+              "flags": 33152,
+              "rcode": 0,
+              "answer": "192.0.2.113",
+              "answer_ttl": 60,
+              "soa": null,
+              "ecs": {
+                "source": 25,
+                "scope": 24,
+                "address": "203.0.113.0"
+              },
+              "ede": [],
+              "dnssec_ok": false,
+              "other_edns": []
+            },
+            "client_query_sha256": "b76014f085ce6673d51cca9c2e88558474dc05a2ee7b3bcd92e3582e11c569a2",
+            "client_response_sha256": "3834f6bc9e5b053fd4b8f6f22a507a30a3999cafa59d27d006649f72dcfc791e",
+            "peer_requests": 1,
+            "peer_after_client": false,
+            "peer": [
+              {
+                "query": {
+                  "id": 24307,
+                  "flags": 256,
+                  "rcode": 0,
+                  "answer": null,
+                  "answer_ttl": null,
+                  "soa": null,
+                  "ecs": {
+                    "source": 24,
+                    "scope": 0,
+                    "address": "203.0.113.0"
+                  },
+                  "ede": [],
+                  "dnssec_ok": true,
+                  "other_edns": []
+                },
+                "reply_sha256": "54ec7fb1571a6f95ec96bad8de5695cf9229c0c6a4d8aad4663ee9c49a43c4db",
+                "original_peer_bytes_observed": true
+              }
+            ]
+          },
+          {
+            "id": "deny-covered",
+            "client": {
+              "id": 6937,
+              "flags": 33152,
+              "rcode": 0,
+              "answer": null,
+              "answer_ttl": null,
+              "soa": {
+                "owner": "example",
+                "ttl": 0,
+                "minimum": 0,
+                "primary": "ns.example",
+                "responsible": "hostmaster.example",
+                "serial": 1,
+                "refresh": 60,
+                "retry": 60,
+                "expire": 600
+              },
+              "ecs": {
+                "source": 25,
+                "scope": 24,
+                "address": "198.51.100.0"
+              },
+              "ede": [],
+              "dnssec_ok": false,
+              "other_edns": []
+            },
+            "client_query_sha256": "2ff716cb8cc59f431617fa21deea1fe6963a14793eda13501d55de983393021f",
+            "client_response_sha256": "bd5f66a52e0c704618ae790b0a9d74730d1145ec549e899fea3de99c4dcc1d60",
+            "peer_requests": 1,
+            "peer_after_client": false,
+            "peer": [
+              {
+                "query": {
+                  "id": 36177,
+                  "flags": 256,
+                  "rcode": 0,
+                  "answer": null,
+                  "answer_ttl": null,
+                  "soa": null,
+                  "ecs": {
+                    "source": 24,
+                    "scope": 0,
+                    "address": "198.51.100.0"
+                  },
+                  "ede": [],
+                  "dnssec_ok": true,
+                  "other_edns": []
+                },
+                "reply_sha256": "28b31bd662f8632bfab10e51f83ba37e205536aa737f88f6fc164e4398452627",
+                "original_peer_bytes_observed": true
+              }
+            ]
+          },
+          {
+            "id": "read-covered",
+            "client": {
+              "id": 6938,
+              "flags": 33152,
+              "rcode": 0,
+              "answer": "192.0.2.99",
+              "answer_ttl": 60,
+              "soa": null,
+              "ecs": {
+                "source": 25,
+                "scope": 24,
+                "address": "198.51.100.0"
+              },
+              "ede": [],
+              "dnssec_ok": false,
+              "other_edns": []
+            },
+            "client_query_sha256": "6686c48f83ab2393eedd0e3219427416d481818a4d9efc0f62e55ab5cd488cfb",
+            "client_response_sha256": "2cb93a37cc9bf68040c5ed1fa409dd64ada7faa40f369799f73add2b298efdcf",
+            "peer_requests": 1,
+            "peer_after_client": false,
+            "peer": [
+              {
+                "query": {
+                  "id": 2022,
+                  "flags": 256,
+                  "rcode": 0,
+                  "answer": null,
+                  "answer_ttl": null,
+                  "soa": null,
+                  "ecs": {
+                    "source": 24,
+                    "scope": 0,
+                    "address": "198.51.100.0"
+                  },
+                  "ede": [],
+                  "dnssec_ok": true,
+                  "other_edns": []
+                },
+                "reply_sha256": "2cdd2cea71f49f118854e8d1fb566c2997f3dec08fa2f126eee455809498f72c",
+                "original_peer_bytes_observed": true
+              }
+            ]
+          },
+          {
+            "id": "read-disjoint",
+            "client": {
+              "id": 6939,
+              "flags": 33152,
+              "rcode": 0,
+              "answer": "192.0.2.113",
+              "answer_ttl": 59,
+              "soa": null,
+              "ecs": {
+                "source": 25,
+                "scope": 24,
+                "address": "203.0.113.0"
+              },
+              "ede": [],
+              "dnssec_ok": false,
+              "other_edns": []
+            },
+            "client_query_sha256": "88eca731455499bf28c052cca617fe811a5f266a3542cfb3e903ef7082d271a2",
+            "client_response_sha256": "36cf7f19ea2f09927ffa56e4a6ad9c97ee66d292976d0aabaa26e2bafdebeaa3",
+            "peer_requests": 0,
+            "peer_after_client": false,
+            "peer": []
+          }
+        ]
+      }
+    ]
+  },
+  "controls_rejected": [
+    "client answer changed",
+    "client denial RCODE changed",
+    "client ECS scope changed",
+    "covered peer work changed",
+    "disjoint peer work changed",
+    "observer disabled",
+    "source digest changed",
+    "executable digest changed",
+    "daemon process reused"
+  ]
+}

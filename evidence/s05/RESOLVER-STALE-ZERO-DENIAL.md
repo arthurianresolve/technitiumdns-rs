@@ -1,8 +1,8 @@
 # S05-STALE-002: TTL-zero scoped denial during stale refresh
 
-Status: Rust candidate correction and paired pinned-original capture reviewed
-separately. Matched Rust daemon replay, behavioral adjudication and integrated
-acceptance remain required. Q027 and S05 remain open.
+Status: Rust candidate correction, paired pinned-original capture and matched
+two-process Rust daemon replay independently reviewed. Behavioral adjudication
+and integrated acceptance remain required. Q027 and S05 remain open.
 
 The native resolver previously invalidated overlapping ECS covering entries
 when a positive refresh had TTL zero, but left them eligible when the refresh
@@ -75,8 +75,10 @@ Both processes yielded peer counts `[1, 1, 1, 1, 0]` in each variant and
 reported an empty cache after each scenario flush. The original retains the
 expired negative special record and broad stale A until the covered refetch,
 while the Rust in-process correction removes overlapping cached entries.
-This is a measured **retained-state difference**, even though the next client
-may be functionally similar; the matched Rust daemon replay remains unmeasured.
+This is a measured **retained-state difference** between the original direct
+cache and Rust's in-process regression. The separate Rust daemon's cache
+metadata was not observed.
+
 The comparator independently decodes DNS flags, SOA fields, ECS, EDE, cache
 tags and peer packets. Twelve targeted mutations were rejected, and an
 independent altered-assembly SHA-256 caused the runner to abort before
@@ -94,7 +96,39 @@ The original's stale direct selection is consistent with the pinned
 and `CacheZone.QueryRecords` scope selection. This is a source-supported
 explanation of the measured result, not a substitute for the observation.
 
-Next evidence: replay the same captured client queries and peer responses
-twice through the Rust daemon, compare replies and peer work, adjudicate the
-retained-state difference independently and rerun current integrated S05
-acceptance before approving Q027 or the deviation.
+## Matched Rust daemon replay
+
+At source commit `6a8cc8c305c42cab49d9b1e4d829ca470e9b176e`, the
+[portable candidate A](resolver-ecs-zero-denial-native/candidate-a.json) and
+[independent candidate B](resolver-ecs-zero-denial-native/candidate-b.json)
+replayed the exact ten frozen client queries and eight original peer response
+templates in separate loopback-only namespaces and daemon processes (PIDs
+647032 and 647262). The [comparison](resolver-ecs-zero-denial-native/comparison.json)
+records the source and binary SHA-256, typed replies, peer work and nine
+rejected mutation controls. The original and Rust both returned A16, A113,
+the denial, A99 and warm A113 in each scenario with peer counts
+`[1, 1, 1, 1, 0]`. Client response flags matched across all ten rows.
+
+The differences are the original client denial SOA TTL 30 versus Rust 0,
+original cold client ECS source `/24` versus Rust `/25`, and original peer
+DO=0 versus Rust DO=1 on four peer queries per scenario. The DO difference
+follows Rust's shared signed-data cache path; this fixture's peer replies
+contain no signatures. Rust's denial TTL preserves the peer's zero lifetime
+and avoids advertising reuse. The daemon replay establishes the next-read
+effect but does not expose Rust daemon cache metadata; the in-process
+regression is the only direct Rust state observation. These are pending
+individual compatibility adjudication, not approved differences.
+
+The ignored raw runs and retained daemon executable remain under
+`.reference/native-ecs-zero-denial-runs/capture.IACpQx/`. Public A/B SHA-256
+are `8915842eb21c8180c0d58fe1a97946876e318181c2674db4b6287b07337dbf60`
+and `75dde84fd55355095f1d6f099f459c22923f40cf3953fb940a594b89d2b7ddd3`;
+the pair SHA-256 is `84e48b39fc8bc1b14392302081df54bdcb22eda5fdc3ff460981bd3f1aa00500`.
+An independent reviewer reran the raw comparison and portable offline
+verification, checked the binary and source digests and found no evidence
+integrity defect. Reproduce the Rust capture and export using the
+[reference instructions](../../tools/reference/README.md#q027-ttl-zero-ecs-denial-replay).
+
+Next evidence: independently adjudicate the client TTL, ECS source, DO-bit
+and retained-state differences and rerun current integrated S05 acceptance
+before approving Q027 or the deviation.

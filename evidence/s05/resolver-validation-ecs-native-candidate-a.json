@@ -1,0 +1,924 @@
+{
+  "case": "S05-ECS-001",
+  "provenance": {
+    "source": {
+      "commit": "6a8cc8c305c42cab49d9b1e4d829ca470e9b176e",
+      "crates_tree": "c697ead22909724079346cda0330e636e8bfbcaf",
+      "source_sha256": {
+        "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
+        "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934",
+        "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+        "crates/tdns-resolver/src/backend.rs": "d2e4147601b6c1c195c0ce533ea84f0b6898715a5c7b2e6e09f77e7e2bd2ad18",
+        "crates/tdns-resolver/src/backend/diagnostics.rs": "bb9d02b5fbc8d5d8ca970a3bf84316a4ec0f51b61d998af39556ad07920f65f9",
+        "crates/tdns-resolver/src/native.rs": "a7d9fc9596aa1a48f048be782f3fcf4a7e1dd703db7792d8605ce386a64f0708",
+        "crates/tdns-resolver/src/pool.rs": "a63f2a78d3a8d89ca9055af54072fdf11d3cc1ca3ffd3f508d305d7c97d89080",
+        "crates/tdns-resolver/src/reply.rs": "360b3707165366f9d578289f62344d04bb27dd37fe33ebe53f3381037ef6436b",
+        "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
+        "crates/tdnsd/src/dns.rs": "b0c425e06160b486abbfb317c8c86055158f5d78e06e545a40d751672e069411",
+        "crates/tdnsd/src/main.rs": "3d0cdeefb096861b51f39f97ce3d84ef06a30cd32f616fbf6c7db99509c6378f",
+        "crates/tdnsd/tests/resolver_ecs_validation.rs": "30f2258f2feccea62025667dd347b35a72950f396c0cb9294dc555bd84501407",
+        "tools/reference/compare_native_validation_ecs.py": "558aa0fe66b43e62036bdf67908ead61163ee6cb0e41fa22878ec1718404504b",
+        "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+        "tools/reference/compare_resolver_validation_ecs.py": "ad254d9f3f7fb62070cdc98e0a22a79358ac27da0c37225fb4ef6a41b65c8b3e",
+        "tools/reference/compare_resolver_validation.py": "2f3410896f8f83bd8cdf4d6eec313f12a259565259149c0726229aabeac786a4",
+        "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+        "evidence/s05/resolver-validation-ecs-inputs.json": "3108052841d2cd2e8f31925935cfa790ba1bb015a3a2c3f0b840da8e6520ccd6",
+        "evidence/s05/resolver-validation-ecs-reference.json": "32014b967be37791973659dd4c36b63e2c63e232ec2a4d0607cbf76884024ddd"
+      }
+    },
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "test_binary_sha256": "3e1093d3bb1a50d8e54d0606c47cd4b95970a5a04b7789e5df69864b34628871",
+    "daemon_binary_sha256": "168960ccbadaab158d6f205bc792ffbc3f1e505c83df00278f244b2945aedcb9",
+    "peer_binary_sha256": "163ed1d65e2d2b67f3743315921261f59f612ab5d05bbd938b5620aaf1b93b87",
+    "input_sha256": "3108052841d2cd2e8f31925935cfa790ba1bb015a3a2c3f0b840da8e6520ccd6",
+    "reference_sha256": "32014b967be37791973659dd4c36b63e2c63e232ec2a4d0607cbf76884024ddd"
+  },
+  "network_namespace": {
+    "inner_namespace": "net:[4026532642]",
+    "interfaces": [
+      {
+        "address": "00:00:00:00:00:00",
+        "broadcast": "00:00:00:00:00:00",
+        "flags": [
+          "LOOPBACK",
+          "UP",
+          "LOWER_UP"
+        ],
+        "group": "default",
+        "ifindex": 1,
+        "ifname": "lo",
+        "link_type": "loopback",
+        "linkmode": "DEFAULT",
+        "mtu": 65536,
+        "operstate": "UNKNOWN",
+        "qdisc": "noqueue",
+        "txqlen": 1000
+      }
+    ],
+    "outer_namespace": "net:[4026531840]",
+    "routes": {
+      "ipv4": [
+        {
+          "dev": "lo",
+          "dst": "127.0.0.0/8",
+          "flags": [],
+          "prefsrc": "127.0.0.1",
+          "protocol": "kernel",
+          "scope": "host",
+          "table": "local",
+          "type": "local"
+        },
+        {
+          "dev": "lo",
+          "dst": "127.0.0.1",
+          "flags": [],
+          "prefsrc": "127.0.0.1",
+          "protocol": "kernel",
+          "scope": "host",
+          "table": "local",
+          "type": "local"
+        },
+        {
+          "dev": "lo",
+          "dst": "127.255.255.255",
+          "flags": [],
+          "prefsrc": "127.0.0.1",
+          "protocol": "kernel",
+          "scope": "link",
+          "table": "local",
+          "type": "broadcast"
+        }
+      ],
+      "ipv6": [
+        {
+          "dev": "lo",
+          "dst": "::1",
+          "flags": [],
+          "metric": 0,
+          "pref": "medium",
+          "protocol": "kernel",
+          "table": "local",
+          "type": "local"
+        }
+      ]
+    }
+  },
+  "processes": {
+    "test": 651971,
+    "scenarios": {
+      "signed_ecs": {
+        "daemon": 652165,
+        "listener": "127.0.0.1:34439",
+        "peer": 652164,
+        "test": 651971
+      },
+      "altered_signature_ecs": {
+        "daemon": 652187,
+        "listener": "127.0.0.1:36637",
+        "peer": 652186,
+        "test": 651971
+      }
+    }
+  },
+  "raw_log_sha256": {
+    "run.json": "eecbcfc2166c1a0fddb648fbf9e6160d0ad2f02acd21733f8bfd4076dfb40772",
+    "trials": {
+      "signed_ecs": {
+        "candidate.jsonl": "87b0aa3f48a28addc899496900948cd0ae34a223e0915c2add1731cac9e9f069",
+        "candidate-wire.jsonl": "3761ff480f1b643547a5e98a922b51570f469ead98efddbc29833d237f2e45fb",
+        "peer.jsonl": "69534856500b66031110bea2dfadf68182fbf73b6f71a552b9275a6955526434",
+        "process.json": "b6edf8a1037d91b874cea178d5268067a1437165bc6dc2ff2d28893510f1f727",
+        "daemon.stdout": "b40a63139323b628ff2155102fcdf3a46471bc1e94db02c5d930e5836d044e97",
+        "daemon.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "peer.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "resolver.json": "cbe67f1bfae07c1906419570bcacdfc61d2dda1259470db7c760486823c66593",
+        "root-anchors.xml": "335a388745629aa26658dbea4699f2c271baf73ec76137f47e35b14fa1843093"
+      },
+      "altered_signature_ecs": {
+        "candidate.jsonl": "f173adb89f02d3718b0a9ee103aa10e6c4be264de98218b5b3adf3544e7832f5",
+        "candidate-wire.jsonl": "3e3f406f5d7f015c0c685f74aa011a86314d943dcd4231c91a1a80fa06deb6b4",
+        "peer.jsonl": "74c44d1f75016aba888389882ec9b75e1513f6f3ddb218cbe5f234eac0cf0db3",
+        "process.json": "77b1287d3e5b70341356cf29aa473948041586cc0d9124902929cbc9c29cc30c",
+        "daemon.stdout": "633d34fb4a5ef48801f819c9b3b7065fc7a28f0f1cae3af62546df4c551e53b1",
+        "daemon.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "peer.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "resolver.json": "20a9046191dd1ebc08d931a5e13e98ff32e0c3b8162e82e14991b0bb3c99619b",
+        "root-anchors.xml": "0b5b81287976707ed4fa02b1b83c2c5301897f75a17f4f841992922579ca1315"
+      }
+    }
+  },
+  "direct_daemon_cache_state_observed": false,
+  "independent_crypto_library": "cryptography 43.0.0",
+  "client_rrsig_validity_checked_and_peer_bound": true,
+  "trials": [
+    {
+      "scenario": "signed_ecs",
+      "validation": true,
+      "replies": [
+        {
+          "phase": "cold_cd_left",
+          "id": 15300,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.100.77",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 1,
+          "new_leaf": 1,
+          "query_sha256": "98f6148560129d3b48081dab5e1d098bebbea62ac76169bf93d1fa84ebe0f81b",
+          "rrsig_crypto_validity": "valid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "warm_cd_left",
+          "id": 15301,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.100.88",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [],
+          "peer_queries": 1,
+          "new_leaf": 0,
+          "query_sha256": "3936a151c6c7943397abe6385f03da946f102298f6d2109d9326af08b0212132",
+          "rrsig_crypto_validity": "valid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "cold_cd_right",
+          "id": 15302,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.101.77",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 2,
+          "new_leaf": 1,
+          "query_sha256": "6c265e39b799aa48cb9dfcd3ff34cc9eac7aa2dd52c03486bb7fb7b981756658",
+          "rrsig_crypto_validity": "valid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "warm_cd_right",
+          "id": 15303,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.101.88",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [],
+          "peer_queries": 2,
+          "new_leaf": 0,
+          "query_sha256": "99bfaa417beaf8bbbcc2e8c01837dd73713036ebd4606f93449cd3cac03aeecf",
+          "rrsig_crypto_validity": "valid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "cold_checked_left",
+          "id": 15304,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.100.99",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 10,
+          "new_leaf": 1,
+          "query_sha256": "60845180d1c6b7a2545b137673e6f86ed53b713ea3345b6b1e5d87d8dbdd2c14",
+          "rrsig_crypto_validity": "valid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "warm_checked_left",
+          "id": 15305,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.100.111",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [],
+          "peer_queries": 10,
+          "new_leaf": 0,
+          "query_sha256": "056ac00c307d519418670002f7321218c57dc2a01d4d4974440aa40900447324",
+          "rrsig_crypto_validity": "valid",
+          "rrsig_matches_peer_leaf": true
+        }
+      ],
+      "peer": [
+        {
+          "name": "lab.example.com.",
+          "type": 1,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "answer_types": [
+            1,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 1,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 24
+          },
+          "answer_types": [
+            1,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 1,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "answer_types": [
+            1,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 43,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            43,
+            46
+          ]
+        },
+        {
+          "name": "example.com.",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        },
+        {
+          "name": "example.com.",
+          "type": 43,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            43,
+            46
+          ]
+        },
+        {
+          "name": "com.",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        },
+        {
+          "name": "com.",
+          "type": 43,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            43,
+            46
+          ]
+        },
+        {
+          "name": ".",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        }
+      ],
+      "peer_delta_per_query": [
+        1,
+        0,
+        1,
+        0,
+        8,
+        0
+      ],
+      "peer_leaf_signature_validity": "valid"
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "validation": true,
+      "replies": [
+        {
+          "phase": "cold_cd_left",
+          "id": 15300,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.100.77",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 1,
+          "new_leaf": 1,
+          "query_sha256": "98f6148560129d3b48081dab5e1d098bebbea62ac76169bf93d1fa84ebe0f81b",
+          "rrsig_crypto_validity": "invalid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "warm_cd_left",
+          "id": 15301,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.100.88",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [],
+          "peer_queries": 1,
+          "new_leaf": 0,
+          "query_sha256": "3936a151c6c7943397abe6385f03da946f102298f6d2109d9326af08b0212132",
+          "rrsig_crypto_validity": "invalid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "cold_cd_right",
+          "id": 15302,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.101.77",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 2,
+          "new_leaf": 1,
+          "query_sha256": "6c265e39b799aa48cb9dfcd3ff34cc9eac7aa2dd52c03486bb7fb7b981756658",
+          "rrsig_crypto_validity": "invalid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "warm_cd_right",
+          "id": 15303,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.101.88",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [],
+          "peer_queries": 2,
+          "new_leaf": 0,
+          "query_sha256": "99bfaa417beaf8bbbcc2e8c01837dd73713036ebd4606f93449cd3cac03aeecf",
+          "rrsig_crypto_validity": "invalid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "cold_checked_left",
+          "id": 15304,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "do": true,
+          "answers": [],
+          "addresses": [],
+          "signatures": [],
+          "reply_ecs": {
+            "address": "198.51.100.99",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 10,
+          "new_leaf": 1,
+          "query_sha256": "60845180d1c6b7a2545b137673e6f86ed53b713ea3345b6b1e5d87d8dbdd2c14",
+          "rrsig_crypto_validity": null,
+          "rrsig_matches_peer_leaf": null
+        },
+        {
+          "phase": "warm_checked_left",
+          "id": 15305,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "do": true,
+          "answers": [],
+          "addresses": [],
+          "signatures": [],
+          "reply_ecs": {
+            "address": "198.51.100.111",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 10,
+          "new_leaf": 0,
+          "query_sha256": "056ac00c307d519418670002f7321218c57dc2a01d4d4974440aa40900447324",
+          "rrsig_crypto_validity": null,
+          "rrsig_matches_peer_leaf": null
+        }
+      ],
+      "peer": [
+        {
+          "name": "lab.example.com.",
+          "type": 1,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "answer_types": [
+            1,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 1,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 24
+          },
+          "answer_types": [
+            1,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 1,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "answer_types": [
+            1,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 43,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            43,
+            46
+          ]
+        },
+        {
+          "name": "example.com.",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        },
+        {
+          "name": "example.com.",
+          "type": 43,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            43,
+            46
+          ]
+        },
+        {
+          "name": "com.",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        },
+        {
+          "name": "com.",
+          "type": 43,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            43,
+            46
+          ]
+        },
+        {
+          "name": ".",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        }
+      ],
+      "peer_delta_per_query": [
+        1,
+        0,
+        1,
+        0,
+        8,
+        0
+      ],
+      "peer_leaf_signature_validity": "invalid"
+    }
+  ]
+}

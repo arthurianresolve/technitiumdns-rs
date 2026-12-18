@@ -1,0 +1,288 @@
+{
+  "case": "S05-ECS-001",
+  "source_commit": "6a8cc8c305c42cab49d9b1e4d829ca470e9b176e",
+  "reference_sha256": "32014b967be37791973659dd4c36b63e2c63e232ec2a4d0607cbf76884024ddd",
+  "input_sha256": "3108052841d2cd2e8f31925935cfa790ba1bb015a3a2c3f0b840da8e6520ccd6",
+  "two_candidate_typed_runs_equal": true,
+  "independent_processes": 10,
+  "network_namespace_check": "Each run had inner != outer and only an UP loopback interface with loopback routes; sequential namespace inode values may be recycled.",
+  "synthetic_trust_anchors_distinct": true,
+  "client_rrsig_validity_checked_and_peer_bound": true,
+  "client_rrsig_validity_by_scenario": {
+    "signed_ecs": "valid in all six client replies",
+    "altered_signature_ecs": "invalid in four CD replies; no RRSIG in two checked SERVFAIL replies"
+  },
+  "original_differences": [
+    {
+      "scenario": "signed_ecs",
+      "phase": "cold_cd_left",
+      "field": "ad",
+      "original": true,
+      "candidate": false
+    },
+    {
+      "scenario": "signed_ecs",
+      "phase": "cold_cd_left",
+      "field": "reply_ecs",
+      "original": {
+        "address": "198.51.100.0",
+        "source": 24,
+        "scope": 24
+      },
+      "candidate": {
+        "address": "198.51.100.77",
+        "source": 32,
+        "scope": 24
+      }
+    },
+    {
+      "scenario": "signed_ecs",
+      "phase": "cold_cd_left",
+      "field": "peer_queries",
+      "original": 8,
+      "candidate": 1
+    },
+    {
+      "scenario": "signed_ecs",
+      "phase": "warm_cd_left",
+      "field": "ad",
+      "original": true,
+      "candidate": false
+    },
+    {
+      "scenario": "signed_ecs",
+      "phase": "warm_cd_left",
+      "field": "peer_queries",
+      "original": 8,
+      "candidate": 1
+    },
+    {
+      "scenario": "signed_ecs",
+      "phase": "cold_cd_right",
+      "field": "ad",
+      "original": true,
+      "candidate": false
+    },
+    {
+      "scenario": "signed_ecs",
+      "phase": "cold_cd_right",
+      "field": "reply_ecs",
+      "original": {
+        "address": "198.51.101.0",
+        "source": 24,
+        "scope": 24
+      },
+      "candidate": {
+        "address": "198.51.101.77",
+        "source": 32,
+        "scope": 24
+      }
+    },
+    {
+      "scenario": "signed_ecs",
+      "phase": "cold_cd_right",
+      "field": "peer_queries",
+      "original": 9,
+      "candidate": 2
+    },
+    {
+      "scenario": "signed_ecs",
+      "phase": "warm_cd_right",
+      "field": "ad",
+      "original": true,
+      "candidate": false
+    },
+    {
+      "scenario": "signed_ecs",
+      "phase": "warm_cd_right",
+      "field": "peer_queries",
+      "original": 9,
+      "candidate": 2
+    },
+    {
+      "scenario": "signed_ecs",
+      "phase": "cold_checked_left",
+      "field": "ede",
+      "original": [],
+      "candidate": [
+        {
+          "code": 0,
+          "text": ""
+        }
+      ]
+    },
+    {
+      "scenario": "signed_ecs",
+      "phase": "cold_checked_left",
+      "field": "peer_queries",
+      "original": 9,
+      "candidate": 10
+    },
+    {
+      "scenario": "signed_ecs",
+      "phase": "warm_checked_left",
+      "field": "peer_queries",
+      "original": 9,
+      "candidate": 10
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "phase": "cold_cd_left",
+      "field": "reply_ecs",
+      "original": {
+        "address": "198.51.100.0",
+        "source": 24,
+        "scope": 24
+      },
+      "candidate": {
+        "address": "198.51.100.77",
+        "source": 32,
+        "scope": 24
+      }
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "phase": "cold_cd_left",
+      "field": "ede",
+      "original": [
+        {
+          "code": 0,
+          "text": ""
+        },
+        {
+          "code": 6,
+          "text": "Attack detected! lab.example.com A IN"
+        }
+      ],
+      "candidate": [
+        {
+          "code": 0,
+          "text": ""
+        }
+      ]
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "phase": "cold_cd_left",
+      "field": "peer_queries",
+      "original": 8,
+      "candidate": 1
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "phase": "warm_cd_left",
+      "field": "ede",
+      "original": [
+        {
+          "code": 0,
+          "text": ""
+        },
+        {
+          "code": 6,
+          "text": "Attack detected! lab.example.com A IN"
+        }
+      ],
+      "candidate": []
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "phase": "warm_cd_left",
+      "field": "peer_queries",
+      "original": 8,
+      "candidate": 1
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "phase": "cold_cd_right",
+      "field": "reply_ecs",
+      "original": {
+        "address": "198.51.101.0",
+        "source": 24,
+        "scope": 24
+      },
+      "candidate": {
+        "address": "198.51.101.77",
+        "source": 32,
+        "scope": 24
+      }
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "phase": "cold_cd_right",
+      "field": "ede",
+      "original": [
+        {
+          "code": 0,
+          "text": ""
+        },
+        {
+          "code": 6,
+          "text": "Attack detected! lab.example.com A IN"
+        }
+      ],
+      "candidate": [
+        {
+          "code": 0,
+          "text": ""
+        }
+      ]
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "phase": "cold_cd_right",
+      "field": "peer_queries",
+      "original": 9,
+      "candidate": 2
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "phase": "warm_cd_right",
+      "field": "ede",
+      "original": [
+        {
+          "code": 0,
+          "text": ""
+        },
+        {
+          "code": 6,
+          "text": "Attack detected! lab.example.com A IN"
+        }
+      ],
+      "candidate": []
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "phase": "warm_cd_right",
+      "field": "peer_queries",
+      "original": 9,
+      "candidate": 2
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "phase": "cold_checked_left",
+      "field": "peer_queries",
+      "original": 9,
+      "candidate": 10
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "phase": "warm_checked_left",
+      "field": "peer_queries",
+      "original": 9,
+      "candidate": 10
+    }
+  ],
+  "candidate_cache_state_observed": false,
+  "controls_rejected": [
+    "changed client query",
+    "changed client AD",
+    "changed client signature",
+    "changed peer leaf signature",
+    "changed peer ECS scope",
+    "removed peer packet",
+    "reused process",
+    "changed source commit",
+    "changed binary digest",
+    "changed original digest"
+  ]
+}
