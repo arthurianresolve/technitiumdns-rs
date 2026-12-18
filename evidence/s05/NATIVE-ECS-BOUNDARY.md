@@ -144,8 +144,8 @@ historical report. The first default-debug build failed when the host disk
 filled; its log and provenance remain in the ignored run directory. The
 low-debuginfo, nonincremental retry passed.
 
-The current [report A](resolver-iterative-unsolicited-ecs-candidate-a.json)
-and [report B](resolver-iterative-unsolicited-ecs-candidate-b.json) were captured
+The historical `4df8ca3` [report A](resolver-iterative-unsolicited-ecs-candidate-4df8ca3-a.json)
+and [report B](resolver-iterative-unsolicited-ecs-candidate-4df8ca3-b.json) were captured
 in independent isolated process sets from source `4df8ca350272a6e600acd11c1dc7198c7b8b54bc`.
 All ten runner and peer PIDs (`10845`, `10849`, `10851`, `10855`, `10864`,
 `10914`, `10918`, `10920`, `10922`, `10924`) differ. The fresh locked offline
@@ -162,6 +162,8 @@ request. Four deliberate mutations were rejected for answer admission, warm
 peer work, ECS scope and signed-control AD. Raw runs remain ignored under
 `.reference/native-iterative-ecs-runs/run.Kyksoo/`; only normalized reports
 are committed. Direct Rust cache metadata is unobserved.
+
+The current [iterative run A](resolver-iterative-unsolicited-ecs-candidate-a.json) and [run B](resolver-iterative-unsolicited-ecs-candidate-b.json) at source `d6f6b90b9ab85f46ada56bccd4a88c094c49da36` used ten distinct runner/peer PIDs, daemon SHA-256 `5b8e489ee065fe76b402563b620e78f2925faaf174202e2e59cec1485a396a55` and peer SHA-256 `77ac2a106653918c3c1c63970ba2c902c7e335121534afb073aac5335e1f0252`. Both retained the historical SERVFAIL, zero warm peer requests and one post-expiry refetch in both validation profiles, with four controls rejected. Normalized report SHA-256 digests are `799c371f416da55c7dffc40629ee701d19264d5c5a2cf631815757bf5a42dc33` and `f2e368a6a212a3c4dfe6e1ff8278297075f7d558eb253563e39e6fbadae5d0c2`; the `e3db628` pair remains historical. Raw run `.reference/native-iterative-ecs-runs/run.BjdR8g/` remains ignored. Direct Rust cache metadata is unobserved.
 
 The [pinned-original iterative input](resolver-iterative-unsolicited-ecs-inputs.json)
 and [normalized reference report](resolver-iterative-unsolicited-ecs-reference.json)

@@ -24,6 +24,7 @@ from compare_resolver_iterative import verify_report as verify_iterative_report
 from compare_resolver_iterative_ecs import validate_reference as validate_iterative_ecs_reference
 from compare_resolver_ecs_reporting import validate_report as validate_resolver_ecs_reporting_report
 from compare_resolver_ecs_private import validate_report as validate_resolver_ecs_private_report
+from compare_resolver_ecs_benchmark_source import validate_reference as validate_ecs_benchmark_source_reference
 from compare_resolver_ecs_explicit_zero_net import validate_reference as validate_ecs_explicit_zero_net_reference
 from compare_resolver_ecs_cap_zero_no_client import validate_reference as validate_ecs_cap_zero_no_client_reference
 from compare_resolver_ecs_cap_zero_explicit import validate_reference as validate_ecs_cap_zero_explicit_reference
@@ -45,6 +46,11 @@ from replay_native_ecs_private import (
 )
 from replay_native_ecs_zero_boundaries import (
     compare_independent as compare_native_ecs_zero_boundaries,
+    validate_report as validate_native_ecs_zero_boundaries_report,
+)
+from replay_native_ecs_benchmark_source import (
+    compare_independent as compare_native_ecs_benchmark_source,
+    validate_report as validate_native_ecs_benchmark_source_report,
 )
 from replay_native_stale_referral import compare_independent as compare_native_stale_referral
 from replay_native_stale_zero_ttl import compare_independent as compare_native_stale_zero_ttl
@@ -423,13 +429,41 @@ verify_group(ROOT, ecs_cap_zero_explicit_paths,
              'e4b73fa0ab5f9c1b52b5a2c61cd9d7dc9e62fdd8fb1f85dde4a762ccc24571bc',
              'S05 original explicit-client ECS under zero maximum reference')
 print('S05 original maximum zero sent ECS source zero upstream for an explicit /24 client; cold source zero became warm source /24, with scope zero and no new warm peer work.')
+pre_ede_native_ecs_zero_boundary_paths = [
+    s05 / 'resolver-ecs-zero-boundaries-native-candidate-ca4bb4d-a.json',
+    s05 / 'resolver-ecs-zero-boundaries-native-candidate-ca4bb4d-b.json',
+]
+pre_ede_native_ecs_zero_boundary = [json.loads(path.read_bytes())
+                                    for path in pre_ede_native_ecs_zero_boundary_paths]
+for report in pre_ede_native_ecs_zero_boundary:
+    validate_native_ecs_zero_boundaries_report(report, require_current=False)
+if set(pre_ede_native_ecs_zero_boundary[0]['process_ids']) & set(
+        pre_ede_native_ecs_zero_boundary[1]['process_ids']):
+    raise ValueError('S05 pre-EDE native zero-boundary process identity reused')
+verify_group(ROOT, pre_ede_native_ecs_zero_boundary_paths,
+             'bb43b1b0625d7267b24a77d7f941fddf60b8eab7f3662a02b4a0f19cb8016d83',
+             'S05 pre-EDE native zero-boundary daemon replay')
+pre_final_native_ecs_zero_boundary_paths = [
+    s05 / 'resolver-ecs-zero-boundaries-native-candidate-e3db628-a.json',
+    s05 / 'resolver-ecs-zero-boundaries-native-candidate-e3db628-b.json',
+]
+pre_final_native_ecs_zero_boundary = [json.loads(path.read_bytes())
+                                      for path in pre_final_native_ecs_zero_boundary_paths]
+for report in pre_final_native_ecs_zero_boundary:
+    validate_native_ecs_zero_boundaries_report(report, require_current=False)
+if (set(pre_final_native_ecs_zero_boundary[0]['process_ids'])
+        & set(pre_final_native_ecs_zero_boundary[1]['process_ids'])):
+    raise ValueError('S05 pre-positive-EDE native zero-boundary process identity reused')
+verify_group(ROOT, pre_final_native_ecs_zero_boundary_paths,
+             'e0cd99244f9b94dfab1a1bb9233c9b250065738f8fdaecd91a2ff1cef8a6656c',
+             'S05 pre-positive-EDE native zero-boundary daemon replay')
 native_ecs_zero_boundary_paths = [
     s05 / 'resolver-ecs-zero-boundaries-native-candidate-a.json',
     s05 / 'resolver-ecs-zero-boundaries-native-candidate-b.json',
 ]
 compare_native_ecs_zero_boundaries(*native_ecs_zero_boundary_paths)
 verify_group(ROOT, native_ecs_zero_boundary_paths,
-             'ce170ed693c67fe5ba35b355ff03476c9463f16977bc11de96c57549ae777a1d',
+             'eb8b47d675a9db616e478141279f41efa457b8b16c16bd3e20d0e319a03fa67e',
              'S05 current native ECS zero-boundary daemon replay')
 print('S05 native ECS withheld explicit 0NET ECS from its peer and rejected an ECS-enabled zero cap before readiness in four independent daemon processes; cache metadata remains unobserved.')
 native_ecs_private_path = s05 / 'resolver-ecs-private-daemon-candidate.json'
@@ -474,6 +508,38 @@ if set(pre_udp_native_ecs_private[0]['process_ids']) & set(
 verify_group(ROOT, pre_udp_native_ecs_private_paths,
              'ac56929fc8a9c2ce47286fe28f090143ae87014555af3d2d1536587bf3eae3b9',
              'S05 pre-native-UDP paired ECS private-source Rust daemon replay')
+pre_ede_native_ecs_private_paths = [
+    s05 / 'resolver-ecs-private-daemon-candidate-4d936cb-a.json',
+    s05 / 'resolver-ecs-private-daemon-candidate-4d936cb-b.json',
+]
+pre_ede_native_ecs_private = [json.loads(path.read_bytes())
+                              for path in pre_ede_native_ecs_private_paths]
+for report in pre_ede_native_ecs_private:
+    validate_native_ecs_private_report(report, require_current=False)
+    if report['results'] != historical_native_ecs_private['results']:
+        raise ValueError('S05 pre-EDE native ECS private outcomes differ')
+if set(pre_ede_native_ecs_private[0]['process_ids']) & set(
+        pre_ede_native_ecs_private[1]['process_ids']):
+    raise ValueError('S05 pre-EDE native ECS private process identity reused')
+verify_group(ROOT, pre_ede_native_ecs_private_paths,
+             '8f39c552275a08834c06e561e760b898254b2e42a389ab5a7ed516722dfba930',
+             'S05 pre-EDE native ECS private-source daemon replay')
+pre_final_native_ecs_private_paths = [
+    s05 / 'resolver-ecs-private-daemon-candidate-e3db628-a.json',
+    s05 / 'resolver-ecs-private-daemon-candidate-e3db628-b.json',
+]
+pre_final_native_ecs_private = [json.loads(path.read_bytes())
+                                for path in pre_final_native_ecs_private_paths]
+for report in pre_final_native_ecs_private:
+    validate_native_ecs_private_report(report, require_current=False)
+    if report['results'] != historical_native_ecs_private['results']:
+        raise ValueError('S05 pre-positive-EDE native ECS private outcomes differ')
+if set(pre_final_native_ecs_private[0]['process_ids']) & set(
+        pre_final_native_ecs_private[1]['process_ids']):
+    raise ValueError('S05 pre-positive-EDE native ECS private process identity reused')
+verify_group(ROOT, pre_final_native_ecs_private_paths,
+             '61c11654dd4cb27b0b9e03cf3f5fee5706cf4ffd7236b680cad413f466d7bc11',
+             'S05 pre-positive-EDE native ECS private-source daemon replay')
 native_ecs_private_paths = [
     s05 / 'resolver-ecs-private-daemon-candidate-a.json',
     s05 / 'resolver-ecs-private-daemon-candidate-b.json',
@@ -485,9 +551,81 @@ if (current_native_ecs_private['results'] != historical_native_ecs_private['resu
         != historical_native_ecs_private['reference_comparison']):
     raise ValueError('S05 current native ECS private-source outcomes differ from historical replay')
 verify_group(ROOT, native_ecs_private_paths,
-             '2783d5ddb009d23d14cce1e0f2b235132126a79fee5b8c09da21f80c8d333bab',
+             '620e24c1dba5a058b42fe53db7f6a8a1115a63eaa1ae5228a39719aeb58bc7f1',
              'S05 current native ECS private-source Rust daemon replay')
 print('S05 current native ECS private-source replay matched historical outcomes across six fresh daemon processes; cache metadata remains unobserved.')
+historical_benchmark_input = s05 / 'resolver-ecs-benchmark-source-two-client-inputs.json'
+historical_benchmark_reference = s05 / 'resolver-ecs-benchmark-source-two-client-reference.json'
+historical_benchmark_native_paths = [
+    s05 / 'resolver-ecs-benchmark-source-native-two-client-a.json',
+    s05 / 'resolver-ecs-benchmark-source-native-two-client-b.json',
+]
+historical_benchmark_original = json.loads(historical_benchmark_reference.read_bytes())
+historical_benchmark_native = [json.loads(path.read_bytes())
+                               for path in historical_benchmark_native_paths]
+if (historical_benchmark_original['input_sha256']
+        != hashlib.sha256(historical_benchmark_input.read_bytes()).hexdigest()
+        or historical_benchmark_original['comparison']['peer_requests'] != [1, 0]
+        or len(set(historical_benchmark_original['process_ids'])) != 2
+        or len(historical_benchmark_original['controls_rejected']) != 8):
+    raise ValueError('S05 historical two-client Benchmarking source observations changed')
+for report in [historical_benchmark_original, *historical_benchmark_native]:
+    build = report.get('build') or report['provenance']
+    commit = build['source_commit']
+    if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                      cwd=ROOT, check=False, capture_output=True).returncode != 0:
+        raise ValueError('S05 historical Benchmarking source commit is not an ancestor')
+    for source, expected_digest in build['source_sha256'].items():
+        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
+                              check=False, capture_output=True)
+        if (blob.returncode != 0
+                or hashlib.sha256(blob.stdout).hexdigest() != expected_digest):
+            raise ValueError(f'S05 historical Benchmarking source blob changed: {source}')
+if (set(historical_benchmark_native[0]['process_ids'])
+        & set(historical_benchmark_native[1]['process_ids'])
+        or any(report['provenance']['original_sha256']
+               != hashlib.sha256(historical_benchmark_reference.read_bytes()).hexdigest()
+               or report['result']['scenario']['peer_requests'] != [1, 0]
+               or report['result'] != historical_benchmark_native[0]['result']
+               for report in historical_benchmark_native)):
+    raise ValueError('S05 historical native two-client Benchmarking source pair changed')
+verify_group(ROOT, [historical_benchmark_input, historical_benchmark_reference],
+             'a95b8048eea063dcb1434ba38232f6f80ff484d286a5cd83c64bb10e62f4b562',
+             'S05 historical original two-client Benchmarking source capture')
+verify_group(ROOT, historical_benchmark_native_paths,
+             'cdcaf8e915473f7d74a837d72c53684eee843e990b651982160086bf6d660cd0',
+             'S05 historical native two-client Benchmarking source pair')
+benchmark_input_path = s05 / 'resolver-ecs-benchmark-source-inputs.json'
+benchmark_reference_path = s05 / 'resolver-ecs-benchmark-source-reference.json'
+benchmark_reference = json.loads(benchmark_reference_path.read_bytes())
+validate_ecs_benchmark_source_reference(benchmark_reference)
+verify_group(ROOT, [benchmark_input_path, benchmark_reference_path],
+             'cb40208d1743eeaf27ceeaa4c35f068357acfe4a9a4c0ea2892749f1d3666564',
+             'S05 original disjoint Benchmarking source capture')
+pre_final_native_benchmark_paths = [
+    s05 / 'resolver-ecs-benchmark-source-native-candidate-ca6c742-a.json',
+    s05 / 'resolver-ecs-benchmark-source-native-candidate-ca6c742-b.json',
+]
+pre_final_native_benchmark = [json.loads(path.read_bytes())
+                              for path in pre_final_native_benchmark_paths]
+for report in pre_final_native_benchmark:
+    validate_native_ecs_benchmark_source_report(report, require_current=False)
+if (set(pre_final_native_benchmark[0]['process_ids'])
+        & set(pre_final_native_benchmark[1]['process_ids'])
+        or pre_final_native_benchmark[0]['result'] != pre_final_native_benchmark[1]['result']):
+    raise ValueError('S05 pre-positive-EDE native Benchmarking source pair changed')
+verify_group(ROOT, pre_final_native_benchmark_paths,
+             '9a4da9fd4aaaa323e5e6a3f42b0481bd4c320a22679dca33beeac4e9df790e9d',
+             'S05 pre-positive-EDE native Benchmarking source pair')
+native_benchmark_paths = [
+    s05 / 'resolver-ecs-benchmark-source-native-candidate-a.json',
+    s05 / 'resolver-ecs-benchmark-source-native-candidate-b.json',
+]
+compare_native_ecs_benchmark_source(*native_benchmark_paths)
+verify_group(ROOT, native_benchmark_paths,
+             '6d4f0f3626ef48e21bfbcd4bae9427e8f5c33f764ff1d4a67c3eb7ae0aef67fe',
+             'S05 current native disjoint Benchmarking source pair')
+print('S05 original Benchmarking source capture partitioned two /24 ranges, while current Rust withheld inferred ECS and shared one unscoped answer across them; direct Rust cache metadata is unobserved.')
 cname_negative_input_path = s05 / 'resolver-cname-negative-inputs.json'
 cname_negative_reference_path = s05 / 'resolver-cname-negative-reference.json'
 validate_cname_negative_reference(json.loads(cname_negative_reference_path.read_bytes()),
@@ -597,6 +735,38 @@ if set(pre_udp_iterative_ecs_candidate[0]['process_ids']) & set(
 verify_group(ROOT, pre_udp_iterative_ecs_candidate_paths,
              '2f049e3e104adcd4d41adacd7719f988b5b30e27e8631775d490fe6554fbf9e9',
              'S05 pre-native-UDP native iterative unsolicited ECS replay')
+pre_ede_iterative_ecs_candidate_paths = [
+    s05 / 'resolver-iterative-unsolicited-ecs-candidate-4df8ca3-a.json',
+    s05 / 'resolver-iterative-unsolicited-ecs-candidate-4df8ca3-b.json',
+]
+pre_ede_iterative_ecs_candidate = [json.loads(path.read_bytes())
+                                   for path in pre_ede_iterative_ecs_candidate_paths]
+for report in pre_ede_iterative_ecs_candidate:
+    validate_iterative_ecs_candidate(report, ROOT, require_current=False)
+    if report['profiles'] != historical_iterative_ecs_candidate['profiles']:
+        raise ValueError('S05 pre-EDE iterative ECS outcomes differ')
+if set(pre_ede_iterative_ecs_candidate[0]['process_ids']) & set(
+        pre_ede_iterative_ecs_candidate[1]['process_ids']):
+    raise ValueError('S05 pre-EDE iterative ECS process identity reused')
+verify_group(ROOT, pre_ede_iterative_ecs_candidate_paths,
+             'f6ae100dc4bf6dfe8e9ae3c788eeead3b6121719aa6934ced61618166d10bc56',
+             'S05 pre-EDE native iterative unsolicited ECS replay')
+pre_final_iterative_ecs_candidate_paths = [
+    s05 / 'resolver-iterative-unsolicited-ecs-candidate-e3db628-a.json',
+    s05 / 'resolver-iterative-unsolicited-ecs-candidate-e3db628-b.json',
+]
+pre_final_iterative_ecs_candidate = [json.loads(path.read_bytes())
+                                     for path in pre_final_iterative_ecs_candidate_paths]
+for report in pre_final_iterative_ecs_candidate:
+    validate_iterative_ecs_candidate(report, ROOT, require_current=False)
+    if report['profiles'] != historical_iterative_ecs_candidate['profiles']:
+        raise ValueError('S05 pre-positive-EDE iterative ECS outcomes differ')
+if set(pre_final_iterative_ecs_candidate[0]['process_ids']) & set(
+        pre_final_iterative_ecs_candidate[1]['process_ids']):
+    raise ValueError('S05 pre-positive-EDE iterative ECS process identity reused')
+verify_group(ROOT, pre_final_iterative_ecs_candidate_paths,
+             '09a90ab7098614ef815a1c52864e29706ac6bd7271658c72210511ded05ef3c0',
+             'S05 pre-positive-EDE native iterative unsolicited ECS replay')
 iterative_ecs_candidate_paths = [
     s05 / 'resolver-iterative-unsolicited-ecs-candidate-a.json',
     s05 / 'resolver-iterative-unsolicited-ecs-candidate-b.json',
@@ -606,7 +776,7 @@ current_iterative_ecs_candidate = json.loads(iterative_ecs_candidate_paths[0].re
 if current_iterative_ecs_candidate['profiles'] != historical_iterative_ecs_candidate['profiles']:
     raise ValueError('S05 current iterative ECS daemon outcomes differ from historical replay')
 verify_group(ROOT, iterative_ecs_candidate_paths,
-             '3149b73eefb54f66c4db8c94659fe44de3f79a4dbe1bef3b989ae266cee584a0',
+             '0695c483c01210df209972c01243398fd5133ac4d9a38707fb928ee56dca3f18',
              'S05 current native iterative unsolicited ECS replay')
 print('S05 current iterative resolver rejected the unsolicited ECS leaf before cache admission in both validation modes across two independent runs.')
 cache_admission_input_path = s05 / 'resolver-cache-admission-inputs.json'
@@ -1909,6 +2079,38 @@ if set(pre_udp_native_ecs_v6_cap[0]['process_ids']) & set(
 verify_group(ROOT, pre_udp_native_ecs_v6_cap_paths,
              '23eaf7247afca0326ec78a6578a8f11345cfa786b1ecd0223e74f124bd67b03e',
              'S05 pre-native-UDP IPv6 ECS source-cap Rust daemon replay')
+pre_ede_native_ecs_v6_cap_paths = [
+    s05 / 'resolver-ecs-v6-cap-native-candidate-a515079-a.json',
+    s05 / 'resolver-ecs-v6-cap-native-candidate-a515079-b.json',
+]
+pre_ede_native_ecs_v6_cap = [json.loads(path.read_bytes())
+                             for path in pre_ede_native_ecs_v6_cap_paths]
+for report in pre_ede_native_ecs_v6_cap:
+    validate_native_ecs_v6_cap_report(report, require_current=False)
+    if report['result'] != historical_native_ecs_v6_cap[0]['result']:
+        raise ValueError('S05 pre-EDE IPv6 ECS source-cap outcomes differ')
+if set(pre_ede_native_ecs_v6_cap[0]['process_ids']) & set(
+        pre_ede_native_ecs_v6_cap[1]['process_ids']):
+    raise ValueError('S05 pre-EDE IPv6 ECS process identity reused')
+verify_group(ROOT, pre_ede_native_ecs_v6_cap_paths,
+             'c35e18c1c0c02c6d25be4f9f935b984c16c02fc8864c937f2a58c012fde6ec10',
+             'S05 pre-EDE IPv6 ECS source-cap daemon replay')
+pre_final_native_ecs_v6_cap_paths = [
+    s05 / 'resolver-ecs-v6-cap-native-candidate-e3db628-a.json',
+    s05 / 'resolver-ecs-v6-cap-native-candidate-e3db628-b.json',
+]
+pre_final_native_ecs_v6_cap = [json.loads(path.read_bytes())
+                               for path in pre_final_native_ecs_v6_cap_paths]
+for report in pre_final_native_ecs_v6_cap:
+    validate_native_ecs_v6_cap_report(report, require_current=False)
+    if report['result'] != historical_native_ecs_v6_cap[0]['result']:
+        raise ValueError('S05 pre-positive-EDE IPv6 ECS source-cap outcomes differ')
+if set(pre_final_native_ecs_v6_cap[0]['process_ids']) & set(
+        pre_final_native_ecs_v6_cap[1]['process_ids']):
+    raise ValueError('S05 pre-positive-EDE IPv6 ECS process identity reused')
+verify_group(ROOT, pre_final_native_ecs_v6_cap_paths,
+             '92efb44abefa2877b9fb046b56b51788bf6dca834b4f48f83a05cc73a4339308',
+             'S05 pre-positive-EDE IPv6 ECS source-cap daemon replay')
 native_ecs_v6_cap_paths = [
     s05 / 'resolver-ecs-v6-cap-native-candidate-a.json',
     s05 / 'resolver-ecs-v6-cap-native-candidate-b.json',
@@ -1921,7 +2123,7 @@ if any((report['result'] != current_native_ecs_v6_cap['result']
        for report in historical_native_ecs_v6_cap):
     raise ValueError('S05 current IPv6 ECS source-cap outcomes differ from historical replay')
 verify_group(ROOT, native_ecs_v6_cap_paths,
-             '9739968b3f57747e557b6befbf3ebd18e051f925ce21a735d90302d6609a9e05',
+             '2cba2508eb19b0f59ac542d695cffd719018244029916d682364543bc8f9c74b',
              'S05 current native IPv6 ECS source-cap Rust daemon replay')
 print('S05 current native IPv6 ECS source-cap daemon replay matched historical outcomes in two independent processes; direct cache metadata remains unobserved.')
 ecs_zero_input_path = s05 / 'resolver-ecs-zero-wire-inputs.json'
