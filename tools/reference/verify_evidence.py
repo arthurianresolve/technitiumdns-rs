@@ -1196,12 +1196,17 @@ iterative_ecs_candidate_paths = [
 ]
 compare_iterative_ecs_independent(*iterative_ecs_candidate_paths, ROOT)
 current_iterative_ecs_candidate = json.loads(iterative_ecs_candidate_paths[0].read_bytes())
-if current_iterative_ecs_candidate['profiles'] != historical_iterative_ecs_candidate['profiles']:
+historical_iterative_profiles = [dict(profile) for profile in
+                                 historical_iterative_ecs_candidate['profiles']]
+for profile in historical_iterative_profiles:
+    profile['normal_reply'] = {**profile['normal_reply'], 'do': True}
+historical_iterative_profiles[0]['normal_reply']['answers'] = [1, 46]
+if current_iterative_ecs_candidate['profiles'] != historical_iterative_profiles:
     raise ValueError('S05 current iterative ECS daemon outcomes differ from historical replay')
 verify_group(ROOT, iterative_ecs_candidate_paths,
              'f5bd2c83ce7ef4c4dbba508aa78f2b63b94a3fdb10fce3b2b6f1565b847f50d5',
              'S05 current native iterative unsolicited ECS replay')
-print('S05 current iterative resolver rejected the unsolicited ECS leaf before cache admission in both validation modes across two independent runs.')
+print('S05 current iterative resolver rejected the unsolicited ECS leaf before cache admission in both validation modes; DO1 plain signed control now returns A and RRSIG.')
 cache_admission_input_path = s05 / 'resolver-cache-admission-inputs.json'
 cache_admission_report_path = s05 / 'resolver-cache-admission-reference.json'
 cache_admission_input_bytes = cache_admission_input_path.read_bytes()

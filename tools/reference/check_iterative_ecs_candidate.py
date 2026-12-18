@@ -26,6 +26,7 @@ DNSSEC_PATH = PATH + [
     ['127.0.0.12:53', '.', 48],
 ]
 HISTORICAL_COMMIT = 'fdd2d610be54a3123689027bcb6188b2b65f7f36'
+SIGNATURE_COMPLETE_COMMIT = '7183ae8e74a50e4de949d1abe990145f39de56af'
 HISTORICAL_SOURCES = (
     'tools/reference/replay_iterative_unsolicited_ecs.py',
     'tools/resolver-spike/src/validation_trials/reference_peer.rs',
@@ -71,6 +72,8 @@ CONTROLS = (
     'warm peer work introduced',
     'peer ECS scope changed',
     'normal signed control lost AD',
+    'normal unchecked RRSIG removed',
+    'normal client response DO cleared',
 )
 
 
@@ -91,14 +94,14 @@ def check_committed_sources(root):
     return commit
 
 
-def validate_profile(profile, validating):
+def validate_profile(profile, validating, *, signature_complete):
     failure = {'rcode': 2, 'ad': False, 'answers': [],
                'client_ecs': None, 'ede': []}
     expected = {
         'validation': validating,
         'normal_peer_path': DNSSEC_PATH if validating else PATH,
         'normal_reply': {'rcode': 0, 'ad': validating,
-                         'answers': [1, 46] if validating else [1],
+                         'answers': [1, 46] if validating or signature_complete else [1],
                          'address': '192.0.2.1', 'client_ecs': None},
         'invalid_peer_path': PATH,
         'cold_peer_requests': 4, 'warm_peer_requests': 0,
@@ -111,11 +114,13 @@ def validate_profile(profile, validating):
         'peer_response_ecs': {'family': 1, 'source': 24, 'scope': 24,
                               'address': '198.51.100.0'},
     }
+    if signature_complete:
+        expected['normal_reply']['do'] = True
     require(same_record(profile, expected),
             f'iterative ECS candidate validation={validating} outcome changed')
 
 
-def negative_controls(profiles):
+def negative_controls(profiles, *, signature_complete):
     mutations = (
         lambda rows: rows[0].__setitem__(
             'warm_reply', {'rcode': 0, 'ad': False, 'answers': [1],
@@ -123,13 +128,16 @@ def negative_controls(profiles):
         lambda rows: rows[0].__setitem__('warm_peer_requests', 1),
         lambda rows: rows[0]['peer_response_ecs'].__setitem__('scope', 0),
         lambda rows: rows[1]['normal_reply'].__setitem__('ad', False),
+        lambda rows: rows[0]['normal_reply'].__setitem__('answers', [1]),
+        lambda rows: rows[0]['normal_reply'].__setitem__('do', False),
     )
     for label, change in zip(CONTROLS, mutations, strict=True):
         bad = copy.deepcopy(profiles)
         change(bad)
         try:
             for validating, profile in zip((False, True), bad, strict=True):
-                validate_profile(profile, validating)
+                validate_profile(profile, validating,
+                                 signature_complete=signature_complete)
         except ValueError as error:
             require('outcome changed' in str(error),
                     f'iterative ECS negative control {label} rejected for wrong reason: {error}')
@@ -139,6 +147,9 @@ def negative_controls(profiles):
 
 def validate(report, root, *, require_current=True):
     commit = report['source_commit']
+    signature_complete = subprocess.run(
+        ['git', 'merge-base', '--is-ancestor', SIGNATURE_COMPLETE_COMMIT, commit],
+        cwd=root, check=False, capture_output=True).returncode == 0
     sources = SOURCES if require_current else (
         HISTORICAL_SOURCES if commit == HISTORICAL_COMMIT else None)
     source_set = set(report['source_sha256'])
@@ -146,6 +157,7 @@ def validate(report, root, *, require_current=True):
                         source_set in (set(PRE_UDP_SOURCES), set(SOURCES)))
     require(report['case'] == 'S05-ECS-001'
             and source_set_valid
+            and (not require_current or signature_complete)
             and subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                                cwd=root, check=False, capture_output=True).returncode == 0
             and all(len(report[key]) == 64 and bytes.fromhex(report[key])
@@ -167,9 +179,10 @@ def validate(report, root, *, require_current=True):
                 'iterative ECS candidate control list differs')
     require(len(report['profiles']) == 2, 'iterative ECS candidate profile count changed')
     for validating, profile in zip((False, True), report['profiles'], strict=True):
-        validate_profile(profile, validating)
+        validate_profile(profile, validating,
+                         signature_complete=signature_complete)
     if require_current:
-        negative_controls(report['profiles'])
+        negative_controls(report['profiles'], signature_complete=signature_complete)
 
 
 def compare_independent(first_path, second_path, root):

@@ -106,12 +106,25 @@ def compare_profile(validate):
         answers, authorities, additional = record_sections(reply)
         require(reply[:2] == sent[:2] and flags & 0x8000
                 and flags & 15 == 0 and bool(flags & 0x20) is validate
-                and [row.kind for row in answers] == ([1, 46] if validate else [1])
+                and [row.kind for row in answers] == [1, 46]
                 and not authorities
                 and answers[0].kind == 1
                 and answers[0].data == bytes([192, 0, 2, 1])
-                and len(additional) == 1 and additional[0].kind == 41,
+                and len(additional) == 1 and additional[0].kind == 41
+                and additional[0].ttl == 0x8000,
                 f'plain iterative leaf control did not resolve: {reply.hex()}')
+        signature = answers[1]
+        require(signature.owner == NAME and signature.dns_class == 1
+                and len(signature.data) >= 18,
+                'plain iterative RRSIG owner or header changed')
+        covered, algorithm, labels, original_ttl, expiry, inception, _key_tag = (
+            struct.unpack_from('!HBBIIIH', signature.data))
+        signer, signature_start = read_name(reply, signature.offset + 18)
+        require(covered == 1 and algorithm == 15 and labels == 3
+                and original_ttl == 60 and inception < expiry
+                and signer == NAME
+                and signature.offset + len(signature.data) - signature_start == 64,
+                'plain iterative RRSIG structure changed')
         no_client_ecs(additional[0].data)
         baseline = observations(root)
         require(trace_path(baseline) == (DNSSEC_PATH if validate else PATH),
@@ -119,7 +132,7 @@ def compare_profile(validate):
         normal_reply = {'rcode': flags & 15, 'ad': bool(flags & 0x20),
                         'answers': [row.kind for row in answers],
                         'address': str(ipaddress.IPv4Address(answers[0].data)),
-                        'client_ecs': None}
+                        'client_ecs': None, 'do': bool(additional[0].ttl & 0x8000)}
 
     with authority('iterative', 'unsolicited_ecs', validate,
                    clients='127.0.0.0/8', failure_secs=1,
@@ -167,7 +180,7 @@ def compare_profile(validate):
 
 def write_report(path, profiles, peer_ids):
     commit = check_committed_sources(ROOT)
-    negative_controls(profiles)
+    negative_controls(profiles, signature_complete=True)
 
     def sha(source):
         return hashlib.sha256(Path(source).read_bytes()).hexdigest()
