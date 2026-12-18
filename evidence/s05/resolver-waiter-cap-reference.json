@@ -1,0 +1,143 @@
+{
+  "case": "S05-WAITER-CAP",
+  "input_sha256": "bb15c44ef60e39e1ffaee309fdaf73d5d6ad2990956de34be08cf399440f9774",
+  "provenance": {
+    "source_commit": "510b17b69160a9919f5b00cfe009fe5d9c5c7478",
+    "source_sha256": {
+      "tools/reference/ResolverWaiterCap/ResolverWaiterCap.csproj": "90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549",
+      "tools/reference/ResolverWaiterCap/Program.cs": "30e6d01a8b95300fc1c19cd233ae0cf7d4f0a4c9a70997872701af5c41f5b810",
+      "tools/reference/capture_resolver_waiter_cap.sh": "77bc1c759900a3e8ad088c4a53f38ff05745bd89084f976b1610d2da48cd792e",
+      "tools/reference/compare_resolver_waiter_cap.py": "6be45a938d54888b437cb24c19ab99e254809691864c021e918cf5368e479a5c",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+      "evidence/s05/resolver-waiter-cap-inputs.json": "bb15c44ef60e39e1ffaee309fdaf73d5d6ad2990956de34be08cf399440f9774",
+      "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+      "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48"
+    },
+    "runner_dll_sha256": "47b14f3fed8cf29d4b2fcb0f6d810bf7130eb3e7e6172622a551ad7db431789e",
+    "dotnet_sdk": "10.0.405",
+    "technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+    "dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7"
+  },
+  "processes": [
+    215771,
+    215804
+  ],
+  "process_headers": [
+    {
+      "process": 215771,
+      "runtime": "10.0.16",
+      "culture": "en-US",
+      "assemblies": [
+        {
+          "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+          "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+        },
+        {
+          "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+          "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+        },
+        {
+          "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+          "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+        }
+      ],
+      "netns": "net:[4026532639]",
+      "parent_netns": "net:[4026531840]",
+      "path": "original_forwarder_same_key",
+      "case_id": "S05-WAITER-CAP",
+      "peer_observer_control": true,
+      "processors": 1,
+      "active_limit": 1,
+      "queue_limit": 50,
+      "hold_ms": 150,
+      "quiet_ms": 100
+    },
+    {
+      "process": 215804,
+      "runtime": "10.0.16",
+      "culture": "en-US",
+      "assemblies": [
+        {
+          "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+          "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+        },
+        {
+          "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+          "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+        },
+        {
+          "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+          "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+        }
+      ],
+      "netns": "net:[4026532694]",
+      "parent_netns": "net:[4026531840]",
+      "path": "original_forwarder_same_key",
+      "case_id": "S05-WAITER-CAP",
+      "peer_observer_control": true,
+      "processors": 1,
+      "active_limit": 1,
+      "queue_limit": 50,
+      "hold_ms": 150,
+      "quiet_ms": 100
+    }
+  ],
+  "comparison": {
+    "held": {
+      "task_map_count": 1,
+      "queue_count": 0,
+      "client_sockets_without_reply": 3,
+      "additional_peer_datagrams": false
+    },
+    "client": [
+      {
+        "kind": "response",
+        "rcode": 0,
+        "address": "192.0.2.73",
+        "answer_count": 1,
+        "authority_count": 0,
+        "additional_count": 1
+      },
+      {
+        "kind": "response",
+        "rcode": 0,
+        "address": "192.0.2.73",
+        "answer_count": 1,
+        "authority_count": 0,
+        "additional_count": 1
+      },
+      {
+        "kind": "response",
+        "rcode": 0,
+        "address": "192.0.2.73",
+        "answer_count": 1,
+        "authority_count": 0,
+        "additional_count": 1
+      }
+    ],
+    "warm": {
+      "kind": "response",
+      "rcode": 0,
+      "address": "192.0.2.73",
+      "answer_count": 1,
+      "authority_count": 0,
+      "additional_count": 1
+    },
+    "late_peer_datagrams": 0,
+    "tasks_after": 0,
+    "queue_after": 0,
+    "cache_entries": 1,
+    "bounded_shared_outcome_observed": true,
+    "direct_waiter_attachment_observed": false
+  },
+  "controls_rejected": [
+    "held task map changed",
+    "warm result changed",
+    "peer answer changed",
+    "late peer work changed",
+    "loaded assembly digest changed",
+    "runner source digest changed",
+    "reference process reused"
+  ]
+}
