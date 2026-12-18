@@ -117,6 +117,10 @@ candidate does not treat a valid NSEC signature alone as a denial proof.
 They are not original-server observations and do not close Q040 or grant
 integrated acceptance.
 
+The [Resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50206831626)
+and [Verify](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50206831765)
+workflows passed at `a80c596da671ea6b9321a68fe6f35d7b29dca94b`.
+
 ## Reproduce
 
 From the repository root, with the S00 pinned .NET 10 reference checkout and
