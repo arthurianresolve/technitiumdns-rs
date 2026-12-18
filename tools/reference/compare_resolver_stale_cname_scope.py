@@ -273,10 +273,113 @@ def check_trial(header, outcome, spec):
 def compare(first, second, spec):
     left = check_trial(*first, spec)
     right = check_trial(*second, spec)
+    check_observation(left, spec)
+    check_observation(right, spec)
     require(first[0]['process'] != second[0]['process'],
             'stale CNAME scope process reused')
     require(left == right, 'stale CNAME scope independent typed outcome changed')
     return left
+
+
+def check_observation(result, spec):
+    rows = result['rows']
+    def response_matches(actual, expected):
+        return {**actual, 'ecs': tuple(actual['ecs']) if actual['ecs'] else None} == expected
+    require([row['peer_requests'] for row in rows] == [1, 2, 1]
+            and rows[2]['client_before_peer_reply'] is True,
+            'stale CNAME scope peer work or early stale ordering changed')
+    require(response_matches(rows[0]['response'], {
+        'rcode': 0, 'answers': [{'owner': spec['name'], 'type': 1,
+                                'ttl': 1, 'data': spec['old_address']}],
+        'authority_types': [], 'ecs': ('198.51.0.0', 16, 16),
+    }), 'stale CNAME scope broad prime client answer changed')
+    require(response_matches(rows[1]['response'], {
+        'rcode': 0, 'answers': [
+            {'owner': spec['name'], 'type': 5, 'ttl': 30, 'data': spec['target']},
+            {'owner': spec['target'], 'type': 1, 'ttl': 30,
+             'data': spec['target_address']}],
+        'authority_types': [], 'ecs': ('198.51.100.0', 24, 24),
+    }), 'stale CNAME scope changed client answer changed')
+    require(response_matches(rows[2]['response'], {
+        'rcode': 0, 'answers': [{'owner': spec['name'], 'type': 1,
+                                'ttl': 30, 'data': spec['old_address']}],
+        'authority_types': [], 'ecs': ('198.51.100.0', 24, 16),
+    }), 'stale CNAME scope old broad fallback client answer changed')
+    require([peer['answers'] for peer in rows[1]['peers']] == [
+        [{'owner': spec['name'], 'type': 5, 'ttl': 0, 'data': spec['target']}],
+        [{'owner': spec['target'], 'type': 1, 'ttl': 0,
+          'data': spec['target_address']}],
+    ] and rows[2]['peers'][0]['answers'] == [
+        {'owner': spec['name'], 'type': 1, 'ttl': 60,
+         'data': spec['recovery_address']}],
+        'stale CNAME scope peer answer kind or TTL changed')
+    broad = {'data': spec['old_address'], 'expired': True,
+             'scope': '198.51.0.0/16', 'ttl': 30, 'type': 1}
+    narrow = {'data': spec['target'] + '.', 'expired': True,
+              'scope': '198.51.100.0/24', 'ttl': 30, 'type': 5}
+    def compact(records):
+        return [{key: row[key] for key in broad} for row in records]
+    require(result['before_last'] == [broad, narrow]
+            and all(compact(row['retained_after']) == [broad, narrow]
+                    and [record['original_ttl'] for record in row['retained_after']] == [1, 0]
+                    and all(record['stale'] is True for record in row['retained_after'])
+                    for row in rows[1:]),
+            'stale CNAME scope direct broad/narrow cache records changed')
+
+
+def negative_controls(first, second, build, raw, spec):
+    accepted = []
+
+    def reject(label, reason, changed=None, changed_build=None):
+        try:
+            if changed_build is not None:
+                check_build(changed_build, raw)
+            else:
+                compare(first, changed, spec)
+        except ValueError as error:
+            require(reason in str(error), f'{label} rejected for wrong reason: {error}')
+            accepted.append(label)
+        else:
+            raise ValueError(f'stale CNAME scope mutation accepted: {label}')
+
+    bad = copy.deepcopy(second)
+    wire = bad[1]['rows'][0]['query_hex']
+    bad[1]['rows'][0]['query_hex'] = '0000' + wire[4:]
+    reject(CONTROLS[0], 'DNS ID, response flag or question', bad)
+
+    bad = copy.deepcopy(second)
+    wire = bad[1]['rows'][0]['peer']['query_hex']
+    old = ecs_option(ipaddress.ip_address('198.51.0.0'), 16, 0).hex()
+    changed = ecs_option(ipaddress.ip_address('198.51.0.0'), 15, 0).hex()
+    require(wire.count(old) == 1, 'stale CNAME scope ECS mutation target missing')
+    bad[1]['rows'][0]['peer']['query_hex'] = wire.replace(old, changed)
+    reject(CONTROLS[1], 'peer query ECS source changed', bad)
+
+    bad = copy.deepcopy(second)
+    bad[1]['rows'][2]['peer_requests'] = 0
+    reject(CONTROLS[2], 'peer count changed', bad)
+
+    bad = copy.deepcopy(second)
+    bad[1]['retained'][0]['scope'] = None
+    reject(CONTROLS[3], 'direct broad/narrow cache records changed', bad)
+
+    bad = copy.deepcopy(second)
+    bad[0]['assemblies'][0]['sha256'] = '0' * 64
+    reject(CONTROLS[4], 'loaded assembly digest changed', bad)
+
+    bad = copy.deepcopy(second)
+    bad[0]['process'] = first[0]['process']
+    reject(CONTROLS[5], 'process reused', bad)
+
+    bad = copy.deepcopy(build)
+    first_source = SOURCES[0]
+    bad['source_sha256'][first_source] = '0' * 64
+    reject(CONTROLS[6], 'source digest changed', changed_build=bad)
+
+    bad = copy.deepcopy(second)
+    bad[0]['peer_observer_control'] = False
+    reject(CONTROLS[7], 'process identity or peer observer changed', bad)
+    return accepted
 
 
 def read_trial(path):
@@ -285,11 +388,34 @@ def read_trial(path):
     return lines
 
 
+def validate_report(report, *, current=True):
+    spec, raw = inputs()
+    require(report.get('case') == spec['case']
+            and report.get('scenario') == spec['scenario']
+            and report.get('normalization')
+            == 'peer DNS IDs and UDP source ports are omitted; client IDs and typed packet/cache fields are retained'
+            and type(report.get('process_ids')) is list
+            and len(report['process_ids']) == len(set(report['process_ids'])) == 2
+            and report.get('controls_rejected') == list(CONTROLS),
+            'stale CNAME scope report identity, independence or controls changed')
+    check_build(report['build'], raw, current=current)
+    check_observation(report['comparison'], spec)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('record', type=Path)
-    parser.add_argument('inputs_path', type=Path)
+    parser.add_argument('record', type=Path, nargs='?')
+    parser.add_argument('inputs_path', type=Path, nargs='?')
+    parser.add_argument('--report', type=Path)
     args = parser.parse_args()
+    if args.report:
+        require(args.record is None and args.inputs_path is None,
+                'stale CNAME scope report mode takes no capture directory')
+        validate_report(json.loads(args.report.read_bytes()))
+        print(f'stale CNAME scope report passed: {args.report}')
+        return
+    require(args.record is not None and args.inputs_path is not None,
+            'stale CNAME scope capture mode needs record directory and inputs')
     spec, raw = inputs()
     require(args.inputs_path.read_bytes() == raw, 'stale CNAME scope input path changed')
     build = json.loads((args.record / 'provenance.json').read_text())
@@ -299,11 +425,13 @@ def main():
     first = read_trial(args.record / 'a/reference.jsonl')
     second = read_trial(args.record / 'b/reference.jsonl')
     comparison = compare(first, second, spec)
+    controls = negative_controls(first, second, build, raw, spec)
     report = {'case': spec['case'], 'scenario': spec['scenario'],
               'build': build, 'process_ids': [first[0]['process'], second[0]['process']],
-              'comparison': comparison,
+              'comparison': comparison, 'controls_rejected': controls,
               'normalization': 'peer DNS IDs and UDP source ports are omitted; client IDs and typed packet/cache fields are retained'}
     (args.record / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+    validate_report(report)
     print(json.dumps({'report': str(args.record / 'report.json'),
                       'process_ids': report['process_ids'],
                       'peer_requests': [row['peer_requests'] for row in comparison['rows']],

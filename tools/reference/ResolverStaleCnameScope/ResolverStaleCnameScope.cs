@@ -247,16 +247,17 @@ internal static class ResolverStaleCnameScope
         if (concurrentPriming)
             Console.WriteLine(JsonSerializer.Serialize(new {
                 @case = spec.GetProperty("case").GetString(), rows, retained,
-                concurrent_priming = true,
+                concurrent_priming = true, late_peer_request = false,
             }));
         else if (waitBeforeLookupMs > 0)
             Console.WriteLine(JsonSerializer.Serialize(new {
                 @case = spec.GetProperty("case").GetString(), rows, retained,
-                wait_before_lookup_ms = waitBeforeLookupMs,
+                wait_before_lookup_ms = waitBeforeLookupMs, late_peer_request = false,
             }));
         else
             Console.WriteLine(JsonSerializer.Serialize(new {
                 @case = spec.GetProperty("case").GetString(), rows, retained,
+                late_peer_request = false,
             }));
 
         DnsDatagram Request(JsonElement step, ushort id) => new(id, false,
