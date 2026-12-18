@@ -23,9 +23,14 @@ from compare_resolver_iterative import verify_report as verify_iterative_report
 from compare_resolver_iterative_ecs import validate_reference as validate_iterative_ecs_reference
 from compare_resolver_ecs_reporting import validate_report as validate_resolver_ecs_reporting_report
 from compare_resolver_ecs_private import validate_report as validate_resolver_ecs_private_report
-from replay_native_ecs_private import validate_report as validate_native_ecs_private_report
+from replay_native_ecs_private import (
+    compare_independent as compare_native_ecs_private,
+    validate_report as validate_native_ecs_private_report,
+)
 from replay_native_stale_referral import compare_independent as compare_native_stale_referral
+from replay_native_stale_zero_ttl import compare_independent as compare_native_stale_zero_ttl
 from compare_resolver_negative_candidate import validate_report as validate_resolver_negative_candidate_report
+from replay_native_view_atomic import compare_independent as compare_native_view_independent
 from check_iterative_ecs_candidate import validate as validate_iterative_ecs_candidate
 from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
@@ -299,13 +304,22 @@ print('S05 isolated veth resolver source-bind trials match the recorded peer and
 print('S05 iterative validation adapter matrix matches its recorded observations; reference equivalence and integrated resolver parity remain open.')
 print('S05 UDP forwarded validation adapter outcomes and peer traces match the recorded matrix; paired comparison follows.')
 s05 = ROOT / 'evidence/s05'
+historical_negative_candidate_path = s05 / 'resolver-negative-daemon-candidate-5ea47fb.json'
+historical_negative_candidate = json.loads(historical_negative_candidate_path.read_bytes())
+validate_resolver_negative_candidate_report(historical_negative_candidate, require_current=False)
+verify_group(ROOT, [historical_negative_candidate_path],
+             '620a8cbbca915be24c1bc766e5ae83d3b31cbdffc8b40e0e395d55fc0aa6f6a3',
+             'S05 historical signed-negative Rust daemon candidate replay')
 negative_candidate_path = s05 / 'resolver-negative-daemon-candidate.json'
-validate_resolver_negative_candidate_report(json.loads(negative_candidate_path.read_bytes()))
-# verify_group hashes the sha256sum line; the report's own SHA is in NEGATIVE-PROOF-REVIEW.md.
+negative_candidate = json.loads(negative_candidate_path.read_bytes())
+validate_resolver_negative_candidate_report(negative_candidate)
+if (negative_candidate['trials'] != historical_negative_candidate['trials']
+        or negative_candidate['peer_work'] != historical_negative_candidate['peer_work']):
+    raise ValueError('S05 signed-negative current-source outcomes differ from historical replay')
 verify_group(ROOT, [negative_candidate_path],
-             '31b3552f4414a312f88a09f1b374be9b4f76df97d911bb029d6b3461f5000781',
-             'S05 signed-negative Rust daemon candidate replay')
-print('S05 signed-negative Rust daemon matched ordinary pinned replies and rejected two semantic denials; extra cold peer work and Q040 review remain open.')
+             '0d7294313410994b2ed7a36a89e554ede8fb05ca1183f14b8b71a870f09bc21e',
+             'S05 current signed-negative Rust daemon candidate replay')
+print('S05 current-source signed-negative Rust daemon matched historical ordinary and semantic outcomes; extra cold peer work and Q040 review remain open.')
 iterative_ecs_input_path = s05 / 'resolver-iterative-unsolicited-ecs-inputs.json'
 iterative_ecs_report_path = s05 / 'resolver-iterative-unsolicited-ecs-reference.json'
 iterative_ecs_input_bytes = iterative_ecs_input_path.read_bytes()
@@ -333,11 +347,25 @@ verify_group(ROOT, [ecs_private_input_path, ecs_private_report_path],
              'S05 original ECS private-source reference')
 print('S05 original private socket and private client ECS cases sent no ECS upstream; explicit private ECS was omitted from the warm client reply.')
 native_ecs_private_path = s05 / 'resolver-ecs-private-daemon-candidate.json'
-validate_native_ecs_private_report(json.loads(native_ecs_private_path.read_bytes()))
+historical_native_ecs_private = json.loads(native_ecs_private_path.read_bytes())
+validate_native_ecs_private_report(historical_native_ecs_private, require_current=False)
 verify_group(ROOT, [native_ecs_private_path],
              '410cb66afcd5566ab3ad28d6000dee2539e2ba7077289ece1357caecb3d5da65',
-             'S05 native ECS private-source Rust daemon replay')
-print('S05 Rust native ECS private-source replay matched peer counts and retained two intentional client/outbound ECS differences; cache metadata remains unobserved.')
+             'S05 historical native ECS private-source Rust daemon replay')
+native_ecs_private_paths = [
+    s05 / 'resolver-ecs-private-daemon-candidate-a.json',
+    s05 / 'resolver-ecs-private-daemon-candidate-b.json',
+]
+compare_native_ecs_private(*native_ecs_private_paths)
+current_native_ecs_private = json.loads(native_ecs_private_paths[0].read_bytes())
+if (current_native_ecs_private['results'] != historical_native_ecs_private['results']
+        or current_native_ecs_private['reference_comparison']
+        != historical_native_ecs_private['reference_comparison']):
+    raise ValueError('S05 current native ECS private-source outcomes differ from historical replay')
+verify_group(ROOT, native_ecs_private_paths,
+             'a06837e98a83975a85b75275671330862a1acba2eb87a5c7695229970ac1327e',
+             'S05 current native ECS private-source Rust daemon replay')
+print('S05 current native ECS private-source replay matched historical outcomes across six fresh daemon processes; cache metadata remains unobserved.')
 iterative_ecs_candidate_path = s05 / 'resolver-iterative-unsolicited-ecs-candidate.json'
 validate_iterative_ecs_candidate(json.loads(iterative_ecs_candidate_path.read_bytes()), ROOT)
 verify_group(ROOT, [iterative_ecs_candidate_path],
@@ -376,6 +404,15 @@ verify_group(ROOT, [zero_ttl_input_path, zero_ttl_report_path],
              'a2157c559d6c181149ee7db96ca1594b8ad9495139e6c0834ebe48eb05cbbb9a',
              'S05 original TTL-zero stale refresh reference')
 print('S05 pinned TTL-zero refresh returned the new A with TTL 30, retained it only as stale and refetched on the next read.')
+stale_zero_ttl_candidate_paths = [
+    s05 / 'resolver-stale-zero-ttl-daemon-candidate-a.json',
+    s05 / 'resolver-stale-zero-ttl-daemon-candidate-b.json',
+]
+compare_native_stale_zero_ttl(*stale_zero_ttl_candidate_paths)
+verify_group(ROOT, stale_zero_ttl_candidate_paths,
+             'ab34d73b6d57cc45491ee70276883c7df07204d9c13716f44c71e8922e9fb7fa',
+             'S05 native TTL-zero stale Rust daemon replay')
+print('S05 native TTL-zero stale daemon replay retained the prior A until refresh and rejected six mutation controls.')
 ecs_stale_zero_input_path = s05 / 'resolver-ecs-stale-zero-ttl-inputs.json'
 ecs_stale_zero_report_path = s05 / 'resolver-ecs-stale-zero-ttl-reference.json'
 ecs_stale_zero_input_bytes = ecs_stale_zero_input_path.read_bytes()
@@ -1138,6 +1175,15 @@ validate_view_report(view_report, view_spec)
 view_candidate = json.loads((s05 / 'resolver-spike-forwarding-views.json').read_text())
 validate_view_candidate(view_candidate, view_report['trials'], view_spec)
 print('S05 original view routing and bounded cache variation agree with the pinned forwarding candidate observations.')
+native_view_paths = [
+    s05 / 'resolver-view-atomic-native-candidate-a.json',
+    s05 / 'resolver-view-atomic-native-candidate-b.json',
+]
+compare_native_view_independent(*native_view_paths)
+verify_group(ROOT, native_view_paths,
+             '14ff9bca050ccda9d15fa6582696223507ee39c31747370bd8d4837584025f69',
+             'S05 native view atomicity Rust daemon replay')
+print('S05 native view replay retained separate cold work and warm hits across two independent process sets; Q010 review remains open.')
 
 for fixture, digest in (
     ('resolver-view-admission', '5ef4a93143b2ae8f0ee2fec8e7b4e01ace7c34e1828941c20dbefe2dea4548b5'),
