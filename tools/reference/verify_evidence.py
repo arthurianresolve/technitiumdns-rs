@@ -504,7 +504,7 @@ positive_ede_native = [
 ]
 compare_native_positive_ede(*positive_ede_native)
 verify_group(ROOT, [s05 / 'resolver-positive-ede-native-inputs.json', *positive_ede_native],
-             'a1d5bbf65ce5649158f498414f66c07ea6b071965d1b1c0487fa5556c982974b',
+             'c3832c21b5f5b6b8b237b90c6a0286f9a1411630747fd5ee3402ced6c592b5ca',
              'S05 current native positive EDE admission pair')
 print('S05 positive EDE original and Rust daemon pairs preserve valid EDE A answers; one-byte EDE original SERVFAIL and Rust A remain a pending deviation.')
 
@@ -593,7 +593,7 @@ for report in broad_current:
     if report['result']['rows'][2]['client']['ttl'] != 0:
         raise ValueError('S05 corrected broad fallback TTL-zero deviation changed')
 verify_group(ROOT, broad_current_paths,
-             '827a6a85872a6ebefee358539a154cb6c83e2b5f5f6cbb14665b4802e743d5d1',
+             'c1c9e98eca4b4a6322f057f29ad84635e616c5ba8c9b42c90672bb689799dc81',
              'S05 corrected native broad ECS fallback pair')
 print('S05 broad ECS fallback refetched the covered narrow name after TTL-zero refresh; original direct state and Rust direct state remain distinct/unobserved.')
 historical_negative_candidate_path = s05 / 'resolver-negative-daemon-candidate-5ea47fb.json'
@@ -636,7 +636,7 @@ if any((negative_candidate['trials'] != prior['trials']
                      pre_scope_negative_candidate)):
     raise ValueError('S05 signed-negative current-source outcomes differ from historical replay')
 verify_group(ROOT, [negative_candidate_path],
-             '97d1acd87e6d38b80e1c253c90614ba19edf8f8ec1599e8fca02e604f3a8a0ab',
+             'c4b69fc3e182c75ceaecc42a89678606bbcfb2ff7851840577fec28dea423a7b',
              'S05 current signed-negative Rust daemon candidate replay')
 print('S05 current-source signed-negative Rust daemon matched both historical ordinary and semantic outcomes; extra cold peer work and Q040 review remain open.')
 iterative_ecs_input_path = s05 / 'resolver-iterative-unsolicited-ecs-inputs.json'
