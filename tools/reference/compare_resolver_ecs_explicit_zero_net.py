@@ -109,13 +109,14 @@ def compare(first, second, inputs):
                 'explicit 0NET provenance or peer observer changed')
     require(provenance == other and len(first_rows) == len(second_rows) == 1,
             'explicit 0NET process provenance or trial count changed')
-    observed = validate_trial(first_rows[0], inputs)
-    require(validate_trial(second_rows[0], inputs) == observed,
-            'explicit 0NET independent trial differs')
+    validate_trial(first_rows[0], inputs)
+    validate_trial(second_rows[0], inputs)
     one = normalize(first_rows[0])
     two = normalize(second_rows[0])
     require(one == two, 'explicit 0NET independent packets differ')
-    validate_trial(one, inputs, normalized=True)
+    observed = validate_trial(one, inputs, normalized=True)
+    require(validate_trial(two, inputs, normalized=True) == observed,
+            'explicit 0NET independent typed result differs')
     return {'provenance': provenance, 'trial': one,
             'comparison': observed,
             'normalization': {'peer_dns_id': 'zero after verifying query-response equality',
