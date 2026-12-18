@@ -39,6 +39,7 @@ bool ecsSpecial = args.Length == 6 && args[5] == "--ecs-special";
 bool ecsSpecialWire = args.Length == 6 && args[5] == "--ecs-special-wire";
 bool ecsCapWire = args.Length == 6 && args[5] == "--ecs-cap-wire";
 bool ecsOverlapLive = args.Length == 6 && args[5] == "--ecs-overlap-live";
+bool ecsZeroDenial = args.Length == 6 && args[5] == "--ecs-zero-denial";
 bool ecsOverlapConcurrent = args.Length == 6 && args[5] == "--ecs-overlap-concurrent";
 bool ecsOverlapExpiry = args.Length == 6 && args[5] == "--ecs-overlap-expiry";
 bool ecsOverlapNarrowExpiry = args.Length == 6 && args[5] == "--ecs-overlap-narrow-expiry";
@@ -52,7 +53,7 @@ bool ecsUnsolicitedDoh = args.Length == 6 && args[5] == "--ecs-unsolicited-doh2"
 bool ecsUnsolicitedDoq = args.Length == 6 && args[5] == "--ecs-unsolicited-doq";
 bool cacheAdmission = args.Length == 6 && args[5] == "--cache-admission";
 bool cacheMaintenance = args.Length == 6 && args[5] == "--cache-maintenance";
-if ((args.Length != 5 && !stale && !staleReferral && !staleZeroTtl && !failure && !coldTimeout && !timeoutFallback && !staleSharing && !staleSharingIneligible && !sharing && !sharingDot && !sharingDoh2 && !allExpired && !allExpiredRecovery && !disconnect && !sharedDisconnect && !sharedDisconnectDot && !admission && !ecs && !ecsWire && !ecsZeroCoexistWire && !ecsChronological && !ecsExpiry && !ecsExpiryWire && !ecsViews && !ecsSpecial && !ecsSpecialWire && !ecsCapWire && !ecsOverlapLive && !ecsOverlapConcurrent && !ecsOverlapExpiry && !ecsOverlapNarrowExpiry && !ecsV6OverlapLive && !ecsSpecialCoveringLive && !ecsRefused && !ecsUnsolicited && !ecsUnsolicitedTcp && !ecsUnsolicitedDot && !ecsUnsolicitedDoh && !ecsUnsolicitedDoq && !cacheAdmission && !cacheMaintenance) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+if ((args.Length != 5 && !stale && !staleReferral && !staleZeroTtl && !failure && !coldTimeout && !timeoutFallback && !staleSharing && !staleSharingIneligible && !sharing && !sharingDot && !sharingDoh2 && !allExpired && !allExpiredRecovery && !disconnect && !sharedDisconnect && !sharedDisconnectDot && !admission && !ecs && !ecsWire && !ecsZeroCoexistWire && !ecsChronological && !ecsExpiry && !ecsExpiryWire && !ecsViews && !ecsSpecial && !ecsSpecialWire && !ecsCapWire && !ecsOverlapLive && !ecsZeroDenial && !ecsOverlapConcurrent && !ecsOverlapExpiry && !ecsOverlapNarrowExpiry && !ecsV6OverlapLive && !ecsSpecialCoveringLive && !ecsRefused && !ecsUnsolicited && !ecsUnsolicitedTcp && !ecsUnsolicitedDot && !ecsUnsolicitedDoh && !ecsUnsolicitedDoq && !cacheAdmission && !cacheMaintenance) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run via the isolated recursive reply harness");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -123,6 +124,11 @@ if (ecs || ecsWire || ecsZeroCoexistWire || ecsExpiry || ecsExpiryWire || ecsSpe
 if (ecsChronological)
 {
     await ResolverEcsChronological.CaptureAsync(spec, args[4], assemblies);
+    return;
+}
+if (ecsZeroDenial)
+{
+    await ResolverEcsZeroDenial.CaptureAsync(spec, args[4], assemblies);
     return;
 }
 if (ecsViews)

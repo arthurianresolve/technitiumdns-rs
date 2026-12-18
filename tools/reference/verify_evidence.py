@@ -380,6 +380,22 @@ verify_group(ROOT, broad_original_paths,
              'e20ba6cb9d9405f48235414d722ba64773aefb60876c94083a83f25567ea6d32',
              'S05 original A-only broad ECS TTL-zero refresh')
 print('S05 original broad TTL-zero refresh retained a live narrow cache tag but refetched the covered client; eight controls rejected.')
+zero_denial_paths = [
+    s05 / 'resolver-ecs-zero-denial-inputs.json',
+    s05 / 'resolver-ecs-zero-denial-reference.json',
+]
+verify_group(ROOT, zero_denial_paths,
+             'ffe86e2dc3cbf322dde921751ee395e2618c663abdbee83e4d6a0eb00038385a',
+             'S05 original TTL-zero scoped NXDOMAIN and NODATA capture')
+zero_denial = json.loads(zero_denial_paths[1].read_bytes())
+if (zero_denial['case'] != 'S05-STALE-ZERO-DENIAL'
+        or len(set(zero_denial['process_ids'])) != 2
+        or len(zero_denial['result']) != 2
+        or len(zero_denial['repeat']) != 2
+        or len(zero_denial['controls_rejected']) != 12
+        or not zero_denial['assembly_digest_rejection']['rejected_before_capture']):
+    raise ValueError('S05 original TTL-zero denial evidence summary changed')
+print('S05 original TTL-zero scoped denials retained stale negative state and refetched the next covered read; 12 controls rejected.')
 negative_malformed_input_path = s05 / 'resolver-negative-malformed-inputs.json'
 negative_malformed_reference_path = s05 / 'resolver-negative-malformed-reference.json'
 validate_negative_malformed_reference(
