@@ -21,6 +21,7 @@ from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
 from compare_resolver_iterative import verify_report as verify_iterative_report
 from compare_resolver_iterative_ecs import validate_reference as validate_iterative_ecs_reference
+from check_iterative_ecs_candidate import validate as validate_iterative_ecs_candidate
 from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
 from compare_resolver_disconnect import (CONTROLS as RESOLVER_DISCONNECT_CONTROLS,
@@ -302,6 +303,12 @@ verify_group(ROOT, [iterative_ecs_input_path, iterative_ecs_report_path],
              'e67ec9969bc7c3069a7abffffdba53c1862548e48c310ffd015e8962fe83ead7',
              'S05 original iterative unsolicited ECS reference')
 print('S05 original iterative resolver served an unsolicited ECS leaf warm across clients with zero second peer requests, both validation modes.')
+iterative_ecs_candidate_path = s05 / 'resolver-iterative-unsolicited-ecs-candidate.json'
+validate_iterative_ecs_candidate(json.loads(iterative_ecs_candidate_path.read_bytes()), ROOT)
+verify_group(ROOT, [iterative_ecs_candidate_path],
+             'd8503541759f3444a2fb1c045015a5cb5fe80f89906aa5189b0a4c6970761b37',
+             'S05 native iterative unsolicited ECS replay')
+print('S05 Rust iterative resolver rejected the unsolicited ECS leaf before cache admission in both validation modes.')
 cache_admission_input_path = s05 / 'resolver-cache-admission-inputs.json'
 cache_admission_report_path = s05 / 'resolver-cache-admission-reference.json'
 cache_admission_input_bytes = cache_admission_input_path.read_bytes()

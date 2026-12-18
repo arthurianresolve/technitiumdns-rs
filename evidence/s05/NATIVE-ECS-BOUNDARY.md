@@ -131,7 +131,11 @@ ordinary signed-leaf control returned `192.0.2.1` with NOERROR; validation
 on also returned RRSIG and AD. An initial test packet with an extra root label
 returned FORMERR before reaching the peer; this was a harness error and is
 not counted as ECS evidence. This control uses the Rust daemon and a
-development-only Rust peer.
+development-only Rust peer. The [normalized candidate report](resolver-iterative-unsolicited-ecs-candidate.json)
+records both validation profiles, the typed client replies, exact peer paths,
+source commit and SHA-256 digests of the daemon, peer and relevant sources.
+Two separate candidate invocations produced byte-identical reports (SHA-256
+`ac5393dfa49f04b729620fbf9f41ffca45dac3c55e367907bcb97a2fa4e908e3`).
 
 The [pinned-original iterative input](resolver-iterative-unsolicited-ecs-inputs.json)
 and [normalized reference report](resolver-iterative-unsolicited-ecs-reference.json)
@@ -164,9 +168,10 @@ that getter to derive the cache scope, so it inserts the accepted A as
 unscoped. `DnsServer.PrepareRecursiveResolveResponse()` filters ECS out of
 the client OPT unless the client requested ECS. This source trace is an
 inference about the mechanism, corroborated by the warm reply with no peer
-work. The server query log receives the prepared client response, so it does
-not expose the removed ECS option on this path; the capture did not inspect
-configured query-log files or other internal reporting sinks. The Rust
+work. The server query log and stats update receive the prepared client
+response, so this code path does not expose the removed ECS option through
+those calls; the capture did not inspect configured query-log files or other
+internal reporting sinks. The Rust
 adapter retains the rejection reason as `unsolicited ECS response` internally
 and returns a generic SERVFAIL. Structured invalid-peer telemetry remains
 part of the open S12 work; the response and peer trace show no client-facing

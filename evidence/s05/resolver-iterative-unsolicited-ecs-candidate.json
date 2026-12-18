@@ -1,0 +1,230 @@
+{
+  "case": "S05-ECS-001",
+  "source_commit": "27599a66376bb0045318a7fa51f8124fbb69b9e4",
+  "source_sha256": {
+    "tools/reference/replay_iterative_unsolicited_ecs.py": "ca4c6c125573687b5f1bba8a13b63d8607e2b748b0f08b71fe535dadb965758a",
+    "tools/resolver-spike/src/validation_trials/reference_peer.rs": "b6f3b5666a74660b323e62495e7ffaf495c11a41a23958e675961e752daabcd4",
+    "crates/tdns-resolver/src/backend.rs": "32647bbf6149f909c93792c853e6054e59f7e4ea00321ddf3dd242a0e1381c7c",
+    "crates/tdns-resolver/src/backend/child.rs": "909b5c181d9ab38bf61d1c5e69a82c29e25f826c71118664c17a399bc234c546",
+    "crates/tdns-resolver/src/native.rs": "0282ed982f75fdb0b21ef9527df21d90e8f439e6df36d64552b6dfd5e0a9f678",
+    "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934"
+  },
+  "daemon_executable_sha256": "3421fa50d3b6152eed74d02c5f711b6f61fec072f9253ec9b9a9ebbf6befefae",
+  "peer_executable_sha256": "2c9925a71d01cd84097b9420fa77ec53efabd2ea38d83995cda198d7fd8cc5a0",
+  "profiles": [
+    {
+      "validation": false,
+      "normal_peer_path": [
+        [
+          "127.0.0.12:53",
+          "com.",
+          2
+        ],
+        [
+          "127.0.0.13:53",
+          "example.com.",
+          2
+        ],
+        [
+          "127.0.0.14:53",
+          "lab.example.com.",
+          2
+        ],
+        [
+          "127.0.0.15:53",
+          "lab.example.com.",
+          1
+        ]
+      ],
+      "normal_reply": {
+        "rcode": 0,
+        "ad": false,
+        "answers": [
+          1
+        ],
+        "address": "192.0.2.1",
+        "client_ecs": null
+      },
+      "invalid_peer_path": [
+        [
+          "127.0.0.12:53",
+          "com.",
+          2
+        ],
+        [
+          "127.0.0.13:53",
+          "example.com.",
+          2
+        ],
+        [
+          "127.0.0.14:53",
+          "lab.example.com.",
+          2
+        ],
+        [
+          "127.0.0.15:53",
+          "lab.example.com.",
+          1
+        ]
+      ],
+      "cold_peer_requests": 4,
+      "warm_peer_requests": 0,
+      "post_expiry_peer_requests": 1,
+      "cold_client_source": "127.0.0.31",
+      "warm_client_source": "127.0.0.32",
+      "post_expiry_client_source": "127.0.0.32",
+      "cold_reply": {
+        "rcode": 2,
+        "ad": false,
+        "answers": [],
+        "client_ecs": null,
+        "ede": []
+      },
+      "warm_reply": {
+        "rcode": 2,
+        "ad": false,
+        "answers": [],
+        "client_ecs": null,
+        "ede": []
+      },
+      "post_expiry_reply": {
+        "rcode": 2,
+        "ad": false,
+        "answers": [],
+        "client_ecs": null,
+        "ede": []
+      },
+      "peer_response_ecs": {
+        "family": 1,
+        "source": 24,
+        "scope": 24,
+        "address": "198.51.100.0"
+      }
+    },
+    {
+      "validation": true,
+      "normal_peer_path": [
+        [
+          "127.0.0.12:53",
+          "com.",
+          2
+        ],
+        [
+          "127.0.0.13:53",
+          "example.com.",
+          2
+        ],
+        [
+          "127.0.0.14:53",
+          "lab.example.com.",
+          2
+        ],
+        [
+          "127.0.0.15:53",
+          "lab.example.com.",
+          1
+        ],
+        [
+          "127.0.0.15:53",
+          "lab.example.com.",
+          48
+        ],
+        [
+          "127.0.0.14:53",
+          "lab.example.com.",
+          43
+        ],
+        [
+          "127.0.0.14:53",
+          "example.com.",
+          48
+        ],
+        [
+          "127.0.0.13:53",
+          "example.com.",
+          43
+        ],
+        [
+          "127.0.0.13:53",
+          "com.",
+          48
+        ],
+        [
+          "127.0.0.12:53",
+          "com.",
+          43
+        ],
+        [
+          "127.0.0.12:53",
+          ".",
+          48
+        ]
+      ],
+      "normal_reply": {
+        "rcode": 0,
+        "ad": true,
+        "answers": [
+          1,
+          46
+        ],
+        "address": "192.0.2.1",
+        "client_ecs": null
+      },
+      "invalid_peer_path": [
+        [
+          "127.0.0.12:53",
+          "com.",
+          2
+        ],
+        [
+          "127.0.0.13:53",
+          "example.com.",
+          2
+        ],
+        [
+          "127.0.0.14:53",
+          "lab.example.com.",
+          2
+        ],
+        [
+          "127.0.0.15:53",
+          "lab.example.com.",
+          1
+        ]
+      ],
+      "cold_peer_requests": 4,
+      "warm_peer_requests": 0,
+      "post_expiry_peer_requests": 1,
+      "cold_client_source": "127.0.0.31",
+      "warm_client_source": "127.0.0.32",
+      "post_expiry_client_source": "127.0.0.32",
+      "cold_reply": {
+        "rcode": 2,
+        "ad": false,
+        "answers": [],
+        "client_ecs": null,
+        "ede": []
+      },
+      "warm_reply": {
+        "rcode": 2,
+        "ad": false,
+        "answers": [],
+        "client_ecs": null,
+        "ede": []
+      },
+      "post_expiry_reply": {
+        "rcode": 2,
+        "ad": false,
+        "answers": [],
+        "client_ecs": null,
+        "ede": []
+      },
+      "peer_response_ecs": {
+        "family": 1,
+        "source": 24,
+        "scope": 24,
+        "address": "198.51.100.0"
+      }
+    }
+  ]
+}
