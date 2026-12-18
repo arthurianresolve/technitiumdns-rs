@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Capture typed Rust signed-negative daemon outcomes in two isolated processes.
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+cd "$root"
+git fetch origin
+git merge-base --is-ancestor origin/dev HEAD
+git diff --quiet HEAD --
+mapfile -t untracked_sources < <(git ls-files --others --exclude-standard -- crates tools/reference tools/resolver-spike)
+test "${#untracked_sources[@]}" -eq 0
+
+mapfile -t source_paths < <(PYTHONPATH="$root/tools/reference" python3 -B - <<'PY'
+from compare_resolver_negative_candidate import SOURCES
+print(*SOURCES, sep='\n')
+PY
+)
+git ls-files --error-unmatch -- "${source_paths[@]}" >/dev/null
+git diff --quiet HEAD -- "${source_paths[@]}"
+
+mkdir -p .reference/negative-candidate-runs
+record=$(mktemp -d "$root/.reference/negative-candidate-runs/run.XXXXXX")
+printf 'Signed-negative Rust candidate directory: %s\n' "$record"
+
+cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots \
+  > "$record/daemon-build.log" 2>&1
+cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml \
+  --features validation > "$record/peer-build.log" 2>&1
+
+python3 -B - "$record" <<'PY'
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+sys.path.insert(0, 'tools/reference')
+from compare_resolver_negative_candidate import SOURCES
+
+record = Path(sys.argv[1])
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+build = {
+    'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+    'source_sha256': {path: sha(path) for path in SOURCES},
+    'rustc_version': subprocess.check_output(['rustc', '+1.99.1', '--version'], text=True).strip(),
+    'cargo_lock_sha256': sha('Cargo.lock'),
+    'daemon_sha256': sha('target/debug/tdnsd'),
+    'peer_sha256': sha('tools/resolver-spike/target/debug/tdns-resolver-spike'),
+    'ordinary_input_sha256': sha('evidence/s05/resolver-negative-proof-inputs.json'),
+    'ordinary_reference_sha256': sha('evidence/s05/resolver-negative-proof-reference.json'),
+    'semantic_input_sha256': sha('evidence/s05/resolver-negative-semantic-inputs.json'),
+    'semantic_reference_sha256': sha('evidence/s05/resolver-negative-semantic-reference.json'),
+}
+(record / 'provenance.json').write_text(json.dumps(build, indent=2) + '\n')
+PY
+
+outer=$(readlink /proc/self/ns/net)
+for capture in a b; do
+  git fetch origin
+  git merge-base --is-ancestor origin/dev HEAD
+  git diff --quiet HEAD --
+  mapfile -t untracked_sources < <(git ls-files --others --exclude-standard -- crates tools/reference tools/resolver-spike)
+  test "${#untracked_sources[@]}" -eq 0
+  timeout 70 unshare --user --map-root-user --net -- sh -ec '
+    ip link set lo up
+    python3 -B tools/reference/replay_daemon_negative_proof.py \
+      target/debug/tdnsd tools/resolver-spike/target/debug/tdns-resolver-spike \
+      "$1" "$2"
+  ' sh "$outer" "$record/$capture.json" > "$record/$capture.stdout" 2> "$record/$capture.stderr"
+done
+python3 -B tools/reference/compare_resolver_negative_candidate.py "$record"
+sha256sum "$record/comparison.json"

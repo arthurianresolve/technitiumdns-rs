@@ -3,6 +3,7 @@
 
 import json
 import os
+from pathlib import Path
 import struct
 import sys
 
@@ -47,7 +48,7 @@ def exchange(client, spec, scenario, name, index, checking_disabled):
     }
 
 
-def control_cd_read(client, spec, name, rcode, next_name, a_present):
+def control_cd_read(client, spec, scenario, name, rcode, next_name, a_present):
     ident = spec['first_id'] + 2
     opt = struct.pack('!BHHIH', 0, 41, spec['udp_limit'], 0x8000, 0)
     qwire = question({'name': name})
@@ -76,16 +77,27 @@ def control_cd_read(client, spec, name, rcode, next_name, a_present):
             and len(bitmap) >= bitmap[1] + 2
             and bool(bitmap[2] & 0x40) is a_present,
             'signed denial control NSEC A bitmap changed')
+    return {
+        'id': wire_id, 'rcode': flags & 15, 'ad': bool(flags & 0x20),
+        'cd': bool(flags & 0x10), 'answers': [record.kind for record in answers],
+        'authority': [{'name': record.owner, 'type': record.kind, 'ttl': record.ttl}
+                      for record in authorities],
+        'signatures': [{'covered': covered, 'algorithm': algorithm}
+                       for covered, algorithm in signatures],
+        'nsec': nsec_proofs(authorities, scenario), 'ede': ede,
+    }
 
 
 def compare():
     spec, reference = fixture('negative-proof')
     require(spec['case'] == 'S05-VALIDATION-002' and len(reference['trials']) == 4,
             'signed-negative fixture changed')
+    ordinary = []
     for expected in reference['trials']:
         scenario, name = expected['scenario'], expected['name']
         with authority('validation', scenario, True) as (client, root, _):
             cold_queries = None
+            replies = []
             for index, (query, original) in enumerate(zip(
                     spec['queries'], expected['replies'], strict=True)):
                 actual = exchange(client, spec, scenario, name, index, query['cd'])
@@ -104,10 +116,13 @@ def compare():
                             f'{scenario} cold peer trace changed: {cold_queries}')
                 require(trace == cold_queries,
                         f'{scenario} warm or CD query reached peer: {trace}')
+                replies.append(dict(phase=query['phase'], **actual))
             if scenario in ('nxdomain', 'bad_nxdomain'):
                 require(canonical_key('lab.example.com') < canonical_key(name)
                         < canonical_key('z.lab.example.com'),
                         'negative replay canonical interval changed')
+            ordinary.append({'scenario': scenario, 'name': name,
+                             'replies': replies, 'peer': cold_queries})
             if os.environ.get('TDNS_NEGATIVE_TRACE') == '1':
                 print(json.dumps(cold_queries, sort_keys=True))
             print(f'{scenario}: four replies matched, {len(cold_queries)} cold peer requests')
@@ -122,6 +137,7 @@ def compare():
             'wrong-interval control lost its independent canonical ordering')
     # The second control advertises A at the exact owner while claiming
     # NODATA for A. Both NSEC fields are signed by the valid child key.
+    semantic = []
     for (scenario, name, rcode, next_name, a_present), original in zip((
             ('wrong_nodata_bitmap', 'lab.example.com', 0,
              'ns.lab.example.com', True),
@@ -148,7 +164,7 @@ def compare():
                     and len(warm['ede']) == 1 and warm['ede'][0]['code'] == 12
                     and observations(root) == trace,
                     f'{scenario} warm checked read or peer work changed')
-            control_cd_read(client, semantic_spec, name, rcode, next_name, a_present)
+            cd = control_cd_read(client, semantic_spec, scenario, name, rcode, next_name, a_present)
             require(observations(root) == trace,
                     f'{scenario} CD read reached the peer')
             checked = exchange(client, semantic_spec, scenario, name, 3, False)
@@ -157,10 +173,19 @@ def compare():
                     and len(checked['ede']) == 1 and checked['ede'][0]['code'] == 12
                     and observations(root) == trace,
                     f'{scenario} checked read after CD accepted the denial')
+            replies = [invalid, warm, cd, checked]
+            semantic.append({'scenario': scenario, 'name': name,
+                             'replies': [dict(phase=query['phase'], **reply)
+                                         for query, reply in zip(semantic_spec['queries'], replies,
+                                                                 strict=True)],
+                             'peer': trace})
             print(f'{scenario}: SERVFAIL without AD, {len(trace)} cold peer requests')
+    return {'case': spec['case'], 'ordinary': ordinary, 'semantic': semantic}
 
 
 if __name__ == '__main__':
-    require(len(sys.argv) == 4 and os.readlink('/proc/self/ns/net') != sys.argv[3],
+    require(len(sys.argv) in (4, 5) and os.readlink('/proc/self/ns/net') != sys.argv[3],
             'signed-negative daemon replay requires an isolated network namespace')
-    compare()
+    report = compare()
+    if len(sys.argv) == 5:
+        Path(sys.argv[4]).write_text(json.dumps({'process': os.getpid(), **report}, indent=2) + '\n')
