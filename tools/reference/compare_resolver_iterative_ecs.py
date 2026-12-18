@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import subprocess
 import sys
 
 from compare_policy_lists import require
@@ -214,7 +215,7 @@ def reject_controls(first, second, inputs, provenance):
     return results
 
 
-def validate_reference(report, inputs, raw, root, baseline_provenance):
+def validate_reference(report, inputs, raw, root, baseline_provenance, *, require_current=True):
     validate_inputs(inputs)
     require(report['case'] == inputs['case']
             and report['input_sha256'] == hashlib.sha256(raw).hexdigest()
@@ -232,8 +233,17 @@ def validate_reference(report, inputs, raw, root, baseline_provenance):
             and all(len(build[key]) == 64 and bytes.fromhex(build[key])
                     for key in ('peer_executable_sha256', 'runner_dll_sha256')),
             'iterative ECS fixture build changed')
+    commit = build['source_commit']
+    require(subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                           cwd=root, capture_output=True, check=False).returncode == 0,
+            'iterative ECS fixture source commit is not an ancestor')
     for path, digest in build['source_sha256'].items():
-        require(hashlib.sha256((root / path).read_bytes()).hexdigest() == digest,
+        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=root,
+                              capture_output=True, check=False)
+        require(blob.returncode == 0
+                and hashlib.sha256(blob.stdout).hexdigest() == digest
+                and (not require_current or
+                     hashlib.sha256((root / path).read_bytes()).hexdigest() == digest),
                 f'iterative ECS committed source differs: {path}')
     require(len(report['trials']) == len(inputs['trials']),
             'iterative ECS report trial count changed')

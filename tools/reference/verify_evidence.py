@@ -645,14 +645,16 @@ iterative_ecs_input_bytes = iterative_ecs_input_path.read_bytes()
 validate_iterative_ecs_reference(
     json.loads(iterative_ecs_report_path.read_bytes()),
     json.loads(iterative_ecs_input_bytes), iterative_ecs_input_bytes, ROOT,
-    json.loads((s05 / 'resolver-validation-reference.json').read_bytes())['provenance'])
+    json.loads((s05 / 'resolver-validation-reference.json').read_bytes())['provenance'],
+    require_current=False)
 verify_group(ROOT, [iterative_ecs_input_path, iterative_ecs_report_path],
              'd79e8ee5f1f0a1e612d439249213c6a6c653b3512c309d4ff4df943da07be556',
              'S05 original iterative unsolicited ECS reference')
 print('S05 original iterative resolver served an unsolicited ECS leaf warm across clients with zero second peer requests, both validation modes.')
 ecs_reporting_report_path = s05 / 'resolver-ecs-reporting-reference.json'
 validate_resolver_ecs_reporting_report(
-    json.loads(ecs_reporting_report_path.read_bytes()), iterative_ecs_input_path, ROOT)
+    json.loads(ecs_reporting_report_path.read_bytes()), iterative_ecs_input_path, ROOT,
+    require_current=False)
 verify_group(ROOT, [iterative_ecs_input_path, ecs_reporting_report_path],
              'c6e06f42cb7ebc6e13455751d45ad15b4472d555391418b14f2532a9a4829cb5',
              'S05 original unsolicited ECS reporting reference')

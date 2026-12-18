@@ -199,7 +199,8 @@ def reject_controls(first, second, logs_a, logs_b, inputs, provenance, baseline)
     return results
 
 
-def validate_build(build, directory, root, inputs_raw, baseline, *, require_committed=False):
+def validate_build(build, directory, root, inputs_raw, baseline, *,
+                   require_committed=False, require_current=True):
     commit = build['source_commit']
     require(len(commit) == 40 and bytes.fromhex(commit)
             and subprocess.run(['git', 'cat-file', '-e', commit + '^{commit}'],
@@ -214,18 +215,22 @@ def validate_build(build, directory, root, inputs_raw, baseline, *, require_comm
         and build['peer_tree_verified'] is True
         and set(build['source_sha256']) == set(SOURCES),
         'reporting build provenance changed')
-    for path, digest in build['source_sha256'].items():
-        require(hashlib.sha256((root / path).read_bytes()).hexdigest() == digest,
-                f'reporting source digest changed: {path}')
-    dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
-                                    cwd=root, text=True).strip()
-    if require_committed:
-        require(build['source_committed'] is True and not dirty,
-                'reporting source is provisional or differs from committed source')
+    if require_current:
+        for path, digest in build['source_sha256'].items():
+            require(hashlib.sha256((root / path).read_bytes()).hexdigest() == digest,
+                    f'reporting source digest changed: {path}')
+        dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
+                                        cwd=root, text=True).strip()
+        if require_committed:
+            require(build['source_committed'] is True and not dirty,
+                    'reporting source is provisional or differs from committed source')
+        else:
+            require(type(build['source_committed']) is bool
+                    and build['source_committed'] is (not bool(dirty)),
+                    'reporting source committed status changed')
     else:
-        require(type(build['source_committed']) is bool
-                and build['source_committed'] is (not bool(dirty)),
-                'reporting source committed status changed')
+        require(require_committed and build['source_committed'] is True,
+                'reporting archived source was provisional')
     if build['source_committed']:
         for path, digest in build['source_sha256'].items():
             recorded = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=root,
@@ -252,7 +257,7 @@ def validate_process_ids(process_ids, count):
             'reporting process IDs reused or invalid')
 
 
-def validate_report(report, path, root):
+def validate_report(report, path, root, *, require_current=True):
     raw = path.read_bytes()
     inputs = json.loads(raw)
     validate_inputs(inputs)
@@ -265,7 +270,8 @@ def validate_report(report, path, root):
                 'original query log', 'StatsManager counters', 'direct cache A-record metadata'],
             'reporting evidence identity, assembly provenance or controls changed')
     validate_process_ids(report['process_ids'], len(inputs['trials']))
-    validate_build(report['fixture_build'], None, root, raw, baseline, require_committed=True)
+    validate_build(report['fixture_build'], None, root, raw, baseline,
+                   require_committed=True, require_current=require_current)
     expected = []
     for trial in inputs['trials']:
         replies = []
@@ -335,7 +341,8 @@ if __name__ == '__main__':
         require(args.run is None and args.inputs is None,
                 '--report cannot be combined with a raw run')
         path = args.report.parent / 'resolver-iterative-unsolicited-ecs-inputs.json'
-        validate_report(json.loads(args.report.read_text()), path, path.parents[2])
+        validate_report(json.loads(args.report.read_text()), path, path.parents[2],
+                        require_current=False)
         print('Committed original reporting evidence verified offline.')
     else:
         require(args.run is not None and args.inputs is not None,
