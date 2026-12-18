@@ -1,5 +1,6 @@
 {
   "case": "S05-WAITER-CAP",
+  "candidate_client_ms": 2900,
   "original_reference_sha256": "d2c035cee18573d3da2ad289a4d118b80556132c1d3cb008f588753340280002",
   "original_raw_process_ids": [215771, 215804],
   "original_raw_jsonl_sha256": [

@@ -85,6 +85,8 @@ def fixture():
     validate_reference(original)
     native = json.loads(NATIVE.read_bytes())
     require(native['case'] == spec['case']
+            and native['candidate_client_ms'] == 2900
+            and spec['client_timeout_ms'] == 3000
             and native['original_reference_sha256'] == sha(ORIGINAL)
             and native['original_raw_process_ids'] == original['processes']
             and len(native['original_raw_jsonl_sha256']) == 2
@@ -182,7 +184,7 @@ def capture(folder, binary, spec, native):
         processes = []
         with daemon(peer, views=[{'clients': '127.0.0.1/32', 'default': route}],
                     processes=processes, workers=1, queue=50, waiters=256,
-                    client_ms=spec['client_timeout_ms'],
+                    client_ms=native['candidate_client_ms'],
                     worker_ms=spec['forwarder_timeout_ms']) as (_, address):
             with channel() as observer, channel() as first, channel() as second, \
                     channel() as third, channel() as warm:
@@ -309,6 +311,8 @@ def validate_report(report, *, require_current=True):
             and build['input_sha256'] == sha(INPUT)
             and build['native_input_sha256'] == sha(NATIVE)
             and build['original_reference_sha256'] == sha(ORIGINAL)
+            and build['candidate_client_ms'] == native['candidate_client_ms']
+            and build['original_client_timeout_ms'] == spec['client_timeout_ms']
             and build['rustc_version'].startswith('rustc 1.99.1 ')
             and len(build['daemon_executable_sha256']) == 64
             and bytes.fromhex(build['daemon_executable_sha256'])
@@ -438,7 +442,9 @@ def main():
                                      ['rustc', '+1.99.1', '--version'], text=True).strip(),
                                  'input_sha256': sha(INPUT),
                                  'native_input_sha256': sha(NATIVE),
-                                 'original_reference_sha256': sha(ORIGINAL)},
+                                 'original_reference_sha256': sha(ORIGINAL),
+                                 'candidate_client_ms': native['candidate_client_ms'],
+                                 'original_client_timeout_ms': spec['client_timeout_ms']},
                   'runner_process_id': os.getpid(),
                   'daemon_process_id': daemon_pid, 'result': result,
                   'controls_rejected': list(CONTROLS[:4])}
