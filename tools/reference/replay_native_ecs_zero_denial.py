@@ -158,24 +158,27 @@ def isolated():
     subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True, capture_output=True)
 
 
-def source_paths():
-    tracked = subprocess.check_output(
-        ['git', 'ls-files', '--', 'crates',
-         'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo'],
-        cwd=ROOT, text=True).splitlines()
-    return tuple(sorted(set(tracked) | {
-        'tools/reference/replay_native_ecs_zero_denial.py',
-        'tools/reference/capture_native_ecs_zero_denial.sh',
-        'tools/reference/compare_policy_lists.py',
-        'tools/reference/compare_resolver_ecs_wire.py',
-        'tools/reference/compare_resolver_ecs.py',
-        'tools/reference/policy_report_wire.py',
-        'tools/reference/replay_resolver_service.py',
-        'tools/reference/compare_resolver_sharing.py',
-        'tools/reference/compare_resolver_stale.py',
-        'evidence/s05/resolver-ecs-zero-denial-inputs.json',
-        'evidence/s05/resolver-ecs-zero-denial-reference.json',
-    }))
+SOURCE_ROOTS = ('crates', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo')
+SOURCE_HELPERS = {
+    'tools/reference/replay_native_ecs_zero_denial.py',
+    'tools/reference/capture_native_ecs_zero_denial.sh',
+    'tools/reference/compare_policy_lists.py',
+    'tools/reference/compare_resolver_ecs_wire.py',
+    'tools/reference/compare_resolver_ecs.py',
+    'tools/reference/policy_report_wire.py',
+    'tools/reference/replay_resolver_service.py',
+    'tools/reference/compare_resolver_sharing.py',
+    'tools/reference/compare_resolver_stale.py',
+    'evidence/s05/resolver-ecs-zero-denial-inputs.json',
+    'evidence/s05/resolver-ecs-zero-denial-reference.json',
+}
+
+
+def source_paths(commit=None):
+    command = (['git', 'ls-files', '--', *SOURCE_ROOTS] if commit is None else
+               ['git', 'ls-tree', '-r', '--name-only', commit, '--', *SOURCE_ROOTS])
+    tracked = subprocess.check_output(command, cwd=ROOT, text=True).splitlines()
+    return tuple(sorted(set(tracked) | SOURCE_HELPERS))
 
 
 def source_identity():
@@ -189,19 +192,22 @@ def source_identity():
     return commit, not dirty, digests
 
 
-def validate_sources(commit, digests):
+def validate_sources(commit, digests, *, require_current=True):
     require(type(commit) is str and len(commit) == 40 and
-            set(digests) == set(source_paths()),
+            subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                           cwd=ROOT, check=False, capture_output=True).returncode == 0 and
+            set(digests) == set(source_paths() if require_current else source_paths(commit)),
             'native zero-denial source identity differs')
-    dirty = subprocess.check_output(['git', 'status', '--porcelain',
-                                     '--untracked-files=all', '--', 'crates'],
-                                    cwd=ROOT, text=True).strip()
-    require(not dirty, 'native zero-denial crates tree is dirty or has untracked source')
+    if require_current:
+        dirty = subprocess.check_output(['git', 'status', '--porcelain',
+                                         '--untracked-files=all', '--', 'crates'],
+                                        cwd=ROOT, text=True).strip()
+        require(not dirty, 'native zero-denial crates tree is dirty or has untracked source')
     for path, expected in digests.items():
         blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
                               capture_output=True, check=False)
         require(blob.returncode == 0 and digest(blob.stdout) == expected and
-                sha(ROOT / path) == expected,
+                (not require_current or sha(ROOT / path) == expected),
                 f'native zero-denial source digest differs: {path}')
 
 
@@ -448,7 +454,7 @@ def validate_raw(report, folder, spec, original):
                         'native zero-denial raw peer/typed replay differs')
 
 
-def validate_report(report, folder=None):
+def validate_report(report, folder=None, *, require_current=True):
     spec, original = inputs_and_reference()
     check_fixture(spec, original)
     provenance = report.get('provenance', {})
@@ -468,7 +474,8 @@ def validate_report(report, folder=None):
             len(provenance['daemon_executable_sha256']) == 64 and
             report.get('controls_rejected') == list(CONTROLS),
             'native zero-denial report provenance differs')
-    validate_sources(provenance['source_commit'], provenance['source_sha256'])
+    validate_sources(provenance['source_commit'], provenance['source_sha256'],
+                     require_current=require_current)
     result = report.get('result', {})
     require(result.get('observer_control') is True and
             result.get('direct_cache_state_observed') is False and
@@ -615,7 +622,7 @@ def differences(candidate, original, spec):
     return result
 
 
-def controls(first, second):
+def controls(first, second, *, require_current=True):
     def row(report, index):
         return report['result']['scenarios'][0]['rows'][index]
 
@@ -652,7 +659,7 @@ def controls(first, second):
     changed['provenance']['source_sha256'][
         'tools/reference/replay_native_ecs_zero_denial.py'] = '0' * 64
     try:
-        validate_report(changed)
+        validate_report(changed, require_current=require_current)
     except ValueError as error:
         require('source digest differs' in str(error),
                 f'native zero-denial source control rejected for wrong reason: {error}')
@@ -745,11 +752,11 @@ def export_capture(capture_folder, output_folder, spec, original):
                 f'native zero-denial export would replace different evidence: {name}')
     for name, data in targets.items():
         (output_folder / name).write_bytes(data)
-    verify_export(output_folder, spec, original)
+    verify_export(output_folder, spec, original, require_current=True)
     return {name: digest(data) for name, data in targets.items()}
 
 
-def verify_export(folder, spec, original):
+def verify_export(folder, spec, original, *, require_current=True):
     first_path, second_path, pair_path = (folder / name for name in
         ('candidate-a.json', 'candidate-b.json', 'comparison.json'))
     first, second = [json.loads(path.read_bytes()) for path in
@@ -757,10 +764,10 @@ def verify_export(folder, spec, original):
     require('daemon_executable_path' not in first['provenance'] and
             'daemon_executable_path' not in second['provenance'],
             'native zero-denial exported reports contain a local executable path')
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current)
+    validate_report(second, require_current=require_current)
     compare(first, second)
-    controls(first, second)
+    controls(first, second, require_current=require_current)
     expected = pair_result(first, second, spec, original,
                            sha(first_path), sha(second_path))
     require(pair_path.read_bytes() == encoded(expected),

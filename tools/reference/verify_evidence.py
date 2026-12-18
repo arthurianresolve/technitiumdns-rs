@@ -409,8 +409,9 @@ verify_group(ROOT, zero_denial_native_paths,
              'S05 source-bound native TTL-zero scoped denial pair')
 zero_denial_spec, zero_denial_reference = zero_denial_inputs()
 verify_native_zero_denial_export(zero_denial_native_dir,
-                                 zero_denial_spec, zero_denial_reference)
-print('S05 native TTL-zero scoped denial pair matches frozen packets, source and nine controls; direct daemon cache metadata remains unobserved.')
+                                 zero_denial_spec, zero_denial_reference,
+                                 require_current=False)
+print('S05 archived native TTL-zero scoped denial pair matches frozen packets, captured source and nine controls; direct daemon cache metadata remains unobserved.')
 signed_ecs_paths = [s05 / name for name in (
     'resolver-validation-ecs-inputs.json',
     'resolver-validation-ecs-reference.json',
