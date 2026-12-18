@@ -18,6 +18,7 @@ internal static class ResolverEcsOverlapLive
         int observationMs = spec.GetProperty("observation_ms").GetInt32();
         int waitBeforeLookupMs = spec.TryGetProperty("wait_before_lookup_ms", out var waitSpec)
             ? waitSpec.GetInt32() : 0;
+        bool staleRefresh = spec.TryGetProperty("stale_refresh", out var staleSpec) && staleSpec.GetBoolean();
         var steps = spec.GetProperty("steps").EnumerateArray().ToArray();
         bool ipv6 = IPAddress.Parse(steps[0].GetProperty("address").GetString()!).AddressFamily == AddressFamily.InterNetworkV6;
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
@@ -33,16 +34,25 @@ internal static class ResolverEcsOverlapLive
         await using var log = new LogManager(true, config);
         await using var server = new DnsServer(config, config, endpoint, log, "fixture.example");
         server.Recursion = DnsServerRecursion.Allow;
-        server.EnableBlocking = server.EnableCachePrefetch = server.ServeStale = server.DnssecValidation = false;
+        server.EnableBlocking = server.EnableCachePrefetch = server.DnssecValidation = false;
+        server.ServeStale = staleRefresh;
         server.EDnsClientSubnet = true;
         if (ipv6)
             server.EDnsClientSubnetIPv6PrefixLength = spec.GetProperty("max_source").GetByte();
         else
             server.EDnsClientSubnetIPv4PrefixLength = spec.GetProperty("max_source").GetByte();
-        if (waitBeforeLookupMs > 0)
+        if (waitBeforeLookupMs > 0 || staleRefresh)
             server.CacheZoneManager.MinimumRecordTtl = 0;
+        if (staleRefresh)
+        {
+            server.ServeStaleMaxWaitTime = spec.GetProperty("refresh_wait_ms").GetInt32();
+            server.CacheZoneManager.ServeStaleTtl = spec.GetProperty("stale_window").GetUInt32();
+            server.CacheZoneManager.ServeStaleAnswerTtl = spec.GetProperty("stale_answer_ttl").GetUInt32();
+            server.CacheZoneManager.ServeStaleResetTtl = spec.GetProperty("expiry_reset_ttl").GetUInt32();
+        }
         server.ForwarderRetries = 1;
-        server.ForwarderTimeout = server.ClientTimeout = 1000;
+        server.ForwarderTimeout = staleRefresh ? spec.GetProperty("forwarder_timeout_ms").GetInt32() : 1000;
+        server.ClientTimeout = staleRefresh ? spec.GetProperty("client_timeout_ms").GetInt32() : 1000;
         server.UdpPayloadSize = limit;
         server.Forwarders = [new NameServerAddress(peerEndpoint)];
         await server.StartAsync(true);
@@ -140,12 +150,31 @@ internal static class ResolverEcsOverlapLive
                 pendingPeer = peer.ReceiveAsync(timeout.Token).AsTask();
             }
             byte[] response = await ReceiveClient(id, clientTask);
-            rows.Add(new {
-                id = step.GetProperty("id").GetString(),
-                query_hex = Convert.ToHexStringLower(queryBytes),
-                response_hex = Convert.ToHexStringLower(response),
-                peer_requests = peerRow is null ? 0 : 1, peer = peerRow,
-            });
+            if (staleRefresh)
+            {
+                var records = new List<DnsResourceRecord>();
+                server.CacheZoneManager.ListAllRecords(name, records);
+                rows.Add(new {
+                    id = step.GetProperty("id").GetString(),
+                    query_hex = Convert.ToHexStringLower(queryBytes),
+                    response_hex = Convert.ToHexStringLower(response),
+                    peer_requests = peerRow is null ? 0 : 1, peer = peerRow,
+                    retained_after = records.Where(record => record.Type == DnsResourceRecordType.A)
+                        .Select(record => new {
+                            scope = record.Tag?.GetType().GetProperty("EDnsClientSubnet")?.GetValue(record.Tag)?.ToString(),
+                            address = (record.RDATA as DnsARecordData)?.Address.ToString(),
+                            ttl = record.TTL, original_ttl = record.OriginalTtlValue,
+                            stale = record.IsStale, expired = record.IsExpired(false),
+                        }).OrderBy(record => record.scope, StringComparer.Ordinal).ToArray(),
+                });
+            }
+            else
+                rows.Add(new {
+                    id = step.GetProperty("id").GetString(),
+                    query_hex = Convert.ToHexStringLower(queryBytes),
+                    response_hex = Convert.ToHexStringLower(response),
+                    peer_requests = peerRow is null ? 0 : 1, peer = peerRow,
+                });
         }
         var quiet = Task.Delay(observationMs, timeout.Token);
         if (pendingPeer.IsCompleted || await Task.WhenAny(pendingPeer, quiet) != quiet)
