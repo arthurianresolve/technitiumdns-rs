@@ -58,6 +58,16 @@ SOURCES = (
     'Cargo.toml',
     'Cargo.lock',
 )
+HISTORICAL_SOURCES = SOURCES
+SOURCES = HISTORICAL_SOURCES + (
+    'crates/tdns-resolver/src/backend/udp.rs',
+    'crates/tdns-resolver/src/backend/child.rs',
+    'crates/tdns-wire/src/datagram/policy.rs',
+    'crates/tdns-resolver/Cargo.toml',
+    'crates/tdns-cache/Cargo.toml',
+    'crates/tdns-wire/Cargo.toml',
+    'crates/tdnsd/Cargo.toml',
+)
 CONTROLS = (
     'warm ECS scope changed',
     'peer ECS source changed',
@@ -313,7 +323,7 @@ def check_committed_sources():
     return commit
 
 
-def validate_report(report):
+def validate_report(report, *, require_current=True):
     inputs, reference = fixture()
     build = report['provenance']
     require(report['case'] == inputs['case']
@@ -328,14 +338,15 @@ def validate_report(report):
                                check=False, capture_output=True).returncode == 0
             and len(build['daemon_executable_sha256']) == 64
             and bytes.fromhex(build['daemon_executable_sha256'])
-            and set(build['source_sha256']) == set(SOURCES),
+            and (set(build['source_sha256']) == set(SOURCES) if require_current else
+                 set(build['source_sha256']) in (set(HISTORICAL_SOURCES), set(SOURCES))),
             'native IPv6 source-cap candidate provenance differs')
     for path, digest in build['source_sha256'].items():
         blob = subprocess.run(['git', 'show', f"{build['source_commit']}:{path}"],
                               cwd=ROOT, check=False, capture_output=True)
         require(blob.returncode == 0
                 and hashlib.sha256(blob.stdout).hexdigest() == digest
-                and sha(ROOT / path) == digest,
+                and (not require_current or sha(ROOT / path) == digest),
                 f'native IPv6 source-cap candidate source changed: {path}')
     require(len(report['process_ids']) == 1
             and type(report['process_ids'][0]) is int and report['process_ids'][0] > 0,
@@ -394,22 +405,32 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('daemon', nargs='?', help='tdnsd executable for an isolated capture')
     parser.add_argument('--report', type=Path, help='validate a committed normalized report')
+    parser.add_argument('--historical-report', type=Path,
+                        help='validate older committed source blobs without current freshness')
     parser.add_argument('--compare', nargs=2, type=Path, metavar=('FIRST', 'SECOND'))
     parser.add_argument('--check-sources', action='store_true')
     args = parser.parse_args()
     if args.check_sources:
-        require(args.daemon is None and args.report is None and args.compare is None,
+        require(args.daemon is None and args.report is None and args.historical_report is None
+                and args.compare is None,
                 'source check does not capture')
         print(check_committed_sources())
         return
     if args.compare:
-        require(args.daemon is None and args.report is None, 'comparison does not capture')
+        require(args.daemon is None and args.report is None and args.historical_report is None,
+                'comparison does not capture')
         print(json.dumps(compare_independent(*args.compare), indent=2))
         return
     if args.report:
-        require(args.daemon is None, 'offline report check does not capture')
+        require(args.daemon is None and args.historical_report is None,
+                'offline report check does not capture')
         validate_report(json.loads(args.report.read_bytes()))
         print('Committed native IPv6 source-cap candidate evidence verified offline.')
+        return
+    if args.historical_report:
+        require(args.daemon is None, 'historical report check does not capture')
+        validate_report(json.loads(args.historical_report.read_bytes()), require_current=False)
+        print('Historical native IPv6 source-cap candidate source blobs verified offline.')
         return
     require(args.daemon is not None and Path.cwd().resolve() == ROOT,
             'capture from repository root with tdnsd executable')

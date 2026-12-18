@@ -69,6 +69,8 @@ SOURCES = (
     'crates/tdnsd/Cargo.toml',
     'Cargo.lock',
 )
+HISTORICAL_SOURCES = SOURCES
+SOURCES = HISTORICAL_SOURCES + ('crates/tdns-resolver/src/backend/udp.rs',)
 CONTROLS = (
     'explicit-private warm ECS omitted',
     'special-use socket ECS disclosed upstream',
@@ -446,7 +448,8 @@ def validate_report(report, root=ROOT, *, require_current=True):
                                cwd=root, check=False, capture_output=True).returncode == 0
             and len(build['daemon_executable_sha256']) == 64
             and bytes.fromhex(build['daemon_executable_sha256'])
-            and set(build['source_sha256']) == set(SOURCES),
+            and (set(build['source_sha256']) == set(SOURCES) if require_current else
+                 set(build['source_sha256']) in (set(HISTORICAL_SOURCES), set(SOURCES))),
             'native ECS candidate identity or source provenance differs')
     for path, digest in build['source_sha256'].items():
         committed_blob = subprocess.run(['git', 'show', f'{commit}:{path}'],

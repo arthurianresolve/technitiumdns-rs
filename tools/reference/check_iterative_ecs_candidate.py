@@ -55,6 +55,17 @@ SOURCES = HISTORICAL_SOURCES + (
     'evidence/s05/resolver-iterative-unsolicited-ecs-inputs.json',
     'evidence/s05/resolver-iterative-unsolicited-ecs-reference.json',
 )
+PRE_UDP_SOURCES = SOURCES
+SOURCES = PRE_UDP_SOURCES + (
+    'crates/tdns-resolver/src/backend/udp.rs',
+    'crates/tdns-wire/src/datagram.rs',
+    'crates/tdns-wire/src/datagram/ecs_wire.rs',
+    'crates/tdns-wire/src/datagram/policy.rs',
+    'crates/tdns-resolver/Cargo.toml',
+    'crates/tdns-cache/Cargo.toml',
+    'crates/tdns-wire/Cargo.toml',
+    'crates/tdnsd/Cargo.toml',
+)
 CONTROLS = (
     'warm client answer admitted',
     'warm peer work introduced',
@@ -128,10 +139,13 @@ def negative_controls(profiles):
 
 def validate(report, root, *, require_current=True):
     commit = report['source_commit']
-    sources = SOURCES if require_current else HISTORICAL_SOURCES
+    sources = SOURCES if require_current else (
+        HISTORICAL_SOURCES if commit == HISTORICAL_COMMIT else None)
+    source_set = set(report['source_sha256'])
+    source_set_valid = (source_set == set(sources) if sources is not None else
+                        source_set in (set(PRE_UDP_SOURCES), set(SOURCES)))
     require(report['case'] == 'S05-ECS-001'
-            and (require_current or commit == HISTORICAL_COMMIT)
-            and set(report['source_sha256']) == set(sources)
+            and source_set_valid
             and subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                                cwd=root, check=False, capture_output=True).returncode == 0
             and all(len(report[key]) == 64 and bytes.fromhex(report[key])
