@@ -24,15 +24,24 @@ SOURCES = (
     'tools/resolver-spike/Cargo.toml',
     'tools/reference/capture_daemon_negative_proof.sh',
     'tools/reference/compare_resolver_negative_candidate.py',
+    'tools/reference/compare_resolver_negative_semantic.py',
+    'tools/reference/compare_resolver_validation.py',
+    'tools/reference/compare_policy_lists.py',
     'tools/reference/replay_daemon_negative_proof.py',
+    'tools/reference/policy_report_wire.py',
     'tools/reference/check_resolver_negative_proof_reference.py',
     'tools/reference/replay_daemon_dnssec.py',
     'tools/reference/replay_resolver_service.py',
     'tools/resolver-spike/src/validation_trials/reference_peer.rs',
     'crates/tdns-resolver/src/backend.rs',
+    'crates/tdns-resolver/src/backend/child.rs',
+    'crates/tdns-resolver/src/backend/diagnostics.rs',
+    'crates/tdns-resolver/src/config.rs',
+    'crates/tdns-resolver/src/lib.rs',
     'crates/tdns-resolver/src/native.rs',
     'crates/tdns-resolver/src/pool.rs',
     'crates/tdns-resolver/src/reply.rs',
+    'crates/tdns-wire/src/datagram.rs',
     'crates/tdnsd/src/dns.rs',
 )
 CONTROLS = (
@@ -40,6 +49,7 @@ CONTROLS = (
     'semantic checked verdict changed',
     'semantic CD diagnostic changed',
     'peer sequence changed',
+    'peer DNSSEC flags changed',
     'source digest changed',
     'source commit changed',
     'process identity reused',
@@ -49,6 +59,7 @@ SEMANTIC_DIAGNOSTIC = 'Attack detected! lab.example.com NSEC IN'
 REPLY_FIELDS = frozenset({
     'id', 'rcode', 'ad', 'cd', 'answers', 'authority', 'signatures', 'nsec', 'ede',
 })
+PEER_FIELDS = frozenset({'listener', 'cd', 'ecs', 'do', 'name', 'rd', 'source', 'type'})
 
 
 def sha(path):
@@ -118,9 +129,15 @@ def validate_peer(peer, name, count):
     }
     names[name + '.'] = names.get(name + '.', set()) | {1, 2}
     require(type(peer) is list and len(peer) == count
-            and peer[0]['name'] == name + '.' and peer[0]['type'] == 1
-            and all(row['source'] == '127.0.0.22'
-                    and row['type'] in names.get(row['name'], set()) for row in peer)
+            and all(type(row) is dict and set(row) == PEER_FIELDS for row in peer),
+            'signed-negative candidate peer row shape differs')
+    require(all(row['listener'] == '127.0.0.12:8854'
+                    and row['source'] == '127.0.0.22'
+                    and row['rd'] is True and row['cd'] is True
+                    and row['do'] is True and row['ecs'] is False for row in peer),
+            'signed-negative candidate peer DNSSEC flags, ECS or listener differ')
+    require(peer[0]['name'] == name + '.' and peer[0]['type'] == 1
+            and all(row['type'] in names.get(row['name'], set()) for row in peer)
             and sum(row['name'] == name + '.' and row['type'] == 1 for row in peer) == 1,
             'signed-negative candidate peer sequence shape differs')
 
@@ -226,15 +243,18 @@ def negative_controls(left, right, build, binaries):
     changed['ordinary'][0]['peer'][1], changed['ordinary'][0]['peer'][2] = (
         changed['ordinary'][0]['peer'][2], changed['ordinary'][0]['peer'][1])
     rejected(CONTROLS[3], 'independent peer sequence or reply differs', left, changed, build)
+    changed = copy.deepcopy(right)
+    changed['ordinary'][0]['peer'][0]['do'] = False
+    rejected(CONTROLS[4], 'peer DNSSEC flags, ECS or listener differ', left, changed, build)
     changed_build = copy.deepcopy(build)
     changed_build['source_sha256'][SOURCES[0]] = '0' * 64
-    rejected(CONTROLS[4], 'source digest differs', left, right, changed_build)
+    rejected(CONTROLS[5], 'source digest differs', left, right, changed_build)
     changed_build = copy.deepcopy(build)
     changed_build['source_commit'] = '0' * 40
-    rejected(CONTROLS[5], 'source commit is not an ancestor', left, right, changed_build)
+    rejected(CONTROLS[6], 'source commit is not an ancestor', left, right, changed_build)
     changed = copy.deepcopy(right)
     changed['process'] = left['process']
-    rejected(CONTROLS[6], 'process identity reused', left, changed, build)
+    rejected(CONTROLS[7], 'process identity reused', left, changed, build)
 
 
 def validate_report(report):
