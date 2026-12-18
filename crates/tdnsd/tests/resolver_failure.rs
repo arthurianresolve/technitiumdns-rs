@@ -606,7 +606,7 @@ fn s05_failure_001_cold_timeout_keeps_typed_failure_until_expiry() {
 }
 
 #[test]
-fn s05_failure_001_edns_timeout_plain_retry_recovers_and_caches() {
+fn s05_failure_001_edns_timeout_plain_retry_refetches_without_do_proof() {
     const NAME: &str = "fallback.lab.example.com.";
     let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
     peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
@@ -626,7 +626,12 @@ fn s05_failure_001_edns_timeout_plain_retry_recovers_and_caches() {
     let (size, _) = peer.recv_from(&mut bytes).unwrap();
     let first = Message::from_vec(&bytes[..size]).unwrap();
     assert_eq!(first.queries, query(54300, NAME).queries);
-    assert!(first.edns.is_some());
+    assert!(
+        first
+            .edns
+            .as_ref()
+            .is_some_and(|edns| edns.flags().dnssec_ok)
+    );
 
     let (size, source) = peer.recv_from(&mut bytes).unwrap();
     let plain = Message::from_vec(&bytes[..size]).unwrap();
@@ -646,10 +651,28 @@ fn s05_failure_001_edns_timeout_plain_retry_recovers_and_caches() {
     client
         .send_to(&query(54301, NAME).to_vec().unwrap(), listener)
         .unwrap();
+    let (size, _) = peer.recv_from(&mut bytes).unwrap();
+    let warm_edns = Message::from_vec(&bytes[..size]).unwrap();
+    assert_eq!(warm_edns.queries, query(54301, NAME).queries);
+    assert!(
+        warm_edns
+            .edns
+            .as_ref()
+            .is_some_and(|edns| edns.flags().dnssec_ok)
+    );
+
+    let (size, source) = peer.recv_from(&mut bytes).unwrap();
+    let warm_plain = Message::from_vec(&bytes[..size]).unwrap();
+    assert_eq!(warm_plain.queries, warm_edns.queries);
+    assert!(warm_plain.edns.is_none());
+    answer(&peer, &warm_plain, source, A::new(192, 0, 2, 30));
+
     let warm = receive(&client, listener);
     assert_eq!(warm.metadata.id, 54301);
     assert_eq!(warm.metadata.response_code, ResponseCode::NoError);
-    assert_eq!(warm.answers[0].data, cold.answers[0].data);
+    assert_eq!(warm.answers.len(), 1);
+    assert_eq!(warm.answers[0].ttl, 60);
+    assert_eq!(warm.answers[0].data, RData::A(A::new(192, 0, 2, 30)));
     peer.set_read_timeout(Some(Duration::from_millis(100)))
         .unwrap();
     no_peer_packet(&peer);
