@@ -48,20 +48,36 @@ scope `/24` after observing an outbound query with no ECS. On the pre-fix
 `389e1c8` candidate, the first client received `NOERROR` with that A and a
 second client received the warm A with **zero** second peer requests. The
 focused regression failed with exit 101: `NoError` where `ServFail` was
-required. This is a candidate observation; the pinned original's handling
-of this invalid peer response has not been captured.
+required. This is a candidate observation.
+
+The [pinned-original capture](resolver-ecs-unsolicited-reference.json) used
+the same invalid packet class with ECS disabled on the server. Two fresh
+process pairs agreed: the first client at `127.0.0.31` received the scoped A
+`192.0.2.10` with `NOERROR`, and the second client at `127.0.0.32` received
+the same A with **zero** second peer requests. Neither client
+query nor the outbound peer query had ECS; the peer response had source and
+scope `/24`. The response to clients omitted ECS. The comparator checked
+the exact wire packets, peer observer control, independent process IDs and
+three loaded assembly digests, and rejected eight mutation controls. This
+measures cross-client answer reuse on this UDP forwarding path. It does not
+separately observe the original's cache state or establish behavior for TCP,
+encrypted or iterative peers.
 
 The [native connection adapter](../../crates/tdns-resolver/src/backend.rs)
 now rejects unsolicited ECS before the response reaches Hickory resolution,
 DNSSEC diagnostics or the project cache, and fails closed if an outbound
 native request unexpectedly contains ECS. The [direct child adapter](../../crates/tdns-resolver/src/backend/child.rs)
 applies the same response guard. The corrected [UDP daemon regression](../../crates/tdnsd/tests/resolver_failure.rs)
-gets SERVFAIL with no A, then refetches after the bounded failure lifetime,
-accepts a plain A and serves it warm. The [child regression](../../crates/tdnsd/tests/authority/child.rs)
+uses the same A, TTL and ECS fields with clients at `127.0.0.31` and
+`127.0.0.32`: both get SERVFAIL with no A and zero second peer requests.
+It then refetches after the bounded failure lifetime, accepts a plain A and
+serves it warm across those clients. The [child regression](../../crates/tdnsd/tests/authority/child.rs)
 rejects an unsolicited scoped A and accepts an ordinary A for another name.
 This conservative response admission is registered as
-`S05-ECS-UNSOLICITED`; original-server comparison and independent review remain
-open. It does not enable native ECS forwarding.
+`S05-ECS-UNSOLICITED`. The Rust rejection is an intentional security
+deviation from the measured original UDP behavior; independent review and
+the full native transport matrix remain open. It does not enable native ECS
+forwarding.
 
 The first exploratory packet used a trailing-dot name with the old synthetic
 question encoder and received FORMERR before reaching the peer. The encoder
@@ -69,7 +85,15 @@ correction in `cf7fce6` and its regression test remove that harness error;
 the result above uses a valid question and observes the controlled first peer
 request. Raw packets and temporary resolver configuration remain outside Git.
 
+In the pinned [DnsClient source](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsClient.cs#L4694-L4705),
+the response path checks for a missing ECS response option only when the
+request itself has ECS. The measured result shows that this branch does not
+reject an unsolicited ECS response when the request lacks ECS. The reference
+capture does not isolate a separate cache-zone admission check, so the
+wire observation and peer count are the basis for the deviation.
+
 ```sh
+bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited
 cargo +1.99.1 build --locked --offline -p tdnsd
 for pass in a b; do
   python3 -Bu tools/reference/probe_native_ecs.py target/debug/tdnsd \

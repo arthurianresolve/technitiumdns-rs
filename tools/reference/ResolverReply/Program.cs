@@ -44,9 +44,10 @@ bool ecsOverlapNarrowExpiry = args.Length == 6 && args[5] == "--ecs-overlap-narr
 bool ecsV6OverlapLive = args.Length == 6 && args[5] == "--ecs-v6-overlap-live";
 bool ecsSpecialCoveringLive = args.Length == 6 && args[5] == "--ecs-special-covering-live";
 bool ecsRefused = args.Length == 6 && args[5] == "--ecs-refused";
+bool ecsUnsolicited = args.Length == 6 && args[5] == "--ecs-unsolicited";
 bool cacheAdmission = args.Length == 6 && args[5] == "--cache-admission";
 bool cacheMaintenance = args.Length == 6 && args[5] == "--cache-maintenance";
-if ((args.Length != 5 && !stale && !staleZeroTtl && !failure && !coldTimeout && !timeoutFallback && !staleSharing && !staleSharingIneligible && !sharing && !sharingDot && !sharingDoh2 && !allExpired && !allExpiredRecovery && !disconnect && !sharedDisconnect && !sharedDisconnectDot && !admission && !ecs && !ecsWire && !ecsZeroCoexistWire && !ecsChronological && !ecsExpiry && !ecsExpiryWire && !ecsViews && !ecsSpecial && !ecsSpecialWire && !ecsCapWire && !ecsOverlapLive && !ecsOverlapConcurrent && !ecsOverlapExpiry && !ecsOverlapNarrowExpiry && !ecsV6OverlapLive && !ecsSpecialCoveringLive && !ecsRefused && !cacheAdmission && !cacheMaintenance) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+if ((args.Length != 5 && !stale && !staleZeroTtl && !failure && !coldTimeout && !timeoutFallback && !staleSharing && !staleSharingIneligible && !sharing && !sharingDot && !sharingDoh2 && !allExpired && !allExpiredRecovery && !disconnect && !sharedDisconnect && !sharedDisconnectDot && !admission && !ecs && !ecsWire && !ecsZeroCoexistWire && !ecsChronological && !ecsExpiry && !ecsExpiryWire && !ecsViews && !ecsSpecial && !ecsSpecialWire && !ecsCapWire && !ecsOverlapLive && !ecsOverlapConcurrent && !ecsOverlapExpiry && !ecsOverlapNarrowExpiry && !ecsV6OverlapLive && !ecsSpecialCoveringLive && !ecsRefused && !ecsUnsolicited && !cacheAdmission && !cacheMaintenance) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run via the isolated recursive reply harness");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -132,6 +133,11 @@ if (ecsOverlapLive || ecsOverlapConcurrent || ecsOverlapExpiry || ecsOverlapNarr
 if (ecsRefused)
 {
     await ResolverEcsRefused.CaptureAsync(spec, args[4], assemblies);
+    return;
+}
+if (ecsUnsolicited)
+{
+    await ResolverEcsUnsolicited.CaptureAsync(spec, args[4], assemblies);
     return;
 }
 if (cacheAdmission || cacheMaintenance)

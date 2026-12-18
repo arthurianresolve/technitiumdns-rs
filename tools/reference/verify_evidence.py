@@ -46,6 +46,7 @@ from compare_resolver_ecs_cap_wire import validate_reference as validate_resolve
 from compare_resolver_ecs_v6_cap_wire import validate_reference as validate_resolver_ecs_v6_cap_wire_reference
 from compare_resolver_ecs_zero_wire import validate_reference as validate_resolver_ecs_zero_wire_reference
 from compare_resolver_ecs_refused import validate_reference as validate_resolver_ecs_refused_reference
+from compare_resolver_ecs_unsolicited import validate_reference as validate_resolver_ecs_unsolicited_reference
 from compare_resolver_ecs_expiry import validate_reference as validate_resolver_ecs_expiry_reference
 from compare_resolver_ecs_expiry_wire import validate_reference as validate_resolver_ecs_expiry_wire_reference
 from compare_resolver_ecs_views import validate_reference as validate_resolver_ecs_views_reference
@@ -1313,6 +1314,18 @@ verify_group(ROOT, [ecs_refused_input_path, ecs_refused_report_path],
              '7bbecd2ff358a662bd3b182cb8742efcc32f56f1053a537e7a7f57ad3b72a2ea',
              'S05 original ECS REFUSED fallback reference')
 print('S05 original resolver retried ECS REFUSED without ECS, returned A and served the warm query without a peer request.')
+ecs_unsolicited_input_path = s05 / 'resolver-ecs-unsolicited-inputs.json'
+ecs_unsolicited_report_path = s05 / 'resolver-ecs-unsolicited-reference.json'
+ecs_unsolicited_input_bytes = ecs_unsolicited_input_path.read_bytes()
+ecs_unsolicited_inputs = json.loads(ecs_unsolicited_input_bytes)
+ecs_unsolicited_report = json.loads(ecs_unsolicited_report_path.read_bytes())
+validate_resolver_ecs_unsolicited_reference(ecs_unsolicited_report,
+                                            ecs_unsolicited_inputs,
+                                            ecs_unsolicited_input_bytes)
+verify_group(ROOT, [ecs_unsolicited_input_path, ecs_unsolicited_report_path],
+             '193e986b2b13ab4f96f141af33f52606333b0d27bc21086b2b50f3e358165719',
+             'S05 original unsolicited ECS reference')
+print('S05 original served an unsolicited scoped A to another client with zero second peer requests; cache state was not separately observed.')
 ecs_cap_input_path = s05 / 'resolver-ecs-cap-wire-inputs.json'
 ecs_cap_report_path = s05 / 'resolver-ecs-cap-wire-reference.json'
 ecs_cap_input_bytes = ecs_cap_input_path.read_bytes()

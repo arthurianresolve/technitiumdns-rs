@@ -99,6 +99,15 @@ For the second-view control, also send identical public ECS from clients in two 
 
 For `S05-ECS-001`, also test a controlled upstream REFUSED answer to an ECS query. [RFC 7871 §7.3](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3) requires one retry without ECS to distinguish refusal of the option from refusal of the name. Keep the same overall deadline, validate the first response's ECS echo before retrying, and preserve the original client ECS on a successful final reply. A malformed echo must not trigger the fallback. The [pinned-server capture](../evidence/s05/resolver-ecs-refused-reference.json) confirms one retry without ECS, a successful A answer and a warm cache hit for its synthetic input. The [Rust daemon test](../crates/tdnsd/tests/forwarding_config.rs) replays the frozen client packets and agrees on the retry and warm-hit sequence.
 
+For `S05-ECS-001`, send a peer response carrying ECS to a native query without
+ECS. [RFC 7871 §7.2.1](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.2.1)
+forbids that response option. Compare first and second client answers,
+response ECS, outbound peer ECS and peer counts before permitting a global
+cache hit. The [pinned UDP capture](../evidence/s05/resolver-ecs-unsolicited-reference.json)
+accepted the scoped A and served it warm to another client. The
+[Rust guard](../evidence/s05/NATIVE-ECS-BOUNDARY.md#unsolicited-peer-ecs-while-native-ecs-is-disabled)
+rejects it; review this security deviation and extend the transport matrix.
+
 **Control.** Swap the selected answer while retaining the same scope and peer trace; require a mismatch. A cache entry list or source inspection alone cannot stand in for the measured DNS reply. Do not copy the candidate output into the reference expectation.
 
 ## Q028 · Origin of blocked answers
