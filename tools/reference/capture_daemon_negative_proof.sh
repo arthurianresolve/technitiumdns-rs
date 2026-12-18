@@ -21,6 +21,9 @@ printf 'Signed-negative Rust candidate directory: %s\n' "$record"
 target_dir="$record/target"
 daemon_binary="$target_dir/debug/tdnsd"
 peer_binary="$target_dir/debug/tdns-resolver-spike"
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+printf 'CARGO_PROFILE_DEV_DEBUG=%s\nCARGO_INCREMENTAL=%s\n' \
+  "$CARGO_PROFILE_DEV_DEBUG" "$CARGO_INCREMENTAL" > "$record/build-profile.txt"
 
 CARGO_TARGET_DIR="$target_dir" cargo +1.99.1 build --locked --offline -p tdnsd \
   --features tdns-resolver/fixture-roots \

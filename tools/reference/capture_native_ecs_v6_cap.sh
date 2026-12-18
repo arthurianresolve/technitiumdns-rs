@@ -11,8 +11,11 @@ mkdir -p .reference/native-ecs-v6-cap-runs
 record_dir=$(mktemp -d .reference/native-ecs-v6-cap-runs/capture.XXXXXX)
 target_dir="$record_dir/target"
 binary="$target_dir/debug/tdnsd"
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+printf 'CARGO_PROFILE_DEV_DEBUG=%s\nCARGO_INCREMENTAL=%s\n' \
+    "$CARGO_PROFILE_DEV_DEBUG" "$CARGO_INCREMENTAL" >"$record_dir/build-provenance.txt"
 printf 'build: CARGO_TARGET_DIR=%s cargo +1.99.1 build --locked --offline -p tdnsd\n' "$target_dir" \
-    >"$record_dir/build-provenance.txt"
+    >>"$record_dir/build-provenance.txt"
 CARGO_TARGET_DIR="$target_dir" cargo +1.99.1 build --locked --offline -p tdnsd \
     >"$record_dir/build.log" 2>&1
 binary_sha=$(sha256sum "$binary" | cut -d' ' -f1)
