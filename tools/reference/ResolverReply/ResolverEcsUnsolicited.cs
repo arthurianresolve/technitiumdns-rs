@@ -120,12 +120,25 @@ internal static class ResolverEcsUnsolicited
         var quiet = Task.Delay(observationMs, timeout.Token);
         if (pendingPeer.IsCompleted || await Task.WhenAny(pendingPeer, quiet) != quiet)
             throw new InvalidDataException("Unsolicited ECS peer request arrived after lookup");
+        var cacheQuery = new DnsDatagram(0, false, DnsOpcode.StandardQuery, false,
+            false, true, false, false, false, DnsResponseCode.NoError,
+            [question], udpPayloadSize: limit);
+        var cached = server.CacheZoneManager.Query(cacheQuery);
+        var cachedAnswer = cached?.Answer.SingleOrDefault(record =>
+            record.Type == DnsResourceRecordType.A);
+        var cachedEcs = cached?.GetEDnsClientSubnetOption();
         await server.StopAsync();
         if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly =>
             assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
             throw new InvalidOperationException("Excluded advisory dependency loaded");
         Console.WriteLine(JsonSerializer.Serialize(new {
             @case = spec.GetProperty("case").GetString(), rows, peer_requests = peerRequests,
+            cache_lookup = new {
+                address = (cachedAnswer?.RDATA as DnsARecordData)?.Address.ToString(),
+                ttl = cachedAnswer?.TTL,
+                ecs_source = cachedEcs?.SourcePrefixLength,
+                ecs_scope = cachedEcs?.ScopePrefixLength,
+            },
         }));
     }
 

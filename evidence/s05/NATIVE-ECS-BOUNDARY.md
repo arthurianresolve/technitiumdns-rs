@@ -54,14 +54,15 @@ The [pinned-original capture](resolver-ecs-unsolicited-reference.json) used
 the same invalid packet class with ECS disabled on the server. Two fresh
 process pairs agreed: the first client at `127.0.0.31` received the scoped A
 `192.0.2.10` with `NOERROR`, and the second client at `127.0.0.32` received
-the same A with **zero** second peer requests. Neither client
-query nor the outbound peer query had ECS; the peer response had source and
-scope `/24`. The response to clients omitted ECS. The comparator checked
-the exact wire packets, peer observer control, independent process IDs and
-three loaded assembly digests, and rejected eight mutation controls. This
-measures cross-client answer reuse on this UDP forwarding path. It does not
-separately observe the original's cache state or establish behavior for TCP,
-encrypted or iterative peers.
+the same A with **zero** second peer requests. Neither client query nor the
+outbound peer query had ECS; the peer response had source and scope `/24`.
+The response to clients omitted ECS. After both client replies, a direct
+cache-zone query returned `192.0.2.10` with TTL 60 and no ECS option. The
+comparator checked the exact wire packets, typed cache result, peer observer
+control, independent process IDs and three loaded assembly digests, and
+rejected nine mutation controls. This measures cross-client answer reuse and
+cache retention on this UDP forwarding path. It does not establish behavior
+for TCP, encrypted or iterative peers.
 
 The [native connection adapter](../../crates/tdns-resolver/src/backend.rs)
 now rejects unsolicited ECS before the response reaches Hickory resolution,
@@ -88,9 +89,9 @@ request. Raw packets and temporary resolver configuration remain outside Git.
 In the pinned [DnsClient source](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsClient.cs#L4694-L4705),
 the response path checks for a missing ECS response option only when the
 request itself has ECS. The measured result shows that this branch does not
-reject an unsolicited ECS response when the request lacks ECS. The reference
-capture does not isolate a separate cache-zone admission check, so the
-wire observation and peer count are the basis for the deviation.
+reject an unsolicited ECS response when the request lacks ECS. The direct
+cache lookup confirms the scoped A was retained without ECS metadata; the
+capture does not isolate every intermediate admission decision.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited

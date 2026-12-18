@@ -104,7 +104,8 @@ ECS. [RFC 7871 §7.2.1](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.2.
 forbids that response option. Compare first and second client answers,
 response ECS, outbound peer ECS and peer counts before permitting a global
 cache hit. The [pinned UDP capture](../evidence/s05/resolver-ecs-unsolicited-reference.json)
-accepted the scoped A and served it warm to another client. The
+accepted the scoped A, served it warm to another client and retained it in a
+direct cache lookup without ECS metadata. The
 [Rust guard](../evidence/s05/NATIVE-ECS-BOUNDARY.md#unsolicited-peer-ecs-while-native-ecs-is-disabled)
 rejects it; review this security deviation and extend the transport matrix.
 

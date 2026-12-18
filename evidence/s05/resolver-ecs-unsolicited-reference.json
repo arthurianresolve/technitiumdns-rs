@@ -50,7 +50,13 @@
         "peers": []
       }
     ],
-    "peer_requests": 1
+    "peer_requests": 1,
+    "cache_lookup": {
+      "address": "192.0.2.10",
+      "ttl": 60,
+      "ecs_source": null,
+      "ecs_scope": null
+    }
   },
   "comparison": {
     "peer_requests": [
@@ -70,7 +76,9 @@
       "source": 24,
       "scope": 24
     },
-    "client_ecs": null
+    "client_ecs": null,
+    "cache_address": "192.0.2.10",
+    "cache_ecs": null
   },
   "normalization": {
     "peer_dns_id": "zero after checking each query-response pair",
@@ -83,6 +91,7 @@
     "added ECS to outbound peer query",
     "removed ECS from unsolicited peer response",
     "added hidden warm peer request",
+    "changed cached answer",
     "removed peer observer control",
     "changed loaded assembly digest",
     "reused process"

@@ -1323,9 +1323,9 @@ validate_resolver_ecs_unsolicited_reference(ecs_unsolicited_report,
                                             ecs_unsolicited_inputs,
                                             ecs_unsolicited_input_bytes)
 verify_group(ROOT, [ecs_unsolicited_input_path, ecs_unsolicited_report_path],
-             '193e986b2b13ab4f96f141af33f52606333b0d27bc21086b2b50f3e358165719',
+             'c3e0af1f09db5d8284eec4c270742bb6412f857dff7c285778804e7371407e20',
              'S05 original unsolicited ECS reference')
-print('S05 original served an unsolicited scoped A to another client with zero second peer requests; cache state was not separately observed.')
+print('S05 original served an unsolicited scoped A to another client with zero second peer requests; direct cache lookup retained the A without ECS.')
 ecs_cap_input_path = s05 / 'resolver-ecs-cap-wire-inputs.json'
 ecs_cap_report_path = s05 / 'resolver-ecs-cap-wire-reference.json'
 ecs_cap_input_bytes = ecs_cap_input_path.read_bytes()

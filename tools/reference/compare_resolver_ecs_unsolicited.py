@@ -21,6 +21,7 @@ CONTROLS = (
     'added ECS to outbound peer query',
     'removed ECS from unsolicited peer response',
     'added hidden warm peer request',
+    'changed cached answer',
     'removed peer observer control',
     'changed loaded assembly digest',
     'reused process',
@@ -88,11 +89,16 @@ def validate_trial(trial, inputs, *, normalized=False):
     require(peer['response_hex'] == packet(ident, 0x8180, question, limit,
                                           answer=answer, option=option),
             'unsolicited ECS peer response differs')
+    require(trial['cache_lookup'] == {
+        'address': inputs['scoped_answer'], 'ttl': inputs['ttl'],
+        'ecs_source': None, 'ecs_scope': None,
+    }, 'unsolicited ECS cache state differs')
     return {'peer_requests': [1, 0], 'client_rcodes': [0, 0],
             'client_answers': [inputs['scoped_answer']] * 2,
             'outbound_peer_ecs': None,
             'unsolicited_peer_ecs': {'source': 24, 'scope': 24},
-            'client_ecs': None}
+            'client_ecs': None, 'cache_address': inputs['scoped_answer'],
+            'cache_ecs': None}
 
 
 def normalize(trial):
@@ -166,6 +172,9 @@ def negative_controls(first, second, inputs):
     bad[1][0]['rows'][1]['peer_requests'] = 1
     faults.append(bad)
     bad = copy.deepcopy(second)
+    bad[1][0]['cache_lookup']['address'] = inputs['plain_answer']
+    faults.append(bad)
+    bad = copy.deepcopy(second)
     bad[0]['peer_observer_control'] = False
     faults.append(bad)
     bad = copy.deepcopy(second)
@@ -175,7 +184,8 @@ def negative_controls(first, second, inputs):
     messages = (
         'client response differs', 'client response differs',
         'peer query differs', 'peer response differs', 'row peer count differs',
-        'observer control differs', 'loaded assembly digest differs',
+        'cache state differs', 'observer control differs',
+        'loaded assembly digest differs',
         'independent processes',
     )
     for label, fault, message in zip(CONTROLS, faults, messages, strict=True):
