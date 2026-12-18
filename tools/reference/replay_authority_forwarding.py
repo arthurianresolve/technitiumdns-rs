@@ -7,21 +7,39 @@ binary and --native-forwarder. The DoT cases here test source, flags, cache
 and failure handling. They do not authenticate a DNSSEC chain over DoT.
 """
 import contextlib
+import os
 from pathlib import Path
 import select
 import socket
+import ssl
 import struct
+import subprocess
 import sys
+import tempfile
 
-from replay_resolver_service import (OPT, channel, daemon, encrypted, fixture, forwarding_zone,
-                                     hold, packet, question, receive, release, require,
-                                     sections, send, target)
+from policy_report_wire import read_name
+from replay_resolver_service import (OPT, channel, daemon, fixture, forwarding_zone,
+                                     packet, question, quiet, receive, release,
+                                     require, sections, send, target)
 
 APEX = 'lab.example.com'
 HOSTS = [APEX, 'y.' + APEX, 'x.' + APEX]
 ADDRESS = '192.0.2.2'
 SOURCES = {name: f'127.0.0.{i}' for i, name in enumerate(
     ('catchall', 'wildcard', 'exact', 'default', 'native-a', 'native-b'), 21)}
+
+
+def hold(peer, expected, source='127.0.0.1'):
+    data, remote = peer.recvfrom(4096)
+    name, end = read_name(data, 12)
+    _, flags, questions, answers, authorities, additionals = struct.unpack_from('!6H', data)
+    require(remote[0] == source and name.lower() == expected and flags == 0x100
+            and (questions, answers, authorities, additionals) == (1, 0, 0, 1)
+            and data[end:end + 4] == b'\0\1\0\1',
+            f'unexpected question, flags or source for {expected}')
+    require(sections(data)[2] == [(41, 0x8000, b'')],
+            'forwarding peer query must request DNSSEC records')
+    return data[:2], data[12:end + 4], remote
 
 
 def primary():
@@ -179,6 +197,107 @@ def attribution():
                     print('S05-FORWARD-001 S06', mode, 'first rule', order[0]['domains'][0], actual)
 
 
+def encrypted_forwarder():
+    # Keep the native DoT matrix independent of the historical DO=0 helper.
+    with tempfile.TemporaryDirectory() as folder, socket.socket() as listener, channel() as base:
+        folder = Path(folder)
+        private, cert, ca, key, req, ext = (folder / name for name in
+                                       ('server.key', 'server.crt', 'ca.crt', 'ca.key',
+                                        'server.csr', 'extension'))
+        ext.write_text('subjectAltName=DNS:resolver.example\nbasicConstraints=CA:FALSE\n'
+                       'extendedKeyUsage=serverAuth\n')
+
+        def openssl(*args):
+            subprocess.run(['openssl', *args], check=True, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.PIPE)
+
+        openssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+                '-subj', '/CN=Test CA', '-keyout', key, '-out', ca)
+        openssl('req', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=resolver.example',
+                '-keyout', private, '-out', req)
+        openssl('x509', '-req', '-in', req, '-CA', ca, '-CAkey', key, '-CAcreateserial',
+                '-days', '1', '-extfile', ext, '-out', cert)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(cert, private)
+        listener.bind(('127.0.0.1', 0))
+        listener.listen()
+        listener.settimeout(4)
+        environment = dict(os.environ, SSL_CERT_FILE=str(ca), SSL_CERT_DIR=str(folder))
+
+        for validate in (False, True):
+            for tls_name in ('resolver.example', 'mismatch.example'):
+                secure = dict(target(listener, '127.0.0.29'), mode='tls',
+                              tls_name=tls_name, validate=validate)
+                name = 'secure.example.com'
+                route = [dict(clients='127.0.0.1/32', default=target(base),
+                              rules=[dict(domains=['*.example.com'], target=target(base)),
+                                     dict(domains=[name], target=target(base))],
+                              forwarders=[dict(name='blue', target=secure)])]
+                with daemon(base, views=route, environment=environment,
+                            zone=forwarding_zone(name)) as (client, _):
+                    outside = 'outside.example.com'
+                    control = send(client, outside, 116)
+                    release(base, hold(base, outside), '192.0.2.4', 60)
+                    packet(receive(client, control),
+                           dict(name=outside, address='192.0.2.4', ttl=60, udp_limit=1232), 116, 0)
+                    wire = send(client, name, 117)
+                    conn, remote = listener.accept()
+                    require(remote[0] == '127.0.0.29', 'encrypted route source changed')
+                    with conn:
+                        conn.settimeout(4)
+                        try:
+                            tls = context.wrap_socket(conn, server_side=True)
+                        except ssl.SSLError as error:
+                            require(tls_name == 'mismatch.example' and
+                                    ('ALERT' in str(error) or isinstance(error, ssl.SSLEOFError)),
+                                    f'unexpected TLS failure {tls_name}, validation={validate}: {error}')
+                        else:
+                            require(tls_name == 'resolver.example', 'TLS accepted wrong hostname')
+                            with tls:
+                                def read(count):
+                                    data = b''
+                                    while len(data) < count:
+                                        part = tls.recv(count - len(data))
+                                        require(part, 'unexpected TLS EOF')
+                                        data += part
+                                    return data
+
+                                size, = struct.unpack('!H', read(2))
+                                data = read(size)
+                                actual, pos = read_name(data, 12)
+                                require(actual.lower() == name and
+                                        data[pos:pos + 4] == b'\0\1\0\1',
+                                        'wrong DoT question')
+                                opt = sections(data)[2]
+                                require(bool(data[3] & 16) == validate and
+                                        len(opt) == 1 and opt[0][0] == 41 and
+                                        opt[0][1] == 0x8000,
+                                        f'DoT peer CD or DNSSEC OK flag changed: '
+                                        f'validate={validate}, cd={bool(data[3] & 16)}, opt={opt}')
+                                answer = (b'' if validate else b'\xc0\x0c' +
+                                          struct.pack('!HHIH', 1, 1, 60, 4) + b'\xc0\0\2\4')
+                                result = data[:2] + struct.pack('!5H',
+                                    0x8182 if validate else 0x8180, 1, bool(answer), 0, 1)
+                                result += data[12:pos + 4] + answer + OPT
+                                tls.sendall(struct.pack('!H', len(result)) + result)
+                                if not validate:
+                                    expected = dict(name=name, address='192.0.2.4', ttl=60,
+                                                    udp_limit=1232)
+                                    packet(receive(client, wire), expected, 117, 0)
+                                    packet(receive(client, send(client, name, 118)),
+                                           expected, 118, 0)
+                                    require(not tls.pending(), 'unexpected warm query over TLS')
+                                    quiet(tls)
+                    if validate or tls_name == 'mismatch.example':
+                        failed = bytes.fromhex(receive(client, wire)['response_hex'])
+                        require(failed[3] & 15 == 2 and not sections(failed)[0],
+                                'encrypted failure was accepted')
+                    quiet(base)
+                    quiet(listener)
+    print('Q033 S06 native matched encrypted route, peer source, CD/DO, warm reply, '
+          'name mismatch and no UDP fallback.')
+
+
 if __name__ == '__main__':
     require(len(sys.argv) == 2, 'usage: replay_authority_forwarding.py path-to-tdnsd')
     interfaces = Path('/proc/net/dev').read_text().splitlines()[2:]
@@ -187,4 +306,4 @@ if __name__ == '__main__':
     recursion()
     concurrent_views()
     attribution()
-    encrypted(native=True)
+    encrypted_forwarder()
