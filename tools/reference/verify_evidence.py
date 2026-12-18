@@ -1647,7 +1647,7 @@ if any((report['result'] != current_stale_referral['result']
        for report in historical_stale_referral):
     raise ValueError('S05 current stale-referral outcomes differ from historical replay')
 verify_group(ROOT, stale_referral_current_paths,
-             '36078255397242838d2295ada2ea1ab5f61e69827fd007ebd8de3ef74a6e4be6',
+             'c8ad40f2677a75384d0d0ed76a3fdfdf304cdfd445546b93b516eb49d4184503',
              'S05 current native stale-referral Rust daemon replay')
 verify_pre_positive_pair([
     s05 / 'resolver-stale-referral-daemon-current-pre-positive-ede-a.json',
@@ -2136,7 +2136,7 @@ native_view_paths = [
 ]
 compare_native_view_independent(*native_view_paths)
 verify_group(ROOT, native_view_paths,
-             'd57fcc952fc8e502f731cee4dc0927946b2620443fec87cddad4e83bba753ecd',
+             'b76b56d573011085a712773aeb8a65f2a93aaa60cffb118c045c10c01af6e699',
              'S05 native view atomicity Rust daemon replay')
 print('S05 native view replay retained separate cold work and warm hits across two independent process sets; Q010 review remains open.')
 
@@ -2622,7 +2622,7 @@ if any((report['result'] != current_native_ecs_v6_cap['result']
        for report in historical_native_ecs_v6_cap):
     raise ValueError('S05 current IPv6 ECS source-cap outcomes differ from historical replay')
 verify_group(ROOT, native_ecs_v6_cap_paths,
-             'f874cbfb7a88b5fff60ac4d890feb1d5f7ba1598e47e3c9467de948d7d921720',
+             'e60cc5ae9e7855707746d905439f0fed11b96459a3f11f883e153ed3783594ed',
              'S05 current native IPv6 ECS source-cap Rust daemon replay')
 print('S05 current native IPv6 ECS source-cap daemon replay matched historical outcomes in two independent processes; direct cache metadata remains unobserved.')
 ecs_zero_input_path = s05 / 'resolver-ecs-zero-wire-inputs.json'
@@ -2738,7 +2738,7 @@ for path in multi_ede_native:
             or newest_ede not in client['ede'] or oldest_ede in client['ede']):
         raise ValueError('S05 native oversized EDE result or retained tail differs')
 verify_group(ROOT, [*multi_ede_native, multi_ede_pair],
-             'addc3c7300f1a0f2c91279798f8461a252069f53eebb061b9d777cdb479c5898',
+             '194faeec1b9311f86eb7a6d71af8345610aff2061d2dcdbd9f99cf42862e75e4',
              'S05 exact-input native oversized EDE daemon replay')
 print('S05 pinned original oversized EDE timed out after TCP serialization overflow; two Rust daemons returned bounded 41,136-byte SERVFAIL with newest peer EDE and no older peer EDE.')
 
