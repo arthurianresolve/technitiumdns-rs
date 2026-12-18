@@ -1,7 +1,7 @@
 # S05 compatibility deviation adjudication queue
 
-17 December 2026. This is a row-by-row evidence-sufficiency review of the
-[39 registered differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+18 December 2026. This is a row-by-row evidence-sufficiency review of the
+[40 registered differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 The register retains the exact original observation, intended Rust value,
 source rationale, implementation, regressions and links. Every linked evidence
 path exists. The dispositions below decide which proposed differences remain
@@ -10,9 +10,10 @@ decision. They are **not independent approval**. The architecture requires
 both an integrated candidate comparison and independent review before a
 deviation leaves pending status. Approved differences: **zero**. Do not treat
 an intentionally stricter result as a compatibility match.
-The [latest completed `64ca3e2` rerun](INTEGRATION-2026-12-17-64CA3E2.md) exercises the
+The [latest completed local `186d823` rerun](INTEGRATION-2026-12-18-186D823.md) exercises the
 available integrated controls; it does not fill the unmatched Q043 matrix or
-replace a reviewer decision for any of the 39 rows.
+replace a reviewer decision for any of the 40 rows. That rerun predates the
+TTL-zero pinned capture and its frozen-input Rust regression.
 
 | ID | Engineering disposition | Remaining evidence or decision |
 | --- | --- | --- |
@@ -55,6 +56,7 @@ replace a reviewer decision for any of the 39 rows.
 | S05-SIGNED-AAAA-STALE | Directly covered signed AAAA stale behavior now matches the original's client replies in three schedules, each captured and replayed twice. Keep the signature lifetime bound. | Review the measured validation peer-work difference, broader signed forms and current integrated candidate independently before closing this provisional row. |
 | S05-STALE-RETRY-CONFIG | Use a separate `stale_retry_secs` setting for failed refreshes and keep `failure_secs` for cold failures. The default 10-second and observed 15-second replies passed two current daemon replays. | Independently review the intentional upper-bound difference: original 10–900 seconds; Rust 10–300 seconds under RFC 8767 and RFC 9520. The previously accepted Rust 1–9-second stale settings are rejected. |
 | S05-STALE-SIGNATURE-EXPIRY | Keep the Rust signature validity bound. Two pinned original processes served an expired RRSIG with AD and EDE 3 before releasing the held refresh; the focused Rust daemon replay uses the frozen expiry report and waits for its fresh generation. The [latest completed S05/S06 rerun](INTEGRATION-2026-12-17-64CA3E2.md) passed twice. | Independently review the standards-oriented answer difference. The original observation is confined to the directly covered signed A case. |
+| S05-STALE-ZERO-TTL | Retain the received TTL zero for the first client and invalidate old stale data. Six pinned original processes returned the new A with TTL 30 and held it internally as stale after the TTL-zero peer answer; Rust returned TTL zero and retained no entry, while both paths refetched the next read. | Independently review the [client TTL and internal state difference](CACHE-ADMISSION-REVIEW.md#pinned-ttl-zero-stale-refresh) under RFC 8767; repeat integrated S05/S06 acceptance on the current candidate. |
 
 Before a row can be approved, record a reviewer, reviewed candidate commit,
 exact original and Rust observations (or the explicit original evidence gap),

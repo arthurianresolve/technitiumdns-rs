@@ -235,5 +235,60 @@ as the stale generation, then returned a definitive TTL-zero A answer. The
 client received the new address with TTL zero, the resolver retained zero
 entries, and the next read reached the controlled peer for a third address.
 The focused test filter passed both admission-002 cases. This guards the
-separate `ttl = None` invalidation branch after the scope helper was shared;
-it does not supply a pinned-original TTL-zero capture or close Q027.
+separate `ttl = None` invalidation branch after the scope helper was shared.
+
+## Pinned TTL-zero stale refresh
+
+The [frozen input](resolver-stale-zero-ttl-inputs.json) primes a TTL-one A
+answer, waits for stale eligibility, then supplies a different authoritative
+A answer with TTL zero. A third answer is available at the same controlled
+UDP peer for the next client request. The [development-only runner](../../tools/reference/ResolverReply/ResolverStale.cs)
+uses the original server's cache manager and ordinary client/forwarder
+sockets. It records exact input and output packets in ignored raw files,
+normalizes typed observations for Git, checks the three loaded assembly
+digests against S00, and checks a 100 ms quiet window after the final answer.
+
+Three isolated pairs of .NET 10 processes (`3039780`/`3039831`,
+`3040008`/`3040087` and `3054452`/`3054597`) produced byte-identical
+[normalized reports](resolver-stale-zero-ttl-reference.json), SHA-256
+`6a68ceed2afab8d2bf360e5ac6e80a0d689fd8c507690dca3bd34c0ef37e8c68`.
+The comparator rejected nine changes to client answers, next peer work,
+retained stale state, peer refresh, loaded assembly digest, elapsed-time
+bound, release order and process independence. The first attempt to add the
+release-order control failed because its expected diagnostic text did not
+match the actual rejection; the control was corrected and all three pairs
+reprocessed successfully. An earlier pair (`3038106`/`3038157`) captured the same typed
+outcomes before the comparator file existed; that script exited 2 and its
+raw observations remain ignored under `.reference/resolver-stale-zero-ttl-runs/`.
+The established `--stale` mode was rerun after the reference-runner change:
+eight scenarios and four controls passed, and its regenerated normalized
+report was byte-identical to the committed `resolver-stale-reference.json`
+(SHA-256 `2e1afe25d93c28bd298d633574c58c41cd991dfc662ad9d2cb45d89cf6123362`).
+
+The pinned server returned the new `192.0.2.2` to the waiting client with
+TTL **30**, despite its peer response carrying TTL **0**. Its fresh cache
+query returned no entry, but its stale cache query exposed the new address
+with original TTL zero and an internal stale TTL of 30. The next client read
+sent one new peer query and received `192.0.2.3` with TTL 60. The [Rust
+regression](../../crates/tdns-resolver/tests/negative_cache.rs) replays the
+frozen name, IDs, answer addresses, TTLs and stale settings through the
+explicit-peer path. It returns `192.0.2.2` with TTL **0**, retains no entry,
+then reaches the peer for `192.0.2.3`. Its loopback client address is
+`127.0.0.30`, whereas the original runner uses `127.0.0.1`; neither query
+carries ECS. The client TTL and internal retained-state differences are
+tracked as `S05-STALE-ZERO-TTL`, pending independent review. The common next
+peer request is a measured match, not proof of cache-state parity.
+
+[RFC 8767 §4](https://www.rfc-editor.org/rfc/rfc8767.html#section-4)
+defines a zero TTL as usable only for the current transaction and says it
+should not be cached. It requires a successful authoritative NoError answer
+to refresh prior data. Rust preserves the received zero TTL on the client
+reply and invalidates the old stale generation. This standards-oriented
+choice remains a compatibility deviation until independently reviewed; Q027
+and integrated S05/S06 acceptance remain open.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --stale-zero-ttl
+python3 -B tools/reference/verify_evidence.py
+cargo +1.99.1 test --locked --offline -p tdns-resolver --test negative_cache s05_cache_admission_002
+```
