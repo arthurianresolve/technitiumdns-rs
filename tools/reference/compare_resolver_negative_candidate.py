@@ -86,9 +86,10 @@ def inputs_and_references():
     return ordinary, original, semantic, semantic_original
 
 
-def validate_provenance(build, *, binaries=None):
+def validate_provenance(build, *, binaries=None, require_current=True):
     require(set(build['source_sha256']) == set(SOURCES)
-            and all(build['source_sha256'][name] == sha(ROOT / name) for name in SOURCES),
+            and (not require_current
+                 or all(build['source_sha256'][name] == sha(ROOT / name) for name in SOURCES)),
             'signed-negative candidate source digest differs')
     require(build['cargo_lock_sha256'] == sha(ROOT / 'Cargo.lock')
             and build['ordinary_input_sha256'] == sha(EVIDENCE / 'resolver-negative-proof-inputs.json')
@@ -259,9 +260,9 @@ def negative_controls(left, right, build, binaries):
     rejected(CONTROLS[7], 'process identity reused', left, changed, build)
 
 
-def validate_report(report):
+def validate_report(report, *, require_current=True):
     ordinary, original, semantic, semantic_original = inputs_and_references()
-    validate_provenance(report['provenance'])
+    validate_provenance(report['provenance'], require_current=require_current)
     require(report['case'] == 'S05-VALIDATION-002'
             and len(report['process_ids']) == 2
             and all(type(pid) is int and pid > 0 for pid in report['process_ids'])
@@ -283,12 +284,13 @@ def validate_report(report):
 
 
 if __name__ == '__main__':
+    require(len(sys.argv) == 4,
+            'usage: compare_resolver_negative_candidate.py RUN DAEMON PEER')
     run = Path(sys.argv[1])
     left = json.loads((run / 'a.json').read_bytes())
     right = json.loads((run / 'b.json').read_bytes())
     build = json.loads((run / 'provenance.json').read_bytes())
-    binaries = (ROOT / 'target/debug/tdnsd',
-                ROOT / 'tools/resolver-spike/target/debug/tdns-resolver-spike')
+    binaries = (Path(sys.argv[2]), Path(sys.argv[3]))
     result = compare(left, right, build, binaries)
     negative_controls(left, right, build, binaries)
     output = run / 'comparison.json'
