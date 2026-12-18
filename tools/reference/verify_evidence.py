@@ -24,6 +24,8 @@ from compare_resolver_iterative import verify_report as verify_iterative_report
 from compare_resolver_iterative_ecs import validate_reference as validate_iterative_ecs_reference
 from compare_resolver_ecs_reporting import validate_report as validate_resolver_ecs_reporting_report
 from compare_resolver_ecs_private import validate_report as validate_resolver_ecs_private_report
+from compare_resolver_ecs_explicit_zero_net import validate_reference as validate_ecs_explicit_zero_net_reference
+from compare_resolver_ecs_cap_zero_no_client import validate_reference as validate_ecs_cap_zero_no_client_reference
 from compare_resolver_cname_negative import validate_report as validate_cname_negative_reference
 from compare_resolver_tc_incomplete import validate_report as validate_tc_incomplete_reference
 from replay_native_cname_negative import compare_independent as compare_native_cname_negative
@@ -359,6 +361,25 @@ verify_group(ROOT, [ecs_private_input_path, ecs_private_report_path],
              'c28fdf43c527517f04fa7e08a1cabb91d09cd2fe9e1e87460dd2c310286b9830',
              'S05 original ECS private-source reference')
 print('S05 original private socket and private client ECS cases sent no ECS upstream; explicit private ECS was omitted from the warm client reply.')
+ecs_explicit_zero_net_paths = [
+    s05 / 'resolver-ecs-explicit-zero-net-inputs.json',
+    s05 / 'resolver-ecs-explicit-zero-net-reference.json',
+]
+validate_ecs_explicit_zero_net_reference(json.loads(ecs_explicit_zero_net_paths[1].read_bytes()))
+verify_group(ROOT, ecs_explicit_zero_net_paths,
+             'dd27dad0cb23cee38dadf7cdbc19c18f873dc83de04ac328451efcd87e94133a',
+             'S05 original explicit 0NET ECS reference')
+print('S05 original explicit 0NET client ECS was sent upstream and retained with source/scope 8 across cold and warm replies.')
+ecs_cap_zero_no_client_paths = [
+    s05 / 'resolver-ecs-cap-zero-no-client-inputs.json',
+    s05 / 'resolver-ecs-cap-zero-no-client-reference.json',
+]
+validate_ecs_cap_zero_no_client_reference(
+    json.loads(ecs_cap_zero_no_client_paths[1].read_bytes()))
+verify_group(ROOT, ecs_cap_zero_no_client_paths,
+             '796c2fc72799b10c6470084eb8eb45e2b5d646eab676ce95b8ea0255d725974b',
+             'S05 original zero-cap no-client ECS reference')
+print('S05 original zero maximum accepted a no-client-ECS loopback route; upstream and client ECS were absent, with one cold and zero warm peer requests.')
 native_ecs_private_path = s05 / 'resolver-ecs-private-daemon-candidate.json'
 historical_native_ecs_private = json.loads(native_ecs_private_path.read_bytes())
 validate_native_ecs_private_report(historical_native_ecs_private, require_current=False)
