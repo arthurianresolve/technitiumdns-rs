@@ -87,7 +87,19 @@ uses the same synthetic DNS fields and rejects the unsolicited A with
 SERVFAIL. It observes one outbound request, zero second peer requests, a
 plain A for a different name, and recovery after the ten-second failure
 expiry. This is an intentional security difference, pending independent
-review. DoQ and iterative peers remain unmeasured.
+review. The [pinned-original DoQ capture](resolver-ecs-unsolicited-doq-reference.json)
+used the same DNS fields over authenticated QUIC with `doq` ALPN. Four fresh
+processes in two capture invocations agreed on normalized report SHA-256
+`ef159e07f15da28631285fb8fbfad75ad7c2de7abcf9faa84316bb7a127d5952`.
+The original again accepted the unsolicited scoped A, served it warm across
+clients with zero second peer requests and retained the A at TTL 60 without
+ECS metadata. The comparator checked exact DNS wire, one QUIC connection,
+`doq` ALPN, loaded assembly digests and eleven mutation controls. The first
+attempt exited before DNS traffic because .NET could not load MsQuic; the
+successful runs loaded the pinned, SHA-256-verified package into the isolated
+reference process. The Rust forwarding route currently rejects QUIC before
+readiness, so this is reference-only evidence until native DoQ egress and a
+matched daemon replay are implemented. Iterative peers remain unmeasured.
 
 The [native connection adapter](../../crates/tdns-resolver/src/backend.rs)
 now rejects unsolicited ECS before the response reaches Hickory resolution,
@@ -252,6 +264,7 @@ bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-tcp
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-dot
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-doh2
+bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-doq
 bash tools/reference/capture_resolver_views.sh --multi-ecs-unsolicited
 bash tools/reference/capture_resolver_views.sh --multi-ecs-unsolicited-all-invalid
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config \

@@ -221,6 +221,10 @@ def validate_reference(report, inputs, input_bytes, path='DnsServer UDP/Forwarde
             'host': 'localhost', 'content_type': 'application/dns-message',
             'accept': 'application/dns-message',
         }], 'stored unsolicited ECS DoH request differs')
+    if path == 'DnsServer UDP/DoQ Forwarder':
+        require(report['trial']['quic_connections'] == 1 and
+                report['trial']['alpn'] == 'doq',
+                'stored unsolicited ECS DoQ connection differs')
 
 
 def main():

@@ -1369,6 +1369,20 @@ verify_group(ROOT, [ecs_unsolicited_doh_input_path, ecs_unsolicited_doh_report_p
              '274902f792e6643f840c599a158d2c4d824a951e5fc459c648ba8d0584dbb40d',
              'S05 original DoH unsolicited ECS reference')
 print('S05 original DoH/2 forwarder served an unsolicited scoped A warm across clients and retained it without ECS metadata.')
+ecs_unsolicited_doq_input_path = s05 / 'resolver-ecs-unsolicited-doq-inputs.json'
+ecs_unsolicited_doq_report_path = s05 / 'resolver-ecs-unsolicited-doq-reference.json'
+ecs_unsolicited_doq_input_bytes = ecs_unsolicited_doq_input_path.read_bytes()
+ecs_unsolicited_doq_inputs = json.loads(ecs_unsolicited_doq_input_bytes)
+ecs_unsolicited_doq_report = json.loads(ecs_unsolicited_doq_report_path.read_bytes())
+validate_resolver_ecs_unsolicited_reference(ecs_unsolicited_doq_report,
+                                            ecs_unsolicited_doq_inputs,
+                                            ecs_unsolicited_doq_input_bytes,
+                                            'DnsServer UDP/DoQ Forwarder',
+                                            ('removed QUIC connection', 'changed QUIC ALPN'))
+verify_group(ROOT, [ecs_unsolicited_doq_input_path, ecs_unsolicited_doq_report_path],
+             'e573b255059135473210c12ab7e741bf222bb0bac3a4348fd3233229311627e2',
+             'S05 original DoQ unsolicited ECS reference')
+print('S05 original DoQ forwarder served an unsolicited scoped A warm across clients on one authenticated doq connection and retained it without ECS metadata.')
 ecs_unsolicited_multi_input_path = s05 / 'resolver-ecs-unsolicited-multi-inputs.json'
 ecs_unsolicited_multi_report_path = s05 / 'resolver-ecs-unsolicited-multi-reference.json'
 ecs_unsolicited_multi_input_bytes = ecs_unsolicited_multi_input_path.read_bytes()
