@@ -1,6 +1,6 @@
 {
   "case": "S05-ECS-001",
-  "source_commit": "e3db6288591f4ce6d11402b87d465ef2dcede5e3",
+  "source_commit": "d6f6b90b9ab85f46ada56bccd4a88c094c49da36",
   "source_sha256": {
     "tools/reference/replay_iterative_unsolicited_ecs.py": "4ab6afb92a3a51d1c0e54899aedc1eda50876bb0cb756b51fbb59177b8d12583",
     "tools/resolver-spike/src/validation_trials/reference_peer.rs": "b6f3b5666a74660b323e62495e7ffaf495c11a41a23958e675961e752daabcd4",
@@ -28,7 +28,7 @@
     "evidence/s05/resolver-iterative-unsolicited-ecs-inputs.json": "7026ce1980ec7213d522318a25d77b4b2657af6dca009b42ea18f91555799925",
     "evidence/s05/resolver-iterative-unsolicited-ecs-reference.json": "dd6c22e2b68ea11ac9980d84816cf24adbd0f2118c86024cf4a37b5cb28ea9ec",
     "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
-    "crates/tdns-wire/src/datagram.rs": "ca390de5bd8920bbfe334db8c787e95afcc15a09e64371c861a4b2611ef6119d",
+    "crates/tdns-wire/src/datagram.rs": "8c1b1ad332b06fa8eaaa0328768c948dd2196eae4eb6c40626657d3e6b440997",
     "crates/tdns-wire/src/datagram/ecs_wire.rs": "4528bf292f581670072adb2e9a46e2b6594118bfe98d4663decf9dd0c59e4d73",
     "crates/tdns-wire/src/datagram/policy.rs": "4e72f3fd1d592ce9557d9076bc5bef1b84dd8dbea321c39459cd79e983079c27",
     "crates/tdns-resolver/Cargo.toml": "8258deb1cea17f08a717a7e86369965bba0a25625e3fea08f8ea8f347ec9b01a",
@@ -36,14 +36,14 @@
     "crates/tdns-wire/Cargo.toml": "fa0e054a9f6b564ffd5183ad8b814e32d699934c2fa9b21551c0adb775a8d3da",
     "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c"
   },
-  "daemon_executable_sha256": "76cc9964823768b26b2c1d81c67fae419319ddfc5548500ca40e84974f2f77c6",
-  "peer_executable_sha256": "d278a941ed13b6ca4f8c1a149f6e67eef59024cf33cc15b8f6a594a61aff1d3a",
+  "daemon_executable_sha256": "5b8e489ee065fe76b402563b620e78f2925faaf174202e2e59cec1485a396a55",
+  "peer_executable_sha256": "77ac2a106653918c3c1c63970ba2c902c7e335121534afb073aac5335e1f0252",
   "process_ids": [
-    99378,
-    99382,
-    99384,
-    99386,
-    99388
+    179998,
+    180002,
+    180004,
+    180006,
+    180008
   ],
   "controls_rejected": [
     "warm client answer admitted",

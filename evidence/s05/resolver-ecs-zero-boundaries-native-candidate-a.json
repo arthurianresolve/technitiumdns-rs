@@ -2,7 +2,7 @@
   "case": "S05-ECS-001",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "e3db6288591f4ce6d11402b87d465ef2dcede5e3",
+    "source_commit": "d6f6b90b9ab85f46ada56bccd4a88c094c49da36",
     "source_sha256": {
       "tools/reference/capture_native_ecs_zero_boundaries.sh": "8797eb1a02c1ab1df7de2bc6febc41ade10f3219e816879872addf1d61d62dc4",
       "tools/reference/replay_native_ecs_zero_boundaries.py": "ed5d26ec39ad55ac25fdbbc5aa95e939b146d3fbed35cb0dd9a98e9ae67ed7d7",
@@ -35,7 +35,7 @@
       "crates/tdns-cache/src/lib.rs": "900413503005e0e64fa095258d42dd085efcd575bc21dd1f48d07f69a2243123",
       "crates/tdnsd/src/dns.rs": "b0c425e06160b486abbfb317c8c86055158f5d78e06e545a40d751672e069411",
       "crates/tdnsd/src/main.rs": "3d0cdeefb096861b51f39f97ce3d84ef06a30cd32f616fbf6c7db99509c6378f",
-      "crates/tdns-wire/src/datagram.rs": "ca390de5bd8920bbfe334db8c787e95afcc15a09e64371c861a4b2611ef6119d",
+      "crates/tdns-wire/src/datagram.rs": "8c1b1ad332b06fa8eaaa0328768c948dd2196eae4eb6c40626657d3e6b440997",
       "crates/tdns-wire/src/datagram/ecs_wire.rs": "4528bf292f581670072adb2e9a46e2b6594118bfe98d4663decf9dd0c59e4d73",
       "crates/tdns-wire/src/datagram/policy.rs": "4e72f3fd1d592ce9557d9076bc5bef1b84dd8dbea321c39459cd79e983079c27",
       "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
@@ -45,7 +45,7 @@
       "crates/tdns-wire/Cargo.toml": "fa0e054a9f6b564ffd5183ad8b814e32d699934c2fa9b21551c0adb775a8d3da",
       "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c"
     },
-    "daemon_executable_sha256": "554db87a4a309314b0cedc4455ff245947b2defb7c1dde356fb5eec713ba08e9",
+    "daemon_executable_sha256": "d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "explicit_input_sha256": "d7a0ca47ae8b53d857e9e3768d9f84780e4f1042c51210f7879d62bddf60bc75",
     "explicit_original_sha256": "f871a8bb79bc21663fcf6a5752fe4cb3f8b61418d97a2aeea7cd3ea8617666ed",
@@ -53,8 +53,8 @@
     "cap_original_sha256": "e4f60d8cba6609ca7e0350571f68ddef422e5fc37a4f1f6f9ab42e9a0ac2ac10"
   },
   "process_ids": [
-    83314,
-    83315
+    163335,
+    163336
   ],
   "result": {
     "explicit_0net": {
