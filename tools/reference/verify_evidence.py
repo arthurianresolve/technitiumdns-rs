@@ -1339,6 +1339,20 @@ verify_group(ROOT, [ecs_unsolicited_tcp_input_path, ecs_unsolicited_tcp_report_p
              '43566fde998ca2428ad377ed19983a2051b919edead7ed1d8b646d0f89bff4e8',
              'S05 original TCP unsolicited ECS reference')
 print('S05 original TCP forwarder also served an unsolicited scoped A warm across clients and retained the A without ECS metadata.')
+ecs_unsolicited_dot_input_path = s05 / 'resolver-ecs-unsolicited-dot-inputs.json'
+ecs_unsolicited_dot_report_path = s05 / 'resolver-ecs-unsolicited-dot-reference.json'
+ecs_unsolicited_dot_input_bytes = ecs_unsolicited_dot_input_path.read_bytes()
+ecs_unsolicited_dot_inputs = json.loads(ecs_unsolicited_dot_input_bytes)
+ecs_unsolicited_dot_report = json.loads(ecs_unsolicited_dot_report_path.read_bytes())
+validate_resolver_ecs_unsolicited_reference(ecs_unsolicited_dot_report,
+                                            ecs_unsolicited_dot_inputs,
+                                            ecs_unsolicited_dot_input_bytes,
+                                            'DnsServer UDP/DoT Forwarder',
+                                            ('removed TLS handshake', 'changed TLS name'))
+verify_group(ROOT, [ecs_unsolicited_dot_input_path, ecs_unsolicited_dot_report_path],
+             '7143aba965d3dc56e2eecb2234383ac883d425e3d52c5607d4e56ecb99633d4e',
+             'S05 original DoT unsolicited ECS reference')
+print('S05 original DoT forwarder accepted the unsolicited scoped A, reused it across clients and retained it without ECS metadata; TLS name localhost was observed.')
 ecs_cap_input_path = s05 / 'resolver-ecs-cap-wire-inputs.json'
 ecs_cap_report_path = s05 / 'resolver-ecs-cap-wire-reference.json'
 ecs_cap_input_bytes = ecs_cap_input_path.read_bytes()

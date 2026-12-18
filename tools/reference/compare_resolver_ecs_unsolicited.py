@@ -198,7 +198,7 @@ def negative_controls(first, second, inputs, path='DnsServer UDP/Forwarder'):
             raise ValueError(f'unsolicited ECS negative control accepted: {label}')
 
 
-def validate_reference(report, inputs, input_bytes, path='DnsServer UDP/Forwarder'):
+def validate_reference(report, inputs, input_bytes, path='DnsServer UDP/Forwarder', extra_controls=()):
     profile(inputs)
     validate_provenance(report['provenance'], inputs, path)
     require(report['provenance']['peer_observer_control'] is True and
@@ -208,9 +208,13 @@ def validate_reference(report, inputs, input_bytes, path='DnsServer UDP/Forwarde
             'stored unsolicited ECS provenance differs')
     require(validate_trial(report['trial'], inputs, normalized=True) ==
             report['comparison'] and
-            report['controls_rejected'] == list(CONTROLS) and
+            report['controls_rejected'] == [*CONTROLS, *extra_controls] and
             report['input_sha256'] == hashlib.sha256(input_bytes).hexdigest(),
             'stored unsolicited ECS result, controls or input digest differs')
+    if path == 'DnsServer UDP/DoT Forwarder':
+        require(report['trial']['tls_handshakes'] == 1 and
+                report['trial']['tls_names'] == ['localhost'],
+                'stored unsolicited ECS DoT handshake differs')
 
 
 def main():

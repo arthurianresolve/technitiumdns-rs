@@ -2,7 +2,10 @@ using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using DnsServerCore;
 using DnsServerCore.Dns;
@@ -14,7 +17,7 @@ internal static class ResolverEcsUnsolicitedTcp
 {
     private sealed record PeerRow(string query_hex, string response_hex, string requester, bool scoped);
 
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool tls = false)
     {
         string name = spec.GetProperty("name").GetString()!;
         ushort firstId = spec.GetProperty("first_id").GetUInt16();
@@ -29,6 +32,9 @@ internal static class ResolverEcsUnsolicitedTcp
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
         var endpoint = new IPEndPoint(IPAddress.Loopback, 54058);
         var peerEndpoint = new IPEndPoint(IPAddress.Parse("127.0.0.11"), 53011);
+        using var certificate = tls
+            ? new X509Certificate2(Path.Combine(config, "server.pfx"), "disposable")
+            : null;
         var listener = new TcpListener(peerEndpoint);
         listener.Start();
         using var control = new TcpClient(AddressFamily.InterNetwork);
@@ -52,8 +58,10 @@ internal static class ResolverEcsUnsolicitedTcp
         secondClient.Connect(endpoint);
         var peers = new ConcurrentQueue<PeerRow>();
         var errors = new ConcurrentQueue<Exception>();
+        var tlsNames = new ConcurrentQueue<string>();
         var handlers = new List<Task>();
         int peerRequests = 0;
+        int tlsHandshakes = 0;
         var acceptTask = AcceptAsync();
 
         await using var log = new LogManager(true, config);
@@ -64,13 +72,16 @@ internal static class ResolverEcsUnsolicitedTcp
         server.ForwarderRetries = 1;
         server.ForwarderTimeout = server.ClientTimeout = 1000;
         server.UdpPayloadSize = limit;
-        server.Forwarders = [new NameServerAddress(peerEndpoint, DnsTransportProtocol.Tcp)];
+        server.Forwarders = [tls
+            ? new NameServerAddress("localhost", peerEndpoint, DnsTransportProtocol.Tls)
+            : new NameServerAddress(peerEndpoint, DnsTransportProtocol.Tcp)];
         await server.StartAsync(true);
 
         Console.WriteLine(JsonSerializer.Serialize(new {
             process = Environment.ProcessId, runtime = Environment.Version.ToString(),
             culture = CultureInfo.CurrentCulture.Name, assemblies,
-            path = "DnsServer UDP/TCP Forwarder", case_id = spec.GetProperty("case").GetString(),
+            path = tls ? "DnsServer UDP/DoT Forwarder" : "DnsServer UDP/TCP Forwarder",
+            case_id = spec.GetProperty("case").GetString(),
             peer_observer_control = true, ecs_enabled = server.EDnsClientSubnet,
             forwarder_peer = peerEndpoint.ToString(), observation_ms = observationMs,
         }));
@@ -120,7 +131,7 @@ internal static class ResolverEcsUnsolicitedTcp
         if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly =>
             assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
             throw new InvalidOperationException("Excluded advisory dependency loaded");
-        Console.WriteLine(JsonSerializer.Serialize(new {
+        var observation = new {
             @case = spec.GetProperty("case").GetString(), rows, peer_requests = peerRequests,
             cache_lookup = new {
                 address = (cachedAnswer?.RDATA as DnsARecordData)?.Address.ToString(),
@@ -128,7 +139,15 @@ internal static class ResolverEcsUnsolicitedTcp
                 ecs_source = cachedEcs?.SourcePrefixLength,
                 ecs_scope = cachedEcs?.ScopePrefixLength,
             },
-        }));
+        };
+        if (tls)
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                observation.@case, observation.rows, observation.peer_requests,
+                observation.cache_lookup, tls_handshakes = tlsHandshakes,
+                tls_names = tlsNames.ToArray(),
+            }));
+        else
+            Console.WriteLine(JsonSerializer.Serialize(observation));
 
         async Task AcceptAsync()
         {
@@ -150,7 +169,19 @@ internal static class ResolverEcsUnsolicitedTcp
             {
                 try
                 {
-                    var stream = client.GetStream();
+                    using Stream stream = tls
+                        ? new SslStream(client.GetStream(), false)
+                        : client.GetStream();
+                    if (stream is SslStream secure)
+                        await secure.AuthenticateAsServerAsync(new SslServerAuthenticationOptions {
+                            ServerCertificateSelectionCallback = (_, hostName) => {
+                                tlsNames.Enqueue(hostName ?? "");
+                                return certificate;
+                            },
+                            EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
+                        }, stopPeer.Token);
+                    if (stream is SslStream)
+                        Interlocked.Increment(ref tlsHandshakes);
                     while (!stopPeer.IsCancellationRequested)
                     {
                         byte[] header = new byte[2];
