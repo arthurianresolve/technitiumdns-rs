@@ -1554,7 +1554,8 @@ impl PeerForwarder {
                 upstream_source,
             );
         };
-        response.shape_recursive_response(&upstream_query, self.limits.udp_payload)?;
+        // Inspect the peer's original options before shaping can remove an
+        // unsolicited OPT from a client that did not negotiate EDNS.
         let ttl = if !route_cache_only && request.eligible_unsigned_a_cache_query() {
             response
                 .cacheable_unsigned_a_ttl(&upstream_query)
@@ -1562,6 +1563,7 @@ impl PeerForwarder {
         } else {
             None
         };
+        response.shape_recursive_response(&upstream_query, self.limits.udp_payload)?;
         let mut client_response = response.clone();
         client_response.shape_recursive_response(request, self.limits.udp_payload)?;
         client_response.discard_malformed_response_ede();
