@@ -27,7 +27,7 @@ reference evidence.
 The [explicit-peer cache review](CACHE-ADMISSION-REVIEW.md) and [ECS review](ECS-CACHE-REVIEW.md)
 cover the other entry path. The [S05 functional review](EXIT.md) applies to
 its stated commit and scope; later changes reopen integrated review. The
-[current integration rerun](INTEGRATION-2026-12-18-2F53DE5.md) covers this
+[integration rerun at `2f53de5`](INTEGRATION-2026-12-18-2F53DE5.md) covers this
 backend reconciliation at a pinned candidate. Q043, peer-work differences,
 independent deviation approval and S05/S06 integrated acceptance remain open.
 No unmeasured performance or compatibility claim follows from this component

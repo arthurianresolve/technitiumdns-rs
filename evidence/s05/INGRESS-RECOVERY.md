@@ -25,7 +25,7 @@ cover cancelled-task slot return and the three resource error classes. This
 is a Rust robustness correction. No pinned C# task-panic or file-descriptor
 exhaustion observation exists, so it makes no original-server compatibility
 claim. S05/S06 integrated acceptance remains open and this source change
-has a [new current-candidate rerun](INTEGRATION-2026-12-17-188C501.md).
+has an [integration rerun at `188c501`](INTEGRATION-2026-12-17-188C501.md).
 
 The tests were run against an ignored `git archive` of pre-change `1a1d8ca`
 with the same new test file: **zero passed, two failed** (exit 101). After

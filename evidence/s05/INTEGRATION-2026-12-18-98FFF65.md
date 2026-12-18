@@ -20,7 +20,7 @@ loopback peers in a disposable user and network namespace.
 | Zone publication | `replay_zones.sh` passed two internal passes, each with 23 publication snapshots and 126 UDP replies across seven delegation cases. |
 | Decoder | `replay_decode.sh` passed two internal passes, each with eight matched reference layouts, 22 Rust work traces and three rejected incomplete traces. |
 | Signed child | Two independent `independent_child.py` processes passed Ed25519 and ECDSA P-384 signed answer, wrong delegation key, disabled validation and altered signature cases. The optional Python environment printed DSA import deprecation warnings; the cases did not use DSA. |
-| GitHub CI before this increment | [Verify](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50280070206) and [Resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50280070259) passed on the base `7167ac2`. New-head CI was pending when this record was written. |
+| GitHub CI | [Verify](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50282670552), [Resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50282670580) and [DNSCrypt decision evidence](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50282670604) all passed on pushed `8968a1d`, which contains the tested `98fff65` source and this record. |
 
 ## Reproduction
 

@@ -226,7 +226,7 @@ cargo +1.99.1 test --locked --offline -p tdns-resolver --test negative_cache s05
 The first attempted extra ECS-budget probe retained only one of two positive
 scopes under its small byte limit, so it did not test scoped invalidation and
 was removed. Do not count it as a pass or as Q043 evidence. The
-[current integrated candidate rerun](INTEGRATION-2026-12-18-186D823.md)
+[integration rerun at `186d823`](INTEGRATION-2026-12-18-186D823.md)
 passed before the TTL-zero follow-up; independent review of any related
 compatibility differences remains open.
 
