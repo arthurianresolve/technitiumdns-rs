@@ -1,0 +1,18 @@
+{
+  "case": "S05-POS-EDE-ADMISSION",
+  "path": "DnsServer UDP/Forwarder/CacheZoneManager",
+  "peer": "127.0.0.12:8856",
+  "listen": "127.0.0.1:54060",
+  "udp_limit": 1232,
+  "first_id": 6500,
+  "answer_ttl": 30,
+  "answer_address": "192.0.2.77",
+  "client_timeout_ms": 1500,
+  "forwarder_timeout_ms": 1000,
+  "observation_ms": 100,
+  "scenarios": [
+    {"id": "S05-POS-BASELINE", "name": "plain-positive.example", "ede": "none"},
+    {"id": "S05-POS-VALID-EDE", "name": "valid-ede-positive.example", "ede": "valid"},
+    {"id": "S05-POS-SHORT-EDE", "name": "short-ede-positive.example", "ede": "one_byte"}
+  ]
+}
