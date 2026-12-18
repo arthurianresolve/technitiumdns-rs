@@ -181,6 +181,8 @@ def check_trial(header, row, mode, inputs):
     require([entry.get('peer_requests') for entry in row['clients']] == [2, 0],
             'CNAME-negative cold or warm peer work changed')
     code = 3 if mode == 'nxdomain' else 0
+    client_cname_ttls = []
+    client_soa_ttls = []
     for index, entry in enumerate(row['clients']):
         phase = 'cold' if index == 0 else 'warm'
         source, port = entry['source'].rsplit(':', 1)
@@ -194,6 +196,9 @@ def check_trial(header, row, mode, inputs):
         dns_packet(entry['response_hex'], inputs, qname=inputs['name'], ident=ident,
                    response=True, rcode=code, alias=True, denial=True,
                    scope=inputs['denial_scope'], label='client response')
+        answers, authorities, _ = record_sections(bytes.fromhex(entry['response_hex']))
+        client_cname_ttls.append(answers[0].ttl)
+        client_soa_ttls.append(authorities[0].ttl)
     for index, entry in enumerate(row['peers']):
         kind = 'alias' if index == 0 else 'terminal'
         require(entry['phase'] == 'cold' and entry['kind'] == kind,
@@ -212,7 +217,9 @@ def check_trial(header, row, mode, inputs):
     check_cache(row['cache_records'], mode, inputs)
     return {
         'mode': mode, 'client_rcode': code, 'client_cname': inputs['target'],
-        'client_soa': inputs['zone'], 'client_ecs_source': inputs['client_ecs']['source'],
+        'client_soa': inputs['zone'], 'client_cname_ttls': client_cname_ttls,
+        'client_soa_ttls': client_soa_ttls,
+        'client_ecs_source': inputs['client_ecs']['source'],
         'client_ecs_scope': inputs['denial_scope'],
         'peer_queries': [[inputs['name'], 'A'], [inputs['target'], 'A']],
         'peer_scopes': [inputs['alias_scope'], inputs['denial_scope']],
@@ -367,6 +374,7 @@ def validate_report(report, inputs_path):
     expected = [{
         'mode': mode, 'client_rcode': 3 if mode == 'nxdomain' else 0,
         'client_cname': inputs['target'], 'client_soa': inputs['zone'],
+        'client_cname_ttls': [60, 60], 'client_soa_ttls': [60, 60],
         'client_ecs_source': 24, 'client_ecs_scope': 24,
         'peer_queries': [[inputs['name'], 'A'], [inputs['target'], 'A']],
         'peer_scopes': [16, 24], 'peer_requests': [2, 0],
