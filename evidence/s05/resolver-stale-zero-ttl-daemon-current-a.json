@@ -2,7 +2,7 @@
   "case": "S05-CACHE-ADMISSION-002",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "0124c256da6a71f48b6a8cdd437f1324e4aadbb6",
+    "source_commit": "e83769d5a8952c27aa7d102addd4d369bc9504d8",
     "source_committed": true,
     "source_sha256": {
       "tools/reference/capture_native_stale_zero_ttl.sh": "9e950af6a04c5bb5adb312e521f284d8fc6dd79690007de2e65d62a56402a7ca",
@@ -26,18 +26,18 @@
       "crates/tdns-resolver/src/native.rs": "c260b3b3eb24c7e07c5c29520debaf7588522a8f62f64c505203f0c4c5552a49",
       "crates/tdnsd/src/dns.rs": "b0c425e06160b486abbfb317c8c86055158f5d78e06e545a40d751672e069411",
       "crates/tdnsd/src/main.rs": "3d0cdeefb096861b51f39f97ce3d84ef06a30cd32f616fbf6c7db99509c6378f",
-      "crates/tdns-wire/src/datagram.rs": "ca390de5bd8920bbfe334db8c787e95afcc15a09e64371c861a4b2611ef6119d",
+      "crates/tdns-wire/src/datagram.rs": "8c1b1ad332b06fa8eaaa0328768c948dd2196eae4eb6c40626657d3e6b440997",
       "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
       "crates/tdns-resolver/Cargo.toml": "8258deb1cea17f08a717a7e86369965bba0a25625e3fea08f8ea8f347ec9b01a",
       "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c",
       "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934"
     },
-    "daemon_executable_sha256": "554db87a4a309314b0cedc4455ff245947b2defb7c1dde356fb5eec713ba08e9",
+    "daemon_executable_sha256": "d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "input_sha256": "71300a0d7130b5511364a80e797e11ec2d44ac2cdd11f348a5881fe82f67616d",
     "original_reference_sha256": "6a68ceed2afab8d2bf360e5ac6e80a0d689fd8c507690dca3bd34c0ef37e8c68"
   },
-  "process_id": 70470,
+  "process_id": 140888,
   "result": {
     "observer_control": true,
     "prime": {
