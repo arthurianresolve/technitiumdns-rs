@@ -189,8 +189,8 @@ def validate_candidate(result, inputs):
             and row['peer_observer_control'] is True,
             'native benchmark-source peer work changed')
     require(row['answer'] == inputs['answer']
-            and row['client_rcodes'] == [0, 0]
-            and row['client_flags'] == [0x8180, 0x8180]
+            and row['client_rcodes'] == [0, 0, 0]
+            and row['client_flags'] == [0x8180, 0x8180, 0x8180]
             and row['answer_ttls'] == [inputs['ttl']] * 3
             and row['cache_record_observed'] is False,
             'native benchmark-source answer, TTL or cache observation changed')
