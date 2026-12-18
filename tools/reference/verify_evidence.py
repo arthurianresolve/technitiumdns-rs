@@ -814,15 +814,43 @@ verify_group(ROOT, [stale_referral_input_path, stale_referral_report_path],
              '55843d15990fd519e09d5db94fd086fb08fbc7a3edc88fcf9bfe3d1f7a70fd38',
              'S05 original stale-referral reference')
 print('S05 pinned NS-only stale refresh replaced the old stale A with empty NOERROR; eight controls rejected.')
-stale_referral_candidate_paths = [
+historical_stale_referral_paths = [
     s05 / 'resolver-stale-referral-daemon-candidate-a.json',
     s05 / 'resolver-stale-referral-daemon-candidate-b.json',
 ]
-compare_native_stale_referral(*stale_referral_candidate_paths)
-verify_group(ROOT, stale_referral_candidate_paths,
+verify_group(ROOT, historical_stale_referral_paths,
              '589b3cf884492da691941caac8827759df1d47b8d2590d2b3446cd2028b1a457',
-             'S05 native stale-referral Rust daemon replay')
-print('S05 native stale-referral daemon retained the A with EDE 3 in two source-bound processes; original empty NOERROR remains a pending deviation.')
+             'S05 historical native stale-referral Rust daemon replay')
+historical_stale_referral = [json.loads(path.read_bytes())
+                             for path in historical_stale_referral_paths]
+for report in historical_stale_referral:
+    build = report['provenance']
+    commit = build['source_commit']
+    if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                      cwd=ROOT, check=False, capture_output=True).returncode != 0:
+        raise ValueError('S05 historical stale-referral source commit is not an ancestor')
+    for source, expected_digest in build['source_sha256'].items():
+        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
+                              check=False, capture_output=True)
+        if (blob.returncode != 0
+                or hashlib.sha256(blob.stdout).hexdigest() != expected_digest):
+            raise ValueError(f'S05 historical stale-referral source blob changed: {source}')
+if historical_stale_referral[0]['process_id'] == historical_stale_referral[1]['process_id']:
+    raise ValueError('S05 historical stale-referral process identity reused')
+stale_referral_current_paths = [
+    s05 / 'resolver-stale-referral-daemon-current-a.json',
+    s05 / 'resolver-stale-referral-daemon-current-b.json',
+]
+compare_native_stale_referral(*stale_referral_current_paths)
+current_stale_referral = json.loads(stale_referral_current_paths[0].read_bytes())
+if any((report['result'] != current_stale_referral['result']
+        or report['reference_comparison'] != current_stale_referral['reference_comparison'])
+       for report in historical_stale_referral):
+    raise ValueError('S05 current stale-referral outcomes differ from historical replay')
+verify_group(ROOT, stale_referral_current_paths,
+             'affa05a757ee692da5b1d88f56c4b2326afb3a7b57988772fb39968b1001dc46',
+             'S05 current native stale-referral Rust daemon replay')
+print('S05 current native stale-referral daemon retained the A with EDE 3 in two source-bound processes; six controls rejected. Original empty NOERROR remains a pending deviation.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)

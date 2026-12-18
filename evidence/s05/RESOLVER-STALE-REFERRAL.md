@@ -64,7 +64,7 @@ NOERROR. The referral supplies neither, so the Rust policy treats it as an
 incomplete refresh. This preserves a previously usable answer instead of
 replacing it with an empty result that suppresses new peer work. The current
 Rust regression uses a different synthetic name and retry timing from the
-pinned input. The [matched daemon replay](resolver-stale-referral-daemon-candidate-a.json)
+pinned input. The [historical matched daemon replay](resolver-stale-referral-daemon-candidate-a.json)
 and its [independent repeat](resolver-stale-referral-daemon-candidate-b.json)
 now use the frozen name, IDs, peer packets and timer settings from the original
 input. Both were captured in fresh loopback-only namespaces at committed
@@ -90,6 +90,22 @@ establishes the answer difference and matching peer silence, while direct Rust
 cache metadata remains a separate observation gap. Independent review of the
 intentional difference and current integrated S05/S06 acceptance remain open.
 
+The [current-source first report](resolver-stale-referral-daemon-current-a.json)
+and [independent repeat](resolver-stale-referral-daemon-current-b.json) reran
+the same frozen packets and timers in fresh loopback-only namespaces at
+committed source `7e11c1b5ff80b1fbd01d3567e14e158209982769`. A clean,
+locked, offline Rust 1.99.1 build with `CARGO_PROFILE_DEV_DEBUG=0` and
+`CARGO_INCREMENTAL=0` produced executable SHA-256
+`3c061707479c68310a8f98d062510daf5f8dd12215885ed6b896c7f8ed422c70`.
+Distinct daemon PIDs `4085581` and `4085656` produced report SHA-256 digests
+`7374bc154581566c11c8f98a17050719c1859ed5eb9e398c4305aa2a1cea0b7f`
+and `a92d0af7edb70e79783080e138ba4a2015d3d24df5a0835d0e25a1d56ea01ea4`.
+The typed results match the historical pair exactly: first and next clients
+received the old A with EDE 3 at TTL 10 and 9; there were two peer queries
+total and none after the first client. The current comparator checks six
+mutations, including an actual reused-PID rejection. Direct Rust daemon cache
+metadata remains unobserved, and independent adjudication is still pending.
+
 ## Reproduce
 
 Run from the repository root with the pinned isolated reference build present:
@@ -113,8 +129,8 @@ For a fresh Rust daemon build and two isolated candidate processes, run:
 ```sh
 bash tools/reference/capture_native_stale_referral.sh
 python3 -B tools/reference/replay_native_stale_referral.py --compare \
-  evidence/s05/resolver-stale-referral-daemon-candidate-a.json \
-  evidence/s05/resolver-stale-referral-daemon-candidate-b.json
+  evidence/s05/resolver-stale-referral-daemon-current-a.json \
+  evidence/s05/resolver-stale-referral-daemon-current-b.json
 python3 -B tools/reference/verify_evidence.py
 ```
 
