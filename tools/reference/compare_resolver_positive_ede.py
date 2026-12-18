@@ -36,6 +36,8 @@ CONTROLS = (
     'runner source digest changed',
     'reference process reused',
 )
+PEER_COUNTS = (1, 0, 1, 0, 2, 0)
+CLIENT_CODES = (0, 0, 0, 0, 2, 2)
 
 
 def sha(path):
@@ -226,6 +228,46 @@ def canonical(rows):
     return result
 
 
+def measured_row(row, scenario, index, spec):
+    client = row['client']
+    name = scenario['name']
+    positive = index < 4
+    require(row['peer_requests'] == PEER_COUNTS[index]
+            and row['cache_entries'] == index // 2 + 1
+            and client['rcode'] == CLIENT_CODES[index]
+            and client['flags'] == (0x8180 if positive else 0x8182)
+            and client['edns_present'] is True,
+            'positive-EDE measured client or peer work differs')
+    if positive:
+        require(client['answer'] == spec['answer_address']
+                and type(client['answer_ttl']) is int
+                and 28 <= client['answer_ttl'] <= spec['answer_ttl']
+                and client['ede'] == (
+                    [{'length': 2, 'code': 0, 'text': ''}] if index == 2 else []),
+                'positive-EDE measured A or valid diagnostic differs')
+    else:
+        diagnostic = f'IO error for {name}. A IN: Unable to read beyond the end of the stream.'
+        require(client['answer'] is None and client['answer_ttl'] is None
+                and client['ede'] == [
+                    {'length': len(diagnostic.encode()) + 2, 'code': 23, 'text': diagnostic},
+                    {'length': len(f'{name}. A IN'.encode()) + 2,
+                     'code': 13, 'text': f'{name}. A IN'},
+                ], 'positive-EDE measured failure diagnostic differs')
+    require([peer['query_edns'] for peer in row['peer']]
+            == ([True, False] if index == 4 else [True] if index in (0, 2) else []),
+            'positive-EDE measured peer retry EDNS differs')
+    cache = row['cache_records']
+    require(len(cache) == 1 and cache[0]['owner'].rstrip('.').lower() == name
+            and cache[0]['type'] == 1
+            and (8 <= cache[0]['ttl'] <= 10 if not positive
+                 else 28 <= cache[0]['ttl'] <= spec['answer_ttl'])
+            and cache[0]['data'] == (
+                f'FailureCache: ServerFailure; NetworkError: IO error for {name}. '
+                'A IN: Unable to read beyond the end of the stream.'
+                if not positive else spec['answer_address']),
+            'positive-EDE measured direct cache record differs')
+
+
 def validate_pair(report, spec):
     require(report.get('case') == spec['case']
             and report.get('input_sha256') == sha(INPUT)
@@ -253,6 +295,7 @@ def validate_pair(report, spec):
                         'one_byte': [{'length': 1, 'code': None, 'text': None}],
                     }[scenario['ede']] for peer in row['peer']),
                     'positive-EDE typed row identity differs')
+            measured_row(row, scenario, index, spec)
     require(canonical(first) == canonical(second)
             and report['comparison'] == canonical(first),
             'positive-EDE independent typed observations differ')
@@ -262,11 +305,11 @@ def controls(report, spec):
     edits = (
         (CONTROLS[0], 'typed row identity differs', lambda row: row['second_rows'][1].__setitem__(
             'peer_requests', (row['second_rows'][1]['peer_requests'] + 1) % 4)),
-        (CONTROLS[1], 'independent typed observations differ', lambda row: row['second_rows'][2]['client'].__setitem__(
+        (CONTROLS[1], 'measured client or peer work differs', lambda row: row['second_rows'][2]['client'].__setitem__(
             'rcode', (row['second_rows'][2]['client']['rcode'] + 1) % 16)),
         (CONTROLS[2], 'typed row identity differs', lambda row: row['second_rows'][4].__setitem__(
             'peer_requests', (row['second_rows'][4]['peer_requests'] + 1) % 4)),
-        (CONTROLS[3], 'independent typed observations differ', lambda row: row['second_rows'][0].__setitem__(
+        (CONTROLS[3], 'measured direct cache record differs', lambda row: row['second_rows'][0].__setitem__(
             'cache_records', [] if row['second_rows'][0]['cache_records'] else
             [{'owner': 'changed', 'type': 1, 'ttl': 0, 'data': 'changed'}])),
         (CONTROLS[4], 'typed row identity differs', lambda row: row['second_rows'][2]['peer'][0].__setitem__(
