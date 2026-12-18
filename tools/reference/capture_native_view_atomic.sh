@@ -11,7 +11,8 @@ mkdir -p .reference/native-view-atomic-runs
 record_dir=$(mktemp -d .reference/native-view-atomic-runs/capture.XXXXXX)
 target_dir="$record_dir/target"
 binary="$target_dir/debug/tdnsd"
-printf 'build: CARGO_TARGET_DIR=%s cargo +1.99.1 build --locked --offline -p tdnsd\n' "$target_dir" \
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+printf 'build: CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=%s cargo +1.99.1 build --locked --offline -p tdnsd\n' "$target_dir" \
     >"$record_dir/build-provenance.txt"
 CARGO_TARGET_DIR="$target_dir" cargo +1.99.1 build --locked --offline -p tdnsd \
     >"$record_dir/build.log" 2>&1
