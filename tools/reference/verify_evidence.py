@@ -1541,8 +1541,8 @@ verify_group(ROOT, [dot_input_path, dot_sni_report_path],
 print('S05 original outbound DoT sent the configured TLS name in each ClientHello; five SNI controls were rejected.')
 
 count = check_compat_deviations(ROOT)
-print(f'{count} improved-behavior deviations have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
-print(f'{check_adjudication(ROOT)} compatibility deviations have individual engineering dispositions; this check does not grant review approval.')
+print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
+print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')
 
 comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
 if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():

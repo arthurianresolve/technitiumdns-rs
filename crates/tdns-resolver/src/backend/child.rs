@@ -1,7 +1,7 @@
 //! A single named authority, with no search list, system hosts, or redirect walk.
 use super::{
-    Backend, Client, Connection, Failure, Inner, Key, Limits, Provider, diagnostics, invalid,
-    translate, usable,
+    Backend, Client, Connection, Failure, Inner, Key, Limits, Provider, diagnostics, has_ecs,
+    invalid, translate, usable,
 };
 use futures_util::{TryStreamExt, stream};
 use hickory_resolver::{
@@ -156,7 +156,8 @@ pub(super) fn send(
     request.metadata.checking_disabled = false;
     let trace = diagnostics::current();
     Box::pin(inner.send(request).and_then(move |reply| {
-        let accepted = reply.queries.as_slice() == std::slice::from_ref(&query)
+        let accepted = !has_ecs(&reply)
+            && reply.queries.as_slice() == std::slice::from_ref(&query)
             && (reply.metadata.truncation || terminal(&zone, &query, &reply));
         if accepted
             && let Some(trace) = &trace

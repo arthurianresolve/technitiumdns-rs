@@ -1,7 +1,7 @@
 # S05 compatibility deviation adjudication queue
 
 18 December 2026. This is a row-by-row evidence-sufficiency review of the
-[42 registered differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+[43 registered differences or potential differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 The register retains the exact original observation, intended Rust value,
 source rationale, implementation, regressions and links. Every linked evidence
 path exists. The dispositions below decide which proposed differences remain
@@ -13,7 +13,7 @@ an intentionally stricter result as a compatibility match.
 The [latest completed local `2f53de5` rerun](INTEGRATION-2026-12-18-2F53DE5.md) exercises the
 available integrated controls, including the later TTL-zero and signed-denial
 regressions. It does not fill the unmatched Q043 matrix or replace a reviewer
-decision for any of the 42 rows. The later pinned-original covering-client
+decision for any of the 43 rows. The later pinned-original covering-client
 capture confirms the corrected upper-half miss. Its lower-half broad-scope
 selection remains under `S05-ECS-LONGEST`; the later covered IPv6 socket-client
 capture repeats the upper miss and lower broad selection at `/64` and `/56`.
@@ -23,6 +23,7 @@ the current local integrated rerun.
 
 | ID | Engineering disposition | Remaining evidence or decision |
 | --- | --- | --- |
+| S05-ECS-UNSOLICITED | Reject a peer ECS response to a native query without ECS before diagnostics or global cache admission. The [candidate failure and correction](NATIVE-ECS-BOUNDARY.md#unsolicited-peer-ecs-while-native-ecs-is-disabled) cover UDP forwarding and the direct child path, with ordinary-answer recovery controls. | Capture the pinned original on the same invalid peer packet. Review any measured difference and the full native ECS-disabled transport matrix independently; Q043 and integrated S05 remain open. |
 | S05-ECS-ZERO-COLLISION | Retain RFC 7871 separation of explicit source zero from a global response; paired chronology shows a real client-answer difference. | In-process daemon route counts two retained entries; finish Q043 matrix and independent review of answer and ECS scope. |
 | S05-ECS-LONGEST | Retain longest live eligible scope; IPv4 and IPv6 narrow-first and concurrent broad-first replays support it. The original retained both live entries yet selected /16 or /48 for a client inside the narrower /24 or /56; Rust selected /24 or /56 without new peer work. The later [covered socket-client captures](ECS-CACHE-REVIEW.md#pinned-original-with-a-covered-socket-client) selected broad /24 over live /25 and broad IPv6 /56 over live /64 for lower clients, while correctly missing the narrow scopes for upper clients. The [matched IPv6 daemon replay](ECS-CACHE-REVIEW.md#matched-rust-ipv6-daemon-udp-replay) returned narrow /64 to the lower client with zero new peer requests. | Review both families and insertion orders independently, then complete the remaining Q043 view/source matrix and cache-state observation. |
 | S05-ECS-COVERING-SHORT-SOURCE | Keep a live ordinary /25 or IPv6 /64 scope eligible for a shorter-source /24 or /56 ECS query whose actual socket client lies inside it, as RFC 7871 §7.3.2 directs. The [lower-only pinned captures](ECS-CACHE-REVIEW.md#shorter-source-query-with-only-a-live-narrow-entry) refetched despite retaining only the live narrow entry; the Rust resolver reused the narrow answer in both families, and the IPv4 daemon did likewise. The [matched IPv6 daemon replay](ECS-CACHE-REVIEW.md#matched-rust-ipv6-daemon-udp-replay) also reused the narrow entry without peer work. The [paired stale-path capture and replay](ECS-CACHE-REVIEW.md#expired-ipv6-scope-outside-the-socket-clients-range) agree that an expired lower-half /64 cannot answer the upper-half socket client while a peer reply is held. | Independently review the measured fresh-answer, scope and peer-work difference; finish the wider Q043 matrix, separate cache-state observation and current integrated acceptance. |

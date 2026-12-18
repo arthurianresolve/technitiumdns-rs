@@ -38,6 +38,31 @@ The UDP, TCP, encrypted and iterative modes need separate evidence. The
 current Q043 replay set covers the explicit-peer path and cannot establish
 those native-mode properties. Keep Q043 and integrated S05 review open.
 
+## Unsolicited peer ECS while native ECS is disabled
+
+[RFC 7871 §7.2.1](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.2.1)
+forbids an ECS response to a query without ECS. The native pool has no scoped
+key, so admitting such a peer answer would make a potentially tailored RRset
+globally reusable. A controlled UDP peer sent an A answer with ECS source and
+scope `/24` after observing an outbound query with no ECS. On the pre-fix
+`389e1c8` candidate, the first client received `NOERROR` with that A and a
+second client received the warm A with **zero** second peer requests. The
+focused regression failed with exit 101: `NoError` where `ServFail` was
+required. This is a candidate observation; the pinned original's handling
+of this invalid peer response has not been captured.
+
+The [native connection adapter](../../crates/tdns-resolver/src/backend.rs)
+now rejects unsolicited ECS before the response reaches Hickory resolution,
+DNSSEC diagnostics or the project cache, and fails closed if an outbound
+native request unexpectedly contains ECS. The [direct child adapter](../../crates/tdns-resolver/src/backend/child.rs)
+applies the same response guard. The corrected [UDP daemon regression](../../crates/tdnsd/tests/resolver_failure.rs)
+gets SERVFAIL with no A, then refetches after the bounded failure lifetime,
+accepts a plain A and serves it warm. The [child regression](../../crates/tdnsd/tests/authority/child.rs)
+rejects an unsolicited scoped A and accepts an ordinary A for another name.
+This conservative response admission is registered as
+`S05-ECS-UNSOLICITED`; original-server comparison and independent review remain
+open. It does not enable native ECS forwarding.
+
 The first exploratory packet used a trailing-dot name with the old synthetic
 question encoder and received FORMERR before reaching the peer. The encoder
 correction in `cf7fce6` and its regression test remove that harness error;

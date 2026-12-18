@@ -17,7 +17,10 @@ use hickory_resolver::{
     net::{DnsError, DnsHandle, NetError, runtime::TokioRuntimeProvider},
     proto::{
         op::{DnsRequest, DnsResponse, Message, OpCode, ResponseCode},
-        rr::{Name, Record, RecordType, rdata::SOA},
+        rr::{
+            Name, Record, RecordType,
+            rdata::{SOA, opt::EdnsCode},
+        },
     },
     recursor::{DnssecConfig, DnssecPolicy, Recursor, RecursorError, RecursorOptions},
 };
@@ -61,6 +64,13 @@ impl DnsHandle for Connection {
     type Response = Pin<Box<dyn Stream<Item = Result<DnsResponse, NetError>> + Send>>;
     type Runtime = TokioRuntimeProvider;
     fn send(&self, mut query: DnsRequest) -> Self::Response {
+        // This backend has one global answer per question and route. Until it
+        // has scoped ECS admission, neither direction may carry ECS data.
+        if has_ecs(&query) {
+            return Box::pin(futures_util::stream::once(std::future::ready(Err(
+                NetError::from("native ECS forwarding is not enabled"),
+            ))));
+        }
         // A single resolver attempt also needs to bound UDP retransmissions.
         query.options_mut().retry_interval = self.settings.budget;
         if self.settings.cd {
@@ -72,17 +82,21 @@ impl DnsHandle for Connection {
             edns.set_dnssec_ok(true);
         }
         let trace = diagnostics::current();
-        let observe = move |reply: &DnsResponse| {
+        let accept = move |reply: DnsResponse| {
+            if has_ecs(&reply) {
+                return std::future::ready(Err(NetError::from("unsolicited ECS response")));
+            }
             if let Some(trace) = &trace
                 && let Ok(mut trace) = trace.lock()
             {
-                trace.observe(reply);
+                trace.observe(&reply);
             }
+            std::future::ready(Ok(reply))
         };
         match &self.inner {
             Channel::Standard(inner) => match &self.settings.child {
                 Some(zone) => child::send(inner, zone, query),
-                None => Box::pin(inner.send(query).inspect_ok(observe)),
+                None => Box::pin(inner.send(query).and_then(accept)),
             },
             #[cfg(feature = "dnscrypt")]
             Channel::Crypt(client) => {
@@ -95,10 +109,17 @@ impl DnsHandle for Connection {
                     DnsResponse::from_buffer(bytes)
                         .map_err(|_| NetError::from("invalid DNSCrypt response"))
                 };
-                Box::pin(futures_util::stream::once(exchange).inspect_ok(observe))
+                Box::pin(futures_util::stream::once(exchange).and_then(accept))
             }
         }
     }
+}
+
+fn has_ecs(message: &Message) -> bool {
+    message
+        .edns
+        .as_ref()
+        .is_some_and(|edns| edns.options().get(EdnsCode::Subnet).is_some())
 }
 impl ConnectionProvider for Provider {
     type Conn = Connection;

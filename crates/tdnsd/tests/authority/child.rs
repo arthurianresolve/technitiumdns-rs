@@ -1,6 +1,10 @@
 //! S06-REFERRAL-001. A local cut and a matching view must agree on the child.
 use super::*;
-use hickory_proto::rr::rdata::NS;
+use hickory_proto::rr::rdata::{
+    NS,
+    opt::{ClientSubnet, EdnsCode, EdnsOption},
+};
+use std::net::{IpAddr, Ipv4Addr};
 
 const CUT: &str = "child.lab.example.com.";
 const NS_NAME: &str = "ns.child.lab.example.com.";
@@ -70,6 +74,56 @@ fn respond(peer: &UdpSocket, name: &str, address: A, authoritative: bool) {
         RData::A(address),
     ));
     peer.send_to(&msg.to_vec().unwrap(), source).unwrap();
+}
+
+#[test]
+fn child_rejects_unsolicited_peer_ecs_without_poisoning_other_queries() {
+    let f = Fixture::new();
+    let peer = UdpSocket::bind((GLUE.0, 0)).unwrap();
+    peer.set_read_timeout(Some(WAIT)).unwrap();
+    let config = json!({"views":[{
+        "clients":"127.0.0.1/32",
+        "default":{"mode":"udp", "address":f.peer.local_addr().unwrap(), "validate":false},
+        "delegations":[{"zone":CUT, "address":peer.local_addr().unwrap(), "validate":false}]
+    }]});
+    fs::write(f.dir.join("resolver.json"), config.to_string()).unwrap();
+    candidate(&f, 1, Some(GLUE));
+    let server = f.start(true);
+
+    let client = send(&server, 1, 42010, true);
+    let (mut request, source) = receive(&peer);
+    assert_eq!(request.queries, query(42010, HOST).queries);
+    assert!(
+        request
+            .edns
+            .as_ref()
+            .is_none_or(|edns| edns.options().get(EdnsCode::Subnet).is_none())
+    );
+    request.metadata.message_type = MessageType::Response;
+    request.metadata.authoritative = true;
+    request.add_answer(Record::from_rdata(
+        request.queries[0].name.clone(),
+        60,
+        RData::A(A::new(192, 0, 2, 10)),
+    ));
+    let edns = request.edns.get_or_insert_with(Edns::new);
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            IpAddr::V4(Ipv4Addr::new(198, 51, 100, 0)),
+            24,
+            24,
+        )));
+    peer.send_to(&request.to_vec().unwrap(), source).unwrap();
+    let rejected = receive(&client).0;
+    assert_eq!(rejected.metadata.response_code, ResponseCode::ServFail);
+    assert!(rejected.answers.is_empty());
+
+    let other = server.send_query(&query(42011, OTHER));
+    respond(&peer, OTHER, A::new(192, 0, 2, 20), true);
+    let fresh = receive(&other).0;
+    assert_eq!(fresh.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(fresh.answers[0].data, RData::A(A::new(192, 0, 2, 20)));
+    quiet(&f.peer);
 }
 
 #[test]
