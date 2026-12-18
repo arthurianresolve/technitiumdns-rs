@@ -131,7 +131,7 @@ resolver and main logs for application closest-delegation failures, and distingu
 accepted, exported and omitted query-log rows when an optional exporter saturates. In S09,
 compare the authenticated cache-list, lifetime and time-window dashboard
 statistics, application query logs, file-log list/download and CSV export
-through the actual management API. Check a configured query-log provider and
+through the actual management API. Compare the separate DNS Client diagnostic `resolve` output and its `rawResponses` under an explicit ECS query with import disabled. Check a configured query-log provider and
 the optional first-party exporter, including EDE with EDNS logging on and off, separately; those outputs remain unmeasured.
 
 **Control.** Swap the selected answer while retaining the same scope and peer trace; require a mismatch. A cache entry list or source inspection alone cannot stand in for the measured DNS reply. Do not copy the candidate output into the reference expectation.
