@@ -12,6 +12,8 @@ import sys
 import time
 
 from compare_policy_lists import require
+from check_iterative_ecs_candidate import (CONTROLS, SOURCES, check_committed_sources,
+                                           negative_controls)
 from policy_report_wire import read_name, record_sections
 from replay_daemon_dnssec import authority, observations
 from replay_resolver_service import channel, question
@@ -31,6 +33,7 @@ DNSSEC_PATH = PATH + [
     ('127.0.0.12:53', 'com.', 43),
     ('127.0.0.12:53', '.', 48),
 ]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def send(client, name, ident):
@@ -90,11 +93,13 @@ def no_client_ecs(data):
 
 
 def compare():
-    return [compare_profile(validate) for validate in (False, True)]
+    results = [compare_profile(validate) for validate in (False, True)]
+    return [profile for profile, _ in results], [pid for _, ids in results for pid in ids]
 
 
 def compare_profile(validate):
-    with authority('iterative', 'signed', validate) as (client, root, _):
+    with authority('iterative', 'signed', validate) as (client, root, peer):
+        normal_peer_pid = peer.pid
         sent = send(client, NAME, 49500)
         reply = client.recv(4096)
         flags = struct.unpack_from('!H', reply, 2)[0]
@@ -118,7 +123,8 @@ def compare_profile(validate):
 
     with authority('iterative', 'unsolicited_ecs', validate,
                    clients='127.0.0.0/8', failure_secs=1,
-                   client_ms=2500, worker_ms=4000) as (client, root, _):
+                   client_ms=2500, worker_ms=4000) as (client, root, peer):
+        invalid_peer_pid = peer.pid
         with channel('127.0.0.31') as first, channel('127.0.0.32') as second:
             first.connect(client.getpeername())
             second.connect(client.getpeername())
@@ -144,42 +150,36 @@ def compare_profile(validate):
         print(f'iterative validation={validate} ECS-free cold {len(cold)} peer requests, '
               f'warm 0, after failure expiry {len(recovery) - len(cold)}; '
               'all client replies SERVFAIL without AD or ECS')
-        return {'validation': validate, 'normal_peer_path': trace_path(baseline),
-                'normal_reply': normal_reply,
-                'invalid_peer_path': trace_path(cold),
-                'cold_peer_requests': len(cold), 'warm_peer_requests': 0,
-                'post_expiry_peer_requests': len(recovery) - len(cold),
-                'cold_client_source': cold_source,
-                'warm_client_source': warm_source,
-                'post_expiry_client_source': warm_source,
-                'cold_reply': cold_reply, 'warm_reply': warm_reply,
-                'post_expiry_reply': recovery_reply,
-                'peer_response_ecs': {'family': 1, 'source': 24, 'scope': 24,
-                                      'address': '198.51.100.0'}}
+        profile = {'validation': validate, 'normal_peer_path': trace_path(baseline),
+                   'normal_reply': normal_reply,
+                   'invalid_peer_path': trace_path(cold),
+                   'cold_peer_requests': len(cold), 'warm_peer_requests': 0,
+                   'post_expiry_peer_requests': len(recovery) - len(cold),
+                   'cold_client_source': cold_source,
+                   'warm_client_source': warm_source,
+                   'post_expiry_client_source': warm_source,
+                   'cold_reply': cold_reply, 'warm_reply': warm_reply,
+                   'post_expiry_reply': recovery_reply,
+                   'peer_response_ecs': {'family': 1, 'source': 24, 'scope': 24,
+                                         'address': '198.51.100.0'}}
+        return profile, [normal_peer_pid, invalid_peer_pid]
 
 
-def write_report(path, profiles):
-    require(not subprocess.check_output(['git', 'status', '--porcelain']),
-            'candidate ECS report requires a clean committed source tree')
+def write_report(path, profiles, peer_ids):
+    commit = check_committed_sources(ROOT)
+    negative_controls(profiles)
 
     def sha(source):
         return hashlib.sha256(Path(source).read_bytes()).hexdigest()
 
     result = {
         'case': 'S05-ECS-001',
-        'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
-        'source_sha256': {
-            source: sha(source) for source in (
-                'tools/reference/replay_iterative_unsolicited_ecs.py',
-                'tools/resolver-spike/src/validation_trials/reference_peer.rs',
-                'crates/tdns-resolver/src/backend.rs',
-                'crates/tdns-resolver/src/backend/child.rs',
-                'crates/tdns-resolver/src/native.rs',
-                'Cargo.lock',
-            )
-        },
+        'source_commit': commit,
+        'source_sha256': {source: sha(ROOT / source) for source in SOURCES},
         'daemon_executable_sha256': sha(sys.argv[1]),
         'peer_executable_sha256': sha(sys.argv[2]),
+        'process_ids': [os.getpid(), *peer_ids],
+        'controls_rejected': list(CONTROLS),
         'profiles': profiles,
     }
     path.write_text(json.dumps(result, indent=2) + '\n')
@@ -188,6 +188,11 @@ def write_report(path, profiles):
 if __name__ == '__main__':
     require(len(sys.argv) in (4, 5) and os.readlink('/proc/self/ns/net') != sys.argv[3],
             'iterative ECS replay requires an isolated network namespace')
-    profiles = compare()
+    links = json.loads(subprocess.check_output(['ip', '-j', 'link', 'show'], text=True))
+    routes = json.loads(subprocess.check_output(['ip', '-j', '-4', 'route', 'show'], text=True))
+    v6_routes = json.loads(subprocess.check_output(['ip', '-j', '-6', 'route', 'show'], text=True))
+    require({link['ifname'] for link in links} == {'lo'} and not routes and not v6_routes,
+            'iterative ECS replay namespace has another interface or route')
+    profiles, peer_ids = compare()
     if len(sys.argv) == 5:
-        write_report(Path(sys.argv[4]), profiles)
+        write_report(Path(sys.argv[4]), profiles, peer_ids)
