@@ -6,7 +6,8 @@ The [normalized result](resolver-source-settings-reference.json) records process
 IDs `206179` and `206243`, .NET SDK `10.0.405`, three loaded reference assembly
 identities and SHA-256 digests, the committed source and executed runner DLL
 digests, eight rejected comparator mutations, each settings response/readback,
-and the client and peer observations. Both processes agreed. Raw JSONL, build
+and the client and peer observations. Seven rows submitted settings; the
+address-removal row only read back the prior setting. Both processes agreed. Raw JSONL, build
 output and runtime configuration remain ignored under
 `.reference/resolver-source-settings-runs/run.nAHgVr/`.
 
@@ -35,7 +36,8 @@ The Rust [daemon egress record](RESOLVER-DAEMON-EGRESS.md) and
 [`S05-SOURCE-ADMISSION` deviation](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 specify stricter source admission and fail-closed behavior. This capture closes
 the previously missing original settings **acceptance/error response** for the
-eight pinned inputs. A matched Rust management API request, original IPv6
+seven API submissions and one no-set removal/readback scenario. A matched Rust
+management API request, original IPv6
 outbound trial, restart/rebind trial, wider address matrix and independent
 behavioral approval remain open. No S05 or S09 acceptance is claimed.
 

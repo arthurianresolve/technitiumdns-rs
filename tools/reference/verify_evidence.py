@@ -370,7 +370,7 @@ validate_source_settings_reference(source_settings_paths[1])
 verify_group(ROOT, source_settings_paths,
              '0719308e0166af41918b6946ab2f1d005ff7e288f831048b4e16bb28daf4ee22',
              'S05 original resolver source-setting API and peer observation')
-print('S05 original source settings accepted the eight pinned values; IPv6 outbound bind and matched Rust API remain unmeasured.')
+print('S05 original source settings accepted seven submissions and separately read back one no-set removal scenario; IPv6 outbound bind and matched Rust API remain unmeasured.')
 broad_original_paths = [
     s05 / 'resolver-stale-broad-fallback-inputs.json',
     s05 / 'resolver-stale-broad-fallback-reference.json',
