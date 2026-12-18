@@ -1,0 +1,716 @@
+{
+  "case": "S05-POS-EDE-ADMISSION",
+  "input_sha256": "1e14764de8620e7447a9e05c14ff848ca32ffd9a6a2895ccfd2929759143090c",
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "path": "DnsServer UDP/Forwarder/CacheZoneManager",
+    "case_id": "S05-POS-EDE-ADMISSION",
+    "peer_observer_control": true,
+    "forwarder_peer": "127.0.0.12:8856",
+    "initial_cache_entries": 0,
+    "observation_ms": 100
+  },
+  "build": {
+    "source_commit": "fa6f645654adb212c2949e79383f9e4981631100",
+    "source_sha256": {
+      "tools/reference/ResolverPositiveEde/ResolverPositiveEde.csproj": "90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549",
+      "tools/reference/ResolverPositiveEde/Program.cs": "777abee926273d4a4d029e633f28f9e8c27dac285348ae1c8b2eee694ca8fba0",
+      "tools/reference/capture_resolver_positive_ede.sh": "d5264de890748b867870f4ac43e93f5eacd1cffcb027f753b10120f8603aa8c1",
+      "tools/reference/compare_resolver_positive_ede.py": "a679c10828d4179910671e69828899786e0806718b5d8d754c5cdf96cb7f54b3",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+      "evidence/s05/resolver-positive-ede-inputs.json": "1e14764de8620e7447a9e05c14ff848ca32ffd9a6a2895ccfd2929759143090c",
+      "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+      "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48"
+    },
+    "runner_dll_sha256": "108f2a7338ccd2464b4bf1622625695db844a97c797d0cfb7e566f48e6a70cd2",
+    "dotnet_sdk": "10.0.405",
+    "technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+    "dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7"
+  },
+  "process_ids": [
+    124012,
+    124091
+  ],
+  "first_rows": [
+    {
+      "scenario": "S05-POS-BASELINE",
+      "phase": "cold",
+      "client": {
+        "id": 6500,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.77",
+        "answer_ttl": 30,
+        "edns_present": true,
+        "ede": []
+      },
+      "peer_requests": 1,
+      "peer": [
+        {
+          "query_edns": true,
+          "injected_ede": []
+        }
+      ],
+      "cache_entries": 1,
+      "cache_records": [
+        {
+          "owner": "plain-positive.example",
+          "type": 1,
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-BASELINE",
+      "phase": "warm",
+      "client": {
+        "id": 6501,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.77",
+        "answer_ttl": 30,
+        "edns_present": true,
+        "ede": []
+      },
+      "peer_requests": 0,
+      "peer": [],
+      "cache_entries": 1,
+      "cache_records": [
+        {
+          "owner": "plain-positive.example",
+          "type": 1,
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-VALID-EDE",
+      "phase": "cold",
+      "client": {
+        "id": 6502,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.77",
+        "answer_ttl": 30,
+        "edns_present": true,
+        "ede": [
+          {
+            "length": 2,
+            "code": 0,
+            "text": ""
+          }
+        ]
+      },
+      "peer_requests": 1,
+      "peer": [
+        {
+          "query_edns": true,
+          "injected_ede": [
+            {
+              "length": 2,
+              "code": 0,
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "cache_entries": 2,
+      "cache_records": [
+        {
+          "owner": "valid-ede-positive.example",
+          "type": 1,
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-VALID-EDE",
+      "phase": "warm",
+      "client": {
+        "id": 6503,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.77",
+        "answer_ttl": 30,
+        "edns_present": true,
+        "ede": []
+      },
+      "peer_requests": 0,
+      "peer": [],
+      "cache_entries": 2,
+      "cache_records": [
+        {
+          "owner": "valid-ede-positive.example",
+          "type": 1,
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-SHORT-EDE",
+      "phase": "cold",
+      "client": {
+        "id": 6504,
+        "flags": 33154,
+        "rcode": 2,
+        "answer": null,
+        "answer_ttl": null,
+        "edns_present": true,
+        "ede": [
+          {
+            "length": 93,
+            "code": 23,
+            "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+          },
+          {
+            "length": 34,
+            "code": 13,
+            "text": "short-ede-positive.example. A IN"
+          }
+        ]
+      },
+      "peer_requests": 2,
+      "peer": [
+        {
+          "query_edns": true,
+          "injected_ede": [
+            {
+              "length": 1,
+              "code": null,
+              "text": null
+            }
+          ]
+        },
+        {
+          "query_edns": false,
+          "injected_ede": [
+            {
+              "length": 1,
+              "code": null,
+              "text": null
+            }
+          ]
+        }
+      ],
+      "cache_entries": 3,
+      "cache_records": [
+        {
+          "owner": "short-ede-positive.example",
+          "type": 1,
+          "ttl": 10,
+          "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-SHORT-EDE",
+      "phase": "warm",
+      "client": {
+        "id": 6505,
+        "flags": 33154,
+        "rcode": 2,
+        "answer": null,
+        "answer_ttl": null,
+        "edns_present": true,
+        "ede": [
+          {
+            "length": 93,
+            "code": 23,
+            "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+          },
+          {
+            "length": 34,
+            "code": 13,
+            "text": "short-ede-positive.example. A IN"
+          }
+        ]
+      },
+      "peer_requests": 0,
+      "peer": [],
+      "cache_entries": 3,
+      "cache_records": [
+        {
+          "owner": "short-ede-positive.example",
+          "type": 1,
+          "ttl": 10,
+          "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+        }
+      ],
+      "late_peer_request": false
+    }
+  ],
+  "second_rows": [
+    {
+      "scenario": "S05-POS-BASELINE",
+      "phase": "cold",
+      "client": {
+        "id": 6500,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.77",
+        "answer_ttl": 30,
+        "edns_present": true,
+        "ede": []
+      },
+      "peer_requests": 1,
+      "peer": [
+        {
+          "query_edns": true,
+          "injected_ede": []
+        }
+      ],
+      "cache_entries": 1,
+      "cache_records": [
+        {
+          "owner": "plain-positive.example",
+          "type": 1,
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-BASELINE",
+      "phase": "warm",
+      "client": {
+        "id": 6501,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.77",
+        "answer_ttl": 30,
+        "edns_present": true,
+        "ede": []
+      },
+      "peer_requests": 0,
+      "peer": [],
+      "cache_entries": 1,
+      "cache_records": [
+        {
+          "owner": "plain-positive.example",
+          "type": 1,
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-VALID-EDE",
+      "phase": "cold",
+      "client": {
+        "id": 6502,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.77",
+        "answer_ttl": 30,
+        "edns_present": true,
+        "ede": [
+          {
+            "length": 2,
+            "code": 0,
+            "text": ""
+          }
+        ]
+      },
+      "peer_requests": 1,
+      "peer": [
+        {
+          "query_edns": true,
+          "injected_ede": [
+            {
+              "length": 2,
+              "code": 0,
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "cache_entries": 2,
+      "cache_records": [
+        {
+          "owner": "valid-ede-positive.example",
+          "type": 1,
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-VALID-EDE",
+      "phase": "warm",
+      "client": {
+        "id": 6503,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.77",
+        "answer_ttl": 30,
+        "edns_present": true,
+        "ede": []
+      },
+      "peer_requests": 0,
+      "peer": [],
+      "cache_entries": 2,
+      "cache_records": [
+        {
+          "owner": "valid-ede-positive.example",
+          "type": 1,
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-SHORT-EDE",
+      "phase": "cold",
+      "client": {
+        "id": 6504,
+        "flags": 33154,
+        "rcode": 2,
+        "answer": null,
+        "answer_ttl": null,
+        "edns_present": true,
+        "ede": [
+          {
+            "length": 93,
+            "code": 23,
+            "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+          },
+          {
+            "length": 34,
+            "code": 13,
+            "text": "short-ede-positive.example. A IN"
+          }
+        ]
+      },
+      "peer_requests": 2,
+      "peer": [
+        {
+          "query_edns": true,
+          "injected_ede": [
+            {
+              "length": 1,
+              "code": null,
+              "text": null
+            }
+          ]
+        },
+        {
+          "query_edns": false,
+          "injected_ede": [
+            {
+              "length": 1,
+              "code": null,
+              "text": null
+            }
+          ]
+        }
+      ],
+      "cache_entries": 3,
+      "cache_records": [
+        {
+          "owner": "short-ede-positive.example",
+          "type": 1,
+          "ttl": 10,
+          "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-SHORT-EDE",
+      "phase": "warm",
+      "client": {
+        "id": 6505,
+        "flags": 33154,
+        "rcode": 2,
+        "answer": null,
+        "answer_ttl": null,
+        "edns_present": true,
+        "ede": [
+          {
+            "length": 93,
+            "code": 23,
+            "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+          },
+          {
+            "length": 34,
+            "code": 13,
+            "text": "short-ede-positive.example. A IN"
+          }
+        ]
+      },
+      "peer_requests": 0,
+      "peer": [],
+      "cache_entries": 3,
+      "cache_records": [
+        {
+          "owner": "short-ede-positive.example",
+          "type": 1,
+          "ttl": 10,
+          "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+        }
+      ],
+      "late_peer_request": false
+    }
+  ],
+  "comparison": [
+    {
+      "scenario": "S05-POS-BASELINE",
+      "phase": "cold",
+      "client": {
+        "id": 6500,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.77",
+        "answer_ttl": 30,
+        "edns_present": true,
+        "ede": []
+      },
+      "peer_requests": 1,
+      "peer": [
+        {
+          "query_edns": true,
+          "injected_ede": []
+        }
+      ],
+      "cache_entries": 1,
+      "cache_records": [
+        {
+          "owner": "plain-positive.example",
+          "type": 1,
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-BASELINE",
+      "phase": "warm",
+      "client": {
+        "id": 6501,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.77",
+        "answer_ttl": 30,
+        "edns_present": true,
+        "ede": []
+      },
+      "peer_requests": 0,
+      "peer": [],
+      "cache_entries": 1,
+      "cache_records": [
+        {
+          "owner": "plain-positive.example",
+          "type": 1,
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-VALID-EDE",
+      "phase": "cold",
+      "client": {
+        "id": 6502,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.77",
+        "answer_ttl": 30,
+        "edns_present": true,
+        "ede": [
+          {
+            "length": 2,
+            "code": 0,
+            "text": ""
+          }
+        ]
+      },
+      "peer_requests": 1,
+      "peer": [
+        {
+          "query_edns": true,
+          "injected_ede": [
+            {
+              "length": 2,
+              "code": 0,
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "cache_entries": 2,
+      "cache_records": [
+        {
+          "owner": "valid-ede-positive.example",
+          "type": 1,
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-VALID-EDE",
+      "phase": "warm",
+      "client": {
+        "id": 6503,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.77",
+        "answer_ttl": 30,
+        "edns_present": true,
+        "ede": []
+      },
+      "peer_requests": 0,
+      "peer": [],
+      "cache_entries": 2,
+      "cache_records": [
+        {
+          "owner": "valid-ede-positive.example",
+          "type": 1,
+          "ttl": 30,
+          "data": "192.0.2.77"
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-SHORT-EDE",
+      "phase": "cold",
+      "client": {
+        "id": 6504,
+        "flags": 33154,
+        "rcode": 2,
+        "answer": null,
+        "answer_ttl": null,
+        "edns_present": true,
+        "ede": [
+          {
+            "length": 93,
+            "code": 23,
+            "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+          },
+          {
+            "length": 34,
+            "code": 13,
+            "text": "short-ede-positive.example. A IN"
+          }
+        ]
+      },
+      "peer_requests": 2,
+      "peer": [
+        {
+          "query_edns": true,
+          "injected_ede": [
+            {
+              "length": 1,
+              "code": null,
+              "text": null
+            }
+          ]
+        },
+        {
+          "query_edns": false,
+          "injected_ede": [
+            {
+              "length": 1,
+              "code": null,
+              "text": null
+            }
+          ]
+        }
+      ],
+      "cache_entries": 3,
+      "cache_records": [
+        {
+          "owner": "short-ede-positive.example",
+          "type": 1,
+          "ttl": 10,
+          "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+        }
+      ],
+      "late_peer_request": false
+    },
+    {
+      "scenario": "S05-POS-SHORT-EDE",
+      "phase": "warm",
+      "client": {
+        "id": 6505,
+        "flags": 33154,
+        "rcode": 2,
+        "answer": null,
+        "answer_ttl": null,
+        "edns_present": true,
+        "ede": [
+          {
+            "length": 93,
+            "code": 23,
+            "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+          },
+          {
+            "length": 34,
+            "code": 13,
+            "text": "short-ede-positive.example. A IN"
+          }
+        ]
+      },
+      "peer_requests": 0,
+      "peer": [],
+      "cache_entries": 3,
+      "cache_records": [
+        {
+          "owner": "short-ede-positive.example",
+          "type": 1,
+          "ttl": 10,
+          "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+        }
+      ],
+      "late_peer_request": false
+    }
+  ],
+  "normalization": {
+    "peer_id_and_port": "verify raw transaction and loopback port; omit",
+    "cache_ttl": "retain both exact values; canonicalize 28..30 to 30 and 8..10 to 10",
+    "client_a_ttl": "retain both exact values; canonicalize 28..30 to 30"
+  },
+  "controls_rejected": [
+    "baseline warm peer work changed",
+    "valid EDE client result changed",
+    "short EDE retry work changed",
+    "direct cache record changed",
+    "injected EDE bytes changed",
+    "loaded assembly digest changed",
+    "runner source digest changed",
+    "reference process reused"
+  ]
+}
