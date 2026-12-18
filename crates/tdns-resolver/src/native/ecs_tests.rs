@@ -356,6 +356,143 @@ async fn s05_ecs_001_native_forwarding_caps_isolates_and_reuses_scoped_answers()
 }
 
 #[tokio::test]
+async fn s05_ecs_001_validation_enabled_udp_route_isolates_cd_scopes() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let config = json!({
+        "views":[{"clients":"127.0.0.0/8", "default":{
+            "mode":"udp", "address":socket.local_addr().unwrap(),
+            "validate":true, "ecs":true
+        }}],
+        "limits":{"max_ecs_v4":24,"failure_secs":1}
+    });
+    let service = Arc::new(Setup::read(config.to_string().as_bytes()).unwrap().service);
+    let cd_query = |id, source| {
+        let query = query(id, source);
+        let mut message = Message::from_vec(&query.encode_public().unwrap()).unwrap();
+        message.metadata.checking_disabled = true;
+        Datagram::decode(&message.to_vec().unwrap()).unwrap()
+    };
+
+    for (id, source, answer_ip) in [
+        (
+            801,
+            Ipv4Addr::new(198, 51, 100, 77),
+            Ipv4Addr::new(192, 0, 2, 1),
+        ),
+        (
+            802,
+            Ipv4Addr::new(198, 51, 101, 88),
+            Ipv4Addr::new(192, 0, 2, 2),
+        ),
+    ] {
+        let request = cd_query(id, source);
+        let worker = {
+            let service = Arc::clone(&service);
+            tokio::spawn(async move {
+                service
+                    .lookup(&request, ingress(), 0, 0)
+                    .await
+                    .unwrap()
+                    .unwrap()
+            })
+        };
+        let outbound = receive(&socket).await;
+        assert_eq!(outbound.0.queries[0].query_type(), RecordType::A);
+        assert!(outbound.0.metadata.checking_disabled);
+        let ecs = outbound_ecs(&outbound.0);
+        assert_eq!(
+            ecs.addr(),
+            IpAddr::V4(Ipv4Addr::new(198, 51, source.octets()[2], 0))
+        );
+        assert_eq!(ecs.source_prefix(), 24);
+        respond(&socket, outbound, answer_ip, Some(24)).await;
+        let reply = worker.await.unwrap();
+        assert_eq!(answer(&reply), answer_ip);
+        let wire = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+        assert!(wire.metadata.checking_disabled);
+        assert!(!wire.metadata.authentic_data);
+        assert_eq!(reply.ecs_option().unwrap().unwrap().scope_prefix, 24);
+    }
+
+    for (id, source, answer_ip) in [
+        (
+            803,
+            Ipv4Addr::new(198, 51, 100, 99),
+            Ipv4Addr::new(192, 0, 2, 1),
+        ),
+        (
+            804,
+            Ipv4Addr::new(198, 51, 101, 99),
+            Ipv4Addr::new(192, 0, 2, 2),
+        ),
+    ] {
+        let reply = service
+            .lookup(&cd_query(id, source), ingress(), 0, 0)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(answer(&reply), answer_ip);
+        assert_eq!(reply.ecs_option().unwrap().unwrap().scope_prefix, 24);
+    }
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+
+    let checked = query(805, Ipv4Addr::new(198, 51, 100, 88));
+    let checked_worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move { service.lookup(&checked, ingress(), 0, 0).await })
+    };
+    let outbound = receive(&socket).await;
+    assert_eq!(outbound.0.queries[0].query_type(), RecordType::A);
+    assert_eq!(
+        outbound_ecs(&outbound.0).addr(),
+        "198.51.100.0".parse::<IpAddr>().unwrap()
+    );
+    assert!(outbound.0.metadata.checking_disabled);
+    let mut invalid = positive_reply(&outbound.0, Ipv4Addr::new(192, 0, 2, 99), Some(24));
+    let options = invalid.edns.as_mut().unwrap().options_mut();
+    options.remove(EdnsCode::Subnet);
+    options.insert(EdnsOption::Subnet(ClientSubnet::new(
+        "198.51.101.0".parse().unwrap(),
+        24,
+        24,
+    )));
+    assert_eq!(
+        outbound_ecs(&invalid).addr(),
+        "198.51.101.0".parse::<IpAddr>().unwrap()
+    );
+    socket
+        .send_to(&invalid.to_vec().unwrap(), outbound.1)
+        .await
+        .unwrap();
+    let rejected = checked_worker.await.unwrap().unwrap().unwrap();
+    let wire = Message::from_vec(&rejected.encode_public().unwrap()).unwrap();
+    assert_eq!(wire.metadata.response_code, ResponseCode::ServFail);
+    assert!(!wire.metadata.authentic_data);
+    assert!(wire.answers.is_empty());
+
+    let unchecked = service
+        .lookup(
+            &cd_query(806, Ipv4Addr::new(198, 51, 100, 99)),
+            ingress(),
+            0,
+            0,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(answer(&unchecked), Ipv4Addr::new(192, 0, 2, 1));
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
 async fn s05_ecs_001_native_absent_upstream_ecs_is_public_scope_zero() {
     let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let service = service(&socket);
