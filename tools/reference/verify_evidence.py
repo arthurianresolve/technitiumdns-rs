@@ -31,6 +31,9 @@ from compare_resolver_ecs_cap_zero_explicit import validate_reference as validat
 from compare_resolver_cname_negative import validate_report as validate_cname_negative_reference
 from compare_resolver_tc_incomplete import validate_report as validate_tc_incomplete_reference
 from compare_resolver_negative_malformed import validate_report as validate_negative_malformed_reference
+from compare_resolver_positive_ede import validate_report as validate_positive_ede_reference
+from replay_native_negative_malformed import compare_independent as compare_native_negative_malformed
+from replay_native_positive_ede import compare_independent as compare_native_positive_ede
 from replay_native_tc_incomplete import (
     compare_independent as compare_native_tc_incomplete,
     validate_report as validate_native_tc_incomplete_report,
@@ -345,6 +348,70 @@ verify_group(ROOT, [negative_malformed_input_path, negative_malformed_reference_
              'c371a4c76f31f4b5f7e591a0a475e4cb4171d099077563e7e31f77ae93a40e85',
              'S05 original malformed-EDE negative cache admission reference')
 print('S05 original negative admission preserves valid and unrelated SOA denials while malformed EDE causes a failure cache entry; nine controls rejected.')
+negative_native_current = [
+    s05 / 'resolver-negative-malformed-daemon-current-a.json',
+    s05 / 'resolver-negative-malformed-daemon-current-b.json',
+]
+compare_native_negative_malformed(*negative_native_current)
+verify_group(ROOT, negative_native_current,
+             '8b00dfb91375a440eb9bb7f2419b965893b2f9ea6a086dc97fdfb8bce76275c5',
+             'S05 current native negative admission pair')
+negative_native_pre_positive = [
+    s05 / 'resolver-negative-malformed-daemon-current-pre-positive-ede-a.json',
+    s05 / 'resolver-negative-malformed-daemon-current-pre-positive-ede-b.json',
+]
+verify_group(ROOT, negative_native_pre_positive,
+             '34a9c8e842a93230e6e3ce10b4fd505f1e6552a764bb6551d8f82ca4c4ee676f',
+             'S05 pre-positive-EDE native negative admission pair')
+for path in negative_native_pre_positive:
+    historical = json.loads(path.read_bytes())
+    commit = historical['provenance']['source_commit']
+    if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                      cwd=ROOT, check=False, capture_output=True).returncode != 0:
+        raise ValueError('S05 historical negative admission source is not an ancestor')
+    for source, expected_digest in historical['provenance']['source_sha256'].items():
+        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
+                              check=False, capture_output=True)
+        if blob.returncode != 0 or hashlib.sha256(blob.stdout).hexdigest() != expected_digest:
+            raise ValueError(f'S05 historical negative admission source blob changed: {source}')
+    current = json.loads(negative_native_current[0].read_bytes())
+    if (historical['rows'] != current['rows']
+            or historical['reference_comparison'] != current['reference_comparison']):
+        raise ValueError('S05 negative admission outcome changed from historical pair')
+print('S05 final-source negative admission pair returned covering-SOA NXDOMAIN without short EDE and rejected six controls; earlier source-bound observations agree.')
+positive_ede_input = s05 / 'resolver-positive-ede-inputs.json'
+positive_ede_reference = s05 / 'resolver-positive-ede-reference.json'
+validate_positive_ede_reference(positive_ede_reference)
+verify_group(ROOT, [positive_ede_input, positive_ede_reference],
+             '01318be969eb6e2863ef4829e0decad7fc56f2a00bbdaef74f6fc40360862d9a',
+             'S05 original positive EDE admission reference')
+positive_ede_native = [
+    s05 / 'resolver-positive-ede-native-a.json',
+    s05 / 'resolver-positive-ede-native-b.json',
+]
+compare_native_positive_ede(*positive_ede_native)
+verify_group(ROOT, [s05 / 'resolver-positive-ede-native-inputs.json', *positive_ede_native],
+             '2b47d5d5bb61ceea0cdfe25afd5de1c6d98bf0b1d58ec76526c754f9f8dac2d1',
+             'S05 current native positive EDE admission pair')
+print('S05 positive EDE original and Rust daemon pairs preserve valid EDE A answers; one-byte EDE original SERVFAIL and Rust A remain a pending deviation.')
+
+
+def verify_pre_positive_pair(paths, expected_digest, label, current, outcome_key):
+    verify_group(ROOT, paths, expected_digest, label)
+    for path in paths:
+        historical = json.loads(path.read_bytes())
+        commit = historical['provenance']['source_commit']
+        if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                          cwd=ROOT, check=False, capture_output=True).returncode != 0:
+            raise ValueError(f'{label} source is not an ancestor')
+        for source, expected_sha in historical['provenance']['source_sha256'].items():
+            blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
+                                  check=False, capture_output=True)
+            if blob.returncode != 0 or hashlib.sha256(blob.stdout).hexdigest() != expected_sha:
+                raise ValueError(f'{label} source blob changed: {source}')
+        if (historical[outcome_key] != current[outcome_key]
+                or historical['reference_comparison'] != current['reference_comparison']):
+            raise ValueError(f'{label} outcome differs from current replay')
 historical_negative_candidate_path = s05 / 'resolver-negative-daemon-candidate-5ea47fb.json'
 historical_negative_candidate = json.loads(historical_negative_candidate_path.read_bytes())
 validate_resolver_negative_candidate_report(historical_negative_candidate, require_current=False)
@@ -843,8 +910,13 @@ if any((report['result'] != current_stale_zero_ttl['result']
        for report in historical_stale_zero_ttl):
     raise ValueError('S05 current TTL-zero outcomes differ from historical replay')
 verify_group(ROOT, stale_zero_ttl_current_paths,
-             'a15b665ef914782dd4d6b44d73956fc11a6f638de286f7bf91e2677f4fee3a1b',
+             '75428daf62b2f358919bcd5383d60073e5c1bba0da812bd5c6bfa52f1b191e8d',
              'S05 current native TTL-zero stale Rust daemon replay')
+verify_pre_positive_pair([
+    s05 / 'resolver-stale-zero-ttl-daemon-current-pre-positive-ede-a.json',
+    s05 / 'resolver-stale-zero-ttl-daemon-current-pre-positive-ede-b.json',
+], 'e239beaf1a3080dab4e1b3a5ab194a0dc266f3ab71a46943bc1cf43aca86bfc3',
+    'S05 pre-positive-EDE native TTL-zero pair', current_stale_zero_ttl, 'result')
 print('S05 current native TTL-zero stale daemon replay retained the prior A until refresh and rejected six mutation controls.')
 ecs_stale_zero_input_path = s05 / 'resolver-ecs-stale-zero-ttl-inputs.json'
 ecs_stale_zero_report_path = s05 / 'resolver-ecs-stale-zero-ttl-reference.json'
@@ -862,8 +934,14 @@ ecs_stale_zero_candidate_paths = [
 ]
 compare_native_ecs_stale_zero_ttl(*ecs_stale_zero_candidate_paths)
 verify_group(ROOT, ecs_stale_zero_candidate_paths,
-             'db0890616a4d7e7615a6527eeb6e70a80005ba30c83da0665b6a20dd727902a4',
+             '774fdbe1fbe85b9dd5b3168f8486f6c1f8e884c3506ea43a474fac42e7fe0c14',
              'S05 native disjoint ECS TTL-zero Rust daemon replay')
+verify_pre_positive_pair([
+    s05 / 'resolver-ecs-stale-zero-ttl-daemon-candidate-pre-positive-ede-a.json',
+    s05 / 'resolver-ecs-stale-zero-ttl-daemon-candidate-pre-positive-ede-b.json',
+], '05b35e14249bdd3f30ad28667a18010a202bb57226180c57ebcd45043005f1c4',
+    'S05 pre-positive-EDE scoped TTL-zero pair',
+    json.loads(ecs_stale_zero_candidate_paths[0].read_bytes()), 'result')
 print('S05 native disjoint ECS TTL-zero replay preserved the other scope and rejected twelve mutation controls.')
 broadcast_input = (s05 / 'forwarding-peer-broadcast-inputs.json').read_bytes()
 broadcast_report = json.loads((s05 / 'forwarding-peer-broadcast-reference.json').read_text())
@@ -1185,8 +1263,13 @@ if any((report['result'] != current_stale_referral['result']
        for report in historical_stale_referral):
     raise ValueError('S05 current stale-referral outcomes differ from historical replay')
 verify_group(ROOT, stale_referral_current_paths,
-             '5153b26ccf8f1de10adddc6737bb639cef50c820a9405e468fd22e26e20202fa',
+             '3f9b372bc5097b2c8fba7cf33311c7b969051513aaae05a3dfe1a2728bf0c943',
              'S05 current native stale-referral Rust daemon replay')
+verify_pre_positive_pair([
+    s05 / 'resolver-stale-referral-daemon-current-pre-positive-ede-a.json',
+    s05 / 'resolver-stale-referral-daemon-current-pre-positive-ede-b.json',
+], '8c69bf8f8e4e1e262eec55a1adf8e0029d8856f587097d76cb22b2abcf9eef5c',
+    'S05 pre-positive-EDE stale-referral pair', current_stale_referral, 'result')
 print('S05 current native stale-referral daemon retained the A with EDE 3 in two source-bound processes; six controls rejected. Original empty NOERROR remains a pending deviation.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()

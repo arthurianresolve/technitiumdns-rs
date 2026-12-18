@@ -55,28 +55,47 @@ The first supported-timeout pair at source `f5bf99e` was provisional and is
 retained under `.reference/resolver-negative-malformed-runs/run.1uirO5`;
 the final strict pair is under `run.kvDz9x`. No raw capture is committed.
 
-The Rust cache-admission guard requires a covering SOA and rejects an EDE
-payload shorter than two bytes. The direct UDP resolver now assesses the raw
-peer options before client shaping can remove an unsolicited OPT; it strips
-malformed EDE only from the eventual client reply. Its in-process tests send
-the malformed case through both EDNS and no-EDNS queries, require a clean
-client wire and no negative-cache entry, then force a second peer request.
-The earlier EDNS test failed before the client-wire correction at commit
-`3fee1e6`; the no-EDNS test failed before raw-option admission at `1108151`.
-Their logs remain ignored under `.reference/negative-malformed-rust-runs/`.
-The corrected Rust source commits are `775535e` and `0f1770f`.
+The Rust paths require a covering SOA. The direct UDP forwarder examines raw
+peer options before response shaping, then strips a one-byte EDE from both the
+cold client reply and the retained cache entry. [RFC 8914 §§3 and 6](https://www.rfc-editor.org/rfc/rfc8914.html)
+make EDE supplemental: a malformed diagnostic does not invalidate the DNS
+denial. [RFC 2308 §5](https://www.rfc-editor.org/rfc/rfc2308.html#section-5)
+supports caching the covering-SOA NXDOMAIN. Commit `0124c25` changed the
+direct-path policy accordingly while leaving unrelated SOA and other unknown
+OPT rejection intact. A current-source pre-change run passed the old no-cache
+tests; the revised EDNS and no-EDNS cold/warm regressions then failed against
+that old source with zero entries instead of one. Their failed logs and the
+corrected 7/7 run remain ignored under
+`.reference/negative-malformed-rust-runs/`. The corrected full
+`tdns-resolver` suite passed 139 tests on Rust 1.99.1; strict Clippy and
+formatting passed. Both revised regressions require one cold peer query,
+zero warm peer queries, NXDOMAIN with covering SOA on each client reply and
+no one-byte EDE on either reply. The existing well-formed EDE regression
+continues to require its diagnostic on a warm EDNS reply.
 
-Retaining these guards avoids letting unrelated or malformed upstream data
-suppress a future lookup. The original instead caches the unrelated SOA as a
-negative result and caches its own SERVFAIL after the one-byte EDE parse
-failure. The direct Rust forwarder returns the upstream NXDOMAIN/SOA without
-the malformed EDE and does not cache it; this client result differs from the
-original SERVFAIL/EDE 23+13. The native backend independently retains only
-EDE payload lengths 2..=256 and requires a covering SOA owner, but filtering
-the short diagnostic does not establish whether its otherwise valid denial
-enters the native cache. A matched exact-input Rust daemon replay remains
-open. `definitive_unsigned_refresh`
-uses the SOA denial even when EDE cache admission rejects it, so a stale A
-may be invalidated; this probe did not exercise stale state. This intentional
-difference and any reporting effect remain pending independent adjudication
-and S05 acceptance.
+The [exact-input native daemon pair](resolver-negative-malformed-daemon-current-a.json)
+and [independent repeat](resolver-negative-malformed-daemon-current-b.json)
+used the original client queries and injected peer bytes, changing only the
+peer transaction ID. At committed source `e83769d5a8952c27aa7d102addd4d369bc9504d8`, a
+fresh locked offline Rust 1.99.1 build produced daemon SHA-256
+`d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`.
+Daemon PIDs `136648` and `136744` yielded identical typed rows and rejected six
+comparison controls. Both served the covering-SOA and one-byte-EDE scenarios
+as NXDOMAIN with SOA TTL 20 and no client EDE, using one cold and zero warm
+peer queries. For the unrelated SOA, both returned SERVFAIL with no SOA,
+using one cold and zero warm peer queries. Direct native cache metadata was
+not observed; zero warm peer work is a measured packet fact, not a direct
+cache-state read. The [pre-policy pair](resolver-negative-malformed-daemon-pre-ede-policy-a.json)
+and [repeat](resolver-negative-malformed-daemon-pre-ede-policy-b.json) retain
+the earlier source-bound observation; its client and peer rows are identical.
+The immediately preceding [first report](resolver-negative-malformed-daemon-current-pre-positive-ede-a.json)
+and [repeat](resolver-negative-malformed-daemon-current-pre-positive-ede-b.json)
+at `0124c25` also agree. Their source and executable digests remain historical.
+
+The original SERVFAIL with EDE 23 and 13 after a one-byte upstream EDE differs
+from Rust's NXDOMAIN with no EDE. The original diagnostic is visible on the
+client wire and in its FailureCache; the Rust daemon pair did not observe a
+corresponding internal reporting record. This standards-oriented client and
+reporting difference, the stricter unrelated-SOA result, stale-state effects
+and broader Q027 matrix remain pending independent adjudication and S05
+acceptance.

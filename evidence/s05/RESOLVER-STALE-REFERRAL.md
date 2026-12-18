@@ -93,21 +93,26 @@ intentional difference and current integrated S05/S06 acceptance remain open.
 The [current-source first report](resolver-stale-referral-daemon-current-a.json)
 and [independent repeat](resolver-stale-referral-daemon-current-b.json) reran
 the same frozen packets and timers in fresh loopback-only namespaces at
-committed source `6dc53bff3f5a051d34f1cabd1fc35b121155ec57`. A clean,
+committed source `e83769d5a8952c27aa7d102addd4d369bc9504d8`. A clean,
 locked, offline Rust 1.99.1 build with `CARGO_PROFILE_DEV_DEBUG=0` and
 `CARGO_INCREMENTAL=0` produced executable SHA-256
-`aafa8693e604d9c09698982525aed3888eaabee5ce62c4f4261f4bd02feda86d`.
-Distinct daemon PIDs `15382` and `15465` produced report SHA-256 digests
-`c9896beb9805ff5966784b76e8b6862d6465dc07af1ed7d8bbdc2029636ee19a`
-and `cadd8464bfc2cf9b8dc206683a86353f8befc26a0202be58050b91e5620660ce`.
+`d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`.
+Distinct daemon PIDs `149386` and `149531` produced report SHA-256 digests
+`97f7a3d4b0a9e0f50b6b416bd923201c7c0d81a49ac27f00908b2803c91b2a89`
+and `a4ad59f67fe7e4ec933bddadb7bad46a746fb1c6fe1d575c3ed59f648669e74b`.
 The typed results match the historical pair exactly: first and next clients
 received the old A with EDE 3 at TTL 10 and 9; there were two peer queries
 total and none after the first client. The current comparator checks six
 mutations, including an actual reused-PID rejection. Direct Rust daemon cache
 metadata remains unobserved, and independent adjudication is still pending.
 The preceding source-bound pair remains available as the
-[first pre-UDP report](resolver-stale-referral-daemon-pre-udp-a.json) and
-[independent pre-UDP repeat](resolver-stale-referral-daemon-pre-udp-b.json).
+[first pre-EDE-policy report](resolver-stale-referral-daemon-pre-ede-policy-a.json)
+and [independent repeat](resolver-stale-referral-daemon-pre-ede-policy-b.json).
+The immediately preceding [first report](resolver-stale-referral-daemon-current-pre-positive-ede-a.json)
+and [repeat](resolver-stale-referral-daemon-current-pre-positive-ede-b.json)
+at `0124c25` also agree.
+The earlier [pre-UDP pair](resolver-stale-referral-daemon-pre-udp-a.json)
+and [repeat](resolver-stale-referral-daemon-pre-udp-b.json) also remain.
 
 ## Reproduce
 

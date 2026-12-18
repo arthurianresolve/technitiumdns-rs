@@ -316,13 +316,13 @@ pair below adds that negative control.
 
 The [current-source first report](resolver-stale-zero-ttl-daemon-current-a.json)
 and [independent repeat](resolver-stale-zero-ttl-daemon-current-b.json) use
-committed source `6dc53bff3f5a051d34f1cabd1fc35b121155ec57` and the
+committed source `e83769d5a8952c27aa7d102addd4d369bc9504d8` and the
 same clean-built daemon SHA-256
-`aafa8693e604d9c09698982525aed3888eaabee5ce62c4f4261f4bd02feda86d`
-in fresh loopback-only namespaces. Distinct daemon PIDs were `20940` and
-`21065`; report SHA-256 digests were
-`72f002128dbbc580d0027b9e0a27e93948470bbb8ff0f1430c085a07219370d6`
-and `b38f07edac4fd5e4f5a466c6a9300538d521bad4186445988cd4535cd36d1af3`.
+`d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`
+in fresh loopback-only namespaces. Distinct daemon PIDs were `140888` and
+`140967`; report SHA-256 digests were
+`2be565b5831f369e646fad477e4f1983a476b00772c51430d297337149ce889b`
+and `0696bdd7f17d3ac169790bda563c4f5480219a4930825fc50c3b5f1072d23c02`.
 The build used locked offline Rust 1.99.1 with `CARGO_PROFILE_DEV_DEBUG=0`
 and `CARGO_INCREMENTAL=0` in a fresh ignored target directory. Both current
 runs repeated the new `192.0.2.2` with TTL **0**, next `192.0.2.3` with TTL
@@ -331,8 +331,13 @@ comparator validated source blobs, original fixture digests, typed client and
 peer observations, and six controls, including a deliberate reused-PID
 mutation. It still cannot observe Rust's direct daemon cache metadata.
 The preceding source-bound pair is preserved as the
-[first pre-UDP report](resolver-stale-zero-ttl-daemon-pre-udp-a.json) and
-[independent pre-UDP repeat](resolver-stale-zero-ttl-daemon-pre-udp-b.json).
+[first pre-EDE-policy report](resolver-stale-zero-ttl-daemon-pre-ede-policy-a.json)
+and [independent repeat](resolver-stale-zero-ttl-daemon-pre-ede-policy-b.json).
+The immediately preceding [first report](resolver-stale-zero-ttl-daemon-current-pre-positive-ede-a.json)
+and [repeat](resolver-stale-zero-ttl-daemon-current-pre-positive-ede-b.json)
+at `0124c25` also agree.
+The earlier [pre-UDP pair](resolver-stale-zero-ttl-daemon-pre-udp-a.json)
+and [repeat](resolver-stale-zero-ttl-daemon-pre-udp-b.json) also remain.
 
 The first clean-build pair in ignored
 `.reference/native-stale-zero-ttl-runs/capture.BPYhpa/` failed its pair
@@ -409,11 +414,11 @@ replayed the frozen five client queries and controlled peer responses through
 `tdnsd --resolver-config` in two fresh loopback-only namespaces with no other
 interfaces or routes. A clean `cargo +1.99.1 build --locked --offline -p tdnsd`
 used `CARGO_PROFILE_DEV_DEBUG=0` and `CARGO_INCREMENTAL=0` under an ignored
-target directory. Both processes used committed source `6dc53bff3f5a051d34f1cabd1fc35b121155ec57`
-and executable SHA-256 `aafa8693e604d9c09698982525aed3888eaabee5ce62c4f4261f4bd02feda86d`.
-The distinct daemon PIDs were `27233` and `27350`. The report SHA-256
-digests were `c1a99c0947cfa1f183764cffd1b18a9d3cbc29192518f111443232f4a03c939c`
-and `0afd7bb0eb2d2cb288c5c2d376b0642853011a45e64a6665e01c47aa7f55b41f`.
+target directory. Both processes used committed source `e83769d5a8952c27aa7d102addd4d369bc9504d8`
+and executable SHA-256 `d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`.
+The distinct daemon PIDs were `144961` and `145067`. The report SHA-256
+digests were `26bac77f971f1e1fa8f9b84bde5f7a1c7398545e8bb716ffe1fd71a1f7a5f9be`
+and `038b4567a64e8ecb5cc0c483e41d066e0bf1751cf0e1862866c0050cbb7fa131`.
 The offline pair comparator rechecked committed source blobs, exact original
 input/reference digests, the executable digest, independent PIDs and 12
 cause-specific mutations. It normalized validated loopback source ports and
@@ -443,8 +448,13 @@ device`, before DNS traffic; its build log/provenance remain under ignored
 pair before port normalization also remains ignored. Only the normalized
 typed reports above are committed.
 The preceding source-bound pair remains available as the
-[first pre-UDP report](resolver-ecs-stale-zero-ttl-daemon-pre-udp-a.json) and
-[independent pre-UDP repeat](resolver-ecs-stale-zero-ttl-daemon-pre-udp-b.json).
+[first pre-EDE-policy report](resolver-ecs-stale-zero-ttl-daemon-pre-ede-policy-a.json)
+and [independent repeat](resolver-ecs-stale-zero-ttl-daemon-pre-ede-policy-b.json).
+The immediately preceding [first report](resolver-ecs-stale-zero-ttl-daemon-candidate-pre-positive-ede-a.json)
+and [repeat](resolver-ecs-stale-zero-ttl-daemon-candidate-pre-positive-ede-b.json)
+at `0124c25` also agree.
+The earlier [pre-UDP pair](resolver-ecs-stale-zero-ttl-daemon-pre-udp-a.json)
+and [repeat](resolver-ecs-stale-zero-ttl-daemon-pre-udp-b.json) also remain.
 
 ```sh
 tools/reference/capture_native_ecs_stale_zero_ttl.sh
