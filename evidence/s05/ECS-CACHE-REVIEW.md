@@ -134,11 +134,50 @@ retained the explicit-address behavior. The full resolver ECS suite passed
 passed 469 default and 474 DNSCrypt-enabled tests, zero failures and 11
 ignored in each; strict workspace Clippy, formatting, the 212-test evidence
 verifier and the 287-pair pinned-upstream API checker passed. This is
-candidate-only RFC evidence. The pinned original has no observation with an ECS prefix covering
-the actual socket client while a narrower cached scope is live. Q043 and
-independent review remain open; no original result is inferred from Rust. The
-[current local integrated rerun](INTEGRATION-2026-12-18-2ECE5A8.md) passed the
+candidate-only RFC evidence at that stage. The
+[local integrated rerun](INTEGRATION-2026-12-18-2ECE5A8.md) passed the
 focused ECS groups and wider S05/S06 controls on `2ece5a8`.
+
+### Pinned original with a covered socket client
+
+The later [frozen input](resolver-ecs-covering-client-inputs.json) binds
+separate clients at `198.51.100.8` and `198.51.100.200` inside fresh,
+unprivileged network namespaces. Both addresses are documentation-range test
+addresses configured only on isolated loopback. The first client inserts a
+`198.51.100.0/25` answer (`192.0.2.25`). The upper-half client then sends
+`198.51.100.0/24`; its ECS prefix covers its actual socket source while the
+live `/25` does not. A final lower-half client sends the same `/24` query.
+The peer observer is active before each schedule, and the runner records each
+actual client source endpoint and a 50 ms quiet window.
+
+The [normalized original report](resolver-ecs-covering-client-reference.json)
+records peer counts `[1, 1, 0]`. The upper-half client **missed** the live
+`/25`, reached the peer and received `192.0.2.24` with public scope `/24`.
+Both `/25` and `/24` entries remained live. The lower-half client then
+received the broader `/24` answer with no peer query, whereas the Rust
+longest-scope test selects `/25` for that client. This latter difference is
+already tracked by `S05-ECS-LONGEST`; the upper-half miss matches the corrected
+Rust selection. The original upper-half result was not inferred from Rust.
+
+The exploratory loopback-source run stopped when the original omitted ECS on
+its forwarded query. Its raw output remains ignored under `.reference/` and
+is not a cache-selection observation. The first documentation-address pair
+captured processes `3229242` and `3229293`; a second independent pair after
+the comparator was written captured `3229495` and `3229547`. Both normalized
+reports have SHA-256
+`35abb9cd4416f9f0d1bb9b3187a2a40538cc8edaa17b4fcb5cad14b6ef11579c`.
+The comparator checks exact query and reply packets, both retained entries,
+socket sources, peer counts, observer control, culture and loaded assemblies;
+it rejects nine mutations. Only the normalized synthetic report is committed.
+The Rust resolver regression now uses the same client and ECS addresses and
+name; a separate daemon-socket replay and independent review remain open.
+Q043 stays open for the broader source, view, family and expiry matrix.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --ecs-covering-client
+python3 -B tools/reference/verify_evidence.py
+cargo +1.99.1 test --locked --offline -p tdns-resolver --test ecs_forwarding s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection -- --exact
+```
 
 ## Exact-source UDP client-wire control
 

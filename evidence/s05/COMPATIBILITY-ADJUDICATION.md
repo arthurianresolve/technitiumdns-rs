@@ -1,7 +1,7 @@
 # S05 compatibility deviation adjudication queue
 
 18 December 2026. This is a row-by-row evidence-sufficiency review of the
-[42 registered differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+[41 registered differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 The register retains the exact original observation, intended Rust value,
 source rationale, implementation, regressions and links. Every linked evidence
 path exists. The dispositions below decide which proposed differences remain
@@ -13,14 +13,14 @@ an intentionally stricter result as a compatibility match.
 The [latest completed local `2ece5a8` rerun](INTEGRATION-2026-12-18-2ECE5A8.md) exercises the
 available integrated controls, including the later TTL-zero and signed-denial
 regressions. It does not fill the unmatched Q043 matrix or replace a reviewer
-decision for any of the 42 rows. The rerun includes the covering-client ECS
-correction, but that input has no matched original-server observation.
+decision for any of the 41 rows. The later pinned-original covering-client
+capture confirms the corrected upper-half miss. Its lower-half broad-scope
+selection remains under `S05-ECS-LONGEST`.
 
 | ID | Engineering disposition | Remaining evidence or decision |
 | --- | --- | --- |
 | S05-ECS-ZERO-COLLISION | Retain RFC 7871 separation of explicit source zero from a global response; paired chronology shows a real client-answer difference. | In-process daemon route counts two retained entries; finish Q043 matrix and independent review of answer and ECS scope. |
-| S05-ECS-LONGEST | Retain longest live eligible scope; IPv4 and IPv6 narrow-first and concurrent broad-first replays support it. The original retained both live entries yet selected /16 or /48 for a client inside the narrower /24 or /56; Rust selected /24 or /56 without new peer work. See the [matched schedules](ECS-CACHE-REVIEW.md#live-overlapping-scope-resolver-schedule). | Review both families and insertion orders independently, then complete the remaining Q043 view/source matrix. |
-| S05-ECS-COVERING-CLIENT | Select a covering live scope using the actual client address when the public ECS prefix contains that client; a controlled pre-fix Rust test selected a lower-half answer for an upper-half client. Preserve explicit ECS-address selection for clients outside the prefix under the current forwarding policy. | Capture the pinned original with a covering client and a narrower live entry; independently review that result and the corrected Rust behavior. |
+| S05-ECS-LONGEST | Retain longest live eligible scope; IPv4 and IPv6 narrow-first and concurrent broad-first replays support it. The original retained both live entries yet selected /16 or /48 for a client inside the narrower /24 or /56; Rust selected /24 or /56 without new peer work. The later [covered socket-client capture](ECS-CACHE-REVIEW.md#pinned-original-with-a-covered-socket-client) also selected a broad /24 over live /25 for the lower-half client, while correctly missing /25 for the upper-half client. | Review both families and insertion orders independently, then complete the remaining Q043 view/source matrix. |
 | S05-ECS-EXPIRED | Retain live narrow answer when broad entry expires; both natural-expiry replays passed. | Finish Q043 integration and independent review. |
 | S05-ECS-EXACT | Retain exact-source admission for an upstream /32 scope and do not widen it to a /25 client. | Compare complete state, peer traffic and scope across the pinned query forms; independent review. |
 | S05-ECS-CAP-REPLY | Retain client source /25 and upstream reported scope in cold and warm replies. The [paired scoped stale refresh](CACHE-ADMISSION-REVIEW.md#pinned-disjoint-ecs-ttl-zero-refresh) adds a /24 reported-scope control: original cold source /24 and warm source /25; Rust preserves /25 in both phases. | Broader ECS matrix and independent review of scope provenance. |

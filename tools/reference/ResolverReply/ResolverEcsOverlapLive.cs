@@ -135,8 +135,13 @@ internal static class ResolverEcsOverlapLive
             var step = steps[index];
             ushort id = checked((ushort)(firstId + index));
             byte[] queryBytes = Wire(Request(step, id));
-            await client.SendAsync(queryBytes, timeout.Token);
-            var clientTask = client.ReceiveAsync(timeout.Token).AsTask();
+            using var boundClient = step.TryGetProperty("client_bind", out var bindSpec)
+                ? new UdpClient(new IPEndPoint(IPAddress.Parse(bindSpec.GetString()!), 0))
+                : null;
+            var queryClient = boundClient ?? client;
+            boundClient?.Connect(endpoint);
+            await queryClient.SendAsync(queryBytes, timeout.Token);
+            var clientTask = queryClient.ReceiveAsync(timeout.Token).AsTask();
             var first = await Task.WhenAny(clientTask, pendingPeer);
             bool requirePeer = step.TryGetProperty("require_peer", out var requirement)
                 ? requirement.GetBoolean() : index < 2;
@@ -168,6 +173,14 @@ internal static class ResolverEcsOverlapLive
                         }).OrderBy(record => record.scope, StringComparer.Ordinal).ToArray(),
                 });
             }
+            else if (boundClient is not null)
+                rows.Add(new {
+                    id = step.GetProperty("id").GetString(),
+                    query_hex = Convert.ToHexStringLower(queryBytes),
+                    response_hex = Convert.ToHexStringLower(response),
+                    client_source = queryClient.Client.LocalEndPoint!.ToString(),
+                    peer_requests = peerRow is null ? 0 : 1, peer = peerRow,
+                });
             else
                 rows.Add(new {
                     id = step.GetProperty("id").GetString(),

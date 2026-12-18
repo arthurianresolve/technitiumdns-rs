@@ -46,10 +46,11 @@ case "${1:-}" in
     --ecs-overlap-narrow-expiry) fixture=resolver-ecs-overlap-narrow-expiry; comparator=compare_resolver_ecs_overlap_narrow_expiry; mode=(--ecs-overlap-narrow-expiry) ;;
     --ecs-v6-overlap-live) fixture=resolver-ecs-v6-overlap-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-v6-overlap-live) ;;
     --ecs-special-covering-live) fixture=resolver-ecs-special-covering-live; comparator=compare_resolver_ecs_overlap_live; mode=(--ecs-special-covering-live) ;;
+    --ecs-covering-client) fixture=resolver-ecs-covering-client; comparator=compare_resolver_ecs_covering_client; mode=(--ecs-overlap-live) ;;
     --ecs-refused) fixture=resolver-ecs-refused; comparator=compare_resolver_ecs_refused; mode=(--ecs-refused) ;;
     --cache-admission) fixture=resolver-cache-admission; comparator=compare_resolver_cache_admission; mode=(--cache-admission) ;;
     --cache-maintenance) fixture=resolver-cache-maintenance; comparator=compare_resolver_cache_maintenance; mode=(--cache-maintenance) ;;
-    *) printf 'Usage: %s [--stale|--stale-zero-ttl|--failure|--timeout|--timeout-fallback|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-stale-zero-ttl|--ecs-overlap-concurrent|--ecs-v6-overlap-concurrent|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-refused|--cache-admission|--cache-maintenance]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--stale|--stale-zero-ttl|--failure|--timeout|--timeout-fallback|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-stale-zero-ttl|--ecs-overlap-concurrent|--ecs-v6-overlap-concurrent|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-covering-client|--ecs-refused|--cache-admission|--cache-maintenance]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -74,6 +75,10 @@ manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 core="$root/evidence/s04/core-wire-reference.json"
 inputs="$root/evidence/s05/${input_fixture:-$fixture}-inputs.json"
 outer_ns=$(readlink /proc/self/ns/net)
+ns_setup='ip link set lo up'
+if [[ ${1:-} == --ecs-covering-client ]]; then
+    ns_setup+='; ip address add 198.51.100.8/32 dev lo; ip address add 198.51.100.200/32 dev lo'
+fi
 if [[ ${1:-} == --sharing-dot || ${1:-} == --sharing-doh2 || ${1:-} == --shared-disconnect-dot ]]; then
     trap 'rm -f -- "$record/local.key" "$record/config-a/server.pfx" "$record/config-b/server.pfx"' EXIT
     openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj /CN=localhost \
@@ -99,7 +104,7 @@ for capture in a b; do
     mkdir -p "$record/config-$capture"
     trial_timeout=24
     if [[ ${1:-} == --failure || ${1:-} == --timeout || ${1:-} == --timeout-fallback ]]; then trial_timeout=35; fi
-    timeout "$trial_timeout" unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; exec "$@"' resolver-reply \
+    timeout "$trial_timeout" unshare --user --map-root-user --net -- sh -ec "$ns_setup; exec \"\$@\"" resolver-reply \
         "${runner[@]}" "$record/bin/ResolverReply.dll" "$outer_ns" "$manifest" "$core" "$inputs" "$record/config-$capture" "${mode[@]}" \
         > "$record/reference-$capture.jsonl" 2> "$record/reference-$capture.stderr"
 done

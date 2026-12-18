@@ -97,7 +97,7 @@ impl Resolve for ResolverAdapter {
 }
 
 #[tokio::test]
-async fn s05_ecs_001_covering_client_uses_socket_address_for_cache_selection() {
+async fn s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection() {
     let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let peer_addr = peer.local_addr().unwrap();
     let (observed, mut requests) = mpsc::channel(2);
@@ -144,11 +144,11 @@ async fn s05_ecs_001_covering_client_uses_socket_address_for_cache_selection() {
         }
     });
     let forwarder = UdpForwarder::new(peer_addr, OutboundSources::default(), limits()).unwrap();
-    let name = "ecs-socket.lab.example.com.";
-    let narrow_client: IpAddr = "127.0.0.8".parse().unwrap();
-    let broad_client: IpAddr = "127.0.0.200".parse().unwrap();
-    let narrow = ecs_a_query(32000, name, "127.0.0.0".parse().unwrap(), 25);
-    let broad = ecs_a_query(32001, name, "127.0.0.0".parse().unwrap(), 24);
+    let name = "ecs-covering-client.lab.example.com.";
+    let narrow_client: IpAddr = "198.51.100.8".parse().unwrap();
+    let broad_client: IpAddr = "198.51.100.200".parse().unwrap();
+    let narrow = ecs_a_query(29100, name, "198.51.100.0".parse().unwrap(), 25);
+    let broad = ecs_a_query(29101, name, "198.51.100.0".parse().unwrap(), 24);
 
     let first = forwarder
         .resolve(
