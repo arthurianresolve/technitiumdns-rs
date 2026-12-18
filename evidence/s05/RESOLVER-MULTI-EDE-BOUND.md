@@ -46,8 +46,54 @@ python3 -B tools/reference/compare_resolver_multi_ede_bound.py \
   --report evidence/s05/resolver-multi-ede-bound-reference.json
 ```
 
-The Rust wire boundary has a separate synthetic regression that trims the
-oldest diagnostic tail to keep SERVFAIL encodable. An exact-input Rust daemon
-comparison and independent adjudication are still pending. This original
-observation supports the need for a bounded diagnostic response, but it does
-not by itself establish the Rust candidate's client result or S05 acceptance.
+## Exact-input Rust daemon comparison
+
+The [source-bound Rust harness](../../tools/reference/replay_native_multi_ede_bound.py)
+reconstructs the original 54-byte client query, whose SHA-256 is
+`9f7e66db3f270be660e7b82be312c0a9e87e37b6714e85c42e9ad635e9fbb127`.
+It also reconstructs each original 41,020-byte peer reply, replacing only
+its transaction ID with the Rust upstream query ID. With the ID zeroed,
+the two original raw packet SHA-256 digests are
+`f3d00c9b9b5a8474125e8f76f049efd4a3d5c678bfa1a71797e776800c89840e`
+and `26d9b7761d55681dd974ecfb832df0c65d06f1b639223e7cf4b98b52569a0235`;
+the generated packets matched both. These constants came from the ignored
+pinned-original capture, not from Rust output.
+
+Two isolated Rust daemon processes at source commit
+`46d20acc85a10bfb20612a3e57ab38afab408599` returned the same complete
+41,136-byte TCP SERVFAIL frame, with TC clear, no answers or Authority, the
+newest peer's original EDE 23 and 40,960-byte text, then generated EDE 22
+and EDE 13. The older peer's 40,960-byte EDE 22 was omitted to fit the
+response. Both peers received one query; neither client responded before the
+second peer reply. The original client timed out with no frame. The Rust
+result is an intentional compatibility improvement for this exact input.
+
+The [first Rust report](resolver-multi-ede-bound-native-a.json),
+[independent repeat](resolver-multi-ede-bound-native-b.json) and
+[pair comparison](resolver-multi-ede-bound-native-pair.json) record daemon
+PIDs 50111 and 50218, executable SHA-256
+`aafa8693e604d9c09698982525aed3888eaabee5ce62c4f4261f4bd02feda86d`,
+source digests and six rejected changes to client outcome, peer count,
+client diagnostics, binary digest, source digest and process independence.
+The pair report SHA-256 is
+`b67c2126788cdeba94d999dc752917490218af66a3657bd56c933526a8e56094`.
+Raw client and peer wire, daemon stderr and build logs remain ignored in
+`.reference/native-multi-ede-bound-runs/capture.7HLX5G` and its two child
+run directories. The generated Cargo target was cleaned after the normalized
+reports were copied and validated. Direct Rust cache metadata was not
+observed.
+
+```sh
+bash tools/reference/capture_native_multi_ede_bound.sh
+python3 -B tools/reference/replay_native_multi_ede_bound.py \
+  --report evidence/s05/resolver-multi-ede-bound-native-a.json
+python3 -B tools/reference/replay_native_multi_ede_bound.py \
+  --compare evidence/s05/resolver-multi-ede-bound-native-a.json \
+  evidence/s05/resolver-multi-ede-bound-native-b.json
+python3 -B tools/reference/verify_evidence.py
+```
+
+The [wire regression](../../crates/tdns-wire/tests/datagram.rs) exercises the
+diagnostic tail bound separately. The original and exact-input Rust outcomes
+are now measured, but independent deviation adjudication and S05 acceptance
+remain pending.

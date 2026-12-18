@@ -132,6 +132,8 @@ from compare_resolver_timeout_fallback import (
 from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
 from compare_resolver_view_admission import validate_report as validate_view_admission_report
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
+from compare_resolver_multi_ede_bound import validate_report as validate_multi_ede_bound_reference
+from replay_native_multi_ede_bound import compare_independent as compare_native_multi_ede_bound
 from compare_resolver_multi_cap import validate_reference as validate_multi_cap_reference
 from compare_resolver_multi_stale import validate_reference as validate_multi_stale_reference
 from compare_resolver_multi_stale_failure import validate_reference as validate_multi_stale_failure_reference
@@ -1985,6 +1987,39 @@ verify_group(ROOT, [multi_input_path, multi_report_path],
              '706c435f703f930080f06283570288ff9b60ad324fffc8451e2a973f81424b89',
              'S05 original concurrent multi-target forwarder reference')
 print('S05 original same-priority forwarders both received the query; first success and all-failure EDE order match the pinned schedules.')
+
+multi_ede_paths = [
+    s05 / 'resolver-multi-ede-bound-inputs.json',
+    s05 / 'resolver-multi-ede-bound-reference.json',
+]
+multi_ede_inputs = json.loads(multi_ede_paths[0].read_bytes())
+multi_ede_original = json.loads(multi_ede_paths[1].read_bytes())
+validate_multi_ede_bound_reference(multi_ede_original, multi_ede_inputs)
+verify_group(ROOT, multi_ede_paths,
+             'f7fefe94433856a17a381ea8b296672dbf89937476efdc580b5063a16b11800a',
+             'S05 original oversized two-peer EDE timeout and overflow')
+multi_ede_native = [
+    s05 / 'resolver-multi-ede-bound-native-a.json',
+    s05 / 'resolver-multi-ede-bound-native-b.json',
+]
+multi_ede_pair = s05 / 'resolver-multi-ede-bound-native-pair.json'
+if (compare_native_multi_ede_bound(*multi_ede_native)
+        != json.loads(multi_ede_pair.read_bytes())):
+    raise ValueError('S05 native oversized EDE paired comparison changed')
+oldest_ede = multi_ede_original['comparison']['peer'][0]['ede'][0]
+newest_ede = multi_ede_original['comparison']['peer'][1]['ede'][0]
+for path in multi_ede_native:
+    native = json.loads(path.read_bytes())
+    client = native['result']['client']
+    if (native['intended_bound_observed'] is not True
+            or client['kind'] != 'response' or client['rcode'] != 2
+            or client['wire_bytes'] != 41136
+            or newest_ede not in client['ede'] or oldest_ede in client['ede']):
+        raise ValueError('S05 native oversized EDE result or retained tail differs')
+verify_group(ROOT, [*multi_ede_native, multi_ede_pair],
+             '0e71cf8eb9f0e1e4c4e04c4bcae772c13a83e5601bbb21896672634dca3d6d6d',
+             'S05 exact-input native oversized EDE daemon replay')
+print('S05 pinned original oversized EDE timed out after TCP serialization overflow; two Rust daemons returned bounded 41,136-byte SERVFAIL with newest peer EDE and no older peer EDE.')
 
 multi_cap_input_path = s05 / 'resolver-multi-cap-inputs.json'
 multi_cap_report_path = s05 / 'resolver-multi-cap-reference.json'
