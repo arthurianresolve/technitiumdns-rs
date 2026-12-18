@@ -23,6 +23,8 @@ from compare_resolver_iterative import verify_report as verify_iterative_report
 from compare_resolver_iterative_ecs import validate_reference as validate_iterative_ecs_reference
 from compare_resolver_ecs_reporting import validate_report as validate_resolver_ecs_reporting_report
 from compare_resolver_ecs_private import validate_report as validate_resolver_ecs_private_report
+from compare_resolver_cname_negative import validate_report as validate_cname_negative_reference
+from replay_native_cname_negative import compare_independent as compare_native_cname_negative
 from replay_native_ecs_private import (
     compare_independent as compare_native_ecs_private,
     validate_report as validate_native_ecs_private_report,
@@ -368,6 +370,33 @@ verify_group(ROOT, native_ecs_private_paths,
              'a06837e98a83975a85b75275671330862a1acba2eb87a5c7695229970ac1327e',
              'S05 current native ECS private-source Rust daemon replay')
 print('S05 current native ECS private-source replay matched historical outcomes across six fresh daemon processes; cache metadata remains unobserved.')
+cname_negative_input_path = s05 / 'resolver-cname-negative-inputs.json'
+cname_negative_reference_path = s05 / 'resolver-cname-negative-reference.json'
+validate_cname_negative_reference(json.loads(cname_negative_reference_path.read_bytes()),
+                                  cname_negative_input_path)
+verify_group(ROOT, [cname_negative_input_path, cname_negative_reference_path],
+             'b7f14ce77f3d016473defafab04e7c1135a9fb80f12c22c6355dccd785b765ce',
+             'S05 original CNAME terminal denial reference')
+cname_negative_historical = [
+    s05 / 'resolver-cname-negative-native-a.json',
+    s05 / 'resolver-cname-negative-native-b.json',
+    s05 / 'resolver-cname-negative-native-pair.json',
+]
+verify_group(ROOT, cname_negative_historical,
+             '15d74a3d7d8cab8bcfe321ac106482eec4f7b61b69bec80ccb4cc06a3775307b',
+             'S05 historical pre-TTL-correction CNAME daemon replay')
+cname_negative_current = [
+    s05 / 'resolver-cname-negative-native-corrected-a.json',
+    s05 / 'resolver-cname-negative-native-corrected-b.json',
+]
+cname_negative_pair = s05 / 'resolver-cname-negative-native-corrected-pair.json'
+if (compare_native_cname_negative(*cname_negative_current)
+        != json.loads(cname_negative_pair.read_bytes())):
+    raise ValueError('S05 current CNAME denial paired comparison changed')
+verify_group(ROOT, [*cname_negative_current, cname_negative_pair],
+             'e38b3693677e6aae54b8faa291eda69f0b19baf0a1c40189685afe1f7f0070ed',
+             'S05 current CNAME terminal denial Rust daemon replay')
+print('S05 CNAME terminal denials retain alias TTL 60; Rust caps negative SOA to 45, uses one extra cold alias query, and makes zero warm peer requests.')
 iterative_ecs_candidate_path = s05 / 'resolver-iterative-unsolicited-ecs-candidate.json'
 historical_iterative_ecs_candidate = json.loads(iterative_ecs_candidate_path.read_bytes())
 validate_iterative_ecs_candidate(historical_iterative_ecs_candidate, ROOT,
