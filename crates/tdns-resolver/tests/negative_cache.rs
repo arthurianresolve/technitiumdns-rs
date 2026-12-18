@@ -127,6 +127,120 @@ fn decode(reply: &Datagram) -> Message {
     Message::from_vec(&reply.encode_public().unwrap()).unwrap()
 }
 
+fn large_negative(wire: &[u8]) -> Vec<u8> {
+    let label = |letter: char| letter.to_string().repeat(60);
+    let mname = Name::from_ascii(format!(
+        "{}.{}.{}.example.",
+        label('a'),
+        label('b'),
+        label('c')
+    ))
+    .unwrap();
+    let rname = Name::from_ascii(format!(
+        "{}.{}.{}.example.",
+        label('d'),
+        label('e'),
+        label('f')
+    ))
+    .unwrap();
+    let authority = Record::from_rdata(
+        Name::from_ascii("example.").unwrap(),
+        60,
+        RData::SOA(SOA::new(mname, rname, 1, 60, 60, 600, 60)),
+    );
+    let mut reply = Message::from_vec(&answer(
+        wire,
+        ResponseCode::NXDomain,
+        Some(authority),
+        false,
+    ))
+    .unwrap();
+    reply.metadata.authoritative = true;
+    reply.to_vec().unwrap()
+}
+
+#[tokio::test]
+async fn s05_cache_admission_002_oversize_negative_refresh_invalidates_old_stale_a() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let large = UdpForwarder::new(
+        peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let name = "retained.example.";
+    let control = exchange(&large, &peer, query(6600, name, None), |wire| {
+        large_negative(wire)
+    })
+    .await;
+    assert_eq!(
+        decode(&control).metadata.response_code,
+        ResponseCode::NXDomain
+    );
+    assert_eq!(
+        large.cache_entries().await,
+        1,
+        "negative control must be cacheable"
+    );
+
+    let mut bounded = limits();
+    bounded.cache.bytes = NonZeroUsize::new(1300).unwrap();
+    let small = UdpForwarder::new(
+        peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        bounded,
+    )
+    .unwrap()
+    .with_stale_policy(tdns_resolver::StalePolicy {
+        window: Duration::from_secs(20),
+        wait: Duration::from_millis(300),
+        reply_ttl: 30,
+        retry_delay: Duration::from_secs(10),
+    })
+    .unwrap();
+    let prime = exchange(&small, &peer, query(6601, name, None), |wire| {
+        let incoming = Message::from_vec(wire).unwrap();
+        let mut reply = Message::new(
+            incoming.metadata.id,
+            MessageType::Response,
+            incoming.metadata.op_code,
+        );
+        reply.metadata.authoritative = true;
+        reply.queries.clone_from(&incoming.queries);
+        reply.add_answer(Record::from_rdata(
+            incoming.queries[0].name.clone(),
+            1,
+            RData::A(A(Ipv4Addr::new(192, 0, 2, 1))),
+        ));
+        reply.to_vec().unwrap()
+    })
+    .await;
+    assert_eq!(
+        decode(&prime).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 1)))
+    );
+    assert_eq!(
+        small.cache_entries().await,
+        1,
+        "small positive must fit budget"
+    );
+
+    sleep(Duration::from_millis(1100)).await;
+    let refresh = exchange(&small, &peer, query(6602, name, None), |wire| {
+        large_negative(wire)
+    })
+    .await;
+    assert_eq!(
+        decode(&refresh).metadata.response_code,
+        ResponseCode::NXDomain
+    );
+    assert_eq!(
+        small.cache_entries().await,
+        0,
+        "successful oversized refresh must invalidate stale A"
+    );
+}
+
 #[tokio::test]
 async fn s05_stale_001_soa_negative_cache_reuses_then_expires_without_persisting_failure() {
     let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();

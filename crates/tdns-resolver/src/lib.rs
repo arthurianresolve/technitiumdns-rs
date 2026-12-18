@@ -1421,7 +1421,8 @@ impl PeerForwarder {
             let expires_at = now.saturating_add(u64::from(ttl).saturating_mul(1000));
             let stale_until = expires_at
                 .saturating_add(self.stale.map_or(0, |policy| duration_ms(policy.window)));
-            cache.insert_with_stale(
+            let old_key = key.clone();
+            if !cache.insert_with_stale(
                 key,
                 upstream_address,
                 upstream_source,
@@ -1431,7 +1432,15 @@ impl PeerForwarder {
                 stale_until,
                 bytes,
                 retained,
-            );
+            ) {
+                invalidate_cached_scope(
+                    &mut cache,
+                    &old_key,
+                    upstream_ecs,
+                    upstream_address,
+                    upstream_source,
+                )?;
+            }
         } else if !route_cache_only
             && request.eligible_unsigned_a_cache_query()
             && response.definitive_unsigned_refresh(&upstream_query)
@@ -1442,20 +1451,13 @@ impl PeerForwarder {
                 .await
                 .map_err(|_| ResolveError::TimedOut)?;
             cache.purge_expired(self.now_ms());
-            match upstream_ecs {
-                UpstreamEcsScope::Absent | UpstreamEcsScope::Reported(0) => {
-                    cache.remove_key(&key);
-                }
-                UpstreamEcsScope::Reported(scope) => {
-                    // When the reported scope uses more bits than the sent
-                    // source, only the sent source network was queried.
-                    let prefix = scope.min(upstream_source);
-                    let network = IpNet::new(upstream_address, prefix)
-                        .map_err(|_| ResolveError::InvalidResponse)?
-                        .trunc();
-                    cache.remove_overlapping(&key, network);
-                }
-            }
+            invalidate_cached_scope(
+                &mut cache,
+                &key,
+                upstream_ecs,
+                upstream_address,
+                upstream_source,
+            )?;
         }
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
@@ -1604,6 +1606,26 @@ async fn framed_exchange(
     let mut frame = vec![0; size];
     before_deadline(deadline, stream.read_exact(&mut frame)).await?;
     Ok((Datagram::decode(&frame)?, size))
+}
+
+fn invalidate_cached_scope(
+    cache: &mut ScopedCache<QuestionKey, CachedReply>,
+    key: &CacheKey<QuestionKey>,
+    upstream_ecs: UpstreamEcsScope,
+    upstream_address: IpAddr,
+    upstream_source: u8,
+) -> Result<(), ResolveError> {
+    match upstream_ecs {
+        UpstreamEcsScope::Absent | UpstreamEcsScope::Reported(0) => cache.remove_key(key),
+        UpstreamEcsScope::Reported(scope) => {
+            // A scope longer than the sent source applies only to the sent network.
+            let network = IpNet::new(upstream_address, scope.min(upstream_source))
+                .map_err(|_| ResolveError::InvalidResponse)?
+                .trunc();
+            cache.remove_overlapping(key, network);
+        }
+    }
+    Ok(())
 }
 
 fn validate_peer(peer: SocketAddr) -> Result<(), ResolveError> {

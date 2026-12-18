@@ -179,3 +179,51 @@ or prove the daemon's estimated charge matches actual retained memory.
 Production-path byte accounting, dedicated-host memory and cold-churn/warm-hit
 performance evidence, independent deviation review and a current integrated
 candidate rerun remain open before S05/S06 acceptance.
+
+## Successful refresh that cannot be retained
+
+`S05-CACHE-ADMISSION-002` guards a different capacity boundary in the
+project-owned resolver. A valid successful answer can exceed the configured
+cache byte budget, or have TTL zero. [RFC 8767 §4](https://www.rfc-editor.org/rfc/rfc8767.html#section-4)
+requires a successful authoritative NoError or NXDOMAIN answer to refresh
+prior data; [§7](https://www.rfc-editor.org/rfc/rfc8767.html#section-7)
+prohibits caching TTL-zero data. The pinned server has no comparable byte
+budget on this cache path, so this case is a Rust-only correctness rule, not
+a compatibility match or an approved deviation.
+
+The first native-pool hypothesis expected an old positive answer to survive
+an oversized or zero-TTL successful refresh. It failed because
+[`State::publish`](../../crates/tdns-resolver/src/pool.rs) removed the old key.
+That hypothesis was rejected after checking the RFC; its failed observation
+remains under ignored `.reference/native-cache-refresh-failure.log`. The
+[corrected native regression](../../crates/tdns-resolver/src/pool/tests.rs)
+requires invalidation and checks that the eviction order and byte counter
+return to zero in both cases. The native production code did not change.
+
+The [explicit-peer loopback regression](../../crates/tdns-resolver/tests/negative_cache.rs)
+exposed a real difference. A small authoritative A answer with TTL one fit a
+1,300-byte test budget. After it became stale, a larger authoritative,
+SOA-backed NXDOMAIN was a valid client reply but could not be admitted. The
+previous code left the old A entry in the cache (observed count one); the
+failed run is retained under ignored
+`.reference/oversize-negative-refresh-failure.log`. A separate large-budget
+resolver cached the same NXDOMAIN, proving that the packet passed the
+negative-cache admission rules. The corrected
+[`PeerForwarder`](../../crates/tdns-resolver/src/lib.rs) invalidates the
+affected cache scope when insertion fails. The focused replay now returns
+NXDOMAIN and has zero retained entries. Scope-aware invalidation reuses the
+same overlap rule as definitive uncacheable answers, so disjoint ECS scopes
+remain eligible. The [existing scoped-cache tests](../../crates/tdns-cache/src/lib.rs)
+check that overlap rule; a separate daemon-level ECS refresh matrix remains
+part of Q043.
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdns-resolver --lib s05_cache_admission_002
+cargo +1.99.1 test --locked --offline -p tdns-resolver --test negative_cache s05_cache_admission_002
+```
+
+The first attempted extra ECS-budget probe retained only one of two positive
+scopes under its small byte limit, so it did not test scoped invalidation and
+was removed. Do not count it as a pass or as Q043 evidence. This case still
+needs the current integrated candidate rerun and independent review of any
+related compatibility differences.

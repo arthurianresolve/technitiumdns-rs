@@ -195,6 +195,45 @@ fn cache_byte_budget_includes_parsed_answer_and_key_storage() {
     assert!(state.cache.contains_key(&second));
 }
 
+#[test]
+fn s05_cache_admission_002_uncacheable_success_invalidates_prior_answer() {
+    let cached_key = key("retained.example.");
+    let make_answer = |ttl: u32, records: u8| {
+        let mut message = Message::response(0, OpCode::Query);
+        message.add_query(cached_key.query.clone());
+        for last in 1..=records {
+            message.add_answer(Record::from_rdata(
+                cached_key.query.name().clone(),
+                ttl,
+                RData::A(A([192, 0, 2, last].into())),
+            ));
+        }
+        Arc::new(Answer::new(&cached_key, message, false).unwrap())
+    };
+    let retained = make_answer(60, 1);
+    let limits = Limits {
+        entries: 1,
+        cache_bytes: State::charge(&cached_key, &retained),
+        ..Limits::default()
+    };
+    let mut state = State::default();
+    state.publish(&cached_key, &Ok(Arc::clone(&retained)), limits);
+    assert!(Arc::ptr_eq(&state.cache[&cached_key].answer, &retained));
+
+    let oversized = make_answer(60, 20);
+    assert!(State::charge(&cached_key, &oversized) > limits.cache_bytes);
+    state.publish(&cached_key, &Ok(oversized), limits);
+    assert!(!state.cache.contains_key(&cached_key));
+    assert!(state.order.is_empty());
+    assert_eq!(state.bytes, 0);
+
+    state.publish(&cached_key, &Ok(Arc::clone(&retained)), limits);
+    state.publish(&cached_key, &Ok(make_answer(0, 1)), limits);
+    assert!(!state.cache.contains_key(&cached_key));
+    assert!(state.order.is_empty());
+    assert_eq!(state.bytes, 0);
+}
+
 #[tokio::test]
 async fn a_full_queue_allows_joining_but_rejects_an_independent_miss() {
     let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
