@@ -1,0 +1,19 @@
+{
+  "case": "S05-SHARING-002",
+  "path": "DnsServer UDP/Forwarder",
+  "peer": "127.0.0.12:8854",
+  "listen": "127.0.0.1:54058",
+  "udp_limit": 1232,
+  "first_id": 502,
+  "ttl": 60,
+  "old_address": "192.0.2.1",
+  "fresh_address": "192.0.2.2",
+  "client_timeout_ms": 2500,
+  "forwarder_timeout_ms": 4000,
+  "observation_ms": 100,
+  "injection_gap_ms": 20,
+  "scenarios": [
+    {"id": "S05-UDP-STALE-ID", "name": "late-id.example", "injections": ["full_wrong_id"]},
+    {"id": "S05-UDP-STALE-MALFORMED", "name": "late-malformed.example", "injections": ["three_byte_wrong_id", "one_byte"]}
+  ]
+}
