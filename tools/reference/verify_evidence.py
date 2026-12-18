@@ -106,6 +106,7 @@ from compare_resolver_doh_hostname import validate_report as validate_doh_hostna
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
 from compare_resolver_dot_sni import validate_report as validate_dot_sni_report
 from compat_deviations import check as check_compat_deviations, check_adjudication
+from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 
 folder = ROOT / 'evidence/s00'
 verify_s00(folder)
@@ -274,6 +275,7 @@ verify_s04_decisions(ROOT)
 print('S04 decision summaries match the case lists, pair counts and digests.')
 
 verify_s05_summaries(ROOT)
+check_negative_semantic_reference()
 print('S05 input schedules, worker, encrypted and validation baselines match their reviewed matrices and digests.')
 print('S05 same-client encrypted adapter failure and correction match the recorded traces; original behavior and integrated resolver parity remain open.')
 print('S05 isolated veth resolver source-bind trials match the recorded peer and typed failure traces; original resolver parity remains open.')

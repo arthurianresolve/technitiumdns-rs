@@ -8,6 +8,7 @@ import sys
 
 from compare_policy_lists import require
 from compare_resolver_negative_proof import canonical_key, nsec_proofs
+from compare_resolver_negative_semantic import validate_reference as validate_semantic_reference
 from compare_resolver_validation import same_record
 from policy_report_wire import record_sections, report_text
 from replay_daemon_dnssec import authority, observations
@@ -47,7 +48,7 @@ def exchange(client, spec, scenario, name, index, checking_disabled):
 
 
 def control_cd_read(client, spec, name, rcode, next_name, a_present):
-    ident = spec['first_id'] + 1
+    ident = spec['first_id'] + 2
     opt = struct.pack('!BHHIH', 0, 41, spec['udp_limit'], 0x8000, 0)
     qwire = question({'name': name})
     client.send(struct.pack('!6H', ident, 0x110, 1, 0, 0, 1) + qwire + opt)
@@ -59,6 +60,9 @@ def control_cd_read(client, spec, name, rcode, next_name, a_present):
             and not answers and [record.kind for record in authorities] == [6, 46, 47, 46]
             and len(additional) == 1 and additional[0].kind == 41,
             'signed denial control was not visible to a CD client')
+    _, ede = report_text([], [(r.kind, r.ttl, r.data) for r in additional])
+    require(len(ede) == 1 and ede[0]['code'] == 6,
+            'signed denial CD diagnostic changed')
     signatures = [struct.unpack_from('!HB', record.data) for record in authorities
                   if record.kind == 46]
     require(signatures == [(6, 15), (47, 15)],
@@ -108,6 +112,8 @@ def compare():
                 print(json.dumps(cold_queries, sort_keys=True))
             print(f'{scenario}: four replies matched, {len(cold_queries)} cold peer requests')
 
+    semantic_spec, semantic_reference = fixture('negative-semantic')
+    validate_semantic_reference(semantic_spec, semantic_reference)
     # This synthetic peer signs the same apex NSEC RRset as the valid
     # NXDOMAIN case, but its successor is before the absent owner. A valid
     # signature alone cannot establish that the queried name is absent.
@@ -116,23 +122,40 @@ def compare():
             'wrong-interval control lost its independent canonical ordering')
     # The second control advertises A at the exact owner while claiming
     # NODATA for A. Both NSEC fields are signed by the valid child key.
-    for scenario, name, rcode, next_name, a_present in (
-            ('wrong_nxdomain_interval', 'absent.lab.example.com', 3,
-             'a.lab.example.com', False),
+    for (scenario, name, rcode, next_name, a_present), original in zip((
             ('wrong_nodata_bitmap', 'lab.example.com', 0,
-             'ns.lab.example.com', True)):
+             'ns.lab.example.com', True),
+            ('wrong_nxdomain_interval', 'absent.lab.example.com', 3,
+             'a.lab.example.com', False)),
+            semantic_reference['trials'], strict=True):
+        require(original['scenario'] == scenario and original['name'] == name
+                and original['replies'][0]['rcode'] == rcode
+                and original['replies'][0]['ad'] is True
+                and original['replies'][0]['ede'][0]['code'] == 12,
+                f'{scenario} frozen original cold outcome changed')
         with authority('validation', scenario, True) as (client, root, _):
-            invalid = exchange(client, spec, scenario, name, 0, False)
+            invalid = exchange(client, semantic_spec, scenario, name, 0, False)
             trace = observations(root)
             require(invalid['rcode'] == 2 and not invalid['ad']
                     and not invalid['answers'] and not invalid['authority']
+                    and len(invalid['ede']) == 1 and invalid['ede'][0]['code'] == 6
                     and trace and sum(row['type'] == 1 and row['name'] == name + '.'
                                       for row in trace) == 1,
                     f'{scenario} signed denial was accepted: {invalid}, {trace}')
-            control_cd_read(client, spec, name, rcode, next_name, a_present)
-            checked = exchange(client, spec, scenario, name, 2, False)
+            warm = exchange(client, semantic_spec, scenario, name, 1, False)
+            require(warm['rcode'] == 2 and not warm['ad']
+                    and not warm['answers'] and not warm['authority']
+                    and len(warm['ede']) == 1 and warm['ede'][0]['code'] == 6
+                    and observations(root) == trace,
+                    f'{scenario} warm checked read or peer work changed')
+            control_cd_read(client, semantic_spec, name, rcode, next_name, a_present)
+            require(observations(root) == trace,
+                    f'{scenario} CD read reached the peer')
+            checked = exchange(client, semantic_spec, scenario, name, 3, False)
             require(checked['rcode'] == 2 and not checked['ad']
-                    and not checked['authority'],
+                    and not checked['answers'] and not checked['authority']
+                    and len(checked['ede']) == 1 and checked['ede'][0]['code'] == 6
+                    and observations(root) == trace,
                     f'{scenario} checked read after CD accepted the denial')
             print(f'{scenario}: SERVFAIL without AD, {len(trace)} cold peer requests')
 

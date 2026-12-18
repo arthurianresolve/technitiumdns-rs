@@ -81,12 +81,23 @@ def nsec_proofs(authorities, scenario):
                 types.update(window * 256 + byte_index * 8 + bit
                              for bit in range(8) if octet & (0x80 >> bit))
             offset += length
-        require(record.owner == 'lab.example.com' and types == {2, 6, 46, 47, 48},
+        expected_types = {2, 6, 46, 47, 48}
+        if scenario == 'wrong_nodata_bitmap':
+            expected_types.add(1)
+        require(record.owner == 'lab.example.com' and types == expected_types,
                 'negative-proof NSEC owner or type bitmap differs')
-        if scenario in ('nodata', 'bad_denial'):
+        if scenario in ('nodata', 'bad_denial', 'wrong_nodata_bitmap'):
             require(next_name == 'ns.lab.example.com'
-                    and 1 not in types and 5 not in types,
+                    and (1 in types) is (scenario == 'wrong_nodata_bitmap')
+                    and 5 not in types,
                     'negative-proof NODATA oracle disagrees')
+        elif scenario == 'wrong_nxdomain_interval':
+            require(next_name == 'a.lab.example.com'
+                    and canonical_key(record.owner) < canonical_key(next_name)
+                    < canonical_key('absent.lab.example.com')
+                    and canonical_key(record.owner) < canonical_key('*.lab.example.com')
+                    < canonical_key(next_name),
+                    'negative-proof signed NXDOMAIN interval did not contradict the reply')
         else:
             owner = canonical_key(record.owner)
             end = canonical_key(next_name)

@@ -59,7 +59,9 @@ jobs:
           persist-credentials: false
       - name: Check frozen signed-negative reference
         working-directory: .
-        run: python3 -B tools/reference/check_resolver_negative_proof_reference.py
+        run: |
+          python3 -B tools/reference/check_resolver_negative_proof_reference.py
+          python3 -B tools/reference/check_resolver_negative_semantic_reference.py
       - run: rustup toolchain install 1.99.1 --profile minimal --component clippy
       - run: cargo +1.99.1 fetch --locked
       - name: Build and test default profile
