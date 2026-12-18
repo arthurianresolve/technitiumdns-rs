@@ -1,0 +1,290 @@
+{
+  "case": "S05-STALE-002",
+  "scenario": "changed_cname_scope_after_stale_broad_a",
+  "build": {
+    "source_commit": "8b9e22baf355b3da21ee91de1da2cb7b5eb10d32",
+    "source_committed": true,
+    "source_sha256": {
+      "tools/reference/ResolverStaleCnameScope/ResolverStaleCnameScope.csproj": "03617268755b399ab9cd28de63c27fbbc6f8a1eebf293ffd0c92ec158ef58974",
+      "tools/reference/ResolverStaleCnameScope/Program.cs": "cf032c877050d5f66ab2d4e932c3aeda0eb1f5ff0e80cfa9fdcfabfe7ba2d1f0",
+      "tools/reference/ResolverStaleCnameScope/ResolverStaleCnameScope.cs": "9a2b37f01aff3c5b18676aa886e40f964074d2e31bee06c4331d30eb3905a6d7",
+      "tools/reference/capture_resolver_stale_cname_scope.sh": "b793cd6ea89c65f07bccbf5b3296316ec3c25407e0ea18afe7f9d2f19ff8d8ec",
+      "tools/reference/compare_resolver_stale_cname_scope.py": "2503f0258c856bc270e45e8c95c2a0ec7f82a23a175e2722b43d4d9294f5713d",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/compare_resolver_ecs_wire.py": "bc1c2c033ea0b7494d24c09eee0bfeac9cb67905329429c6e0ba12adcd85ce10",
+      "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+      "evidence/s05/resolver-stale-cname-scope-inputs.json": "28ccd773494cb72812b8adcf40f7c15485712155e93240ab749a1e348872be3d",
+      "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+      "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48"
+    },
+    "input_sha256": "28ccd773494cb72812b8adcf40f7c15485712155e93240ab749a1e348872be3d",
+    "runner_dll_sha256": "42e049650c758fa2a07aa3b8e12a4bc7ee8f19d4d18b1cef5b2b86e0e07354e4",
+    "dotnet_sdk": "10.0.405",
+    "technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+    "dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7"
+  },
+  "process_ids": [
+    210996,
+    211046
+  ],
+  "comparison": {
+    "rows": [
+      {
+        "id": "prime-broad-a",
+        "request_ecs": [
+          "198.51.0.0",
+          16,
+          0
+        ],
+        "response": {
+          "rcode": 0,
+          "answers": [
+            {
+              "owner": "changed-scope.lab.example",
+              "type": 1,
+              "ttl": 1,
+              "data": "192.0.2.16"
+            }
+          ],
+          "authority_types": [],
+          "ecs": [
+            "198.51.0.0",
+            16,
+            16
+          ]
+        },
+        "peer_requests": 1,
+        "peers": [
+          {
+            "qname": "changed-scope.lab.example",
+            "request_ecs": [
+              "198.51.0.0",
+              16,
+              0
+            ],
+            "response_ecs": [
+              "198.51.0.0",
+              16,
+              16
+            ],
+            "answers": [
+              {
+                "owner": "changed-scope.lab.example",
+                "type": 1,
+                "ttl": 1,
+                "data": "192.0.2.16"
+              }
+            ]
+          }
+        ],
+        "client_before_peer_reply": null,
+        "retained_after": [
+          {
+            "data": "192.0.2.16",
+            "expired": false,
+            "original_ttl": 1,
+            "scope": "198.51.0.0/16",
+            "stale": false,
+            "ttl": 1,
+            "type": 1
+          }
+        ]
+      },
+      {
+        "id": "changed-narrow-cname-zero-ttl",
+        "request_ecs": [
+          "198.51.100.0",
+          24,
+          0
+        ],
+        "response": {
+          "rcode": 0,
+          "answers": [
+            {
+              "owner": "changed-scope.lab.example",
+              "type": 5,
+              "ttl": 30,
+              "data": "target.lab.example"
+            },
+            {
+              "owner": "target.lab.example",
+              "type": 1,
+              "ttl": 30,
+              "data": "192.0.2.24"
+            }
+          ],
+          "authority_types": [],
+          "ecs": [
+            "198.51.100.0",
+            24,
+            24
+          ]
+        },
+        "peer_requests": 2,
+        "peers": [
+          {
+            "qname": "changed-scope.lab.example",
+            "request_ecs": [
+              "198.51.100.0",
+              24,
+              0
+            ],
+            "response_ecs": [
+              "198.51.100.0",
+              24,
+              24
+            ],
+            "answers": [
+              {
+                "owner": "changed-scope.lab.example",
+                "type": 5,
+                "ttl": 0,
+                "data": "target.lab.example"
+              }
+            ]
+          },
+          {
+            "qname": "target.lab.example",
+            "request_ecs": [
+              "198.51.100.0",
+              24,
+              0
+            ],
+            "response_ecs": [
+              "198.51.100.0",
+              24,
+              24
+            ],
+            "answers": [
+              {
+                "owner": "target.lab.example",
+                "type": 1,
+                "ttl": 0,
+                "data": "192.0.2.24"
+              }
+            ]
+          }
+        ],
+        "client_before_peer_reply": null,
+        "retained_after": [
+          {
+            "data": "192.0.2.16",
+            "expired": true,
+            "original_ttl": 1,
+            "scope": "198.51.0.0/16",
+            "stale": true,
+            "ttl": 30,
+            "type": 1
+          },
+          {
+            "data": "target.lab.example.",
+            "expired": true,
+            "original_ttl": 0,
+            "scope": "198.51.100.0/24",
+            "stale": true,
+            "ttl": 30,
+            "type": 5
+          }
+        ]
+      },
+      {
+        "id": "after-changed-cname",
+        "request_ecs": [
+          "198.51.100.0",
+          24,
+          0
+        ],
+        "response": {
+          "rcode": 0,
+          "answers": [
+            {
+              "owner": "changed-scope.lab.example",
+              "type": 1,
+              "ttl": 30,
+              "data": "192.0.2.16"
+            }
+          ],
+          "authority_types": [],
+          "ecs": [
+            "198.51.100.0",
+            24,
+            16
+          ]
+        },
+        "peer_requests": 1,
+        "peers": [
+          {
+            "qname": "changed-scope.lab.example",
+            "request_ecs": [
+              "198.51.100.0",
+              24,
+              0
+            ],
+            "response_ecs": [
+              "198.51.100.0",
+              24,
+              24
+            ],
+            "answers": [
+              {
+                "owner": "changed-scope.lab.example",
+                "type": 1,
+                "ttl": 60,
+                "data": "192.0.2.99"
+              }
+            ]
+          }
+        ],
+        "client_before_peer_reply": true,
+        "retained_after": [
+          {
+            "data": "192.0.2.16",
+            "expired": true,
+            "original_ttl": 1,
+            "scope": "198.51.0.0/16",
+            "stale": true,
+            "ttl": 30,
+            "type": 1
+          },
+          {
+            "data": "target.lab.example.",
+            "expired": true,
+            "original_ttl": 0,
+            "scope": "198.51.100.0/24",
+            "stale": true,
+            "ttl": 30,
+            "type": 5
+          }
+        ]
+      }
+    ],
+    "before_last": [
+      {
+        "data": "192.0.2.16",
+        "expired": true,
+        "scope": "198.51.0.0/16",
+        "ttl": 30,
+        "type": 1
+      },
+      {
+        "data": "target.lab.example.",
+        "expired": true,
+        "scope": "198.51.100.0/24",
+        "ttl": 30,
+        "type": 5
+      }
+    ],
+    "late_peer_request": false
+  },
+  "controls_rejected": [
+    "client query identity",
+    "peer query ECS source",
+    "peer request count",
+    "direct cache scope",
+    "loaded assembly digest",
+    "process reuse",
+    "source digest",
+    "peer observer control"
+  ],
+  "normalization": "peer DNS IDs and UDP source ports are omitted; client IDs and typed packet/cache fields are retained"
+}
