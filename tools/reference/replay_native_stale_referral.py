@@ -35,6 +35,8 @@ SOURCES = (
     'tools/reference/replay_native_stale_referral.py',
     'tools/reference/replay_resolver_service.py',
     'tools/reference/compare_resolver_stale_referral.py',
+    'tools/reference/compare_resolver_sharing.py',
+    'tools/reference/compare_resolver_stale.py',
     'tools/reference/compare_policy_lists.py',
     'tools/reference/policy_report_wire.py',
     'evidence/s05/resolver-stale-referral-inputs.json',
