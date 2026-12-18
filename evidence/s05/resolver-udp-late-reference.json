@@ -23,26 +23,26 @@
     "observation_ms": 100
   },
   "build": {
-    "source_commit": "ff70c8a3e3608e9353daada6433bb984f3ecb522",
+    "source_commit": "c70ab93405d9f1a87e5b654b906088b6c0f92b0d",
     "source_sha256": {
       "tools/reference/ResolverUdpLate/ResolverUdpLate.csproj": "90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549",
-      "tools/reference/ResolverUdpLate/Program.cs": "8722ca8d20cb59f960690fbc7f33d397661e27e4e96a7e5333b9d3816f06e8c8",
+      "tools/reference/ResolverUdpLate/Program.cs": "cad9a9443c9aebc5ced9be7623c41381f084f95ee179a8bd9471dd12977b7dd6",
       "tools/reference/capture_resolver_udp_late.sh": "85e2127596ab0beca53b070174ffbcdd3006650cb4a1d6f888a678e0a744317b",
-      "tools/reference/compare_resolver_udp_late.py": "42466a470dece1db15313266883ed5c8a3b685610039a30a1d2ebf5c60ebd4f0",
+      "tools/reference/compare_resolver_udp_late.py": "07ba1dc0e903a0bece5a8c5147881819253e2838c4d5b8c67d6fecda2e0b2eaf",
       "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
       "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
       "evidence/s05/resolver-udp-late-inputs.json": "404ab4470c1128eea8809951853dcf42fba4bfcd57fa4de38b3d0fe5b90f479c",
       "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
       "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48"
     },
-    "runner_dll_sha256": "2f5b44f091cf42f9ea9ed07048995222cef52ca75fe54a4e6b0c455208b0d595",
+    "runner_dll_sha256": "9dd26923fa632779b92485f461dfa04821a465ce20efc84497eb126bfb1ccf71",
     "dotnet_sdk": "10.0.405",
     "technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
     "dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7"
   },
   "process_ids": [
-    4105396,
-    4105446
+    4110541,
+    4110599
   ],
   "rows": [
     {
@@ -73,8 +73,7 @@
           "ttl": 10,
           "data": "FailureCache: ServerFailure; Other: Resolver exception for late-id.example. A IN: Invalid response was received: query ID mismatch."
         }
-      ],
-      "exception_category_observed": true
+      ]
     },
     {
       "case": "S05-SHARING-002",
@@ -108,8 +107,7 @@
           "ttl": 60,
           "data": "192.0.2.2"
         }
-      ],
-      "exception_category_observed": false
+      ]
     }
   ],
   "comparison": [

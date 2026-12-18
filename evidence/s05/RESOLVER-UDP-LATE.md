@@ -9,18 +9,18 @@
 observation. The .NET runner is development only. It starts the pinned original
 server and a controlled peer inside a fresh loopback-only network namespace.
 
-The final pair used source `ff70c8a3e3608e9353daada6433bb984f3ecb522`,
+The corrected pair used source `c70ab93405d9f1a87e5b654b906088b6c0f92b0d`,
 .NET SDK `10.0.405` and runtime `10.0.16`. The original `DnsServerCore`,
 `TechnitiumLibrary.Net` and `DnsServerCore.ApplicationCommon` assemblies were
 loaded at SHA-256 `7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178`,
 `222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f` and
 `414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc`,
 respectively. The runner DLL SHA-256 was
-`2f5b44f091cf42f9ea9ed07048995222cef52ca75fe54a4e6b0c455208b0d595`.
-Independent server processes `4105396` and `4105446` agreed after only the
+`9dd26923fa632779b92485f461dfa04821a465ce20efc84497eb126bfb1ccf71`.
+Independent server processes `4110541` and `4110599` agreed after only the
 verified random peer transaction ID, loopback source port and bounded cache TTL
 were normalized. The report SHA-256 is
-`4e441996a18eccc52c62c5f1ac47c7b62b7b3c6ff74e98003c1a40239fadc880`.
+`f98ddd29a93f359f79b2e0202d0822989db3b4f5cd2bae476bfbbe68f3213428`.
 
 | Injection into one active UDP lookup | Before correlated release | Client result | Direct original cache record | Peer work |
 | --- | --- | --- | --- | --- |
@@ -36,13 +36,18 @@ changed loaded assembly digest, changed runner source digest and reused
 process ID. `python3 -B tools/reference/compare_resolver_udp_late.py --report
 evidence/s05/resolver-udp-late-reference.json` verifies the committed report
 offline. The raw first-run and comparator-failure observations remain ignored
-under `.reference/resolver-udp-late-runs/`.
+under `.reference/resolver-udp-late-runs/`. The prior paired report remains in
+Git commit `19b7d86`. Independent review found that its RCODE-derived field
+claimed an internal exception category and that one control changed packet
+length as well as ID. The corrected report omits that field, and the control
+changes only the three-byte packet ID.
 
 The original's mismatch text is observable in both the EDNS diagnostic sent to
-the client and the direct failure-cache record. The pinned library throws
-`DnsClientResponseSpoofedException` for a mismatched response ID in
+the client and the direct failure-cache record. Source inspection shows that
+the pinned library throws `DnsClientResponseSpoofedException` for a mismatched response ID in
 `TechnitiumLibrary.Net/Dns/ClientConnection/DnsClientConnection.cs`, then
 `DnsClient.cs` adds the resolver exception to the failure response and cache.
+The capture does not directly observe the internal exception category.
 The Rust choice to ignore the uncorrelated packet avoids this premature failure
 and cache admission; the diagnostic is not emitted because the lookup remains
 live. The existing Rust
