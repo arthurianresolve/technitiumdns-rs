@@ -58,6 +58,7 @@ def normalize(row):
         peer['query_hex'] = (b'\0\0' + query[2:]).hex()
         peer['response_hex'] = (b'\0\0' + response[2:]).hex()
         peer['requester'] = '127.0.0.1:*'
+    result['cache_records'].sort(key=lambda record: str(record['ecs']))
     return result
 
 
@@ -114,8 +115,8 @@ def check_trial(header, row, inputs, *, normalized=False):
                      label='benchmark-source peer reply')
     cache = [{'type': 1, 'address': inputs['answer'], 'ttl': inputs['ttl'],
               'tag_type': 'DnsServerCore.Dns.ResourceRecords.CacheRecordInfo',
-              'ecs_property_present': True, 'ecs': prefix} for prefix in reversed(networks)]
-    require(row['cache_records'] == cache,
+              'ecs_property_present': True, 'ecs': prefix} for prefix in networks]
+    require(sorted(row['cache_records'], key=lambda record: str(record['ecs'])) == cache,
             'benchmark-source direct cache ECS metadata changed')
     return {'scenario': scenario['name'],
             'client_sources': scenario['client_sources'],
@@ -150,7 +151,8 @@ def compare(first, second, inputs):
             'comparison': one,
             'process_ids': [left['process'], right['process']],
             'normalization': {'peer_dns_id': 'zero after verifying query-response equality',
-                              'peer_udp_source_port': 'replace valid 127.0.0.1 port with *'}}
+                              'peer_udp_source_port': 'replace valid 127.0.0.1 port with *',
+                              'cache_records': 'sort exact records by ECS prefix'}}
 
 
 def validate_build(build, *, require_current=True):
@@ -228,11 +230,13 @@ def negative_controls(first, second, inputs, build):
     reject(CONTROLS[3], 'cold/warm/disjoint peer work changed', bad)
 
     bad = copy.deepcopy(second)
-    bad[1]['cache_records'][1]['ecs'] = None
+    next(record for record in bad[1]['cache_records']
+         if record['ecs'] == '198.18.0.0/24')['ecs'] = None
     reject(CONTROLS[4], 'direct cache ECS metadata changed', bad)
 
     bad = copy.deepcopy(second)
-    bad[1]['cache_records'][0]['ecs'] = None
+    next(record for record in bad[1]['cache_records']
+         if record['ecs'] == '198.19.0.0/24')['ecs'] = None
     reject(CONTROLS[5], 'direct cache ECS metadata changed', bad)
 
     bad = copy.deepcopy(second)
