@@ -2,13 +2,13 @@
 #![cfg(unix)]
 
 use std::fs;
-use std::io::{BufRead, BufReader, ErrorKind};
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
@@ -33,7 +33,7 @@ fn start(peer: SocketAddr, limits: Value) -> (Daemon, SocketAddr) {
 }
 
 fn start_with_validation(peer: SocketAddr, limits: Value, validate: bool) -> (Daemon, SocketAddr) {
-    start_with_clients(peer, limits, validate, "127.0.0.1/32")
+    start_with_clients(peer, limits, validate, "127.0.0.1/32", "udp")
 }
 
 fn start_with_clients(
@@ -41,6 +41,7 @@ fn start_with_clients(
     limits: Value,
     validate: bool,
     clients: &str,
+    mode: &str,
 ) -> (Daemon, SocketAddr) {
     let directory = std::env::temp_dir().join(format!(
         "tdns-resolver-failure-{}-{}",
@@ -50,7 +51,7 @@ fn start_with_clients(
     fs::create_dir(&directory).unwrap();
     let config = json!({
         "views": [{"clients":clients, "default":{
-            "mode":"udp", "address":peer.to_string(), "validate":validate
+            "mode":mode, "address":peer.to_string(), "validate":validate
         }}],
         "limits":limits
     });
@@ -160,6 +161,41 @@ fn no_peer_packet(peer: &UdpSocket) {
     ));
 }
 
+fn assert_no_ecs(message: &Message) {
+    assert!(
+        message
+            .edns
+            .as_ref()
+            .is_none_or(|edns| edns.options().get(EdnsCode::Subnet).is_none())
+    );
+}
+
+fn unsolicited_answer(outbound: &Message) -> Message {
+    let mut response = Message::new(
+        outbound.metadata.id,
+        MessageType::Response,
+        outbound.metadata.op_code,
+    );
+    response.metadata.recursion_desired = outbound.metadata.recursion_desired;
+    response.metadata.recursion_available = true;
+    response.queries.clone_from(&outbound.queries);
+    response.add_answer(Record::from_rdata(
+        outbound.queries[0].name.clone(),
+        60,
+        RData::A(A::new(192, 0, 2, 10)),
+    ));
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            IpAddr::V4(Ipv4Addr::new(198, 51, 100, 0)),
+            24,
+            24,
+        )));
+    response.set_edns(edns);
+    response
+}
+
 #[test]
 fn s05_ecs_001_native_rejects_unsolicited_peer_ecs_before_global_cache() {
     const NAME: &str = "unsolicited-ecs.lab.example.com.";
@@ -170,6 +206,7 @@ fn s05_ecs_001_native_rejects_unsolicited_peer_ecs_before_global_cache() {
         json!({"worker_ms":4000,"client_ms":2500,"failure_secs":1}),
         false,
         "127.0.0.0/8",
+        "udp",
     );
     let first_client = UdpSocket::bind("127.0.0.31:0").unwrap();
     let second_client = UdpSocket::bind("127.0.0.32:0").unwrap();
@@ -185,36 +222,8 @@ fn s05_ecs_001_native_rejects_unsolicited_peer_ecs_before_global_cache() {
     let mut bytes = [0; 4096];
     let (size, source) = peer.recv_from(&mut bytes).unwrap();
     let outbound = Message::from_vec(&bytes[..size]).unwrap();
-    assert!(
-        outbound
-            .edns
-            .as_ref()
-            .is_none_or(|edns| edns.options().get(EdnsCode::Subnet).is_none())
-    );
-
-    let mut unsolicited = Message::new(
-        outbound.metadata.id,
-        MessageType::Response,
-        outbound.metadata.op_code,
-    );
-    unsolicited.metadata.recursion_desired = outbound.metadata.recursion_desired;
-    unsolicited.metadata.recursion_available = true;
-    unsolicited.queries.clone_from(&outbound.queries);
-    unsolicited.add_answer(Record::from_rdata(
-        outbound.queries[0].name.clone(),
-        60,
-        RData::A(A::new(192, 0, 2, 10)),
-    ));
-    let mut edns = Edns::new();
-    edns.set_max_payload(1232);
-    edns.options_mut()
-        .insert(EdnsOption::Subnet(ClientSubnet::new(
-            IpAddr::V4(Ipv4Addr::new(198, 51, 100, 0)),
-            24,
-            24,
-        )));
-    unsolicited.set_edns(edns);
-    peer.send_to(&unsolicited.to_vec().unwrap(), source)
+    assert_no_ecs(&outbound);
+    peer.send_to(&unsolicited_answer(&outbound).to_vec().unwrap(), source)
         .unwrap();
     let first = receive(&first_client, listener);
     assert_upstream_failure(&first, 42001, NAME, &[]);
@@ -246,6 +255,139 @@ fn s05_ecs_001_native_rejects_unsolicited_peer_ecs_before_global_cache() {
     peer.set_read_timeout(Some(Duration::from_millis(100)))
         .unwrap();
     no_peer_packet(&peer);
+}
+
+#[test]
+fn s05_ecs_001_native_tcp_rejects_unsolicited_peer_ecs_before_global_cache() {
+    const NAME: &str = "unsolicited-ecs.lab.example.com.";
+    let peer = TcpListener::bind("127.0.0.1:0").unwrap();
+    let peer_address = peer.local_addr().unwrap();
+    peer.set_nonblocking(true).unwrap();
+    let (observed_tx, observed_rx) = mpsc::channel();
+    let worker = thread::spawn(move || {
+        let mut streams = Vec::<TcpStream>::new();
+        let mut requests = 0;
+        let until = Instant::now() + Duration::from_secs(5);
+        while requests < 2 {
+            loop {
+                match peer.accept() {
+                    Ok((stream, _)) => {
+                        stream.set_nonblocking(true).unwrap();
+                        streams.push(stream);
+                    }
+                    Err(error) if error.kind() == ErrorKind::WouldBlock => break,
+                    Err(error) => panic!("TCP peer accept: {error}"),
+                }
+            }
+            let mut index = 0;
+            while index < streams.len() {
+                let mut prefix = [0; 2];
+                match streams[index].peek(&mut prefix) {
+                    Ok(0) => {
+                        streams.swap_remove(index);
+                        continue;
+                    }
+                    Ok(1) => {}
+                    Ok(_) => {
+                        let stream = &mut streams[index];
+                        stream.set_nonblocking(false).unwrap();
+                        stream
+                            .set_read_timeout(Some(Duration::from_secs(2)))
+                            .unwrap();
+                        stream.read_exact(&mut prefix).unwrap();
+                        let mut frame = vec![0; usize::from(u16::from_be_bytes(prefix))];
+                        stream.read_exact(&mut frame).unwrap();
+                        let query = Message::from_vec(&frame).unwrap();
+                        assert_no_ecs(&query);
+                        requests += 1;
+                        let response = if requests == 1 {
+                            unsolicited_answer(&query)
+                        } else {
+                            let mut plain = Message::new(
+                                query.metadata.id,
+                                MessageType::Response,
+                                query.metadata.op_code,
+                            );
+                            plain.metadata.recursion_desired = query.metadata.recursion_desired;
+                            plain.metadata.recursion_available = true;
+                            plain.queries.clone_from(&query.queries);
+                            plain.add_answer(Record::from_rdata(
+                                query.queries[0].name.clone(),
+                                60,
+                                RData::A(A::new(192, 0, 2, 20)),
+                            ));
+                            plain
+                        };
+                        let bytes = response.to_vec().unwrap();
+                        stream
+                            .write_all(&u16::try_from(bytes.len()).unwrap().to_be_bytes())
+                            .unwrap();
+                        stream.write_all(&bytes).unwrap();
+                        stream.set_nonblocking(true).unwrap();
+                        observed_tx.send(query).unwrap();
+                    }
+                    Err(error) if error.kind() == ErrorKind::WouldBlock => {}
+                    Err(error) => panic!("TCP peer peek: {error}"),
+                }
+                index += 1;
+            }
+            assert!(
+                Instant::now() < until,
+                "TCP peer received fewer than two queries"
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+    });
+    let (_daemon, listener) = start_with_clients(
+        peer_address,
+        json!({"worker_ms":4000,"client_ms":2500,"failure_secs":1}),
+        false,
+        "127.0.0.0/8",
+        "tcp",
+    );
+    let first_client = UdpSocket::bind("127.0.0.31:0").unwrap();
+    let second_client = UdpSocket::bind("127.0.0.32:0").unwrap();
+    for client in [&first_client, &second_client] {
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+    }
+    first_client
+        .send_to(&query(42101, NAME).to_vec().unwrap(), listener)
+        .unwrap();
+    let first_peer = observed_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+    assert_eq!(first_peer.queries, query(42101, NAME).queries);
+    let first = receive(&first_client, listener);
+    assert_upstream_failure(&first, 42101, NAME, &[]);
+    second_client
+        .send_to(&query(42102, NAME).to_vec().unwrap(), listener)
+        .unwrap();
+    let second = receive(&second_client, listener);
+    assert_upstream_failure(&second, 42102, NAME, &[]);
+    assert!(matches!(
+        observed_rx.recv_timeout(Duration::from_millis(100)),
+        Err(mpsc::RecvTimeoutError::Timeout)
+    ));
+
+    thread::sleep(Duration::from_millis(1050));
+    assert!(matches!(
+        observed_rx.try_recv(),
+        Err(mpsc::TryRecvError::Empty)
+    ));
+    second_client
+        .send_to(&query(42103, NAME).to_vec().unwrap(), listener)
+        .unwrap();
+    let fresh_peer = observed_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+    assert_eq!(fresh_peer.queries, first_peer.queries);
+    let fresh = receive(&second_client, listener);
+    assert_eq!(fresh.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(fresh.answers[0].data, RData::A(A::new(192, 0, 2, 20)));
+    worker.join().unwrap();
+    first_client
+        .send_to(&query(42104, NAME).to_vec().unwrap(), listener)
+        .unwrap();
+    let warm = receive(&first_client, listener);
+    assert_eq!(warm.answers[0].data, fresh.answers[0].data);
 }
 
 #[test]

@@ -107,7 +107,8 @@ cache hit. The [pinned UDP capture](../evidence/s05/resolver-ecs-unsolicited-ref
 accepted the scoped A, served it warm to another client and retained it in a
 direct cache lookup without ECS metadata. The
 [Rust guard](../evidence/s05/NATIVE-ECS-BOUNDARY.md#unsolicited-peer-ecs-while-native-ecs-is-disabled)
-rejects it; review this security deviation and extend the transport matrix.
+rejects it on native UDP and TCP routes; review this security deviation and
+capture the remaining original and candidate transport matrix.
 
 **Control.** Swap the selected answer while retaining the same scope and peer trace; require a mismatch. A cache entry list or source inspection alone cannot stand in for the measured DNS reply. Do not copy the candidate output into the reference expectation.
 

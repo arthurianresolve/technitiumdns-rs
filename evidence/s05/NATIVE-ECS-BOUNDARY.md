@@ -74,6 +74,12 @@ uses the same A, TTL and ECS fields with clients at `127.0.0.31` and
 It then refetches after the bounded failure lifetime, accepts a plain A and
 serves it warm across those clients. The [child regression](../../crates/tdnsd/tests/authority/child.rs)
 rejects an unsolicited scoped A and accepts an ordinary A for another name.
+The [native TCP regression](../../crates/tdnsd/tests/resolver_failure.rs)
+uses a framed controlled peer that accepts either a reused connection or a
+new connection. The outbound TCP question has no ECS. Both clients receive
+SERVFAIL after the unsolicited scoped A, with zero second peer requests;
+after failure expiry, one plain A is fetched and served warm across clients.
+The pinned original has not been captured on this TCP route.
 This conservative response admission is registered as
 `S05-ECS-UNSOLICITED`. The Rust rejection is an intentional security
 deviation from the measured original UDP behavior; independent review and
