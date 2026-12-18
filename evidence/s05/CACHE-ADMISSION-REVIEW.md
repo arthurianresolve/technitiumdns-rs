@@ -244,9 +244,9 @@ TTL zero and removes only that stale scope. The other address remains a warm
 answer without another peer packet in a 100 ms observation window; a later
 query for the first scope reaches the peer and restores two entries. This
 checks the production scope-invalidation path with real wire ECS, not just the
-cache helper. It is a candidate-only rule: the pinned TTL-zero stale capture
-below has no ECS, so it supplies no matched original observation for this
-two-scope sequence. Q043 and independent review remain open.
+cache helper. The [later pinned two-scope capture](#pinned-disjoint-ecs-ttl-zero-refresh)
+uses the same client ECS prefixes and answers. Q043 and independent review
+remain open.
 
 The focused `negative_cache` suite passed all five tests on Rust 1.99.1;
 locked offline default and DNSCrypt-enabled workspace suites, strict Clippy
@@ -307,4 +307,63 @@ and integrated S05/S06 acceptance remain open.
 bash tools/reference/capture_resolver_reply.sh --stale-zero-ttl
 python3 -B tools/reference/verify_evidence.py
 cargo +1.99.1 test --locked --offline -p tdns-resolver --test negative_cache s05_cache_admission_002
+```
+
+## Pinned disjoint ECS TTL-zero refresh
+
+The [frozen five-step input](resolver-ecs-stale-zero-ttl-inputs.json) sends
+client ECS `/25` for `198.51.100.0` and `198.51.101.0` with a configured
+upstream maximum `/24`. Both controlled responses report scope `/24`. The
+first A has TTL one and becomes stale; the disjoint A stays live at TTL 60.
+The first scope then receives a new A with TTL zero, followed by a warm
+disjoint read and a final first-scope read. The original process uses the
+development-only `DnsServer UDP/Forwarder` path, a positive peer observer,
+two separate network namespaces and a 100 ms final peer-quiet window.
+
+Two isolated process pairs (`3093108`/`3093196` and `3094089`/`3094145`)
+produced byte-identical [normalized reports](resolver-ecs-stale-zero-ttl-reference.json),
+SHA-256 `5bc817bf3532cc0b0170ded21611b670cafc267e308a0587e463987ee81fdfd8`.
+The comparator checks exact client and peer packets, capped upstream ECS,
+reported public ECS, retained scopes, original TTL, stale state, peer counts,
+loaded assembly digests and independent processes. It bounds the aged
+disjoint TTL to 58–60 before normalizing it to 59 and rejects ten mutations.
+An initial run rejected the reference input's trailing dot before DNS
+traffic; two subsequent `/24` client-source runs were useful controls but
+did not match the Rust `/25` input. The first `/25` pair captured successfully
+while the comparator still expected `/24`; the corrected comparator passed
+that raw pair and the fresh second pair. All failed observations remain
+ignored under `.reference/resolver-ecs-stale-zero-ttl-runs/`.
+
+The original sent four peer queries across the five steps, counts
+`[1, 1, 1, 0, 1]`. It returned the new first-scope A with client TTL **30**
+after receiving TTL zero, retained it internally as stale with original TTL
+zero, and kept the disjoint A warm. Its cold client replies reported ECS
+source `/24`, scope `/24`; the warm disjoint reply reported source `/25`,
+scope `/24`. The [Rust explicit-peer regression](../../crates/tdns-resolver/tests/negative_cache.rs)
+uses the same name, IDs, client ECS `/25`, upstream cap `/24`, addresses,
+TTLs and stale settings. It returns the new A with TTL **0**, removes that
+scope, keeps the disjoint A warm without peer work and refetches the first
+scope on the next read. Rust preserves public ECS source `/25`, scope `/24`
+on all five replies. The client source IP and overall caller deadline differ
+between harnesses; both controlled peers replied immediately. The TTL and
+retained-state difference remains `S05-STALE-ZERO-TTL`; the cold public ECS
+source difference is already tracked as `S05-ECS-CAP-REPLY`.
+
+The earlier `--ecs-overlap-live` and `--stale-zero-ttl` captures were rerun
+after the runner extension and retained their frozen normalized SHA-256
+digests `6f79adfa435b4fc175e1994bf63f2342b3a98e39f412b0fe91c3c65b857fc103`
+and `6a68ceed2afab8d2bf360e5ac6e80a0d689fd8c507690dca3bd34c0ef37e8c68`.
+The focused Rust suite passed five tests. Locked offline Rust 1.99.1 workspace
+suites passed 466 default and 471 DNSCrypt-enabled tests, zero failures and
+11 existing ignored probes in each; strict workspace Clippy and formatting
+passed in both configurations. The offline evidence verifier passed 212
+comparator tests and the upstream API checker matched 287 pairs across 14
+pinned source files.
+This paired sequence narrows Q027 and Q043; it does not approve the two
+compatibility differences or accept S05/S06.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --ecs-stale-zero-ttl
+python3 -B tools/reference/verify_evidence.py
+cargo +1.99.1 test --locked --offline -p tdns-resolver --test negative_cache s05_cache_admission_002_zero_ttl_scoped_refresh_preserves_disjoint_live_answer -- --exact
 ```

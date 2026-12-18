@@ -128,6 +128,18 @@ fn decode(reply: &Datagram) -> Message {
     Message::from_vec(&reply.encode_public().unwrap()).unwrap()
 }
 
+fn response_ecs(reply: &Datagram) -> (u8, u8) {
+    let response = decode(reply);
+    let Some(EdnsOption::Subnet(ecs)) = response
+        .edns
+        .as_ref()
+        .and_then(|edns| edns.options().get(EdnsCode::Subnet))
+    else {
+        panic!("scoped test reply lost ECS");
+    };
+    (ecs.source_prefix(), ecs.scope_prefix())
+}
+
 fn large_negative(wire: &[u8]) -> Vec<u8> {
     let label = |letter: char| letter.to_string().repeat(60);
     let mname = Name::from_ascii(format!(
@@ -186,6 +198,7 @@ fn scoped_positive_answer(wire: &[u8], address: Ipv4Addr, ttl: u32) -> Vec<u8> {
     else {
         panic!("scoped test response needs upstream ECS");
     };
+    assert_eq!(source.source_prefix(), 24, "outgoing ECS must be capped");
     let mut reply = Message::from_vec(&positive_answer(wire, address, ttl)).unwrap();
     let mut edns = Edns::new();
     edns.set_max_payload(1232);
@@ -360,7 +373,7 @@ async fn s05_cache_admission_002_zero_ttl_scoped_refresh_preserves_disjoint_live
     .unwrap()
     .with_stale_policy(tdns_resolver::StalePolicy {
         window: Duration::from_secs(20),
-        wait: Duration::from_millis(300),
+        wait: Duration::from_millis(600),
         reply_ttl: 30,
         retry_delay: Duration::from_secs(10),
     })
@@ -374,6 +387,7 @@ async fn s05_cache_admission_002_zero_ttl_scoped_refresh_preserves_disjoint_live
     })
     .await;
     assert_eq!(decode(&prime).answers[0].ttl, 1);
+    assert_eq!(response_ecs(&prime), (25, 24));
     let other = exchange(&resolver, &peer, query(6611, name, Some(second)), |wire| {
         scoped_positive_answer(wire, Ipv4Addr::new(192, 0, 2, 2), 60)
     })
@@ -382,6 +396,7 @@ async fn s05_cache_admission_002_zero_ttl_scoped_refresh_preserves_disjoint_live
         decode(&other).answers[0].data,
         RData::A(A(Ipv4Addr::new(192, 0, 2, 2)))
     );
+    assert_eq!(response_ecs(&other), (25, 24));
     assert_eq!(resolver.cache_entries().await, 2);
 
     sleep(Duration::from_millis(1100)).await;
@@ -394,6 +409,7 @@ async fn s05_cache_admission_002_zero_ttl_scoped_refresh_preserves_disjoint_live
         RData::A(A(Ipv4Addr::new(192, 0, 2, 3)))
     );
     assert_eq!(decode(&refresh).answers[0].ttl, 0);
+    assert_eq!(response_ecs(&refresh), (25, 24));
     assert_eq!(resolver.cache_entries().await, 1);
 
     let warm = resolver
@@ -409,6 +425,7 @@ async fn s05_cache_admission_002_zero_ttl_scoped_refresh_preserves_disjoint_live
         decode(&warm).answers[0].data,
         RData::A(A(Ipv4Addr::new(192, 0, 2, 2)))
     );
+    assert_eq!(response_ecs(&warm), (25, 24));
     let mut buffer = [0; 4096];
     assert!(
         timeout(Duration::from_millis(100), peer.recv_from(&mut buffer))
@@ -425,6 +442,7 @@ async fn s05_cache_admission_002_zero_ttl_scoped_refresh_preserves_disjoint_live
         decode(&next).answers[0].data,
         RData::A(A(Ipv4Addr::new(192, 0, 2, 4)))
     );
+    assert_eq!(response_ecs(&next), (25, 24));
     assert_eq!(resolver.cache_entries().await, 2);
 }
 

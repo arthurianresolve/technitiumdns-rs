@@ -309,6 +309,15 @@ A new [matched `/24` source-cap input](resolver-ecs-cap-wire-inputs.json) sends 
 
 The [matched Rust daemon regression](../../crates/tdnsd/tests/forwarding_config.rs) sends the frozen original client query bytes with the same `/24` maximum. Its peer observes `/24` ECS and returns source `/24`, scope `/32`. The Rust cold and warm replies both preserve the client source `/25` and actual upstream scope `/32`, with one peer request total. This is the pending `S05-ECS-CAP-REPLY` improvement in the [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv): the upstream cap matches; the public reply source and warm scope differ. Preserving the reported scope avoids changing the meaning of the peer's answer during cache reuse. It needs independent review and broader ECS matrix reruns before Q043 or S05 acceptance.
 
+The [paired TTL-zero stale refresh](CACHE-ADMISSION-REVIEW.md#pinned-disjoint-ecs-ttl-zero-refresh)
+adds a distinct `/25` client-source sequence with two disjoint cached `/24`
+scopes. Four pinned original processes kept the disjoint scope warm while a
+TTL-zero refresh replaced the first scope internally as stale. The original
+again reported public ECS source `/24` on cold replies and `/25` on the warm
+disjoint reply; Rust reports `/25` in both phases. This reinforces the
+source-cap difference without closing Q043's full route and independent
+review requirements.
+
 The [IPv6 source-cap input](resolver-ecs-v6-cap-wire-inputs.json) sends client ECS `2001:db8:1:123::/64` with configured maximum `/56` and a peer response reporting source `/56`, scope `/128`. The [paired pinned record](resolver-ecs-v6-cap-wire-reference.json) came from independent processes `1491647` and `1491695`; processes `1491923` and `1492066` reproduced its normalized bytes. Exact client and peer packets, the truncated upstream address `2001:db8:1:100::/56`, retained cache fields, one peer request and loaded assembly digests passed the comparator, which rejected seven negative controls. The original cold client reply reported source `/56`, scope `/128`; its warm cached reply reported source `/64`, scope `/56`. The Rust daemon received the frozen original client query bytes, sent the same `/56` upstream ECS, and returned client source `/64`, scope `/128` both cold and warm with one peer request. `S05-ECS-V6-CAP-REPLY` records this separate IPv6 deviation pending independent review. The initial paired capture exited only because the comparator file had not yet been written; its raw packets remain ignored in `.reference/resolver-ecs-v6-cap-wire-runs/run.D7DZmq/`. Repeating the IPv4 source-cap and source-zero captures after the runner's IPv6 setting change reproduced both earlier frozen reports byte for byte.
 
 ```sh
