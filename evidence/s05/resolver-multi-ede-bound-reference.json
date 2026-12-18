@@ -1,0 +1,119 @@
+{
+  "build": {
+    "source_commit": "0c05dae341ae32b4425c336b8778788242bbbd02",
+    "source_sha256": {
+      "tools/reference/ResolverMultiEdeBound/ResolverMultiEdeBound.csproj": "70c5221158f6ada59c412f9e2b129d91d0fbe873cb43b17753957fa3c2858e90",
+      "tools/reference/ResolverMultiEdeBound/Program.cs": "65520885a8807f0cc189494ac0f25f75d1189c1834d6254cfce784b4d0ecea0e",
+      "tools/reference/capture_resolver_multi_ede_bound.sh": "eed06cc56e0ccc7641854fd4c42ac86255aca5452df6247693f1361c3f4c700a",
+      "tools/reference/compare_resolver_multi_ede_bound.py": "d3fd47440d9fd7ff394fdc70adf7d0b7466f7d3fb9778bdd6fde5edc0ea87b8a",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+      "evidence/s05/resolver-multi-ede-bound-inputs.json": "2abf47654bd45039429c0991c413c647a6f483170c179651e628c5d94b1915a9",
+      "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+      "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+      "evidence/s04/forwarding-reference.json": "0cc5b3c28ef927d62c1b64549f9974caa13ab0b21d2eb713d8631fa32f347784"
+    },
+    "runner_dll_sha256": "cc92790905b979cf81e826ad0e9d896bab33312bab87f013c9831e8f31428860",
+    "app_dll_sha256": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806",
+    "dotnet_sdk": "10.0.405",
+    "technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+    "dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7"
+  },
+  "input_sha256": "2abf47654bd45039429c0991c413c647a6f483170c179651e628c5d94b1915a9",
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "identity": "AdvancedForwardingApp, Version=5.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      }
+    ],
+    "parent_netns": "net:[4026531840]",
+    "case_id": "S05-MULTI-EDE-BOUND",
+    "path": "DnsServer/AdvancedForwardingApp/ConcurrentConditionalForwarderResolveAsync/TCP"
+  },
+  "process_ids": [
+    36418,
+    36512
+  ],
+  "network_namespaces": [
+    "net:[4026532639]",
+    "net:[4026532639]"
+  ],
+  "comparison": {
+    "peer": [
+      {
+        "peer": "127.0.0.11:8856",
+        "query_bytes": 54,
+        "reply_bytes": 41020,
+        "ede": [
+          {
+            "code": 22,
+            "text_bytes": 40960,
+            "text_sha256": "acc9c1be9150a16ac71a83ab1efc78de4f75793ef0a6d54a75016120c4f5189e"
+          }
+        ]
+      },
+      {
+        "peer": "127.0.0.12:8857",
+        "query_bytes": 54,
+        "reply_bytes": 41020,
+        "ede": [
+          {
+            "code": 23,
+            "text_bytes": 40960,
+            "text_sha256": "9243449cc6a2646439c9436cdc9c2a0eab50b67fb73508900cf2450480ca8663"
+          }
+        ]
+      }
+    ],
+    "client": {
+      "kind": "timeout",
+      "rcode": null,
+      "truncation": null,
+      "ede": [],
+      "error_category": "OperationCanceledException",
+      "wire_bytes": null,
+      "wire_sha256": null
+    },
+    "late_peer_connection": false,
+    "late_peer_data": [
+      "none",
+      "none"
+    ]
+  },
+  "server_exception": {
+    "category": "System.OverflowException",
+    "serialization_site": "DnsResourceRecordData.WriteTo:104",
+    "tcp_site": "DnsDatagram.WriteToTcpAsync:1144",
+    "server_site": "DnsServer.ProcessStreamRequestAsync:2336"
+  },
+  "server_log_sha256": [
+    "4bb92cc20d87b1f6493cbe61490c508f39c11033c87cacd84e814f741d40e77f",
+    "97be9f351e068cb29a818c4f7bf4a81f334809973cde55418a265cc01b054596"
+  ],
+  "controls_rejected": [
+    "peer EDE payload changed",
+    "second peer observation removed",
+    "client timeout changed",
+    "server overflow category changed",
+    "loaded assembly digest changed",
+    "runner source digest changed",
+    "reference process reused",
+    "namespace isolation removed"
+  ],
+  "status": "captured original timeout and overflow"
+}
