@@ -180,7 +180,12 @@ async fn covered_client_case(
                 .unwrap();
         }
     });
-    let forwarder = UdpForwarder::new(peer_addr, OutboundSources::default(), limits()).unwrap();
+    let mut forwarder_limits = limits();
+    if ecs_address.is_ipv6() {
+        forwarder_limits.max_ecs_v6 = 64;
+    }
+    let forwarder =
+        UdpForwarder::new(peer_addr, OutboundSources::default(), forwarder_limits).unwrap();
     let narrow = ecs_a_query(29100, name, ecs_address, narrow_prefix);
     let broad = ecs_a_query(29101, name, ecs_address, broad_prefix);
 

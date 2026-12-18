@@ -230,7 +230,8 @@ request. A `/56` query from `2001:db8:1:180::8` reaches the peer and adds the
 broad scope. The narrow client still receives the `/64` answer, while an
 off-prefix client continues to select by the explicit ECS address under the
 configured forwarding policy. The focused Rust test passed on 1.99.1. This
-is resolver-level candidate evidence; this test does not send an IPv6 packet
+uses the original server's configured `/64` IPv6 source maximum. It is
+resolver-level candidate evidence; this test does not send an IPv6 packet
 through the daemon listener. Neither Q043 nor the IPv6 compatibility decision
 is closed.
 
