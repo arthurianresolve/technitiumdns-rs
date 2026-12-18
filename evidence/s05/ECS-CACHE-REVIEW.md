@@ -222,6 +222,23 @@ answer for the lower-half `/24` query with no second peer request. The
 explicit `S05-ECS-COVERING-SHORT-SOURCE` deviation is pending independent
 review; Q043 and S05 remain open.
 
+The paired [Rust resolver regression](../../crates/tdns-resolver/tests/ecs_forwarding.rs)
+also exercises this selection with IPv6 client addresses. It primes a live
+`2001:db8:1::/120` scope, then sends a `/112` query from
+`2001:db8:1::8`; the cached narrow answer is reused without a second peer
+request. A `/112` query from `2001:db8:1::200` reaches the peer and adds the
+broad scope. The narrow client still receives the `/120` answer, while an
+off-prefix client continues to select by the explicit ECS address under the
+configured forwarding policy. The focused Rust test passed on 1.99.1. This
+is candidate-only resolver evidence: the pinned original has no matched
+IPv6 covered-client socket capture, and this test does not send an IPv6
+packet through the daemon listener. Neither Q043 nor the IPv6 compatibility
+decision is closed.
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdns-resolver --test ecs_forwarding s05_ecs_001_ipv6_covering_client_uses_ingress_address_for_cache_selection -- --exact
+```
+
 A separate [Rust stale-path regression](../../crates/tdns-resolver/tests/stale_forwarding.rs)
 primes a `/25` A at TTL 1 from the lower-half client, waits for expiry and
 holds the next peer response beyond the configured stale wait. The upper-half

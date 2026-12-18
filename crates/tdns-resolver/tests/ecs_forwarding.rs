@@ -98,6 +98,41 @@ impl Resolve for ResolverAdapter {
 
 #[tokio::test]
 async fn s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection() {
+    covered_client_case(
+        "ecs-covering-client.lab.example.com.",
+        "198.51.100.8".parse().unwrap(),
+        "198.51.100.200".parse().unwrap(),
+        "127.0.1.1".parse().unwrap(),
+        "198.51.100.0".parse().unwrap(),
+        25,
+        24,
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn s05_ecs_001_ipv6_covering_client_uses_ingress_address_for_cache_selection() {
+    covered_client_case(
+        "ecs-v6-covering-client.lab.example.com.",
+        "2001:db8:1::8".parse().unwrap(),
+        "2001:db8:1::200".parse().unwrap(),
+        "2001:db8:2::1".parse().unwrap(),
+        "2001:db8:1::".parse().unwrap(),
+        120,
+        112,
+    )
+    .await;
+}
+
+async fn covered_client_case(
+    name: &str,
+    narrow_client: IpAddr,
+    broad_client: IpAddr,
+    remote_client: IpAddr,
+    ecs_address: IpAddr,
+    narrow_prefix: u8,
+    broad_prefix: u8,
+) {
     let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let peer_addr = peer.local_addr().unwrap();
     let (observed, mut requests) = mpsc::channel(2);
@@ -112,10 +147,12 @@ async fn s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection() 
             };
             let prefix = subnet.source_prefix();
             observed.send(prefix).await.unwrap();
-            let answer = match prefix {
-                25 => Ipv4Addr::new(192, 0, 2, 25),
-                24 => Ipv4Addr::new(192, 0, 2, 24),
-                _ => panic!("unexpected ECS source {prefix}"),
+            let answer = if prefix == narrow_prefix {
+                Ipv4Addr::new(192, 0, 2, 25)
+            } else if prefix == broad_prefix {
+                Ipv4Addr::new(192, 0, 2, 24)
+            } else {
+                panic!("unexpected ECS source {prefix}")
             };
             let mut reply = Message::new(
                 query.metadata.id,
@@ -144,11 +181,8 @@ async fn s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection() 
         }
     });
     let forwarder = UdpForwarder::new(peer_addr, OutboundSources::default(), limits()).unwrap();
-    let name = "ecs-covering-client.lab.example.com.";
-    let narrow_client: IpAddr = "198.51.100.8".parse().unwrap();
-    let broad_client: IpAddr = "198.51.100.200".parse().unwrap();
-    let narrow = ecs_a_query(29100, name, "198.51.100.0".parse().unwrap(), 25);
-    let broad = ecs_a_query(29101, name, "198.51.100.0".parse().unwrap(), 24);
+    let narrow = ecs_a_query(29100, name, ecs_address, narrow_prefix);
+    let broad = ecs_a_query(29101, name, ecs_address, broad_prefix);
 
     let first = forwarder
         .resolve(
@@ -160,11 +194,11 @@ async fn s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection() 
         .await
         .unwrap();
     assert_eq!(answer_a(&first).0, Ipv4Addr::new(192, 0, 2, 25));
-    assert_eq!(requests.recv().await, Some(25));
+    assert_eq!(requests.recv().await, Some(narrow_prefix));
 
-    // The pinned server refetches this shorter-source query even though the
-    // only live /25 covers the socket client. RFC 7871 selects the /25 here.
-    let lower_shorter = ecs_a_query(29201, name, "198.51.100.0".parse().unwrap(), 24);
+    // The covered client can reuse the narrower scope even when its query
+    // supplies a shorter source prefix.
+    let lower_shorter = ecs_a_query(29201, name, ecs_address, broad_prefix);
     let lower_before_broad = forwarder
         .resolve(
             &lower_shorter,
@@ -184,8 +218,8 @@ async fn s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection() 
             .is_err()
     );
 
-    // The /24 ECS network covers this client, but its masked .0 address is
-    // inside the cached /25 while the actual .200 client address is not.
+    // The broad ECS network covers this client, but its masked address is
+    // inside the cached narrow scope while the actual client address is not.
     let second = forwarder
         .resolve(
             &broad,
@@ -200,7 +234,7 @@ async fn s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection() 
         timeout(Duration::from_secs(1), requests.recv())
             .await
             .unwrap(),
-        Some(24)
+        Some(broad_prefix)
     );
     assert_eq!(forwarder.cache_entries().await, 2);
 
@@ -218,7 +252,6 @@ async fn s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection() 
 
     // A client outside the supplied ECS prefix continues to use that prefix
     // under the explicit forwarding policy used by private-view routes.
-    let remote_client: IpAddr = "127.0.1.1".parse().unwrap();
     let remote = forwarder
         .resolve(
             &broad,
