@@ -1563,6 +1563,9 @@ impl PeerForwarder {
         } else {
             None
         };
+        // Keep the raw options for admission, then discard malformed
+        // diagnostics from both the cold reply and the retained cache entry.
+        response.discard_malformed_response_ede();
         response.shape_recursive_response(&upstream_query, self.limits.udp_payload)?;
         let mut client_response = response.clone();
         client_response.shape_recursive_response(request, self.limits.udp_payload)?;

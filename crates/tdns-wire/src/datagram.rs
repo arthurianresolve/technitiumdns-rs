@@ -768,7 +768,9 @@ impl Datagram {
                 .iter()
                 .any(|(code, option)| match (code, option) {
                     (EdnsCode::Subnet, EdnsOption::Subnet(_)) => false,
-                    (EdnsCode::Unknown(15), EdnsOption::Unknown(15, data)) => data.len() < 2,
+                    // RFC 8914 EDE is supplemental to the DNS result.
+                    // A malformed diagnostic does not invalidate a covering SOA.
+                    (EdnsCode::Unknown(15), EdnsOption::Unknown(15, _)) => false,
                     _ => true,
                 })
         }) {

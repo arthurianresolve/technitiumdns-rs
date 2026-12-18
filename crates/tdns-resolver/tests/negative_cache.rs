@@ -651,20 +651,18 @@ async fn s05_stale_001_negative_cache_keeps_ecs_client_specific_and_rejects_bad_
         )
         .await;
     }
-    for id in [6309, 6310] {
-        exchange(
-            &resolver,
-            &peer,
-            query(id, "short-ede.example.", None),
-            malformed_ede_answer,
-        )
-        .await;
-    }
-    assert_eq!(resolver.cache_entries().await, 1);
+    exchange(
+        &resolver,
+        &peer,
+        query(6309, "short-ede.example.", None),
+        malformed_ede_answer,
+    )
+    .await;
+    assert_eq!(resolver.cache_entries().await, 2);
 }
 
 #[tokio::test]
-async fn malformed_ede_does_not_reach_client_or_negative_cache() {
+async fn malformed_ede_is_sanitized_without_disqualifying_negative_cache() {
     let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let resolver = UdpForwarder::new(
         peer.local_addr().unwrap(),
@@ -672,16 +670,38 @@ async fn malformed_ede_does_not_reach_client_or_negative_cache() {
         limits(),
     )
     .unwrap();
-    for id in [6404, 6405] {
-        let response = exchange(
-            &resolver,
-            &peer,
-            query(id, "malformed-negative.example.", None),
-            malformed_ede_answer,
-        )
-        .await;
+    let name = "malformed-negative.example.";
+    let cold = exchange(
+        &resolver,
+        &peer,
+        query(6404, name, None),
+        malformed_ede_answer,
+    )
+    .await;
+    assert_eq!(resolver.cache_entries().await, 1);
+    for (id, response) in [
+        (6404, cold),
+        (
+            6405,
+            resolver
+                .resolve(
+                    &query(6405, name, None),
+                    "127.0.0.30".parse().unwrap(),
+                    namespace(),
+                    Instant::now() + Duration::from_secs(1),
+                )
+                .await
+                .unwrap(),
+        ),
+    ] {
         let client_wire = decode(&response);
+        assert_eq!(client_wire.metadata.id, id);
         assert_eq!(client_wire.metadata.response_code, ResponseCode::NXDomain);
+        if id == 6404 {
+            assert_eq!(client_wire.authorities[0].ttl, 30);
+        } else {
+            assert!((1..=20).contains(&client_wire.authorities[0].ttl));
+        }
         assert!(
             client_wire
                 .edns
@@ -693,11 +713,17 @@ async fn malformed_ede_does_not_reach_client_or_negative_cache() {
             "one-byte upstream EDE must not reach an EDNS client"
         );
     }
-    assert_eq!(resolver.cache_entries().await, 0);
+    let mut buffer = [0; 4096];
+    assert!(
+        timeout(Duration::from_millis(100), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+    assert_eq!(resolver.cache_entries().await, 1);
 }
 
 #[tokio::test]
-async fn unsolicited_malformed_ede_does_not_enter_plain_client_cache() {
+async fn unsolicited_malformed_ede_is_sanitized_for_plain_client_cache() {
     let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let resolver = UdpForwarder::new(
         peer.local_addr().unwrap(),
@@ -705,17 +731,45 @@ async fn unsolicited_malformed_ede_does_not_enter_plain_client_cache() {
         limits(),
     )
     .unwrap();
-    for id in [6410, 6411] {
-        let response = exchange(
-            &resolver,
-            &peer,
-            plain_query(id, "plain-malformed-negative.example."),
-            malformed_ede_answer,
-        )
-        .await;
+    let name = "plain-malformed-negative.example.";
+    let cold = exchange(
+        &resolver,
+        &peer,
+        plain_query(6410, name),
+        malformed_ede_answer,
+    )
+    .await;
+    assert_eq!(resolver.cache_entries().await, 1);
+    for (id, response) in [
+        (6410, cold),
+        (
+            6411,
+            resolver
+                .resolve(
+                    &plain_query(6411, name),
+                    "127.0.0.30".parse().unwrap(),
+                    namespace(),
+                    Instant::now() + Duration::from_secs(1),
+                )
+                .await
+                .unwrap(),
+        ),
+    ] {
         let client_wire = decode(&response);
+        assert_eq!(client_wire.metadata.id, id);
         assert_eq!(client_wire.metadata.response_code, ResponseCode::NXDomain);
+        if id == 6410 {
+            assert_eq!(client_wire.authorities[0].ttl, 30);
+        } else {
+            assert!((1..=20).contains(&client_wire.authorities[0].ttl));
+        }
         assert!(client_wire.edns.is_none());
-        assert_eq!(resolver.cache_entries().await, 0);
     }
+    let mut buffer = [0; 4096];
+    assert!(
+        timeout(Duration::from_millis(100), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+    assert_eq!(resolver.cache_entries().await, 1);
 }
