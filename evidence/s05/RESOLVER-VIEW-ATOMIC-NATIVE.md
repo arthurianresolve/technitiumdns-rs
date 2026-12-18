@@ -19,9 +19,11 @@ the original app's configuration artifact. The
 `tdnsd` with Rust 1.99.1, `--locked --offline`, in a fresh ignored Cargo
 target directory. It checked the executable SHA-256 before and after two
 fresh loopback-only network namespaces. Build logs and paths remain under
-`.reference/native-view-atomic-runs/capture.hrhqvJ/`; raw wire and process
-configuration remain under the ignored `run.qyrtsal2/` and `run.h6rd7nzi/`
-directories beside it.
+`.reference/native-view-atomic-runs/capture.SIHwtd/`; raw wire and process
+configuration remain under the ignored `run.kp8wgbqk/` and `run._zbo27jj/`
+directories beside it. The prior [first](resolver-view-atomic-native-pre-udp-a.json)
+and [second](resolver-view-atomic-native-pre-udp-b.json) reports remain
+available for historical offline validation.
 The build used `CARGO_PROFILE_DEV_DEBUG=0` and `CARGO_INCREMENTAL=0`
 without changing the host toolchain. An earlier fresh build failed when
 concurrent generated Cargo targets filled the filesystem; its build log is
@@ -30,12 +32,12 @@ its generated target directory was cleaned before this successful rerun.
 
 The normalized [first](resolver-view-atomic-native-candidate-a.json) and
 [second](resolver-view-atomic-native-candidate-b.json) reports are bound to
-source commit `44fcfca588f88fb37bfdc67cc8ea6cab6b2b9c01`, daemon SHA-256
-`3c061707479c68310a8f98d062510daf5f8dd12215885ed6b896c7f8ed422c70`,
-and six distinct daemon processes (`4051655`, `4051656`, `4051657`,
-`4051717`, `4051718`, `4051723`). The report hashes are
-`9c1a338054adef9fd1668bfcc6accf1d7325da5789ea74dc145b82df94b3dc6b`
-and `ffcc7df1969e7ce7d6d3e07cebaca1a56e8d7547ac8dc38349e17329e6ddb6e8`.
+source commit `0f1770fa0770470f2d6c133f76e0494ee9400a4b`, daemon SHA-256
+`aafa8693e604d9c09698982525aed3888eaabee5ce62c4f4261f4bd02feda86d`,
+and six distinct daemon processes (`4148994`, `4149000`, `4149009`,
+`4149078`, `4149096`, `4149097`). The report hashes are
+`a419315106b491c91b977beb67827b7cbef819af6b99fbf80f2c87f091d34cb3`
+and `4628d6a74c9af15b53a96b1a046f7bc7e21db9ab29ea5813c5e30a35ecf79e94`.
 The two normalized results match after excluding process IDs. Four controls
 changed cold peer attribution, removed held-miss overlap, introduced warm
 peer work and reused a process ID; all were rejected.
@@ -62,6 +64,8 @@ bash tools/reference/capture_native_view_atomic.sh
 python3 -B tools/reference/replay_native_view_atomic.py --report evidence/s05/resolver-view-atomic-native-candidate-a.json
 python3 -B tools/reference/replay_native_view_atomic.py --report evidence/s05/resolver-view-atomic-native-candidate-b.json
 python3 -B tools/reference/replay_native_view_atomic.py --compare evidence/s05/resolver-view-atomic-native-candidate-a.json evidence/s05/resolver-view-atomic-native-candidate-b.json
+python3 -B tools/reference/replay_native_view_atomic.py --historical-report evidence/s05/resolver-view-atomic-native-pre-udp-a.json
+python3 -B tools/reference/replay_native_view_atomic.py --historical-report evidence/s05/resolver-view-atomic-native-pre-udp-b.json
 ```
 
 The offline commands verify the frozen input and original-reference digests,
