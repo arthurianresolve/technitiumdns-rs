@@ -369,7 +369,7 @@ impl Answer {
     }
 
     pub fn live(&self) -> bool {
-        (!self.secure && !self.validating)
+        (!self.secure && (!self.validating || self.diagnostic.is_some()))
             || signature_limit(
                 self.message.answers.iter().chain(&self.message.authorities),
                 true,
@@ -478,12 +478,13 @@ pub(super) fn render(
             } else {
                 answer.ttl
             };
-            let answer_signature_limit = if answer.validating {
+            let check_signatures = answer.validating && answer.diagnostic.is_none();
+            let answer_signature_limit = if check_signatures {
                 signature_render_limit(msg.answers.iter(), age)
             } else {
                 u32::MAX
             };
-            let authority_signature_limit = if answer.validating {
+            let authority_signature_limit = if check_signatures {
                 signature_render_limit(msg.authorities.iter(), age)
             } else {
                 u32::MAX
@@ -1181,6 +1182,72 @@ mod tests {
                 assert_eq!(reply.authorities[0].ttl, 40);
             }
         }
+    }
+
+    #[test]
+    fn cd_diagnostic_exposes_expired_signature_without_ad() {
+        let name = Name::from_ascii("expired.example.").unwrap();
+        let query = Query::query(name.clone(), RecordType::A);
+        let key = Key {
+            route: 0,
+            generation: 0,
+            query: query.clone(),
+            unchecked: false,
+            ecs: None,
+            client_source: None,
+        };
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as u32;
+        let mut message = Message::response(0, OpCode::Query);
+        message.add_query(query.clone());
+        message.add_answer(Record::from_rdata(
+            name.clone(),
+            60,
+            RData::A(A([192, 0, 2, 1].into())),
+        ));
+        message.add_answer(Record::from_rdata(
+            name.clone(),
+            60,
+            RData::DNSSEC(DNSSECRData::RRSIG(RRSIG::from_sig(
+                SigInput {
+                    type_covered: RecordType::A,
+                    algorithm: Algorithm::ED25519,
+                    num_labels: name.num_labels(),
+                    original_ttl: 60,
+                    sig_expiration: SerialNumber::new(now - 1),
+                    sig_inception: SerialNumber::new(now - 120),
+                    key_tag: 1,
+                    signer_name: name,
+                },
+                vec![1],
+            ))),
+        ));
+        let mut answer = Answer::new(&key, message, false).unwrap();
+        answer.diagnostic = Some(Diagnostic::Answer(6));
+        answer.validating = true;
+        assert!(answer.live());
+        let mut request = Message::query();
+        request.metadata.checking_disabled = true;
+        request.add_query(query);
+        request.set_edns(Edns::new());
+        request.edns.as_mut().unwrap().set_dnssec_ok(true);
+        let reply = render(
+            &request,
+            Ok(Hit {
+                answer: Arc::new(answer),
+                stale_ttl: None,
+                cached: false,
+            }),
+            false,
+        )
+        .unwrap();
+        let reply = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+        assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+        assert!(!reply.metadata.authentic_data);
+        assert_eq!(reply.answers.len(), 2);
+        assert!(reply.answers.iter().all(|record| record.ttl == 60));
     }
 
     #[test]
