@@ -132,20 +132,36 @@ at source `fdd2d610` records both validation profiles, typed client replies,
 exact peer paths, source commit and SHA-256 digests of the daemon, peer and
 relevant sources. Two separate historical invocations produced byte-identical
 reports (SHA-256 `c6d0eb810733806dc12b5089649a2a2a4caa306bbfb0a882ec06768d40cb292f`).
-The [current report A](resolver-iterative-unsolicited-ecs-candidate-a.json)
-and [report B](resolver-iterative-unsolicited-ecs-candidate-b.json) were captured
+The pre-native-UDP [report A](resolver-iterative-unsolicited-ecs-candidate-b830d75-a.json)
+and [report B](resolver-iterative-unsolicited-ecs-candidate-b830d75-b.json) were captured
 in separate loopback-only namespaces at source `b830d750`. All ten runner and
 synthetic-peer process IDs differ. The daemon executable SHA-256 is
 `5e1e3c78b5f9e5402fc4c9152fe13e785d2f6d116c496e9811f916e3fd4554e6`;
 the peer SHA-256 is
 `a2fa46a99fc50e83ed03d68088c6d25c459b4b4820cc7f13df8953a2f9794ed4`.
 Both reports have identical normalized profile outcomes and match the
-historical report: four cold requests, zero warm requests and one after
-failure expiry in each validation mode. Four deliberate mutations were
-rejected for answer admission, warm peer work, ECS scope and signed-control
-AD. The first default-debug build failed when the host disk filled; its log
-and provenance remain in the ignored run directory. The low-debuginfo,
-nonincremental retry passed. Direct Rust cache metadata is unobserved.
+historical report. The first default-debug build failed when the host disk
+filled; its log and provenance remain in the ignored run directory. The
+low-debuginfo, nonincremental retry passed.
+
+The current [report A](resolver-iterative-unsolicited-ecs-candidate-a.json)
+and [report B](resolver-iterative-unsolicited-ecs-candidate-b.json) were captured
+in independent isolated process sets from source `4df8ca350272a6e600acd11c1dc7198c7b8b54bc`.
+All ten runner and peer PIDs (`10845`, `10849`, `10851`, `10855`, `10864`,
+`10914`, `10918`, `10920`, `10922`, `10924`) differ. The fresh locked offline
+Rust 1.99.1 builds produced daemon SHA-256
+`667840b1dee46d4e9c795f3e444b9f5f85eccfd766729ec18b5219eab8ba2ac4`
+and peer SHA-256
+`735aee676582f8469e31adaf8cf693ba3b61c8719d12db826ee6d083cf04f187`.
+Report SHA-256 digests are
+`522e84f99607c0a1f9d3e3e79e6290ebd2e2fe4fba358b17660b9cefc3bdb37b`
+and `8db99f72a241d12a5d705c87cd634b75a938042e429cab0e6f2e93e046a025c9`.
+Both validation profiles retain SERVFAIL without A, AD or ECS on cold, warm
+and post-expiry requests, with four cold, zero warm and one post-expiry peer
+request. Four deliberate mutations were rejected for answer admission, warm
+peer work, ECS scope and signed-control AD. Raw runs remain ignored under
+`.reference/native-iterative-ecs-runs/run.Kyksoo/`; only normalized reports
+are committed. Direct Rust cache metadata is unobserved.
 
 The [pinned-original iterative input](resolver-iterative-unsolicited-ecs-inputs.json)
 and [normalized reference report](resolver-iterative-unsolicited-ecs-reference.json)
