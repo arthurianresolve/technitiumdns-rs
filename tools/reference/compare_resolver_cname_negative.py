@@ -214,7 +214,7 @@ def check_trial(header, row, mode, inputs):
         'mode': mode, 'client_rcode': code, 'client_cname': inputs['target'],
         'client_soa': inputs['zone'], 'client_ecs_source': inputs['client_ecs']['source'],
         'client_ecs_scope': inputs['denial_scope'],
-        'peer_queries': [(inputs['name'], 'A'), (inputs['target'], 'A')],
+        'peer_queries': [[inputs['name'], 'A'], [inputs['target'], 'A']],
         'peer_scopes': [inputs['alias_scope'], inputs['denial_scope']],
         'peer_requests': [2, 0], 'late_peer_request': False,
         'cache_alias_scope': '198.51.0.0/16',
