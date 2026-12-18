@@ -707,10 +707,13 @@ impl Datagram {
             return None;
         }
         if self.0.edns.as_ref().is_some_and(|edns| {
-            edns.options()
-                .as_ref()
-                .iter()
-                .any(|(code, _)| *code != EdnsCode::Subnet)
+            edns.options().as_ref().iter().any(|(code, option)| {
+                !matches!(
+                    (code, option),
+                    (EdnsCode::Subnet, EdnsOption::Subnet(_))
+                        | (EdnsCode::Unknown(15), EdnsOption::Unknown(15, _))
+                )
+            })
         }) {
             return None;
         }

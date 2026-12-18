@@ -210,6 +210,96 @@ fn positive_answer(wire: &[u8], address: Ipv4Addr, ttl: u32) -> Vec<u8> {
     reply.to_vec().unwrap()
 }
 
+fn positive_ede_answer(wire: &[u8], ede: Vec<u8>) -> Vec<u8> {
+    let mut reply =
+        Message::from_vec(&positive_answer(wire, Ipv4Addr::new(192, 0, 2, 77), 30)).unwrap();
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    edns.options_mut().insert(EdnsOption::Unknown(15, ede));
+    reply.set_edns(edns);
+    reply.to_vec().unwrap()
+}
+
+async fn positive_ede_cache_case(name: &str, edns_client: bool, payload: Vec<u8>) {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = UdpForwarder::new(
+        peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let request = |id| {
+        if edns_client {
+            query(id, name, None)
+        } else {
+            plain_query(id, name)
+        }
+    };
+    let expected_cold_ede = edns_client && payload.len() >= 2;
+    let cold = exchange(&resolver, &peer, request(6500), |wire| {
+        positive_ede_answer(wire, payload.clone())
+    })
+    .await;
+    assert_eq!(resolver.cache_entries().await, 1);
+    let warm = resolver
+        .resolve(
+            &request(6501),
+            "127.0.0.30".parse().unwrap(),
+            namespace(),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    for (id, reply) in [(6500, cold), (6501, warm)] {
+        let response = decode(&reply);
+        assert_eq!(response.metadata.id, id);
+        assert_eq!(response.metadata.response_code, ResponseCode::NoError);
+        assert_eq!(response.answers.len(), 1);
+        assert_eq!(
+            response.answers[0].data,
+            RData::A(A(Ipv4Addr::new(192, 0, 2, 77)))
+        );
+        if id == 6500 {
+            assert_eq!(response.answers[0].ttl, 30);
+        } else {
+            assert!((1..=30).contains(&response.answers[0].ttl));
+        }
+        if edns_client {
+            let options = response.edns.as_ref().unwrap().options();
+            let expected = if id == 6500 && expected_cold_ede {
+                Some(&EdnsOption::Unknown(15, payload.clone()))
+            } else {
+                None
+            };
+            assert_eq!(options.get(EdnsCode::Unknown(15)), expected);
+        } else {
+            assert!(response.edns.is_none());
+        }
+    }
+    let mut buffer = [0; 4096];
+    assert!(
+        timeout(Duration::from_millis(100), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+    assert_eq!(resolver.cache_entries().await, 1);
+}
+
+#[tokio::test]
+async fn s05_pos_ede_admission_valid_ede_is_cached_without_warm_diagnostic() {
+    positive_ede_cache_case("valid-ede-positive.example.", true, vec![0, 0]).await;
+}
+
+#[tokio::test]
+async fn s05_pos_ede_admission_short_ede_is_cached_without_leakage() {
+    positive_ede_cache_case("short-ede-positive.example.", true, vec![0]).await;
+}
+
+#[tokio::test]
+async fn s05_pos_ede_admission_unsolicited_short_ede_is_cached_for_plain_client() {
+    positive_ede_cache_case("plain-short-ede-positive.example.", false, vec![0]).await;
+}
+
 fn scoped_positive_answer(wire: &[u8], address: Ipv4Addr, ttl: u32) -> Vec<u8> {
     let request = Message::from_vec(wire).unwrap();
     let Some(EdnsOption::Subnet(source)) = request
