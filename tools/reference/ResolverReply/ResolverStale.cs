@@ -11,7 +11,7 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverStale
 {
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool failure = false)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool failure = false, bool zeroTtl = false)
     {
         string name = spec.GetProperty("name").GetString()!;
         string zone = spec.GetProperty("negative_zone").GetString()!;
@@ -53,6 +53,12 @@ internal static class ResolverStale
                 process = Environment.ProcessId, runtime = Environment.Version.ToString(),
                 culture = CultureInfo.CurrentCulture.Name, assemblies, quiet_window_ms = quietMs,
                 upstream_port = peerEndpoint.Port,
+            }));
+        else if (zeroTtl)
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+                culture = CultureInfo.CurrentCulture.Name, assemblies, quiet_window_ms = quietMs,
+                path = "DnsServer UDP/Forwarder", case_id = "S05-CACHE-ADMISSION-002",
             }));
         else
             Console.WriteLine(JsonSerializer.Serialize(new {
@@ -104,6 +110,35 @@ internal static class ResolverStale
             bool replyBeforeRelease = refresh.IsCompleted;
             await RespondAsync(held, refreshKind, newAddress, refreshTtl, 2, peer);
             var first = stale ?? await refresh;
+            if (zeroTtl)
+            {
+                var publishedZero = Observe(cacheQuery, false);
+                var staleZero = Observe(cacheQuery, true);
+                var nextLookup = QueryAsync();
+                using var observe = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+                observe.CancelAfter(quietMs);
+                int nextPeerQueries = 0;
+                try
+                {
+                    var followup = await upstream.ReceiveAsync(observe.Token);
+                    nextPeerQueries++;
+                    var thirdAddress = IPAddress.Parse(spec.GetProperty("third_address").GetString()!);
+                    await RespondAsync(followup, "positive", thirdAddress,
+                        spec.GetProperty("next_ttl").GetUInt32(), 3, peer);
+                }
+                catch (OperationCanceledException) when (!timeout.IsCancellationRequested && observe.IsCancellationRequested)
+                {
+                }
+                var nextZero = await nextLookup;
+                await AssertQuietAsync();
+                Console.WriteLine(JsonSerializer.Serialize(new {
+                    @case = scenario.GetProperty("case").GetString(), scenario = scenario.GetProperty("name").GetString(),
+                    prime, primed, expired, before, first, published = publishedZero,
+                    stale_after_refresh = staleZero, next = nextZero, peer, reply_before_release = replyBeforeRelease,
+                    next_peer_queries = nextPeerQueries,
+                }));
+                continue;
+            }
             await WaitUntilAsync(() => Observe(cacheQuery, false) is not null);
             var published = Observe(cacheQuery, false);
             var next = await QueryAsync();

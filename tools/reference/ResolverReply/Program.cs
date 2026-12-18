@@ -12,6 +12,7 @@ using TechnitiumLibrary.Net.Dns.EDnsOptions;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 bool stale = args.Length == 6 && args[5] == "--stale";
+bool staleZeroTtl = args.Length == 6 && args[5] == "--stale-zero-ttl";
 bool failure = args.Length == 6 && args[5] == "--failure";
 bool coldTimeout = args.Length == 6 && args[5] == "--timeout";
 bool timeoutFallback = args.Length == 6 && args[5] == "--timeout-fallback";
@@ -45,7 +46,7 @@ bool ecsSpecialCoveringLive = args.Length == 6 && args[5] == "--ecs-special-cove
 bool ecsRefused = args.Length == 6 && args[5] == "--ecs-refused";
 bool cacheAdmission = args.Length == 6 && args[5] == "--cache-admission";
 bool cacheMaintenance = args.Length == 6 && args[5] == "--cache-maintenance";
-if ((args.Length != 5 && !stale && !failure && !coldTimeout && !timeoutFallback && !staleSharing && !staleSharingIneligible && !sharing && !sharingDot && !sharingDoh2 && !allExpired && !allExpiredRecovery && !disconnect && !sharedDisconnect && !sharedDisconnectDot && !admission && !ecs && !ecsWire && !ecsZeroCoexistWire && !ecsChronological && !ecsExpiry && !ecsExpiryWire && !ecsViews && !ecsSpecial && !ecsSpecialWire && !ecsCapWire && !ecsOverlapLive && !ecsOverlapConcurrent && !ecsOverlapExpiry && !ecsOverlapNarrowExpiry && !ecsV6OverlapLive && !ecsSpecialCoveringLive && !ecsRefused && !cacheAdmission && !cacheMaintenance) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+if ((args.Length != 5 && !stale && !staleZeroTtl && !failure && !coldTimeout && !timeoutFallback && !staleSharing && !staleSharingIneligible && !sharing && !sharingDot && !sharingDoh2 && !allExpired && !allExpiredRecovery && !disconnect && !sharedDisconnect && !sharedDisconnectDot && !admission && !ecs && !ecsWire && !ecsZeroCoexistWire && !ecsChronological && !ecsExpiry && !ecsExpiryWire && !ecsViews && !ecsSpecial && !ecsSpecialWire && !ecsCapWire && !ecsOverlapLive && !ecsOverlapConcurrent && !ecsOverlapExpiry && !ecsOverlapNarrowExpiry && !ecsV6OverlapLive && !ecsSpecialCoveringLive && !ecsRefused && !cacheAdmission && !cacheMaintenance) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run via the isolated recursive reply harness");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -71,9 +72,9 @@ var assemblies = new[] { typeof(DnsServer).Assembly, typeof(DnsDatagram).Assembl
         return new { identity = assembly.FullName, sha256 };
     }).ToArray();
 
-if (stale || failure)
+if (stale || staleZeroTtl || failure)
 {
-    await ResolverStale.CaptureAsync(spec, args[4], assemblies, failure);
+    await ResolverStale.CaptureAsync(spec, args[4], assemblies, failure, staleZeroTtl);
     return;
 }
 if (coldTimeout || timeoutFallback)

@@ -33,6 +33,7 @@ from compare_resolver_ecs_overlap_reverse import validate_reference as validate_
 from compare_resolver_ecs_overlap_concurrent import validate_reference as validate_resolver_ecs_overlap_concurrent_reference
 from compare_resolver_cache_admission import validate_reference as validate_resolver_cache_admission_reference
 from compare_resolver_cache_maintenance import validate_reference as validate_resolver_cache_maintenance_reference
+from compare_resolver_stale_zero_ttl import validate_reference as validate_resolver_stale_zero_ttl_reference
 from compare_resolver_ecs_overlap_expiry import validate_reference as validate_resolver_ecs_overlap_expiry_reference
 from compare_resolver_ecs_overlap_narrow_expiry import validate_reference as validate_resolver_ecs_overlap_narrow_expiry_reference
 from compare_resolver_ecs_special import validate_reference as validate_resolver_ecs_special_reference
@@ -300,6 +301,16 @@ verify_group(ROOT, [cache_maintenance_input_path, cache_maintenance_report_path]
              '81e2bafb1f98129abcacdfa041b569437ab7cebcebbb731aff70a1ac40b90cfd',
              'S05 original full-live-cache maintenance resolver reference')
 print('S05 pinned maintenance removed the older live answer and retained the recent one; warm and cold peer controls agree.')
+zero_ttl_input_path = s05 / 'resolver-stale-zero-ttl-inputs.json'
+zero_ttl_report_path = s05 / 'resolver-stale-zero-ttl-reference.json'
+zero_ttl_input_bytes = zero_ttl_input_path.read_bytes()
+validate_resolver_stale_zero_ttl_reference(
+    json.loads(zero_ttl_report_path.read_bytes()),
+    json.loads(zero_ttl_input_bytes), zero_ttl_input_bytes)
+verify_group(ROOT, [zero_ttl_input_path, zero_ttl_report_path],
+             'a2157c559d6c181149ee7db96ca1594b8ad9495139e6c0834ebe48eb05cbbb9a',
+             'S05 original TTL-zero stale refresh reference')
+print('S05 pinned TTL-zero refresh returned the new A with TTL 30, retained it only as stale and refetched on the next read.')
 broadcast_input = (s05 / 'forwarding-peer-broadcast-inputs.json').read_bytes()
 broadcast_report = json.loads((s05 / 'forwarding-peer-broadcast-reference.json').read_text())
 if hashlib.sha256(broadcast_input).hexdigest() != broadcast_report['input_sha256']:

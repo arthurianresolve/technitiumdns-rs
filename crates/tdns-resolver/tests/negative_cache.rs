@@ -7,6 +7,7 @@ use hickory_proto::rr::rdata::A;
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::rdata::{NS, SOA};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
+use serde_json::Value;
 use tdns_cache::{CacheLimits, Namespace};
 use tdns_resolver::{ForwarderLimits, UdpForwarder};
 use tdns_transport::OutboundSources;
@@ -257,6 +258,30 @@ async fn s05_cache_admission_002_oversize_negative_refresh_invalidates_old_stale
 
 #[tokio::test]
 async fn s05_cache_admission_002_zero_ttl_success_invalidates_stale_and_next_read_refetches() {
+    let inputs: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-stale-zero-ttl-inputs.json"
+    ))
+    .unwrap();
+    let original: Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-stale-zero-ttl-reference.json"
+    ))
+    .unwrap();
+    let address = |field: &str| inputs[field].as_str().unwrap().parse::<Ipv4Addr>().unwrap();
+    let ttl = |field: &str| u32::try_from(inputs[field].as_u64().unwrap()).unwrap();
+    let name = format!("{}.", inputs["name"].as_str().unwrap());
+    let first_id = u16::try_from(inputs["first_id"].as_u64().unwrap()).unwrap();
+    assert_eq!(inputs["udp_limit"], 1232);
+    assert_eq!(original["trial"]["first"]["records"][0]["ttl"], 30);
+    assert_eq!(
+        original["trial"]["first"]["records"][0]["address"],
+        inputs["new_address"]
+    );
+    assert_eq!(
+        original["trial"]["stale_after_refresh"]["records"][0]["original_ttl"],
+        0
+    );
+    assert_eq!(original["trial"]["next_peer_queries"], 1);
+
     let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let resolver = UdpForwarder::new(
         peer.local_addr().unwrap(),
@@ -265,40 +290,39 @@ async fn s05_cache_admission_002_zero_ttl_success_invalidates_stale_and_next_rea
     )
     .unwrap()
     .with_stale_policy(tdns_resolver::StalePolicy {
-        window: Duration::from_secs(20),
-        wait: Duration::from_millis(300),
-        reply_ttl: 30,
-        retry_delay: Duration::from_secs(10),
+        window: Duration::from_secs(u64::from(ttl("stale_window"))),
+        wait: Duration::from_millis(u64::from(ttl("refresh_wait_ms"))),
+        reply_ttl: ttl("stale_answer_ttl"),
+        retry_delay: Duration::from_secs(u64::from(ttl("expiry_reset_ttl"))),
     })
     .unwrap();
-    let name = "zero-ttl.example.";
-    let prime = exchange(&resolver, &peer, query(6610, name, None), |wire| {
-        positive_answer(wire, Ipv4Addr::new(192, 0, 2, 1), 1)
+    let prime = exchange(&resolver, &peer, query(first_id, &name, None), |wire| {
+        positive_answer(wire, address("old_address"), ttl("prime_ttl"))
     })
     .await;
-    assert_eq!(decode(&prime).answers[0].ttl, 1);
+    assert_eq!(decode(&prime).answers[0].ttl, ttl("prime_ttl"));
     assert_eq!(resolver.cache_entries().await, 1);
 
-    sleep(Duration::from_millis(1100)).await;
-    let refresh = exchange(&resolver, &peer, query(6611, name, None), |wire| {
-        positive_answer(wire, Ipv4Addr::new(192, 0, 2, 2), 0)
+    sleep(Duration::from_millis(
+        u64::from(ttl("prime_ttl")) * 1000 + 100,
+    ))
+    .await;
+    let refresh = exchange(&resolver, &peer, query(first_id + 1, &name, None), |wire| {
+        positive_answer(wire, address("new_address"), ttl("refresh_ttl"))
     })
     .await;
     let refresh = decode(&refresh);
-    assert_eq!(
-        refresh.answers[0].data,
-        RData::A(A(Ipv4Addr::new(192, 0, 2, 2)))
-    );
-    assert_eq!(refresh.answers[0].ttl, 0);
+    assert_eq!(refresh.answers[0].data, RData::A(A(address("new_address"))));
+    assert_eq!(refresh.answers[0].ttl, ttl("refresh_ttl"));
     assert_eq!(resolver.cache_entries().await, 0);
 
-    let next = exchange(&resolver, &peer, query(6612, name, None), |wire| {
-        positive_answer(wire, Ipv4Addr::new(192, 0, 2, 3), 60)
+    let next = exchange(&resolver, &peer, query(first_id + 2, &name, None), |wire| {
+        positive_answer(wire, address("third_address"), ttl("next_ttl"))
     })
     .await;
     assert_eq!(
         decode(&next).answers[0].data,
-        RData::A(A(Ipv4Addr::new(192, 0, 2, 3)))
+        RData::A(A(address("third_address")))
     );
     assert_eq!(resolver.cache_entries().await, 1);
 }
