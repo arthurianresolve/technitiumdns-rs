@@ -1,13 +1,13 @@
 {
   "case": "S05-VALIDATION-002",
   "provenance": {
-    "source_commit": "5ea47fbc98a316516aa58e4231ce9fe2f72b454b",
+    "source_commit": "83df914170162c7071149abb8bb041fed70eb281",
     "source_sha256": {
       "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
       "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934",
       "tools/resolver-spike/Cargo.toml": "ce7d675d86e1e9b6a38e892573e62544018661b366c64cc5970e1119101578fe",
-      "tools/reference/capture_daemon_negative_proof.sh": "16a4988e487adc6b43f73556c3efe0e66927ad4bbe52b181d94125c6b37f3932",
-      "tools/reference/compare_resolver_negative_candidate.py": "aad53fb273684ed659a94dbdc9448410339c5f396dd17fe5fa4b76c0504ca810",
+      "tools/reference/capture_daemon_negative_proof.sh": "5982893e223b115ad0ec8eb3262a3ff650fe100740a1038661264d90de3e539f",
+      "tools/reference/compare_resolver_negative_candidate.py": "2378d1f68375d51ab29fce833270fe6332afc1234dc07d9191a56ad54a8e3c92",
       "tools/reference/compare_resolver_negative_semantic.py": "8a813fd53581c510d3ff13232138228f6fa6da6a00a275a8a076a0feb2879e0a",
       "tools/reference/compare_resolver_validation.py": "2f3410896f8f83bd8cdf4d6eec313f12a259565259149c0726229aabeac786a4",
       "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
@@ -17,14 +17,14 @@
       "tools/reference/replay_daemon_dnssec.py": "8eadc972205bfbe02ba1f7b8d8bb1250ec0e504d3c1da50112b3fd99a9275cc1",
       "tools/reference/replay_resolver_service.py": "bb37f2502f1137dcd392975c4fa03b317ea780e006b77721af3ad1f505f036b0",
       "tools/resolver-spike/src/validation_trials/reference_peer.rs": "b6f3b5666a74660b323e62495e7ffaf495c11a41a23958e675961e752daabcd4",
-      "crates/tdns-resolver/src/backend.rs": "2b4d39fbc0c8288ed5c4be0142ee112eca4dc06f6df272a98dc5bfb61ec14e99",
+      "crates/tdns-resolver/src/backend.rs": "c1ef3ba1eb29cb9da8b81b7aff44ae3943822fdcfc4dcb12c051cf48c93d851a",
       "crates/tdns-resolver/src/backend/child.rs": "5def3801bd863df80ae0d7f80736edf8785a51efa8c0a1d933523d386fce2742",
-      "crates/tdns-resolver/src/backend/diagnostics.rs": "57aebf96fa116c9dc8550369d0e101c15d85c312b2497973c4d204fb68b502db",
+      "crates/tdns-resolver/src/backend/diagnostics.rs": "6ce8eaf94169377672e89ef11c7854a5f63baa373450317c24355973f4c0afba",
       "crates/tdns-resolver/src/config.rs": "901dc4ec34ec57e2574b4c5bcff24b70c216adcebc082d14305d449a904b8f5c",
       "crates/tdns-resolver/src/lib.rs": "fad365a3b7adea42905d02b6699e5dd6d005d8c0a56a74e68209d9943942ea1f",
       "crates/tdns-resolver/src/native.rs": "c260b3b3eb24c7e07c5c29520debaf7588522a8f62f64c505203f0c4c5552a49",
       "crates/tdns-resolver/src/pool.rs": "6debfe38008be49ec54cb59e8123e8bbef220deff7cda572df5877a9bc83eb36",
-      "crates/tdns-resolver/src/reply.rs": "9c1414e515797136f0488ad772488b198c5b5e91435817906f03eb19b1303c50",
+      "crates/tdns-resolver/src/reply.rs": "5bcf0f839001352f10ad926ebc69d43013ebc884eb2a0fe6e60b52f8aefcda50",
       "crates/tdns-wire/src/datagram.rs": "252aa1591c317f9ce8a7442039f19897bd39e59b202f1dcb998dd7d64ff89333",
       "crates/tdns-wire/src/datagram/policy.rs": "4e72f3fd1d592ce9557d9076bc5bef1b84dd8dbea321c39459cd79e983079c27",
       "crates/tdnsd/src/dns.rs": "b0c425e06160b486abbfb317c8c86055158f5d78e06e545a40d751672e069411",
@@ -32,16 +32,16 @@
     },
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "cargo_lock_sha256": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934",
-    "daemon_sha256": "db34b945a08493e9a13efd4c5a2682f381381d0a4cc8dd366d0248663c435463",
-    "peer_sha256": "d8252832b643a8b445c239dd2fdf0beff427d4049157718fb321bb2ea8fd764c",
+    "daemon_sha256": "83a391a642632852763b192f3be4bb1d25e0b7f0d8453a9af4c9ef4e147a8491",
+    "peer_sha256": "a697f5d8ec14bb9dec75ad5caf7bd91b3f23bb584aa3fc8b23f648b5d6984a92",
     "ordinary_input_sha256": "7ba732bffeb4fc2f2100bea1d65cdf13e9a9299ea9bda81d300c50e4ca2a2773",
     "ordinary_reference_sha256": "e528cd1ec29726413cab6066f75c1d84df3c252122b9705cf4638a874cd8985b",
     "semantic_input_sha256": "95ac2c1a7bde5e9b00b6f9547d44dd70bee21f517d6c998770645511a5560892",
     "semantic_reference_sha256": "653f97702cd1e6fffa97be0b4c05214b92a7daece1fa8198d6036c7fbf05828e"
   },
   "process_ids": [
-    3869290,
-    3869331
+    3963475,
+    3963615
   ],
   "trials": {
     "ordinary": [

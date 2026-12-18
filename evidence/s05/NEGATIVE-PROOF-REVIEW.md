@@ -6,20 +6,35 @@ Cold lookups required 9–12 upstream requests in Rust and 8 in the original.
 Q040 remains open pending independent review of that difference and its
 performance impact. This comparison does not grant slice acceptance.
 
-The later [normalized Rust daemon candidate replay](resolver-negative-daemon-candidate.json)
+The [historical normalized Rust daemon candidate replay](resolver-negative-daemon-candidate-5ea47fb.json)
 is bound to committed source `5ea47fbc98a316516aa58e4231ce9fe2f72b454b`.
 It ran two isolated processes (`3869290`, `3869331`), matched all pinned
 ordinary signed-negative replies and met the intended Rust rejection results
-for the two semantic-denial controls. It recorded cold peer counts of `9, 11, 9, 12, 9, 9` against the original's eight
-per trial. Its comparator checked each recorded source digest against both the
-current file and the named Git commit, verified commit ancestry, and rejected
-eight cause-specific controls, including altered peer DNSSEC flags and an
-altered commit. The normalized
-report SHA-256 is
+for the two semantic-denial controls. It recorded cold peer counts of
+`9, 11, 9, 12, 9, 9` against the original's eight per trial. Its comparator
+rejected eight cause-specific controls, including altered peer DNSSEC flags
+and an altered commit. The archived normalized report retains SHA-256
 `4468980cce78b6069a172825aadc27acfaa5de99c442108947f475a79756ac9b`.
 Raw packets and per-process traces remain ignored under
-`.reference/negative-candidate-runs/run.uPR1Lk/`. This refreshes the candidate
-comparison but does not adjudicate the extra peer work or accept Q040.
+`.reference/negative-candidate-runs/run.uPR1Lk/`.
+
+After the CNAME-terminal negative implementation changed resolver source,
+the offline verifier correctly rejected that historical report as a *current*
+candidate because its `backend.rs` and `reply.rs` digests no longer matched.
+The [current-source replay](resolver-negative-daemon-candidate.json) used a fresh
+ignored Cargo target for both the daemon and synthetic DNSSEC peer. Its
+committed source is `83df914170162c7071149abb8bb041fed70eb281`, daemon
+SHA-256 `83a391a642632852763b192f3be4bb1d25e0b7f0d8453a9af4c9ef4e147a8491`
+and peer SHA-256 `a697f5d8ec14bb9dec75ad5caf7bd91b3f23bb584aa3fc8b23f648b5d6984a92`.
+Two distinct isolated processes (`3963475`, `3963615`) again passed all six
+scenarios and eight controls. Their normalized replies, peer sequences and six
+cold peer counts are exactly equal to the historical report. The current report
+SHA-256 is `2197ded8ce48f15df6e18cdcaa7922bd6c939cd8e2320a3fd489323546ece34f`;
+its ignored raw runs are under `.reference/negative-candidate-runs/run.vRMSx8/`.
+The offline verifier checks the old source blobs at their named Git commit and
+the new report against both its named commit and current source files, then
+rejects any outcome difference between the two reports. This refreshes
+candidate evidence without adjudicating extra peer work or accepting Q040.
 
 ## Canonical-order and proof checks
 
