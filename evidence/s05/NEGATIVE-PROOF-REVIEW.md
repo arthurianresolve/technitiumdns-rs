@@ -47,7 +47,7 @@ the ignored raw observations remain under
 
 The [pre-final replay](resolver-negative-daemon-candidate-pre-final.json)
 preserves the source-bound `ce5db9e` observation. After the positive-EDE
-admission change, the [current-source replay](resolver-negative-daemon-candidate.json)
+admission change, the [pre-scope replay](resolver-negative-daemon-candidate-pre-scope.json)
 used a fresh isolated Cargo target at commit
 `fd39f5c09bbbdb0d72a23900a80390b8de2a7eeb`. The daemon SHA-256 was
 `5b8e489ee065fe76b402563b620e78f2925faaf174202e2e59cec1485a396a55`;
@@ -55,13 +55,19 @@ the synthetic peer SHA-256 was
 `77ac2a106653918c3c1c63970ba2c902c7e335121534afb073aac5335e1f0252`.
 Two distinct process IDs (`195022`, `195087`) passed all six scenarios and
 eight mutation controls. Typed replies, peer schedules and six cold peer
-counts matched the archived results; the current normalized report SHA-256
+counts matched the archived results; the pre-scope normalized report SHA-256
 is `f55771081bac57f2db70315b5552a75a60785a291ade275060919e5b9fb697a0`.
 Raw observations and build logs remain ignored under
 `.reference/negative-candidate-runs/run.PCBOFq/`; only its generated Cargo
-target was cleaned after verification. The offline verifier checks each
-historical source tree against its named Git commit, the current report against
-current source files, and rejects any outcome difference. Extra cold peer
+target was cleaned after verification. The [current replay](resolver-negative-daemon-candidate.json)
+at source `5252a9ae24dbe55fe48fcc114b765e3d2c41620f` used two distinct
+processes and rejected eight controls. It retained the same typed replies
+and peer counts. Its report SHA-256 is
+`051ccb32a74b2e55f08c2171f1f26bb79e56f64844a13ff708936a30ae62e267`;
+raw observations are ignored under `.reference/negative-candidate-runs/run.iwSKK7/`.
+The offline verifier checks each historical source tree against its named Git
+commit, the current report against current source files, and rejects any
+outcome difference. Extra cold peer
 work, its performance impact, Q040 and S05 acceptance remain open.
 
 ## Canonical-order and proof checks

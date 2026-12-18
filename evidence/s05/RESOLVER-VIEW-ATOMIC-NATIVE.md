@@ -32,9 +32,9 @@ its generated target directory was cleaned before this successful rerun.
 
 The [pre-final first](resolver-view-atomic-native-candidate-a-pre-final.json)
 and [second](resolver-view-atomic-native-candidate-b-pre-final.json) preserve
-the `0f1770f` source-bound replay. The current normalized
-[first](resolver-view-atomic-native-candidate-a.json) and
-[second](resolver-view-atomic-native-candidate-b.json) reports are bound to
+the `0f1770f` source-bound replay. The pre-scope normalized
+[first](resolver-view-atomic-native-candidate-a-pre-scope.json) and
+[second](resolver-view-atomic-native-candidate-b-pre-scope.json) reports are bound to
 source commit `fd39f5c09bbbdb0d72a23900a80390b8de2a7eeb`, daemon SHA-256
 `d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`,
 and six distinct daemon processes (`200415`, `200416`, `200419`,
@@ -44,6 +44,18 @@ and `bba1ac432afacd2c253a707a593401f3e1db654f1c1d4f1380562a7764182aa6`.
 The two normalized results match after excluding process IDs. Four controls
 changed cold peer attribution, removed held-miss overlap, introduced warm
 peer work and reused a process ID; all were rejected.
+
+The [current first](resolver-view-atomic-native-candidate-a.json) and
+[second](resolver-view-atomic-native-candidate-b.json) pin source
+`5252a9ae24dbe55fe48fcc114b765e3d2c41620f`, daemon SHA-256
+`1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de`,
+and six distinct daemon PIDs `329843`, `329844`, `329845`, `329909`,
+`329910`, `329911`. Their typed results and reference comparisons match
+the pre-scope reports. Four controls were rejected; A/B SHA-256 values are
+`2c18a4d64d5fa14972bf83a0922c9c5066c31d00e71435f1121fde49d0fe8cf5`
+and `db7512e02becccae948027c181220dee90398224c1255a6e724ec955a7ca3c00`.
+Raw observations remain ignored under `.reference/native-view-atomic-runs/run.7egdm_jj/`
+and `run.8p8iamev/`. Direct Rust cache records remain unobserved.
 
 | Schedule | Rust cold answers | Rust peer work, cold then warm | Original first-write state |
 | --- | --- | --- | --- |

@@ -68,9 +68,9 @@ so these files remain historical.
 The [pre-final first](resolver-tc-incomplete-native-a-pre-final.json),
 [second](resolver-tc-incomplete-native-b-pre-final.json) and
 [pair](resolver-tc-incomplete-native-pair-pre-final.json) preserve source
-`11f9b83` before the positive-EDE policy change. The [current first](resolver-tc-incomplete-native-a.json),
-[current second](resolver-tc-incomplete-native-b.json) and
-[paired comparison](resolver-tc-incomplete-native-pair.json) used committed
+`11f9b83` before the positive-EDE policy change. The [pre-scope first](resolver-tc-incomplete-native-a-pre-scope.json),
+[pre-scope second](resolver-tc-incomplete-native-b-pre-scope.json) and
+[paired comparison](resolver-tc-incomplete-native-pair-pre-scope.json) used committed
 source `fd39f5c09bbbdb0d72a23900a80390b8de2a7eeb` and executable SHA-256
 `633117144bc1b9d46c4a25f5dafa25c63e214c8e12dbc770980d19f0d563e185`.
 Fresh loopback-only daemon processes `196317` and `196430` matched the
@@ -79,7 +79,16 @@ again rejected six controls. Its normalized report SHA-256 values are
 `74298027ab4a0de5d7b94e61773ba6a1c8c5bc1690781b746c15e8144c386558`
 and `dde02933faecaffcf860adedb86cf56f87c6bf7129767b45e5a6716c48045908`;
 raw observations remain ignored under `.reference/native-tc-incomplete-runs/run.dtjwyju1/`
-and `run.6fjs65u8/`. Direct Rust cache record metadata and its internal UDP
+and `run.6fjs65u8/`. The [current first](resolver-tc-incomplete-native-a.json),
+[second](resolver-tc-incomplete-native-b.json) and
+[pair](resolver-tc-incomplete-native-pair.json) pin source
+`5252a9ae24dbe55fe48fcc114b765e3d2c41620f`. Distinct daemon PIDs
+`325239` and `325372` matched the pre-scope typed result and original client
+and peer fields; six controls were rejected. Current A/B report SHA-256 digests
+are `fccb99b786ccc8863c141cbac6183236443de02ae4e1866c3f90243230322b5d`
+and `c2d4330c13a3cfa61da3f6a0279f6a3828313efd63630720857188297deee7e3`.
+Raw observations are ignored under `.reference/native-tc-incomplete-runs/run.r2z5tv7i/`
+and `run.1z_xm02u/`. Direct Rust cache record metadata and its internal UDP
 parse category were not observed. Independent review, broader TCP/ECS
 variants and S05 integrated acceptance remain pending.
 

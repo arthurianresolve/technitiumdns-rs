@@ -126,7 +126,11 @@ the warm cached name still returns the pinned A answer with zero peer queries,
 while another cold name yields no client reply and no peer query in the bounded
 observation windows. After the held request finishes, the excluded name
 retries successfully. The original reference did not measure an independent
-waiter cap, so this is a candidate-only resilience result.
+waiter cap, so this is a candidate-only resilience result. A later
+[paired original three-caller probe](RESOLVER-WAITER-CAP.md) measured one
+held same-key task, zero queued work, three sockets without replies, one
+peer request and three eventual A answers. It establishes a bounded shared
+outcome; internal waiter attachment and saturation remain unobserved.
 The invalid-limit startup control initially failed because its assertion
 expected “requires” while the daemon correctly reported “require”; correcting
 that test expectation produced a passing run. The first waiter-cap trial also
@@ -162,12 +166,12 @@ hit awaits the S06 backend, and measured peak memory remains open.
 The first strict Clippy run flagged two range loops that indexed the client
 sockets; the corrected run uses iterators and passes with warnings denied.
 A separate 256-caller waiter cap can also drop a cold request before the 3,200-position
-work queue fills; the pinned trial did not measure that independent cap.
+work queue fills; neither pinned original trial measured that independent cap.
 [S05-WAITER-CAP](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 records the bounded-memory choice for review. Q025 and S05 are not accepted
 from these tests. The [cross-view daemon trials](RESOLVER-VIEW-ADMISSION.md)
 now cover both full-queue directions; internal queue state, all-waiter
-cancellation and original waiter-cap behavior remain to be reconciled.
+cancellation and original waiter saturation remain to be reconciled.
 
 The daemon also defaults to 16 concurrent ingress requests per kernel peer,
 before the resolver queue. In

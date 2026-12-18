@@ -71,9 +71,9 @@ result is an intentional compatibility improvement for this exact input.
 The [pre-final first](resolver-multi-ede-bound-native-a-pre-final.json),
 [second](resolver-multi-ede-bound-native-b-pre-final.json) and
 [pair](resolver-multi-ede-bound-native-pair-pre-final.json) preserve the
-earlier source-bound result. The current [first Rust report](resolver-multi-ede-bound-native-a.json),
-[independent repeat](resolver-multi-ede-bound-native-b.json) and
-[pair comparison](resolver-multi-ede-bound-native-pair.json) record daemon
+earlier source-bound result. The pre-scope [first Rust report](resolver-multi-ede-bound-native-a-pre-scope.json),
+[independent repeat](resolver-multi-ede-bound-native-b-pre-scope.json) and
+[pair comparison](resolver-multi-ede-bound-native-pair-pre-scope.json) record daemon
 PIDs 204378 and 204506 at committed source
 `fd39f5c09bbbdb0d72a23900a80390b8de2a7eeb`, executable SHA-256
 `d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`,
@@ -84,7 +84,16 @@ The pair report SHA-256 is
 Raw client and peer wire, daemon stderr and build logs remain ignored in
 `.reference/native-multi-ede-bound-runs/capture.h8Nx3t` and its two child
 run directories. The generated Cargo target was cleaned after the normalized
-reports were copied and validated. Direct Rust cache metadata was not
+reports were copied and validated. The [current first](resolver-multi-ede-bound-native-a.json),
+[second](resolver-multi-ede-bound-native-b.json) and
+[pair](resolver-multi-ede-bound-native-pair.json) pin source
+`5252a9ae24dbe55fe48fcc114b765e3d2c41620f`, executable SHA-256
+`1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de`,
+and distinct daemon PIDs `334232` and `334366`. They retained the same
+typed bounded response and rejected six controls. The current pair SHA-256 is
+`aced822465e65a20cbdc4c4a86e5b5f1c32b055a5db62e82de522b0e537242d3`;
+raw observations are ignored under `.reference/native-multi-ede-bound-runs/run.vioaf7ew/`
+and `run.5muochx1/`. Direct Rust cache metadata was not
 observed.
 
 ```sh
