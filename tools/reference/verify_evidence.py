@@ -978,7 +978,7 @@ stale_cname_scope_post_paths = [
 ]
 compare_native_stale_cname_scope(*stale_cname_scope_post_paths)
 verify_group(ROOT, stale_cname_scope_post_paths,
-             '35c4ccc2418a87103d33af3c19fe882010abc63008d2da1abfe2498a529e556a',
+             '8a8053643ad1b1e09e43cd11ce06b8e74c02f46e63eff5873dc0fe28fa8a2cb4',
              'S05 corrected native changed CNAME scope pair')
 print('S05 changed CNAME scope: original and pre-fix Rust served old broad stale A before held peer reply; corrected Rust waited for the new scoped A. Direct Rust daemon cache metadata remains unobserved.')
 cname_negative_input_path = s05 / 'resolver-cname-negative-inputs.json'
@@ -1039,7 +1039,7 @@ if any(json.loads(current.read_bytes())['results'] !=
        for current, prior in zip(cname_negative_current, cname_negative_pre_udp[:2])):
     raise ValueError('S05 CNAME denial current-source outcomes differ from pre-UDP replay')
 verify_group(ROOT, [*cname_negative_current, cname_negative_pair],
-             'bbf647c4e1e705669079bfa4afa3bbc1b07eb8f86da43c788e8d37aa23147423',
+             '5fb94b904df0f3ea9f4242f548806d2ab62a58f94dd0e00c275e6f6a236db358',
              'S05 current CNAME terminal denial Rust daemon replay')
 print('S05 CNAME terminal denials retain alias TTL 60; Rust caps negative SOA to 45, uses one extra cold alias query, and makes zero warm peer requests.')
 tc_incomplete_input_path = s05 / 'resolver-tc-incomplete-inputs.json'
@@ -1094,7 +1094,7 @@ if any(json.loads(current.read_bytes())['result'] !=
                                  tc_incomplete_pre_ede_paths[:2])):
     raise ValueError('S05 incomplete-TC current-source outcomes differ from pre-EDE replay')
 verify_group(ROOT, [*tc_incomplete_native_paths, tc_incomplete_native_pair],
-             '5376b5fff5c95e5f8ff51bc82c1e27af9698d5e9dac8dc16142ee7f0898823b6',
+             'f0076d4b42d5e7abfb904c866618d97b6b1f4960ee565501a41ce7e222096533',
              'S05 current native incomplete-TC daemon replay')
 print('S05 current native UDP forwarder retried incomplete correlated TC over TCP; two isolated daemons matched observable original fields, with Rust cache metadata unobserved.')
 udp_late_paths = [
@@ -1118,7 +1118,7 @@ if (compare_native_udp_late(*(path.relative_to(ROOT) for path in udp_late_native
         != json.loads(udp_late_native_pair.read_bytes())):
     raise ValueError('S05 native late-UDP paired comparison changed')
 verify_group(ROOT, [*udp_late_native_paths, udp_late_native_pair],
-             'd6ea8ebef55dde034ef55257fc802f8d3bc437122b030f8f410f31185bb3bde0',
+             '1e88f29aae674b4c470bfb1bfee83e3fcc7c7645e7241ab11d858b57193adadb',
              'S05 exact-input native late-UDP daemon replay')
 print('S05 native late-UDP pair ignored the complete preceding-ID reply and short malformed packets, then returned the correlated A with no warm peer work; six controls rejected.')
 iterative_ecs_candidate_path = s05 / 'resolver-iterative-unsolicited-ecs-candidate.json'
