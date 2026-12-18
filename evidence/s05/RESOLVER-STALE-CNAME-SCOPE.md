@@ -1,6 +1,6 @@
-# S05-STALE-SCOPE: changed CNAME scope on the pinned original
+# S05-STALE-SCOPE: changed CNAME scope comparison
 
-Status: **two independent original-server and two independent pre-fix Rust daemon processes passed; adjudication pending**. The [frozen input](resolver-stale-cname-scope-inputs.json) and [normalized original report](resolver-stale-cname-scope-reference.json) use a synthetic loopback UDP forwarder, ECS enabled, and a 20-second stale window. No production DNS server was contacted.
+Status: **independent original-server, pre-fix Rust, and corrected Rust daemon pairs passed; adjudication pending**. The [frozen input](resolver-stale-cname-scope-inputs.json) and [normalized original report](resolver-stale-cname-scope-reference.json) use a synthetic loopback UDP forwarder, ECS enabled, and a 20-second stale window. No production DNS server was contacted.
 
 | Step | Peer work | Original client reply | Direct cache observation |
 | --- | ---: | --- | --- |
@@ -16,11 +16,22 @@ The final pair at committed source `8b9e22b` used two distinct .NET 10 processes
 
 The first attempt at `e947506` failed at C# compile time because the standalone runner omitted a namespace import; its build log remains under ignored `run.TfQX8q/`. The next two-process attempt at `b29cb49` produced the same DNS observations but failed a provisional comparator check because the runner did not emit an explicit quiet-window zero field; both raw process traces and the comparator failure remain under ignored `run.vLhWAz/`. The final runner emits that field and the final comparator pins the measured original result. No Rust candidate output was used to set it.
 
+## Corrected Rust candidate
+
+The [corrected A report](resolver-stale-cname-scope-native-post-fix-a.json) and [independent B report](resolver-stale-cname-scope-native-post-fix-b.json) use the same frozen three-step schedule. The first two replies and peer work `[1,2,1]` are unchanged. During the held final peer request, Rust waits for the peer and returns the new A `192.0.2.99`, TTL 60, ECS source/scope `/24`. The original and pre-fix Rust returned the old broad A `192.0.2.16`, TTL 30, ECS source `/24`, scope `/16` before that peer reply. The corrected Rust cache does not expose direct metadata, so its overlap removal is supported by the state-level regression and this packet/peer result, not a direct daemon cache inspection.
+
+The corrected pair is source-bound to `afdc5d86f2efb73eb373edf249a3ed626d86010f` and daemon SHA-256 `1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de`. Its distinct process IDs are `252393` and `252558`; normalized report SHA-256 digests are `95d021ce9a9b4a3f525e7cc99cb01f3a210aba3b8e7facbebd708caad73adc43` and `736ac6d7558ab9e6ba4fcfdc80675b6d8201e94931bce2ce4038571053f169a5`. The comparator pins all typed peer requests and replies, the new client answer and reply ordering, and rejects seven report/pair mutations. The pre-fix pair remains verifiable with `--historical --compare`; neither report was overwritten. The ignored corrected raw/build records are under `.reference/native-stale-cname-scope-runs/capture.E2upxO/`. A provisional post-fix run was rejected by the old early-answer comparator as expected; its raw trace and failure remain under ignored `run.2_320u5q/`.
+
+The state-level regressions in `crates/tdns-resolver/src/pool/tests.rs` failed before the Pool change (old broad entry survived and the CD shortcut chose stale narrow over fresh broad) and passed afterward. The corrected rule in `crates/tdns-resolver/src/pool.rs` removes only overlapping same-key-tuple *covering* scopes on positive, no-diagnostic, TTL-zero covering answers. It retains disjoint scopes, exact-source entries, nonzero overlap, and old entries on an empty or diagnostic reply. A separate CD change chooses a fresh checked scope before a stale checked scope under backoff. The failed and passing Rust 1.99.1 logs are preserved under ignored `.reference/native-stale-cname-scope-runs/pre-fix-focused-corrected.log` and `post-fix-focused-final.log`; all 144 `tdns-resolver` tests, strict Clippy and formatting passed after the change.
+
 Reproduce in the isolated development environment:
 
 ```sh
 bash tools/reference/capture_resolver_stale_cname_scope.sh
 python3 -B tools/reference/compare_resolver_stale_cname_scope.py --report evidence/s05/resolver-stale-cname-scope-reference.json
+python3 -B tools/reference/replay_native_stale_cname_scope.py --historical --compare evidence/s05/resolver-stale-cname-scope-native-pre-fix-a.json evidence/s05/resolver-stale-cname-scope-native-pre-fix-b.json
+python3 -B tools/reference/replay_native_stale_cname_scope.py --compare evidence/s05/resolver-stale-cname-scope-native-post-fix-a.json evidence/s05/resolver-stale-cname-scope-native-post-fix-b.json
+bash tools/reference/capture_native_stale_cname_scope.sh
 ```
 
-`S05-STALE-SCOPE`, Q027 and integrated S05 review remain open. The proposed safety improvement is to invalidate overlapping scopes when a definitive positive, covering ECS answer has TTL zero, rather than serve an older contradictory broad answer. That intentionally differs from this original CNAME schedule and still requires a Rust regression, post-fix packet replay and independent review.
+`S05-STALE-SCOPE`, Q027 and integrated S05 review remain open. The corrected no-stale result intentionally differs from this original CNAME schedule. Independent adjudication and broader scope/validation matrix work remain pending; this case alone does not close either gate.
