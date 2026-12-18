@@ -298,10 +298,11 @@ print('S05 UDP forwarded validation adapter outcomes and peer traces match the r
 s05 = ROOT / 'evidence/s05'
 negative_candidate_path = s05 / 'resolver-negative-daemon-candidate.json'
 validate_resolver_negative_candidate_report(json.loads(negative_candidate_path.read_bytes()))
+# verify_group hashes the sha256sum line; the report's own SHA is in NEGATIVE-PROOF-REVIEW.md.
 verify_group(ROOT, [negative_candidate_path],
-             'ddf9680063e8e6a99868df4ca30d08961495ece28e4fb3ffbd47b539cc2ee87a',
+             '31b3552f4414a312f88a09f1b374be9b4f76df97d911bb029d6b3461f5000781',
              'S05 signed-negative Rust daemon candidate replay')
-print('S05 signed-negative Rust daemon matched pinned replies in two processes; extra cold peer work and Q040 review remain open.')
+print('S05 signed-negative Rust daemon matched ordinary pinned replies and rejected two semantic denials; extra cold peer work and Q040 review remain open.')
 iterative_ecs_input_path = s05 / 'resolver-iterative-unsolicited-ecs-inputs.json'
 iterative_ecs_report_path = s05 / 'resolver-iterative-unsolicited-ecs-reference.json'
 iterative_ecs_input_bytes = iterative_ecs_input_path.read_bytes()
