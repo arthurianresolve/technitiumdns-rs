@@ -10,11 +10,11 @@ decision. They are **not independent approval**. The architecture requires
 both an integrated candidate comparison and independent review before a
 deviation leaves pending status. Approved differences: **zero**. Do not treat
 an intentionally stricter result as a compatibility match.
-The [last completed implementation-source `a6211ab` rerun](INTEGRATION-2026-12-18-A6211AB.md) exercises the
-available integrated controls, including the later TTL-zero, signed-denial
-and unsolicited-ECS regressions. It does not fill the unmatched Q043 matrix
-or replace a reviewer decision for any of the 43 rows. The explicit-peer
-invalid-response cache correction needs a new integrated rerun. The later
+The [current implementation-source `98fff65` rerun](INTEGRATION-2026-12-18-98FFF65.md) exercises the
+available integrated controls, including the later TTL-zero, signed-denial,
+unsolicited-ECS and explicit-peer invalid-response cache regressions. It does
+not fill the unmatched Q043 matrix or replace a reviewer decision for any of
+the 43 rows. The later
 pinned-original covering-client capture confirms the corrected upper-half
 miss. Its lower-half broad-scope
 selection remains under `S05-ECS-LONGEST`; the later covered IPv6 socket-client
