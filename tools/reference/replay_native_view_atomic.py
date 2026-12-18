@@ -229,15 +229,20 @@ def expected(spec, original, result):
     for row, trial, reference in zip(result, spec['trials'], original['trials'], strict=True):
         require(row['case'] == trial['case'] == reference['case']
                 and row['scenario'] == trial['scenario'] == reference['scenario']
-                and row['send_order'] == trial['order'] == reference['send_order']
-                and row['overlap'] is True and row['peer_by_view'] == spec['peers']
-                and row['peer_sources'] == ['127.0.0.1'] * 2
-                and row['cold_peer_requests'] == [1, 1]
-                and row['warm_peer_requests'] == [0, 0]
-                and row['late_peer_request'] is False
-                and row['cache_record_observed'] is False
+                and row['send_order'] == trial['order'] == reference['send_order'],
+                f"{trial['scenario']}: trial identity differs")
+        require(row['overlap'] is True, 'held misses did not overlap')
+        require(row['peer_by_view'] == spec['peers']
+                and row['peer_sources'] == ['127.0.0.1'] * 2,
+                'cold route attribution differs')
+        require(row['cold_peer_requests'] == [1, 1],
+                'cold peer work differs')
+        require(row['warm_peer_requests'] == [0, 0]
+                and row['late_peer_request'] is False,
+                'warm peer work differs')
+        require(row['cache_record_observed'] is False
                 and row['peer_observer_control'] is True,
-                f"{trial['scenario']}: route, overlap or peer work differs")
+                'view observer status differs')
         for phase in ('cold', 'warm'):
             require(len(row[phase]) == 2, 'native view client count differs')
             for view, observed in enumerate(row[phase]):
@@ -269,25 +274,29 @@ def controls(spec, original, result):
     warm = copy.deepcopy(result)
     warm[0]['warm_peer_requests'][1] = 1
     mutations.append(warm)
-    for label, changed in zip(CONTROLS[:3], mutations, strict=True):
+    reasons = ('cold route attribution differs', 'held misses did not overlap',
+               'warm peer work differs')
+    for label, changed, reason in zip(CONTROLS[:3], mutations, reasons, strict=True):
         try:
             expected(spec, original, changed)
-        except ValueError:
-            continue
-        raise ValueError(f'native view negative control accepted: {label}')
+        except ValueError as error:
+            require(reason in str(error),
+                    f'native view control {label} failed for wrong reason: {error}')
+        else:
+            raise ValueError(f'native view negative control accepted: {label}')
 
 
 def provenance(binary):
-    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    commit = os.environ.get('TDNS_VIEW_SOURCE_COMMIT') or subprocess.check_output(
+        ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     source = {path: sha(ROOT / path) for path in SOURCES}
-    dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
-                                    cwd=ROOT, text=True).strip()
-    committed = not dirty
-    if committed:
-        for path, digest in source.items():
-            blob = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
-            require(hashlib.sha256(blob).hexdigest() == digest,
-                    f'uncommitted native view source: {path}')
+    committed = True
+    for path, digest in source.items():
+        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
+                              check=False, capture_output=True)
+        if blob.returncode != 0 or hashlib.sha256(blob.stdout).hexdigest() != digest:
+            committed = False
+            break
     return {'source_commit': commit, 'source_committed': committed,
             'source_sha256': source, 'daemon_executable_sha256': sha(binary),
             'rustc_version': subprocess.check_output(['rustc', '+1.99.1', '--version'],
@@ -344,8 +353,9 @@ def compare_independent(first_path, second_path):
     try:
         require(len(set(first['process_ids'] + reused['process_ids'])) == 6,
                 'native view independent process reused')
-    except ValueError:
-        pass
+    except ValueError as error:
+        require('native view independent process reused' in str(error),
+                f'native view process-reuse control failed for wrong reason: {error}')
     else:
         raise ValueError('native view process-reuse control accepted')
     return {'case': first['case'], 'first_sha256': sha(first_path),
