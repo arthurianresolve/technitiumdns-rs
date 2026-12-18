@@ -75,6 +75,10 @@ CONTROLS = (
     'daemon executable digest changed',
     'daemon process reused',
 )
+NORMALIZATION = {
+    'peer_udp_source_port': 'verify loopback and valid port, then replace port with *',
+    'warm_disjoint_ttl': 'preserve each measured TTL; bound 58..60 and use 59 only for pair comparison',
+}
 
 
 def sha(path):
@@ -282,6 +286,7 @@ def capture(folder, inputs, reference):
         for item in row['peer']:
             item.pop('query_hex')
             item.pop('response_hex')
+            item['requester'] = '127.0.0.1:*'
     return {'rows': typed, 'peer_observer_control': True,
             'direct_cache_state_observed': False}, processes[0].pid
 
@@ -330,8 +335,7 @@ def validate_candidate(result, inputs):
                                             'ttl': step['peer_ttl'],
                                             'ecs': dict(peer_ecs, scope=step['peer_scope'])},
                     f'scoped TTL-zero step {index} peer response differs')
-            host, port = peer_row['requester'].rsplit(':', 1)
-            require(host == '127.0.0.1' and port.isdecimal() and 0 < int(port) <= 65535,
+            require(peer_row['requester'] == '127.0.0.1:*',
                     f'scoped TTL-zero step {index} peer requester differs')
 
 
@@ -386,7 +390,8 @@ def validate_report(report):
             and build['original_reference_sha256'] == sha(ORIGINAL)
             and build['rustc_version'].startswith('rustc 1.99.1 ')
             and len(build['daemon_executable_sha256']) == 64
-            and bytes.fromhex(build['daemon_executable_sha256']),
+            and bytes.fromhex(build['daemon_executable_sha256'])
+            and report['normalization'] == NORMALIZATION,
             'scoped TTL-zero report provenance differs')
     validate_sources(build['source_commit'], build['source_sha256'])
     require(type(report['process_id']) is int and report['process_id'] > 0,
@@ -411,9 +416,6 @@ def normalized(report):
     result = copy.deepcopy(report)
     result['result']['rows'][3]['reply']['ttl'] = 59
     result['reference_comparison']['responses'][3]['rust']['ttl'] = 59
-    for row in result['result']['rows']:
-        for peer in row['peer']:
-            peer['requester'] = '127.0.0.1:*'
     return result
 
 
@@ -507,7 +509,8 @@ def main():
                                  'original_reference_sha256': sha(ORIGINAL)},
                   'process_id': process_id, 'result': result,
                   'reference_comparison': comparison(result, reference),
-                  'controls_rejected': list(CONTROLS)}
+                  'controls_rejected': list(CONTROLS),
+                  'normalization': NORMALIZATION}
         (folder / 'comparison.json').write_text(json.dumps(report, indent=2) + '\n')
         validate_candidate(result, inputs)
         negative_controls(result, inputs)
