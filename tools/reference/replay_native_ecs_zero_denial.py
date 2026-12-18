@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Replay Q027's synthetic original packets through a loopback-only Rust daemon."""
+"""Replay Q027's synthetic original packets through a loopback-only Rust daemon.
+
+After a source-bound capture, use --export CAPTURE_DIR OUTPUT_DIR to publish
+typed/hash evidence. Use --verify-export OUTPUT_DIR for offline verification.
+"""
 
 import argparse
 import copy
@@ -674,12 +678,104 @@ def controls(first, second):
         raise ValueError(f'native zero-denial control accepted: {CONTROLS[8]}')
 
 
+def pair_result(first, second, spec, original, first_sha, second_sha):
+    return {
+        'case': CASE, 'source_commit': first['provenance']['source_commit'],
+        'daemon_executable_sha256': first['provenance']['daemon_executable_sha256'],
+        'process_ids': [first['process_id'], second['process_id']],
+        'first_sha256': first_sha, 'second_sha256': second_sha,
+        'differences_from_original': differences(first, original, spec),
+        'direct_rust_daemon_cache_state_observed': False,
+        'controls_rejected': list(CONTROLS),
+    }
+
+
+def validated_capture(first_path, second_path):
+    first, second = [json.loads(path.read_bytes()) for path in
+                     (first_path, second_path)]
+    validate_report(first, first_path.parent)
+    validate_report(second, second_path.parent)
+    compare(first, second)
+    controls(first, second)
+    return first, second
+
+
+def capture_paths(folder):
+    folder = folder.resolve()
+    require(folder.is_dir() and
+            folder.is_relative_to(ROOT / '.reference/native-ecs-zero-denial-runs'),
+            'native zero-denial export requires an ignored capture directory')
+    paths = tuple(Path((folder / f'{part}.path').read_text().strip()).resolve()
+                  for part in ('first', 'second'))
+    require(paths[0] != paths[1] and all(
+        path.name == 'comparison.json' and path.is_file() and
+        path.is_relative_to(ROOT / '.reference/native-ecs-zero-denial-runs')
+        for path in paths),
+        'native zero-denial capture report paths differ')
+    return paths
+
+
+def public_report(report):
+    public = copy.deepcopy(report)
+    require(public['provenance'].pop('daemon_executable_path', None) is not None,
+            'native zero-denial local executable path missing')
+    return public
+
+
+def encoded(document):
+    return (json.dumps(document, indent=2) + '\n').encode()
+
+
+def export_capture(capture_folder, output_folder, spec, original):
+    first_path, second_path = capture_paths(capture_folder)
+    first, second = validated_capture(first_path, second_path)
+    first_bytes, second_bytes = (encoded(public_report(report))
+                                 for report in (first, second))
+    pair = pair_result(first, second, spec, original,
+                       digest(first_bytes), digest(second_bytes))
+    targets = {
+        'candidate-a.json': first_bytes,
+        'candidate-b.json': second_bytes,
+        'comparison.json': encoded(pair),
+    }
+    output_folder.mkdir(parents=True, exist_ok=True)
+    for name, data in targets.items():
+        target_path = output_folder / name
+        require(not target_path.exists() or target_path.read_bytes() == data,
+                f'native zero-denial export would replace different evidence: {name}')
+    for name, data in targets.items():
+        (output_folder / name).write_bytes(data)
+    verify_export(output_folder, spec, original)
+    return {name: digest(data) for name, data in targets.items()}
+
+
+def verify_export(folder, spec, original):
+    first_path, second_path, pair_path = (folder / name for name in
+        ('candidate-a.json', 'candidate-b.json', 'comparison.json'))
+    first, second = [json.loads(path.read_bytes()) for path in
+                     (first_path, second_path)]
+    require('daemon_executable_path' not in first['provenance'] and
+            'daemon_executable_path' not in second['provenance'],
+            'native zero-denial exported reports contain a local executable path')
+    validate_report(first)
+    validate_report(second)
+    compare(first, second)
+    controls(first, second)
+    expected = pair_result(first, second, spec, original,
+                           sha(first_path), sha(second_path))
+    require(pair_path.read_bytes() == encoded(expected),
+            'native zero-denial exported pair or public file hashes differ')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('binary', nargs='?')
     parser.add_argument('--check-fixture', action='store_true')
     parser.add_argument('--check-sources', action='store_true')
     parser.add_argument('--compare', nargs=2, type=Path)
+    parser.add_argument('--export', nargs=2, type=Path,
+                        metavar=('CAPTURE_DIR', 'OUTPUT_DIR'))
+    parser.add_argument('--verify-export', type=Path, metavar='OUTPUT_DIR')
     args = parser.parse_args()
     spec, original = inputs_and_reference()
     fixture = check_fixture(spec, original)
@@ -692,21 +788,17 @@ def main():
         validate_sources(commit, digests)
         print(commit)
         return
+    if args.export:
+        print(json.dumps(export_capture(*args.export, spec, original), indent=2))
+        return
+    if args.verify_export:
+        verify_export(args.verify_export, spec, original)
+        print('Native zero-denial public evidence verified offline.')
+        return
     if args.compare:
-        first, second = [json.loads(path.read_bytes()) for path in args.compare]
-        validate_report(first, args.compare[0].parent)
-        validate_report(second, args.compare[1].parent)
-        compare(first, second)
-        controls(first, second)
-        print(json.dumps({
-            'case': CASE, 'source_commit': first['provenance']['source_commit'],
-            'daemon_executable_sha256': first['provenance']['daemon_executable_sha256'],
-            'process_ids': [first['process_id'], second['process_id']],
-            'first_sha256': sha(args.compare[0]), 'second_sha256': sha(args.compare[1]),
-            'differences_from_original': differences(first, original, spec),
-            'direct_rust_daemon_cache_state_observed': False,
-            'controls_rejected': list(CONTROLS),
-        }, indent=2))
+        first, second = validated_capture(*args.compare)
+        print(json.dumps(pair_result(first, second, spec, original,
+                                     sha(args.compare[0]), sha(args.compare[1])), indent=2))
         return
     require(args.binary is not None and Path.cwd().resolve() == ROOT,
             'native zero-denial capture needs tdnsd and repository root')

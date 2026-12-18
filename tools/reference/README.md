@@ -100,6 +100,29 @@ packet DNSKEY, and ties each client RRSIG to the selected peer packet. The
 Python package is only needed for this capture and its comparator; ordinary
 offline evidence replay, Rust builds and the daemon remain independent of it.
 
+## Q027 TTL-zero ECS denial replay
+
+The Rust replay reconstructs exact client queries and observed peer replies
+from the reviewed synthetic inputs and verifies their original packet hashes.
+It requires no .NET runtime or original raw capture. After the committed-source
+two-process capture, export typed public evidence from the ignored run:
+
+```sh
+bash tools/reference/capture_native_ecs_zero_denial.sh
+python3 -B tools/reference/replay_native_ecs_zero_denial.py \
+  --export .reference/native-ecs-zero-denial-runs/capture.RUN \
+  evidence/s05/resolver-ecs-zero-denial-native
+python3 -B tools/reference/replay_native_ecs_zero_denial.py \
+  --verify-export evidence/s05/resolver-ecs-zero-denial-native
+```
+
+Replace `capture.RUN` with the directory printed by the capture command.
+Export first verifies both ignored raw traces, the actual daemon binary and
+nine comparator controls. The published A/B reports contain typed outcomes
+and hashes without local executable paths or raw packets; the pair file hashes
+those exact published files. The offline verification command needs only the
+published evidence and checked-out sources.
+
 ## S00 reference capture
 
 The [S00 review](../../evidence/s00/review-2026-12-15/ACCEPTANCE.md) accepted
