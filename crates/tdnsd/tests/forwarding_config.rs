@@ -2153,6 +2153,9 @@ fn s05_ecs_001_daemon_uses_covered_socket_client_for_cache_selection() {
     let ecs_address: IpAddr = "127.0.0.0".parse().unwrap();
     let steps = [
         (&lower, 25, Some((25, "192.0.2.25")), 25, "192.0.2.25"),
+        // The pinned server refetches this /24 despite the live /25; the
+        // socket client is inside that /25, so RFC 7871 selects it.
+        (&lower, 24, None, 25, "192.0.2.25"),
         (&upper, 24, Some((24, "192.0.2.24")), 24, "192.0.2.24"),
         (&lower, 24, None, 25, "192.0.2.25"),
     ];

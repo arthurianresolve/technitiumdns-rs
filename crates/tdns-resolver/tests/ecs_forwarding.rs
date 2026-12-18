@@ -162,6 +162,28 @@ async fn s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection() 
     assert_eq!(answer_a(&first).0, Ipv4Addr::new(192, 0, 2, 25));
     assert_eq!(requests.recv().await, Some(25));
 
+    // The pinned server refetches this shorter-source query even though the
+    // only live /25 covers the socket client. RFC 7871 selects the /25 here.
+    let lower_shorter = ecs_a_query(29201, name, "198.51.100.0".parse().unwrap(), 24);
+    let lower_before_broad = forwarder
+        .resolve(
+            &lower_shorter,
+            narrow_client,
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        answer_a(&lower_before_broad).0,
+        Ipv4Addr::new(192, 0, 2, 25)
+    );
+    assert!(
+        timeout(Duration::from_millis(50), requests.recv())
+            .await
+            .is_err()
+    );
+
     // The /24 ECS network covers this client, but its masked .0 address is
     // inside the cached /25 while the actual .200 client address is not.
     let second = forwarder

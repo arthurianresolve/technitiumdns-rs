@@ -118,7 +118,7 @@ internal static class ResolverEcsOverlapLive
         }
         for (int index = concurrentPriming ? 2 : 0; index < steps.Length; index++)
         {
-            if (index == 2)
+            if (index == 2 || (steps.Length == 2 && index == 1))
             {
                 if (waitBeforeLookupMs > 0)
                     await Task.Delay(waitBeforeLookupMs, timeout.Token);

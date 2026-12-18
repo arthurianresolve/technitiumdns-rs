@@ -30,6 +30,7 @@ from compare_resolver_ecs_zero_coexist_wire import validate_reference as validat
 from compare_resolver_ecs_chronological import validate_reference as validate_resolver_ecs_chronological_reference
 from compare_resolver_ecs_overlap_live import validate_reference as validate_resolver_ecs_overlap_live_reference
 from compare_resolver_ecs_covering_client import validate_reference as validate_resolver_ecs_covering_client_reference
+from compare_resolver_ecs_covering_lower import validate_reference as validate_resolver_ecs_covering_lower_reference
 from compare_resolver_ecs_overlap_reverse import validate_reference as validate_resolver_ecs_overlap_reverse_reference
 from compare_resolver_ecs_overlap_concurrent import validate_reference as validate_resolver_ecs_overlap_concurrent_reference
 from compare_resolver_cache_admission import validate_reference as validate_resolver_cache_admission_reference
@@ -1141,6 +1142,18 @@ verify_group(ROOT, [ecs_covering_client_input_path, ecs_covering_client_report_p
              '713118596fa478d9fa646b09721f3e585cf3ebcdd7de7a52bdf3f9412d866355',
              'S05 original ECS covering-client reference')
 print('S05 original covering-client lookup missed the live narrow /25 for an upper-half client, then reused the broad /24 for a lower-half client.')
+ecs_covering_lower_input_path = s05 / 'resolver-ecs-covering-lower-inputs.json'
+ecs_covering_lower_report_path = s05 / 'resolver-ecs-covering-lower-reference.json'
+ecs_covering_lower_input_bytes = ecs_covering_lower_input_path.read_bytes()
+ecs_covering_lower_inputs = json.loads(ecs_covering_lower_input_bytes)
+ecs_covering_lower_report = json.loads(ecs_covering_lower_report_path.read_bytes())
+validate_resolver_ecs_covering_lower_reference(ecs_covering_lower_report,
+                                               ecs_covering_lower_inputs,
+                                               ecs_covering_lower_input_bytes)
+verify_group(ROOT, [ecs_covering_lower_input_path, ecs_covering_lower_report_path],
+             '1baa06e1a572e2eac5f71e20e8a756c8f17c89ef158e03af16d8ce4f6ad3feff',
+             'S05 original ECS lower-client shorter-source reference')
+print('S05 original lower-half client missed its only live /25 when querying with /24 ECS, despite the socket address being inside /25.')
 ecs_reverse_input_path = s05 / 'resolver-ecs-overlap-reverse-inputs.json'
 ecs_reverse_report_path = s05 / 'resolver-ecs-overlap-reverse-reference.json'
 ecs_reverse_input_bytes = ecs_reverse_input_path.read_bytes()

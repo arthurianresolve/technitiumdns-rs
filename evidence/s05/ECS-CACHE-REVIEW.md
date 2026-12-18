@@ -171,8 +171,9 @@ socket sources, peer counts, observer control, culture and loaded assemblies;
 it rejects nine mutations. Only the normalized synthetic report is committed.
 The Rust resolver regression now uses the same client and ECS addresses and
 name. A [separate daemon UDP test](../../crates/tdnsd/tests/forwarding_config.rs)
-binds actual loopback sources `127.0.0.8` and `127.0.0.200` and sends matching
-`/25`, `/24`, `/24` ECS shapes through the production listener. Its upper-half
+binds actual loopback sources `127.0.0.8` and `127.0.0.200` and sends a
+`/25` prime followed by lower-half, upper-half and lower-half `/24` ECS
+queries through the production listener. Its upper-half
 read missed `/25` and reached the peer; its lower-half read selected the live
 `/25` without peer work. This is a structural socket-path replay, with
 different address bytes from the pinned documentation-range capture. Exact
@@ -183,6 +184,46 @@ and formatting passed on Rust 1.99.1.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --ecs-covering-client
+python3 -B tools/reference/verify_evidence.py
+cargo +1.99.1 test --locked --offline -p tdns-resolver --test ecs_forwarding s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection -- --exact
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_uses_covered_socket_client_for_cache_selection -- --exact
+```
+
+### Shorter-source query with only a live narrow entry
+
+The three-step capture above cannot establish why the original later selected
+the broad `/24`: both entries existed by then. The [separate two-step
+input](resolver-ecs-covering-lower-inputs.json) primes only a live
+`198.51.100.0/25` A at TTL 120, then sends `/24` ECS from the same bound
+`198.51.100.8` client. The client address lies inside the retained `/25`.
+The [pinned result](resolver-ecs-covering-lower-reference.json) records a
+second peer request with `/24` ECS. The original returned the peer's fallback
+`192.0.2.99`, scope 0; it did not reuse the live `/25` answer
+`192.0.2.25`. The peer observer was active before the queries and quiet for
+50 ms afterward. This is a measured source-shorter-than-scope difference,
+separate from broad-over-narrow priority.
+
+The first pair used processes `3232631` and `3232680`; the confirming pair
+used `3232932` and `3232982`. Both normalized reports have SHA-256
+`0b35ee5598316bb89bea8232d705aef74a7e261e63949ea706133a549260bf77`.
+The comparator checks exact client and peer packets, the sole live entry,
+both socket endpoints, loaded assembly SHA-256 and nine negative controls.
+The first pair's capture wrapper exited only because the comparator was not
+yet written; its raw observation remains ignored and later passed the
+completed comparator. Only the normalized synthetic report is committed.
+
+[RFC 7871 §7.3.2](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3.2)
+specifies that when the ECS prefix covers the client address, the initial
+lookup uses that client address and ignores the query source prefix. The
+stored `/25` is an ordinary covering scope with source and scope both `/25`,
+so the special exact-source fallback in §7.3.1 does not apply. The corrected
+Rust resolver and the actual daemon UDP test both return the cached `/25`
+answer for the lower-half `/24` query with no second peer request. The
+explicit `S05-ECS-COVERING-SHORT-SOURCE` deviation is pending independent
+review; Q043 and S05 remain open.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --ecs-covering-lower
 python3 -B tools/reference/verify_evidence.py
 cargo +1.99.1 test --locked --offline -p tdns-resolver --test ecs_forwarding s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection -- --exact
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_uses_covered_socket_client_for_cache_selection -- --exact
