@@ -32,7 +32,7 @@ cold peer counts are exactly equal to the historical report. The current report
 SHA-256 is `2197ded8ce48f15df6e18cdcaa7922bd6c939cd8e2320a3fd489323546ece34f`;
 its ignored raw runs are under `.reference/negative-candidate-runs/run.vRMSx8/`.
 
-After the resolver reply changes, the [current-source replay](resolver-negative-daemon-candidate.json)
+After the resolver reply changes, the [pre-native-UDP replay](resolver-negative-daemon-candidate-pre-udp.json)
 used the low-debuginfo, nonincremental fresh build at commit
 `fc0941c5850bd4171ef0b4bffa48904bca746242`. The daemon SHA-256 is
 `5e1e3c78b5f9e5402fc4c9152fe13e785d2f6d116c496e9811f916e3fd4554e6`,
@@ -40,14 +40,28 @@ and the peer SHA-256 is
 `a2fa46a99fc50e83ed03d68088c6d25c459b4b4820cc7f13df8953a2f9794ed4`.
 Two distinct isolated process IDs (`4068375`, `4068430`) passed six scenarios
 and eight mutation controls. All typed replies, peer schedules and six cold
-peer counts are identical across the three source-bound reports. The current
+peer counts are identical across the three source-bound reports. That
 report SHA-256 is `a62471d201a3483f0aa2674f1582e89d8f9eb02715afce3682e43efc5568255f`;
 the ignored raw observations remain under
-`.reference/negative-candidate-runs/run.ysG81k/`. The offline verifier checks
-both historical source trees against their named Git commits, checks the
-current report against current source files, and rejects any outcome
-difference. Extra cold peer work, its performance impact, Q040 and S05
-acceptance remain open.
+`.reference/negative-candidate-runs/run.ysG81k/`.
+
+After the project-owned native UDP transport and malformed-EDE cache-admission
+correction, the [current-source replay](resolver-negative-daemon-candidate.json)
+used a fresh isolated Cargo target at commit
+`ce5db9e7e8ace76bded5bd1c8997230eabe8b2d6`. The daemon SHA-256 was
+`667840b1dee46d4e9c795f3e444b9f5f85eccfd766729ec18b5219eab8ba2ac4`;
+the synthetic peer SHA-256 was
+`735aee676582f8469e31adaf8cf693ba3b61c8719d12db826ee6d083cf04f187`.
+Two distinct process IDs (`4155644`, `4155706`) passed all six scenarios and
+eight mutation controls. Typed replies, peer schedules and six cold peer
+counts matched all three earlier reports; the new normalized report SHA-256
+is `24f50001aa778702738f31e13238c8a35658cf753b5016c3da83e806610252ac`.
+Raw observations and build logs remain ignored under
+`.reference/negative-candidate-runs/run.2STAyx/`; only its generated Cargo
+target was cleaned after verification. The offline verifier checks each
+historical source tree against its named Git commit, the current report against
+current source files, and rejects any outcome difference. Extra cold peer
+work, its performance impact, Q040 and S05 acceptance remain open.
 
 ## Canonical-order and proof checks
 

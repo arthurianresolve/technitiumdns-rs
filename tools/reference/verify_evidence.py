@@ -28,9 +28,13 @@ from compare_resolver_ecs_explicit_zero_net import validate_reference as validat
 from compare_resolver_ecs_cap_zero_no_client import validate_reference as validate_ecs_cap_zero_no_client_reference
 from compare_resolver_cname_negative import validate_report as validate_cname_negative_reference
 from compare_resolver_tc_incomplete import validate_report as validate_tc_incomplete_reference
+from compare_resolver_negative_malformed import validate_report as validate_negative_malformed_reference
 from replay_native_tc_incomplete import compare_independent as compare_native_tc_incomplete
 from compare_resolver_udp_late import validate_report as validate_udp_late_reference
-from replay_native_cname_negative import compare_independent as compare_native_cname_negative
+from replay_native_cname_negative import (
+    compare_independent as compare_native_cname_negative,
+    validate_report as validate_native_cname_negative_report,
+)
 from replay_native_ecs_private import (
     compare_independent as compare_native_ecs_private,
     validate_report as validate_native_ecs_private_report,
@@ -314,6 +318,15 @@ print('S05 isolated veth resolver source-bind trials match the recorded peer and
 print('S05 iterative validation adapter matrix matches its recorded observations; reference equivalence and integrated resolver parity remain open.')
 print('S05 UDP forwarded validation adapter outcomes and peer traces match the recorded matrix; paired comparison follows.')
 s05 = ROOT / 'evidence/s05'
+negative_malformed_input_path = s05 / 'resolver-negative-malformed-inputs.json'
+negative_malformed_reference_path = s05 / 'resolver-negative-malformed-reference.json'
+validate_negative_malformed_reference(
+    json.loads(negative_malformed_reference_path.read_bytes()),
+    json.loads(negative_malformed_input_path.read_bytes()))
+verify_group(ROOT, [negative_malformed_input_path, negative_malformed_reference_path],
+             'c371a4c76f31f4b5f7e591a0a475e4cb4171d099077563e7e31f77ae93a40e85',
+             'S05 original malformed-EDE negative cache admission reference')
+print('S05 original negative admission preserves valid and unrelated SOA denials while malformed EDE causes a failure cache entry; nine controls rejected.')
 historical_negative_candidate_path = s05 / 'resolver-negative-daemon-candidate-5ea47fb.json'
 historical_negative_candidate = json.loads(historical_negative_candidate_path.read_bytes())
 validate_resolver_negative_candidate_report(historical_negative_candidate, require_current=False)
@@ -326,15 +339,22 @@ validate_resolver_negative_candidate_report(recent_negative_candidate, require_c
 verify_group(ROOT, [recent_negative_candidate_path],
              'bce43a86b3600113fab9d9ff7b7da58698f121cb87a3816af42c6e3f17638cc9',
              'S05 previous signed-negative Rust daemon candidate replay')
+pre_udp_negative_candidate_path = s05 / 'resolver-negative-daemon-candidate-pre-udp.json'
+pre_udp_negative_candidate = json.loads(pre_udp_negative_candidate_path.read_bytes())
+validate_resolver_negative_candidate_report(pre_udp_negative_candidate, require_current=False)
+verify_group(ROOT, [pre_udp_negative_candidate_path],
+             '735df366c783ae09a7fd39745efce603ba6af0f70e37a2da6bbb9f0abb7d09c5',
+             'S05 pre-native-UDP signed-negative Rust daemon candidate replay')
 negative_candidate_path = s05 / 'resolver-negative-daemon-candidate.json'
 negative_candidate = json.loads(negative_candidate_path.read_bytes())
 validate_resolver_negative_candidate_report(negative_candidate)
 if any((negative_candidate['trials'] != prior['trials']
         or negative_candidate['peer_work'] != prior['peer_work'])
-       for prior in (historical_negative_candidate, recent_negative_candidate)):
+       for prior in (historical_negative_candidate, recent_negative_candidate,
+                     pre_udp_negative_candidate)):
     raise ValueError('S05 signed-negative current-source outcomes differ from historical replay')
 verify_group(ROOT, [negative_candidate_path],
-             'a53d4105b886ab50e662dba8528ac82f17dede6881cecc50eb1a910f6c73e957',
+             '64fa9560ea4358de5274a51f77c57887f97599ae5e0500410bdc8aaea90d9e3d',
              'S05 current signed-negative Rust daemon candidate replay')
 print('S05 current-source signed-negative Rust daemon matched both historical ordinary and semantic outcomes; extra cold peer work and Q040 review remain open.')
 iterative_ecs_input_path = s05 / 'resolver-iterative-unsolicited-ecs-inputs.json'
@@ -435,6 +455,16 @@ cname_negative_historical = [
 verify_group(ROOT, cname_negative_historical,
              '15d74a3d7d8cab8bcfe321ac106482eec4f7b61b69bec80ccb4cc06a3775307b',
              'S05 historical pre-TTL-correction CNAME daemon replay')
+cname_negative_pre_udp = [
+    s05 / 'resolver-cname-negative-native-corrected-pre-udp-a.json',
+    s05 / 'resolver-cname-negative-native-corrected-pre-udp-b.json',
+    s05 / 'resolver-cname-negative-native-corrected-pre-udp-pair.json',
+]
+for path in cname_negative_pre_udp[:2]:
+    validate_native_cname_negative_report(json.loads(path.read_bytes()), require_current=False)
+verify_group(ROOT, cname_negative_pre_udp,
+             'efb64767b229a9706a892e68f1b22c9e24d3065fdc2728df4f48846918d39437',
+             'S05 pre-native-UDP corrected CNAME daemon replay')
 cname_negative_current = [
     s05 / 'resolver-cname-negative-native-corrected-a.json',
     s05 / 'resolver-cname-negative-native-corrected-b.json',
@@ -443,8 +473,12 @@ cname_negative_pair = s05 / 'resolver-cname-negative-native-corrected-pair.json'
 if (compare_native_cname_negative(*(path.relative_to(ROOT) for path in cname_negative_current))
         != json.loads(cname_negative_pair.read_bytes())):
     raise ValueError('S05 current CNAME denial paired comparison changed')
+if any(json.loads(current.read_bytes())['results'] !=
+       json.loads(prior.read_bytes())['results']
+       for current, prior in zip(cname_negative_current, cname_negative_pre_udp[:2])):
+    raise ValueError('S05 CNAME denial current-source outcomes differ from pre-UDP replay')
 verify_group(ROOT, [*cname_negative_current, cname_negative_pair],
-             'e38b3693677e6aae54b8faa291eda69f0b19baf0a1c40189685afe1f7f0070ed',
+             'ea6caa0c1804ef1d91f318b603792db404aaaec55a6a844beb82c2dbb40a3f68',
              'S05 current CNAME terminal denial Rust daemon replay')
 print('S05 CNAME terminal denials retain alias TTL 60; Rust caps negative SOA to 45, uses one extra cold alias query, and makes zero warm peer requests.')
 tc_incomplete_input_path = s05 / 'resolver-tc-incomplete-inputs.json'
@@ -1368,7 +1402,7 @@ native_view_paths = [
 ]
 compare_native_view_independent(*native_view_paths)
 verify_group(ROOT, native_view_paths,
-             'feb1a8771ed57d60e24c2e9e441dc1c388cad4cf1eefbf2c36511958602ff67b',
+             '652441b31b48339b3febc43ded2756ac3282a7a93f08ed65ab8f3ae414fb74ed',
              'S05 native view atomicity Rust daemon replay')
 print('S05 native view replay retained separate cold work and warm hits across two independent process sets; Q010 review remains open.')
 
