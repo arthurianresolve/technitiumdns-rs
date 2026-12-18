@@ -298,7 +298,7 @@ def provenance(daemon_path):
             'input_sha256': sha(INPUT), 'original_reference_sha256': sha(ORIGINAL)}
 
 
-def validate_report(report):
+def validate_report(report, *, require_current=True):
     inputs, original = fixture()
     build = report['provenance']
     commit = build['source_commit']
@@ -321,7 +321,7 @@ def validate_report(report):
                               capture_output=True, check=False)
         require(blob.returncode == 0
                 and hashlib.sha256(blob.stdout).hexdigest() == digest
-                and sha(ROOT / path) == digest,
+                and (not require_current or sha(ROOT / path) == digest),
                 f'native TC candidate source changed: {path}')
     validate_candidate(report['result'], inputs, original)
     negative_controls(report['result'], inputs, original)
