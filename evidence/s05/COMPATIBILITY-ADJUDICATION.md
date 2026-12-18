@@ -10,11 +10,12 @@ decision. They are **not independent approval**. The architecture requires
 both an integrated candidate comparison and independent review before a
 deviation leaves pending status. Approved differences: **zero**. Do not treat
 an intentionally stricter result as a compatibility match.
-The [latest completed local `2f53de5` rerun](INTEGRATION-2026-12-18-2F53DE5.md) exercises the
-available integrated controls, including the later TTL-zero and signed-denial
-regressions. It does not fill the unmatched Q043 matrix or replace a reviewer
-decision for any of the 43 rows. The later pinned-original covering-client
-capture confirms the corrected upper-half miss. Its lower-half broad-scope
+The [current-source `8652a21` rerun](INTEGRATION-2026-12-18-8652A21.md) exercises the
+available integrated controls, including the later TTL-zero, signed-denial
+and unsolicited-ECS regressions. It does not fill the unmatched Q043 matrix
+or replace a reviewer decision for any of the 43 rows. The later
+pinned-original covering-client capture confirms the corrected upper-half
+miss. Its lower-half broad-scope
 selection remains under `S05-ECS-LONGEST`; the later covered IPv6 socket-client
 capture repeats the upper miss and lower broad selection at `/64` and `/56`.
 Separate lower-only IPv4 and IPv6 captures establish
