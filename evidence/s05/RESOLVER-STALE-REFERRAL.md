@@ -93,18 +93,21 @@ intentional difference and current integrated S05/S06 acceptance remain open.
 The [current-source first report](resolver-stale-referral-daemon-current-a.json)
 and [independent repeat](resolver-stale-referral-daemon-current-b.json) reran
 the same frozen packets and timers in fresh loopback-only namespaces at
-committed source `7e11c1b5ff80b1fbd01d3567e14e158209982769`. A clean,
+committed source `6dc53bff3f5a051d34f1cabd1fc35b121155ec57`. A clean,
 locked, offline Rust 1.99.1 build with `CARGO_PROFILE_DEV_DEBUG=0` and
 `CARGO_INCREMENTAL=0` produced executable SHA-256
-`3c061707479c68310a8f98d062510daf5f8dd12215885ed6b896c7f8ed422c70`.
-Distinct daemon PIDs `4085581` and `4085656` produced report SHA-256 digests
-`7374bc154581566c11c8f98a17050719c1859ed5eb9e398c4305aa2a1cea0b7f`
-and `a92d0af7edb70e79783080e138ba4a2015d3d24df5a0835d0e25a1d56ea01ea4`.
+`aafa8693e604d9c09698982525aed3888eaabee5ce62c4f4261f4bd02feda86d`.
+Distinct daemon PIDs `15382` and `15465` produced report SHA-256 digests
+`c9896beb9805ff5966784b76e8b6862d6465dc07af1ed7d8bbdc2029636ee19a`
+and `cadd8464bfc2cf9b8dc206683a86353f8befc26a0202be58050b91e5620660ce`.
 The typed results match the historical pair exactly: first and next clients
 received the old A with EDE 3 at TTL 10 and 9; there were two peer queries
 total and none after the first client. The current comparator checks six
 mutations, including an actual reused-PID rejection. Direct Rust daemon cache
 metadata remains unobserved, and independent adjudication is still pending.
+The preceding source-bound pair remains available as the
+[first pre-UDP report](resolver-stale-referral-daemon-pre-udp-a.json) and
+[independent pre-UDP repeat](resolver-stale-referral-daemon-pre-udp-b.json).
 
 ## Reproduce
 
