@@ -34,6 +34,7 @@ SOURCES = (
     'tools/reference/replay_resolver_service.py',
     'tools/resolver-spike/src/validation_trials/reference_peer.rs',
     'crates/tdns-resolver/src/backend.rs',
+    'crates/tdns-resolver/src/backend/udp.rs',
     'crates/tdns-resolver/src/backend/child.rs',
     'crates/tdns-resolver/src/backend/diagnostics.rs',
     'crates/tdns-resolver/src/config.rs',
@@ -87,7 +88,10 @@ def inputs_and_references():
 
 
 def validate_provenance(build, *, binaries=None, require_current=True):
-    require(set(build['source_sha256']) == set(SOURCES)
+    source_names = set(build['source_sha256'])
+    prior_sources = set(SOURCES) - {'crates/tdns-resolver/src/backend/udp.rs'}
+    require((source_names == set(SOURCES) if require_current
+             else source_names in (prior_sources, set(SOURCES)))
             and (not require_current
                  or all(build['source_sha256'][name] == sha(ROOT / name) for name in SOURCES)),
             'signed-negative candidate source digest differs')
@@ -104,7 +108,7 @@ def validate_provenance(build, *, binaries=None, require_current=True):
     require(subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                            cwd=ROOT, check=False, capture_output=True).returncode == 0,
             'signed-negative candidate source commit is not an ancestor')
-    for name in SOURCES:
+    for name in build['source_sha256']:
         recorded = subprocess.run(['git', 'show', f'{commit}:{name}'], cwd=ROOT,
                                   check=False, capture_output=True)
         require(recorded.returncode == 0

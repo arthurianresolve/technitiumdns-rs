@@ -42,6 +42,7 @@ SOURCES = (
     'crates/tdns-resolver/src/native.rs',
     'crates/tdns-resolver/src/pool.rs',
     'crates/tdns-resolver/src/backend.rs',
+    'crates/tdns-resolver/src/backend/udp.rs',
     'crates/tdns-resolver/src/backend/diagnostics.rs',
     'crates/tdns-resolver/src/config.rs',
     'crates/tdns-resolver/src/lib.rs',
@@ -363,7 +364,7 @@ def provenance(daemon_path):
             'input_sha256': sha(INPUT), 'original_reference_sha256': sha(ORIGINAL)}
 
 
-def validate_report(report):
+def validate_report(report, *, require_current=True):
     inputs, original = fixture()
     build = report['provenance']
     commit = build['source_commit']
@@ -378,14 +379,16 @@ def validate_report(report):
                                cwd=ROOT, check=False, capture_output=True).returncode == 0
             and len(build['daemon_executable_sha256']) == 64
             and bytes.fromhex(build['daemon_executable_sha256'])
-            and set(build['source_sha256']) == set(SOURCES),
+            and (set(build['source_sha256']) == set(SOURCES) if require_current else
+                 set(build['source_sha256']) in (
+                     set(SOURCES), set(SOURCES) - {'crates/tdns-resolver/src/backend/udp.rs'})),
             'native CNAME candidate identity or source provenance changed')
     for path, digest in build['source_sha256'].items():
         blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
                               capture_output=True, check=False)
         require(blob.returncode == 0
                 and hashlib.sha256(blob.stdout).hexdigest() == digest
-                and sha(ROOT / path) == digest,
+                and (not require_current or sha(ROOT / path) == digest),
                 f'native CNAME candidate source changed: {path}')
     require(len(report['process_ids']) == len(set(report['process_ids'])) == 2
             and len(report['results']) == 2,
