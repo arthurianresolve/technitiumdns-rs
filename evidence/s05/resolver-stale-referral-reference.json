@@ -1,0 +1,103 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "source_sha256": {
+      "tools/reference/capture_resolver_reply.sh": "763652b05604b54a3f4f1d3670d7a07dff132b7ce15e308215076fc051cf70ce",
+      "tools/reference/ResolverReply/ResolverReply.csproj": "90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549",
+      "tools/reference/ResolverReply/Program.cs": "5e5fc8deffe0ac1b60dc08cb94ec29216112f8e547b1cf1cbf3c28c34dc71e73",
+      "tools/reference/ResolverReply/ResolverStaleReferral.cs": "42cd280b1dd67f63e323dec6ef1682e5cb2927aa4b872158af084a8e20b3c4d6",
+      "tools/reference/compare_resolver_stale_referral.py": "fe23ba2f2d3f6358c93045c1d442cacc90c46ddab52eda25ac1c6a12c56ce614",
+      "evidence/s05/resolver-stale-referral-inputs.json": "5db86958867e315a1ea6498589e2dfacbe1a5b8bc4a7cb8afc4bd85b666b3f81"
+    },
+    "runner_sha256": "210200a00df371cb4a24272c25d9e5eeaea8ecdfe47533d5dec03653e048d960"
+  },
+  "input_sha256": "5db86958867e315a1ea6498589e2dfacbe1a5b8bc4a7cb8afc4bd85b666b3f81",
+  "trial": {
+    "case_id": "S05-STALE-002",
+    "scenario": "referral_during_stale_refresh",
+    "prime": {
+      "id": 19700,
+      "rcode": 0,
+      "address": "192.0.2.1",
+      "ttl": 1
+    },
+    "expired": {
+      "rcode": 0,
+      "records": [
+        {
+          "type": 1,
+          "ttl": 30,
+          "original_ttl": 1,
+          "stale": true,
+          "expiry_reset": false,
+          "data": "192.0.2.1",
+          "proof": "Disabled"
+        }
+      ],
+      "ede": [
+        {
+          "code": 3,
+          "text": "referral.lab.example.com A IN"
+        }
+      ]
+    },
+    "refresh_peer": {
+      "rcode": 0,
+      "answer_count": 0,
+      "authority_ns": "ns.lab.example.com",
+      "ttl": 20
+    },
+    "first": {
+      "id": 19701,
+      "rcode": 0,
+      "answer_count": 0,
+      "authority_count": 0,
+      "before_stale_wait": true
+    },
+    "after_first": {
+      "rcode": 0,
+      "records": [],
+      "ede": []
+    },
+    "next": {
+      "id": 19702,
+      "rcode": 0,
+      "answer_count": 0,
+      "authority_count": 0,
+      "before_stale_wait": true
+    },
+    "after_next": {
+      "rcode": 0,
+      "records": [],
+      "ede": []
+    },
+    "peer_queries": 2,
+    "peer_queries_after_first": 0,
+    "peer_queries_in_quiet_window": 0
+  },
+  "controls_rejected": [
+    "client referral outcome changed",
+    "stale A retained after referral",
+    "referral peer query removed",
+    "referral NS target changed",
+    "first reply delayed beyond stale wait",
+    "quiet peer request introduced",
+    "loaded assembly digest changed",
+    "process identity reused"
+  ]
+}

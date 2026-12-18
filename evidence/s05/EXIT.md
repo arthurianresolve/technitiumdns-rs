@@ -81,6 +81,10 @@ stale window and requires the fresh replacement. The later
 [original-server capture](RESOLVER-SIGNED-STALE.md#original-signature-expiry-observation-17-december-2026)
 served an expired RRSIG with AD before refresh release. Keep the stricter
 Rust validity rule as a pending compatibility deviation.
+The later [NS-only referral capture](RESOLVER-STALE-REFERRAL.md) found that
+the original erased a usable stale A with empty NOERROR and served that
+empty result warm. Rust retains the stale A as an intentional difference;
+matched candidate replay and independent adjudication are open.
 
 The daemon observes eight prime requests and two refresh requests, one A
 and one DNSKEY, versus eight and one in the original. Retain independent

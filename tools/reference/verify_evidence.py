@@ -75,6 +75,7 @@ from compare_resolver_signed_stale_expiry import (
 from compare_resolver_stale import (
     CONTROLS as RESOLVER_STALE_CONTROLS, validate_candidate as validate_stale_candidate, validate_trials as validate_stale_trials,
 )
+from compare_resolver_stale_referral import validate_reference as validate_stale_referral_reference
 from compare_resolver_stale_sharing import (CONTROLS as RESOLVER_STALE_SHARING_CONTROLS,
                                            INELIGIBLE_CONTROLS,
                                            validate_trial as validate_resolver_stale_sharing)
@@ -626,6 +627,17 @@ print('S05 original stale refresh order, reply data and effective cache expiry a
 stale_candidate = json.loads((s05 / 'resolver-spike-stale.json').read_text())
 validate_stale_candidate(stale_candidate, stale_report['trials'], stale_spec)
 print('S05 unsigned stale replies agree with the reference. Both adapter cache states and peer traces match the reviewed trials.')
+
+stale_referral_input_path = s05 / 'resolver-stale-referral-inputs.json'
+stale_referral_report_path = s05 / 'resolver-stale-referral-reference.json'
+stale_referral_input_bytes = stale_referral_input_path.read_bytes()
+validate_stale_referral_reference(
+    json.loads(stale_referral_report_path.read_bytes()),
+    json.loads(stale_referral_input_bytes), stale_referral_input_bytes)
+verify_group(ROOT, [stale_referral_input_path, stale_referral_report_path],
+             '55843d15990fd519e09d5db94fd086fb08fbc7a3edc88fcf9bfe3d1f7a70fd38',
+             'S05 original stale-referral reference')
+print('S05 pinned NS-only stale refresh replaced the old stale A with empty NOERROR; eight controls rejected.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)

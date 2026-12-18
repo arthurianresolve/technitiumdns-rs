@@ -1,0 +1,20 @@
+{
+  "case": "S05-STALE-002",
+  "scenario": "referral_during_stale_refresh",
+  "name": "referral.lab.example.com",
+  "zone": "lab.example.com",
+  "name_server": "ns.lab.example.com",
+  "old_address": "192.0.2.1",
+  "prime_ttl": 1,
+  "referral_ttl": 20,
+  "stale_answer_ttl": 30,
+  "expiry_reset_ttl": 10,
+  "stale_window": 20,
+  "refresh_wait_ms": 600,
+  "client_timeout_ms": 2500,
+  "forwarder_timeout_ms": 1000,
+  "post_first_window_ms": 1500,
+  "quiet_window_ms": 50,
+  "udp_limit": 1232,
+  "first_id": 19700
+}

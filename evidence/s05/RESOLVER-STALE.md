@@ -78,6 +78,12 @@ The signed stale and failed-refresh controls have a separate paired reference
 and Rust replay. The unsigned comparisons cover A questions and their
 negative responses under the exact question and view key. [Signed stale comparison](RESOLVER-SIGNED-STALE.md)
 
+An [NS-only referral refresh](RESOLVER-STALE-REFERRAL.md) was subsequently
+captured in four pinned-original processes. It replaced an old stale A with
+empty NOERROR, which the next client received without another peer query.
+Rust intentionally retains the stale A; independent adjudication and a
+matched candidate replay remain open.
+
 ```sh
 bash tools/reference/capture_resolver_reply.sh --stale
 bash tools/resolver-spike/run.sh --stale
