@@ -20,6 +20,13 @@ CONTROLS = (
     'client AD', 'client answer', 'client ECS', 'client source',
     'peer response ECS', 'peer leaf', 'loaded assembly', 'reused process',
 )
+SOURCES = (
+    'tools/reference/capture_resolver_iterative.sh',
+    'tools/reference/compare_resolver_iterative_ecs.py',
+    'tools/reference/ResolverValidation/Program.cs',
+    'tools/resolver-spike/src/validation_trials/reference_peer.rs',
+    'evidence/s05/resolver-iterative-unsolicited-ecs-inputs.json',
+)
 
 
 def validate_inputs(inputs):
@@ -192,6 +199,51 @@ def reject_controls(first, second, inputs, provenance):
     return results
 
 
+def validate_reference(report, inputs, raw, root, baseline_provenance):
+    validate_inputs(inputs)
+    require(report['case'] == inputs['case']
+            and report['input_sha256'] == hashlib.sha256(raw).hexdigest()
+            and same_record(report['provenance'], baseline_provenance)
+            and report['controls_rejected'] == list(CONTROLS),
+            'iterative ECS report identity, assembly provenance or controls changed')
+    build = report['fixture_build']
+    require(len(build['source_commit']) == 40
+            and bytes.fromhex(build['source_commit'])
+            and build['input_sha256'] == report['input_sha256']
+            and build['dotnet_sdk'] == '10.0.405'
+            and build['technitium_library_commit'] == 'e977ca5c56e0eda080b17fcd6eb4291c108be7db'
+            and build['dns_server_commit'] == '9c16176002f17d88a255180d2668169411dc39e7'
+            and set(build['source_sha256']) == set(SOURCES)
+            and all(len(build[key]) == 64 and bytes.fromhex(build[key])
+                    for key in ('peer_executable_sha256', 'runner_dll_sha256')),
+            'iterative ECS fixture build changed')
+    for path, digest in build['source_sha256'].items():
+        require(hashlib.sha256((root / path).read_bytes()).hexdigest() == digest,
+                f'iterative ECS committed source differs: {path}')
+    require(len(report['trials']) == len(inputs['trials']),
+            'iterative ECS report trial count changed')
+    for index, (row, trial) in enumerate(zip(report['trials'], inputs['trials'], strict=True)):
+        peer = expected_peer(trial, inputs)
+        validating = trial['validation']
+        anomalous = trial['scenario'] == 'unsolicited_ecs'
+        replies = []
+        for offset, query in enumerate(inputs['queries']):
+            replies.append({
+                'id': inputs['first_id'] + offset,
+                'phase': query['phase'], 'rcode': 0, 'ad': validating, 'cd': False,
+                'answers': [1, 46] if validating else [1],
+                'ede': [] if anomalous or offset else [{'code': 0, 'text': ''}],
+                'peer_queries': len(peer), 'addresses': [inputs['address']],
+                'signatures': [{'type_covered': 1, 'algorithm': 15}] if validating else [],
+                'client_source': query['client_source'], 'client_ecs': None,
+            })
+        expected = dict(trial, replies=replies, peer=peer,
+                        peer_response_ecs={'family': 1, 'source': 24, 'scope': 24,
+                                           'address': '198.51.100.0'} if anomalous else None)
+        require(same_record(row, expected),
+                f'iterative ECS normalized original outcome changed in trial {index}')
+
+
 def main(directory, path):
     raw = path.read_bytes()
     inputs = json.loads(raw)
@@ -206,6 +258,7 @@ def main(directory, path):
     result = dict(case=inputs['case'], input_sha256=build['input_sha256'],
                   provenance=provenance, fixture_build=build,
                   trials=rows, controls_rejected=controls)
+    validate_reference(result, inputs, raw, path.parents[2], provenance)
     (directory / 'resolver-iterative-unsolicited-ecs-comparison.json').write_text(
         json.dumps(result, indent=2) + '\n')
     print('Four paired original trials agreed across eight fresh processes; '

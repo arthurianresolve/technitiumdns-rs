@@ -9,7 +9,7 @@ import time
 from compare_policy_lists import require
 from policy_report_wire import read_name, record_sections
 from replay_daemon_dnssec import authority, observations
-from replay_resolver_service import channel, send
+from replay_resolver_service import channel, question
 
 
 NAME = 'lab.example.com'
@@ -17,6 +17,23 @@ PATH = [('127.0.0.12:53', 'com.', 2),
         ('127.0.0.13:53', 'example.com.', 2),
         ('127.0.0.14:53', NAME + '.', 2),
         ('127.0.0.15:53', NAME + '.', 1)]
+DNSSEC_PATH = PATH + [
+    ('127.0.0.15:53', NAME + '.', 48),
+    ('127.0.0.14:53', NAME + '.', 43),
+    ('127.0.0.14:53', 'example.com.', 48),
+    ('127.0.0.13:53', 'example.com.', 43),
+    ('127.0.0.13:53', 'com.', 48),
+    ('127.0.0.12:53', 'com.', 43),
+    ('127.0.0.12:53', '.', 48),
+]
+
+
+def send(client, name, ident):
+    wire = (struct.pack('!6H', ident, 0x100, 1, 0, 0, 1)
+            + question({'name': name})
+            + struct.pack('!BHHIH', 0, 41, 1232, 0x8000, 0))
+    client.send(wire)
+    return wire
 
 
 def trace_path(rows):
@@ -64,24 +81,30 @@ def no_client_ecs(data):
 
 
 def compare():
-    with authority('iterative', 'signed', False) as (client, root, _):
+    for validate in (False, True):
+        compare_profile(validate)
+
+
+def compare_profile(validate):
+    with authority('iterative', 'signed', validate) as (client, root, _):
         sent = send(client, NAME, 49500)
         reply = client.recv(4096)
         flags = struct.unpack_from('!H', reply, 2)[0]
         answers, authorities, additional = record_sections(reply)
         require(reply[:2] == sent[:2] and flags & 0x8000
-                and flags & 15 == 0 and not flags & 0x20
-                and len(answers) == 1 and not authorities
+                and flags & 15 == 0 and bool(flags & 0x20) is validate
+                and [row.kind for row in answers] == ([1, 46] if validate else [1])
+                and not authorities
                 and answers[0].kind == 1
                 and answers[0].data == bytes([192, 0, 2, 1])
                 and len(additional) == 1 and additional[0].kind == 41,
                 f'plain iterative leaf control did not resolve: {reply.hex()}')
         no_client_ecs(additional[0].data)
         baseline = observations(root)
-        require(trace_path(baseline) == PATH,
+        require(trace_path(baseline) == (DNSSEC_PATH if validate else PATH),
                 f'plain iterative control did not reach all authorities: {baseline}')
 
-    with authority('iterative', 'unsolicited_ecs', False,
+    with authority('iterative', 'unsolicited_ecs', validate,
                    clients='127.0.0.0/8', failure_secs=1,
                    client_ms=2500, worker_ms=4000) as (client, root, _):
         with channel('127.0.0.31') as first, channel('127.0.0.32') as second:
@@ -91,7 +114,8 @@ def compare():
             cold = observations(root)
             require(trace_path(cold) == PATH,
                     f'iterative peer path unobserved: {cold}')
-            verify_leaf_response(cold[-1])
+            leaf = next(row for row in cold if row.get('response_hex'))
+            verify_leaf_response(leaf)
             exchange(second, 49502)
             require(observations(root) == cold,
                     'second client reached an iterative peer during failure retention')
@@ -101,7 +125,7 @@ def compare():
             require(trace_path(recovery[len(cold):]) == PATH[-1:],
                     f'expired failure did not refetch the invalid leaf: {recovery}')
             verify_leaf_response(recovery[-1])
-        print(f'iterative ECS-free cold {len(cold)} peer requests, '
+        print(f'iterative validation={validate} ECS-free cold {len(cold)} peer requests, '
               f'warm 0, after failure expiry {len(recovery) - len(cold)}; '
               'all client replies SERVFAIL without AD or ECS')
 
