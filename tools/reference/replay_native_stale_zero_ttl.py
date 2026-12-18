@@ -88,14 +88,20 @@ def query(spec, ident):
     return struct.pack('!6H', ident, 0x0100, 1, 0, 0, 1) + question + opt
 
 
+def native_peer_query(spec, ident):
+    original = query(spec, ident)
+    return original[:-6] + b'\0\0\x80\0' + original[-2:]
+
+
 def peer_reply(request, spec, address, ttl):
     ident = struct.unpack_from('!H', request)[0]
-    require(request == query(spec, ident), 'native peer query differs from pinned input')
+    require(request == native_peer_query(spec, ident),
+            'native peer query differs from pinned input except DNSSEC OK')
     question = request[12:-11]
     answer = b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, ttl, 4)
     answer += ipaddress.IPv4Address(address).packed
     reply = (struct.pack('!6H', ident, 0x8180, 1, 1, 0, 1)
-             + question + answer + request[-11:])
+             + question + answer + query(spec, ident)[-11:])
     answers, authorities, additionals = record_sections(reply)
     require(len(answers) == 1 and not authorities and len(additionals) == 1
             and answers[0].owner == spec['name'] and answers[0].kind == 1

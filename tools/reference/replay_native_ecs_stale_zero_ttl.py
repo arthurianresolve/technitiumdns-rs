@@ -134,12 +134,13 @@ def source_commit():
     return commit, committed, digests
 
 
-def ecs(wire, inputs, label):
+def ecs(wire, inputs, label, *, dnssec_ok=False):
     _answers, _authorities, additionals = record_sections(wire)
     require(len(additionals) == 1, f'{label} OPT count differs')
     opt, = additionals
     require(opt.owner == '' and opt.kind == 41
-            and opt.dns_class == inputs['udp_limit'] and opt.ttl == 0,
+            and opt.dns_class == inputs['udp_limit']
+            and opt.ttl == (0x8000 if dnssec_ok else 0),
             f'{label} OPT header differs')
     data = opt.data
     require(len(data) >= 8, f'{label} ECS missing or truncated')
@@ -162,7 +163,7 @@ def inspect_peer_query(wire, inputs):
     require((flags, questions, answers, authorities, additionals) == (0x0100, 1, 0, 0, 1)
             and wire[12:12 + len(question)] == question,
             'scoped TTL-zero peer query header or question differs')
-    return ident, ecs(wire, inputs, 'peer query')
+    return ident, ecs(wire, inputs, 'peer query', dnssec_ok=True)
 
 
 def inspect_client_reply(wire, inputs, ident):

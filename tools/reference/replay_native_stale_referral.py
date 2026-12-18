@@ -149,13 +149,18 @@ def receive(client, query, spec, ident, since):
     return inspect_client(exchange, spec, ident), exchange, elapsed
 
 
+def native_peer_query(spec, ident):
+    original_query = wire_packets(spec)['query'](ident)
+    return original_query[:-6] + b'\0\0\x80\0' + original_query[-2:]
+
+
 def receive_peer(peer, spec):
     wire, source = peer.recvfrom(4096)
     require(source[0] == '127.0.0.1' and 0 < source[1] <= 65535,
             'native peer source differs')
     ident = struct.unpack_from('!H', wire)[0]
-    require(wire == wire_packets(spec)['query'](ident),
-            'native peer query differs from pinned input')
+    require(wire == native_peer_query(spec, ident),
+            'native peer query differs from pinned input except DNSSEC OK')
     return wire, source
 
 

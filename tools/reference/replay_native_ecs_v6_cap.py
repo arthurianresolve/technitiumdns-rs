@@ -110,12 +110,13 @@ def require_isolated_namespace():
     subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True, capture_output=True)
 
 
-def packet_ecs(wire, inputs, label):
+def packet_ecs(wire, inputs, label, *, dnssec_ok=False):
     _answers, _authorities, additionals = record_sections(wire)
     require(len(additionals) == 1, f'{label} OPT count differs')
     opt, = additionals
     require(opt.owner == '' and opt.kind == 41
-            and opt.dns_class == inputs['udp_limit'] and opt.ttl == 0,
+            and opt.dns_class == inputs['udp_limit']
+            and opt.ttl == (0x8000 if dnssec_ok else 0),
             f'{label} OPT header differs')
     data = opt.data
     require(len(data) >= 8, f'{label} ECS option missing or truncated')
@@ -138,7 +139,7 @@ def inspect_peer_query(wire, inputs):
     require((flags, questions, answers, authorities, additionals) == (0x0100, 1, 0, 0, 1)
             and wire[12:12 + len(question)] == question,
             'native IPv6 peer query header or question differs')
-    ecs = packet_ecs(wire, inputs, 'native IPv6 peer query')
+    ecs = packet_ecs(wire, inputs, 'native IPv6 peer query', dnssec_ok=True)
     require(ecs is not None, 'native IPv6 peer query ECS missing')
     return ident, ecs
 

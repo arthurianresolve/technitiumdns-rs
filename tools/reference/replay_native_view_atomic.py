@@ -110,7 +110,7 @@ def peer_request(packet, remote, spec, view):
             and not answers and not authorities and len(additionals) == 1
             and additionals[0].owner == '' and additionals[0].kind == 41
             and additionals[0].dns_class == spec['udp_limit']
-            and additionals[0].ttl == 0 and additionals[0].data == b''
+            and additionals[0].ttl == 0x8000 and additionals[0].data == b''
             and remote[0] == '127.0.0.1',
             f'view {view} cold peer query differs')
     return ident, packet[12:end + 4]

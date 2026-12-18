@@ -134,6 +134,13 @@ def peer_reply(peer_query, spec, name, ident, address):
     return struct.pack('!6H', ident, 0x8180, 1, 1, 0, 1) + question + answer + opt
 
 
+def native_peer_query(wire, name, ident, udp_limit):
+    require(len(wire) >= 11 and wire[-6:-2] == b'\0\0\x80\0',
+            'native late-UDP peer DNSSEC OK differs')
+    original_shape = wire[:-6] + b'\0\0\0\0' + wire[-2:]
+    return parsed(original_shape, name, ident, udp_limit=udp_limit)
+
+
 def canonical_injections(spec, scenario):
     name = scenario['name']
     query = expected_client_query(spec, spec['scenarios'].index(scenario))
@@ -188,7 +195,7 @@ def capture(spec, folder):
                     upstream, peer_source = peer.recvfrom(4096)
                     observe('peer_query', upstream)
                     peer_id = int.from_bytes(upstream[:2], 'big')
-                    parsed(upstream, name, peer_id, udp_limit=spec['udp_limit'])
+                    native_peer_query(upstream, name, peer_id, spec['udp_limit'])
                     require(peer_source[0] == '127.0.0.1',
                             'native late-UDP peer source changed')
                     wrong_id = (peer_id - 1) & 0xffff

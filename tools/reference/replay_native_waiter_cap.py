@@ -79,6 +79,16 @@ def wire_sha(wire):
     return hashlib.sha256(wire).hexdigest()
 
 
+def peer_query_body_sha(native, *, dnssec_ok):
+    original = bytes.fromhex(native['client_queries_hex'][0])
+    require(original[-6:-2] == b'\0\0\0\0'
+            and wire_sha(original[2:]) == native['peer_query_body_sha256'],
+            'native waiter pinned original peer query body differs')
+    if dnssec_ok:
+        original = original[:-6] + b'\0\0\x80\0' + original[-2:]
+    return wire_sha(original[2:])
+
+
 def fixture():
     spec = json.loads(INPUT.read_bytes())
     original = json.loads(ORIGINAL.read_bytes())
@@ -207,6 +217,14 @@ def capture(folder, binary, spec, native):
                         'native waiter peer source changed')
                 validate_query(upstream, spec['name'], int.from_bytes(upstream[:2], 'big'),
                                spec['udp_limit'], peer=True)
+                _, (_, _, options) = dns_packet(
+                    upstream, spec['name'], int.from_bytes(upstream[:2], 'big'),
+                    response=False)
+                require(len(options) == 1 and options[0].owner == ''
+                        and options[0].kind == 41
+                        and options[0].dns_class == spec['udp_limit']
+                        and options[0].ttl == 0x8000,
+                        'native waiter peer DNSSEC OK differs')
                 peer_body_sha = wire_sha(upstream[2:])
                 peer_reply = upstream[:2] + bytes.fromhex(native['peer_reply_body_hex'])
                 time.sleep(spec['hold_ms'] / 1000)
@@ -252,12 +270,13 @@ def capture(folder, binary, spec, native):
             'direct_cache_state_observed': False}, daemon_pid
 
 
-def validate_result(result, spec, native):
+def validate_result(result, spec, native, *, require_current=True):
     require(result['peer_observer_control'] is True
             and result['direct_task_map_observed'] is False
             and result['direct_waiter_attachment_observed'] is False
             and result['direct_cache_state_observed'] is False
-            and result['peer_query_body_sha256'] == native['peer_query_body_sha256']
+            and result['peer_query_body_sha256'] == peer_query_body_sha(
+                native, dnssec_ok=require_current)
             and result['peer_response_body_sha256'] == native['peer_reply_body_sha256'],
             'native waiter peer packet or observation boundary changed')
     require(result['held'] == {'client_sockets_without_reply': 3,
@@ -277,7 +296,7 @@ def validate_result(result, spec, native):
                 'native waiter client answer changed')
 
 
-def negative_controls(result, spec, native):
+def negative_controls(result, spec, native, *, require_current=True):
     checks = []
     changes = [
         (CONTROLS[0], 'held caller outcome or peer work changed',
@@ -294,7 +313,7 @@ def negative_controls(result, spec, native):
         altered = copy.deepcopy(result)
         change(altered)
         try:
-            validate_result(altered, spec, native)
+            validate_result(altered, spec, native, require_current=require_current)
         except ValueError as error:
             require(reason in str(error), f'{label} rejected for wrong reason: {error}')
             checks.append(label)
@@ -323,8 +342,9 @@ def validate_report(report, *, require_current=True):
             'native waiter provenance changed')
     validate_sources(build['source_commit'], build['source_sha256'],
                      require_current=require_current)
-    validate_result(report['result'], spec, native)
-    require(negative_controls(report['result'], spec, native) == list(CONTROLS[:4])
+    validate_result(report['result'], spec, native, require_current=require_current)
+    require(negative_controls(report['result'], spec, native,
+                              require_current=require_current) == list(CONTROLS[:4])
             and report['controls_rejected'] == list(CONTROLS[:4]),
             'native waiter control list changed')
 
@@ -343,7 +363,7 @@ def pair_identity(first, second):
 def compare_independent(first_path, second_path):
     first = json.loads(Path(first_path).read_bytes())
     second = json.loads(Path(second_path).read_bytes())
-    spec, original, _ = fixture()
+    spec, original, native = fixture()
     validate_report(first)
     validate_report(second)
     pair_identity(first, second)
@@ -386,6 +406,8 @@ def compare_independent(first_path, second_path):
         raise ValueError(f'native waiter control accepted: {CONTROLS[6]}')
     return {'case': first['case'], 'source_commit': first['provenance']['source_commit'],
             'daemon_executable_sha256': first['provenance']['daemon_executable_sha256'],
+            'original_peer_query_body_sha256': native['peer_query_body_sha256'],
+            'rust_peer_query_body_sha256': first['result']['peer_query_body_sha256'],
             'daemon_process_ids': [first['daemon_process_id'], second['daemon_process_id']],
             'runner_process_ids': [first['runner_process_id'], second['runner_process_id']],
             'first_sha256': sha(first_path), 'second_sha256': sha(second_path),
