@@ -11,7 +11,7 @@ import struct
 import subprocess
 
 from compare_policy_lists import read_capture, require
-from policy_report_wire import read_name, record_sections
+from policy_report_wire import read_name, record_sections, report_text
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,7 +45,7 @@ SOURCES = (
     'evidence/s04/core-wire-reference.json',
 )
 CONTROLS = (
-    'wrong-ID client answer changed',
+    'wrong-ID SERVFAIL diagnostic changed',
     'malformed injection removed',
     'wrong-ID relation changed',
     'early client reply introduced',
@@ -98,6 +98,60 @@ def parsed(wire, name, ident, *, answer=None, ttl=None, udp_limit=1232):
     return {'id': ident, 'answer': answer, 'ttl': records[0].ttl, 'rcode': 0}
 
 
+def failure_reply(wire, name, ident, udp_limit):
+    require(len(wire) >= 12, 'late-UDP failure packet truncated')
+    actual, flags, questions, answers, authorities, additionals = struct.unpack_from('!6H', wire)
+    qname, end = read_name(wire, 12)
+    records, negative, options = record_sections(wire)
+    require(actual == ident and flags == 0x8182 and questions == 1
+            and answers == authorities == 0 and additionals == 1
+            and qname == name and wire[12:end + 4] == question_wire(name)
+            and not records and not negative and len(options) == 1
+            and options[0].owner == '' and options[0].kind == 41
+            and options[0].dns_class == udp_limit and options[0].ttl == 0,
+            'late-UDP failure reply header or question differs')
+    _, ede = report_text([], [(41, 0, options[0].data)])
+    expected_ede = [
+        {'code': 0, 'text': f'Resolver exception for {name}. A IN: '
+                            'Invalid response was received: query ID mismatch.'},
+        {'code': 13, 'text': f'{name}. A IN'},
+    ]
+    require(ede == expected_ede, 'late-UDP failure diagnostic differs')
+    return {'id': ident, 'answer': None, 'ttl': None, 'rcode': 2, 'ede': ede}
+
+
+def client_and_cache(row, spec, index, *, normalized):
+    scenario = spec['scenarios'][index]
+    name = scenario['name']
+    client_id = spec['first_id'] + index
+    before_release = index == 0
+    require(row['client_reply_stage'] == ('before_correlated_release' if before_release
+                                          else 'after_correlated_release')
+            and row['client_reply_rcode'] == (2 if before_release else 0)
+            and row['exception_category_observed'] is before_release,
+            f'{scenario["id"]}: client reply stage or category differs')
+    wire = bytes.fromhex(row['client_response_hex'])
+    if before_release:
+        reply = failure_reply(wire, name, client_id, spec['udp_limit'])
+    else:
+        reply = parsed(wire, name, client_id, answer=spec['fresh_address'],
+                       ttl=spec['ttl'], udp_limit=spec['udp_limit'])
+        reply['ede'] = []
+    cache = row['cache_records']
+    require(len(cache) == 1, f'{scenario["id"]}: direct cache cardinality differs')
+    item = cache[0]
+    expected_data = (f'FailureCache: ServerFailure; Other: Resolver exception for {name}. '
+                     'A IN: Invalid response was received: query ID mismatch.'
+                     if before_release else spec['fresh_address'])
+    expected_ttl = 10 if before_release else 60
+    require(item['owner'].rstrip('.').lower() == name and item['type'] == 1
+            and item['data'] == expected_data and type(item['ttl']) is int
+            and (item['ttl'] == expected_ttl if normalized
+                 else expected_ttl - 2 <= item['ttl'] <= expected_ttl),
+            f'{scenario["id"]}: direct cache record differs')
+    return reply
+
+
 def expected_client_query(spec, index):
     name = spec['scenarios'][index]['name']
     ident = spec['first_id'] + index
@@ -132,17 +186,17 @@ def verify_raw_trial(row, event, spec, index):
     scenario = spec['scenarios'][index]
     name = scenario['name']
     client_id = spec['first_id'] + index
+    early = index == 0
     require(row['case'] == spec['case'] and row['scenario'] == scenario['id']
             and event == {'stage': 'before_correlated_release',
                           'scenario': scenario['id'],
-                          'early_client_reply': False,
+                          'early_client_reply': early,
                           'early_peer_request': False}
-            and row['early_client_reply'] is False
+            and row['early_client_reply'] is early
             and row['early_peer_request'] is False
             and row['late_client_reply'] is False
             and row['late_peer_request'] is False
-            and row['peer_requests'] == 1
-            and row['exception_category_observed'] is False,
+            and row['peer_requests'] == 1,
             f'{scenario["id"]}: client timing or peer work differs')
     client_query = bytes.fromhex(row['client_query_hex'])
     require(client_query == expected_client_query(spec, index),
@@ -171,18 +225,7 @@ def verify_raw_trial(row, event, spec, index):
         else:
             require(item['kind'] == 'one_byte' and wire == b'\xff',
                     'one-byte malformed injection differs')
-    client_reply = bytes.fromhex(row['client_response_hex'])
-    reply = parsed(client_reply, name, client_id,
-                   answer=spec['fresh_address'], ttl=spec['ttl'],
-                   udp_limit=spec['udp_limit'])
-    cache = row['cache_records']
-    require(len(cache) <= 1, f'{scenario["id"]}: direct cache cardinality differs')
-    for record in cache:
-        require(record['owner'].rstrip('.').lower() == name
-                and record['type'] == 1 and record['data'] == spec['fresh_address']
-                and type(record['ttl']) is int and 58 <= record['ttl'] <= 60,
-                f'{scenario["id"]}: direct cache A differs')
-    return reply
+    return client_and_cache(row, spec, index, normalized=False)
 
 
 def normalize_row(row, spec, index):
@@ -200,7 +243,7 @@ def normalize_row(row, spec, index):
             injection['wire_hex'] = (struct.pack('!H', NORMAL_WRONG_ID) + wire[2:]).hex()
     result['peer_requester'] = '127.0.0.1:*'
     for record in result['cache_records']:
-        record['ttl'] = 59
+        record['ttl'] = 10 if index == 0 else 60
     return result
 
 
@@ -208,11 +251,12 @@ def validate_normalized(row, spec, index):
     scenario = spec['scenarios'][index]
     name = scenario['name']
     client_id = spec['first_id'] + index
+    early = index == 0
     require(row['case'] == spec['case'] and row['scenario'] == scenario['id']
             and row['peer_requester'] == '127.0.0.1:*'
-            and row['early_client_reply'] is False and row['early_peer_request'] is False
+            and row['early_client_reply'] is early and row['early_peer_request'] is False
             and row['late_client_reply'] is False and row['late_peer_request'] is False
-            and row['peer_requests'] == 1 and row['exception_category_observed'] is False,
+            and row['peer_requests'] == 1,
             f'{scenario["id"]}: normalized timing or peer work differs')
     require(bytes.fromhex(row['client_query_hex']) == expected_client_query(spec, index),
             f'{scenario["id"]}: normalized client query differs')
@@ -233,15 +277,7 @@ def validate_normalized(row, spec, index):
         else:
             require(item['kind'] == 'one_byte' and wire == b'\xff',
                     'normalized one-byte injection differs')
-    reply = parsed(bytes.fromhex(row['client_response_hex']), name, client_id,
-                   answer=spec['fresh_address'], ttl=spec['ttl'],
-                   udp_limit=spec['udp_limit'])
-    require(len(row['cache_records']) <= 1, 'normalized direct cache cardinality differs')
-    for record in row['cache_records']:
-        require(record['owner'].rstrip('.').lower() == name
-                and record['type'] == 1 and record['data'] == spec['fresh_address']
-                and record['ttl'] == 59, 'normalized direct cache A differs')
-    return reply
+    return client_and_cache(row, spec, index, normalized=True)
 
 
 def source_provenance(record):
@@ -293,7 +329,7 @@ def compare(record, inputs):
                              for i, row in enumerate(normalized)],
               'normalization': {'peer_id': 'verify raw relation then map current to 0100 and wrong to 00ff',
                                 'peer_source_port': 'verify loopback port then replace with *',
-                                'cache_ttl': 'bound to 58..60 then map to 59'},
+                                'cache_ttl': 'bound to 8..10 or 58..60 then map to 10 or 60'},
               'input_sha256': sha(INPUT), 'controls_rejected': list(CONTROLS)}
     negative_controls(result, inputs)
     return result
@@ -305,7 +341,7 @@ def validate_report(report, inputs):
             and report['normalization'] == {
                 'peer_id': 'verify raw relation then map current to 0100 and wrong to 00ff',
                 'peer_source_port': 'verify loopback port then replace with *',
-                'cache_ttl': 'bound to 58..60 then map to 59'},
+                'cache_ttl': 'bound to 8..10 or 58..60 then map to 10 or 60'},
             'late-UDP stored input or controls differ')
     verify_header(report['provenance'], inputs)
     require(len(report['process_ids']) == 2
@@ -330,10 +366,10 @@ def validate_report(report, inputs):
 def negative_controls(report, inputs):
     def change_client_answer(bad):
         wire = bytes.fromhex(bad['rows'][0]['client_response_hex'])
-        fresh = ipaddress.IPv4Address(inputs['fresh_address']).packed
-        old = ipaddress.IPv4Address(inputs['old_address']).packed
-        require(wire.count(fresh) == 1, 'late-UDP control answer marker differs')
-        bad['rows'][0]['client_response_hex'] = wire.replace(fresh, old).hex()
+        original = b'query ID mismatch.'
+        changed = b'query ID mispatch.'
+        require(wire.count(original) == 1, 'late-UDP control diagnostic marker differs')
+        bad['rows'][0]['client_response_hex'] = wire.replace(original, changed).hex()
 
     def reject(label, reason, change):
         bad = copy.deepcopy(report)
@@ -357,7 +393,7 @@ def negative_controls(report, inputs):
         else:
             raise ValueError(f'late-UDP negative control accepted: {label}')
 
-    reject(CONTROLS[0], 'A answer, TTL or flags differ', change_client_answer)
+    reject(CONTROLS[0], 'failure diagnostic differs', change_client_answer)
     reject(CONTROLS[1], 'injection membership differs',
            lambda row: row['rows'][1]['injections'].pop())
     reject(CONTROLS[2], 'normalized malformed wrong-ID injection differs',
