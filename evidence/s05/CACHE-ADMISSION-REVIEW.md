@@ -308,9 +308,28 @@ before the 600 ms stale wait, then made one new peer request and returned
 `192.0.2.3` with TTL 60. Three peer requests total and zero in the final
 100 ms quiet window match the original. The daemon probe did not inspect
 Rust's cache internals; the resolver regression separately asserts no
-retained entry after the TTL-zero refresh. Six candidate mutation controls
-were rejected, including a changed first TTL, missing next peer request,
-changed peer TTL, altered source digest and reused process.
+retained entry after the TTL-zero refresh. The historical comparator rejected
+five deliberate candidate mutations, including a changed first TTL, missing
+next peer request, changed peer TTL and altered source digest. It required
+distinct daemon PIDs, but did not deliberately mutate one PID; the current
+pair below adds that negative control.
+
+The [current-source first report](resolver-stale-zero-ttl-daemon-current-a.json)
+and [independent repeat](resolver-stale-zero-ttl-daemon-current-b.json) use
+committed source `abd0b466e2069db2f51e216f70a735e7aca54598` and the
+same clean-built daemon SHA-256
+`3c061707479c68310a8f98d062510daf5f8dd12215885ed6b896c7f8ed422c70`
+in fresh loopback-only namespaces. Distinct daemon PIDs were `4060758` and
+`4060884`; report SHA-256 digests were
+`e818fef448677d679ef754a30bb02f13f74cf3b1ba7de9326685ccbf6192823f`
+and `c11620d409f18d149187e14599525796d98918ce3056206aae5d5aef25c4fd67`.
+The build used locked offline Rust 1.99.1 with `CARGO_PROFILE_DEV_DEBUG=0`
+and `CARGO_INCREMENTAL=0` in a fresh ignored target directory. Both current
+runs repeated the new `192.0.2.2` with TTL **0**, next `192.0.2.3` with TTL
+60, three total peer requests and one next-read request. The paired offline
+comparator validated source blobs, original fixture digests, typed client and
+peer observations, and six controls, including a deliberate reused-PID
+mutation. It still cannot observe Rust's direct daemon cache metadata.
 
 The first clean-build pair in ignored
 `.reference/native-stale-zero-ttl-runs/capture.BPYhpa/` failed its pair
@@ -333,8 +352,8 @@ and integrated S05/S06 acceptance remain open.
 bash tools/reference/capture_resolver_reply.sh --stale-zero-ttl
 bash tools/reference/capture_native_stale_zero_ttl.sh
 python3 -B tools/reference/replay_native_stale_zero_ttl.py --compare \
-  evidence/s05/resolver-stale-zero-ttl-daemon-candidate-a.json \
-  evidence/s05/resolver-stale-zero-ttl-daemon-candidate-b.json
+  evidence/s05/resolver-stale-zero-ttl-daemon-current-a.json \
+  evidence/s05/resolver-stale-zero-ttl-daemon-current-b.json
 python3 -B tools/reference/verify_evidence.py
 cargo +1.99.1 test --locked --offline -p tdns-resolver --test negative_cache s05_cache_admission_002
 ```
