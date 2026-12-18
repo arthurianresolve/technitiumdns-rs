@@ -467,7 +467,7 @@ negative_native_current = [
 ]
 compare_native_negative_malformed(*negative_native_current)
 verify_group(ROOT, negative_native_current,
-             '34c48dae82c4e7654820d525168867c39b3d6b45a9ec71f1c7c5a1df42f1c00c',
+             '92ad041f6a0f942aac8d528232314b4bc6d9fc739e197ba0a88fbf5287f956f4',
              'S05 current native negative admission pair')
 negative_native_pre_positive = [
     s05 / 'resolver-negative-malformed-daemon-current-pre-positive-ede-a.json',
