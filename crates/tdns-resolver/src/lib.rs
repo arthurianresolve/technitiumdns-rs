@@ -16,7 +16,7 @@ use ipnet::IpNet;
 use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
 use tdns_transport::{OutboundSources, TlsTrust, exchange_doh};
-use tdns_wire::datagram::{Datagram, ResponseCode, WireError};
+use tdns_wire::datagram::{Datagram, EcsOption, ResponseCode, WireError};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, watch};
 use tokio::task::JoinSet;
@@ -734,9 +734,10 @@ impl PeerForwarder {
     }
 
     /// Resolve against this explicit peer. `client_ip` is the kernel or
-    /// trusted-proxy client address; public ECS, when present, takes priority
-    /// for the cache lookup. The namespace must identify the selected route,
-    /// policy view and validation generation.
+    /// trusted-proxy client address. A public ECS prefix covering that address
+    /// uses the address for cache lookup; otherwise the supplied ECS address
+    /// follows the configured forwarding policy. The namespace identifies
+    /// the selected route, policy view and validation generation.
     pub async fn resolve(
         &self,
         request: &Datagram,
@@ -803,7 +804,7 @@ impl PeerForwarder {
             return Err(ResolveError::TimedOut);
         }
         let client_ecs = request.request_ecs()?;
-        let address = client_ecs.map_or(client_ip, |ecs| ecs.address);
+        let address = cache_lookup_address(client_ecs, client_ip);
         let source = client_ecs.map(|ecs| ecs.source_prefix);
         let key = self.cache_key(request, namespace)?;
         let now = self.now_ms();
@@ -858,7 +859,7 @@ impl PeerForwarder {
             return Err(ResolveError::TimedOut);
         }
         let client_ecs = request.request_ecs()?;
-        let address = client_ecs.map_or(client_ip, |ecs| ecs.address);
+        let address = cache_lookup_address(client_ecs, client_ip);
         let source = client_ecs.map(|ecs| ecs.source_prefix);
         let key = self.cache_key(request, namespace)?;
         let now = self.now_ms();
@@ -1237,7 +1238,7 @@ impl PeerForwarder {
         let Ok(key) = self.cache_key(request, namespace) else {
             return;
         };
-        let address = client_ecs.map_or(client_ip, |ecs| ecs.address);
+        let address = cache_lookup_address(client_ecs, client_ip);
         let source = client_ecs.map(|ecs| ecs.source_prefix);
         let now = self.now_ms();
         let mut cache = self.cache.lock().await;
@@ -1626,6 +1627,21 @@ fn invalidate_cached_scope(
         }
     }
     Ok(())
+}
+
+// RFC 7871 §7.3.2 selects by the client address when the supplied ECS
+// network covers it. An unrelated explicit ECS address keeps the existing
+// forwarding policy's address choice.
+fn cache_lookup_address(client_ecs: Option<EcsOption>, client_ip: IpAddr) -> IpAddr {
+    let Some(ecs) = client_ecs else {
+        return client_ip;
+    };
+    if IpNet::new(ecs.address, ecs.source_prefix).is_ok_and(|network| network.contains(&client_ip))
+    {
+        client_ip
+    } else {
+        ecs.address
+    }
 }
 
 fn validate_peer(peer: SocketAddr) -> Result<(), ResolveError> {

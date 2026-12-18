@@ -109,6 +109,35 @@ python3 -B tools/reference/verify_evidence.py
 cargo +1.99.1 test --locked --offline -p tdns-engine --test ecs_reference
 ```
 
+## Client address covered by public ECS
+
+The candidate previously used the masked ECS address for every cache lookup.
+For an ECS prefix that contains the incoming client address, [RFC 7871
+§7.3.2](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3.2) instead
+selects using the client address. In a controlled `S05-ECS-001` resolver test,
+a `/25` reply was cached for `127.0.0.0/25`. A second client at
+`127.0.0.200` sent ECS `127.0.0.0/24`. The pre-fix test exited 101: Rust
+returned the lower-half `/25` A (`192.0.2.25`) without reaching the peer,
+where the expected upper-half cold result was `192.0.2.24`. Earlier attempts
+failed on a noncanonical ECS fixture and a duplicate ECS option in the
+synthetic peer response; they supplied no product-behavior observation.
+
+The corrected resolver compares the socket or trusted-proxy client address
+when the ECS network covers it, for fresh lookup, stale lookup and failed
+refresh selection. An ECS prefix unrelated to the client's address continues
+to use the explicit ECS address under the current forwarding policy. The
+corrected test passed: two cold peer requests produced distinct `/25` and
+`/24` entries, the upper-half client received the `/24` answer, the
+lower-half client still selected the `/25`, and an off-prefix ECS control
+retained the explicit-address behavior. The full resolver ECS suite passed
+11 tests and the daemon ECS suite passed 21. Locked offline workspace suites
+passed 469 default and 474 DNSCrypt-enabled tests, zero failures and 11
+ignored in each; strict workspace Clippy, formatting, the 212-test evidence
+verifier and the 287-pair pinned-upstream API checker passed. This is
+candidate-only RFC evidence. The pinned original has no observation with an ECS prefix covering
+the actual socket client while a narrower cached scope is live. Q043 and
+independent review remain open; no original result is inferred from Rust.
+
 ## Exact-source UDP client-wire control
 
 The [wire inputs](resolver-ecs-special-wire-inputs.json) repeat the five direct-cache scenarios. The `/25` query uses the prefix-canonical address `198.51.100.0` so its serialized ECS option has zero bits beyond the source prefix; the direct API fixture used `198.51.100.8`. Both addresses lie in the same stored `/24`. The synthetic ECS address differs from the loopback socket peer; this control tests the server policy that accepts the supplied ECS address, as permitted by RFC 7871 §7.3.2. The `/23` miss receives a synthetic A answer with TTL 90 from the controlled forwarder. The [wire reference](resolver-ecs-special-wire-reference.json) records exact client queries, client replies, direct cache state, controlled peer request and response bytes, and source endpoints. The peer observer received its positive marker before capture; each row includes a 50 ms quiet window. The original UDP server returned cached `192.0.2.24`, TTL 120 and public ECS scope `/24` for both `/24` and `/25` queries, with **zero observed peer requests** in each window. The `/23` control missed, sent exactly one ECS `/23` query to the forwarder, and returned its `192.0.2.99`, TTL 90, scope 0 answer. The covering `/16` and maximum `/32` controls returned their primed cache answers with zero peer requests.

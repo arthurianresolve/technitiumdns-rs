@@ -97,6 +97,121 @@ impl Resolve for ResolverAdapter {
 }
 
 #[tokio::test]
+async fn s05_ecs_001_covering_client_uses_socket_address_for_cache_selection() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    let (observed, mut requests) = mpsc::channel(2);
+    let worker = tokio::spawn(async move {
+        let mut buffer = [0; 4096];
+        for _ in 0..2 {
+            let (size, source) = peer.recv_from(&mut buffer).await.unwrap();
+            let query = Message::from_vec(&buffer[..size]).unwrap();
+            let edns = query.edns.as_ref().unwrap();
+            let Some(EdnsOption::Subnet(subnet)) = edns.options().get(EdnsCode::Subnet) else {
+                panic!("expected ECS at controlled peer")
+            };
+            let prefix = subnet.source_prefix();
+            observed.send(prefix).await.unwrap();
+            let answer = match prefix {
+                25 => Ipv4Addr::new(192, 0, 2, 25),
+                24 => Ipv4Addr::new(192, 0, 2, 24),
+                _ => panic!("unexpected ECS source {prefix}"),
+            };
+            let mut reply = Message::new(
+                query.metadata.id,
+                MessageType::Response,
+                query.metadata.op_code,
+            );
+            reply.queries.clone_from(&query.queries);
+            reply.add_answer(Record::from_rdata(
+                query.queries[0].name.clone(),
+                120,
+                RData::A(A(answer)),
+            ));
+            let mut reply_edns = edns.clone();
+            reply_edns.options_mut().remove(EdnsCode::Subnet);
+            reply_edns
+                .options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(
+                    subnet.addr(),
+                    prefix,
+                    prefix,
+                )));
+            reply.edns = Some(reply_edns);
+            peer.send_to(&reply.to_vec().unwrap(), source)
+                .await
+                .unwrap();
+        }
+    });
+    let forwarder = UdpForwarder::new(peer_addr, OutboundSources::default(), limits()).unwrap();
+    let name = "ecs-socket.lab.example.com.";
+    let narrow_client: IpAddr = "127.0.0.8".parse().unwrap();
+    let broad_client: IpAddr = "127.0.0.200".parse().unwrap();
+    let narrow = ecs_a_query(32000, name, "127.0.0.0".parse().unwrap(), 25);
+    let broad = ecs_a_query(32001, name, "127.0.0.0".parse().unwrap(), 24);
+
+    let first = forwarder
+        .resolve(
+            &narrow,
+            narrow_client,
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert_eq!(answer_a(&first).0, Ipv4Addr::new(192, 0, 2, 25));
+    assert_eq!(requests.recv().await, Some(25));
+
+    // The /24 ECS network covers this client, but its masked .0 address is
+    // inside the cached /25 while the actual .200 client address is not.
+    let second = forwarder
+        .resolve(
+            &broad,
+            broad_client,
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert_eq!(answer_a(&second).0, Ipv4Addr::new(192, 0, 2, 24));
+    assert_eq!(
+        timeout(Duration::from_secs(1), requests.recv())
+            .await
+            .unwrap(),
+        Some(24)
+    );
+    assert_eq!(forwarder.cache_entries().await, 2);
+
+    let third = forwarder
+        .resolve(
+            &broad,
+            narrow_client,
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert_eq!(answer_a(&third).0, Ipv4Addr::new(192, 0, 2, 25));
+    assert_eq!(forwarder.cache_entries().await, 2);
+
+    // A client outside the supplied ECS prefix continues to use that prefix
+    // under the explicit forwarding policy used by private-view routes.
+    let remote_client: IpAddr = "127.0.1.1".parse().unwrap();
+    let remote = forwarder
+        .resolve(
+            &broad,
+            remote_client,
+            namespace(1),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert_eq!(answer_a(&remote).0, Ipv4Addr::new(192, 0, 2, 25));
+    assert_eq!(forwarder.cache_entries().await, 2);
+    worker.await.unwrap();
+}
+
+#[tokio::test]
 async fn s05_ecs_001_exact_source_wire_miss_reaches_peer_and_warm_hit_does_not() {
     let reference: Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-special-wire-reference.json"
