@@ -84,7 +84,9 @@ have the same SHA-256
 `68d6aefa413abecf0f025976475d9daf3e45c96289fc4e3bcf1038b3b28f8c8f`.
 The comparator checks exact client, upstream and synthetic reply packets,
 private routing, worker and peer counts, assembly digests and process
-independence. Seven negative controls were rejected. The first script run
+independence. Seven negative controls were rejected for their intended
+reasons in both preserved raw capture sets, and each regenerated report
+retained the frozen SHA-256 above. The first script run
 captured valid raw observations but exited because the comparator did not
 yet exist; it was retained under the ignored capture directory and then
 passed the completed comparator. A repeat of the earlier two-client fixture

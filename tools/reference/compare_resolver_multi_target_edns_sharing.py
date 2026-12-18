@@ -136,29 +136,36 @@ def compare(run, inputs, input_bytes):
     result = validate(left, inputs)
     require(result == validate(right, inputs),
             "multi-target EDNS sharing independent captures differ")
-    for label, mutate in (
-        (CONTROLS[0], lambda row: row["first"].update(query_hex=
+    for label, reason, mutate in (
+        (CONTROLS[0], "first client wire differs", lambda row: row["first"].update(query_hex=
             row["first"]["query_hex"][:-16] + "0578" + row["first"]["query_hex"][-12:])),
-        (CONTROLS[1], lambda row: row["second"].update(response_hex="00" + row["second"]["response_hex"][2:])),
-        (CONTROLS[2], lambda row: row.update(pending_workers_at_first_reply=2)),
-        (CONTROLS[3], lambda row: row["peer_queries"][0].append(copy.deepcopy(row["peer_queries"][0][0]))),
-        (CONTROLS[4], lambda row: row["routes"][1].update(shadow="127.0.0.99/32")),
-        (CONTROLS[5], lambda row: row["assemblies"][0].update(sha256="0" * 64)),
+        (CONTROLS[1], "second client wire differs", lambda row: row["second"].update(
+            response_hex="00" + row["second"]["response_hex"][2:])),
+        (CONTROLS[2], "worker or peer counts differ", lambda row: row.update(
+            pending_workers_at_first_reply=2)),
+        (CONTROLS[3], "peer count differs", lambda row: row["peer_queries"][0].append(
+            copy.deepcopy(row["peer_queries"][0][0]))),
+        (CONTROLS[4], "route shadow differs", lambda row: row["routes"][1].update(
+            shadow="127.0.0.99/32")),
+        (CONTROLS[5], "loaded assembly digest differs", lambda row: row["assemblies"][0].update(
+            sha256="0" * 64)),
     ):
         changed = copy.deepcopy(left)
         mutate(changed)
         try:
             validate(changed, inputs)
-        except ValueError:
-            pass
+        except ValueError as error:
+            require(reason in str(error),
+                    f"multi-target EDNS sharing control failed for the wrong reason: {label}: {error}")
         else:
             raise ValueError(f"multi-target EDNS sharing control accepted: {label}")
     changed = copy.deepcopy(right)
     changed["process"] = left["process"]
     try:
         independent(left, changed)
-    except ValueError:
-        pass
+    except ValueError as error:
+        require("process identity reused" in str(error),
+                f"multi-target EDNS sharing process control failed for the wrong reason: {error}")
     else:
         raise ValueError("multi-target EDNS sharing process identity control accepted")
     return {"provenance": provenance, "input_sha256": hashlib.sha256(input_bytes).hexdigest(),
