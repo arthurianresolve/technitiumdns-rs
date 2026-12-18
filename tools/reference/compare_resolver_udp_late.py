@@ -127,9 +127,8 @@ def client_and_cache(row, spec, index, *, normalized):
     before_release = index == 0
     require(row['client_reply_stage'] == ('before_correlated_release' if before_release
                                           else 'after_correlated_release')
-            and row['client_reply_rcode'] == (2 if before_release else 0)
-            and row['exception_category_observed'] is before_release,
-            f'{scenario["id"]}: client reply stage or category differs')
+            and row['client_reply_rcode'] == (2 if before_release else 0),
+            f'{scenario["id"]}: client reply stage or RCODE differs')
     wire = bytes.fromhex(row['client_response_hex'])
     if before_release:
         reply = failure_reply(wire, name, client_id, spec['udp_limit'])
@@ -397,7 +396,7 @@ def negative_controls(report, inputs):
     reject(CONTROLS[1], 'injection membership differs',
            lambda row: row['rows'][1]['injections'].pop())
     reject(CONTROLS[2], 'normalized malformed wrong-ID injection differs',
-           lambda row: row['rows'][1]['injections'][0].__setitem__('wire_hex', '010000ff'))
+           lambda row: row['rows'][1]['injections'][0].__setitem__('wire_hex', '0100ff'))
     reject(CONTROLS[3], 'normalized timing or peer work differs',
            lambda row: row['rows'][0].__setitem__('early_client_reply', False))
     reject(CONTROLS[4], 'normalized timing or peer work differs',

@@ -164,7 +164,6 @@ foreach (var scenario in spec.GetProperty("scenarios").EnumerateArray())
         early_client_reply = earlyClient, early_peer_request = earlyPeer,
         late_client_reply = lateClient, late_peer_request = latePeer,
         peer_requests = 1, cache_records = cache,
-        exception_category_observed = response.RCODE == DnsResponseCode.ServerFailure,
     }));
 }
 await server.StopAsync();
