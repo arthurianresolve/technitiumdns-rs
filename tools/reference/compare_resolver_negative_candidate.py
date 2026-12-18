@@ -7,6 +7,7 @@ import hashlib
 from io import StringIO
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 from compare_policy_lists import require
@@ -40,6 +41,7 @@ CONTROLS = (
     'semantic CD diagnostic changed',
     'peer sequence changed',
     'source digest changed',
+    'source commit changed',
     'process identity reused',
 )
 PEER_COUNTS = (9, 11, 9, 12, 9, 9)
@@ -84,6 +86,17 @@ def validate_provenance(build, *, binaries=None):
             and len(build['source_commit']) == 40
             and bytes.fromhex(build['source_commit']),
             'signed-negative candidate input or toolchain provenance differs')
+    commit = build['source_commit']
+    require(subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                           cwd=ROOT, check=False, capture_output=True).returncode == 0,
+            'signed-negative candidate source commit is not an ancestor')
+    for name in SOURCES:
+        recorded = subprocess.run(['git', 'show', f'{commit}:{name}'], cwd=ROOT,
+                                  check=False, capture_output=True)
+        require(recorded.returncode == 0
+                and hashlib.sha256(recorded.stdout).hexdigest()
+                == build['source_sha256'][name],
+                f'signed-negative candidate source was not committed: {name}')
     for key in ('daemon_sha256', 'peer_sha256'):
         require(len(build[key]) == 64 and bytes.fromhex(build[key]),
                 f'signed-negative candidate {key} missing')
@@ -216,9 +229,12 @@ def negative_controls(left, right, build, binaries):
     changed_build = copy.deepcopy(build)
     changed_build['source_sha256'][SOURCES[0]] = '0' * 64
     rejected(CONTROLS[4], 'source digest differs', left, right, changed_build)
+    changed_build = copy.deepcopy(build)
+    changed_build['source_commit'] = '0' * 40
+    rejected(CONTROLS[5], 'source commit is not an ancestor', left, right, changed_build)
     changed = copy.deepcopy(right)
     changed['process'] = left['process']
-    rejected(CONTROLS[5], 'process identity reused', left, changed, build)
+    rejected(CONTROLS[6], 'process identity reused', left, changed, build)
 
 
 def validate_report(report):
