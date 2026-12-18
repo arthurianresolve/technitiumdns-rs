@@ -11,7 +11,7 @@
   "scenarios": [
     {
       "name": "benchmark_socket_no_client_ecs",
-      "client_sources": ["198.18.0.31", "198.18.0.32"],
+      "client_sources": ["198.18.0.31", "198.18.0.32", "198.19.0.33"],
       "client_ecs": null
     }
   ]

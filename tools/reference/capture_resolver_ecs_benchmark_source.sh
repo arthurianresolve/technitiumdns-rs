@@ -13,7 +13,6 @@ sources=(
     tools/reference/ResolverEcsPrivate/ResolverEcsPrivate.csproj
     tools/reference/ResolverEcsPrivate/Program.cs
     tools/reference/compare_resolver_ecs_private.py
-    tools/reference/compare_resolver_ecs_cap_zero_no_client.py
     tools/reference/compare_resolver_ecs_wire.py
     tools/reference/compare_policy_lists.py
     tools/reference/policy_report_wire.py
