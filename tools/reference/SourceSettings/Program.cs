@@ -82,7 +82,7 @@ using var login = JsonDocument.Parse(await loginReply.Content.ReadAsStringAsync(
 if (loginReply.StatusCode != HttpStatusCode.OK ||
     login.RootElement.GetProperty("status").GetString() != "ok")
     throw new InvalidDataException("Synthetic source-settings login failed");
-string token = login.RootElement.GetProperty("response").GetProperty("token").GetString()!;
+string token = login.RootElement.GetProperty("token").GetString()!;
 http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
 Console.WriteLine(JsonSerializer.Serialize(new
