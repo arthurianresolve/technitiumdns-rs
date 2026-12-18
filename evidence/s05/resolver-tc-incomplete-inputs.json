@@ -1,0 +1,12 @@
+{
+  "case": "S05-FORWARD-002",
+  "scenario": "correlated_incomplete_tc_udp",
+  "name": "incomplete-tc.lab.example",
+  "address": "192.0.2.42",
+  "ttl": 60,
+  "udp_limit": 1232,
+  "first_id": 22300,
+  "client_sources": ["127.0.0.31", "127.0.0.32"],
+  "quiet_ms": 100,
+  "bouncy_castle_sha256": "ef92fc661e8d7ba8ec4d39a7cdfcdba41f14cb327f0d24fe79d0b5bb428899b5"
+}
