@@ -58,6 +58,13 @@ fn query(id: u16, name: &str, ecs: Option<Ipv4Addr>) -> Datagram {
     Datagram::decode(&message.to_vec().unwrap()).unwrap()
 }
 
+fn plain_query(id: u16, name: &str) -> Datagram {
+    let mut message = Message::new(id, MessageType::Query, OpCode::Query);
+    message.metadata.recursion_desired = true;
+    message.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
+    Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
 fn soa(ttl: u32, minimum: u32) -> Record {
     Record::from_rdata(
         Name::from_ascii("example.").unwrap(),
@@ -687,4 +694,28 @@ async fn malformed_ede_does_not_reach_client_or_negative_cache() {
         );
     }
     assert_eq!(resolver.cache_entries().await, 0);
+}
+
+#[tokio::test]
+async fn unsolicited_malformed_ede_does_not_enter_plain_client_cache() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = UdpForwarder::new(
+        peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    for id in [6410, 6411] {
+        let response = exchange(
+            &resolver,
+            &peer,
+            plain_query(id, "plain-malformed-negative.example."),
+            malformed_ede_answer,
+        )
+        .await;
+        let client_wire = decode(&response);
+        assert_eq!(client_wire.metadata.response_code, ResponseCode::NXDomain);
+        assert!(client_wire.edns.is_none());
+        assert_eq!(resolver.cache_entries().await, 0);
+    }
 }
