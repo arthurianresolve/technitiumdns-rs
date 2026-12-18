@@ -78,6 +78,7 @@ impl Backend {
                     budget,
                     cd: false,
                     request_signatures: anchor.is_some(),
+                    ecs: None,
                 },
                 anchors,
             }))
@@ -86,8 +87,13 @@ impl Backend {
             normal: client(anchor),
             unchecked: anchor.map(|_| client(None)),
             plain_fallback: None,
+            refused_fallback: None,
+            refused_fallback_unchecked: None,
             validate: anchor.is_some(),
             peer: None,
+            ecs: false,
+            ecs_target: None,
+            ecs_variants: std::sync::Mutex::new(Default::default()),
         })
     }
 }

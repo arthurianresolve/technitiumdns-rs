@@ -10,7 +10,7 @@ mod reply;
 
 pub use config::{ForwarderNames, Setup};
 use hickory_resolver::proto::{
-    op::{Message, Query},
+    op::{Message, Query, ResponseCode},
     rr::Name,
 };
 use ipnet::IpNet;
@@ -21,12 +21,15 @@ use tdns_policy::forwarding::ForwardTarget;
 use tdns_transport::Ingress;
 use tdns_wire::datagram::Datagram;
 
-#[derive(Clone, Hash, PartialEq, Eq)]
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
 struct Key {
     route: usize,
     generation: u64,
     query: Query,
     unchecked: bool,
+    // This is the outbound, privacy-capped source, not a private policy view.
+    ecs: Option<IpNet>,
+    client_source: Option<u8>,
 }
 
 struct ClientView {
@@ -52,6 +55,10 @@ impl Service {
             .max_by_key(|v| v.network.prefix_len())
     }
 }
+
+#[cfg(test)]
+#[path = "native/ecs_tests.rs"]
+mod ecs_tests;
 
 impl Resolve for Service {
     fn delegation(
@@ -145,17 +152,58 @@ impl Service {
         let [question] = incoming.queries.as_slice() else {
             return Ok(None);
         };
+        if self.pool.ecs_enabled(index)
+            && question.query_class() != hickory_resolver::proto::rr::DNSClass::IN
+            && !matches!(request.request_ecs(), Ok(None))
+        {
+            return Ok(Some(request.reply(ResponseCode::FormErr, true, 1232)));
+        }
+        let (ecs, lookup_address, client_source) = if self.pool.ecs_enabled(index)
+            && question.query_class() == hickory_resolver::proto::rr::DNSClass::IN
+        {
+            let Ok(client) = request.request_ecs() else {
+                return Ok(Some(request.reply(ResponseCode::FormErr, true, 1232)));
+            };
+            let peer = ingress.peer.ip().to_canonical();
+            let address = client.map_or(peer, |client| client.address);
+            let maximum = self.pool.ecs_maximum(address);
+            let source = client.map_or(maximum, |client| client.source_prefix.min(maximum));
+            let outbound = IpNet::new(address, source)
+                .ok()
+                .map(|network| network.trunc());
+            let lookup = client.map_or(peer, |client| {
+                if IpNet::new(client.address, client.source_prefix)
+                    .is_ok_and(|network| network.contains(&peer))
+                {
+                    peer
+                } else {
+                    client.address
+                }
+            });
+            (
+                outbound,
+                Some(lookup),
+                client.map(|client| client.source_prefix),
+            )
+        } else {
+            (None, None, None)
+        };
         let key = Key {
             route: index,
             generation,
             query: question.clone(),
             unchecked: incoming.metadata.checking_disabled
                 && self.pool.validates(index) == Some(true),
+            ecs,
+            client_source,
         };
-        let result = self.pool.lookup(key, ingress.deadline).await;
+        let result = self
+            .pool
+            .lookup_with_address(key, lookup_address, ingress.deadline)
+            .await;
         if matches!(result, Err(Failure::Busy)) {
             return Err(SilentDrop);
         }
-        Ok(reply::render(&incoming, result))
+        Ok(reply::render(&incoming, result, client_source.is_some()))
     }
 }

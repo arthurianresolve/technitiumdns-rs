@@ -16,22 +16,29 @@ use hickory_resolver::{
     config::{ConnectionConfig, NameServerConfig, ProtocolConfig, ResolveHosts, ResolverConfig},
     net::{DnsError, DnsHandle, NetError, runtime::TokioRuntimeProvider},
     proto::{
-        op::{DnsRequest, DnsResponse, Message, OpCode, ResponseCode},
+        op::{DnsRequest, DnsResponse, Edns, Message, OpCode, ResponseCode},
         rr::{
             Name, Record, RecordType,
-            rdata::{SOA, opt::EdnsCode},
+            rdata::{
+                CNAME, SOA,
+                opt::{ClientSubnet, EdnsCode, EdnsOption},
+            },
         },
     },
     recursor::{DnssecConfig, DnssecPolicy, Recursor, RecursorError, RecursorOptions},
 };
+use ipnet::IpNet;
 use rustls::pki_types::ServerName;
 use std::{
+    collections::{HashMap, VecDeque},
     io,
     net::{IpAddr, SocketAddr},
     pin::Pin,
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
+use tdns_cache::ecs_cache::UpstreamEcsScope;
+use tdns_wire::datagram::Datagram;
 
 #[path = "backend/child.rs"]
 mod child;
@@ -46,6 +53,7 @@ struct Provider {
     budget: Duration,
     cd: bool,
     request_signatures: bool,
+    ecs: Option<IpNet>,
 }
 type Inner = <TokioRuntimeProvider as ConnectionProvider>::Conn;
 #[derive(Clone)]
@@ -64,12 +72,27 @@ impl DnsHandle for Connection {
     type Response = Pin<Box<dyn Stream<Item = Result<DnsResponse, NetError>> + Send>>;
     type Runtime = TokioRuntimeProvider;
     fn send(&self, mut query: DnsRequest) -> Self::Response {
-        // This backend has one global answer per question and route. Until it
-        // has scoped ECS admission, neither direction may carry ECS data.
+        // A provider belongs to one source prefix and one Hickory resolver.
+        // Hickory coalesces before this adapter, so its client must never be
+        // shared with another source prefix.
         if has_ecs(&query) {
             return Box::pin(futures_util::stream::once(std::future::ready(Err(
-                NetError::from("native ECS forwarding is not enabled"),
+                NetError::from("unexpected ECS on native resolver request"),
             ))));
+        }
+        let outbound_ecs = self.settings.ecs.filter(|_| {
+            !matches!(query.queries.as_slice(), [q] if matches!(q.query_type(), RecordType::DNSKEY | RecordType::DS))
+        });
+        if let Some(network) = outbound_ecs {
+            query
+                .edns
+                .get_or_insert_with(Edns::new)
+                .options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(
+                    network.addr(),
+                    network.prefix_len(),
+                    0,
+                )));
         }
         // A single resolver attempt also needs to bound UDP retransmissions.
         query.options_mut().retry_interval = self.settings.budget;
@@ -83,12 +106,21 @@ impl DnsHandle for Connection {
         }
         let trace = diagnostics::current();
         let accept = move |reply: DnsResponse| {
-            if has_ecs(&reply) {
-                return std::future::ready(Err(NetError::from("unsolicited ECS response")));
-            }
+            let scope = match accepted_ecs(&reply, outbound_ecs) {
+                Ok(scope) => scope,
+                Err(error) => return std::future::ready(Err(error)),
+            };
             if let Some(trace) = &trace
                 && let Ok(mut trace) = trace.lock()
             {
+                if outbound_ecs.is_some()
+                    && matches!(
+                        reply.metadata.response_code,
+                        ResponseCode::NoError | ResponseCode::NXDomain
+                    )
+                {
+                    trace.observe_ecs(scope);
+                }
                 trace.observe(&reply);
             }
             std::future::ready(Ok(reply))
@@ -120,6 +152,119 @@ fn has_ecs(message: &Message) -> bool {
         .edns
         .as_ref()
         .is_some_and(|edns| edns.options().get(EdnsCode::Subnet).is_some())
+}
+
+fn accepted_ecs(
+    reply: &DnsResponse,
+    outbound: Option<IpNet>,
+) -> Result<UpstreamEcsScope, NetError> {
+    let options = reply
+        .edns
+        .as_ref()
+        .map(|edns| edns.options().get_all(EdnsCode::Subnet))
+        .unwrap_or_default();
+    if !options.is_empty() {
+        // Hickory retains raw response bytes, while its ClientSubnet parser
+        // accepts surplus option bytes. Validate the original ECS RDLEN before
+        // trusting the parsed echo or admitting its answer to a scoped cache.
+        Datagram::decode(reply.as_buffer())
+            .and_then(|packet| packet.ecs_option().map(|_| ()))
+            .map_err(|_| NetError::from("invalid ECS response wire"))?;
+    }
+    match (outbound, options.as_slice()) {
+        (None, []) | (Some(_), []) => Ok(UpstreamEcsScope::Absent),
+        (Some(source), [EdnsOption::Subnet(subnet)])
+            if subnet.addr() == source.addr()
+                && subnet.source_prefix() == source.prefix_len()
+                && subnet.scope_prefix() <= if source.addr().is_ipv4() { 32 } else { 128 } =>
+        {
+            Ok(UpstreamEcsScope::Reported(subnet.scope_prefix()))
+        }
+        _ => Err(NetError::from("invalid or unsolicited ECS response")),
+    }
+}
+
+#[cfg(test)]
+mod ecs_tests {
+    use super::*;
+
+    fn response(ecs: Option<ClientSubnet>) -> DnsResponse {
+        let mut reply = Message::response(1, OpCode::Query);
+        if let Some(ecs) = ecs {
+            let mut edns = Edns::new();
+            edns.options_mut().insert(EdnsOption::Subnet(ecs));
+            reply.set_edns(edns);
+        }
+        DnsResponse::from_buffer(reply.to_vec().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn s05_ecs_001_native_rejects_unsolicited_and_mismatched_echo() {
+        let source: IpNet = "198.51.100.0/24".parse().unwrap();
+        assert_eq!(
+            accepted_ecs(&response(None), Some(source)).unwrap(),
+            UpstreamEcsScope::Absent
+        );
+        assert_eq!(
+            accepted_ecs(
+                &response(Some(ClientSubnet::new(source.addr(), 24, 16))),
+                Some(source)
+            )
+            .unwrap(),
+            UpstreamEcsScope::Reported(16)
+        );
+        for (outbound, echo) in [
+            (None, ClientSubnet::new(source.addr(), 24, 16)),
+            (
+                Some(source),
+                ClientSubnet::new("198.51.101.0".parse().unwrap(), 24, 24),
+            ),
+            (Some(source), ClientSubnet::new(source.addr(), 16, 16)),
+        ] {
+            assert!(accepted_ecs(&response(Some(echo)), outbound).is_err());
+        }
+    }
+
+    #[test]
+    fn s05_ecs_001_native_rejects_surplus_raw_ecs_bytes() {
+        let source: IpNet = "198.51.100.0/24".parse().unwrap();
+        let reply = response(Some(ClientSubnet::new(source.addr(), 24, 16)));
+        let mut wire = reply.as_buffer().to_vec();
+        let payload = [0, 8, 0, 7, 0, 1, 24, 16, 198, 51, 100];
+        let code = wire
+            .windows(payload.len())
+            .position(|w| w == payload)
+            .unwrap();
+        wire[code - 2..code].copy_from_slice(&12_u16.to_be_bytes());
+        wire[code + 2..code + 4].copy_from_slice(&8_u16.to_be_bytes());
+        wire.push(0xaa);
+        // The pinned Hickory parser accepts the malformed option and exposes
+        // the same typed echo. Our raw boundary must reject it.
+        let parsed = DnsResponse::from_buffer(wire).unwrap();
+        assert_eq!(
+            parsed
+                .edns
+                .as_ref()
+                .unwrap()
+                .options()
+                .get_all(EdnsCode::Subnet)
+                .len(),
+            1
+        );
+        assert!(accepted_ecs(&parsed, Some(source)).is_err());
+
+        let padded: IpNet = "198.51.100.128/25".parse().unwrap();
+        let reply = response(Some(ClientSubnet::new(padded.addr(), 25, 25)));
+        let mut wire = reply.as_buffer().to_vec();
+        let payload = [0, 8, 0, 8, 0, 1, 25, 25, 198, 51, 100, 128];
+        let code = wire
+            .windows(payload.len())
+            .position(|w| w == payload)
+            .unwrap();
+        wire[code + payload.len() - 1] = 129;
+        let parsed = DnsResponse::from_buffer(wire).unwrap();
+        assert!(accepted_ecs(&parsed, Some(padded)).is_err());
+    }
 }
 impl ConnectionProvider for Provider {
     type Conn = Connection;
@@ -204,9 +349,22 @@ pub(super) struct Backend {
     // Keep unchecked data out of both the validated cache and in-flight work.
     unchecked: Option<Client>,
     plain_fallback: Option<Client>,
+    refused_fallback: Option<Client>,
+    refused_fallback_unchecked: Option<Client>,
     pub validate: bool,
     peer: Option<SocketAddr>,
+    pub ecs: bool,
+    ecs_target: Option<(Target, Limits)>,
+    ecs_variants: Mutex<EcsVariants>,
 }
+
+#[derive(Default)]
+struct EcsVariants {
+    clients: HashMap<IpNet, Arc<Backend>>,
+    order: VecDeque<IpNet>,
+}
+
+const MAX_ECS_PREFIX_CLIENTS_PER_ROUTE: usize = 16;
 
 fn usable(ip: IpAddr) -> bool {
     !ip.is_unspecified() && !ip.is_multicast()
@@ -214,9 +372,29 @@ fn usable(ip: IpAddr) -> bool {
 
 impl Backend {
     pub fn build(target: Target, limits: Limits) -> io::Result<Self> {
+        if target.ecs && (limits.max_ecs_v4 == 0 || limits.max_ecs_v6 == 0) {
+            return Err(invalid("native ECS requires positive source caps"));
+        }
+        if target.ecs && matches!(target.mode, Mode::Iterative) {
+            return Err(invalid("native iterative ECS is not supported"));
+        }
+        if target.ecs && matches!(target.mode, Mode::Tls | Mode::Https) {
+            return Err(invalid(
+                "native encrypted forwarder ECS is not yet verified",
+            ));
+        }
+        #[cfg(feature = "dnscrypt")]
+        if target.ecs && matches!(target.mode, Mode::DnsCrypt) {
+            return Err(invalid("native DNSCrypt ECS is not supported"));
+        }
+        Self::build_with_ecs(target, limits, None)
+    }
+
+    fn build_with_ecs(target: Target, limits: Limits, ecs: Option<IpNet>) -> io::Result<Self> {
         if target.source.is_some_and(|ip| !usable(ip)) {
             return Err(invalid("invalid resolver source"));
         }
+        let ecs_target = (target.ecs && ecs.is_none()).then(|| (target.clone(), limits));
         #[cfg(feature = "fixture-roots")]
         let anchor = fixture_anchor(&target)?;
         #[cfg(feature = "dnscrypt")]
@@ -240,14 +418,16 @@ impl Backend {
         // Reserve at least a second for each attempt; smaller worker budgets
         // keep their single attempt instead of doubling traffic under overload.
         let total_budget = limits.peer_budget();
-        let plain_fallback =
-            target.mode == Mode::Udp && !target.validate && total_budget >= Duration::from_secs(2);
+        let plain_fallback = target.mode == Mode::Udp
+            && !target.validate
+            && !target.ecs
+            && total_budget >= Duration::from_secs(2);
         let edns_budget = if plain_fallback {
             total_budget / 2
         } else {
             total_budget
         };
-        let make = |checking_disabled: bool, plain: bool| -> io::Result<Client> {
+        let make = |checking_disabled: bool, plain: bool, with_ecs: bool| -> io::Result<Client> {
             let validate = target.validate && !checking_disabled;
             let budget = if plain {
                 total_budget - edns_budget
@@ -270,6 +450,7 @@ impl Backend {
                 cd: target.mode != Mode::Iterative && target.validate,
                 request_signatures: target.mode != Mode::Iterative
                     && (validate || checking_disabled),
+                ecs: if with_ecs { ecs } else { None },
             };
             if target.mode == Mode::Iterative {
                 if target.address.is_some()
@@ -377,16 +558,59 @@ impl Backend {
             )))
         };
         Ok(Self {
-            normal: make(false, false)?,
-            unchecked: target.validate.then(|| make(true, false)).transpose()?,
-            plain_fallback: plain_fallback.then(|| make(false, true)).transpose()?,
+            normal: make(false, false, true)?,
+            unchecked: target
+                .validate
+                .then(|| make(true, false, true))
+                .transpose()?,
+            plain_fallback: plain_fallback
+                .then(|| make(false, true, false))
+                .transpose()?,
+            refused_fallback: ecs
+                .is_some()
+                .then(|| make(false, false, false))
+                .transpose()?,
+            refused_fallback_unchecked: (ecs.is_some() && target.validate)
+                .then(|| make(true, false, false))
+                .transpose()?,
             validate: target.validate,
             peer,
+            ecs: target.ecs,
+            ecs_target,
+            ecs_variants: Mutex::new(EcsVariants::default()),
         })
     }
 
     pub async fn lookup(&self, key: &Key) -> Result<Answer, Failure> {
-        diagnostics::lookup(self, key).await
+        if let Some(source) = key.ecs {
+            let Some((target, limits)) = &self.ecs_target else {
+                return Err(Failure::Upstream);
+            };
+            let client = {
+                let mut variants = self.ecs_variants.lock().map_err(|_| Failure::Upstream)?;
+                if let Some(client) = variants.clients.get(&source).cloned() {
+                    variants.order.retain(|entry| *entry != source);
+                    variants.order.push_back(source);
+                    client
+                } else {
+                    let client = Arc::new(
+                        Self::build_with_ecs(target.clone(), *limits, Some(source))
+                            .map_err(|_| Failure::Upstream)?,
+                    );
+                    if variants.clients.len() >= MAX_ECS_PREFIX_CLIENTS_PER_ROUTE
+                        && let Some(oldest) = variants.order.pop_front()
+                    {
+                        variants.clients.remove(&oldest);
+                    }
+                    variants.order.push_back(source);
+                    variants.clients.insert(source, client.clone());
+                    client
+                }
+            };
+            diagnostics::lookup(&client, key).await
+        } else {
+            diagnostics::lookup(self, key).await
+        }
     }
 
     async fn request(&self, key: &Key) -> Result<Message, Failure> {
@@ -432,6 +656,31 @@ impl Backend {
                 .await
             {
                 Ok(lookup) => lookup.message().clone(),
+                Err(NetError::Dns(DnsError::ResponseCode(ResponseCode::Refused)))
+                    if key.ecs.is_some() =>
+                {
+                    let fallback = if key.unchecked {
+                        &self.refused_fallback_unchecked
+                    } else {
+                        &self.refused_fallback
+                    };
+                    let Some(Client::Forward(plain)) = fallback else {
+                        return Err(Failure::Upstream);
+                    };
+                    if let Some(trace) = diagnostics::current() {
+                        trace
+                            .lock()
+                            .map_err(|_| Failure::Upstream)?
+                            .observe_ecs(UpstreamEcsScope::Absent);
+                    }
+                    match plain
+                        .lookup(key.query.name().clone(), key.query.query_type())
+                        .await
+                    {
+                        Ok(lookup) => lookup.message().clone(),
+                        Err(error) => translate(key, error, self.peer, self.validate)?,
+                    }
+                }
                 Err(NetError::Timeout)
                     if !key.unchecked
                         && let Some(Client::Forward(plain)) = &self.plain_fallback =>
@@ -447,8 +696,52 @@ impl Backend {
                 Err(error) => translate(key, error, self.peer, self.validate)?,
             },
         };
-        Ok(reply)
+        if matches!(client, Client::Forward(_)) {
+            rebind_forwarded_chain(key, reply)
+        } else {
+            Ok(reply)
+        }
     }
+}
+
+fn rebind_forwarded_chain(key: &Key, mut reply: Message) -> Result<Message, Failure> {
+    let [terminal] = reply.queries.as_slice() else {
+        return Err(Failure::Upstream);
+    };
+    if terminal == &key.query {
+        return Ok(reply);
+    }
+    if terminal.query_type() != key.query.query_type()
+        || terminal.query_class() != key.query.query_class()
+        || reply.answers.len() > 32
+    {
+        return Err(Failure::Upstream);
+    }
+    let mut name = key.query.name().clone();
+    for _ in 0..=reply.answers.len() {
+        if &name == terminal.name() {
+            reply.queries.clear();
+            reply.add_query(key.query.clone());
+            return Ok(reply);
+        }
+        let mut aliases = reply.answers.iter().filter_map(|record| {
+            (record.name == name && record.dns_class == key.query.query_class())
+                .then(|| {
+                    record
+                        .try_borrow::<CNAME>()
+                        .map(|alias| alias.data().0.clone())
+                })
+                .flatten()
+        });
+        let Some(next) = aliases.next() else {
+            return Err(Failure::Upstream);
+        };
+        if aliases.next().is_some() {
+            return Err(Failure::Upstream);
+        }
+        name = next;
+    }
+    Err(Failure::Upstream)
 }
 
 fn verified_bogus(reply: &Message) -> bool {

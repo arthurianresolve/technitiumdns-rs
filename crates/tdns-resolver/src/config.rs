@@ -130,13 +130,15 @@ struct Rule {
     target: Target,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Target {
     pub mode: Mode,
     #[cfg(feature = "dnscrypt")]
     pub stamp: Option<String>,
     pub validate: bool,
+    #[serde(default)]
+    pub ecs: bool,
     pub address: Option<SocketAddr>,
     pub source: Option<IpAddr>,
     pub tls_name: Option<String>,
@@ -188,6 +190,8 @@ pub(super) struct Limits {
     pub stale_wait_ms: u64,
     pub prefetch_eligibility: u32,
     pub prefetch_trigger: u32,
+    pub max_ecs_v4: u8,
+    pub max_ecs_v6: u8,
 }
 
 impl Default for Limits {
@@ -206,6 +210,8 @@ impl Default for Limits {
             stale_wait_ms: 500,
             prefetch_eligibility: 60,
             prefetch_trigger: 0,
+            max_ecs_v4: 24,
+            max_ecs_v6: 56,
         }
     }
 }
@@ -265,6 +271,8 @@ impl Setup {
             || limits.stale_secs > 604800
             || (limits.stale_secs > 0 && limits.stale_wait_ms >= limits.client_ms)
             || limits.prefetch_eligibility < 2
+            || limits.max_ecs_v4 > 32
+            || limits.max_ecs_v6 > 128
         {
             return Err(invalid("invalid resolver capacity, lifetime or deadline"));
         }
@@ -398,6 +406,37 @@ impl Setup {
 mod tests {
     use super::*;
     use serde_json::{Value, json};
+
+    #[test]
+    fn native_ecs_requires_an_explicit_supported_forwarder_and_valid_caps() {
+        let read = |target: Value, limits: Value| {
+            Setup::read(
+                json!({"views":[{"clients":"127.0.0.0/8", "default":target}],
+                "limits":limits})
+                .to_string()
+                .as_bytes(),
+            )
+        };
+        let forward = json!({"mode":"udp","address":"127.0.0.1:8854","validate":false,"ecs":true});
+        assert!(read(forward.clone(), json!({})).is_ok());
+        assert!(read(forward.clone(), json!({"max_ecs_v4":33})).is_err());
+        assert!(read(forward.clone(), json!({"max_ecs_v6":129})).is_err());
+        assert!(read(forward.clone(), json!({"max_ecs_v4":0})).is_err());
+        assert!(read(forward.clone(), json!({"max_ecs_v6":0})).is_err());
+        let iterative =
+            json!({"mode":"iterative","roots":["127.0.0.1"],"validate":false,"ecs":true});
+        assert!(read(iterative, json!({})).is_err());
+        for mode in ["tls", "https"] {
+            let encrypted = json!({"mode":mode,"address":"127.0.0.1:8854","tls_name":"dns.example.","validate":false,"ecs":true});
+            assert!(read(encrypted, json!({})).is_err());
+        }
+        #[cfg(feature = "dnscrypt")]
+        {
+            let stamp = "sdns://AQAAAAAAAAAACTE5Mi4wLjIuMSDXWpgBgrEKt9VL_tPJZAc6DuFy89qmIyWvAhpo9wdRGgkyLmV4YW1wbGU";
+            let crypt = json!({"mode":"dnscrypt","stamp":stamp,"validate":false,"ecs":true});
+            assert!(read(crypt, json!({})).is_err());
+        }
+    }
 
     #[test]
     fn parent_ds_requires_tag_algorithm_and_digest_for_the_bound_child() {

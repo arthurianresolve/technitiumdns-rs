@@ -6,11 +6,15 @@ use super::{
     config::Limits,
     reply::{Answer, Failure, Hit},
 };
+use ipnet::IpNet;
 use std::{
-    collections::{HashMap, VecDeque},
+    collections::{HashMap, HashSet, VecDeque},
     mem::size_of,
     sync::{Arc, Mutex},
     time::Duration,
+};
+use tdns_cache::ecs_cache::{
+    ScopedEntry, UpstreamEcsScope, classify_stored_scope, select_scope_by,
 };
 use tokio::{
     sync::{Semaphore, watch},
@@ -65,6 +69,7 @@ impl Cached {
 struct State {
     flights: HashMap<Key, Flight>,
     cache: HashMap<Key, Cached>,
+    scoped: HashMap<Key, Vec<ScopedEntry<Key>>>,
     order: VecDeque<Key>,
     failures: HashMap<Key, Failed>,
     failure_order: VecDeque<Key>,
@@ -72,6 +77,65 @@ struct State {
 }
 
 impl State {
+    fn base(key: &Key) -> Key {
+        let mut base = key.clone();
+        base.ecs = None;
+        base.client_source = None;
+        base
+    }
+
+    fn scoped_entry(key: &Key, answer: &Answer, limits: Limits) -> Option<ScopedEntry<Key>> {
+        let source = key.ecs?;
+        let maximum = if source.addr().is_ipv4() {
+            limits.max_ecs_v4
+        } else {
+            limits.max_ecs_v6
+        };
+        let bits = if source.addr().is_ipv4() { 32 } else { 128 };
+        let scope = match answer.ecs_scope? {
+            UpstreamEcsScope::Absent => 0,
+            UpstreamEcsScope::Reported(scope) => scope,
+        };
+        let stored = classify_stored_scope(source.prefix_len(), scope, maximum, bits)?;
+        let network = IpNet::new(source.addr(), stored.storage_prefix)
+            .ok()?
+            .trunc();
+        Some(ScopedEntry {
+            network,
+            use_as: stored.use_as,
+            expires_at: 0,
+            value: key.clone(),
+        })
+    }
+
+    fn selected_key(
+        &self,
+        key: &Key,
+        address: Option<std::net::IpAddr>,
+        limits: Limits,
+        fresh_only: bool,
+    ) -> Option<Key> {
+        let Some(source) = key.ecs else {
+            return self
+                .cache
+                .get(key)
+                .filter(|entry| entry.eligible(limits) && (!fresh_only || entry.fresh()))
+                .map(|_| key.clone());
+        };
+        let entries = self.scoped.get(&Self::base(key))?;
+        select_scope_by(
+            entries,
+            address.unwrap_or(source.addr()),
+            key.client_source,
+            |entry| {
+                self.cache.get(&entry.value).is_some_and(|cached| {
+                    cached.eligible(limits) && (!fresh_only || cached.fresh())
+                })
+            },
+        )
+        .map(|entry| entry.value.clone())
+    }
+
     fn charge(key: &Key, answer: &Answer) -> usize {
         // Reserve space for both key copies (map and eviction order), the
         // parsed message, its record/query vectors and variable wire data.
@@ -81,6 +145,11 @@ impl State {
             .saturating_add(2 * key.query.name().len())
             .saturating_add(answer.storage_reservation())
             .saturating_add(2 * size_of::<usize>()) // Arc allocation header
+            .saturating_add(if key.ecs.is_some() {
+                size_of::<ScopedEntry<Key>>() + size_of::<Key>() + key.query.name().len()
+            } else {
+                0
+            })
     }
 
     fn remove_failure(&mut self, key: &Key) {
@@ -117,11 +186,52 @@ impl State {
         );
     }
 
-    fn remove(&mut self, key: &Key) {
+    fn remove_cached(&mut self, key: &Key) -> bool {
         if let Some(old) = self.cache.remove(key) {
             self.bytes -= old.charge;
+            if key.ecs.is_some() {
+                let base = Self::base(key);
+                if let Some(entries) = self.scoped.get_mut(&base) {
+                    entries.retain(|entry| &entry.value != key);
+                    if entries.is_empty() {
+                        self.scoped.remove(&base);
+                    }
+                }
+            }
+            true
+        } else {
+            false
+        }
+    }
+
+    fn remove(&mut self, key: &Key) {
+        if self.remove_cached(key) {
             self.order.retain(|k| k != key);
         }
+    }
+
+    fn prune_expired_scope(&mut self, key: &Key, limits: Limits) {
+        let base = Self::base(key);
+        let expired: HashSet<Key> = self
+            .scoped
+            .get(&base)
+            .into_iter()
+            .flatten()
+            .filter(|entry| {
+                self.cache
+                    .get(&entry.value)
+                    .is_none_or(|cached| !cached.eligible(limits))
+            })
+            .map(|entry| entry.value.clone())
+            .collect();
+        if expired.is_empty() {
+            return;
+        }
+        for old in &expired {
+            self.remove_cached(old);
+        }
+        // One global-order compaction for the entire bounded tuple batch.
+        self.order.retain(|old| !expired.contains(old));
     }
 
     fn publish(&mut self, key: &Key, result: &ResultRow, limits: Limits) {
@@ -130,20 +240,47 @@ impl State {
                 self.remove_failure(key);
                 self.remove(key);
                 let charge = Self::charge(key, answer);
-                if answer.ttl == 0 || charge > limits.cache_bytes {
+                let scope = if key.ecs.is_some() {
+                    Self::scoped_entry(key, answer, limits)
+                } else {
+                    None
+                };
+                if answer.ttl == 0
+                    || charge > limits.cache_bytes
+                    || (key.ecs.is_some() && scope.is_none())
+                {
                     return;
+                }
+                // Keep scope selection bounded even when the global entry
+                // limit is configured much higher. The cold answer is still
+                // returned; excess distinct prefixes are simply not cached.
+                if key.ecs.is_some()
+                    && self
+                        .scoped
+                        .get(&Self::base(key))
+                        .is_some_and(|entries| entries.len() >= 64)
+                {
+                    self.prune_expired_scope(key, limits);
+                    if self
+                        .scoped
+                        .get(&Self::base(key))
+                        .is_some_and(|entries| entries.len() >= 64)
+                    {
+                        return;
+                    }
                 }
                 while self.cache.len() >= limits.entries || self.bytes > limits.cache_bytes - charge
                 {
                     let Some(old) = self.order.pop_front() else {
                         break;
                     };
-                    if let Some(entry) = self.cache.remove(&old) {
-                        self.bytes -= entry.charge;
-                    }
+                    self.remove_cached(&old);
                 }
                 self.bytes += charge;
                 self.order.push_back(key.clone());
+                if let Some(scope) = scope {
+                    self.scoped.entry(Self::base(key)).or_default().push(scope);
+                }
                 self.cache.insert(
                     key.clone(),
                     Cached {
@@ -234,6 +371,16 @@ impl Pool {
     pub fn validates(&self, route: usize) -> Option<bool> {
         self.backends.get(route).map(|b| b.validate)
     }
+    pub fn ecs_enabled(&self, route: usize) -> bool {
+        self.backends.get(route).is_some_and(|b| b.ecs)
+    }
+    pub fn ecs_maximum(&self, address: std::net::IpAddr) -> u8 {
+        if address.is_ipv4() {
+            self.limits.max_ecs_v4
+        } else {
+            self.limits.max_ecs_v6
+        }
+    }
 
     fn start(&self, state: &mut State, key: &Key, background: bool) -> Option<Receiver> {
         if let Some(existing) = state.flights.get(key) {
@@ -277,7 +424,17 @@ impl Pool {
         Some(result)
     }
 
+    #[cfg(test)]
     pub async fn lookup(&self, key: Key, ingress_deadline: Instant) -> Result<Hit, Failure> {
+        self.lookup_with_address(key, None, ingress_deadline).await
+    }
+
+    pub async fn lookup_with_address(
+        &self,
+        key: Key,
+        address: Option<std::net::IpAddr>,
+        ingress_deadline: Instant,
+    ) -> Result<Hit, Failure> {
         let limits = self.limits;
         let now = Instant::now();
         if ingress_deadline <= now {
@@ -291,8 +448,8 @@ impl Pool {
             if key.unchecked {
                 let mut checked = key.clone();
                 checked.unchecked = false;
-                if let Some(entry) = state.cache.get(&checked)
-                    && entry.eligible(limits)
+                if let Some(selected) = state.selected_key(&checked, address, limits, false)
+                    && let Some(entry) = state.cache.get(&selected)
                     && (entry.fresh() || entry.backoff().is_some())
                 {
                     return Ok(entry.hit());
@@ -305,31 +462,39 @@ impl Pool {
             {
                 state.remove(&key);
             }
-            if let Some(reason) = state.failure(&key, Instant::now()) {
-                return Err(reason);
+            let failure = state.failure(&key, Instant::now());
+            if matches!(failure, Some(Failure::Bogus)) {
+                return Err(Failure::Bogus);
             }
-            let stale = state.cache.get(&key);
-            if let Some(entry) = stale {
-                if entry.fresh() {
-                    let hit = entry.hit();
-                    let answer = &entry.answer;
-                    let remaining = answer
-                        .ttl
-                        .saturating_sub(answer.received.elapsed().as_secs() as u32);
-                    if limits.prefetch_trigger > 0
-                        && remaining <= limits.prefetch_trigger
-                        && answer.ttl >= limits.prefetch_eligibility
-                        && answer.diagnostic.is_none()
-                        && answer.positive()
-                        && entry.backoff().is_none()
-                    {
-                        self.start(&mut state, &key, true);
-                    }
-                    return Ok(hit);
+            if let Some(selected) = state.selected_key(&key, address, limits, true) {
+                let entry = &state.cache[&selected];
+                let hit = entry.hit();
+                let answer = &entry.answer;
+                let remaining = answer
+                    .ttl
+                    .saturating_sub(answer.received.elapsed().as_secs() as u32);
+                if limits.prefetch_trigger > 0
+                    && remaining <= limits.prefetch_trigger
+                    && answer.ttl >= limits.prefetch_eligibility
+                    && answer.diagnostic.is_none()
+                    && answer.positive()
+                    && entry.backoff().is_none()
+                {
+                    self.start(&mut state, &key, true);
                 }
-                if entry.backoff().is_some() {
-                    return Ok(entry.hit());
-                }
+                return Ok(hit);
+            }
+            let stale_key = state.selected_key(&key, address, limits, false);
+            let stale = stale_key
+                .as_ref()
+                .and_then(|selected| state.cache.get(selected));
+            if let Some(entry) = stale
+                && (entry.backoff().is_some() || failure.is_some())
+            {
+                return Ok(entry.hit());
+            }
+            if let Some(reason) = failure {
+                return Err(reason);
             }
             let stale = stale.map(Cached::hit);
             let Ok(permit) = self.waiters.try_acquire() else {
@@ -338,7 +503,7 @@ impl Pool {
             let Some(rx) = self.start(&mut state, &key, false) else {
                 return stale.ok_or(Failure::Busy);
             };
-            (rx, permit, stale.is_some())
+            (rx, permit, stale_key.is_some())
         };
         let until = if stale {
             deadline.min(now + Duration::from_millis(limits.stale_wait_ms))
@@ -358,11 +523,13 @@ impl Pool {
                 cached: false,
             }),
             Err(err) => {
-                if stale
-                    && let Some(entry) = self.state.lock().unwrap().cache.get(&key)
-                    && entry.eligible(limits)
-                {
-                    return Ok(entry.hit());
+                if stale && !matches!(err, Failure::Bogus) {
+                    let state = self.state.lock().unwrap();
+                    if let Some(selected) = state.selected_key(&key, address, limits, false)
+                        && let Some(entry) = state.cache.get(&selected)
+                    {
+                        return Ok(entry.hit());
+                    }
                 }
                 Err(err)
             }

@@ -5,7 +5,10 @@ use hickory_resolver::proto::{
         rdata::{NSEC, RRSIG},
     },
     op::{Edns, Message, Query, ResponseCode},
-    rr::{Name, Record, RecordType, SerialNumber, rdata::opt::EdnsOption},
+    rr::{
+        Name, Record, RecordType, SerialNumber,
+        rdata::opt::{ClientSubnet, EdnsCode, EdnsOption},
+    },
 };
 use std::{
     mem::size_of,
@@ -13,6 +16,7 @@ use std::{
     sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
+use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_wire::datagram::Datagram;
 use tokio::time::Instant;
 
@@ -46,6 +50,7 @@ pub(super) struct Answer {
     pub errors: Vec<EdnsOption>,
     pub forwarded: bool,
     pub validating: bool,
+    pub ecs_scope: Option<UpstreamEcsScope>,
 }
 
 fn signature_limit<'a>(records: impl Iterator<Item = &'a Record>, stale: bool) -> Option<u32> {
@@ -267,6 +272,7 @@ impl Answer {
             errors: Vec::new(),
             forwarded: false,
             validating: checked,
+            ecs_scope: None,
         })
     }
 
@@ -297,7 +303,11 @@ fn extended_error(code: u16, text: &str) -> EdnsOption {
     EdnsOption::Unknown(15, raw)
 }
 
-pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<Datagram> {
+pub(super) fn render(
+    request: &Message,
+    result: Result<Hit, Failure>,
+    ecs_query: bool,
+) -> Option<Datagram> {
     let q = request.queries.first()?;
     let mut out = Message::response(request.metadata.id, request.metadata.op_code);
     out.add_query(q.clone());
@@ -308,6 +318,7 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
     let mut ede = None;
     let mut options = Vec::new();
     let mut reply_do = dnssec;
+    let mut ecs_scope = ecs_query.then_some(UpstreamEcsScope::Absent);
     match result {
         Ok(Hit {
             answer,
@@ -316,6 +327,9 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
         }) => {
             if !answer.live() {
                 return None;
+            }
+            if ecs_query {
+                ecs_scope = answer.ecs_scope;
             }
             let stale_ttl = if answer.secure
                 && let Some(ttl) = stale_ttl
@@ -449,6 +463,25 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
     if request.edns.is_some() {
         let mut opt = Edns::new();
         opt.set_max_payload(1232).set_dnssec_ok(reply_do);
+        if let (Some(scope), Some(client)) = (
+            ecs_scope,
+            request
+                .edns
+                .as_ref()
+                .and_then(|edns| edns.options().get_all(EdnsCode::Subnet).first().cloned()),
+        ) && let EdnsOption::Subnet(client) = client
+        {
+            let scope = match scope {
+                UpstreamEcsScope::Absent => 0,
+                UpstreamEcsScope::Reported(scope) => scope,
+            };
+            opt.options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(
+                    client.addr(),
+                    client.source_prefix(),
+                    scope,
+                )));
+        }
         for option in options {
             opt.options_mut().insert(option);
         }
@@ -534,6 +567,8 @@ mod tests {
                 generation: 0,
                 query: query.clone(),
                 unchecked: false,
+                ecs: None,
+                client_source: None,
             };
             let mut message = Message::response(0, OpCode::Query);
             message.metadata.response_code = rcode;
@@ -680,6 +715,8 @@ mod tests {
                 generation: 0,
                 query: query.clone(),
                 unchecked: false,
+                ecs: None,
+                client_source: None,
             };
             let mut message = Message::response(0, OpCode::Query);
             message.add_query(query.clone());
@@ -722,7 +759,10 @@ mod tests {
                 stale_ttl: Some(30),
                 cached: true,
             };
-            let reply = render(&request, Ok(hit)).unwrap().encode_public().unwrap();
+            let reply = render(&request, Ok(hit), false)
+                .unwrap()
+                .encode_public()
+                .unwrap();
             let reply = Message::from_vec(&reply).unwrap();
             assert!(reply.metadata.authentic_data);
             assert_eq!(reply.answers.len(), 2);
@@ -769,7 +809,8 @@ mod tests {
                         answer: Arc::new(expired),
                         stale_ttl: Some(30),
                         cached: true,
-                    })
+                    }),
+                    false,
                 )
                 .is_none(),
                 "{kind}"
@@ -789,6 +830,8 @@ mod tests {
             generation: 0,
             query,
             unchecked: false,
+            ecs: None,
+            client_source: None,
         };
         for (alias_ttl, target_ttl) in [(30, 60), (60, 30)] {
             let mut msg = Message::response(0, OpCode::Query);
@@ -810,7 +853,10 @@ mod tests {
                 stale_ttl: None,
                 cached: true,
             };
-            let bytes = render(&request, Ok(hit)).unwrap().encode_public().unwrap();
+            let bytes = render(&request, Ok(hit), false)
+                .unwrap()
+                .encode_public()
+                .unwrap();
             let reply = Message::from_vec(&bytes).unwrap();
             assert!(!reply.metadata.recursion_desired);
             assert_eq!(reply.answers[0].ttl, alias_ttl - 5);
@@ -827,7 +873,7 @@ mod tests {
                 Name::from_ascii("example.").unwrap(),
                 RecordType::A,
             ));
-            let bytes = render(&request, Err(Failure::Upstream))
+            let bytes = render(&request, Err(Failure::Upstream), false)
                 .unwrap()
                 .encode_public()
                 .unwrap();
@@ -835,5 +881,37 @@ mod tests {
             assert_eq!(reply.metadata.recursion_desired, desired);
             assert_eq!(reply.metadata.response_code, ResponseCode::ServFail);
         }
+    }
+
+    #[test]
+    fn native_ecs_error_reply_echoes_conservative_scope_zero() {
+        let mut request = Message::query();
+        request.add_query(Query::query(
+            Name::from_ascii("ecs.example.").unwrap(),
+            RecordType::A,
+        ));
+        let mut edns = Edns::new();
+        edns.options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(
+                "198.51.100.0".parse().unwrap(),
+                24,
+                0,
+            )));
+        request.set_edns(edns);
+        let failure = render(&request, Err(Failure::Upstream), true).unwrap();
+        let echoed = failure.ecs_option().unwrap().unwrap();
+        assert_eq!(
+            echoed.address,
+            "198.51.100.0".parse::<std::net::IpAddr>().unwrap()
+        );
+        assert_eq!(echoed.source_prefix, 24);
+        assert_eq!(echoed.scope_prefix, 0);
+        assert!(
+            render(&request, Err(Failure::Upstream), false)
+                .unwrap()
+                .ecs_option()
+                .unwrap()
+                .is_none()
+        );
     }
 }

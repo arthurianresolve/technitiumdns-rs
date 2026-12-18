@@ -1,0 +1,848 @@
+use super::*;
+use hickory_resolver::proto::{
+    op::{Edns, MessageType, OpCode, ResponseCode},
+    rr::{
+        DNSClass, RData, Record, RecordType,
+        rdata::{
+            A, CNAME, SOA,
+            opt::{ClientSubnet, EdnsCode, EdnsOption},
+        },
+    },
+};
+use serde_json::json;
+use std::{
+    net::{IpAddr, Ipv4Addr, SocketAddr},
+    time::Duration,
+};
+use tdns_transport::Transport;
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::{TcpListener, UdpSocket},
+    time::{Instant, timeout},
+};
+
+fn query_with_ecs(id: u16, address: IpAddr, source: u8) -> Datagram {
+    custom_query(
+        id,
+        Some(ClientSubnet::new(address, source, 0)),
+        RecordType::A,
+        DNSClass::IN,
+    )
+}
+
+fn custom_query(id: u16, ecs: Option<ClientSubnet>, kind: RecordType, class: DNSClass) -> Datagram {
+    let mut message = Message::new(id, MessageType::Query, OpCode::Query);
+    message.metadata.recursion_desired = true;
+    let mut question = Query::query(Name::from_ascii("ecs.lab.example.").unwrap(), kind);
+    question.set_query_class(class);
+    message.add_query(question);
+    if let Some(ecs) = ecs {
+        let mut edns = Edns::new();
+        edns.options_mut().insert(EdnsOption::Subnet(ecs));
+        message.set_edns(edns);
+    }
+    Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+fn query(id: u16, address: Ipv4Addr) -> Datagram {
+    query_with_ecs(id, IpAddr::V4(address), 32)
+}
+
+fn ingress() -> Ingress {
+    Ingress {
+        peer: "127.0.0.31:53000".parse().unwrap(),
+        proxy_peer: None,
+        listener: "127.0.0.1:53001".parse().unwrap(),
+        transport: Transport::Udp,
+        deadline: Instant::now() + Duration::from_secs(2),
+    }
+}
+
+fn service(socket: &UdpSocket) -> Arc<Service> {
+    service_at(socket.local_addr().unwrap(), "udp")
+}
+
+fn service_at(address: SocketAddr, mode: &str) -> Arc<Service> {
+    let config = json!({
+        "views":[{"clients":"127.0.0.0/8", "default":{
+            "mode":mode, "address":address,
+            "validate":false, "ecs":true
+        }}],
+        "limits":{"max_ecs_v4":24,"failure_secs":1}
+    });
+    Arc::new(Setup::read(config.to_string().as_bytes()).unwrap().service)
+}
+
+async fn receive(socket: &UdpSocket) -> (Message, SocketAddr) {
+    let mut bytes = [0; 2048];
+    let (len, peer) = timeout(Duration::from_secs(2), socket.recv_from(&mut bytes))
+        .await
+        .unwrap()
+        .unwrap();
+    (Message::from_vec(&bytes[..len]).unwrap(), peer)
+}
+
+fn outbound_ecs(request: &Message) -> ClientSubnet {
+    let options = request
+        .edns
+        .as_ref()
+        .unwrap()
+        .options()
+        .get_all(EdnsCode::Subnet);
+    let [EdnsOption::Subnet(ecs)] = options.as_slice() else {
+        panic!("one ECS expected")
+    };
+    *ecs
+}
+
+async fn respond(
+    socket: &UdpSocket,
+    request: (Message, SocketAddr),
+    address: Ipv4Addr,
+    scope: Option<u8>,
+) {
+    let (query, peer) = request;
+    let reply = positive_reply(&query, address, scope);
+    socket
+        .send_to(&reply.to_vec().unwrap(), peer)
+        .await
+        .unwrap();
+}
+
+fn positive_reply(query: &Message, address: Ipv4Addr, scope: Option<u8>) -> Message {
+    let mut reply = Message::response(query.metadata.id, OpCode::Query);
+    reply.metadata.recursion_available = true;
+    reply.add_query(query.queries[0].clone());
+    reply.add_answer(Record::from_rdata(
+        query.queries[0].name().clone(),
+        60,
+        RData::A(A(address)),
+    ));
+    if let Some(scope) = scope {
+        let sent = outbound_ecs(query);
+        let mut edns = Edns::new();
+        edns.options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(
+                sent.addr(),
+                sent.source_prefix(),
+                scope,
+            )));
+        reply.set_edns(edns);
+    }
+    reply
+}
+
+async fn respond_negative(socket: &UdpSocket, request: (Message, SocketAddr)) {
+    let (query, peer) = request;
+    let sent = outbound_ecs(&query);
+    let mut reply = Message::response(query.metadata.id, OpCode::Query);
+    reply.metadata.response_code = ResponseCode::NXDomain;
+    reply.metadata.recursion_available = true;
+    reply.add_query(query.queries[0].clone());
+    let zone = Name::from_ascii("lab.example.").unwrap();
+    reply.add_authority(Record::from_rdata(
+        zone.clone(),
+        60,
+        RData::SOA(SOA::new(zone.clone(), zone, 1, 60, 60, 60, 60)),
+    ));
+    let mut edns = Edns::new();
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            sent.addr(),
+            sent.source_prefix(),
+            24,
+        )));
+    reply.set_edns(edns);
+    socket
+        .send_to(&reply.to_vec().unwrap(), peer)
+        .await
+        .unwrap();
+}
+
+async fn respond_nodata(socket: &UdpSocket, request: (Message, SocketAddr)) {
+    let (query, peer) = request;
+    let mut reply = Message::response(query.metadata.id, OpCode::Query);
+    reply.metadata.recursion_available = true;
+    reply.add_query(query.queries[0].clone());
+    let zone = Name::from_ascii("lab.example.").unwrap();
+    reply.add_authority(Record::from_rdata(
+        zone.clone(),
+        60,
+        RData::SOA(SOA::new(zone.clone(), zone, 1, 60, 60, 60, 60)),
+    ));
+    socket
+        .send_to(&reply.to_vec().unwrap(), peer)
+        .await
+        .unwrap();
+}
+
+fn answer(response: &Datagram) -> Ipv4Addr {
+    let message = Message::from_vec(&response.encode_public().unwrap()).unwrap();
+    message
+        .answers
+        .iter()
+        .find_map(|record| record.try_borrow::<A>().map(|address| address.data().0))
+        .unwrap()
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_forwarding_caps_isolates_and_reuses_scoped_answers() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    let first = query(101, Ipv4Addr::new(198, 51, 100, 77));
+    let second = query(102, Ipv4Addr::new(198, 51, 101, 88));
+    let s1 = Arc::clone(&service);
+    let s2 = Arc::clone(&service);
+    let f1 =
+        tokio::spawn(async move { s1.lookup(&first, ingress(), 0, 0).await.unwrap().unwrap() });
+    let f2 =
+        tokio::spawn(async move { s2.lookup(&second, ingress(), 0, 0).await.unwrap().unwrap() });
+
+    // Both must reach the peer before either response is released. This also
+    // catches coalescing inside a Hickory client shared across ECS prefixes.
+    let a = receive(&socket).await;
+    let b = receive(&socket).await;
+    let (lower, upper) = if outbound_ecs(&a.0).addr() == IpAddr::V4(Ipv4Addr::new(198, 51, 100, 0))
+    {
+        (a, b)
+    } else {
+        (b, a)
+    };
+    for (request, source) in [(&lower.0, 100), (&upper.0, 101)] {
+        let ecs = outbound_ecs(request);
+        assert_eq!(ecs.addr(), IpAddr::V4(Ipv4Addr::new(198, 51, source, 0)));
+        assert_eq!(ecs.source_prefix(), 24);
+        assert_eq!(ecs.scope_prefix(), 0);
+    }
+    respond(&socket, upper, Ipv4Addr::new(192, 0, 2, 2), Some(24)).await;
+    respond(&socket, lower, Ipv4Addr::new(192, 0, 2, 1), Some(24)).await;
+    let lower_reply = f1.await.unwrap();
+    let upper_reply = f2.await.unwrap();
+    assert_eq!(answer(&lower_reply), Ipv4Addr::new(192, 0, 2, 1));
+    assert_eq!(answer(&upper_reply), Ipv4Addr::new(192, 0, 2, 2));
+    assert_eq!(lower_reply.ecs_option().unwrap().unwrap().scope_prefix, 24);
+    assert_eq!(upper_reply.ecs_option().unwrap().unwrap().scope_prefix, 24);
+
+    let same_prefix = query(103, Ipv4Addr::new(198, 51, 100, 99));
+    let warm = service
+        .lookup(&same_prefix, ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 1));
+    assert_eq!(
+        warm.ecs_option().unwrap().unwrap().address,
+        IpAddr::V4(Ipv4Addr::new(198, 51, 100, 99))
+    );
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_absent_upstream_ecs_is_public_scope_zero() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    let first = query(201, Ipv4Addr::new(198, 51, 100, 77));
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&first, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    respond(
+        &socket,
+        receive(&socket).await,
+        Ipv4Addr::new(192, 0, 2, 3),
+        None,
+    )
+    .await;
+    let first = worker.await.unwrap();
+    assert_eq!(first.ecs_option().unwrap().unwrap().scope_prefix, 0);
+    let other = query(202, Ipv4Addr::new(203, 0, 113, 1));
+    let warm = service
+        .lookup(&other, ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 3));
+    assert_eq!(warm.ecs_option().unwrap().unwrap().scope_prefix, 0);
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_negative_cache_remains_scoped() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    let first = query(301, Ipv4Addr::new(198, 51, 100, 77));
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&first, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    respond_negative(&socket, receive(&socket).await).await;
+    let first = worker.await.unwrap();
+    let rcode = |response: &Datagram| {
+        Message::from_vec(&response.encode_public().unwrap())
+            .unwrap()
+            .metadata
+            .response_code
+    };
+    assert_eq!(rcode(&first), ResponseCode::NXDomain);
+    assert_eq!(first.ecs_option().unwrap().unwrap().scope_prefix, 24);
+
+    let same = query(302, Ipv4Addr::new(198, 51, 100, 88));
+    let warm = service
+        .lookup(&same, ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(rcode(&warm), ResponseCode::NXDomain);
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+
+    let other = query(303, Ipv4Addr::new(198, 51, 101, 88));
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&other, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    respond(
+        &socket,
+        receive(&socket).await,
+        Ipv4Addr::new(192, 0, 2, 4),
+        Some(24),
+    )
+    .await;
+    assert_eq!(answer(&worker.await.unwrap()), Ipv4Addr::new(192, 0, 2, 4));
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_ipv6_source_cap_and_warm_scope() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    let address: IpAddr = "2001:db8:abcd:1234::42".parse().unwrap();
+    let first = query_with_ecs(401, address, 128);
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&first, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    let outbound = receive(&socket).await;
+    let ecs = outbound_ecs(&outbound.0);
+    assert_eq!(
+        ecs.addr(),
+        "2001:db8:abcd:1200::".parse::<IpAddr>().unwrap()
+    );
+    assert_eq!(ecs.source_prefix(), 56);
+    respond(&socket, outbound, Ipv4Addr::new(192, 0, 2, 5), Some(56)).await;
+    let first = worker.await.unwrap();
+    let echoed = first.ecs_option().unwrap().unwrap();
+    assert_eq!(echoed.address, address);
+    assert_eq!(echoed.source_prefix, 128);
+    assert_eq!(echoed.scope_prefix, 56);
+
+    let other = query_with_ecs(402, "2001:db8:abcd:12ff::1".parse().unwrap(), 128);
+    let warm = service
+        .lookup(&other, ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 5));
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_tcp_forwarder_preserves_ecs_and_warm_scope() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let service = service_at(listener.local_addr().unwrap(), "tcp");
+    let first = query(501, Ipv4Addr::new(198, 51, 100, 77));
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&first, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    let (mut stream, _) = timeout(Duration::from_secs(2), listener.accept())
+        .await
+        .unwrap()
+        .unwrap();
+    let mut length = [0; 2];
+    stream.read_exact(&mut length).await.unwrap();
+    let mut bytes = vec![0; u16::from_be_bytes(length) as usize];
+    stream.read_exact(&mut bytes).await.unwrap();
+    let request = Message::from_vec(&bytes).unwrap();
+    let ecs = outbound_ecs(&request);
+    assert_eq!(ecs.addr(), "198.51.100.0".parse::<IpAddr>().unwrap());
+    assert_eq!(ecs.source_prefix(), 24);
+    let reply = positive_reply(&request, Ipv4Addr::new(192, 0, 2, 6), Some(24));
+    let bytes = reply.to_vec().unwrap();
+    stream
+        .write_all(&(bytes.len() as u16).to_be_bytes())
+        .await
+        .unwrap();
+    stream.write_all(&bytes).await.unwrap();
+    let first = worker.await.unwrap();
+    assert_eq!(answer(&first), Ipv4Addr::new(192, 0, 2, 6));
+    assert_eq!(first.ecs_option().unwrap().unwrap().scope_prefix, 24);
+
+    let same = query(502, Ipv4Addr::new(198, 51, 100, 88));
+    let warm = service
+        .lookup(&same, ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 6));
+    assert_eq!(
+        warm.ecs_option().unwrap().unwrap().address,
+        IpAddr::V4(Ipv4Addr::new(198, 51, 100, 88))
+    );
+    assert!(!matches!(
+        timeout(Duration::from_millis(50), stream.read_u16()).await,
+        Ok(Ok(_))
+    ));
+    assert!(
+        timeout(Duration::from_millis(50), listener.accept())
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_no_client_ecs_uses_capped_socket_and_no_public_option() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    let first = custom_query(601, None, RecordType::A, DNSClass::IN);
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&first, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    let outbound = receive(&socket).await;
+    assert_eq!(
+        outbound_ecs(&outbound.0).addr(),
+        "127.0.0.0".parse::<IpAddr>().unwrap()
+    );
+    assert_eq!(outbound_ecs(&outbound.0).source_prefix(), 24);
+    respond(&socket, outbound, Ipv4Addr::new(192, 0, 2, 7), Some(24)).await;
+    let first = worker.await.unwrap();
+    assert_eq!(answer(&first), Ipv4Addr::new(192, 0, 2, 7));
+    assert!(first.ecs_option().unwrap().is_none());
+
+    let with_ecs = query(602, Ipv4Addr::new(127, 0, 0, 32));
+    let warm = service
+        .lookup(&with_ecs, ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 7));
+    assert_eq!(warm.ecs_option().unwrap().unwrap().scope_prefix, 24);
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_client_zero_source_never_discloses_socket_prefix() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    let first = query_with_ecs(611, "0.0.0.0".parse().unwrap(), 0);
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&first, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    let outbound = receive(&socket).await;
+    assert_eq!(
+        outbound_ecs(&outbound.0).addr(),
+        "0.0.0.0".parse::<IpAddr>().unwrap()
+    );
+    assert_eq!(outbound_ecs(&outbound.0).source_prefix(), 0);
+    respond(&socket, outbound, Ipv4Addr::new(192, 0, 2, 8), Some(0)).await;
+    let first = worker.await.unwrap();
+    assert_eq!(answer(&first), Ipv4Addr::new(192, 0, 2, 8));
+    assert_eq!(first.ecs_option().unwrap().unwrap().source_prefix, 0);
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_refused_ecs_retries_plain_and_caches_public_zero() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    let first = query(621, Ipv4Addr::new(198, 51, 100, 77));
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&first, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    let (outbound, peer) = receive(&socket).await;
+    assert_eq!(outbound_ecs(&outbound).source_prefix(), 24);
+    let mut refused = Message::response(outbound.metadata.id, OpCode::Query);
+    refused.metadata.response_code = ResponseCode::Refused;
+    refused.add_query(outbound.queries[0].clone());
+    let sent = outbound_ecs(&outbound);
+    let mut edns = Edns::new();
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            sent.addr(),
+            sent.source_prefix(),
+            32,
+        )));
+    refused.set_edns(edns);
+    socket
+        .send_to(&refused.to_vec().unwrap(), peer)
+        .await
+        .unwrap();
+
+    let fallback = receive(&socket).await;
+    assert!(
+        fallback
+            .0
+            .edns
+            .as_ref()
+            .is_none_or(|edns| edns.options().get_all(EdnsCode::Subnet).is_empty())
+    );
+    let reply = positive_reply(&fallback.0, Ipv4Addr::new(192, 0, 2, 9), None);
+    socket
+        .send_to(&reply.to_vec().unwrap(), fallback.1)
+        .await
+        .unwrap();
+    let first = worker.await.unwrap();
+    assert_eq!(answer(&first), Ipv4Addr::new(192, 0, 2, 9));
+    assert_eq!(first.ecs_option().unwrap().unwrap().scope_prefix, 0);
+
+    let other = query(622, Ipv4Addr::new(203, 0, 113, 77));
+    let warm = service
+        .lookup(&other, ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 9));
+    assert_eq!(warm.ecs_option().unwrap().unwrap().scope_prefix, 0);
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_dnssec_meta_queries_do_not_send_ecs() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    for (id, kind) in [(631, RecordType::DNSKEY), (632, RecordType::DS)] {
+        let request = custom_query(
+            id,
+            Some(ClientSubnet::new("198.51.100.0".parse().unwrap(), 24, 0)),
+            kind,
+            DNSClass::IN,
+        );
+        let worker = {
+            let service = Arc::clone(&service);
+            tokio::spawn(async move {
+                service
+                    .lookup(&request, ingress(), 0, 0)
+                    .await
+                    .unwrap()
+                    .unwrap()
+            })
+        };
+        let inbound = receive(&socket).await;
+        assert!(
+            inbound
+                .0
+                .edns
+                .as_ref()
+                .is_none_or(|edns| edns.options().get_all(EdnsCode::Subnet).is_empty())
+        );
+        respond_nodata(&socket, inbound).await;
+        let response = worker.await.unwrap();
+        let message = Message::from_vec(&response.encode_public().unwrap()).unwrap();
+        assert_eq!(message.metadata.response_code, ResponseCode::NoError);
+        assert_eq!(response.ecs_option().unwrap().unwrap().scope_prefix, 0);
+    }
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_rejects_non_in_ecs_before_peer_work() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    let request = custom_query(
+        641,
+        Some(ClientSubnet::new("198.51.100.0".parse().unwrap(), 24, 0)),
+        RecordType::A,
+        DNSClass::CH,
+    );
+    let response = service
+        .lookup(&request, ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    let message = Message::from_vec(&response.encode_public().unwrap()).unwrap();
+    assert_eq!(message.metadata.response_code, ResponseCode::FormErr);
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_invalid_typed_client_scope_returns_formerr() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    let valid = query(642, Ipv4Addr::new(198, 51, 100, 77));
+    let mut message = Message::from_vec(&valid.encode_public().unwrap()).unwrap();
+    let edns = message.edns.as_mut().unwrap();
+    edns.options_mut().remove(EdnsCode::Subnet);
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            "198.51.100.77".parse().unwrap(),
+            32,
+            24,
+        )));
+    let invalid = Datagram::decode(&message.to_vec().unwrap()).unwrap();
+    let response = service
+        .lookup(&invalid, ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    let message = Message::from_vec(&response.encode_public().unwrap()).unwrap();
+    assert_eq!(message.metadata.response_code, ResponseCode::FormErr);
+    assert!(response.ecs_option().unwrap().is_none());
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_cname_chain_uses_narrowest_observed_scope() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    let first = query(651, Ipv4Addr::new(198, 51, 100, 77));
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&first, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    let (initial, peer) = receive(&socket).await;
+    let sent = outbound_ecs(&initial);
+    let target = Name::from_ascii("target.lab.example.").unwrap();
+    let mut alias = Message::response(initial.metadata.id, OpCode::Query);
+    alias.metadata.recursion_available = true;
+    alias.add_query(initial.queries[0].clone());
+    alias.add_answer(Record::from_rdata(
+        initial.queries[0].name().clone(),
+        60,
+        RData::CNAME(CNAME(target.clone())),
+    ));
+    let mut edns = Edns::new();
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            sent.addr(),
+            sent.source_prefix(),
+            16,
+        )));
+    alias.set_edns(edns);
+    socket
+        .send_to(&alias.to_vec().unwrap(), peer)
+        .await
+        .unwrap();
+
+    let final_query = receive(&socket).await;
+    assert_eq!(final_query.0.queries[0].name(), &target);
+    respond(&socket, final_query, Ipv4Addr::new(192, 0, 2, 10), Some(24)).await;
+    let first = worker.await.unwrap();
+    assert_eq!(answer(&first), Ipv4Addr::new(192, 0, 2, 10));
+    let message = Message::from_vec(&first.encode_public().unwrap()).unwrap();
+    assert!(message.answers.iter().any(|record| {
+        record.name == Name::from_ascii("ecs.lab.example.").unwrap()
+            && record.record_type() == RecordType::CNAME
+    }));
+    assert!(
+        message
+            .answers
+            .iter()
+            .any(|record| { record.name == target && record.record_type() == RecordType::A })
+    );
+    assert_eq!(first.ecs_option().unwrap().unwrap().scope_prefix, 24);
+
+    let same = query(652, Ipv4Addr::new(198, 51, 100, 88));
+    let warm = service
+        .lookup(&same, ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 10));
+    assert_eq!(warm.ecs_option().unwrap().unwrap().scope_prefix, 24);
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+
+    let other = query(653, Ipv4Addr::new(198, 51, 101, 88));
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&other, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    respond(
+        &socket,
+        receive(&socket).await,
+        Ipv4Addr::new(192, 0, 2, 11),
+        Some(24),
+    )
+    .await;
+    assert_eq!(answer(&worker.await.unwrap()), Ipv4Addr::new(192, 0, 2, 11));
+}
+
+async fn cname_negative_probe(rcode: ResponseCode) {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service(&socket);
+    let request = query(661, Ipv4Addr::new(198, 51, 100, 77));
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&request, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    let (initial, peer) = receive(&socket).await;
+    let sent = outbound_ecs(&initial);
+    let target = Name::from_ascii("missing.lab.example.").unwrap();
+    let mut alias = Message::response(initial.metadata.id, OpCode::Query);
+    alias.metadata.recursion_available = true;
+    alias.add_query(initial.queries[0].clone());
+    alias.add_answer(Record::from_rdata(
+        initial.queries[0].name().clone(),
+        60,
+        RData::CNAME(CNAME(target.clone())),
+    ));
+    let mut opt = Edns::new();
+    opt.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            sent.addr(),
+            sent.source_prefix(),
+            24,
+        )));
+    alias.set_edns(opt);
+    socket
+        .send_to(&alias.to_vec().unwrap(), peer)
+        .await
+        .unwrap();
+
+    let (terminal, peer) = receive(&socket).await;
+    assert_eq!(terminal.queries[0].name(), &target);
+    let mut denial = Message::response(terminal.metadata.id, OpCode::Query);
+    denial.metadata.response_code = rcode;
+    denial.metadata.recursion_available = true;
+    denial.add_query(terminal.queries[0].clone());
+    let zone = Name::from_ascii("lab.example.").unwrap();
+    denial.add_authority(Record::from_rdata(
+        zone.clone(),
+        60,
+        RData::SOA(SOA::new(zone.clone(), zone, 1, 60, 60, 60, 60)),
+    ));
+    let mut opt = Edns::new();
+    opt.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            sent.addr(),
+            sent.source_prefix(),
+            24,
+        )));
+    denial.set_edns(opt);
+    socket
+        .send_to(&denial.to_vec().unwrap(), peer)
+        .await
+        .unwrap();
+
+    let response = worker.await.unwrap();
+    let message = Message::from_vec(&response.encode_public().unwrap()).unwrap();
+    // Current candidate returns SERVFAIL here because Hickory's negative
+    // error retains only the terminal query and drops the alias chain.
+    assert_eq!(message.metadata.response_code, rcode);
+    assert!(message.answers.iter().any(|record| {
+        record.name == Name::from_ascii("ecs.lab.example.").unwrap()
+            && record.record_type() == RecordType::CNAME
+    }));
+}
+
+#[tokio::test]
+#[ignore = "S05 open: preserve CNAME and terminal NXDOMAIN instead of SERVFAIL"]
+async fn s05_ecs_001_native_cname_terminal_nxdomain_probe() {
+    cname_negative_probe(ResponseCode::NXDomain).await;
+}
+
+#[tokio::test]
+#[ignore = "S05 open: preserve CNAME and terminal NODATA instead of SERVFAIL"]
+async fn s05_ecs_001_native_cname_terminal_nodata_probe() {
+    cname_negative_probe(ResponseCode::NoError).await;
+}

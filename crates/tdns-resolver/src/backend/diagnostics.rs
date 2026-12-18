@@ -8,6 +8,7 @@ use hickory_resolver::proto::{
     rr::{RecordType, rdata::opt::EdnsCode},
 };
 use std::sync::{Arc, Mutex};
+use tdns_cache::ecs_cache::UpstreamEcsScope;
 
 type Trace = Arc<Mutex<Evidence>>;
 
@@ -26,9 +27,26 @@ pub(super) struct Evidence {
     keys: Vec<DNSKEY>,
     delegations: Vec<DS>,
     ambiguous: bool,
+    ecs_scope: Option<UpstreamEcsScope>,
 }
 
 impl Evidence {
+    pub(super) fn observe_ecs(&mut self, scope: UpstreamEcsScope) {
+        self.ecs_scope = Some(match (self.ecs_scope, scope) {
+            (Some(UpstreamEcsScope::Reported(old)), UpstreamEcsScope::Reported(new)) => {
+                UpstreamEcsScope::Reported(old.max(new))
+            }
+            (Some(UpstreamEcsScope::Reported(old)), UpstreamEcsScope::Absent) => {
+                UpstreamEcsScope::Reported(old)
+            }
+            (Some(UpstreamEcsScope::Absent), UpstreamEcsScope::Reported(new)) => {
+                UpstreamEcsScope::Reported(new)
+            }
+            (_, UpstreamEcsScope::Absent) => UpstreamEcsScope::Absent,
+            (None, UpstreamEcsScope::Reported(new)) => UpstreamEcsScope::Reported(new),
+        });
+    }
+
     pub(super) fn observe(&mut self, response: &DnsResponse) {
         let question = &self.question;
         let [query] = response.queries.as_slice() else {
@@ -131,6 +149,7 @@ pub(super) async fn lookup(backend: &Backend, key: &Key) -> Result<Answer, Failu
         keys: Vec::new(),
         delegations: Vec::new(),
         ambiguous: false,
+        ecs_scope: None,
     }));
     let result = TRACE.scope(trace.clone(), backend.request(key)).await;
     let checked = backend.validate && !key.unchecked;
@@ -202,5 +221,16 @@ pub(super) async fn lookup(backend: &Backend, key: &Key) -> Result<Answer, Failu
     }
     answer.forwarded = matches!(backend.normal, super::Client::Forward(_));
     answer.validating = backend.validate;
+    if key.ecs.is_some() {
+        answer.ecs_scope = Some(
+            observed
+                .ecs_scope
+                .or_else(|| {
+                    matches!(key.query.query_type(), RecordType::DNSKEY | RecordType::DS)
+                        .then_some(UpstreamEcsScope::Absent)
+                })
+                .ok_or(Failure::Upstream)?,
+        );
+    }
     Ok(answer)
 }

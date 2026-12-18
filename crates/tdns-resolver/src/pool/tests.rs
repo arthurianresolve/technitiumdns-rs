@@ -8,6 +8,7 @@ use hickory_resolver::proto::{
     rr::{Name, RData, Record, RecordType, rdata::A},
 };
 use serde_json::json;
+use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tokio::{net::UdpSocket, task::yield_now, time::timeout};
 
 fn key(name: &str) -> Key {
@@ -16,7 +17,284 @@ fn key(name: &str) -> Key {
         generation: 0,
         query: Query::query(Name::from_ascii(name).unwrap(), RecordType::A),
         unchecked: false,
+        ecs: None,
+        client_source: None,
     }
+}
+
+fn ecs_key(source: &str) -> Key {
+    let mut key = key("scoped.example.");
+    key.ecs = Some(source.parse().unwrap());
+    key.client_source = key.ecs.map(|network| network.prefix_len());
+    key
+}
+
+fn scoped_answer(key: &Key, address: [u8; 4], scope: u8, age: u64) -> Arc<Answer> {
+    let mut message = Message::response(0, OpCode::Query);
+    message.add_query(key.query.clone());
+    message.add_answer(Record::from_rdata(
+        key.query.name().clone(),
+        60,
+        RData::A(A(address.into())),
+    ));
+    let mut answer = Answer::new(key, message, false).unwrap();
+    answer.ecs_scope = Some(UpstreamEcsScope::Reported(scope));
+    answer.received = Instant::now() - Duration::from_secs(age);
+    Arc::new(answer)
+}
+
+#[test]
+fn s05_ecs_001_native_cache_selects_longest_live_scope_in_both_arrival_orders() {
+    let limits = Limits {
+        stale_secs: 120,
+        ..Limits::default()
+    };
+    let broad = ecs_key("198.51.0.0/16");
+    let narrow = ecs_key("198.51.100.0/24");
+    let upper = ecs_key("198.51.101.0/24");
+    for reverse in [false, true] {
+        let mut state = State::default();
+        let entries = [
+            (&broad, scoped_answer(&broad, [192, 0, 2, 1], 16, 0)),
+            (&narrow, scoped_answer(&narrow, [192, 0, 2, 2], 24, 0)),
+        ];
+        for (key, answer) in if reverse {
+            entries.into_iter().rev().collect::<Vec<_>>()
+        } else {
+            entries.into_iter().collect::<Vec<_>>()
+        } {
+            state.publish(key, &Ok(answer), limits);
+        }
+        assert_eq!(
+            state.selected_key(
+                &narrow,
+                Some("198.51.100.77".parse().unwrap()),
+                limits,
+                true
+            ),
+            Some(narrow.clone())
+        );
+        assert_eq!(
+            state.selected_key(&upper, Some("198.51.101.77".parse().unwrap()), limits, true),
+            Some(broad.clone())
+        );
+        let mut other_view = narrow.clone();
+        other_view.route = 1;
+        assert_eq!(
+            state.selected_key(
+                &other_view,
+                Some("198.51.100.77".parse().unwrap()),
+                limits,
+                true
+            ),
+            None
+        );
+    }
+}
+
+#[test]
+fn s05_ecs_001_native_exact_source_fallback_and_stale_window() {
+    let limits = Limits {
+        stale_secs: 120,
+        ..Limits::default()
+    };
+    let short = ecs_key("198.51.0.0/16");
+    let narrow = ecs_key("198.51.100.0/24");
+    let mut state = State::default();
+    // Upstream scope /24 is longer than source /16, which is below the
+    // configured maximum /24. It is an exact-source fallback only.
+    state.publish(
+        &short,
+        &Ok(scoped_answer(&short, [192, 0, 2, 1], 24, 0)),
+        limits,
+    );
+    assert_eq!(
+        state.selected_key(&short, Some("198.51.100.77".parse().unwrap()), limits, true),
+        Some(short.clone())
+    );
+    assert_eq!(
+        state.selected_key(
+            &narrow,
+            Some("198.51.100.77".parse().unwrap()),
+            limits,
+            true
+        ),
+        None
+    );
+
+    // A fresh covering answer outranks that exact-source entry. Once the
+    // narrow answer expires, only an eligible stale lookup can find it.
+    state.publish(
+        &narrow,
+        &Ok(scoped_answer(&narrow, [192, 0, 2, 2], 24, 61)),
+        limits,
+    );
+    assert_eq!(
+        state.selected_key(&short, Some("198.51.100.77".parse().unwrap()), limits, true),
+        Some(short.clone())
+    );
+    assert_eq!(
+        state.selected_key(
+            &narrow,
+            Some("198.51.100.77".parse().unwrap()),
+            limits,
+            true
+        ),
+        None
+    );
+    assert_eq!(
+        state.selected_key(
+            &narrow,
+            Some("198.51.100.77".parse().unwrap()),
+            limits,
+            false
+        ),
+        Some(narrow.clone())
+    );
+    state.remember_failure(&short, Failure::Upstream, limits);
+    assert_eq!(
+        state.failure(&short, Instant::now()),
+        Some(Failure::Upstream)
+    );
+    assert_eq!(state.failure(&narrow, Instant::now()), None);
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_failure_does_not_hide_later_fresh_broad_scope() {
+    let limits = Limits::default();
+    let pool = Pool::new(Vec::new(), limits);
+    let broad = ecs_key("198.51.100.0/24");
+    let failed = ecs_key("203.0.113.0/24");
+    {
+        let mut state = pool.state.lock().unwrap();
+        state.remember_failure(&failed, Failure::Upstream, limits);
+        let mut answer = scoped_answer(&broad, [192, 0, 2, 1], 0, 0);
+        Arc::get_mut(&mut answer).unwrap().ecs_scope = Some(UpstreamEcsScope::Absent);
+        state.publish(&broad, &Ok(answer), limits);
+    }
+    let hit = pool
+        .lookup_with_address(
+            failed.clone(),
+            Some("203.0.113.77".parse().unwrap()),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert!(hit.cached);
+    assert!(hit.stale_ttl.is_none());
+
+    // A DNSSEC bogus result cannot be replaced by an unrelated broad entry.
+    pool.state
+        .lock()
+        .unwrap()
+        .remember_failure(&failed, Failure::Bogus, limits);
+    assert!(matches!(
+        pool.lookup_with_address(
+            failed,
+            Some("203.0.113.77".parse().unwrap()),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await,
+        Err(Failure::Bogus)
+    ));
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_failed_refresh_keeps_eligible_broad_stale() {
+    let limits = Limits {
+        stale_secs: 120,
+        ..Limits::default()
+    };
+    let pool = Pool::new(Vec::new(), limits);
+    let broad = ecs_key("198.51.100.0/24");
+    let failed = ecs_key("203.0.113.0/24");
+    {
+        let mut state = pool.state.lock().unwrap();
+        let mut answer = scoped_answer(&broad, [192, 0, 2, 1], 0, 61);
+        Arc::get_mut(&mut answer).unwrap().ecs_scope = Some(UpstreamEcsScope::Absent);
+        state.publish(&broad, &Ok(answer), limits);
+        // A refresh under the other prefix has no exact cached entry, so it
+        // stores a prefix-local failure instead of retry state on the broad entry.
+        state.publish(&failed, &Err(Failure::Upstream), limits);
+    }
+    let hit = pool
+        .lookup_with_address(
+            failed,
+            Some("203.0.113.77".parse().unwrap()),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert!(hit.cached);
+    assert!(hit.stale_ttl.is_some());
+}
+
+#[test]
+fn s05_ecs_001_native_scope_index_is_bounded_and_eviction_cleans_it() {
+    let limits = Limits {
+        entries: 128,
+        max_ecs_v4: 32,
+        ..Limits::default()
+    };
+    let mut state = State::default();
+    for host in 1..=65 {
+        let source = format!("198.51.100.{host}/32");
+        let key = ecs_key(&source);
+        state.publish(
+            &key,
+            &Ok(scoped_answer(&key, [192, 0, 2, host], 32, 0)),
+            limits,
+        );
+    }
+    let base = State::base(&ecs_key("198.51.100.1/32"));
+    assert_eq!(state.scoped[&base].len(), 64);
+    assert_eq!(state.cache.len(), 64);
+    assert_eq!(state.order.len(), 64);
+    assert!(!state.cache.contains_key(&ecs_key("198.51.100.65/32")));
+
+    for cached in state.cache.values_mut() {
+        cached.answer = {
+            let key = ecs_key("198.51.100.1/32");
+            scoped_answer(&key, [192, 0, 2, 1], 32, 61)
+        };
+    }
+    let new = ecs_key("198.51.100.66/32");
+    state.publish(
+        &new,
+        &Ok(scoped_answer(&new, [192, 0, 2, 66], 32, 0)),
+        limits,
+    );
+    assert_eq!(state.scoped[&base].len(), 1);
+    assert_eq!(state.cache.len(), 1);
+    assert_eq!(state.order.len(), 1);
+    assert!(state.cache.contains_key(&new));
+
+    let small = Limits {
+        entries: 2,
+        max_ecs_v4: 32,
+        ..Limits::default()
+    };
+    let mut state = State::default();
+    for host in 1..=3 {
+        let key = ecs_key(&format!("198.51.100.{host}/32"));
+        state.publish(
+            &key,
+            &Ok(scoped_answer(&key, [192, 0, 2, host], 32, 0)),
+            small,
+        );
+    }
+    assert_eq!(state.cache.len(), 2);
+    assert_eq!(state.order.len(), 2);
+    assert_eq!(state.scoped[&base].len(), 2);
+    assert!(!state.cache.contains_key(&ecs_key("198.51.100.1/32")));
+    assert_eq!(
+        state.bytes,
+        state
+            .cache
+            .values()
+            .map(|entry| entry.charge)
+            .sum::<usize>()
+    );
 }
 
 #[test]
