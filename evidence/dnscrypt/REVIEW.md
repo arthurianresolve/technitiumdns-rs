@@ -151,6 +151,19 @@ digests did not. The refreshed [decision record](decisions.json) adds no
 MC/DC credit or release approval. CI on the corrected commit remains to be
 observed.
 
+At `470530a`, [DNSCrypt decision CI](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50278375603)
+failed the admin input freshness preflight before compilation. The DoQ route
+added source changes in `tdnsd/src/dns.rs` and `tdns-transport/src/lib.rs`,
+which are scoped admin decision inputs. A fresh Rust 1.99.1 release-profile
+capture and a separate disposable `--release --check` replay reproduced the
+57 protocol and 18 admin site maps and both event digests. The refreshed
+[record](decisions.json) changes the full workspace digest, admin input
+digest and two admin executable digests; the protocol input and executable
+digests remain unchanged. The source-input boundary controls and `--freshness`
+preflight passed after refresh. This is provenance maintenance only and adds
+no MC/DC credit or release approval. CI on the corrected commit remains to
+be observed.
+
 The [source-input boundary controls](../../tools/decision-coverage/dnscrypt_freshness_test.py)
 run before freshness in CI. They perturb one digest at a time without editing
 source files: a resolver-only change alters `workspace` but neither decision
