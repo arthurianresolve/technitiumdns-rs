@@ -171,15 +171,37 @@ that getter to derive the cache scope, so it inserts the accepted A as
 unscoped. `DnsServer.PrepareRecursiveResolveResponse()` filters ECS out of
 the client OPT unless the client requested ECS. This source trace is an
 inference about the mechanism, corroborated by the warm reply with no peer
-work. The server query log and stats update receive the prepared client
-response, so this code path does not expose the removed ECS option through
-those calls; the capture did not inspect configured query-log files or other
-internal reporting sinks. The Rust
-adapter retains the rejection reason as `unsolicited ECS response` internally
-and returns a generic SERVFAIL. Structured invalid-peer telemetry remains
-part of the open S12 work; the response and peer trace show no client-facing
-EDE. Q043, independent deviation approval and integrated S05 acceptance
-remain open.
+work. The original response has other consumers. After sending a UDP, TCP,
+DoQ or DoH reply, `DnsServer.cs` passes the prepared client response to the
+optional query log and `StatsManager.QueueUpdate` (lines 2102–2103,
+2351–2352, 2505–2506 and 2727–2728 in the pinned source).
+`LogManager.Write` (lines 778–875) formats the answer and calls the
+shadow-aware `GetEDnsClientSubnetOption()` to print an ECS scope, if present.
+`StatsManager` (lines 140–171) counts the response code and response type and
+passes that same response to installed `IDnsQueryLogger` apps; the dashboard
+reads those counters. A separate cache browser reads stored records and emits
+`eDnsClientSubnet` only when their cache metadata has one
+(`WebServiceOtherZonesApi.cs` lines 70–158 and `WebServiceZonesApi.cs` lines
+889–891). The measured prepared reply and direct cache lookup here both lack
+ECS. Therefore the source path indicates that ordinary query logging, stats
+and cache listing would describe the unscoped accepted answer, while the
+wire and cache captures alone do **not** measure log lines, counter deltas,
+dashboard/API JSON or app hook output. Post-processors run before these
+reporting calls and need their own S12 hook-order check.
+
+The Rust standard connection adapter creates
+`NetError("unsolicited ECS response")`. The iterative child adapter instead
+returns `NetError("invalid child query or response")` for unsolicited ECS.
+Both are translated to a generic upstream failure and SERVFAIL; neither
+reason is retained in a query log or counter. S08 must test response attribution,
+bounded invalid-peer diagnostics and redaction against a separately captured
+original log/counter baseline. S09 must test the cache browser's ECS metadata
+and permissions; S12 must test query logger and post-processor hooks. A
+separate original reporting capture can enable `QueryLogManager` in the
+isolated iterative fixture, poll the stats queue, and inspect cache-record
+metadata without involving a production server. These are explicit future
+slice obligations, not measured S05 reporting parity. Q043, independent
+deviation approval and integrated S05 acceptance remain open.
 
 The [native connection adapter](../../crates/tdns-resolver/src/backend.rs)
 now rejects unsolicited ECS before the response reaches Hickory resolution,
