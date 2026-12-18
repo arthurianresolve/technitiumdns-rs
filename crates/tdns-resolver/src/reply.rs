@@ -74,6 +74,22 @@ fn signature_limit<'a>(records: impl Iterator<Item = &'a Record>, stale: bool) -
     Some(limit)
 }
 
+fn signature_render_limit<'a>(records: impl Iterator<Item = &'a Record> + Clone, age: u32) -> u32 {
+    let expiry = signature_limit(records.clone(), true).unwrap_or(0);
+    let ttl = records
+        .filter_map(|record| {
+            record.try_borrow::<RRSIG>().map(|signature| {
+                record
+                    .ttl
+                    .min(signature.data().input().original_ttl)
+                    .saturating_sub(age)
+            })
+        })
+        .min()
+        .unwrap_or(u32::MAX);
+    expiry.min(ttl)
+}
+
 fn has_signature(records: &[Record], owner: &Name, covered: RecordType) -> bool {
     records.iter().any(|record| {
         &record.name == owner
@@ -353,7 +369,7 @@ impl Answer {
     }
 
     pub fn live(&self) -> bool {
-        !self.secure
+        (!self.secure && !self.validating)
             || signature_limit(
                 self.message.answers.iter().chain(&self.message.authorities),
                 true,
@@ -449,11 +465,33 @@ pub(super) fn render(
                 ede = Some((33, String::new()));
             }
             let msg = &answer.message;
+            let age = u32::try_from(answer.received.elapsed().as_secs()).unwrap_or(u32::MAX);
+            let negative_ttl = if answer.negative {
+                msg.authorities
+                    .iter()
+                    .find_map(|record| {
+                        record
+                            .try_borrow::<hickory_resolver::proto::rr::rdata::SOA>()
+                            .map(|soa| record.ttl.min(soa.data().minimum))
+                    })
+                    .unwrap_or(0)
+            } else {
+                answer.ttl
+            };
+            let answer_signature_limit = if answer.validating {
+                signature_render_limit(msg.answers.iter(), age)
+            } else {
+                u32::MAX
+            };
+            let authority_signature_limit = if answer.validating {
+                signature_render_limit(msg.authorities.iter(), age)
+            } else {
+                u32::MAX
+            };
             out.metadata.response_code = msg.metadata.response_code;
             out.metadata.authentic_data =
                 answer.secure && (dnssec || request.metadata.authentic_data);
-            let age = u32::try_from(answer.received.elapsed().as_secs()).unwrap_or(u32::MAX);
-            let select = |record: &Record| {
+            let select = |record: &Record, in_answer: bool| {
                 let kind = record.record_type();
                 if !reply_do
                     && kind != q.query_type()
@@ -469,24 +507,38 @@ pub(super) fn render(
                     return None;
                 }
                 let mut record = record.clone();
-                // The shortest lifetime evicts the entire cached chain. It
-                // does not change an unrelated RRset's advertised lifetime.
+                // Cache admission uses the shortest lifetime, but a CNAME
+                // keeps its own RRset TTL and a negative SOA uses RFC 2308's
+                // SOA/MINIMUM limit. Checked data also ends at signature expiry.
                 let ttl = if (answer.diagnostic.is_some() && request.metadata.checking_disabled)
+                    || (answer.negative && in_answer)
                     || (!answer.validating && answer.positive() && kind != RecordType::RRSIG)
                 {
                     record.ttl
+                } else if answer.negative {
+                    record.ttl.min(negative_ttl)
                 } else {
                     record.ttl.min(answer.ttl)
                 };
-                record.ttl = stale_ttl.unwrap_or_else(|| ttl.saturating_sub(age));
+                let signature_limit = if in_answer {
+                    answer_signature_limit
+                } else {
+                    authority_signature_limit
+                };
+                record.ttl =
+                    stale_ttl.unwrap_or_else(|| ttl.saturating_sub(age).min(signature_limit));
                 Some(record)
             };
             if answer.diagnostic.is_some() && !request.metadata.checking_disabled {
                 out.metadata.response_code = ResponseCode::ServFail;
             } else {
-                out.answers.extend(msg.answers.iter().filter_map(select));
-                out.authorities
-                    .extend(msg.authorities.iter().filter_map(select));
+                out.answers
+                    .extend(msg.answers.iter().filter_map(|record| select(record, true)));
+                out.authorities.extend(
+                    msg.authorities
+                        .iter()
+                        .filter_map(|record| select(record, false)),
+                );
             }
             if stale_ttl.is_some() {
                 let code = if msg.metadata.response_code == ResponseCode::NXDomain {
@@ -817,6 +869,40 @@ mod tests {
         assert!(answer.secure);
         assert!(!answer.positive());
         assert_eq!(answer.ttl, 15);
+        let mut request = Message::query();
+        request.add_query(query.clone());
+        let reply = render(
+            &request,
+            Ok(Hit {
+                answer: Arc::new(answer),
+                stale_ttl: None,
+                cached: false,
+            }),
+            false,
+        )
+        .unwrap();
+        let reply = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+        assert_eq!(reply.answers[0].ttl, 60);
+        assert_eq!(reply.authorities[0].ttl, 15);
+        let mut capped = build(ResponseCode::NXDomain, "z.lab.example.", None);
+        capped.answers[1].ttl = 20;
+        let mut capped =
+            Answer::new_with_terminal(&key, capped, true, Some(&terminal_query)).unwrap();
+        assert_eq!(capped.ttl, 15);
+        capped.received -= Duration::from_secs(5);
+        let reply = render(
+            &request,
+            Ok(Hit {
+                answer: Arc::new(capped),
+                stale_ttl: None,
+                cached: true,
+            }),
+            false,
+        )
+        .unwrap();
+        let reply = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+        assert_eq!(reply.answers[0].ttl, 15);
+        assert_eq!(reply.authorities[0].ttl, 10);
         let false_interval = build(ResponseCode::NXDomain, "m.lab.example.", None);
         assert!(matches!(
             Answer::new_with_terminal(&key, false_interval, true, Some(&terminal_query)),
@@ -1040,6 +1126,60 @@ mod tests {
             assert!(!reply.metadata.recursion_desired);
             assert_eq!(reply.answers[0].ttl, alias_ttl - 5);
             assert_eq!(reply.answers[1].ttl, target_ttl - 5);
+        }
+    }
+
+    #[test]
+    fn alias_and_terminal_negative_advertise_independent_ttls() {
+        let alias = Name::from_ascii("alias.other.example.").unwrap();
+        let terminal = Name::from_ascii("missing.lab.example.").unwrap();
+        let zone = Name::from_ascii("lab.example.").unwrap();
+        let query = Query::query(alias.clone(), RecordType::A);
+        let terminal_query = Query::query(terminal.clone(), RecordType::A);
+        let mut request = Message::query();
+        request.add_query(query.clone());
+        let key = Key {
+            route: 0,
+            generation: 0,
+            query: query.clone(),
+            unchecked: false,
+            ecs: None,
+            client_source: None,
+        };
+        for rcode in [ResponseCode::NXDomain, ResponseCode::NoError] {
+            for (alias_ttl, cache_ttl) in [(60, 45), (30, 30)] {
+                let mut message = Message::response(0, OpCode::Query);
+                message.metadata.response_code = rcode;
+                message.add_query(query.clone());
+                message.add_answer(Record::from_rdata(
+                    alias.clone(),
+                    alias_ttl,
+                    RData::CNAME(CNAME(terminal.clone())),
+                ));
+                message.add_authority(Record::from_rdata(
+                    zone.clone(),
+                    60,
+                    RData::SOA(SOA::new(zone.clone(), zone.clone(), 1, 60, 60, 60, 45)),
+                ));
+                let mut answer =
+                    Answer::new_with_terminal(&key, message, false, Some(&terminal_query)).unwrap();
+                assert_eq!(answer.ttl, cache_ttl);
+                answer.received -= Duration::from_secs(5);
+                let reply = render(
+                    &request,
+                    Ok(Hit {
+                        answer: Arc::new(answer),
+                        stale_ttl: None,
+                        cached: true,
+                    }),
+                    false,
+                )
+                .unwrap();
+                let reply = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+                assert_eq!(reply.metadata.response_code, rcode);
+                assert_eq!(reply.answers[0].ttl, alias_ttl - 5);
+                assert_eq!(reply.authorities[0].ttl, 40);
+            }
         }
     }
 
