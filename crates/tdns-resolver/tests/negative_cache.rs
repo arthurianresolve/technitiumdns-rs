@@ -95,6 +95,21 @@ fn answer(request: &[u8], code: ResponseCode, authority: Option<Record>, ede: bo
     response.to_vec().unwrap()
 }
 
+fn malformed_ede_answer(wire: &[u8]) -> Vec<u8> {
+    let mut reply = Message::from_vec(&answer(
+        wire,
+        ResponseCode::NXDomain,
+        Some(soa(30, 20)),
+        true,
+    ))
+    .unwrap();
+    let edns = reply.edns.as_mut().unwrap();
+    edns.options_mut().remove(EdnsCode::Unknown(15));
+    edns.options_mut()
+        .insert(EdnsOption::Unknown(15, vec![0]));
+    reply.to_vec().unwrap()
+}
+
 async fn exchange(
     resolver: &UdpForwarder,
     peer: &UdpSocket,
@@ -635,21 +650,42 @@ async fn s05_stale_001_negative_cache_keeps_ecs_client_specific_and_rejects_bad_
             &resolver,
             &peer,
             query(id, "short-ede.example.", None),
-            |wire| {
-                let mut reply = Message::from_vec(&answer(
-                    wire,
-                    ResponseCode::NXDomain,
-                    Some(soa(30, 20)),
-                    true,
-                ))
-                .unwrap();
-                let edns = reply.edns.as_mut().unwrap();
-                edns.options_mut().remove(EdnsCode::Unknown(15));
-                edns.options_mut().insert(EdnsOption::Unknown(15, vec![0]));
-                reply.to_vec().unwrap()
-            },
+            malformed_ede_answer,
         )
         .await;
     }
     assert_eq!(resolver.cache_entries().await, 1);
+}
+
+#[tokio::test]
+async fn malformed_ede_does_not_reach_client_or_negative_cache() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = UdpForwarder::new(
+        peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    for id in [6404, 6405] {
+        let response = exchange(
+            &resolver,
+            &peer,
+            query(id, "malformed-negative.example.", None),
+            malformed_ede_answer,
+        )
+        .await;
+        let client_wire = decode(&response);
+        assert_eq!(client_wire.metadata.response_code, ResponseCode::NXDomain);
+        assert!(
+            client_wire
+                .edns
+                .as_ref()
+                .unwrap()
+                .options()
+                .get_all(EdnsCode::Unknown(15))
+                .is_empty(),
+            "one-byte upstream EDE must not reach an EDNS client"
+        );
+    }
+    assert_eq!(resolver.cache_entries().await, 0);
 }
