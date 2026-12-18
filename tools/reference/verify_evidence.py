@@ -59,7 +59,8 @@ from replay_native_stale_referral import compare_independent as compare_native_s
 from replay_native_stale_zero_ttl import compare_independent as compare_native_stale_zero_ttl
 from replay_native_ecs_stale_zero_ttl import compare_independent as compare_native_ecs_stale_zero_ttl
 from compare_resolver_negative_candidate import validate_report as validate_resolver_negative_candidate_report
-from replay_native_view_atomic import compare_independent as compare_native_view_independent
+from replay_native_view_atomic import (compare_independent as compare_native_view_independent,
+                                       validate_report as validate_native_view_report)
 from check_iterative_ecs_candidate import (compare_independent as compare_iterative_ecs_independent,
                                            validate as validate_iterative_ecs_candidate)
 from compare_forwarded_validation import load_report as compare_forwarded_validation
@@ -142,7 +143,8 @@ from compare_resolver_views import validate_candidate as validate_view_candidate
 from compare_resolver_view_admission import validate_report as validate_view_admission_report
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
 from compare_resolver_multi_ede_bound import validate_report as validate_multi_ede_bound_reference
-from replay_native_multi_ede_bound import compare_independent as compare_native_multi_ede_bound
+from replay_native_multi_ede_bound import (compare_independent as compare_native_multi_ede_bound,
+                                           validate_report as validate_native_multi_ede_report)
 from compare_resolver_multi_cap import validate_reference as validate_multi_cap_reference
 from compare_resolver_multi_stale import validate_reference as validate_multi_stale_reference
 from compare_resolver_multi_stale_failure import validate_reference as validate_multi_stale_failure_reference
@@ -430,16 +432,22 @@ validate_resolver_negative_candidate_report(pre_udp_negative_candidate, require_
 verify_group(ROOT, [pre_udp_negative_candidate_path],
              '735df366c783ae09a7fd39745efce603ba6af0f70e37a2da6bbb9f0abb7d09c5',
              'S05 pre-native-UDP signed-negative Rust daemon candidate replay')
+pre_final_negative_candidate_path = s05 / 'resolver-negative-daemon-candidate-pre-final.json'
+pre_final_negative_candidate = json.loads(pre_final_negative_candidate_path.read_bytes())
+validate_resolver_negative_candidate_report(pre_final_negative_candidate, require_current=False)
+verify_group(ROOT, [pre_final_negative_candidate_path],
+             '4a21f64df9b8ae2b696afcc006254f453c987057d13151e5b740940213be9434',
+             'S05 pre-final signed-negative Rust daemon candidate replay')
 negative_candidate_path = s05 / 'resolver-negative-daemon-candidate.json'
 negative_candidate = json.loads(negative_candidate_path.read_bytes())
 validate_resolver_negative_candidate_report(negative_candidate)
 if any((negative_candidate['trials'] != prior['trials']
         or negative_candidate['peer_work'] != prior['peer_work'])
        for prior in (historical_negative_candidate, recent_negative_candidate,
-                     pre_udp_negative_candidate)):
+                     pre_udp_negative_candidate, pre_final_negative_candidate)):
     raise ValueError('S05 signed-negative current-source outcomes differ from historical replay')
 verify_group(ROOT, [negative_candidate_path],
-             '64fa9560ea4358de5274a51f77c57887f97599ae5e0500410bdc8aaea90d9e3d',
+             '4573ddc473990452aa08a1e66a85618563303fcce096e6673daad79484f09375',
              'S05 current signed-negative Rust daemon candidate replay')
 print('S05 current-source signed-negative Rust daemon matched both historical ordinary and semantic outcomes; extra cold peer work and Q040 review remain open.')
 iterative_ecs_input_path = s05 / 'resolver-iterative-unsolicited-ecs-inputs.json'
@@ -718,6 +726,16 @@ for path in cname_negative_pre_udp[:2]:
 verify_group(ROOT, cname_negative_pre_udp,
              'efb64767b229a9706a892e68f1b22c9e24d3065fdc2728df4f48846918d39437',
              'S05 pre-native-UDP corrected CNAME daemon replay')
+cname_negative_pre_final = [
+    s05 / 'resolver-cname-negative-native-corrected-a-pre-final.json',
+    s05 / 'resolver-cname-negative-native-corrected-b-pre-final.json',
+    s05 / 'resolver-cname-negative-native-corrected-pair-pre-final.json',
+]
+for path in cname_negative_pre_final[:2]:
+    validate_native_cname_negative_report(json.loads(path.read_bytes()), require_current=False)
+verify_group(ROOT, cname_negative_pre_final,
+             '2361b71dd6fbbd88e396cd4e9ec0143e7a1c0eb02e17b6b76a47ea9dd608740a',
+             'S05 pre-final corrected CNAME daemon replay')
 cname_negative_current = [
     s05 / 'resolver-cname-negative-native-corrected-a.json',
     s05 / 'resolver-cname-negative-native-corrected-b.json',
@@ -731,7 +749,7 @@ if any(json.loads(current.read_bytes())['results'] !=
        for current, prior in zip(cname_negative_current, cname_negative_pre_udp[:2])):
     raise ValueError('S05 CNAME denial current-source outcomes differ from pre-UDP replay')
 verify_group(ROOT, [*cname_negative_current, cname_negative_pair],
-             'ea6caa0c1804ef1d91f318b603792db404aaaec55a6a844beb82c2dbb40a3f68',
+             'ee46e6cf56dad08d3f7eb3a7dee54dd2aa6f1f242c03c21b74d649a40651ce0e',
              'S05 current CNAME terminal denial Rust daemon replay')
 print('S05 CNAME terminal denials retain alias TTL 60; Rust caps negative SOA to 45, uses one extra cold alias query, and makes zero warm peer requests.')
 tc_incomplete_input_path = s05 / 'resolver-tc-incomplete-inputs.json'
@@ -752,6 +770,16 @@ for path in tc_incomplete_pre_ede_paths[:2]:
 verify_group(ROOT, tc_incomplete_pre_ede_paths,
              'a05a20afdfc9d57a0e82561e5085de85e44a102434b33d536990ae75272c043e',
              'S05 pre-malformed-EDE native incomplete-TC daemon replay')
+tc_incomplete_pre_final_paths = [
+    s05 / 'resolver-tc-incomplete-native-a-pre-final.json',
+    s05 / 'resolver-tc-incomplete-native-b-pre-final.json',
+    s05 / 'resolver-tc-incomplete-native-pair-pre-final.json',
+]
+for path in tc_incomplete_pre_final_paths[:2]:
+    validate_native_tc_incomplete_report(json.loads(path.read_bytes()), require_current=False)
+verify_group(ROOT, tc_incomplete_pre_final_paths,
+             '0ae2879394a0689a443d85807fce236fa8e855a386889d73af6a4437d7b1637d',
+             'S05 pre-final native incomplete-TC daemon replay')
 tc_incomplete_native_paths = [
     s05 / 'resolver-tc-incomplete-native-a.json',
     s05 / 'resolver-tc-incomplete-native-b.json',
@@ -766,7 +794,7 @@ if any(json.loads(current.read_bytes())['result'] !=
                                  tc_incomplete_pre_ede_paths[:2])):
     raise ValueError('S05 incomplete-TC current-source outcomes differ from pre-EDE replay')
 verify_group(ROOT, [*tc_incomplete_native_paths, tc_incomplete_native_pair],
-             'e6eda1ba6893df25f8af50316981832ba1e2ba7d19aac83ace4b0f1c5a0da9e4',
+             'ea2167fc9d69e6ca50e13fc9e44bf23d67571f37cc30c62c413b7afaaa8581e3',
              'S05 current native incomplete-TC daemon replay')
 print('S05 current native UDP forwarder retried incomplete correlated TC over TCP; two isolated daemons matched observable original fields, with Rust cache metadata unobserved.')
 udp_late_paths = [
@@ -1728,13 +1756,22 @@ validate_view_report(view_report, view_spec)
 view_candidate = json.loads((s05 / 'resolver-spike-forwarding-views.json').read_text())
 validate_view_candidate(view_candidate, view_report['trials'], view_spec)
 print('S05 original view routing and bounded cache variation agree with the pinned forwarding candidate observations.')
+native_view_pre_final = [
+    s05 / 'resolver-view-atomic-native-candidate-a-pre-final.json',
+    s05 / 'resolver-view-atomic-native-candidate-b-pre-final.json',
+]
+for path in native_view_pre_final:
+    validate_native_view_report(json.loads(path.read_bytes()), require_current=False)
+verify_group(ROOT, native_view_pre_final,
+             '39c004c8b96019d05671c6580a2b3f5b611680b2122a273d05e8effd2d73c3f1',
+             'S05 pre-final native view atomicity replay')
 native_view_paths = [
     s05 / 'resolver-view-atomic-native-candidate-a.json',
     s05 / 'resolver-view-atomic-native-candidate-b.json',
 ]
 compare_native_view_independent(*native_view_paths)
 verify_group(ROOT, native_view_paths,
-             '652441b31b48339b3febc43ded2756ac3282a7a93f08ed65ab8f3ae414fb74ed',
+             '975c87d871d5281779438f31b97502a37d839fc5f43553b00e62d65499c9ec65',
              'S05 native view atomicity Rust daemon replay')
 print('S05 native view replay retained separate cold work and warm hits across two independent process sets; Q010 review remains open.')
 
@@ -2283,6 +2320,16 @@ validate_multi_ede_bound_reference(multi_ede_original, multi_ede_inputs)
 verify_group(ROOT, multi_ede_paths,
              'f7fefe94433856a17a381ea8b296672dbf89937476efdc580b5063a16b11800a',
              'S05 original oversized two-peer EDE timeout and overflow')
+multi_ede_pre_final = [
+    s05 / 'resolver-multi-ede-bound-native-a-pre-final.json',
+    s05 / 'resolver-multi-ede-bound-native-b-pre-final.json',
+    s05 / 'resolver-multi-ede-bound-native-pair-pre-final.json',
+]
+for path in multi_ede_pre_final[:2]:
+    validate_native_multi_ede_report(json.loads(path.read_bytes()), require_current=False)
+verify_group(ROOT, multi_ede_pre_final,
+             '463f35837b041393b3c74d1f85faf00afefc5d8b9b4130d00a56df43bb6d1276',
+             'S05 pre-final exact-input native oversized EDE replay')
 multi_ede_native = [
     s05 / 'resolver-multi-ede-bound-native-a.json',
     s05 / 'resolver-multi-ede-bound-native-b.json',
@@ -2302,7 +2349,7 @@ for path in multi_ede_native:
             or newest_ede not in client['ede'] or oldest_ede in client['ede']):
         raise ValueError('S05 native oversized EDE result or retained tail differs')
 verify_group(ROOT, [*multi_ede_native, multi_ede_pair],
-             '0e71cf8eb9f0e1e4c4e04c4bcae772c13a83e5601bbb21896672634dca3d6d6d',
+             'f13e38a26ec43144acbbbe7e3965e10bb1e075b33e16a0cd07c6b2dcb5bdad46',
              'S05 exact-input native oversized EDE daemon replay')
 print('S05 pinned original oversized EDE timed out after TCP serialization overflow; two Rust daemons returned bounded 41,136-byte SERVFAIL with newest peer EDE and no older peer EDE.')
 

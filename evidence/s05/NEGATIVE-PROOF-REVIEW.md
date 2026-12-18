@@ -45,19 +45,20 @@ report SHA-256 is `a62471d201a3483f0aa2674f1582e89d8f9eb02715afce3682e43efc55682
 the ignored raw observations remain under
 `.reference/negative-candidate-runs/run.ysG81k/`.
 
-After the project-owned native UDP transport and malformed-EDE cache-admission
-correction, the [current-source replay](resolver-negative-daemon-candidate.json)
+The [pre-final replay](resolver-negative-daemon-candidate-pre-final.json)
+preserves the source-bound `ce5db9e` observation. After the positive-EDE
+admission change, the [current-source replay](resolver-negative-daemon-candidate.json)
 used a fresh isolated Cargo target at commit
-`ce5db9e7e8ace76bded5bd1c8997230eabe8b2d6`. The daemon SHA-256 was
-`667840b1dee46d4e9c795f3e444b9f5f85eccfd766729ec18b5219eab8ba2ac4`;
+`fd39f5c09bbbdb0d72a23900a80390b8de2a7eeb`. The daemon SHA-256 was
+`5b8e489ee065fe76b402563b620e78f2925faaf174202e2e59cec1485a396a55`;
 the synthetic peer SHA-256 was
-`735aee676582f8469e31adaf8cf693ba3b61c8719d12db826ee6d083cf04f187`.
-Two distinct process IDs (`4155644`, `4155706`) passed all six scenarios and
+`77ac2a106653918c3c1c63970ba2c902c7e335121534afb073aac5335e1f0252`.
+Two distinct process IDs (`195022`, `195087`) passed all six scenarios and
 eight mutation controls. Typed replies, peer schedules and six cold peer
-counts matched all three earlier reports; the new normalized report SHA-256
-is `24f50001aa778702738f31e13238c8a35658cf753b5016c3da83e806610252ac`.
+counts matched the archived results; the current normalized report SHA-256
+is `f55771081bac57f2db70315b5552a75a60785a291ade275060919e5b9fb697a0`.
 Raw observations and build logs remain ignored under
-`.reference/negative-candidate-runs/run.2STAyx/`; only its generated Cargo
+`.reference/negative-candidate-runs/run.PCBOFq/`; only its generated Cargo
 target was cleaned after verification. The offline verifier checks each
 historical source tree against its named Git commit, the current report against
 current source files, and rejects any outcome difference. Extra cold peer

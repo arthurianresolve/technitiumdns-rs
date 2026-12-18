@@ -30,14 +30,17 @@ concurrent generated Cargo targets filled the filesystem; its build log is
 retained under `.reference/native-view-atomic-runs/capture.dYLOXB/` and only
 its generated target directory was cleaned before this successful rerun.
 
-The normalized [first](resolver-view-atomic-native-candidate-a.json) and
+The [pre-final first](resolver-view-atomic-native-candidate-a-pre-final.json)
+and [second](resolver-view-atomic-native-candidate-b-pre-final.json) preserve
+the `0f1770f` source-bound replay. The current normalized
+[first](resolver-view-atomic-native-candidate-a.json) and
 [second](resolver-view-atomic-native-candidate-b.json) reports are bound to
-source commit `0f1770fa0770470f2d6c133f76e0494ee9400a4b`, daemon SHA-256
-`aafa8693e604d9c09698982525aed3888eaabee5ce62c4f4261f4bd02feda86d`,
-and six distinct daemon processes (`4148994`, `4149000`, `4149009`,
-`4149078`, `4149096`, `4149097`). The report hashes are
-`a419315106b491c91b977beb67827b7cbef819af6b99fbf80f2c87f091d34cb3`
-and `4628d6a74c9af15b53a96b1a046f7bc7e21db9ab29ea5813c5e30a35ecf79e94`.
+source commit `fd39f5c09bbbdb0d72a23900a80390b8de2a7eeb`, daemon SHA-256
+`d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`,
+and six distinct daemon processes (`200415`, `200416`, `200419`,
+`200481`, `200482`, `200483`). The report hashes are
+`5add6fbdefe0080dd057c2c6d7dc0a7443a5f64c1540fe3932e7526646689cb3`
+and `bba1ac432afacd2c253a707a593401f3e1db654f1c1d4f1380562a7764182aa6`.
 The two normalized results match after excluding process IDs. Four controls
 changed cold peer attribution, removed held-miss overlap, introduced warm
 peer work and reused a process ID; all were rejected.

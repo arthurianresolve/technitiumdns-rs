@@ -65,18 +65,21 @@ six mutation controls were rejected. The later malformed-EDE response and
 cache-admission corrections changed source files in this report's digest map,
 so these files remain historical.
 
-The [current first](resolver-tc-incomplete-native-a.json),
+The [pre-final first](resolver-tc-incomplete-native-a-pre-final.json),
+[second](resolver-tc-incomplete-native-b-pre-final.json) and
+[pair](resolver-tc-incomplete-native-pair-pre-final.json) preserve source
+`11f9b83` before the positive-EDE policy change. The [current first](resolver-tc-incomplete-native-a.json),
 [current second](resolver-tc-incomplete-native-b.json) and
 [paired comparison](resolver-tc-incomplete-native-pair.json) used committed
-source `11f9b834c3971c2a84a3adc4e4a85cce99d1f368` and executable SHA-256
-`fcd216178d340c51aa3ad5f94f51d770bd096ba1f7d3369cbbb6a250975346e1`.
-Fresh loopback-only daemon processes `4162632` and `4162745` matched the
+source `fd39f5c09bbbdb0d72a23900a80390b8de2a7eeb` and executable SHA-256
+`633117144bc1b9d46c4a25f5dafa25c63e214c8e12dbc770980d19f0d563e185`.
+Fresh loopback-only daemon processes `196317` and `196430` matched the
 historical typed result and original observable fields exactly. The pair
 again rejected six controls. Its normalized report SHA-256 values are
-`e017c9de26d1c5c861b9759fdf803bfd4534dc5f068ca9db688dd4e1ae55f09c`
-and `2c9d5029b7cd3488bfc0e10a06dba871e8190cc19a55228d61519df0a288ab5b`;
-raw observations remain ignored under `.reference/native-tc-incomplete-runs/run.gjfyytys/`
-and `run.x30n06yi/`. Direct Rust cache record metadata and its internal UDP
+`74298027ab4a0de5d7b94e61773ba6a1c8c5bc1690781b746c15e8144c386558`
+and `dde02933faecaffcf860adedb86cf56f87c6bf7129767b45e5a6716c48045908`;
+raw observations remain ignored under `.reference/native-tc-incomplete-runs/run.dtjwyju1/`
+and `run.6fjs65u8/`. Direct Rust cache record metadata and its internal UDP
 parse category were not observed. Independent review, broader TCP/ECS
 variants and S05 integrated acceptance remain pending.
 

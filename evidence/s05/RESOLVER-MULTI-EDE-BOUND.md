@@ -68,17 +68,21 @@ response. Both peers received one query; neither client responded before the
 second peer reply. The original client timed out with no frame. The Rust
 result is an intentional compatibility improvement for this exact input.
 
-The [first Rust report](resolver-multi-ede-bound-native-a.json),
+The [pre-final first](resolver-multi-ede-bound-native-a-pre-final.json),
+[second](resolver-multi-ede-bound-native-b-pre-final.json) and
+[pair](resolver-multi-ede-bound-native-pair-pre-final.json) preserve the
+earlier source-bound result. The current [first Rust report](resolver-multi-ede-bound-native-a.json),
 [independent repeat](resolver-multi-ede-bound-native-b.json) and
 [pair comparison](resolver-multi-ede-bound-native-pair.json) record daemon
-PIDs 50111 and 50218, executable SHA-256
-`aafa8693e604d9c09698982525aed3888eaabee5ce62c4f4261f4bd02feda86d`,
+PIDs 204378 and 204506 at committed source
+`fd39f5c09bbbdb0d72a23900a80390b8de2a7eeb`, executable SHA-256
+`d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`,
 source digests and six rejected changes to client outcome, peer count,
 client diagnostics, binary digest, source digest and process independence.
 The pair report SHA-256 is
-`b67c2126788cdeba94d999dc752917490218af66a3657bd56c933526a8e56094`.
+`c435ffbe847f1ccfe1fced369d0cda5645697da68e1d8cb157faffa163327b2d`.
 Raw client and peer wire, daemon stderr and build logs remain ignored in
-`.reference/native-multi-ede-bound-runs/capture.7HLX5G` and its two child
+`.reference/native-multi-ede-bound-runs/capture.h8Nx3t` and its two child
 run directories. The generated Cargo target was cleaned after the normalized
 reports were copied and validated. Direct Rust cache metadata was not
 observed.
