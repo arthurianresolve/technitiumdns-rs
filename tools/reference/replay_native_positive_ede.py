@@ -16,7 +16,9 @@ import tempfile
 import time
 
 from compare_policy_lists import require
-from compare_resolver_positive_ede import query, typed_response, validate_report as validate_original
+from compare_resolver_positive_ede import (
+    query, sections, typed_response, validate_report as validate_original,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -125,6 +127,18 @@ def client_query(spec, packets, index):
     return wire
 
 
+def peer_query(wire, name, ident, limit):
+    flags, (answers, authorities, additional) = sections(wire, name, ident, False)
+    require(flags == 0x0100 and not answers and not authorities
+            and len(additional) == 1,
+            'positive-EDE native peer query differs')
+    opt = additional[0]
+    require(opt.owner == '' and opt.kind == 41 and opt.dns_class == limit
+            and opt.ttl == 0x8000 and not opt.data,
+            'positive-EDE native peer query DNSSEC OK differs')
+    return True
+
+
 def peer_reply(spec, packets, scenario_index, ident):
     scenario = spec['scenarios'][scenario_index]
     question = wire_name(scenario['name']) + struct.pack('!HH', 1, 1)
@@ -224,8 +238,8 @@ def capture(binary, folder, spec, packets, original):
                             require(source[0] == '127.0.0.1' and 0 < source[1] <= 65535
                                     and len(peers) < 3,
                                     'positive-EDE unexpected peer source or count')
-                            peer_edns = query(upstream, name, peer_id, spec['udp_limit'])
                             record_raw(folder, f'{scenario["id"]}/{phase}/peer_query', upstream)
+                            peer_edns = peer_query(upstream, name, peer_id, spec['udp_limit'])
                             injected = peer_reply(spec, packets, index // 2, peer_id)
                             record_raw(folder, f'{scenario["id"]}/{phase}/peer_reply', injected)
                             peer.sendto(injected, source)
