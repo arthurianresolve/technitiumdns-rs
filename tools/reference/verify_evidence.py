@@ -364,6 +364,24 @@ validate_native_ecs_private_report(historical_native_ecs_private, require_curren
 verify_group(ROOT, [native_ecs_private_path],
              '410cb66afcd5566ab3ad28d6000dee2539e2ba7077289ece1357caecb3d5da65',
              'S05 historical native ECS private-source Rust daemon replay')
+historical_native_ecs_private_paths = [
+    s05 / 'resolver-ecs-private-daemon-candidate-3849830-a.json',
+    s05 / 'resolver-ecs-private-daemon-candidate-3849830-b.json',
+]
+historical_native_ecs_private_pair = [json.loads(path.read_bytes())
+                                      for path in historical_native_ecs_private_paths]
+for report in historical_native_ecs_private_pair:
+    validate_native_ecs_private_report(report, require_current=False)
+    if (report['results'] != historical_native_ecs_private['results']
+            or report['reference_comparison']
+            != historical_native_ecs_private['reference_comparison']):
+        raise ValueError('S05 historical paired native ECS private outcomes differ')
+if set(historical_native_ecs_private_pair[0]['process_ids']) & set(
+        historical_native_ecs_private_pair[1]['process_ids']):
+    raise ValueError('S05 historical native ECS private process identity reused')
+verify_group(ROOT, historical_native_ecs_private_paths,
+             'aa537cec533ee871b86b2830dc67a917b828866c3e6ace429a3f14654a9ed081',
+             'S05 previous paired native ECS private-source Rust daemon replay')
 native_ecs_private_paths = [
     s05 / 'resolver-ecs-private-daemon-candidate-a.json',
     s05 / 'resolver-ecs-private-daemon-candidate-b.json',
@@ -375,9 +393,9 @@ if (current_native_ecs_private['results'] != historical_native_ecs_private['resu
         != historical_native_ecs_private['reference_comparison']):
     raise ValueError('S05 current native ECS private-source outcomes differ from historical replay')
 verify_group(ROOT, native_ecs_private_paths,
-             'a06837e98a83975a85b75275671330862a1acba2eb87a5c7695229970ac1327e',
+             'd730f7a35f706699101e2f0942fe763fadb391cedeb1c86184423020afa006dc',
              'S05 current native ECS private-source Rust daemon replay')
-print('S05 current native ECS private-source replay matched historical outcomes across six fresh daemon processes; cache metadata remains unobserved.')
+print('S05 current native ECS private-source replay matched both historical sets across six fresh daemon processes; cache metadata remains unobserved.')
 cname_negative_input_path = s05 / 'resolver-cname-negative-inputs.json'
 cname_negative_reference_path = s05 / 'resolver-cname-negative-reference.json'
 validate_cname_negative_reference(json.loads(cname_negative_reference_path.read_bytes()),
