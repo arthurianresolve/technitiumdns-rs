@@ -27,13 +27,20 @@ zero additional peer requests in a 100 ms observation window.
 
 The original [stale capture](RESOLVER-STALE.md) and the
 [standalone outcome trial](RESOLVER-SPIKE.md#forwarded-outcome-and-diagnostic-preservation)
-show SOA-backed negative caching in the pinned server. These production
-candidate checks are synthetic and do not establish matched original-versus-
-Rust timing, signed negative answers, DNSSEC proof, stale negative serving,
-or exact EDE text. Q027 and S05 remain open. The conservative refusal to
-cache malformed EDE or an unrelated SOA is a potential compatibility
-difference recorded in the [register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv);
-the pinned server has not been probed with those malformed inputs.
+show SOA-backed negative caching in the pinned server. A new
+[paired original-server probe](RESOLVER-NEGATIVE-MALFORMED.md) measures the
+previously missing boundaries: an unrelated SOA is admitted as a warm
+NXDOMAIN with zero peer work, while a one-byte EDE causes two cold peer
+requests followed by SERVFAIL with EDE 23 and 13, a ten-second FailureCache
+record and zero warm peer work. The direct Rust UDP forwarder rejects both
+from its negative cache; its malformed-EDE client reply strips the invalid option but retains
+the upstream NXDOMAIN/SOA. That is an intentional client-outcome difference
+from the original SERVFAIL. The focused Rust regressions now cover EDNS and
+no-EDNS clients, including the pre-fix failure logs. The original and Rust
+fixtures have not yet been replayed as one exact-input daemon comparison.
+Signed negative answers, DNSSEC proof, stale negative serving and independent
+adjudication remain open under Q027 and S05. The deviation is recorded in the
+[register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdns-resolver --test negative_cache

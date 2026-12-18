@@ -33,9 +33,13 @@ and DLL provenance, cache records and distinct process IDs. It rejected eight
 deliberate controls: a changed wrong-ID SERVFAIL diagnostic, removed malformed
 injection, changed wrong-ID relation, removed early reply, extra peer work,
 changed loaded assembly digest, changed runner source digest and reused
-process ID. `python3 -B tools/reference/compare_resolver_udp_late.py --report
-evidence/s05/resolver-udp-late-reference.json` verifies the committed report
-offline. The raw first-run and comparator-failure observations remain ignored
+process ID. The committed report verifies offline with:
+
+```sh
+python3 -B tools/reference/compare_resolver_udp_late.py --report evidence/s05/resolver-udp-late-reference.json
+```
+
+The raw first-run and comparator-failure observations remain ignored
 under `.reference/resolver-udp-late-runs/`. The prior paired report remains in
 Git commit `19b7d86`. Independent review found that its RCODE-derived field
 claimed an internal exception category and that one control changed packet
@@ -50,7 +54,15 @@ the pinned library throws `DnsClientResponseSpoofedException` for a mismatched r
 The capture does not directly observe the internal exception category.
 The Rust choice to ignore the uncorrelated packet avoids this premature failure
 and cache admission; the diagnostic is not emitted because the lookup remains
-live. The existing Rust
+live. Pinned `DnsServer.cs` passes the final response to the optional query
+log and statistics path; `LogManager.cs` formats its RCODE, question and
+answer but does not print EDE options. This fixture observed the wire and
+cache only, not a configured query log or persisted statistics. A Rust success
+after ignoring the packet will therefore change the final RCODE those
+reporting paths would count, while the original mismatch text is available
+to the client through EDE and to a cache inspector through FailureCache. No
+separate original spoof-attempt counter was established by this probe.
+The existing Rust
 [`sharing.rs`](../../crates/tdns-resolver/tests/sharing.rs) regressions passed
 all three related MSRV tests: wrong-ID wait and recovery, malformed old-ID wait
 and recovery, and malformed current-ID rejection without cache admission.
