@@ -304,16 +304,29 @@ def compare_independent(first_path, second_path):
     second = json.loads(second_path.read_bytes())
     validate_report(first)
     validate_report(second)
-    require(first['process_id'] != second['process_id'], 'TTL-zero daemon process reused')
-    require({key: value for key, value in first.items() if key != 'process_id'}
-            == {key: value for key, value in second.items() if key != 'process_id'},
-            'TTL-zero independent normalized observations differ')
+    compare_pair(first, second)
+    reused = copy.deepcopy(second)
+    reused['process_id'] = first['process_id']
+    try:
+        compare_pair(first, reused)
+    except ValueError as error:
+        require('daemon process reused' in str(error),
+                f'{CONTROLS[-1]} rejected for wrong reason: {error}')
+    else:
+        raise ValueError(f'TTL-zero negative control accepted: {CONTROLS[-1]}')
     return {'case': first['case'], 'source_commit': first['provenance']['source_commit'],
             'daemon_executable_sha256': first['provenance']['daemon_executable_sha256'],
             'first_report': str(first_path), 'first_sha256': sha(first_path),
             'second_report': str(second_path), 'second_sha256': sha(second_path),
             'process_ids': [first['process_id'], second['process_id']],
             'controls_rejected': list(CONTROLS)}
+
+
+def compare_pair(first, second):
+    require(first['process_id'] != second['process_id'], 'TTL-zero daemon process reused')
+    require({key: value for key, value in first.items() if key != 'process_id'}
+            == {key: value for key, value in second.items() if key != 'process_id'},
+            'TTL-zero independent normalized observations differ')
 
 
 def main():
