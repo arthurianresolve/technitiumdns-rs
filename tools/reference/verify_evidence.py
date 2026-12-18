@@ -416,7 +416,7 @@ cname_negative_current = [
     s05 / 'resolver-cname-negative-native-corrected-b.json',
 ]
 cname_negative_pair = s05 / 'resolver-cname-negative-native-corrected-pair.json'
-if (compare_native_cname_negative(*cname_negative_current)
+if (compare_native_cname_negative(*(path.relative_to(ROOT) for path in cname_negative_current))
         != json.loads(cname_negative_pair.read_bytes())):
     raise ValueError('S05 current CNAME denial paired comparison changed')
 verify_group(ROOT, [*cname_negative_current, cname_negative_pair],
