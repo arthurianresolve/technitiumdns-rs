@@ -159,6 +159,15 @@ def inspect_client(exchange, spec, ident):
     return actual
 
 
+def inspect_peer(exchange, spec):
+    raw_query = bytes.fromhex(exchange['query_hex'])
+    ident = struct.unpack_from('!H', raw_query)[0]
+    require(raw_query == native_peer_query(spec, ident),
+            'native peer query differs from pinned input except DNSSEC OK')
+    parser_view = {**exchange, 'query_hex': query(spec, ident).hex()}
+    return inspect_client(parser_view, spec, None)
+
+
 def capture(folder, spec):
     peer = channel()
     processes = []
@@ -197,7 +206,7 @@ def capture(folder, spec):
                 response = peer_reply(peer_query, spec, reply_addresses[offset], reply_ttls[offset])
                 peer.sendto(response, source)
                 peer_exchange = {'query_hex': peer_query.hex(), 'response_hex': response.hex()}
-                peer_typed.append(inspect_client(peer_exchange, spec, None))
+                peer_typed.append(inspect_peer(peer_exchange, spec))
                 raw['peer'].append({'phase': phase, 'source_ip': source[0],
                                     'source_port': source[1], **peer_exchange})
                 client_reply = client.recv(4096)
