@@ -28,6 +28,7 @@ from compare_resolver_ecs_explicit_zero_net import validate_reference as validat
 from compare_resolver_ecs_cap_zero_no_client import validate_reference as validate_ecs_cap_zero_no_client_reference
 from compare_resolver_cname_negative import validate_report as validate_cname_negative_reference
 from compare_resolver_tc_incomplete import validate_report as validate_tc_incomplete_reference
+from compare_resolver_udp_late import validate_report as validate_udp_late_reference
 from replay_native_cname_negative import compare_independent as compare_native_cname_negative
 from replay_native_ecs_private import (
     compare_independent as compare_native_ecs_private,
@@ -453,6 +454,16 @@ verify_group(ROOT, [tc_incomplete_input_path, tc_incomplete_reference_path],
              'ebbb93c5de18308c5742abe4fec68fef8004043f1362e7a6801f461ec2abe466',
              'S05 original incomplete TC UDP/TCP fallback reference')
 print('S05 original incomplete TC UDP reply caused same-ID TCP retry; client A TTL 60 was cached warm with no new peer work.')
+udp_late_paths = [
+    s05 / 'resolver-udp-late-inputs.json',
+    s05 / 'resolver-udp-late-reference.json',
+]
+validate_udp_late_reference(json.loads(udp_late_paths[1].read_bytes()),
+                            json.loads(udp_late_paths[0].read_bytes()))
+verify_group(ROOT, udp_late_paths,
+             '3085bf5efa126f76cc41f7d45f5d4aa9494b320e94e8e4bdb765a8efd3e3bca6',
+             'S05 original late wrong-ID UDP reference')
+print('S05 original complete wrong-ID UDP reply caused early SERVFAIL and a failure-cache diagnostic; short malformed packets waited for the correlated reply.')
 iterative_ecs_candidate_path = s05 / 'resolver-iterative-unsolicited-ecs-candidate.json'
 historical_iterative_ecs_candidate = json.loads(iterative_ecs_candidate_path.read_bytes())
 validate_iterative_ecs_candidate(historical_iterative_ecs_candidate, ROOT,
