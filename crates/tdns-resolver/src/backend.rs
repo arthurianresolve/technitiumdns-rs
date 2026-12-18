@@ -43,6 +43,8 @@ use tdns_wire::datagram::Datagram;
 
 #[path = "backend/child.rs"]
 mod child;
+#[path = "backend/udp.rs"]
+mod udp;
 
 #[derive(Clone)]
 struct Provider {
@@ -51,6 +53,7 @@ struct Provider {
     crypt: Option<std::sync::Arc<tdns_dnscrypt::Client>>,
     runtime: TokioRuntimeProvider,
     source: Option<IpAddr>,
+    owned_udp: bool,
     budget: Duration,
     cd: bool,
     request_signatures: bool,
@@ -60,6 +63,7 @@ type Inner = <TokioRuntimeProvider as ConnectionProvider>::Conn;
 #[derive(Clone)]
 enum Channel {
     Standard(Inner),
+    Udp(udp::Connection),
     #[cfg(feature = "dnscrypt")]
     Crypt(std::sync::Arc<tdns_dnscrypt::Client>),
 }
@@ -131,6 +135,13 @@ impl DnsHandle for Connection {
                 Some(zone) => child::send(inner, zone, query),
                 None => Box::pin(inner.send(query).and_then(accept)),
             },
+            Channel::Udp(connection) => {
+                let connection = *connection;
+                Box::pin(
+                    futures_util::stream::once(async move { connection.send(query).await })
+                        .and_then(accept),
+                )
+            }
             #[cfg(feature = "dnscrypt")]
             Channel::Crypt(client) => {
                 let client = client.clone();
@@ -283,6 +294,17 @@ impl ConnectionProvider for Provider {
                 return Err(NetError::from("resolver source family mismatch"));
             }
             config.bind_addr = Some(SocketAddr::new(source, 0));
+        }
+        if self.owned_udp && matches!(config.protocol, ProtocolConfig::Udp) {
+            let conn = Connection {
+                inner: Channel::Udp(udp::Connection::new(
+                    SocketAddr::new(ip, config.port),
+                    config.bind_addr,
+                    self.budget,
+                )),
+                settings: self.clone(),
+            };
+            return Ok(Box::pin(async move { Ok(conn) }));
         }
         #[cfg(feature = "dnscrypt")]
         if let Some(client) = &self.crypt {
@@ -452,6 +474,7 @@ impl Backend {
                     .transpose()?,
                 runtime: TokioRuntimeProvider::default(),
                 source: target.source,
+                owned_udp: target.mode == Mode::Udp,
                 budget,
                 cd: target.mode != Mode::Iterative && target.validate,
                 request_signatures: target.mode != Mode::Iterative

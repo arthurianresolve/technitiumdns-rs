@@ -71,6 +71,7 @@ impl Backend {
                 context: context.clone(),
                 provider: Provider {
                     child: Some(Arc::new(zone.clone())),
+                    owned_udp: false,
                     #[cfg(feature = "dnscrypt")]
                     crypt: None,
                     runtime: TokioRuntimeProvider::default(),
