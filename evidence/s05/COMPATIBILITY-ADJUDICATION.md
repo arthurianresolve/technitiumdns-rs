@@ -1,7 +1,7 @@
 # S05 compatibility deviation adjudication queue
 
 18 December 2026. This is a row-by-row evidence-sufficiency review of the
-[40 registered differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+[41 registered differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 The register retains the exact original observation, intended Rust value,
 source rationale, implementation, regressions and links. Every linked evidence
 path exists. The dispositions below decide which proposed differences remain
@@ -12,8 +12,8 @@ deviation leaves pending status. Approved differences: **zero**. Do not treat
 an intentionally stricter result as a compatibility match.
 The [latest completed local `186d823` rerun](INTEGRATION-2026-12-18-186D823.md) exercises the
 available integrated controls; it does not fill the unmatched Q043 matrix or
-replace a reviewer decision for any of the 40 rows. That rerun predates the
-TTL-zero pinned capture and its frozen-input Rust regression.
+replace a reviewer decision for any of the 41 rows. That rerun predates the
+TTL-zero and semantic-denial pinned captures and their frozen-input Rust regressions.
 
 | ID | Engineering disposition | Remaining evidence or decision |
 | --- | --- | --- |
@@ -51,6 +51,7 @@ TTL-zero pinned capture and its frozen-input Rust regression.
 | S05-DOH-AGE | Retain HTTP Age subtraction from DNS TTL; paired Age 30/70 and daemon replays passed. | Independently approve the measured standards-oriented difference. |
 | S05-TLS-CERT-EDE | Retain fixed certificate-rejection EDE without endpoint exception text; DoH/DoT original and candidate observations exist. | Independently approve the client diagnostic difference. |
 | S05-VAL-SIG-PROOF | Retain selected-signature proof semantics and reject contradictory internal proof states; paired two-signature response passed. | Independent review of the synthetic contradictory-proof control. |
+| S05-NEGATIVE-SEMANTIC | Retain the first checked SERVFAIL with AD clear for correctly signed NSEC records that cannot prove the claimed denial. The [paired pinned original capture](NEGATIVE-PROOF-REVIEW.md#signed-semantic-denial-controls) instead exposed the cold negative reply with AD set and EDE 12; the Rust daemon failed closed with EDE 6. | Independently review the answer and EDE difference, measured peer work, and current integrated S05/S06 candidate. |
 | S05-EDNS-RETRY-ID | Retain fresh upstream transaction ID after EDNS timeout; recovery replay passed. | Independently approve the observed peer-ID difference. |
 | S05-CACHE-LIVE-EVICTION | Retain bounded live-entry eviction so new answers remain admissible. The [paired pinned capture and daemon replay](CACHE-ADMISSION-REVIEW.md#pinned-full-live-cache-comparison) measure the one-entry difference before reference maintenance: the original keeps two live names and Rust refetches the evicted first name. The [controlled maintenance follow-up](CACHE-ADMISSION-REVIEW.md#pinned-maintenance-phase-follow-up) observes removal of the older original entry and matching later client and peer behavior. The [source review](CACHE-ADMISSION-REVIEW.md#byte-budget-boundary) finds no matched byte-budget setting on the pinned cache path. | Review the admission-phase state and upstream-work difference independently. Validate Rust's candidate-only byte accounting against production-path memory, then measure cold churn and warm-hit latency on a dedicated host. |
 | S05-SIGNED-AAAA-STALE | Directly covered signed AAAA stale behavior now matches the original's client replies in three schedules, each captured and replayed twice. Keep the signature lifetime bound. | Review the measured validation peer-work difference, broader signed forms and current integrated candidate independently before closing this provisional row. |

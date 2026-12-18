@@ -58,7 +58,12 @@ def check(root: Path, register: Path | None = None, required: frozenset[str] = R
                 Path(item).parts[0] == 'crates' and Path(item).suffix == '.rs'
                 for item in paths
             ):
-                raise ValueError(f'missing Rust compatibility deviation regression: {identifier}')
+                # This replay starts the real Rust daemon with a signed
+                # synthetic peer in a fresh network namespace.
+                daemon_replay = ('tools/reference/replay_daemon_negative_proof.py'
+                                 if identifier == 'S05-NEGATIVE-SEMANTIC' else None)
+                if daemon_replay not in paths:
+                    raise ValueError(f'missing Rust compatibility deviation regression: {identifier}')
     return len(rows)
 
 

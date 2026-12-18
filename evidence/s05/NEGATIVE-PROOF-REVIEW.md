@@ -96,26 +96,41 @@ remains open.
 
 ## Signed semantic denial controls
 
-The later `S05-VALIDATION-002` daemon replay adds two **candidate-only**
-controls to the four frozen original-server comparisons. The synthetic peer
+The later `S05-VALIDATION-002` capture measures two additional signed
+controls against the pinned original and the Rust daemon. The synthetic peer
 signs the same SOA and NSEC RRsets with the same child key as the valid
-negative cases, then changes one signed NSEC field before sending it:
+negative cases, then changes one NSEC field before signing it:
 
-| Control | Contradiction | Checked daemon result |
-| --- | --- | --- |
-| `wrong_nxdomain_interval` | The apex-to-`a.lab.example.com` NSEC interval ends before `absent.lab.example.com`. | SERVFAIL, AD clear. |
-| `wrong_nodata_bitmap` | The exact-owner NSEC bitmap advertises A while the reply claims NODATA for A. | SERVFAIL, AD clear. |
+| Control | Contradiction | Original first checked reply | Rust first checked reply |
+| --- | --- | --- | --- |
+| `wrong_nxdomain_interval` | The apex-to-`a.lab.example.com` NSEC interval ends before `absent.lab.example.com`. | NXDOMAIN, AD set, EDE 12. | SERVFAIL, AD clear, EDE 6. |
+| `wrong_nodata_bitmap` | The exact-owner NSEC bitmap advertises A while the reply claims NODATA for A. | NOERROR, AD set, EDE 12. | SERVFAIL, AD clear, EDE 6. |
 
-For each control, a CD read returned the signed SOA and NSEC records with
-their intended successor or A bitmap. The next checked read still returned
-SERVFAIL with AD clear. Two fresh network-namespace processes each passed
-all four frozen scenarios plus both controls. Each control's cold read sent
-nine peer requests, including exactly one A request for the queried name.
-The replay checks the canonical name order and parses the CD-visible NSEC
-fields independently of the daemon's verdict. The controls verify that this
-candidate does not treat a valid NSEC signature alone as a denial proof.
-They are not original-server observations and do not close Q040 or grant
-integrated acceptance.
+The original's second checked read returned SERVFAIL with AD clear and EDE 12
+for each control. Its CD read exposed the signed SOA and NSEC records with AD
+clear; the checked read after CD again returned SERVFAIL. The original made
+eight loopback peer requests in each trial. The Rust candidate sent nine cold
+requests in each trial, including exactly one A request for the queried name.
+Its CD read exposed the signed records with AD clear and EDE 6; the next
+checked read remained SERVFAIL with AD clear. This is a measured compatibility
+deviation, registered as `S05-NEGATIVE-SEMANTIC`. The Rust verdict follows
+[RFC 4035 §§3.2.3 and 5.4](https://www.rfc-editor.org/rfc/rfc4035.html):
+a signature over an NSEC RRset does not make an unrelated name or advertised
+type absent. EDE 12 is the more specific missing-proof diagnostic under
+[RFC 8914 §4.13](https://www.rfc-editor.org/rfc/rfc8914.html#section-4.13);
+the Rust EDE 6 remains a separate diagnostic difference for review.
+
+Two independent capture invocations ran four fresh pinned .NET processes in
+isolated namespaces. Their normalized reports were byte-identical, SHA-256
+`653f97702cd1e6fffa97be0b4c05214b92a7daece1fa8198d6036c7fbf05828e`.
+The comparator rejected seven mutations: wire AD, authority observation,
+NODATA bitmap, NXDOMAIN interval, peer trace, loaded assembly digest and reused
+process. The [frozen inputs](resolver-negative-semantic-inputs.json) and
+[normalized observations](resolver-negative-semantic-reference.json) contain
+the exact test matrix and outcomes; raw packets and generated keys stay in
+ignored `.reference`. The replay checks the canonical name order and parses
+the CD-visible NSEC fields independently of the daemon's verdict. Q040 and
+integrated acceptance remain open pending independent review.
 
 The [Resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50206831626)
 and [Verify](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50206831765)
@@ -130,7 +145,9 @@ the Rust 1.99.1 toolchain installed:
 git fetch origin dev plan
 cargo +1.99.1 test --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation pinned_hickory_orders_the_negative_proof_names_canonically
 python3 -B tools/reference/check_resolver_negative_proof_reference.py
+python3 -B tools/reference/check_resolver_negative_semantic_reference.py
 bash tools/reference/capture_resolver_validation.sh --negative-proof
+bash tools/reference/capture_resolver_validation.sh --negative-semantics
 ```
 
 For the Rust candidate, build a fixture-root daemon and validation peer, then
@@ -143,7 +160,8 @@ outer=$(readlink /proc/self/ns/net)
 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; python3 -B tools/reference/replay_daemon_negative_proof.py target/debug/tdnsd tools/resolver-spike/target/debug/tdns-resolver-spike "$1"' sh "$outer"
 ```
 
-Repeat the capture command for a second independent invocation and compare
-the two generated `resolver-negative-proof-comparison.json` files. The
+Repeat both capture commands for a second independent invocation and compare
+the resulting `resolver-negative-proof-comparison.json` and
+`resolver-negative-semantic-comparison.json` files within each pair. The
 capture script verifies pinned source revisions, builds the isolated C#
 runner, and checks loaded assembly digests. The comparator runs automatically.
