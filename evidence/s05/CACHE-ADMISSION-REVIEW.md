@@ -295,6 +295,32 @@ carries ECS. The client TTL and internal retained-state differences are
 tracked as `S05-STALE-ZERO-TTL`, pending independent review. The common next
 peer request is a measured match, not proof of cache-state parity.
 
+The [matched native daemon capture](resolver-stale-zero-ttl-daemon-candidate-a.json)
+and [independent repeat](resolver-stale-zero-ttl-daemon-candidate-b.json)
+use the frozen name, client IDs, addresses, TTLs and timers on the
+`--resolver-config/udp` path. Two fresh loopback-only namespaces at committed
+source `c5a54813590aec0c83635b9e93c6d1dbbe707a7f` used daemon processes
+`3970828` and `3970925`. A clean-target, locked, offline Rust 1.99.1 build
+produced SHA-256
+`9adf4b988fc9dee99b52a7e5b225a264b37a815cf320d7ff8f58080cb5306b74`,
+unchanged across both runs. Both returned the new `192.0.2.2` with TTL **0**
+before the 600 ms stale wait, then made one new peer request and returned
+`192.0.2.3` with TTL 60. Three peer requests total and zero in the final
+100 ms quiet window match the original. The daemon probe did not inspect
+Rust's cache internals; the resolver regression separately asserts no
+retained entry after the TTL-zero refresh. Six candidate mutation controls
+were rejected, including a changed first TTL, missing next peer request,
+changed peer TTL, altered source digest and reused process.
+
+The first clean-build pair in ignored
+`.reference/native-stale-zero-ttl-runs/capture.BPYhpa/` failed its pair
+comparison because unrelated Git commits advanced `HEAD` between the two
+processes, although their source-file digests, executable digest and DNS
+results agreed. The harness now pins one source commit before the build and
+checks both processes against its committed blobs. The failed pair remains
+ignored as a harness regression observation; it is not counted as a DNS
+result or as independent proof.
+
 [RFC 8767 §4](https://www.rfc-editor.org/rfc/rfc8767.html#section-4)
 defines a zero TTL as usable only for the current transaction and says it
 should not be cached. It requires a successful authoritative NoError answer
@@ -305,6 +331,10 @@ and integrated S05/S06 acceptance remain open.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --stale-zero-ttl
+bash tools/reference/capture_native_stale_zero_ttl.sh
+python3 -B tools/reference/replay_native_stale_zero_ttl.py --compare \
+  evidence/s05/resolver-stale-zero-ttl-daemon-candidate-a.json \
+  evidence/s05/resolver-stale-zero-ttl-daemon-candidate-b.json
 python3 -B tools/reference/verify_evidence.py
 cargo +1.99.1 test --locked --offline -p tdns-resolver --test negative_cache s05_cache_admission_002
 ```
