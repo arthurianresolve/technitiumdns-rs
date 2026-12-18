@@ -122,6 +122,10 @@ def compare_profile(validate):
         with channel('127.0.0.31') as first, channel('127.0.0.32') as second:
             first.connect(client.getpeername())
             second.connect(client.getpeername())
+            cold_source = first.getsockname()[0]
+            warm_source = second.getsockname()[0]
+            require(cold_source == '127.0.0.31' and warm_source == '127.0.0.32',
+                    'iterative ECS clients did not bind distinct loopback addresses')
             cold_reply = exchange(first, 49501)
             cold = observations(root)
             require(trace_path(cold) == PATH,
@@ -145,6 +149,9 @@ def compare_profile(validate):
                 'invalid_peer_path': trace_path(cold),
                 'cold_peer_requests': len(cold), 'warm_peer_requests': 0,
                 'post_expiry_peer_requests': len(recovery) - len(cold),
+                'cold_client_source': cold_source,
+                'warm_client_source': warm_source,
+                'post_expiry_client_source': warm_source,
                 'cold_reply': cold_reply, 'warm_reply': warm_reply,
                 'post_expiry_reply': recovery_reply,
                 'peer_response_ecs': {'family': 1, 'source': 24, 'scope': 24,
