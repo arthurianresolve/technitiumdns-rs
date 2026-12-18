@@ -201,8 +201,7 @@ async fn s05_ecs_001_prefetch_keeps_two_view_routes_and_scopes_isolated() {
     }
 
     async fn reply(socket: &UdpSocket, request: (Message, SocketAddr), address: Ipv4Addr) {
-        let mut response = positive_reply(&request.0, address, Some(24));
-        response.answers[0].ttl = 2;
+        let response = positive_reply(&request.0, address, Some(24));
         socket
             .send_to(&response.to_vec().unwrap(), request.1)
             .await
@@ -222,7 +221,7 @@ async fn s05_ecs_001_prefetch_keeps_two_view_routes_and_scopes_isolated() {
                 "validate":false, "ecs":true
             }}
         ],
-        "limits":{"max_ecs_v4":24,"prefetch_eligibility":2,"prefetch_trigger":1}
+        "limits":{"max_ecs_v4":24,"prefetch_eligibility":60,"prefetch_trigger":59}
     });
     let service = Arc::new(Setup::read(config.to_string().as_bytes()).unwrap().service);
     let left = "127.0.0.31:53000";
