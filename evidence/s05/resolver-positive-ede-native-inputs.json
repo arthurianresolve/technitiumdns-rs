@@ -1,0 +1,18 @@
+{
+  "case": "S05-POS-EDE-ADMISSION",
+  "original_run": "run.o4uTjT",
+  "normalization": "The first two peer reply bytes are the randomized upstream transaction ID; hash the remaining bytes. Client queries have fixed IDs and are hashed whole. Both independent original processes produced these digests.",
+  "client_query_sha256": [
+    "992ca6c50c797e160473e893db1abcc821dca275d0bdd17515fdc273f95c61b5",
+    "36780e01bb13a38b7c90dc817f23f16841d6278b34d54fdf5cb9c3c18e4ab1d1",
+    "e3f03872b40eeac3d5254edbc5f209e913eae7ae11e7e1d26982be9cddb9ca9c",
+    "990671d21cd018e70ef7c059c4c6fb3b950a93fde7c1dc178de48e777dbc4def",
+    "d864597949ff4cc688fb771c1398c941157d8a7718af3e6713bc770c0d1ba2d4",
+    "06fd1e94241adb37be0e5e6f3172811e868eba39bd36bd4fac56b9dab42fba93"
+  ],
+  "peer_reply_body_sha256": [
+    "cf283bfa84f56c9ad896f670ef42238673f88e067518a0fa2e1677a82f494f0a",
+    "ec8eb17016655e221fb04646ecfe858879cf6ffcedb98b489eb070e2b1d9ad16",
+    "619c95e853eec7ad1b2235a7625fc8048a4f733ddc32a38b4dae8637da896bda"
+  ]
+}
