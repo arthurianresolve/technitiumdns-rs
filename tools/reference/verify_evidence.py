@@ -1295,7 +1295,7 @@ ecs_stale_zero_candidate_paths = [
 ]
 compare_native_ecs_stale_zero_ttl(*ecs_stale_zero_candidate_paths)
 verify_group(ROOT, ecs_stale_zero_candidate_paths,
-             '89307e0683bf086343741ec57edf5ff9adeb255c35dd6bfef9d22f08ae77aadd',
+             '56a7735a1f1e305c72d0b649c56453034c9fc56a9856177da743626147219083',
              'S05 native disjoint ECS TTL-zero Rust daemon replay')
 verify_pre_positive_pair([
     s05 / 'resolver-ecs-stale-zero-ttl-daemon-candidate-pre-positive-ede-a.json',
@@ -1379,7 +1379,7 @@ if (compare_native_waiter_cap(*waiter_cap_native_paths)
         != json.loads(waiter_cap_native_pair.read_bytes())):
     raise ValueError('S05 bounded native waiter paired comparison changed')
 verify_group(ROOT, [*waiter_cap_native_paths, waiter_cap_native_pair],
-             'e9bbea5b215d85327e41642817f62e78840c9afe82f4fec56e3ff573647e4541',
+             '9d71c0bdcc2f4eeda4bbbecc74e56dac9bc623ffadc45551b1f47dd6f98b1271',
              'S05 exact-input bounded native three-caller waiter replay')
 print('S05 native three-caller replay matched the bounded original client and peer outcome with seven controls; candidate client timeout is 2900 ms versus 3000 ms original, and saturation remains unobserved.')
 
