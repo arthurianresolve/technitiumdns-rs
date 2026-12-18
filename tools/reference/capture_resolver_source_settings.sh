@@ -30,6 +30,7 @@ test "$("$dotnet" --version)" = 10.0.405
 test "$(git -C .reference/TechnitiumLibrary rev-parse HEAD)" = e977ca5c56e0eda080b17fcd6eb4291c108be7db
 test "$(git -C .reference/DnsServer rev-parse HEAD)" = 9c16176002f17d88a255180d2668169411dc39e7
 export DNS_SERVER_WEB_SERVICE_WWW_FOLDER_PATH="$PWD/.reference/DnsServer/DnsServerCore/bin/Release/www"
+export DNS_SERVER_WEB_SERVICE_LOCAL_ADDRESSES=127.0.0.1
 test -d "$DNS_SERVER_WEB_SERVICE_WWW_FOLDER_PATH"
 
 "$dotnet" build tools/reference/SourceSettings/SourceSettings.csproj -c Release \
