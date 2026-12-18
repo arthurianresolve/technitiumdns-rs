@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from compare import compare, ROOT
@@ -314,16 +315,23 @@ validate_resolver_negative_candidate_report(historical_negative_candidate, requi
 verify_group(ROOT, [historical_negative_candidate_path],
              '620a8cbbca915be24c1bc766e5ae83d3b31cbdffc8b40e0e395d55fc0aa6f6a3',
              'S05 historical signed-negative Rust daemon candidate replay')
+recent_negative_candidate_path = s05 / 'resolver-negative-daemon-candidate-83df914.json'
+recent_negative_candidate = json.loads(recent_negative_candidate_path.read_bytes())
+validate_resolver_negative_candidate_report(recent_negative_candidate, require_current=False)
+verify_group(ROOT, [recent_negative_candidate_path],
+             'bce43a86b3600113fab9d9ff7b7da58698f121cb87a3816af42c6e3f17638cc9',
+             'S05 previous signed-negative Rust daemon candidate replay')
 negative_candidate_path = s05 / 'resolver-negative-daemon-candidate.json'
 negative_candidate = json.loads(negative_candidate_path.read_bytes())
 validate_resolver_negative_candidate_report(negative_candidate)
-if (negative_candidate['trials'] != historical_negative_candidate['trials']
-        or negative_candidate['peer_work'] != historical_negative_candidate['peer_work']):
+if any((negative_candidate['trials'] != prior['trials']
+        or negative_candidate['peer_work'] != prior['peer_work'])
+       for prior in (historical_negative_candidate, recent_negative_candidate)):
     raise ValueError('S05 signed-negative current-source outcomes differ from historical replay')
 verify_group(ROOT, [negative_candidate_path],
-             '0d7294313410994b2ed7a36a89e554ede8fb05ca1183f14b8b71a870f09bc21e',
+             'a53d4105b886ab50e662dba8528ac82f17dede6881cecc50eb1a910f6c73e957',
              'S05 current signed-negative Rust daemon candidate replay')
-print('S05 current-source signed-negative Rust daemon matched historical ordinary and semantic outcomes; extra cold peer work and Q040 review remain open.')
+print('S05 current-source signed-negative Rust daemon matched both historical ordinary and semantic outcomes; extra cold peer work and Q040 review remain open.')
 iterative_ecs_input_path = s05 / 'resolver-iterative-unsolicited-ecs-inputs.json'
 iterative_ecs_report_path = s05 / 'resolver-iterative-unsolicited-ecs-reference.json'
 iterative_ecs_input_bytes = iterative_ecs_input_path.read_bytes()
@@ -452,11 +460,37 @@ stale_zero_ttl_candidate_paths = [
     s05 / 'resolver-stale-zero-ttl-daemon-candidate-a.json',
     s05 / 'resolver-stale-zero-ttl-daemon-candidate-b.json',
 ]
-compare_native_stale_zero_ttl(*stale_zero_ttl_candidate_paths)
 verify_group(ROOT, stale_zero_ttl_candidate_paths,
              'ab34d73b6d57cc45491ee70276883c7df07204d9c13716f44c71e8922e9fb7fa',
-             'S05 native TTL-zero stale Rust daemon replay')
-print('S05 native TTL-zero stale daemon replay retained the prior A until refresh and rejected six mutation controls.')
+             'S05 historical native TTL-zero stale Rust daemon replay')
+historical_stale_zero_ttl = [json.loads(path.read_bytes())
+                             for path in stale_zero_ttl_candidate_paths]
+for report in historical_stale_zero_ttl:
+    build = report['provenance']
+    commit = build['source_commit']
+    if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                      cwd=ROOT, check=False, capture_output=True).returncode != 0:
+        raise ValueError('S05 historical TTL-zero source commit is not an ancestor')
+    for source, expected_digest in build['source_sha256'].items():
+        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
+                              check=False, capture_output=True)
+        if (blob.returncode != 0
+                or hashlib.sha256(blob.stdout).hexdigest() != expected_digest):
+            raise ValueError(f'S05 historical TTL-zero source blob changed: {source}')
+stale_zero_ttl_current_paths = [
+    s05 / 'resolver-stale-zero-ttl-daemon-current-a.json',
+    s05 / 'resolver-stale-zero-ttl-daemon-current-b.json',
+]
+compare_native_stale_zero_ttl(*stale_zero_ttl_current_paths)
+current_stale_zero_ttl = json.loads(stale_zero_ttl_current_paths[0].read_bytes())
+if any((report['result'] != current_stale_zero_ttl['result']
+        or report['reference_comparison'] != current_stale_zero_ttl['reference_comparison'])
+       for report in historical_stale_zero_ttl):
+    raise ValueError('S05 current TTL-zero outcomes differ from historical replay')
+verify_group(ROOT, stale_zero_ttl_current_paths,
+             '71c936010a5d4e8dd17c31dbe241009fc75e75ea46abbf60846021c241f35c4a',
+             'S05 current native TTL-zero stale Rust daemon replay')
+print('S05 current native TTL-zero stale daemon replay retained the prior A until refresh and rejected six mutation controls.')
 ecs_stale_zero_input_path = s05 / 'resolver-ecs-stale-zero-ttl-inputs.json'
 ecs_stale_zero_report_path = s05 / 'resolver-ecs-stale-zero-ttl-reference.json'
 ecs_stale_zero_input_bytes = ecs_stale_zero_input_path.read_bytes()

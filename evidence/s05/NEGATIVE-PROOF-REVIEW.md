@@ -21,7 +21,7 @@ Raw packets and per-process traces remain ignored under
 After the CNAME-terminal negative implementation changed resolver source,
 the offline verifier correctly rejected that historical report as a *current*
 candidate because its `backend.rs` and `reply.rs` digests no longer matched.
-The [current-source replay](resolver-negative-daemon-candidate.json) used a fresh
+The [next historical replay](resolver-negative-daemon-candidate-83df914.json) used a fresh
 ignored Cargo target for both the daemon and synthetic DNSSEC peer. Its
 committed source is `83df914170162c7071149abb8bb041fed70eb281`, daemon
 SHA-256 `83a391a642632852763b192f3be4bb1d25e0b7f0d8453a9af4c9ef4e147a8491`
@@ -31,10 +31,23 @@ scenarios and eight controls. Their normalized replies, peer sequences and six
 cold peer counts are exactly equal to the historical report. The current report
 SHA-256 is `2197ded8ce48f15df6e18cdcaa7922bd6c939cd8e2320a3fd489323546ece34f`;
 its ignored raw runs are under `.reference/negative-candidate-runs/run.vRMSx8/`.
-The offline verifier checks the old source blobs at their named Git commit and
-the new report against both its named commit and current source files, then
-rejects any outcome difference between the two reports. This refreshes
-candidate evidence without adjudicating extra peer work or accepting Q040.
+
+After the resolver reply changes, the [current-source replay](resolver-negative-daemon-candidate.json)
+used the low-debuginfo, nonincremental fresh build at commit
+`fc0941c5850bd4171ef0b4bffa48904bca746242`. The daemon SHA-256 is
+`5e1e3c78b5f9e5402fc4c9152fe13e785d2f6d116c496e9811f916e3fd4554e6`,
+and the peer SHA-256 is
+`a2fa46a99fc50e83ed03d68088c6d25c459b4b4820cc7f13df8953a2f9794ed4`.
+Two distinct isolated process IDs (`4068375`, `4068430`) passed six scenarios
+and eight mutation controls. All typed replies, peer schedules and six cold
+peer counts are identical across the three source-bound reports. The current
+report SHA-256 is `a62471d201a3483f0aa2674f1582e89d8f9eb02715afce3682e43efc5568255f`;
+the ignored raw observations remain under
+`.reference/negative-candidate-runs/run.ysG81k/`. The offline verifier checks
+both historical source trees against their named Git commits, checks the
+current report against current source files, and rejects any outcome
+difference. Extra cold peer work, its performance impact, Q040 and S05
+acceptance remain open.
 
 ## Canonical-order and proof checks
 
