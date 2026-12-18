@@ -105,8 +105,23 @@ that a different name still reaches the peer, returns a plain A and warms
 across clients. After 10.1 seconds the original name reaches the peer again,
 accepts a plain A and serves it warm across clients. This timed recovery
 passed twice; a deterministic unit test also checks expiry and capacity
-without waiting for wall time. This covers the explicit single-peer DoT path;
-the multi-peer route still needs a direct invalid-response test.
+without waiting for wall time. This covers the explicit single-peer DoT path.
+
+The [multi-peer daemon regression](../../crates/tdnsd/tests/forwarding_config.rs)
+uses two controlled UDP targets on one route. Both return unsolicited scoped
+ECS answers to a query without ECS; the first client receives SERVFAIL without
+an A, and the second client receives SERVFAIL with zero additional peer
+requests. A different name on the same route sends one invalid ECS reply and
+one plain A; the plain A wins and serves warm to another client with zero new
+peer requests. After 10.1 seconds, the original name reaches both targets,
+accepts a plain A and serves it warm across clients. The invalid-response
+cache now keys the ordered target set, route, validation generation and
+normalized question, and shares the existing 1,024-entry/1 MiB bounds with
+single-peer failures. The new test initially failed with exit 101 on source
+`c4f760d` because the second client sent another peer request. The test-only
+failing state was uncommitted, so its exact failing run is a reproduction gap;
+the corrected source passed the focused regression. This is candidate-only
+evidence. The pinned original multi-target behavior has not been captured.
 MC/DC evidence for the new cache admission, expiry and eviction decisions is
 not measured by these functional tests.
 The initial DoT test and its extra peer request were observed with an
@@ -140,6 +155,8 @@ bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-tcp
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-dot
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config \
   s05_ecs_001_dot_rejects_unsolicited_peer_ecs_before_global_cache -- --exact
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config \
+  s05_ecs_001_multi_peer_invalid_responses_are_bounded_and_recover -- --exact
 cargo +1.99.1 build --locked --offline -p tdnsd
 for pass in a b; do
   python3 -Bu tools/reference/probe_native_ecs.py target/debug/tdnsd \

@@ -149,12 +149,18 @@ struct FlightKey {
     query: Vec<u8>,
 }
 
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+enum InvalidResponseKey {
+    Single(FlightKey),
+    Multi(MultiFlightKey),
+}
+
 // Keep invalid peer replies out of the answer cache while suppressing repeat
 // work for the same route, TLS trust and client query for one bounded interval.
 #[derive(Default)]
 struct InvalidResponseCache {
-    entries: HashMap<FlightKey, (Instant, usize)>,
-    order: VecDeque<(FlightKey, Instant)>,
+    entries: HashMap<InvalidResponseKey, (Instant, usize)>,
+    order: VecDeque<(InvalidResponseKey, Instant)>,
     bytes: usize,
 }
 
@@ -163,7 +169,7 @@ const MAX_INVALID_RESPONSE_ENTRIES: usize = 1024;
 const MAX_INVALID_RESPONSE_BYTES: usize = 1024 * 1024;
 
 impl InvalidResponseCache {
-    fn contains(&mut self, key: &FlightKey, now: Instant) -> bool {
+    fn contains(&mut self, key: &InvalidResponseKey, now: Instant) -> bool {
         match self.entries.get(key).copied() {
             Some((expires, _)) if expires > now => true,
             Some(_) => {
@@ -176,11 +182,29 @@ impl InvalidResponseCache {
         }
     }
 
-    fn remember(&mut self, key: FlightKey, now: Instant, capacity: usize, byte_limit: usize) {
-        let tls_bytes = key.tls.as_ref().map_or(0, |tls| {
-            tls.name.len() + tls.uri.as_ref().map_or(0, String::len)
-        });
-        let charge = 2 * (std::mem::size_of::<FlightKey>() + key.query.len() + tls_bytes)
+    fn remember(
+        &mut self,
+        key: InvalidResponseKey,
+        now: Instant,
+        capacity: usize,
+        byte_limit: usize,
+    ) {
+        let payload = match &key {
+            InvalidResponseKey::Single(single) => {
+                single.query.len() + single.tls.as_ref().map_or(0, TlsKey::dynamic_bytes)
+            }
+            InvalidResponseKey::Multi(multi) => {
+                multi.query.len()
+                    + multi.targets.len() * std::mem::size_of::<MultiTargetKey>()
+                    + multi
+                        .targets
+                        .iter()
+                        .filter_map(|target| target.tls.as_ref())
+                        .map(TlsKey::dynamic_bytes)
+                        .sum::<usize>()
+            }
+        };
+        let charge = 2 * (std::mem::size_of::<InvalidResponseKey>() + payload)
             + std::mem::size_of::<(Instant, usize)>();
         if charge > byte_limit {
             return;
@@ -208,6 +232,12 @@ impl InvalidResponseCache {
                 self.bytes -= charge;
             }
         }
+    }
+}
+
+impl TlsKey {
+    fn dynamic_bytes(&self) -> usize {
+        self.name.len() + self.uri.as_ref().map_or(0, String::len)
     }
 }
 
@@ -385,6 +415,14 @@ async fn resolve_multi_shared(
     let cache_key = multi_cache_key(&first, first_namespace, request, &key)?;
     let worker = first.clone();
     let flights = Arc::clone(&first.multi_flights);
+    let invalid_key = InvalidResponseKey::Multi(key.clone());
+    if timeout_at(deadline, first.invalid_responses.lock())
+        .await
+        .map_err(|_| ResolveError::TimedOut)?
+        .contains(&invalid_key, Instant::now())
+    {
+        return Err(ResolveError::InvalidResponse);
+    }
     let flight = {
         let mut active = timeout_at(deadline, flights.lock())
             .await
@@ -406,6 +444,7 @@ async fn resolve_multi_shared(
             let worker_flights = Arc::clone(&flights);
             let worker_key = key.clone();
             let worker_cache_key = cache_key.clone();
+            let worker_invalid_key = invalid_key.clone();
             tokio::spawn(async move {
                 let answer = resolve_multi_direct(
                     candidates,
@@ -415,6 +454,24 @@ async fn resolve_multi_shared(
                     route_cache_only,
                 )
                 .await;
+                if matches!(&answer, Err(ResolveError::InvalidResponse)) {
+                    worker.invalid_responses.lock().await.remember(
+                        worker_invalid_key,
+                        Instant::now(),
+                        worker
+                            .limits
+                            .cache
+                            .entries
+                            .get()
+                            .min(MAX_INVALID_RESPONSE_ENTRIES),
+                        worker
+                            .limits
+                            .cache
+                            .bytes
+                            .get()
+                            .min(MAX_INVALID_RESPONSE_BYTES),
+                    );
+                }
                 if route_cache_only {
                     worker
                         .record_multi_refresh(&worker_cache_key, &original, client_ip, &answer)
@@ -1180,10 +1237,11 @@ impl PeerForwarder {
             tls: self.tls.as_ref().map(|route| route.key.clone()),
             query,
         };
+        let invalid_key = InvalidResponseKey::Single(key.clone());
         if timeout_at(deadline, self.invalid_responses.lock())
             .await
             .map_err(|_| ResolveError::TimedOut)?
-            .contains(&key, Instant::now())
+            .contains(&invalid_key, Instant::now())
         {
             return Err(ResolveError::InvalidResponse);
         }
@@ -1225,7 +1283,7 @@ impl PeerForwarder {
                         .await;
                     if matches!(&answer, Err(ResolveError::InvalidResponse)) {
                         worker.invalid_responses.lock().await.remember(
-                            key.clone(),
+                            InvalidResponseKey::Single(key.clone()),
                             Instant::now(),
                             worker
                                 .limits
@@ -1792,12 +1850,14 @@ mod invalid_response_cache_tests {
             validation_generation: 1,
             policy_generation: 1,
         };
-        let key = |query| FlightKey {
-            namespace,
-            peer: "127.0.0.1:53".parse().unwrap(),
-            protocol: PeerProtocol::Tls,
-            tls: None,
-            query: vec![query],
+        let key = |query| {
+            InvalidResponseKey::Single(FlightKey {
+                namespace,
+                peer: "127.0.0.1:53".parse().unwrap(),
+                protocol: PeerProtocol::Tls,
+                tls: None,
+                query: vec![query],
+            })
         };
         let now = Instant::now();
         let mut cache = InvalidResponseCache::default();

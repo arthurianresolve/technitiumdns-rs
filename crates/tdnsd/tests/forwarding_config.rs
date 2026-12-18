@@ -4159,6 +4159,261 @@ fn s05_multi_stale_joined_udp_caller_survives_tcp_disconnect() {
 }
 
 #[test]
+fn s05_ecs_001_multi_peer_invalid_responses_are_bounded_and_recover() {
+    let input: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-ecs-unsolicited-dot-inputs.json"
+    ))
+    .unwrap();
+    let name = input["name"].as_str().unwrap();
+    let alternate = format!("other.{name}");
+    let first_id = u16::try_from(input["first_id"].as_u64().unwrap()).unwrap();
+    let scratch = Scratch::new();
+    let config = scratch.0.join("multi-invalid.json");
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+    ];
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    }
+    std::fs::write(
+        &config,
+        serde_json::json!({
+            "networkGroupMap": {"127.0.0.0/8":"one"},
+            "forwarders": [{"name":"both","forwarderProtocol":"Udp",
+                "forwarderAddresses":peers.iter().map(|peer| peer.local_addr().unwrap().to_string()).collect::<Vec<_>>(),
+                "dnssecValidation":false}],
+            "groups": [{"name":"one","forwardings":[{
+                "domains":[name, alternate],"forwarders":["both"]}]}]
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let (mut daemon, listener) = start(&config, None);
+    let clients = [
+        UdpSocket::bind("127.0.0.31:0").unwrap(),
+        UdpSocket::bind("127.0.0.32:0").unwrap(),
+    ];
+    for client in &clients {
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+    }
+    let question = Query::query(Name::from_ascii(format!("{name}.")).unwrap(), RecordType::A);
+    let query = |id| {
+        let mut request = Message::new(id, MessageType::Query, OpCode::Query);
+        request.metadata.recursion_desired = true;
+        request.add_query(question.clone());
+        let mut edns = Edns::new();
+        edns.set_max_payload(1232);
+        request.set_edns(edns);
+        request
+    };
+    clients[0]
+        .send_to(&query(first_id).to_vec().unwrap(), listener)
+        .unwrap();
+    let mut buffer = [0; 4096];
+    for peer in &peers {
+        let (size, source) = peer.recv_from(&mut buffer).unwrap();
+        let outbound = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(outbound.queries, vec![question.clone()]);
+        assert!(
+            outbound
+                .edns
+                .as_ref()
+                .is_none_or(|edns| { edns.options().get(EdnsCode::Subnet).is_none() })
+        );
+        let mut response = Message::new(
+            outbound.metadata.id,
+            MessageType::Response,
+            outbound.metadata.op_code,
+        );
+        response.metadata.recursion_desired = outbound.metadata.recursion_desired;
+        response.metadata.recursion_available = true;
+        response.queries = outbound.queries;
+        response.add_answer(Record::from_rdata(
+            question.name.clone(),
+            60,
+            RData::A(A(input["scoped_answer"].as_str().unwrap().parse().unwrap())),
+        ));
+        let mut edns = Edns::new();
+        edns.set_max_payload(1232);
+        edns.options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(
+                input["ecs_address"].as_str().unwrap().parse().unwrap(),
+                input["ecs_source"].as_u64().unwrap() as u8,
+                input["ecs_scope"].as_u64().unwrap() as u8,
+            )));
+        response.set_edns(edns);
+        peer.send_to(&response.to_vec().unwrap(), source).unwrap();
+    }
+    let (size, _) = clients[0].recv_from(&mut buffer).unwrap();
+    let cold = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(cold.metadata.response_code, ResponseCode::ServFail);
+    assert!(cold.answers.is_empty());
+    clients[1]
+        .send_to(&query(first_id + 1).to_vec().unwrap(), listener)
+        .unwrap();
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_millis(100)))
+            .unwrap();
+        assert!(matches!(
+            peer.recv_from(&mut buffer),
+            Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+        ));
+    }
+    let (size, _) = clients[1].recv_from(&mut buffer).unwrap();
+    let warm_failure = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(warm_failure.metadata.response_code, ResponseCode::ServFail);
+    assert!(warm_failure.answers.is_empty());
+
+    let mut alternate_query = Message::new(first_id + 2, MessageType::Query, OpCode::Query);
+    alternate_query.metadata.recursion_desired = true;
+    alternate_query.add_query(Query::query(
+        Name::from_ascii(format!("{alternate}.")).unwrap(),
+        RecordType::A,
+    ));
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    alternate_query.set_edns(edns);
+    clients[0]
+        .send_to(&alternate_query.to_vec().unwrap(), listener)
+        .unwrap();
+    let alternate_requests = peers
+        .iter()
+        .map(|peer| {
+            peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            let (size, source) = peer.recv_from(&mut buffer).unwrap();
+            let outbound = Message::from_vec(&buffer[..size]).unwrap();
+            assert_eq!(outbound.queries, alternate_query.queries);
+            (outbound, source)
+        })
+        .collect::<Vec<_>>();
+    for (index, peer) in peers.iter().enumerate() {
+        let (outbound, source) = &alternate_requests[index];
+        let mut answer = Message::new(
+            outbound.metadata.id,
+            MessageType::Response,
+            outbound.metadata.op_code,
+        );
+        answer.metadata.recursion_desired = outbound.metadata.recursion_desired;
+        answer.metadata.recursion_available = true;
+        answer.queries.clone_from(&outbound.queries);
+        answer.add_answer(Record::from_rdata(
+            outbound.queries[0].name.clone(),
+            60,
+            RData::A(A(input["plain_answer"].as_str().unwrap().parse().unwrap())),
+        ));
+        if index == 0 {
+            let mut edns = Edns::new();
+            edns.set_max_payload(1232);
+            edns.options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(
+                    input["ecs_address"].as_str().unwrap().parse().unwrap(),
+                    input["ecs_source"].as_u64().unwrap() as u8,
+                    input["ecs_scope"].as_u64().unwrap() as u8,
+                )));
+            answer.set_edns(edns);
+        }
+        peer.send_to(&answer.to_vec().unwrap(), source).unwrap();
+        if index == 0 {
+            clients[0]
+                .set_read_timeout(Some(Duration::from_millis(100)))
+                .unwrap();
+            assert!(matches!(
+                clients[0].recv_from(&mut buffer),
+                Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+            ));
+            clients[0]
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+        }
+    }
+    let (size, _) = clients[0].recv_from(&mut buffer).unwrap();
+    let alternate_reply = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(
+        alternate_reply.metadata.response_code,
+        ResponseCode::NoError
+    );
+    assert_eq!(
+        alternate_reply.answers[0].data,
+        RData::A(A(input["plain_answer"].as_str().unwrap().parse().unwrap()))
+    );
+    alternate_query.metadata.id += 1;
+    clients[1]
+        .send_to(&alternate_query.to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, _) = clients[1].recv_from(&mut buffer).unwrap();
+    let alternate_warm = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(alternate_warm.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(
+        alternate_warm.answers[0].data,
+        alternate_reply.answers[0].data
+    );
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_millis(100)))
+            .unwrap();
+        assert!(matches!(
+            peer.recv_from(&mut buffer),
+            Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+        ));
+    }
+
+    thread::sleep(Duration::from_millis(10_100));
+    clients[1]
+        .send_to(&query(first_id + 4).to_vec().unwrap(), listener)
+        .unwrap();
+    let requests = peers
+        .iter()
+        .map(|peer| {
+            peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            let (size, source) = peer.recv_from(&mut buffer).unwrap();
+            let outbound = Message::from_vec(&buffer[..size]).unwrap();
+            assert_eq!(outbound.queries, vec![question.clone()]);
+            (outbound, source)
+        })
+        .collect::<Vec<_>>();
+    let (outbound, source) = &requests[0];
+    let mut answer = Message::new(
+        outbound.metadata.id,
+        MessageType::Response,
+        outbound.metadata.op_code,
+    );
+    answer.metadata.recursion_desired = outbound.metadata.recursion_desired;
+    answer.metadata.recursion_available = true;
+    answer.queries.clone_from(&outbound.queries);
+    answer.add_answer(Record::from_rdata(
+        question.name.clone(),
+        60,
+        RData::A(A(input["plain_answer"].as_str().unwrap().parse().unwrap())),
+    ));
+    peers[0].send_to(&answer.to_vec().unwrap(), source).unwrap();
+    let (size, _) = clients[1].recv_from(&mut buffer).unwrap();
+    let recovered = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(recovered.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(
+        recovered.answers[0].data,
+        RData::A(A(input["plain_answer"].as_str().unwrap().parse().unwrap()))
+    );
+    clients[0]
+        .send_to(&query(first_id + 5).to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, _) = clients[0].recv_from(&mut buffer).unwrap();
+    let warm = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(warm.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(warm.answers[0].data, recovered.answers[0].data);
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_millis(100)))
+            .unwrap();
+        assert!(matches!(
+            peer.recv_from(&mut buffer),
+            Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
+        ));
+    }
+    stop(&mut daemon);
+}
+
+#[test]
 fn s05_forward_002_multi_target_first_success_and_held_failure_match_reference() {
     let inputs: serde_json::Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-multi-target-inputs.json"
