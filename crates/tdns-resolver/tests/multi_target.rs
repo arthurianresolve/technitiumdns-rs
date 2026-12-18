@@ -3,7 +3,7 @@ use std::num::NonZeroUsize;
 use std::time::Duration;
 
 use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
-use hickory_proto::rr::rdata::opt::{EdnsCode, EdnsOption};
+use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::rdata::{A, SOA};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use tdns_cache::{CacheLimits, Namespace};
@@ -12,7 +12,7 @@ use tdns_resolver::{
 };
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::Datagram;
-use tokio::net::UdpSocket;
+use tokio::net::{TcpListener, UdpSocket};
 use tokio::time::{Instant, timeout};
 
 #[tokio::test]
@@ -315,6 +315,110 @@ async fn exhausted_multi_target_worker_reports_peer_timeout() {
         .unwrap()
         .unwrap();
     assert!(matches!(result, Err(ResolveError::TimedOut)));
+}
+
+#[tokio::test]
+async fn invalid_udp_reply_cannot_mask_another_peers_io_failure() {
+    let udp_peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let tcp_peer = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let first = UdpForwarder::new(
+        udp_peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let second = first
+        .for_peer(tcp_peer.local_addr().unwrap(), PeerProtocol::Tcp)
+        .unwrap();
+    let selected = vec![(first.clone(), namespace(1)), (second, namespace(2))];
+    let first_call = tokio::spawn({
+        let selected = selected.clone();
+        async move {
+            resolve_first_success(
+                selected,
+                &query(46010),
+                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+        }
+    });
+    let mut buffer = [0; 4096];
+    let (size, source) = timeout(Duration::from_secs(1), udp_peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let outbound = buffer[..size].to_vec();
+    let outbound_query = Message::from_vec(&outbound).unwrap();
+    assert!(
+        outbound_query
+            .edns
+            .as_ref()
+            .is_none_or(|edns| { edns.options().get(EdnsCode::Subnet).is_none() })
+    );
+    let (stream, _) = timeout(Duration::from_secs(1), tcp_peer.accept())
+        .await
+        .unwrap()
+        .unwrap();
+    drop(stream);
+    timeout(Duration::from_secs(1), async {
+        while first.work_counts().active != 1 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let mut invalid = Message::from_vec(&answer(&outbound, Ipv4Addr::new(192, 0, 2, 10))).unwrap();
+    let mut edns = Edns::new();
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            Ipv4Addr::new(198, 51, 100, 0).into(),
+            24,
+            24,
+        )));
+    invalid.set_edns(edns);
+    udp_peer
+        .send_to(&invalid.to_vec().unwrap(), source)
+        .await
+        .unwrap();
+    let first_result = first_call.await.unwrap();
+    assert!(
+        matches!(&first_result, Err(ResolveError::Io(_))),
+        "{first_result:?}"
+    );
+
+    let second_call = tokio::spawn(async move {
+        resolve_first_success(
+            selected,
+            &query(46011),
+            IpAddr::V4(Ipv4Addr::LOCALHOST),
+            Instant::now() + Duration::from_secs(2),
+        )
+        .await
+    });
+    let (size, source) = timeout(Duration::from_secs(1), udp_peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let (stream, _) = timeout(Duration::from_secs(1), tcp_peer.accept())
+        .await
+        .unwrap()
+        .unwrap();
+    drop(stream);
+    udp_peer
+        .send_to(
+            &answer(&buffer[..size], Ipv4Addr::new(192, 0, 2, 20)),
+            source,
+        )
+        .await
+        .unwrap();
+    let result = second_call.await.unwrap().unwrap();
+    let response = Message::from_vec(&result.encode_public().unwrap()).unwrap();
+    assert_eq!(response.metadata.id, 46011);
+    assert_eq!(
+        response.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 20)))
+    );
 }
 
 fn namespace(route: u64) -> Namespace {

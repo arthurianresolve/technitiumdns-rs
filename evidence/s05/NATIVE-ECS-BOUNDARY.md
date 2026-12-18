@@ -139,6 +139,19 @@ two-target schedule and encrypted multi-target routes remain unmeasured.
 The first exploratory wrapper exited 2 after both processes because the new
 comparator file was not yet present; it was a harness failure. Two subsequent
 full capture invocations and the offline evidence verifier passed.
+
+A separate candidate-only mixed-failure control covers invalid ECS from one
+UDP target after a TCP target has closed with an I/O failure. The earlier
+last-error aggregation on `59936b8`, with the uncommitted test added, returned
+`Err(InvalidResponse)` and failed the focused test with exit 101. This could
+suppress retry of the entire route for ten seconds even though the TCP target
+had an operational failure. The corrected aggregation retains the non-invalid
+I/O error, and the next query reaches the UDP target and accepts a plain A.
+The focused Rust integration test then passed. The failing test state was
+uncommitted, so the exact failing source is a reproduction gap; the original
+server's invalid-plus-I/O schedule has not been captured. A test-only name
+shadowing error first prevented compilation and was corrected before the
+product regression was exercised.
 MC/DC evidence for the new cache admission, expiry and eviction decisions is
 not measured by these functional tests.
 The initial DoT test and its extra peer request were observed with an

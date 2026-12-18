@@ -586,8 +586,11 @@ async fn resolve_multi_direct(
                 return Ok(response);
             }
             Ok(Ok(response)) => failed_responses.push(response),
-            Ok(Err(error)) => last_error = Some(error),
-            Err(_) => last_error = Some(ResolveError::InvalidResponse),
+            Ok(Err(error)) => record_multi_error(&mut last_error, error),
+            Err(error) => record_multi_error(
+                &mut last_error,
+                ResolveError::Io(Arc::new(io::Error::other(error))),
+            ),
         }
     }
     if !failed_responses.is_empty() {
@@ -597,6 +600,14 @@ async fn resolve_multi_direct(
         return Err(ResolveError::TimedOut);
     }
     Err(last_error.unwrap_or(ResolveError::InvalidResponse))
+}
+
+fn record_multi_error(last_error: &mut Option<ResolveError>, error: ResolveError) {
+    // A malformed reply must not mask another peer's operational failure:
+    // only an all-invalid route is eligible for invalid-response suppression.
+    if !matches!(error, ResolveError::InvalidResponse) || last_error.is_none() {
+        *last_error = Some(error);
+    }
 }
 
 fn all_failed_response(
@@ -1872,5 +1883,24 @@ mod invalid_response_cache_tests {
         assert!(!cache.contains(&key(3), now + Duration::from_secs(10)));
         cache.remember(key(4), now, 2, 1);
         assert!(!cache.contains(&key(4), now));
+    }
+
+    #[test]
+    fn multi_peer_failure_remains_retryable_when_only_one_reply_is_invalid() {
+        for first_invalid in [true, false] {
+            let mut last = None;
+            if first_invalid {
+                record_multi_error(&mut last, ResolveError::InvalidResponse);
+                record_multi_error(&mut last, ResolveError::Busy);
+            } else {
+                record_multi_error(&mut last, ResolveError::Busy);
+                record_multi_error(&mut last, ResolveError::InvalidResponse);
+            }
+            assert!(matches!(last, Some(ResolveError::Busy)));
+        }
+        let mut last = None;
+        record_multi_error(&mut last, ResolveError::InvalidResponse);
+        record_multi_error(&mut last, ResolveError::InvalidResponse);
+        assert!(matches!(last, Some(ResolveError::InvalidResponse)));
     }
 }
