@@ -127,7 +127,13 @@ lost client ECS on the warm reply, while a TEST-NET socket originated `/24`
 upstream ECS. The native opt-in UDP/TCP path now suppresses private sources,
 keeps scope-zero ECS on both explicit-private client replies and suppresses
 inferred TEST-NET ECS. The last two are intentional differences requiring
-individual adjudication. Repeat with IPv6, source zero, zero configured caps,
+individual adjudication. The [matched Rust UDP daemon report](../evidence/s05/resolver-ecs-private-daemon-candidate.json)
+at committed source `1b0fdb1` repeated the three exact input schedules in
+two isolated runs and six distinct processes: every case made peer requests
+`[1, 0]`, while the explicit-private warm ECS and inferred TEST-NET upstream
+ECS differed as described above. Direct Rust cache metadata was not observed;
+the initial namespace-guard failure occurred before any DNS observation and
+remains in ignored fixture logs. Repeat with IPv6, source zero, zero configured caps,
 private view changes, validation and encrypted/iterative routes before closing
 Q043. The two ignored CNAME-terminal negative probes remain a separate S05 gap.
 

@@ -213,9 +213,14 @@ records the current cold-connection cost without claiming release performance.
 The native `--resolver-config` path now has opt-in ECS for UDP/TCP forwarders,
 with scoped cache entries, bounded source prefixes and private-source
 suppression. Its [pinned private-source capture](evidence/s05/RESOLVER-ECS-PRIVATE.md)
-and [historical disabled-route boundary](evidence/s05/NATIVE-ECS-BOUNDARY.md)
-leave Q043 open: the complete daemon matrix, encrypted and iterative ECS
-routes, and independent deviation review remain outstanding.
+and [matched Rust UDP daemon replay](evidence/s05/resolver-ecs-private-daemon-candidate.json)
+agree on one cold and zero warm peer requests across three inputs. Rust keeps
+scope-zero ECS on warm explicit-private replies where the original omits it,
+and suppresses inferred TEST-NET ECS that the original sends upstream. Direct
+Rust cache metadata was not observed. Q043 remains open for the broader daemon
+matrix, encrypted and iterative ECS routes, and independent deviation review;
+the [historical disabled-route boundary](evidence/s05/NATIVE-ECS-BOUNDARY.md)
+does not cover this opt-in path.
 The explicit-peer path has separate scoped ECS cache and replay evidence.
 The [daemon packet run](evidence/s05/DAEMON-FORWARDING.md) uses a disposable
 loopback peer.

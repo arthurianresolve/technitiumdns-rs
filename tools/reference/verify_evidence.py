@@ -23,6 +23,7 @@ from compare_resolver_iterative import verify_report as verify_iterative_report
 from compare_resolver_iterative_ecs import validate_reference as validate_iterative_ecs_reference
 from compare_resolver_ecs_reporting import validate_report as validate_resolver_ecs_reporting_report
 from compare_resolver_ecs_private import validate_report as validate_resolver_ecs_private_report
+from replay_native_ecs_private import validate_report as validate_native_ecs_private_report
 from compare_resolver_negative_candidate import validate_report as validate_resolver_negative_candidate_report
 from check_iterative_ecs_candidate import validate as validate_iterative_ecs_candidate
 from compare_forwarded_validation import load_report as compare_forwarded_validation
@@ -329,6 +330,12 @@ verify_group(ROOT, [ecs_private_input_path, ecs_private_report_path],
              'c28fdf43c527517f04fa7e08a1cabb91d09cd2fe9e1e87460dd2c310286b9830',
              'S05 original ECS private-source reference')
 print('S05 original private socket and private client ECS cases sent no ECS upstream; explicit private ECS was omitted from the warm client reply.')
+native_ecs_private_path = s05 / 'resolver-ecs-private-daemon-candidate.json'
+validate_native_ecs_private_report(json.loads(native_ecs_private_path.read_bytes()))
+verify_group(ROOT, [native_ecs_private_path],
+             '410cb66afcd5566ab3ad28d6000dee2539e2ba7077289ece1357caecb3d5da65',
+             'S05 native ECS private-source Rust daemon replay')
+print('S05 Rust native ECS private-source replay matched peer counts and retained two intentional client/outbound ECS differences; cache metadata remains unobserved.')
 iterative_ecs_candidate_path = s05 / 'resolver-iterative-unsolicited-ecs-candidate.json'
 validate_iterative_ecs_candidate(json.loads(iterative_ecs_candidate_path.read_bytes()), ROOT)
 verify_group(ROOT, [iterative_ecs_candidate_path],
