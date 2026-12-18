@@ -112,9 +112,8 @@ that form. The corrected focused test and full locked offline Rust 1.99.1
 workspace rerun both passed. The full `tdns-transport` and `tdns-resolver`
 crate suites, all 52 daemon forwarding tests, strict workspace Clippy,
 214 evidence-verifier tests and the 287-pair API plan checker also passed.
-The original iterative path remains unmeasured. The candidate-only iterative
-control below tests the same admission boundary without treating forwarded
-captures as iterative reference evidence.
+The original iterative path is now covered by a paired, pinned capture. The
+native replay exercises the same admission boundary on the Rust daemon.
 
 ### Native iterative unsolicited-ECS control
 
@@ -127,12 +126,52 @@ requires a correlated client SERVFAIL with no A, authority, AD or ECS. It
 observes the leaf request from `127.0.0.22`, zero warm peer requests during
 the one-second failure interval, then a new leaf request after expiry.
 Two independent namespace processes each measured four cold peer requests,
-zero warm requests and one after expiry. The ordinary leaf control returned
-`192.0.2.1` with NOERROR. An initial test packet with an extra root label
+zero warm requests and one after expiry in **each** validation profile. The
+ordinary signed-leaf control returned `192.0.2.1` with NOERROR; validation
+on also returned RRSIG and AD. An initial test packet with an extra root label
 returned FORMERR before reaching the peer; this was a harness error and is
 not counted as ECS evidence. This control uses the Rust daemon and a
-development-only Rust peer; it has **no pinned-original iterative result**.
-Q043, independent deviation review and integrated S05 acceptance remain open.
+development-only Rust peer.
+
+The [pinned-original iterative input](resolver-iterative-unsolicited-ecs-inputs.json)
+and [normalized reference report](resolver-iterative-unsolicited-ecs-reference.json)
+cover a signed leaf and an unsolicited ECS leaf with DNSSEC validation off
+and on. Two separate capture invocations agreed byte for byte (report SHA-256
+`e47d2edc569544d4773cd1921ff71847d3e5123e270200d984c3b2fb87019709`).
+Each invocation used eight fresh .NET processes, verified all loaded assembly
+digests and rejected eight comparator mutations for their intended reasons.
+The anomalous peer wire contained source/scope `198.51.100.0/24`, while every
+outbound query lacked ECS. Original cold clients at `127.0.0.31` and warm
+clients at `127.0.0.32` both received NOERROR A `192.0.2.1` without ECS,
+with zero additional warm peer requests. Validation off made five cold peer
+requests and returned no AD; validation on made nine, returned A, RRSIG and
+AD. The normal signed-leaf controls had the same answer and peer counts.
+The original's unsolicited cold replies had no EDE; the normal cold controls
+had EDE 0. The Rust anomalous path made four cold peer requests in both
+profiles, rejected the packet before DNSSEC follow-up, and returned SERVFAIL
+without AD or ECS. Thus the original and Rust traces establish a real
+client outcome and peer-work difference, while their DNSSEC query schedules
+are intentionally different. The reference report is an observation of
+client replies and peer work; direct original iterative cache state was not
+inspected.
+
+The pinned C# source explains the observed cross-client reuse:
+`TechnitiumLibrary.Net/Dns/ClientConnection/DnsClientConnection.cs`
+`ValidateResponse` calls `ShadowHideEDnsClientSubnetOption()` when a reply
+contains ECS and its query did not. `DnsDatagram.GetEDnsClientSubnetOption()`
+then returns null by default for that reply. `DnsCache.CacheResponse()` uses
+that getter to derive the cache scope, so it inserts the accepted A as
+unscoped. `DnsServer.PrepareRecursiveResolveResponse()` filters ECS out of
+the client OPT unless the client requested ECS. This source trace is an
+inference about the mechanism, corroborated by the warm reply with no peer
+work. The server query log receives the prepared client response, so it does
+not expose the removed ECS option on this path; the capture did not inspect
+configured query-log files or other internal reporting sinks. The Rust
+adapter retains the rejection reason as `unsolicited ECS response` internally
+and returns a generic SERVFAIL. Structured invalid-peer telemetry remains
+part of the open S12 work; the response and peer trace show no client-facing
+EDE. Q043, independent deviation approval and integrated S05 acceptance
+remain open.
 
 The [native connection adapter](../../crates/tdns-resolver/src/backend.rs)
 now rejects unsolicited ECS before the response reaches Hickory resolution,
@@ -276,7 +315,7 @@ reviewable failing-run evidence.
 This conservative response admission is registered as
 `S05-ECS-UNSOLICITED`. The Rust rejection is an intentional security
 deviation from the measured original UDP, TCP, DoT, DoH/2 and DoQ behavior;
-independent review and the original iterative capture remain open. It does not enable native ECS
+independent review and the wider Q043 matrix remain open. It does not enable native ECS
 forwarding.
 
 The first exploratory packet used a trailing-dot name with the old synthetic

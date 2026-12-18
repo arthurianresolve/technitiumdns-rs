@@ -1,0 +1,558 @@
+{
+  "case": "S05-ECS-001",
+  "input_sha256": "7026ce1980ec7213d522318a25d77b4b2657af6dca009b42ea18f91555799925",
+  "provenance": {
+    "culture": "en-US",
+    "observation_ms": 50,
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "identity": "BouncyCastle.Cryptography, Version=2.0.0.0, Culture=neutral, PublicKeyToken=072edcf4a5328938",
+        "sha256": "ef92fc661e8d7ba8ec4d39a7cdfcdba41f14cb327f0d24fe79d0b5bb428899b5"
+      }
+    ]
+  },
+  "fixture_build": {
+    "source_commit": "7a8d1e729df072b725eb7cb4445a591b1c5bb3f7",
+    "source_sha256": {
+      "tools/reference/capture_resolver_iterative.sh": "8a9f0799310743b191c6026e331c3b139f2e086a5fa32f1968195f59db8b01d3",
+      "tools/reference/compare_resolver_iterative_ecs.py": "f90f02c4471cd95170560ec59193a2a4e01753af058ddaae91dc082a26c498de",
+      "tools/reference/ResolverValidation/Program.cs": "9cdc3fe8a9e6a77040c4e2f6764e3ad515a45aedc598eefddc22f7c6af76fcfe",
+      "tools/resolver-spike/src/validation_trials/reference_peer.rs": "b6f3b5666a74660b323e62495e7ffaf495c11a41a23958e675961e752daabcd4",
+      "evidence/s05/resolver-iterative-unsolicited-ecs-inputs.json": "7026ce1980ec7213d522318a25d77b4b2657af6dca009b42ea18f91555799925"
+    },
+    "input_sha256": "7026ce1980ec7213d522318a25d77b4b2657af6dca009b42ea18f91555799925",
+    "peer_executable_sha256": "2c9925a71d01cd84097b9420fa77ec53efabd2ea38d83995cda198d7fd8cc5a0",
+    "runner_dll_sha256": "70e90bf6b7189aaceeb6820c9522abf75b0968da25ce560ee876ae4ce941278a",
+    "dotnet_sdk": "10.0.405",
+    "technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+    "dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7"
+  },
+  "trials": [
+    {
+      "scenario": "signed",
+      "validation": false,
+      "replies": [
+        {
+          "id": 49500,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 5,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "client_source": "127.0.0.31",
+          "client_ecs": null
+        },
+        {
+          "id": 49501,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 5,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "client_source": "127.0.0.32",
+          "client_ecs": null
+        }
+      ],
+      "peer": [
+        {
+          "listener": "192.0.2.12:53",
+          "source": "192.0.2.12",
+          "rd": true,
+          "cd": false,
+          "ecs": false,
+          "name": ".",
+          "type": 2,
+          "do": false
+        },
+        {
+          "listener": "192.0.2.12:53",
+          "source": "192.0.2.12",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "com.",
+          "type": 1,
+          "do": false
+        },
+        {
+          "listener": "192.0.2.13:53",
+          "source": "192.0.2.13",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "example.com.",
+          "type": 1,
+          "do": false
+        },
+        {
+          "listener": "192.0.2.14:53",
+          "source": "192.0.2.14",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "lab.example.com.",
+          "type": 1,
+          "do": false
+        },
+        {
+          "listener": "192.0.2.15:53",
+          "source": "192.0.2.15",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "lab.example.com.",
+          "type": 1,
+          "do": false
+        }
+      ],
+      "peer_response_ecs": null
+    },
+    {
+      "scenario": "unsolicited_ecs",
+      "validation": false,
+      "replies": [
+        {
+          "id": 49500,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 5,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "client_source": "127.0.0.31",
+          "client_ecs": null
+        },
+        {
+          "id": 49501,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 5,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "client_source": "127.0.0.32",
+          "client_ecs": null
+        }
+      ],
+      "peer": [
+        {
+          "listener": "192.0.2.12:53",
+          "source": "192.0.2.12",
+          "rd": true,
+          "cd": false,
+          "ecs": false,
+          "name": ".",
+          "type": 2,
+          "do": false
+        },
+        {
+          "listener": "192.0.2.12:53",
+          "source": "192.0.2.12",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "com.",
+          "type": 1,
+          "do": false
+        },
+        {
+          "listener": "192.0.2.13:53",
+          "source": "192.0.2.13",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "example.com.",
+          "type": 1,
+          "do": false
+        },
+        {
+          "listener": "192.0.2.14:53",
+          "source": "192.0.2.14",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "lab.example.com.",
+          "type": 1,
+          "do": false
+        },
+        {
+          "listener": "192.0.2.15:53",
+          "source": "192.0.2.15",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "lab.example.com.",
+          "type": 1,
+          "do": false
+        }
+      ],
+      "peer_response_ecs": {
+        "family": 1,
+        "source": 24,
+        "scope": 24,
+        "address": "198.51.100.0"
+      }
+    },
+    {
+      "scenario": "signed",
+      "validation": true,
+      "replies": [
+        {
+          "id": 49500,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 9,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "client_source": "127.0.0.31",
+          "client_ecs": null
+        },
+        {
+          "id": 49501,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 9,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "client_source": "127.0.0.32",
+          "client_ecs": null
+        }
+      ],
+      "peer": [
+        {
+          "listener": "192.0.2.12:53",
+          "source": "192.0.2.12",
+          "rd": true,
+          "cd": true,
+          "ecs": false,
+          "name": ".",
+          "type": 2,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.12:53",
+          "source": "192.0.2.12",
+          "rd": true,
+          "cd": true,
+          "ecs": false,
+          "name": ".",
+          "type": 48,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.12:53",
+          "source": "192.0.2.12",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "com.",
+          "type": 1,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.13:53",
+          "source": "192.0.2.13",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "example.com.",
+          "type": 1,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.13:53",
+          "source": "192.0.2.13",
+          "rd": true,
+          "cd": true,
+          "ecs": false,
+          "name": "com.",
+          "type": 48,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.14:53",
+          "source": "192.0.2.14",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "lab.example.com.",
+          "type": 1,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.14:53",
+          "source": "192.0.2.14",
+          "rd": true,
+          "cd": true,
+          "ecs": false,
+          "name": "example.com.",
+          "type": 48,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.15:53",
+          "source": "192.0.2.15",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "lab.example.com.",
+          "type": 1,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.15:53",
+          "source": "192.0.2.15",
+          "rd": true,
+          "cd": true,
+          "ecs": false,
+          "name": "lab.example.com.",
+          "type": 48,
+          "do": true
+        }
+      ],
+      "peer_response_ecs": null
+    },
+    {
+      "scenario": "unsolicited_ecs",
+      "validation": true,
+      "replies": [
+        {
+          "id": 49500,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 9,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "client_source": "127.0.0.31",
+          "client_ecs": null
+        },
+        {
+          "id": 49501,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 9,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "client_source": "127.0.0.32",
+          "client_ecs": null
+        }
+      ],
+      "peer": [
+        {
+          "listener": "192.0.2.12:53",
+          "source": "192.0.2.12",
+          "rd": true,
+          "cd": true,
+          "ecs": false,
+          "name": ".",
+          "type": 2,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.12:53",
+          "source": "192.0.2.12",
+          "rd": true,
+          "cd": true,
+          "ecs": false,
+          "name": ".",
+          "type": 48,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.12:53",
+          "source": "192.0.2.12",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "com.",
+          "type": 1,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.13:53",
+          "source": "192.0.2.13",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "example.com.",
+          "type": 1,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.13:53",
+          "source": "192.0.2.13",
+          "rd": true,
+          "cd": true,
+          "ecs": false,
+          "name": "com.",
+          "type": 48,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.14:53",
+          "source": "192.0.2.14",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "lab.example.com.",
+          "type": 1,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.14:53",
+          "source": "192.0.2.14",
+          "rd": true,
+          "cd": true,
+          "ecs": false,
+          "name": "example.com.",
+          "type": 48,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.15:53",
+          "source": "192.0.2.15",
+          "rd": false,
+          "cd": false,
+          "ecs": false,
+          "name": "lab.example.com.",
+          "type": 1,
+          "do": true
+        },
+        {
+          "listener": "192.0.2.15:53",
+          "source": "192.0.2.15",
+          "rd": true,
+          "cd": true,
+          "ecs": false,
+          "name": "lab.example.com.",
+          "type": 48,
+          "do": true
+        }
+      ],
+      "peer_response_ecs": {
+        "family": 1,
+        "source": 24,
+        "scope": 24,
+        "address": "198.51.100.0"
+      }
+    }
+  ],
+  "controls_rejected": [
+    "client AD",
+    "client answer",
+    "client ECS",
+    "client source",
+    "peer response ECS",
+    "peer leaf",
+    "loaded assembly",
+    "reused process"
+  ]
+}

@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Candidate-only S05-ECS-001 check for native iterative ECS admission."""
 
+import hashlib
+import json
 import os
+from pathlib import Path
 import struct
+import subprocess
 import sys
 import time
 
@@ -66,9 +70,13 @@ def exchange(client, ident):
     require(reply[:2] == sent[:2] and flags & 0x8000
             and flags & 15 == 2 and not flags & 0x20
             and not answers and not authorities
-            and len(additional) == 1 and additional[0].kind == 41,
+            and len(additional) == 1 and additional[0].kind == 41
+            and additional[0].data == b'',
             f'iterative invalid ECS answer was admitted: {reply.hex()}')
     no_client_ecs(additional[0].data)
+    return {'rcode': flags & 15, 'ad': bool(flags & 0x20),
+            'answers': [row.kind for row in answers], 'client_ecs': None,
+            'ede': []}
 
 
 def no_client_ecs(data):
@@ -81,8 +89,7 @@ def no_client_ecs(data):
 
 
 def compare():
-    for validate in (False, True):
-        compare_profile(validate)
+    return [compare_profile(validate) for validate in (False, True)]
 
 
 def compare_profile(validate):
@@ -110,17 +117,17 @@ def compare_profile(validate):
         with channel('127.0.0.31') as first, channel('127.0.0.32') as second:
             first.connect(client.getpeername())
             second.connect(client.getpeername())
-            exchange(first, 49501)
+            cold_reply = exchange(first, 49501)
             cold = observations(root)
             require(trace_path(cold) == PATH,
                     f'iterative peer path unobserved: {cold}')
             leaf = next(row for row in cold if row.get('response_hex'))
             verify_leaf_response(leaf)
-            exchange(second, 49502)
+            warm_reply = exchange(second, 49502)
             require(observations(root) == cold,
                     'second client reached an iterative peer during failure retention')
             time.sleep(1.05)
-            exchange(second, 49503)
+            recovery_reply = exchange(second, 49503)
             recovery = observations(root)
             require(trace_path(recovery[len(cold):]) == PATH[-1:],
                     f'expired failure did not refetch the invalid leaf: {recovery}')
@@ -128,9 +135,47 @@ def compare_profile(validate):
         print(f'iterative validation={validate} ECS-free cold {len(cold)} peer requests, '
               f'warm 0, after failure expiry {len(recovery) - len(cold)}; '
               'all client replies SERVFAIL without AD or ECS')
+        return {'validation': validate, 'normal_peer_path': trace_path(baseline),
+                'normal_rcode': 0, 'normal_ad': validate,
+                'invalid_peer_path': trace_path(cold),
+                'cold_peer_requests': len(cold), 'warm_peer_requests': 0,
+                'post_expiry_peer_requests': len(recovery) - len(cold),
+                'cold_reply': cold_reply, 'warm_reply': warm_reply,
+                'post_expiry_reply': recovery_reply,
+                'peer_response_ecs': {'family': 1, 'source': 24, 'scope': 24,
+                                      'address': '198.51.100.0'}}
+
+
+def write_report(path, profiles):
+    require(not subprocess.check_output(['git', 'status', '--porcelain']),
+            'candidate ECS report requires a clean committed source tree')
+
+    def sha(source):
+        return hashlib.sha256(Path(source).read_bytes()).hexdigest()
+
+    result = {
+        'case': 'S05-ECS-001',
+        'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+        'source_sha256': {
+            source: sha(source) for source in (
+                'tools/reference/replay_iterative_unsolicited_ecs.py',
+                'tools/resolver-spike/src/validation_trials/reference_peer.rs',
+                'crates/tdns-resolver/src/backend.rs',
+                'crates/tdns-resolver/src/backend/child.rs',
+                'crates/tdns-resolver/src/native.rs',
+                'Cargo.lock',
+            )
+        },
+        'daemon_executable_sha256': sha(sys.argv[1]),
+        'peer_executable_sha256': sha(sys.argv[2]),
+        'profiles': profiles,
+    }
+    path.write_text(json.dumps(result, indent=2) + '\n')
 
 
 if __name__ == '__main__':
-    require(len(sys.argv) == 4 and os.readlink('/proc/self/ns/net') != sys.argv[3],
+    require(len(sys.argv) in (4, 5) and os.readlink('/proc/self/ns/net') != sys.argv[3],
             'iterative ECS replay requires an isolated network namespace')
-    compare()
+    profiles = compare()
+    if len(sys.argv) == 5:
+        write_report(Path(sys.argv[4]), profiles)

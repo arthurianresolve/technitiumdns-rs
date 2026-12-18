@@ -20,6 +20,7 @@ from compare_advanced_wire import validate_handoff, validate_report_modes, valid
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
 from compare_resolver_iterative import verify_report as verify_iterative_report
+from compare_resolver_iterative_ecs import validate_reference as validate_iterative_ecs_reference
 from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
 from compare_resolver_disconnect import (CONTROLS as RESOLVER_DISCONNECT_CONTROLS,
@@ -290,6 +291,17 @@ print('S05 isolated veth resolver source-bind trials match the recorded peer and
 print('S05 iterative validation adapter matrix matches its recorded observations; reference equivalence and integrated resolver parity remain open.')
 print('S05 UDP forwarded validation adapter outcomes and peer traces match the recorded matrix; paired comparison follows.')
 s05 = ROOT / 'evidence/s05'
+iterative_ecs_input_path = s05 / 'resolver-iterative-unsolicited-ecs-inputs.json'
+iterative_ecs_report_path = s05 / 'resolver-iterative-unsolicited-ecs-reference.json'
+iterative_ecs_input_bytes = iterative_ecs_input_path.read_bytes()
+validate_iterative_ecs_reference(
+    json.loads(iterative_ecs_report_path.read_bytes()),
+    json.loads(iterative_ecs_input_bytes), iterative_ecs_input_bytes, ROOT,
+    json.loads((s05 / 'resolver-validation-reference.json').read_bytes())['provenance'])
+verify_group(ROOT, [iterative_ecs_input_path, iterative_ecs_report_path],
+             'e67ec9969bc7c3069a7abffffdba53c1862548e48c310ffd015e8962fe83ead7',
+             'S05 original iterative unsolicited ECS reference')
+print('S05 original iterative resolver served an unsolicited ECS leaf warm across clients with zero second peer requests, both validation modes.')
 cache_admission_input_path = s05 / 'resolver-cache-admission-inputs.json'
 cache_admission_report_path = s05 / 'resolver-cache-admission-reference.json'
 cache_admission_input_bytes = cache_admission_input_path.read_bytes()
