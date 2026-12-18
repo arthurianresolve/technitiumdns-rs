@@ -32,6 +32,7 @@ CONTROLS = (
     'incomplete UDP TC cleared', 'incomplete UDP answer count removed',
     'warm peer work introduced', 'loaded assembly digest changed',
     'process identity reused', 'source digest changed',
+    'UDP parse exception changed', 'TCP retry ID changed',
 )
 
 
@@ -124,7 +125,7 @@ def normal_packet(raw, inputs, *, ident=None, response=False, answer=False, labe
 def incomplete_packet(raw, inputs, ident, exception):
     wire, found_id, flags, counts, end = header_question(raw, inputs)
     require(found_id == ident and flags == 0x8380 and counts == (1, 1, 0, 0)
-            and len(wire) == end and type(exception) is str and exception,
+            and len(wire) == end and exception == 'System.IO.EndOfStreamException',
             'TC-incomplete UDP TC or claimed answer changed')
     try:
         record_sections(wire)
@@ -174,6 +175,7 @@ def check_trial(header, row, inputs):
     tcp_id = normal_packet(peers[1]['query_hex'], inputs, label='TCP peer query')
     normal_packet(peers[1]['response_hex'], inputs, ident=tcp_id,
                   response=True, answer=True, label='TCP peer response')
+    require(tcp_id == udp_id, 'TC-incomplete TCP retry ID changed')
     require(row.get('cache_records') == [{'owner': inputs['name'], 'type': 1,
                                           'ttl': inputs['ttl'], 'data': inputs['address']}],
             'TC-incomplete direct cache answer changed')
@@ -181,7 +183,7 @@ def check_trial(header, row, inputs):
             'client_ttls': [inputs['ttl']] * 2,
             'peer_transports': ['udp', 'tcp'], 'peer_requests': [2, 0],
             'udp_tc': True, 'udp_incomplete': True,
-            'udp_parse_exception': exception, 'udp_tcp_id_same': udp_id == tcp_id,
+            'udp_parse_exception': exception, 'udp_tcp_id_same': True,
             'tcp_answer': inputs['address'], 'cache_answer': inputs['address'],
             'cache_ttl': inputs['ttl'], 'late_udp_peer_request': False,
             'late_tcp_peer_request': False}
@@ -284,6 +286,15 @@ def negative_controls(first, second, inputs, build):
                 f'{CONTROLS[7]} rejected for wrong reason: {error}')
     else:
         raise ValueError(f'TC-incomplete negative control accepted: {CONTROLS[7]}')
+    reject(CONTROLS[8], 'UDP TC or claimed answer', lambda row:
+           row[1]['peers'][0].__setitem__('parse_exception', 'System.FormatException'))
+    def change_tcp_id(row):
+        tcp = row[1]['peers'][1]
+        for field in ('query_hex', 'response_hex'):
+            wire = bytearray.fromhex(tcp[field])
+            wire[:2] = ((int.from_bytes(wire[:2], 'big') + 1) & 0xffff).to_bytes(2, 'big')
+            tcp[field] = wire.hex()
+    reject(CONTROLS[9], 'TCP retry ID changed', change_tcp_id)
 
 
 def read_trial(path):
@@ -319,8 +330,8 @@ def validate_report(report, inputs_path):
             and result['cache_ttl'] == inputs['ttl']
             and result['late_udp_peer_request'] is False
             and result['late_tcp_peer_request'] is False
-            and type(result['udp_parse_exception']) is str
-            and type(result['udp_tcp_id_same']) is bool,
+            and result['udp_parse_exception'] == 'System.IO.EndOfStreamException'
+            and result['udp_tcp_id_same'] is True,
             'TC-incomplete normalized outcome changed')
 
 
@@ -343,7 +354,7 @@ def main(directory, inputs_path):
     if build['source_committed']:
         validate_report(report, inputs_path)
     print('Original incomplete TC UDP/TCP fallback agreed across two independent processes; '
-          'eight cause-specific controls rejected.')
+          'ten cause-specific controls rejected.')
     print('Source provenance:', 'committed' if build['source_committed'] else 'provisional-uncommitted')
 
 
