@@ -155,6 +155,7 @@ jobs:
           for pass in 1 2; do
             timeout 30 sudo unshare --net -- sh -ec '
               ip link set lo up
+              sysctl -qw net.ipv4.ip_unprivileged_port_start=0
               exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
                 python3 -B tools/reference/replay_iterative_unsolicited_ecs.py \
                   target/debug/tdnsd tools/resolver-spike/target/debug/tdns-resolver-spike "$3"
