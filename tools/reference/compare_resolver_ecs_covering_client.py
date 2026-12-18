@@ -23,43 +23,78 @@ CONTROLS = (
     'reused process',
 )
 
+PROFILES = {
+    'socket-client-covered-by-ecs': {
+        'name': 'ecs-covering-client.lab.example.com', 'max_source': 32,
+        'first_id': 29100,
+        'steps': [
+            ('prime-lower-half', '198.51.100.8', '198.51.100.0', 25,
+             '192.0.2.25', 25),
+            ('lookup-upper-half', '198.51.100.200', '198.51.100.0', 24,
+             '192.0.2.24', 24),
+            ('lookup-lower-half', '198.51.100.8', '198.51.100.0', 24,
+             '192.0.2.99', 0),
+        ],
+        'retained': [
+            {'scope': '198.51.100.0/24', 'address': '192.0.2.24',
+             'ttl': 120, 'expired': False},
+            {'scope': '198.51.100.0/25', 'address': '192.0.2.25',
+             'ttl': 120, 'expired': False},
+        ],
+        'scopes': (25, 24, 24),
+    },
+    'socket-client-covered-by-ecs-ipv6': {
+        'name': 'ecs-v6-covering-client.lab.example.com', 'max_source': 64,
+        'first_id': 29500,
+        'steps': [
+            ('prime-lower-half', '2001:db8:1:100::8', '2001:db8:1:100::', 64,
+             '192.0.2.25', 64),
+            ('lookup-upper-half', '2001:db8:1:180::8', '2001:db8:1:100::', 56,
+             '192.0.2.24', 56),
+            ('lookup-lower-half', '2001:db8:1:100::8', '2001:db8:1:100::', 56,
+             '192.0.2.99', 0),
+        ],
+        'retained': [
+            {'scope': '2001:db8:1:100::/56', 'address': '192.0.2.24',
+             'ttl': 120, 'expired': False},
+            {'scope': '2001:db8:1:100::/64', 'address': '192.0.2.25',
+             'ttl': 120, 'expired': False},
+        ],
+        'scopes': (64, 56, 56),
+    },
+}
+
 
 def validate_inputs(inputs):
+    profile = PROFILES.get(inputs['variant'])
+    require(profile is not None, 'covering-client variant differs')
     require(inputs['case'] == 'S05-ECS-001' and
-            inputs['variant'] == 'socket-client-covered-by-ecs' and
-            inputs['name'] == 'ecs-covering-client.lab.example.com' and
+            inputs['name'] == profile['name'] and
             inputs['ttl'] == 120 and inputs['udp_limit'] == 1232 and
-            inputs['max_source'] == 32 and inputs['first_id'] == 29100 and
+            inputs['max_source'] == profile['max_source'] and
+            inputs['first_id'] == profile['first_id'] and
             inputs['observation_ms'] == 50, 'covering-client input profile differs')
     require([(step['id'], step['client_bind'], step['address'], step['source'],
-              step['peer_answer'], step['peer_scope']) for step in inputs['steps']] == [
-                  ('prime-lower-half', '198.51.100.8', '198.51.100.0', 25,
-                   '192.0.2.25', 25),
-                  ('lookup-upper-half', '198.51.100.200', '198.51.100.0', 24,
-                   '192.0.2.24', 24),
-                  ('lookup-lower-half', '198.51.100.8', '198.51.100.0', 24,
-                   '192.0.2.99', 0),
-              ] and inputs['steps'][1]['require_peer'] is False and
+              step['peer_answer'], step['peer_scope']) for step in inputs['steps']] ==
+            profile['steps'] and inputs['steps'][1]['require_peer'] is False and
             inputs['steps'][2]['require_peer'] is False,
             'covering-client schedule differs')
 
 
 def validate_trial(trial, inputs, *, normalized=False):
+    profile = PROFILES[inputs['variant']]
     require(trial['case'] == inputs['case'] and len(trial['rows']) == 3,
             'covering-client row count differs')
-    require(trial['retained'] == [
-        {'scope': '198.51.100.0/24', 'address': '192.0.2.24',
-         'ttl': 120, 'expired': False},
-        {'scope': '198.51.100.0/25', 'address': '192.0.2.25',
-         'ttl': 120, 'expired': False},
-    ], 'covering-client retained entries differ')
+    require(trial['retained'] == profile['retained'],
+            'covering-client retained entries differ')
     answers = ('192.0.2.25', '192.0.2.24', '192.0.2.24')
-    scopes = (25, 24, 24)
+    scopes = profile['scopes']
     peers = (1, 1, 0)
     observations = []
     for index, (step, row) in enumerate(zip(inputs['steps'], trial['rows'], strict=True)):
         require(row['id'] == step['id'], 'covering-client step differs')
         source, sep, port = row['client_source'].rpartition(':')
+        source = source.removeprefix('[').removesuffix(']')
         require(sep and source == step['client_bind'] and
                 (port == '*' if normalized else port.isdecimal() and
                  1 <= int(port) <= 65535),
@@ -118,7 +153,7 @@ def compare(first, second, inputs):
     for actual in (provenance, other):
         validate_provenance(actual, inputs, 'DnsServer UDP/Forwarder')
         require(actual['peer_observer_control'] is True and
-                actual['max_source'] == 32 and
+                actual['max_source'] == inputs['max_source'] and
                 actual['forwarder_peer'] == '127.0.0.11:53011' and
                 actual['observation_ms'] == 50,
                 'covering-client provenance or observer control differs')
@@ -139,6 +174,7 @@ def compare(first, second, inputs):
 
 
 def negative_controls(first, second, inputs):
+    narrow, broad = inputs['steps'][:2]
     bad_answer = copy.deepcopy(second)
     wire = bad_answer[1][0]['rows'][1]['response_hex']
     old, new = ipaddress.ip_address('192.0.2.24').packed.hex(), ipaddress.ip_address('192.0.2.25').packed.hex()
@@ -146,22 +182,26 @@ def negative_controls(first, second, inputs):
     bad_answer[1][0]['rows'][1]['response_hex'] = wire.replace(old, new)
     bad_scope = copy.deepcopy(second)
     wire = bad_scope[1][0]['rows'][1]['response_hex']
-    old = ecs_option(ipaddress.ip_address('198.51.100.0'), 24, 24).hex()
-    new = ecs_option(ipaddress.ip_address('198.51.100.0'), 24, 25).hex()
+    old = ecs_option(ipaddress.ip_address(broad['address']),
+                     broad['source'], broad['source']).hex()
+    new = ecs_option(ipaddress.ip_address(broad['address']),
+                     broad['source'], narrow['source']).hex()
     require(wire.count(old) == 1, 'covering-client scope control missing ECS')
     bad_scope[1][0]['rows'][1]['response_hex'] = wire.replace(old, new)
     bad_retained = copy.deepcopy(second)
     bad_retained[1][0]['retained'][1]['expired'] = True
     bad_peer = copy.deepcopy(second)
     wire = bad_peer[1][0]['rows'][1]['peer']['query_hex']
-    old = ecs_option(ipaddress.ip_address('198.51.100.0'), 24, 0).hex()
-    new = ecs_option(ipaddress.ip_address('198.51.100.0'), 25, 0).hex()
+    old = ecs_option(ipaddress.ip_address(broad['address']),
+                     broad['source'], 0).hex()
+    new = ecs_option(ipaddress.ip_address(broad['address']),
+                     narrow['source'], 0).hex()
     require(wire.count(old) == 1, 'covering-client peer control missing ECS')
     bad_peer[1][0]['rows'][1]['peer']['query_hex'] = wire.replace(old, new)
     hidden_peer = copy.deepcopy(second)
     hidden_peer[1][0]['rows'][2]['peer_requests'] = 1
     bad_source = copy.deepcopy(second)
-    bad_source[1][0]['rows'][1]['client_source'] = '198.51.100.8:12345'
+    bad_source[1][0]['rows'][1]['client_source'] = f"{narrow['client_bind']}:12345"
     no_observer = copy.deepcopy(second)
     no_observer[0]['peer_observer_control'] = False
     bad_digest = copy.deepcopy(second)
@@ -186,7 +226,7 @@ def validate_reference(report, inputs, input_bytes):
     validate_inputs(inputs)
     validate_provenance(report['provenance'], inputs, 'DnsServer UDP/Forwarder')
     require(report['provenance']['peer_observer_control'] is True and
-            report['provenance']['max_source'] == 32 and
+            report['provenance']['max_source'] == inputs['max_source'] and
             report['provenance']['forwarder_peer'] == '127.0.0.11:53011' and
             report['provenance']['observation_ms'] == 50 and
             validate_trial(report['trial'], inputs, normalized=True) == report['comparison'] and

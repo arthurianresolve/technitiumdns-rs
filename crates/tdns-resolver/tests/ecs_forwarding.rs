@@ -114,12 +114,12 @@ async fn s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection() 
 async fn s05_ecs_001_ipv6_covering_client_uses_ingress_address_for_cache_selection() {
     covered_client_case(
         "ecs-v6-covering-client.lab.example.com.",
-        "2001:db8:1::8".parse().unwrap(),
-        "2001:db8:1::200".parse().unwrap(),
+        "2001:db8:1:100::8".parse().unwrap(),
+        "2001:db8:1:180::8".parse().unwrap(),
         "2001:db8:2::1".parse().unwrap(),
-        "2001:db8:1::".parse().unwrap(),
-        120,
-        112,
+        "2001:db8:1:100::".parse().unwrap(),
+        64,
+        56,
     )
     .await;
 }

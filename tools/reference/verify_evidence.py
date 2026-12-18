@@ -1142,6 +1142,18 @@ verify_group(ROOT, [ecs_covering_client_input_path, ecs_covering_client_report_p
              '713118596fa478d9fa646b09721f3e585cf3ebcdd7de7a52bdf3f9412d866355',
              'S05 original ECS covering-client reference')
 print('S05 original covering-client lookup missed the live narrow /25 for an upper-half client, then reused the broad /24 for a lower-half client.')
+ecs_v6_covering_client_input_path = s05 / 'resolver-ecs-v6-covering-client-inputs.json'
+ecs_v6_covering_client_report_path = s05 / 'resolver-ecs-v6-covering-client-reference.json'
+ecs_v6_covering_client_input_bytes = ecs_v6_covering_client_input_path.read_bytes()
+ecs_v6_covering_client_inputs = json.loads(ecs_v6_covering_client_input_bytes)
+ecs_v6_covering_client_report = json.loads(ecs_v6_covering_client_report_path.read_bytes())
+validate_resolver_ecs_covering_client_reference(ecs_v6_covering_client_report,
+                                                ecs_v6_covering_client_inputs,
+                                                ecs_v6_covering_client_input_bytes)
+verify_group(ROOT, [ecs_v6_covering_client_input_path, ecs_v6_covering_client_report_path],
+             '23ecca930886a021178b4bda70ec0c16941e1afcbbc788b5541ca7c118115c43',
+             'S05 original IPv6 ECS covering-client reference')
+print('S05 original IPv6 covered-client lookup missed the live narrow /64 for the upper client, then served the broad /56 to the lower client.')
 ecs_covering_lower_input_path = s05 / 'resolver-ecs-covering-lower-inputs.json'
 ecs_covering_lower_report_path = s05 / 'resolver-ecs-covering-lower-reference.json'
 ecs_covering_lower_input_bytes = ecs_covering_lower_input_path.read_bytes()

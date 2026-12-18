@@ -224,19 +224,48 @@ review; Q043 and S05 remain open.
 
 The paired [Rust resolver regression](../../crates/tdns-resolver/tests/ecs_forwarding.rs)
 also exercises this selection with IPv6 client addresses. It primes a live
-`2001:db8:1::/120` scope, then sends a `/112` query from
-`2001:db8:1::8`; the cached narrow answer is reused without a second peer
-request. A `/112` query from `2001:db8:1::200` reaches the peer and adds the
-broad scope. The narrow client still receives the `/120` answer, while an
+`2001:db8:1:100::/64` scope, then sends a `/56` query from
+`2001:db8:1:100::8`; the cached narrow answer is reused without a second peer
+request. A `/56` query from `2001:db8:1:180::8` reaches the peer and adds the
+broad scope. The narrow client still receives the `/64` answer, while an
 off-prefix client continues to select by the explicit ECS address under the
 configured forwarding policy. The focused Rust test passed on 1.99.1. This
-is candidate-only resolver evidence: the pinned original has no matched
-IPv6 covered-client socket capture, and this test does not send an IPv6
-packet through the daemon listener. Neither Q043 nor the IPv6 compatibility
-decision is closed.
+is resolver-level candidate evidence; this test does not send an IPv6 packet
+through the daemon listener. Neither Q043 nor the IPv6 compatibility decision
+is closed.
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdns-resolver --test ecs_forwarding s05_ecs_001_ipv6_covering_client_uses_ingress_address_for_cache_selection -- --exact
+```
+
+The subsequent [pinned IPv6 input](resolver-ecs-v6-covering-client-inputs.json)
+binds actual client UDP sockets at `2001:db8:1:100::8` and
+`2001:db8:1:180::8` in separate fresh network namespaces. The first client
+primes a `/64` answer at TTL 120. The upper-range client then asks with a
+covering `/56`, followed by the lower-range client with the same `/56`.
+The [normalized original report](resolver-ecs-v6-covering-client-reference.json)
+records peer counts `[1, 1, 0]`: the upper client misses `/64` and receives
+the peer's `192.0.2.24` with scope `/56`; the final lower client also receives
+that broad answer without peer work even though `/64` remains live. The
+Rust resolver instead selects the narrow `/64` for the final client. This
+extends the measured `S05-ECS-LONGEST` difference to a covered IPv6 socket
+client; it does not establish a lower-only IPv6 shorter-source difference.
+
+Two independent original-process pairs (`3244464`/`3244515` and
+`3245714`/`3245790`) produced identical normalized SHA-256
+`3f2476da45018dd2f6cdfd21121b6e605fc81447bdffae7150b1701c57ff17f5`.
+The comparator checks exact DNS packets, socket sources, both live retained
+entries, peer counts, observer control, culture and loaded assembly digests;
+all nine mutations were rejected. A preliminary run failed before DNS traffic
+because the pinned server disallows an IPv6 ECS maximum above `/64`; a second
+run failed at client bind because its namespace still assigned the earlier
+test addresses. Both failed raw runs remain ignored under `.reference/`.
+The successful captures use the pinned `/64` maximum. Independent deviation
+review and the remaining Q043 matrix are open.
+
+```sh
+bash tools/reference/capture_resolver_reply.sh --ecs-v6-covering-client
+python3 -B tools/reference/verify_evidence.py
 ```
 
 A separate [Rust stale-path regression](../../crates/tdns-resolver/tests/stale_forwarding.rs)

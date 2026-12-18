@@ -21,12 +21,15 @@ internal static class ResolverEcsOverlapLive
         bool staleRefresh = spec.TryGetProperty("stale_refresh", out var staleSpec) && staleSpec.GetBoolean();
         var steps = spec.GetProperty("steps").EnumerateArray().ToArray();
         bool ipv6 = IPAddress.Parse(steps[0].GetProperty("address").GetString()!).AddressFamily == AddressFamily.InterNetworkV6;
+        bool ipv6Socket = steps[0].TryGetProperty("client_bind", out var firstBind) &&
+            IPAddress.Parse(firstBind.GetString()!).AddressFamily == AddressFamily.InterNetworkV6;
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
-        var endpoint = new IPEndPoint(IPAddress.Loopback, 54058);
+        var endpoint = new IPEndPoint(ipv6Socket ? IPAddress.IPv6Loopback : IPAddress.Loopback, 54058);
         var peerEndpoint = new IPEndPoint(IPAddress.Parse("127.0.0.11"), 53011);
         using var peer = new UdpClient(peerEndpoint);
         using var control = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
-        using var client = new UdpClient(new IPEndPoint(IPAddress.Parse("127.0.0.31"), 0));
+        using var client = new UdpClient(new IPEndPoint(
+            ipv6Socket ? IPAddress.IPv6Loopback : IPAddress.Parse("127.0.0.31"), 0));
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         control.Connect(peerEndpoint);
         client.Connect(endpoint);
