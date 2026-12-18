@@ -13,8 +13,8 @@ use super::{
 };
 use crate::QUESTION;
 use hickory_resolver::proto::dnssec::Verifier;
-use hickory_resolver::proto::op::ResponseCode;
-use hickory_resolver::proto::rr::rdata::opt::EdnsCode;
+use hickory_resolver::proto::op::{Edns, ResponseCode};
+use hickory_resolver::proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_resolver::proto::rr::rdata::{A, AAAA};
 
 pub(crate) const SHORT_SIGNATURE_LIFETIME: Duration = Duration::from_secs(10);
@@ -181,6 +181,10 @@ pub(crate) struct PeerQuery {
     pub ecs: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unknown_edns: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub response_hex: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub request_id: Option<u16>,
     #[serde(rename = "do")]
     pub dnssec_ok: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -242,6 +246,7 @@ pub(crate) async fn serve_at(
         | "signed_second"
         | "signed_dual_signature"
         | "signed_edns_option"
+        | "unsolicited_ecs"
         | "mixed"
         | "mixed_bogus"
         | "nodata"
@@ -630,10 +635,46 @@ pub(crate) async fn serve_at(
         if iterative && !(kind == RecordType::NS && reply.answers.is_empty()) {
             reply.metadata.authoritative = true;
         }
+        if workload == "unsolicited_ecs"
+            && client_tree
+            && receiver == child_peers[2]
+            && name == QUESTION
+            && kind == RecordType::A
+        {
+            if message
+                .edns
+                .as_ref()
+                .is_some_and(|edns| edns.options().get(EdnsCode::Subnet).is_some())
+            {
+                return Err(io::Error::other("iterative control unexpectedly sent ECS"));
+            }
+            let mut edns = Edns::new();
+            edns.set_max_payload(1232);
+            edns.options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(
+                    IpAddr::V4(Ipv4Addr::new(198, 51, 100, 0)),
+                    24,
+                    24,
+                )));
+            reply.set_edns(edns);
+        }
         if children.is_some() {
             reply.metadata.recursion_available = false;
             reply.metadata.recursion_desired = client_tree && message.metadata.recursion_desired;
         }
+        let reply_wire = reply.to_vec().map_err(io::Error::other)?;
+        let response_hex = (workload == "unsolicited_ecs"
+            && client_tree
+            && receiver == child_peers[2]
+            && name == QUESTION
+            && kind == RecordType::A)
+            .then(|| {
+                let mut text = String::with_capacity(reply_wire.len() * 2);
+                for octet in &reply_wire {
+                    write!(&mut text, "{octet:02x}").expect("writing to String cannot fail");
+                }
+                text
+            });
         observe(PeerQuery {
             receiver,
             listener: (client_tree || matches!(mode, PeerMode::Forwarded | PeerMode::Paired(_)))
@@ -654,6 +695,9 @@ pub(crate) async fn serve_at(
                     .as_ref()
                     .is_some_and(|edns| edns.options().get(EdnsCode::Unknown(65_001)).is_some())
             }),
+            response_hex,
+            request_id: (workload == "unsolicited_ecs" && client_tree)
+                .then_some(message.metadata.id),
             dnssec_ok: message
                 .edns
                 .as_ref()
@@ -673,9 +717,7 @@ pub(crate) async fn serve_at(
         {
             leaf.wait_for_release().await?;
         }
-        socket
-            .send_to(&reply.to_vec().map_err(io::Error::other)?, from)
-            .await?;
+        socket.send_to(&reply_wire, from).await?;
     }
 }
 

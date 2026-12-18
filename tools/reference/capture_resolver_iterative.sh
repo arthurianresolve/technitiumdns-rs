@@ -4,8 +4,14 @@
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
-mkdir -p .reference/resolver-iterative-runs
-record=$(mktemp -d "$root/.reference/resolver-iterative-runs/run.XXXXXX")
+case "${1:-}" in
+  '') fixture=resolver-iterative; comparator=compare_resolver_iterative; expected_trials=8 ;;
+  --unsolicited-ecs) fixture=resolver-iterative-unsolicited-ecs; comparator=compare_resolver_iterative_ecs; expected_trials=4 ;;
+  *) printf 'Usage: %s [--unsolicited-ecs]\n' "$0" >&2; exit 2 ;;
+esac
+test "$#" -le 1
+mkdir -p ".reference/$fixture-runs"
+record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
 printf 'Original iterative probe directory: %s\n' "$record"
 report_failure() {
   local status=$?
@@ -38,12 +44,69 @@ test ! -e "$record/bin/Microsoft.Bcl.Cryptography.dll"
 
 manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 common="$root/evidence/s04/core-wire-reference.json"
-inputs="$root/evidence/s05/resolver-iterative-inputs.json"
+inputs="$root/evidence/s05/$fixture-inputs.json"
+if test "$fixture" = resolver-iterative-unsolicited-ecs; then
+  if test -n "$(git status --porcelain)"; then
+    printf 'Iterative ECS capture requires a clean committed source tree\n' >&2
+    exit 2
+  fi
+  source_paths=(
+    tools/reference/capture_resolver_iterative.sh
+    tools/reference/compare_resolver_iterative_ecs.py
+    tools/reference/ResolverValidation/Program.cs
+    tools/resolver-spike/src/validation_trials/reference_peer.rs
+    evidence/s05/resolver-iterative-unsolicited-ecs-inputs.json
+  )
+  git ls-files --error-unmatch -- "${source_paths[@]}" >/dev/null
+  python3 - "$record" "$inputs" "$probe/target/validation/debug/tdns-resolver-spike" "$dotnet" "${source_paths[@]}" <<'PY'
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+record, inputs, peer, dotnet, *paths = sys.argv[1:]
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+build = {
+    'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+    'source_sha256': {path: sha(path) for path in paths},
+    'input_sha256': sha(inputs),
+    'peer_executable_sha256': sha(peer),
+    'runner_dll_sha256': sha(Path(record) / 'bin/ResolverValidation.dll'),
+    'dotnet_sdk': subprocess.check_output([dotnet, '--version'], text=True).strip(),
+    'technitium_library_commit': subprocess.check_output(
+        ['git', '-C', '.reference/TechnitiumLibrary', 'rev-parse', 'HEAD'], text=True).strip(),
+    'dns_server_commit': subprocess.check_output(
+        ['git', '-C', '.reference/DnsServer', 'rev-parse', 'HEAD'], text=True).strip(),
+}
+(Path(record) / 'provenance.json').write_text(json.dumps(build, indent=2) + '\n')
+PY
+fi
 root_ip=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["root"])' "$inputs")
 test "$root_ip" = 192.0.2.12
 outer=$(readlink /proc/self/ns/net)
 mapfile -t trials < <(python3 -c 'import json,sys; print(*(r["scenario"] for r in json.load(open(sys.argv[1]))["trials"]),sep="\n")' "$inputs")
-test "${#trials[@]}" = 8
+test "${#trials[@]}" = "$expected_trials"
+run_namespace() {
+  if sudo -n true 2>/dev/null; then
+    timeout 36 sudo unshare --net -- sh -ec '
+      ip link set lo up
+      for octet in 12 13 14 15; do ip addr add "192.0.2.$octet/32" dev lo; done
+      sysctl -qw net.ipv4.ip_unprivileged_port_start=0
+      uid=$1 gid=$2
+      shift 2
+      exec setpriv --reuid="$uid" --regid="$gid" --clear-groups --no-new-privs "$@"
+    ' sh "$(id -u)" "$(id -g)" "$@"
+  else
+    timeout 36 unshare --user --map-root-user --net -- sh -ec '
+      ip link set lo up
+      for octet in 12 13 14 15; do ip addr add "192.0.2.$octet/32" dev lo; done
+      exec "$@"
+    ' sh "$@"
+  fi
+}
 for capture in a b; do
   for index in "${!trials[@]}"; do
     trial="$record/$capture-$index"
@@ -51,17 +114,8 @@ for capture in a b; do
     cp -r "$record/bin" "$trial/bin"
     # Private root hints, no Internet authorities.
     printf '. 3600 IN NS a.root.test.\na.root.test. 3600 IN A %s\n' "$root_ip" > "$trial/bin/named.root"
-    # GitHub's runner disables unprivileged user namespaces. Namespace setup
-    # uses sudo, then both the reference and the peer drop to the runner UID.
-    timeout 36 sudo unshare --net -- sh -ec '
-      ip link set lo up
-      # Locally assigned RFC5737 test addresses; only lo exists in this namespace.
-      for octet in 12 13 14 15; do ip addr add "192.0.2.$octet/32" dev lo; done
-      sysctl -qw net.ipv4.ip_unprivileged_port_start=0
-      uid=$1 gid=$2
-      shift 2
-      exec setpriv --reuid="$uid" --regid="$gid" --clear-groups --no-new-privs "$@"
-    ' sh "$(id -u)" "$(id -g)" sh -ec '
+    # Assign only RFC5737 test addresses to this disposable loopback network.
+    run_namespace sh -ec '
       trial="$8"
       "$1" "$2" --reference-iterative-peer "$3" "$trial/bin/root-anchors.xml" >"$trial/peer.jsonl" 2>"$trial/peer.stderr" &
       peer=$!
@@ -72,4 +126,4 @@ for capture in a b; do
     ' isolated-run "$probe/target/validation/debug/tdns-resolver-spike" "$outer" "${trials[$index]}" "$manifest" "$common" "$inputs" "$index" "$trial" "$dotnet"
   done
 done
-python3 -B tools/reference/compare_resolver_iterative.py "$record" "$inputs"
+python3 -B "tools/reference/$comparator.py" "$record" "$inputs"

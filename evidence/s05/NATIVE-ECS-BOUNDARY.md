@@ -112,7 +112,27 @@ that form. The corrected focused test and full locked offline Rust 1.99.1
 workspace rerun both passed. The full `tdns-transport` and `tdns-resolver`
 crate suites, all 52 daemon forwarding tests, strict workspace Clippy,
 214 evidence-verifier tests and the 287-pair API plan checker also passed.
-Iterative peers remain unmeasured.
+The original iterative path remains unmeasured. The candidate-only iterative
+control below tests the same admission boundary without treating forwarded
+captures as iterative reference evidence.
+
+### Native iterative unsolicited-ECS control
+
+The [synthetic four-authority peer](../../tools/resolver-spike/src/validation_trials/reference_peer.rs)
+first returns an ordinary leaf A through the private root, com, parent and
+child topology. A separate run attaches an unsolicited `198.51.100.0/24`
+ECS option only to the child's A reply, after verifying the outbound question
+has no ECS. The [daemon replay](../../tools/reference/replay_iterative_unsolicited_ecs.py)
+requires a correlated client SERVFAIL with no A, authority, AD or ECS. It
+observes the leaf request from `127.0.0.22`, zero warm peer requests during
+the one-second failure interval, then a new leaf request after expiry.
+Two independent namespace processes each measured four cold peer requests,
+zero warm requests and one after expiry. The ordinary leaf control returned
+`192.0.2.1` with NOERROR. An initial test packet with an extra root label
+returned FORMERR before reaching the peer; this was a harness error and is
+not counted as ECS evidence. This control uses the Rust daemon and a
+development-only Rust peer; it has **no pinned-original iterative result**.
+Q043, independent deviation review and integrated S05 acceptance remain open.
 
 The [native connection adapter](../../crates/tdns-resolver/src/backend.rs)
 now rejects unsolicited ECS before the response reaches Hickory resolution,
@@ -255,8 +275,8 @@ so this result is a recorded reproduction gap rather than independently
 reviewable failing-run evidence.
 This conservative response admission is registered as
 `S05-ECS-UNSOLICITED`. The Rust rejection is an intentional security
-deviation from the measured original UDP, TCP and DoT behavior; independent review and
-the full native transport matrix remain open. It does not enable native ECS
+deviation from the measured original UDP, TCP, DoT, DoH/2 and DoQ behavior;
+independent review and the original iterative capture remain open. It does not enable native ECS
 forwarding.
 
 The first exploratory packet used a trailing-dot name with the old synthetic
@@ -291,4 +311,9 @@ for pass in a b; do
 done
 diff -u .reference/native-ecs-a.json .reference/native-ecs-b.json
 sha256sum .reference/native-ecs-a.json
+cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
+cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
+outer=$(readlink /proc/self/ns/net)
+unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; python3 -B tools/reference/replay_iterative_unsolicited_ecs.py target/debug/tdnsd tools/resolver-spike/target/debug/tdns-resolver-spike "$1"' sh "$outer"
+# Repeat the preceding command in a second independent namespace.
 ```

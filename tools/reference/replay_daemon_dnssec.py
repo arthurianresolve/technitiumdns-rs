@@ -39,7 +39,7 @@ def certificates(root):
 
 
 @contextlib.contextmanager
-def authority(mode, scenario, validate, *, native=False, **limits):
+def authority(mode, scenario, validate, *, native=False, clients='127.0.0.1/32', **limits):
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         encrypted = mode in ('tls', 'https')
@@ -54,7 +54,7 @@ def authority(mode, scenario, validate, *, native=False, **limits):
                 route = dict(mode='udp', address='127.0.0.12:8854') if mode != 'iterative' else dict(
                     mode='iterative', roots=['127.0.0.12'])
                 route.update(source='127.0.0.22', fixture_key=list(key), validate=validate)
-                views = [dict(clients='127.0.0.1/32', default=route)]
+                views = [dict(clients=clients, default=route)]
                 zone = None
                 with channel() as fallback:
                     if encrypted:

@@ -115,8 +115,9 @@ the second target replied, then served it warm with no further peer work;
 their direct core cache lookups had no entry. The
 [Rust guard](../evidence/s05/NATIVE-ECS-BOUNDARY.md#unsolicited-peer-ecs-while-native-ecs-is-disabled)
 rejects it on native UDP/TCP, explicit DoT and two-target UDP routes; review
-this security deviation and capture the remaining encrypted, iterative and
-candidate transport matrix.
+this security deviation and capture the original iterative route. The
+candidate-only [iterative replay](../evidence/s05/NATIVE-ECS-BOUNDARY.md#native-iterative-unsolicited-ecs-control)
+does not supply pinned-original parity or native opt-in ECS support.
 
 **Control.** Swap the selected answer while retaining the same scope and peer trace; require a mismatch. A cache entry list or source inspection alone cannot stand in for the measured DNS reply. Do not copy the candidate output into the reference expectation.
 

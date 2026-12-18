@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Runtime.Loader;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using DnsServerCore;
 using DnsServerCore.Dns;
 using Org.BouncyCastle.Crypto.Signers;
@@ -121,6 +122,16 @@ else
     {
         if (query.TryGetProperty("delay_before_ms", out var delay))
             await Task.Delay(delay.GetInt32(), timeout.Token);
+        string? sourceAddress = query.TryGetProperty("client_source", out var source)
+            ? source.GetString() : null;
+        if (sourceAddress is not null and not ("127.0.0.31" or "127.0.0.32"))
+            throw new InvalidDataException("Resolver validation client source is outside the isolated fixture");
+        using UdpClient? sourcedClient = sourceAddress is null ? null
+            : new UdpClient(new IPEndPoint(IPAddress.Parse(sourceAddress), 0));
+        if (sourcedClient is not null)
+        {
+            sourcedClient.Connect(endpoint);
+        }
         EDnsOption[]? clientOptions = trial.TryGetProperty("client_unknown_edns", out var unknown)
             ? [new EDnsOption((EDnsOptionCode)unknown.GetProperty("code").GetUInt16(),
                 new EDnsUnknownOptionData(Convert.FromHexString(unknown.GetProperty("data_hex").GetString()!)))]
@@ -132,7 +143,7 @@ else
             udpPayloadSize: clientEdns ? server.UdpPayloadSize : (ushort)0,
             ednsFlags: clientEdns && clientDo ? EDnsHeaderFlags.DNSSEC_OK : EDnsHeaderFlags.None,
             options: clientOptions);
-        var exchange = await ValidationExchange.QueryAsync(client, endpoint, request, timeout.Token);
+        var exchange = await ValidationExchange.QueryAsync(sourcedClient ?? client, endpoint, request, timeout.Token);
         await Task.Delay(observationMs, timeout.Token);
         string phase = query.GetProperty("phase").GetString()!;
         int peerQueries = File.ReadLines(peerTrace).Count();
@@ -140,7 +151,14 @@ else
             && recordAuthorities.GetBoolean()
             ? exchange.ObserveNegative(phase, peerQueries)
             : exchange.Observe(phase, peerQueries);
-        Console.WriteLine(JsonSerializer.Serialize(observation));
+        if (sourcedClient is null)
+            Console.WriteLine(JsonSerializer.Serialize(observation));
+        else
+        {
+            var row = JsonSerializer.SerializeToNode(observation)!.AsObject();
+            row["client_source"] = ((IPEndPoint)sourcedClient.Client.LocalEndPoint!).Address.ToString();
+            Console.WriteLine(row.ToJsonString());
+        }
     }
 }
 if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))

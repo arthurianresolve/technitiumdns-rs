@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Candidate-only S05-ECS-001 check for native iterative ECS admission."""
+
+import os
+import struct
+import sys
+import time
+
+from compare_policy_lists import require
+from policy_report_wire import read_name, record_sections
+from replay_daemon_dnssec import authority, observations
+from replay_resolver_service import channel, send
+
+
+NAME = 'lab.example.com'
+PATH = [('127.0.0.12:53', 'com.', 2),
+        ('127.0.0.13:53', 'example.com.', 2),
+        ('127.0.0.14:53', NAME + '.', 2),
+        ('127.0.0.15:53', NAME + '.', 1)]
+
+
+def trace_path(rows):
+    require(all(row['source'] == '127.0.0.22'
+                and row['ecs'] is False and row['rd'] is False
+                and row['cd'] is False and row['do'] is True
+                for row in rows), f'iterative peer flags or source changed: {rows}')
+    return [(row['listener'], row['name'], row['type']) for row in rows]
+
+
+def verify_leaf_response(row):
+    wire = bytes.fromhex(row['response_hex'])
+    ident, flags = struct.unpack_from('!HH', wire)
+    name, end = read_name(wire, 12)
+    answers, _, additional = record_sections(wire)
+    require(ident == row['request_id'] and flags & 0x8000
+            and name == NAME and wire[end:end + 4] == b'\x00\x01\x00\x01'
+            and any(answer.kind == 1 and answer.data == bytes([192, 0, 2, 1])
+                    for answer in answers)
+            and len(additional) == 1 and additional[0].kind == 41
+            and additional[0].data == b'\x00\x08\x00\x07\x00\x01\x18\x18\xc6\x33\x64',
+            'serialized iterative leaf response lacks the pinned unsolicited ECS option')
+
+
+def exchange(client, ident):
+    sent = send(client, NAME, ident)
+    reply = client.recv(4096)
+    flags = struct.unpack_from('!H', reply, 2)[0]
+    answers, authorities, additional = record_sections(reply)
+    require(reply[:2] == sent[:2] and flags & 0x8000
+            and flags & 15 == 2 and not flags & 0x20
+            and not answers and not authorities
+            and len(additional) == 1 and additional[0].kind == 41,
+            f'iterative invalid ECS answer was admitted: {reply.hex()}')
+    no_client_ecs(additional[0].data)
+
+
+def no_client_ecs(data):
+    while data:
+        require(len(data) >= 4, 'truncated client EDNS option')
+        code, size = struct.unpack_from('!HH', data)
+        require(code != 8 and len(data) >= 4 + size,
+                'unsolicited ECS leaked into the client reply')
+        data = data[4 + size:]
+
+
+def compare():
+    with authority('iterative', 'signed', False) as (client, root, _):
+        sent = send(client, NAME, 49500)
+        reply = client.recv(4096)
+        flags = struct.unpack_from('!H', reply, 2)[0]
+        answers, authorities, additional = record_sections(reply)
+        require(reply[:2] == sent[:2] and flags & 0x8000
+                and flags & 15 == 0 and not flags & 0x20
+                and len(answers) == 1 and not authorities
+                and answers[0].kind == 1
+                and answers[0].data == bytes([192, 0, 2, 1])
+                and len(additional) == 1 and additional[0].kind == 41,
+                f'plain iterative leaf control did not resolve: {reply.hex()}')
+        no_client_ecs(additional[0].data)
+        baseline = observations(root)
+        require(trace_path(baseline) == PATH,
+                f'plain iterative control did not reach all authorities: {baseline}')
+
+    with authority('iterative', 'unsolicited_ecs', False,
+                   clients='127.0.0.0/8', failure_secs=1,
+                   client_ms=2500, worker_ms=4000) as (client, root, _):
+        with channel('127.0.0.31') as first, channel('127.0.0.32') as second:
+            first.connect(client.getpeername())
+            second.connect(client.getpeername())
+            exchange(first, 49501)
+            cold = observations(root)
+            require(trace_path(cold) == PATH,
+                    f'iterative peer path unobserved: {cold}')
+            verify_leaf_response(cold[-1])
+            exchange(second, 49502)
+            require(observations(root) == cold,
+                    'second client reached an iterative peer during failure retention')
+            time.sleep(1.05)
+            exchange(second, 49503)
+            recovery = observations(root)
+            require(trace_path(recovery[len(cold):]) == PATH[-1:],
+                    f'expired failure did not refetch the invalid leaf: {recovery}')
+            verify_leaf_response(recovery[-1])
+        print(f'iterative ECS-free cold {len(cold)} peer requests, '
+              f'warm 0, after failure expiry {len(recovery) - len(cold)}; '
+              'all client replies SERVFAIL without AD or ECS')
+
+
+if __name__ == '__main__':
+    require(len(sys.argv) == 4 and os.readlink('/proc/self/ns/net') != sys.argv[3],
+            'iterative ECS replay requires an isolated network namespace')
+    compare()
