@@ -1,0 +1,106 @@
+{
+  "binaries": {
+    "spike-pinned": "d8252832b643a8b445c239dd2fdf0beff427d4049157718fb321bb2ea8fd764c",
+    "tdnsd-fixture-pinned": "0570a7df41eeca536acaccf2007f69efe98cc23bee18313de90d0a93283d6372",
+    "tdnsd-pinned": "6743c60ab6d98448b92f3f6ef8785aa91a00428ed69f62432ef1205efe12cb90"
+  },
+  "cargo_lock_sha256": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934",
+  "head_at_final_checks": "e4c11e897025a7454cc9a1a96fae64c6303532e7",
+  "head_at_manifest": "6dc53bff3f5a051d34f1cabd1fc35b121155ec57",
+  "logs": {
+    "api-plan.log": {
+      "command": "python3 -B tools/check_api_plan.py --server .reference/DnsServer",
+      "sha256": "3d652be38eb62c48679eb29003c3609a4b6739efd98ee37dc0715a262f7d0d3f"
+    },
+    "build-fixture.log": {
+      "command": "cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots",
+      "sha256": "573c42a085639e20fe7703b1419d4661e7e0f15541a9a033a4e2546c2851f066"
+    },
+    "build-workspace.log": {
+      "command": "cargo +1.99.1 build --workspace --locked --offline",
+      "sha256": "7fa2f2452d5aae002d5a4d3b443736cb3d71802fabd39cb1674f3a682e3cac42"
+    },
+    "child-1.log": {
+      "command": "timeout 90 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; .reference/s06-child-venv/bin/python -B tools/reference/independent_child.py .reference/integration-reruns/run.0f1770f/tdnsd-pinned'",
+      "sha256": "0fadd0787170f4084cb8536fc88df8a1beb738af375c976c9f2d543443b70f2c"
+    },
+    "child-2.log": {
+      "command": "timeout 90 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; .reference/s06-child-venv/bin/python -B tools/reference/independent_child.py .reference/integration-reruns/run.0f1770f/tdnsd-pinned'",
+      "sha256": "0fadd0787170f4084cb8536fc88df8a1beb738af375c976c9f2d543443b70f2c"
+    },
+    "clippy-default.log": {
+      "command": "cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings",
+      "sha256": "604946cc1df2e2280fa41c02baa87160b63a37e71762ab695b5f65dd7648bf7c"
+    },
+    "clippy-dnscrypt.log": {
+      "command": "cargo +1.99.1 clippy --workspace --all-targets --locked --offline --features tdnsd/dnscrypt -- -D warnings",
+      "sha256": "d2bfab748bba534e14ae3bcaf23bc3fb3367691109087284f682a788ce813157"
+    },
+    "decode-replay.log": {
+      "command": "bash tools/reference/replay_decode.sh",
+      "sha256": "3b8221e5fdb26d1f3b97ac3d7ee5395b1f14a5d1be15283ac9523b209f5ac6fd"
+    },
+    "dnscrypt-freshness.log": {
+      "command": "RUSTUP_TOOLCHAIN=1.99.1 python3 -B tools/decision-coverage/dnscrypt.py --freshness",
+      "sha256": "3cda4facbdec4d59c15bff0ce6de3ae80be46e3aae819219ef6f4a295bdf643f"
+    },
+    "fmt.log": {
+      "command": "cargo +1.99.1 fmt --all -- --check",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "iterative-1.log": {
+      "command": "outer_netns=$(readlink /proc/self/ns/net); timeout 50 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; python3 -B tools/reference/replay_iterative_unsolicited_ecs.py .reference/integration-reruns/run.0f1770f/tdnsd-fixture-pinned .reference/integration-reruns/run.0f1770f/spike-pinned \"$1\"' sh \"$outer_netns\"",
+      "sha256": "6b97e2792c6745b06116e74135a1ae5a3a33507b1d22e8e94964e72f8ca82d93"
+    },
+    "iterative-2.log": {
+      "command": "outer_netns=$(readlink /proc/self/ns/net); timeout 50 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; python3 -B tools/reference/replay_iterative_unsolicited_ecs.py .reference/integration-reruns/run.0f1770f/tdnsd-fixture-pinned .reference/integration-reruns/run.0f1770f/spike-pinned \"$1\"' sh \"$outer_netns\"",
+      "sha256": "6b97e2792c6745b06116e74135a1ae5a3a33507b1d22e8e94964e72f8ca82d93"
+    },
+    "native-replay-pinned.log": {
+      "command": "TDNS_NATIVE_DAEMON=.reference/integration-reruns/run.0f1770f/tdnsd-pinned timeout 180 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; bash tools/reference/replay_native.sh'",
+      "sha256": "4fa2b1e7af5571a4830844dcf2b132656a837fab55a9029674c89b6471234aa4"
+    },
+    "negative-1.log": {
+      "command": "outer_netns=$(readlink /proc/self/ns/net); timeout 90 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; python3 -B tools/reference/replay_daemon_negative_proof.py .reference/integration-reruns/run.0f1770f/tdnsd-fixture-pinned .reference/integration-reruns/run.0f1770f/spike-pinned \"$1\"' sh \"$outer_netns\"",
+      "sha256": "a48811374d40059d10f10829ea9c19235fc3612fefa6be4c707d7c230edb9ac9"
+    },
+    "negative-2.log": {
+      "command": "outer_netns=$(readlink /proc/self/ns/net); timeout 90 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; python3 -B tools/reference/replay_daemon_negative_proof.py .reference/integration-reruns/run.0f1770f/tdnsd-fixture-pinned .reference/integration-reruns/run.0f1770f/spike-pinned \"$1\"' sh \"$outer_netns\"",
+      "sha256": "a48811374d40059d10f10829ea9c19235fc3612fefa6be4c707d7c230edb9ac9"
+    },
+    "verify-evidence.log": {
+      "command": "python3 -B tools/reference/verify_evidence.py",
+      "sha256": "e6372821acef95d785ad57fb0f6372434d3cae1e60f2acaf83d5f60d8cd31edb"
+    },
+    "workspace-dnscrypt-test.log": {
+      "command": "cargo +1.99.1 test --workspace --locked --offline --features tdnsd/dnscrypt --quiet",
+      "sha256": "a1bccd51e39f4bc5339592c9b43ebb06fd0d3cab95a1ff0244d410feb5d6b37f"
+    },
+    "workspace-test.log": {
+      "command": "cargo +1.99.1 test --workspace --locked --offline --quiet",
+      "sha256": "25f5b4f8107e9d12f5b9d320e98e3e93b6797f41d01be03a6422caacf19ba63c"
+    },
+    "zones-replay.log": {
+      "command": "timeout 120 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; bash tools/reference/replay_zones.sh'",
+      "sha256": "3555689d1761eede3e52583b80c24108d4b19e070998e91008a1a21fd836a391"
+    }
+  },
+  "remote_check_command": "git fetch origin --quiet && git rev-parse origin/dev",
+  "remote_dev_after_fetch": "da4e244153a6642b4bc0bff2c5cacf2cbc8441f0",
+  "source_anchor": "4df8ca350272a6e600acd11c1dc7198c7b8b54bc",
+  "tests": {
+    "default": {
+      "failed": 0,
+      "groups": 78,
+      "ignored": 11,
+      "passed": 523
+    },
+    "dnscrypt": {
+      "failed": 0,
+      "groups": 78,
+      "ignored": 11,
+      "passed": 528
+    }
+  },
+  "workspace_source_lockfile_unchanged_from_anchor": true
+}
