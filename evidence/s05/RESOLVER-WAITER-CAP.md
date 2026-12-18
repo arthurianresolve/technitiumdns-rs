@@ -1,7 +1,7 @@
 # S05-WAITER-CAP: bounded original same-key observation
 
-Status: **two independent original-server processes passed; saturation and
-approval remain open**. The [frozen synthetic input](resolver-waiter-cap-inputs.json),
+Status: **paired original and exact-packet Rust daemon captures passed;
+saturation and approval remain open**. The [frozen synthetic input](resolver-waiter-cap-inputs.json),
 [development-only runner](../../tools/reference/ResolverWaiterCap/Program.cs),
 [capture wrapper](../../tools/reference/capture_resolver_waiter_cap.sh),
 [comparator](../../tools/reference/compare_resolver_waiter_cap.py) and
@@ -35,9 +35,50 @@ this schedule. It does **not** show when each caller attached to the internal
 task, and a socket without a reply could still have been unprocessed until
 the peer returned. The original maximum waiter count and its behavior at
 saturation were not measured. The Rust [admission review](RESOLVER-ADMISSION.md)
-has separate candidate-only queue and waiter-cap regressions; this original
-input has not been replayed through the Rust daemon. `S05-WAITER-CAP` remains
+has separate queue and waiter-cap regressions. `S05-WAITER-CAP` remains
 pending independent adjudication and current integrated S05 acceptance.
+
+## Exact packet replay through the Rust daemon
+
+The [frozen native input](resolver-waiter-cap-native-inputs.json) contains the
+four original client datagrams and the original peer reply body. During
+preparation, both ignored original JSONL files were rehashed and all four
+datagrams, peer query body and peer reply body were checked independently
+against the fixture. The committed offline checker verifies the fixture,
+original normalized report and packet-body digests; it cannot reprove that
+preparation-time comparison with ignored raw files on another checkout.
+
+The first Rust attempt at source `5a06014` was rejected before readiness:
+`client_ms=3000` exceeds the Rust resolver-config maximum of **2900 ms**.
+Its failed raw run and build log remain ignored under
+`.reference/native-waiter-cap-runs/capture.wDp07u/` and `run.71gxli9w/`.
+The corrected [first](resolver-waiter-cap-native-a.json),
+[second](resolver-waiter-cap-native-b.json) and
+[pair](resolver-waiter-cap-native-pair.json) pin source
+`75c9fc8c1125aa15b5d0171436c08965702105c2`, daemon SHA-256
+`1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de`,
+daemon PIDs `372972` and `373080` and separate runner PIDs `372958` and
+`373066`. They use the exact four client packets and peer reply body and
+hold the peer for the same **150 ms**. The Rust candidate client deadline is
+**2900 ms**, while the original setting was **3000 ms**; both values are
+checked in each report. This comparison therefore covers the bounded
+150 ms schedule, not timeout-edge behavior.
+
+Both Rust processes saw one peer request, three client sockets without
+replies at the held observation, three A `192.0.2.73` replies at TTL 60,
+and a warm A at TTL 60 with zero later peer requests. The four client queries
+and peer query/response bodies match the frozen original input after the
+randomized peer DNS ID is rebound. Seven mutation controls were rejected,
+including outcome, peer work, answer, source digest, binary digest and
+process reuse. A/B report
+SHA-256 values are `77fde586ffe19a4ac4f01c3901a81409cdb93af5884a32cdc8b0ac738c3cfa06`
+and `68620faa8a9b12b5e1a9af30010d0e5ac9b63d27e229cfc4d39c4515eea78d25`.
+Raw packets and build logs are ignored under
+`.reference/native-waiter-cap-runs/capture.ngPwV9/` and its two child runs;
+only its generated Cargo target was cleaned after verification. Rust direct
+task-map, waiter attachment and cache-record state were not observed, so the
+matched bounded outcome does not establish an independent original or Rust
+waiter saturation threshold.
 
 Reproduce in the isolated development environment:
 
@@ -45,4 +86,7 @@ Reproduce in the isolated development environment:
 bash tools/reference/capture_resolver_waiter_cap.sh
 python3 -B tools/reference/compare_resolver_waiter_cap.py \
   --report evidence/s05/resolver-waiter-cap-reference.json
+bash tools/reference/capture_native_waiter_cap.sh
+python3 -B tools/reference/replay_native_waiter_cap.py \
+  --compare evidence/s05/resolver-waiter-cap-native-a.json evidence/s05/resolver-waiter-cap-native-b.json
 ```

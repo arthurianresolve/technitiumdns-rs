@@ -130,7 +130,11 @@ waiter cap, so this is a candidate-only resilience result. A later
 [paired original three-caller probe](RESOLVER-WAITER-CAP.md) measured one
 held same-key task, zero queued work, three sockets without replies, one
 peer request and three eventual A answers. It establishes a bounded shared
-outcome; internal waiter attachment and saturation remain unobserved.
+outcome. Its [exact-packet Rust pair](resolver-waiter-cap-native-pair.json)
+repeated the bounded client and peer result in two isolated daemons with
+seven controls. The original client deadline was 3000 ms and the candidate
+used its maximum 2900 ms; both held the peer for 150 ms. Internal waiter
+attachment and saturation remain unobserved.
 The invalid-limit startup control initially failed because its assertion
 expected “requires” while the daemon correctly reported “require”; correcting
 that test expectation produced a passing run. The first waiter-cap trial also

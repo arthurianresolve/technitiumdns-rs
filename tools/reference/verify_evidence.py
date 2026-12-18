@@ -78,6 +78,10 @@ from check_iterative_ecs_candidate import (compare_independent as compare_iterat
 from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
 from compare_resolver_waiter_cap import validate_reference as validate_waiter_cap_reference
+from replay_native_waiter_cap import (
+    validate_report as validate_native_waiter_cap_report,
+    compare_independent as compare_native_waiter_cap,
+)
 from compare_resolver_disconnect import (CONTROLS as RESOLVER_DISCONNECT_CONTROLS,
                                          SHARED_CONTROLS, validate_trial as validate_resolver_disconnect)
 from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
@@ -1268,6 +1272,20 @@ verify_group(ROOT, [waiter_cap_input_path, waiter_cap_reference_path],
              'bc62e6130eea2e804012dddbb0b07c994260f5ef43d9baf6195c2f2c4f8bbd75',
              'S05 original bounded same-key three-caller waiter reference')
 print('S05 original three same-key callers shared one held task and peer request; individual waiter attachment and saturation remain unobserved.')
+waiter_cap_native_paths = [
+    s05 / 'resolver-waiter-cap-native-a.json',
+    s05 / 'resolver-waiter-cap-native-b.json',
+]
+waiter_cap_native_pair = s05 / 'resolver-waiter-cap-native-pair.json'
+for path in waiter_cap_native_paths:
+    validate_native_waiter_cap_report(json.loads(path.read_bytes()))
+if (compare_native_waiter_cap(*waiter_cap_native_paths)
+        != json.loads(waiter_cap_native_pair.read_bytes())):
+    raise ValueError('S05 bounded native waiter paired comparison changed')
+verify_group(ROOT, [*waiter_cap_native_paths, waiter_cap_native_pair],
+             'e9bbea5b215d85327e41642817f62e78840c9afe82f4fec56e3ff573647e4541',
+             'S05 exact-input bounded native three-caller waiter replay')
+print('S05 native three-caller replay matched the bounded original client and peer outcome with seven controls; candidate client timeout is 2900 ms versus 3000 ms original, and saturation remains unobserved.')
 
 sharing_dot_input_path = s05 / 'resolver-sharing-dot-inputs.json'
 sharing_dot_report_path = s05 / 'resolver-sharing-dot-reference.json'

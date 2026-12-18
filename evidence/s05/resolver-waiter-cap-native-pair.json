@@ -1,0 +1,30 @@
+{
+  "case": "S05-WAITER-CAP",
+  "source_commit": "75c9fc8c1125aa15b5d0171436c08965702105c2",
+  "daemon_executable_sha256": "1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de",
+  "daemon_process_ids": [
+    372972,
+    373080
+  ],
+  "runner_process_ids": [
+    372958,
+    373066
+  ],
+  "first_sha256": "77fde586ffe19a4ac4f01c3901a81409cdb93af5884a32cdc8b0ac738c3cfa06",
+  "second_sha256": "68620faa8a9b12b5e1a9af30010d0e5ac9b63d27e229cfc4d39c4515eea78d25",
+  "controls_rejected": [
+    "held caller outcome changed",
+    "peer work changed",
+    "first answer changed",
+    "warm answer changed",
+    "source digest changed",
+    "daemon binary digest changed",
+    "daemon process reused"
+  ],
+  "original_bounded_shared_outcome": true,
+  "rust_bounded_shared_outcome": true,
+  "original_direct_waiter_attachment_observed": false,
+  "rust_direct_waiter_attachment_observed": false,
+  "original_saturation_threshold_observed": false,
+  "rust_saturation_threshold_observed": false
+}
