@@ -6,6 +6,7 @@ using System.Runtime.Loader;
 using System.Security.Cryptography;
 using System.Text.Json;
 using DnsServerCore;
+using DnsServerCore.Dns;
 using TechnitiumLibrary.Net.Dns;
 using Org.BouncyCastle.Crypto.Signers;
 
