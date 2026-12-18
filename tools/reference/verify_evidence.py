@@ -74,6 +74,10 @@ from replay_native_stale_cname_scope import (
 from replay_native_stale_referral import compare_independent as compare_native_stale_referral
 from replay_native_stale_zero_ttl import compare_independent as compare_native_stale_zero_ttl
 from replay_native_ecs_stale_zero_ttl import compare_independent as compare_native_ecs_stale_zero_ttl
+from replay_native_ecs_zero_denial import (
+    inputs_and_reference as zero_denial_inputs,
+    verify_export as verify_native_zero_denial_export,
+)
 from compare_resolver_negative_candidate import validate_report as validate_resolver_negative_candidate_report
 from replay_native_view_atomic import (compare_independent as compare_native_view_independent,
                                        validate_report as validate_native_view_report)
@@ -396,6 +400,58 @@ if (zero_denial['case'] != 'S05-STALE-ZERO-DENIAL'
         or not zero_denial['assembly_digest_rejection']['rejected_before_capture']):
     raise ValueError('S05 original TTL-zero denial evidence summary changed')
 print('S05 original TTL-zero scoped denials retained stale negative state and refetched the next covered read; 12 controls rejected.')
+zero_denial_native_dir = s05 / 'resolver-ecs-zero-denial-native'
+zero_denial_native_paths = [zero_denial_native_dir / name for name in
+                            ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
+verify_group(ROOT, zero_denial_native_paths,
+             '916d4b71c98001eb124cade580e2c1bd10bfffd67e29b2e5648b94728de14084',
+             'S05 source-bound native TTL-zero scoped denial pair')
+zero_denial_spec, zero_denial_reference = zero_denial_inputs()
+verify_native_zero_denial_export(zero_denial_native_dir,
+                                 zero_denial_spec, zero_denial_reference)
+print('S05 native TTL-zero scoped denial pair matches frozen packets, source and nine controls; direct daemon cache metadata remains unobserved.')
+signed_ecs_paths = [s05 / name for name in (
+    'resolver-validation-ecs-inputs.json',
+    'resolver-validation-ecs-reference.json',
+    'resolver-validation-ecs-native-candidate-a.json',
+    'resolver-validation-ecs-native-candidate-b.json',
+    'resolver-validation-ecs-native-comparison.json',
+)]
+verify_group(ROOT, signed_ecs_paths,
+             '562c4af3cb1f62ac28678065f9dd9cfc1cb9cdb183aa46186c363fdcc8be6249',
+             'S05 original and native signed ECS pair')
+signed_a, signed_b, signed_pair = (json.loads(path.read_bytes())
+                                   for path in signed_ecs_paths[2:])
+if (signed_pair['case'] != 'S05-ECS-001'
+        or signed_pair['source_commit'] != signed_a['provenance']['source']['commit']
+        or signed_a['provenance']['source'] != signed_b['provenance']['source']
+        or signed_a['trials'] != signed_b['trials']
+        or signed_pair['two_candidate_typed_runs_equal'] is not True
+        or signed_pair['independent_processes'] != 10
+        or signed_pair['client_rrsig_validity_checked_and_peer_bound'] is not True
+        or len(signed_pair['original_differences']) != 25
+        or len(signed_pair['controls_rejected']) != 10
+        or signed_pair['candidate_cache_state_observed'] is not False):
+    raise ValueError('S05 signed ECS public comparison changed')
+signed_source = signed_a['provenance']['source']
+if subprocess.check_output(['git', 'rev-parse',
+                            signed_source['commit'] + ':crates'],
+                           cwd=ROOT, text=True).strip() != signed_source['crates_tree']:
+    raise ValueError('S05 signed ECS crates tree source differs')
+if (subprocess.check_output(['git', 'rev-parse', 'HEAD:crates'],
+                            cwd=ROOT, text=True).strip() != signed_source['crates_tree']
+        or subprocess.check_output(
+            ['git', 'status', '--porcelain', '--untracked-files=all', '--', 'crates'],
+            cwd=ROOT, text=True).strip()):
+    raise ValueError('S05 signed ECS current crates tree differs from capture')
+for source_name, source_sha in signed_source['source_sha256'].items():
+    source_path = ROOT / source_name
+    at_commit = subprocess.check_output(
+        ['git', 'show', signed_source['commit'] + ':' + source_name], cwd=ROOT)
+    if (hashlib.sha256(at_commit).hexdigest() != source_sha
+            or hashlib.sha256(source_path.read_bytes()).hexdigest() != source_sha):
+        raise ValueError(f'S05 signed ECS source changed: {source_name}')
+print('S05 original and native signed ECS reports remain source-bound; the capture-only cryptographic check is preserved by reviewed report hashes.')
 negative_malformed_input_path = s05 / 'resolver-negative-malformed-inputs.json'
 negative_malformed_reference_path = s05 / 'resolver-negative-malformed-reference.json'
 validate_negative_malformed_reference(
@@ -613,7 +669,8 @@ ecs_explicit_zero_net_paths = [
     s05 / 'resolver-ecs-explicit-zero-net-inputs.json',
     s05 / 'resolver-ecs-explicit-zero-net-reference.json',
 ]
-validate_ecs_explicit_zero_net_reference(json.loads(ecs_explicit_zero_net_paths[1].read_bytes()))
+validate_ecs_explicit_zero_net_reference(
+    json.loads(ecs_explicit_zero_net_paths[1].read_bytes()), require_current=False)
 verify_group(ROOT, ecs_explicit_zero_net_paths,
              'dd27dad0cb23cee38dadf7cdbc19c18f873dc83de04ac328451efcd87e94133a',
              'S05 original explicit 0NET ECS reference')

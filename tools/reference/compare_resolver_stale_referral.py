@@ -7,6 +7,7 @@ import ipaddress
 import json
 from pathlib import Path
 import struct
+import subprocess
 import sys
 
 from compare_policy_lists import read_capture, require
@@ -31,6 +32,8 @@ SOURCES = [
     'tools/reference/compare_resolver_stale_referral.py',
     'evidence/s05/resolver-stale-referral-inputs.json',
 ]
+# The report omitted source_commit; all six hashes match its introduction commit.
+REFERENCE_SOURCE_COMMIT = '2cde53f98617668368daf5fca4830a7f46642b87'
 
 
 def sha(path):
@@ -263,9 +266,19 @@ def validate_reference(report, inputs, input_bytes):
             and report['controls_rejected'] == CONTROLS,
             'stale referral reference identity or controls differ')
     provenance = report['provenance']
-    require(provenance['source_sha256'] == {source: sha(ROOT / source) for source in SOURCES}
+    require(subprocess.run(['git', 'merge-base', '--is-ancestor',
+                            REFERENCE_SOURCE_COMMIT, 'HEAD'],
+                           cwd=ROOT, capture_output=True, check=False).returncode == 0
+            and set(provenance['source_sha256']) == set(SOURCES)
             and len(provenance['runner_sha256']) == 64,
             'stale referral reference source provenance differs')
+    for source in SOURCES:
+        blob = subprocess.run(['git', 'show', f'{REFERENCE_SOURCE_COMMIT}:{source}'],
+                              cwd=ROOT, capture_output=True, check=False)
+        require(blob.returncode == 0
+                and hashlib.sha256(blob.stdout).hexdigest() ==
+                provenance['source_sha256'][source],
+                f'stale referral archived source digest differs: {source}')
     require(provenance['runtime'] == '10.0.16' and provenance['culture'] == 'en-US'
             and provenance['assemblies'] == expected_assemblies(),
             'stale referral reference assembly provenance differs')

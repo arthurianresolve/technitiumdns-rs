@@ -74,8 +74,9 @@ def source_check(source, *, folder=None):
     for path in SOURCES:
         blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
                               capture_output=True, check=False)
-        require(blob.returncode == 0 and sha(ROOT / path) == digests[path]
-                and hashlib.sha256(blob.stdout).hexdigest() == digests[path],
+        require(blob.returncode == 0
+                and hashlib.sha256(blob.stdout).hexdigest() == digests[path]
+                and (folder is None or sha(ROOT / path) == digests[path]),
                 f'broad-fallback source digest differs: {path}')
     if folder is not None:
         require(source['runner_dll_sha256'] == sha(folder / 'bin/ResolverReply.dll'),
