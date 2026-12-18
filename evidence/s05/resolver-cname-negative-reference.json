@@ -2,13 +2,13 @@
   "case": "S05-ECS-001",
   "input_sha256": "e7a3d3593e9373ec01edba49cfe069a6b8f0639c46c3dee026b9abfbdcbffa6f",
   "fixture_build": {
-    "source_commit": "83df914170162c7071149abb8bb041fed70eb281",
+    "source_commit": "a54af9e80637f74593a9795190f664b5821ef65f",
     "source_committed": true,
     "source_sha256": {
       "tools/reference/ResolverCnameNegative/ResolverCnameNegative.csproj": "03617268755b399ab9cd28de63c27fbbc6f8a1eebf293ffd0c92ec158ef58974",
       "tools/reference/ResolverCnameNegative/Program.cs": "5ea9f589c63ccf76692731d680194ac53e74daf72610e2dc52a5f0cd586074ee",
       "tools/reference/capture_resolver_cname_negative.sh": "ad8541d3a6f60faaddfb8457ec27b1c18ea4ef2dac716007df155ba0cc450b23",
-      "tools/reference/compare_resolver_cname_negative.py": "26226021898c0912b797d647704554c8136b701256e1c4ae654f39d001be6d35",
+      "tools/reference/compare_resolver_cname_negative.py": "3d91bb2e00a74f87095f64902800470a070694ca758a32b3b01c8d387461e6c0",
       "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
       "tools/reference/compare_resolver_ecs_wire.py": "bc1c2c033ea0b7494d24c09eee0bfeac9cb67905329429c6e0ba12adcd85ce10",
       "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
@@ -23,10 +23,10 @@
     "dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7"
   },
   "process_ids": [
-    3961715,
-    3961841,
-    3961775,
-    3961907
+    3995279,
+    3995381,
+    3995330,
+    3995437
   ],
   "loaded_assemblies": [
     {
@@ -52,6 +52,14 @@
       "client_rcode": 3,
       "client_cname": "missing.lab.example",
       "client_soa": "lab.example",
+      "client_cname_ttls": [
+        60,
+        60
+      ],
+      "client_soa_ttls": [
+        60,
+        60
+      ],
       "client_ecs_source": 24,
       "client_ecs_scope": 24,
       "peer_queries": [
@@ -83,6 +91,14 @@
       "client_rcode": 0,
       "client_cname": "missing.lab.example",
       "client_soa": "lab.example",
+      "client_cname_ttls": [
+        60,
+        60
+      ],
+      "client_soa_ttls": [
+        60,
+        60
+      ],
       "client_ecs_source": 24,
       "client_ecs_scope": 24,
       "peer_queries": [
