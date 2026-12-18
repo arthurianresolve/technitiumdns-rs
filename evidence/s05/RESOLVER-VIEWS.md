@@ -77,8 +77,11 @@ repeated the held-peer sequence with different A answers in both client send
 orders. Both cold and warm replies stayed with their selected view. The
 same route-only daemon returned SERVFAIL with no answer for a loopback client
 outside both configured networks, and neither peer observed a request. The
-tests use disposable ports and synthetic config, not the exact pinned
-original input fixture or a separately reviewed comparison.
+tests use disposable ports and synthetic config. A later
+[matched native-daemon replay](RESOLVER-VIEW-ATOMIC-NATIVE.md) uses the frozen
+original question, addresses, order and held-miss schedule in two fresh
+process sets. Both Rust views had cold `[1,1]` and warm `[0,0]` peer work in
+all three scenarios. Its direct Rust cache metadata remains unobserved.
 
 **Improved-behavior deviation:** the Rust cache serializes admission and
 retains both view entries after the concurrent first writes. The pinned
@@ -86,16 +89,18 @@ server's paired observation retained only one entry in five of six processes,
 with a subsequent warm miss for that view. The possible original first-write
 race remains an inference; the packet and cache observations are measured.
 The Rust result intentionally avoids losing a valid entry. This difference
-is listed in the [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
-and remains pending an exact matched candidate replay and independent review.
+is listed in the [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+The later [matched replay](RESOLVER-VIEW-ATOMIC-NATIVE.md) measured the
+functional warm-hit result against the pinned input schedule. Direct Rust
+cache state and independent approval remain open.
 
 The reference runner checks the four loaded assembly digests. Its comparator
 independently parses the DNS request and reply bytes, requires different
 process IDs, bounds the cache variation and rejects four controls. Offline
 replay checks the submitted report and the candidate data. These tests
 do not establish a reviewed Q010 closure or complete S05. The production
-dispatcher now has synthetic route replays above; exact fixture matching,
-route changes and validation state remain before closure.
+dispatcher now also has the exact-input native replay above; route changes,
+validation state and direct cache metadata remain before closure.
 
 ```sh
 bash tools/reference/capture_resolver_views.sh
