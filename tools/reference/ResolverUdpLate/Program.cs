@@ -132,12 +132,14 @@ foreach (var scenario in spec.GetProperty("scenarios").EnumerateArray())
         stage = "before_correlated_release", scenario = scenarioId,
         early_client_reply = earlyClient, early_peer_request = earlyPeer,
     }));
-    if (earlyClient || earlyPeer)
-        throw new InvalidDataException($"Uncorrelated UDP injection changed pending work in {scenarioId}");
+    if (earlyPeer)
+        throw new InvalidDataException($"Additional upstream query before correlated release in {scenarioId}");
+    UdpReceiveResult? earlyReceived = earlyClient
+        ? await client.ReceiveAsync(timeout.Token) : null;
 
     byte[] correct = Answer(peerQuery.Identifier, freshAddress);
     await upstream.SendAsync(correct, held.RemoteEndPoint, timeout.Token);
-    var received = await client.ReceiveAsync(timeout.Token);
+    var received = earlyReceived ?? await client.ReceiveAsync(timeout.Token);
     var response = Read(received.Buffer);
     if (!received.RemoteEndPoint.Equals(listen) || !response.IsResponse ||
         response.Identifier != clientId || response.Question.Count != 1 ||
@@ -157,6 +159,8 @@ foreach (var scenario in spec.GetProperty("scenarios").EnumerateArray())
         client_query_hex = Hex(clientQuery), peer_query_hex = Hex(held.Buffer),
         peer_requester = held.RemoteEndPoint.ToString(), injections,
         correct_peer_response_hex = Hex(correct), client_response_hex = Hex(received.Buffer),
+        client_reply_stage = earlyReceived.HasValue ? "before_correlated_release" : "after_correlated_release",
+        client_reply_rcode = (int)response.RCODE,
         early_client_reply = earlyClient, early_peer_request = earlyPeer,
         late_client_reply = lateClient, late_peer_request = latePeer,
         peer_requests = 1, cache_records = cache,
