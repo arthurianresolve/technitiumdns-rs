@@ -14,7 +14,7 @@ use std::{
     time::Duration,
 };
 use tdns_cache::ecs_cache::{
-    ScopedEntry, UpstreamEcsScope, classify_stored_scope, select_scope_by,
+    ScopeUse, ScopedEntry, UpstreamEcsScope, classify_stored_scope, select_scope_by,
 };
 use tokio::{
     sync::{Semaphore, watch},
@@ -234,6 +234,28 @@ impl State {
         self.order.retain(|old| !expired.contains(old));
     }
 
+    fn remove_overlapping_covering(&mut self, key: &Key, network: IpNet) {
+        let overlapping: HashSet<Key> = self
+            .scoped
+            .get(&Self::base(key))
+            .into_iter()
+            .flatten()
+            .filter(|entry| {
+                entry.use_as == ScopeUse::Covering
+                    && (entry.network.contains(&network.network())
+                        || network.contains(&entry.network.network()))
+            })
+            .map(|entry| entry.value.clone())
+            .collect();
+        if overlapping.is_empty() {
+            return;
+        }
+        for old in &overlapping {
+            self.remove_cached(old);
+        }
+        self.order.retain(|old| !overlapping.contains(old));
+    }
+
     fn publish(&mut self, key: &Key, result: &ResultRow, limits: Limits) {
         match result {
             Ok(answer) => {
@@ -245,10 +267,19 @@ impl State {
                 } else {
                     None
                 };
-                if answer.ttl == 0
-                    || charge > limits.cache_bytes
-                    || (key.ecs.is_some() && scope.is_none())
-                {
+                if answer.ttl == 0 {
+                    // A positive zero-TTL answer contradicts older covering
+                    // scopes, even though it cannot itself be cached.
+                    if answer.positive()
+                        && answer.diagnostic.is_none()
+                        && let Some(scope) = &scope
+                        && scope.use_as == ScopeUse::Covering
+                    {
+                        self.remove_overlapping_covering(key, scope.network);
+                    }
+                    return;
+                }
+                if charge > limits.cache_bytes || (key.ecs.is_some() && scope.is_none()) {
                     return;
                 }
                 // Keep scope selection bounded even when the global entry
@@ -448,9 +479,12 @@ impl Pool {
             if key.unchecked {
                 let mut checked = key.clone();
                 checked.unchecked = false;
+                if let Some(selected) = state.selected_key(&checked, address, limits, true) {
+                    return Ok(state.cache[&selected].hit());
+                }
                 if let Some(selected) = state.selected_key(&checked, address, limits, false)
                     && let Some(entry) = state.cache.get(&selected)
-                    && (entry.fresh() || entry.backoff().is_some())
+                    && entry.backoff().is_some()
                 {
                     return Ok(entry.hit());
                 }

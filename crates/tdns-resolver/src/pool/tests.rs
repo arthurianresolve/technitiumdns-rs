@@ -1,6 +1,7 @@
 #[path = "tests/native_admission.rs"]
 mod native_admission;
 
+use super::super::reply::Diagnostic;
 use super::*;
 use crate::Setup;
 use hickory_resolver::proto::{
@@ -170,6 +171,33 @@ fn s05_stale_002_positive_zero_ttl_scope_invalidates_only_overlapping_covering_e
         limits,
     );
     assert!(state.cache.contains_key(&broad));
+
+    let mut diagnostic = zero_scoped_answer(&narrow, 24, false);
+    Arc::get_mut(&mut diagnostic).unwrap().diagnostic = Some(Diagnostic::Answer(2));
+    state.publish(&narrow, &Ok(diagnostic), limits);
+    assert!(state.cache.contains_key(&broad));
+
+    let mut state = State::default();
+    state.publish(
+        &broad,
+        &Ok(scoped_answer(&broad, [192, 0, 2, 16], 16, 0)),
+        limits,
+    );
+    state.publish(
+        &narrow,
+        &Ok(scoped_answer(&narrow, [192, 0, 2, 24], 24, 0)),
+        limits,
+    );
+    assert!(state.cache.contains_key(&broad));
+    assert_eq!(
+        state.selected_key(
+            &narrow,
+            Some("198.51.100.77".parse().unwrap()),
+            limits,
+            true,
+        ),
+        Some(narrow),
+    );
 }
 
 #[tokio::test]
