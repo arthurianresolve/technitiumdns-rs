@@ -29,6 +29,12 @@ ROOT = Path(__file__).resolve().parents[2]
 INPUT = ROOT / 'evidence/s05/resolver-stale-cname-scope-inputs.json'
 ORIGINAL = ROOT / 'evidence/s05/resolver-stale-cname-scope-reference.json'
 PEER = ('127.0.0.11', 53011)
+CONTROLS = (
+    'old broad fallback answer changed', 'changed CNAME peer work removed',
+    'held early reply ordering removed', 'peer observer missing',
+    'committed source digest changed', 'daemon binary digest changed',
+    'daemon process reused',
+)
 SOURCES = (
     'tools/reference/capture_native_stale_cname_scope.sh',
     'tools/reference/replay_native_stale_cname_scope.py',
@@ -266,9 +272,59 @@ def validate_result(result, spec):
                 and row['peer_requests'] == len(row['peers'])
                 and row['peer_requests'] <= 2,
                 'native stale CNAME scope row identity or peer work changed')
-    require(result['rows'][0]['peer_requests'] == 1
-            and result['rows'][1]['peer_requests'] == 2,
-            'native stale CNAME scope prime or changed CNAME peer path missing')
+    rows = result['rows']
+    require([row['peer_requests'] for row in rows] == [1, 2, 1],
+            'native stale CNAME scope peer work changed')
+    require(rows[2]['client_before_peer_reply'] is True,
+            'native stale CNAME scope held early ordering changed')
+    require(rows[0]['reply'] == {
+        'rcode': 0, 'answers': [{'owner': spec['name'], 'type': 1,
+                                'ttl': 1, 'data': spec['old_address']}],
+        'authority_types': [], 'ecs': ['198.51.0.0', 16, 16],
+    }, 'native stale CNAME scope prime reply changed')
+    require(rows[1]['reply'] == {
+        'rcode': 0, 'answers': [
+            {'owner': spec['name'], 'type': 5, 'ttl': 0, 'data': spec['target']},
+            {'owner': spec['target'], 'type': 1, 'ttl': 0,
+             'data': spec['target_address']}],
+        'authority_types': [], 'ecs': ['198.51.100.0', 24, 24],
+    }, 'native stale CNAME scope zero-TTL CNAME reply changed')
+    require(rows[2]['reply'] == {
+        'rcode': 0, 'answers': [{'owner': spec['name'], 'type': 1,
+                                'ttl': 30, 'data': spec['old_address']}],
+        'authority_types': [], 'ecs': ['198.51.100.0', 24, 16],
+    }, 'native stale CNAME scope old broad fallback answer changed')
+
+
+def negative_controls(result, build):
+    def reject(label, reason, change):
+        bad = copy.deepcopy(result)
+        change(bad)
+        try:
+            validate_result(bad, fixture()[0])
+        except ValueError as error:
+            require(reason in str(error), f'{label} rejected for wrong reason: {error}')
+        else:
+            raise ValueError(f'native stale CNAME scope control accepted: {label}')
+
+    reject(CONTROLS[0], 'old broad fallback answer changed',
+           lambda row: row['rows'][2]['reply']['answers'][0].__setitem__(
+               'data', '192.0.2.99'))
+    reject(CONTROLS[1], 'peer work changed',
+           lambda row: row['rows'][1].__setitem__('peer_requests', 1))
+    reject(CONTROLS[2], 'held early ordering changed',
+           lambda row: row['rows'][2].__setitem__('client_before_peer_reply', False))
+    reject(CONTROLS[3], 'result membership changed',
+           lambda row: row.__setitem__('peer_observer_control', False))
+    changed = copy.deepcopy(build['source_sha256'])
+    changed[SOURCES[0]] = '0' * 64
+    try:
+        validate_sources(build['source_commit'], changed, require_current=False)
+    except ValueError as error:
+        require('source changed' in str(error),
+                f'{CONTROLS[4]} rejected for wrong reason: {error}')
+    else:
+        raise ValueError(f'native stale CNAME scope control accepted: {CONTROLS[4]}')
 
 
 def validate_report(report, *, require_current=True):
@@ -287,8 +343,10 @@ def validate_report(report, *, require_current=True):
     validate_sources(build['source_commit'], build['source_sha256'],
                      require_current=require_current)
     validate_result(report['result'], spec)
+    negative_controls(report['result'], build)
     require(report['original_peer_requests']
-            == [row['peer_requests'] for row in reference['comparison']['rows']],
+            == [row['peer_requests'] for row in reference['comparison']['rows']]
+            and report['controls_rejected'] == list(CONTROLS),
             'native stale CNAME scope original work comparison changed')
 
 
@@ -307,6 +365,25 @@ def compare_independent(first_path, second_path):
     left.pop('process_id')
     right.pop('process_id')
     require(left == right, 'native stale CNAME scope normalized outcomes differ')
+    for label, field, reason in (
+            (CONTROLS[5], 'daemon_executable_sha256', 'binary digest changed'),
+            (CONTROLS[6], 'process_id', 'process reused')):
+        bad = copy.deepcopy(second)
+        if field == 'process_id':
+            bad[field] = first[field]
+        else:
+            bad['provenance'][field] = '0' * 64
+        try:
+            if field == 'process_id':
+                require(first['process_id'] != bad['process_id'],
+                        'native stale CNAME scope process reused')
+            else:
+                require(first['provenance'][field] == bad['provenance'][field],
+                        'native stale CNAME scope binary digest changed')
+        except ValueError as error:
+            require(reason in str(error), f'{label} rejected for wrong reason: {error}')
+        else:
+            raise ValueError(f'native stale CNAME scope control accepted: {label}')
     return {'case': first['case'], 'source_commit': first['provenance']['source_commit'],
             'daemon_executable_sha256': first['provenance']['daemon_executable_sha256'],
             'process_ids': [first['process_id'], second['process_id']],
@@ -356,7 +433,8 @@ def main():
                                  'original_reference_sha256': sha(ORIGINAL)},
                   'process_id': process_id, 'result': result,
                   'original_peer_requests': [row['peer_requests']
-                                             for row in reference['comparison']['rows']]}
+                                             for row in reference['comparison']['rows']],
+                  'controls_rejected': list(CONTROLS)}
         (folder / 'comparison.json').write_text(json.dumps(report, indent=2) + '\n')
         validate_report(report)
     except Exception as error:
