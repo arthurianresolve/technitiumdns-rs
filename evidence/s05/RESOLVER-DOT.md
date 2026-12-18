@@ -46,6 +46,18 @@ An initial run `run.qJFGsi` failed when the new observer canceled a pending
 TLS read during shutdown. Its failed raw observation is retained outside Git;
 the runner now handles that cancellation explicitly.
 
+## Pinned default-trust source check
+
+At TechnitiumLibrary commit `e977ca5c56e0eda080b17fcd6eb4291c108be7db`,
+[`TlsClientConnection.GetNetworkStreamAsync`](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ClientConnection/TlsClientConnection.cs#L46-L56)
+constructs `SslStream` without a validation callback and authenticates with
+`TargetHost = _server.Host`. The pinned source file has SHA-256
+`e3a07da99d2a13ae8ec03b55341526a490d9a84351e034eedf952876e2238fa1`.
+Thus this original path delegates certificate-chain trust to the .NET process
+defaults while checking the configured name. The synthetic capture above set
+`SSL_CERT_FILE` only inside the reference process. The contents of a deployment's
+default trust store and a publicly trusted peer were not measured.
+
 The disposable daemon test uses a memory-generated certificate for
 `peer.lab.example.com` and a loopback DoT peer. The cold query receives its
 A answer through the TLS route; a new-ID warm query gets the same answer
@@ -67,8 +79,9 @@ uses the pinned query name, IDs and EDNS size. Its valid cold and warm client
 wire bytes match the pinned report exactly, with one upstream DNS query and
 zero warm peer queries. The wrong-name route matches SERVFAIL, flags and zero
 peer DNS requests; the fixed EDE 23 differs intentionally from the pinned
-EDE 0 and 13. The other Rust checks below are synthetic. Default
-trust policy, source binding, connection reuse, retry, DNSSEC behavior and
+EDE 0 and 13. The other Rust checks below are synthetic. Default trust-chain
+acceptance on a deployment host, source binding, connection reuse, retry,
+DNSSEC behavior and
 additional transport variation remain unmeasured. Q033 review remains open;
 the route supports one target and requires a concrete bootstrap IP.
 

@@ -17,8 +17,9 @@ cache and in-flight work key, along with the transport, peer and private route
 namespace. A warm answer therefore cannot cross a different endpoint or
 trust policy. The explicit trust and concrete bootstrap requirements are
 [potential compatibility deviations](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv):
-the pinned original's default trust and general hostname-resolution behavior
-have not been observed. The isolated `localhost` hostname-only route below
+the pinned original's default trust-chain acceptance on a deployment host
+and general hostname-resolution behavior have not been observed. The isolated
+`localhost` hostname-only route below
 did complete. HTTP/3 forwarding, DNSSEC validation, connection reuse and
 runtime trust rotation are still capability gaps. Mixed and multi-target
 HTTPS routes have no matched verification yet. This is a candidate route,
@@ -45,6 +46,16 @@ The comparator independently checks selected routes, loaded assembly SHA-256,
 HTTP envelope and DNS wire bytes, both client replies and 11 negative
 controls. Its inputs and normalized report have ordered group digest
 `18472f3433d45d5d779867d3e7c5e80da3f4fbf926e6c644a9deca3c0b13a6a0`.
+
+At TechnitiumLibrary commit `e977ca5c56e0eda080b17fcd6eb4291c108be7db`,
+[`HttpsClientConnection`](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ClientConnection/HttpsClientConnection.cs#L50-L72)
+creates a `SocketsHttpHandler` and sets connection callbacks without replacing
+its TLS certificate-validation callback. The pinned source file has SHA-256
+`214540764380ce47be4aeee8855107b75c14a4ac5cfe71d52527455280afcc70`.
+This source path delegates certificate-chain trust to the .NET process defaults.
+The paired synthetic capture above supplied `SSL_CERT_FILE` only to its
+isolated process; the contents of a deployment's default trust store and a
+publicly trusted peer were not measured.
 
 | Peer setting | Observed peer request | Cold and warm client result |
 | --- | --- | --- |
@@ -106,7 +117,8 @@ reserves EDE 13 for a SERVFAIL returned from cache. The candidate uses a
 fixed diagnostic without endpoint or implementation-specific exception text.
 This intentional `S05-TLS-CERT-EDE` deviation has a typed TLS-error control
 and daemon cold/warm replay but still needs independent review. The original's
-default trust anchors, non-loopback hostname bootstrap and other HTTP error paths
+default trust-chain acceptance on a deployment host, non-loopback hostname
+bootstrap and other HTTP error paths
 have not been compared. Q033 also requires separate transport and validation
 variation and later S06 reruns.
 
