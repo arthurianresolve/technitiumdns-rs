@@ -10,11 +10,11 @@ decision. They are **not independent approval**. The architecture requires
 both an integrated candidate comparison and independent review before a
 deviation leaves pending status. Approved differences: **zero**. Do not treat
 an intentionally stricter result as a compatibility match.
-The [latest completed local `ed50b23` rerun](INTEGRATION-2026-12-18-ED50B23.md) exercises the
+The [latest completed local `2ece5a8` rerun](INTEGRATION-2026-12-18-2ECE5A8.md) exercises the
 available integrated controls, including the later TTL-zero and signed-denial
 regressions. It does not fill the unmatched Q043 matrix or replace a reviewer
-decision for any of the 42 rows. The new covering-client ECS correction
-postdates that rerun and has no matched original-server observation.
+decision for any of the 42 rows. The rerun includes the covering-client ECS
+correction, but that input has no matched original-server observation.
 
 | ID | Engineering disposition | Remaining evidence or decision |
 | --- | --- | --- |

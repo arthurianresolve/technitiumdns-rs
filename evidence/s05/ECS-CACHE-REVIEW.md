@@ -136,7 +136,9 @@ ignored in each; strict workspace Clippy, formatting, the 212-test evidence
 verifier and the 287-pair pinned-upstream API checker passed. This is
 candidate-only RFC evidence. The pinned original has no observation with an ECS prefix covering
 the actual socket client while a narrower cached scope is live. Q043 and
-independent review remain open; no original result is inferred from Rust.
+independent review remain open; no original result is inferred from Rust. The
+[current local integrated rerun](INTEGRATION-2026-12-18-2ECE5A8.md) passed the
+focused ECS groups and wider S05/S06 controls on `2ece5a8`.
 
 ## Exact-source UDP client-wire control
 

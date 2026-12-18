@@ -200,8 +200,9 @@ SHA-256 `a48811374d40059d10f10829ea9c19235fc3612fefa6be4c707d7c230edb9ac9`;
 two broader DNSSEC daemon replays passed with identical log SHA-256
 `ccb9ffca27cf8ab6cefca7748c3fe81c04771b7b5cf7df23286e0c8cb727f266`.
 Those existing real-signature trials did not exercise the new synthetic
-two-NSEC contradiction. The [current-candidate integrated rerun](INTEGRATION-2026-12-18-ED50B23.md)
-passed on `ed50b23`; independent review, integrated acceptance and Q040
+two-NSEC contradiction. The [local integrated rerun at `ed50b23`](INTEGRATION-2026-12-18-ED50B23.md)
+passed; the [later `2ece5a8` rerun](INTEGRATION-2026-12-18-2ECE5A8.md) retained
+those controls. Independent review, integrated acceptance and Q040
 closure remain open.
 
 ## Reproduce
