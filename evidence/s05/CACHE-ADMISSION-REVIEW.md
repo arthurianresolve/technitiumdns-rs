@@ -237,6 +237,22 @@ entries, and the next read reached the controlled peer for a third address.
 The focused test filter passed both admission-002 cases. This guards the
 separate `ttl = None` invalidation branch after the scope helper was shared.
 
+A further explicit-peer UDP control primes two disjoint `/24` ECS scopes for
+the same question. The first has TTL one and becomes stale; the second remains
+live at TTL 60. A TTL-zero success for the first scope returns the new A with
+TTL zero and removes only that stale scope. The other address remains a warm
+answer without another peer packet in a 100 ms observation window; a later
+query for the first scope reaches the peer and restores two entries. This
+checks the production scope-invalidation path with real wire ECS, not just the
+cache helper. It is a candidate-only rule: the pinned TTL-zero stale capture
+below has no ECS, so it supplies no matched original observation for this
+two-scope sequence. Q043 and independent review remain open.
+
+The focused `negative_cache` suite passed all five tests on Rust 1.99.1;
+locked offline default and DNSCrypt-enabled workspace suites, strict Clippy
+in both configurations, formatting, the 206-test offline evidence verifier
+and the 287-pair API plan checker passed.
+
 ## Pinned TTL-zero stale refresh
 
 The [frozen input](resolver-stale-zero-ttl-inputs.json) primes a TTL-one A

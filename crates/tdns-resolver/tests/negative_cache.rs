@@ -177,6 +177,28 @@ fn positive_answer(wire: &[u8], address: Ipv4Addr, ttl: u32) -> Vec<u8> {
     reply.to_vec().unwrap()
 }
 
+fn scoped_positive_answer(wire: &[u8], address: Ipv4Addr, ttl: u32) -> Vec<u8> {
+    let request = Message::from_vec(wire).unwrap();
+    let Some(EdnsOption::Subnet(source)) = request
+        .edns
+        .as_ref()
+        .and_then(|edns| edns.options().get(EdnsCode::Subnet))
+    else {
+        panic!("scoped test response needs upstream ECS");
+    };
+    let mut reply = Message::from_vec(&positive_answer(wire, address, ttl)).unwrap();
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            source.addr(),
+            source.source_prefix(),
+            24,
+        )));
+    reply.set_edns(edns);
+    reply.to_vec().unwrap()
+}
+
 #[tokio::test]
 async fn s05_cache_admission_002_oversize_negative_refresh_invalidates_old_stale_a() {
     let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
@@ -325,6 +347,85 @@ async fn s05_cache_admission_002_zero_ttl_success_invalidates_stale_and_next_rea
         RData::A(A(address("third_address")))
     );
     assert_eq!(resolver.cache_entries().await, 1);
+}
+
+#[tokio::test]
+async fn s05_cache_admission_002_zero_ttl_scoped_refresh_preserves_disjoint_live_answer() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = UdpForwarder::new(
+        peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap()
+    .with_stale_policy(tdns_resolver::StalePolicy {
+        window: Duration::from_secs(20),
+        wait: Duration::from_millis(300),
+        reply_ttl: 30,
+        retry_delay: Duration::from_secs(10),
+    })
+    .unwrap();
+    let name = "scoped-refresh.example.";
+    let first = Ipv4Addr::new(198, 51, 100, 0);
+    let second = Ipv4Addr::new(198, 51, 101, 0);
+
+    let prime = exchange(&resolver, &peer, query(6610, name, Some(first)), |wire| {
+        scoped_positive_answer(wire, Ipv4Addr::new(192, 0, 2, 1), 1)
+    })
+    .await;
+    assert_eq!(decode(&prime).answers[0].ttl, 1);
+    let other = exchange(&resolver, &peer, query(6611, name, Some(second)), |wire| {
+        scoped_positive_answer(wire, Ipv4Addr::new(192, 0, 2, 2), 60)
+    })
+    .await;
+    assert_eq!(
+        decode(&other).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 2)))
+    );
+    assert_eq!(resolver.cache_entries().await, 2);
+
+    sleep(Duration::from_millis(1100)).await;
+    let refresh = exchange(&resolver, &peer, query(6612, name, Some(first)), |wire| {
+        scoped_positive_answer(wire, Ipv4Addr::new(192, 0, 2, 3), 0)
+    })
+    .await;
+    assert_eq!(
+        decode(&refresh).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 3)))
+    );
+    assert_eq!(decode(&refresh).answers[0].ttl, 0);
+    assert_eq!(resolver.cache_entries().await, 1);
+
+    let warm = resolver
+        .resolve(
+            &query(6613, name, Some(second)),
+            "127.0.0.30".parse().unwrap(),
+            namespace(),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        decode(&warm).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 2)))
+    );
+    let mut buffer = [0; 4096];
+    assert!(
+        timeout(Duration::from_millis(100), peer.recv_from(&mut buffer))
+            .await
+            .is_err(),
+        "disjoint live scope must remain warm"
+    );
+
+    let next = exchange(&resolver, &peer, query(6614, name, Some(first)), |wire| {
+        scoped_positive_answer(wire, Ipv4Addr::new(192, 0, 2, 4), 60)
+    })
+    .await;
+    assert_eq!(
+        decode(&next).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 4)))
+    );
+    assert_eq!(resolver.cache_entries().await, 2);
 }
 
 #[tokio::test]
