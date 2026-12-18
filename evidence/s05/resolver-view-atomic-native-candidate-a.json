@@ -2,17 +2,17 @@
   "case": "S05-VIEW-001/002",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "fd39f5c09bbbdb0d72a23900a80390b8de2a7eeb",
+    "source_commit": "5252a9ae24dbe55fe48fcc114b765e3d2c41620f",
     "source_committed": true,
     "source_sha256": {
-      "tools/reference/capture_native_view_atomic.sh": "8529779990f8de7b2b9f3f70cb2e00af7b7cafd819eb65180f67710d8b463d60",
+      "tools/reference/capture_native_view_atomic.sh": "3558736b0e6a49bbd104dce8be86457a20f332a6ceb9d795186eedbdd21b8423",
       "tools/reference/replay_native_view_atomic.py": "d31a1f4028a91fb820975889d320d13dbbeca6c2f772c3b9cd4232da2e7f481f",
       "tools/reference/replay_resolver_service.py": "bb37f2502f1137dcd392975c4fa03b317ea780e006b77721af3ad1f505f036b0",
       "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
       "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
       "tools/reference/compare_resolver_views.py": "2f17c6571b4899d9684118f3b34960f499846c4374b64f810057a3279f0d5422",
       "crates/tdns-resolver/src/native.rs": "c260b3b3eb24c7e07c5c29520debaf7588522a8f62f64c505203f0c4c5552a49",
-      "crates/tdns-resolver/src/pool.rs": "6debfe38008be49ec54cb59e8123e8bbef220deff7cda572df5877a9bc83eb36",
+      "crates/tdns-resolver/src/pool.rs": "d71adbed2a81861a5a89d684d194810aae593f5eae2cf5aede006b5123f9b67d",
       "crates/tdns-resolver/src/backend.rs": "43173930409b962c2371b850020fdad6a6499cd9459f7b3db4ae59269e7052cc",
       "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
       "crates/tdns-resolver/src/backend/diagnostics.rs": "6ce8eaf94169377672e89ef11c7854a5f63baa373450317c24355973f4c0afba",
@@ -27,15 +27,15 @@
       "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
       "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934"
     },
-    "daemon_executable_sha256": "d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2",
+    "daemon_executable_sha256": "1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "input_sha256": "bb697e4d8d508a7a6e931b21e34aa2e130aac8ab92f9db4a8cd712869077d318",
     "original_reference_sha256": "0eb6fdbe6f3afbf9afc2e6ac215ad88e6a201d5331620f0948062f81df92dba1"
   },
   "process_ids": [
-    200415,
-    200416,
-    200419
+    329843,
+    329844,
+    329845
   ],
   "results": [
     {
