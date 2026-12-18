@@ -4,7 +4,7 @@
 server replaced a usable stale A with an empty NOERROR result after receiving
 an NS-only response to its A refresh. The Rust resolver retains the old stale
 A and applies its failed-refresh retry policy. This difference remains pending
-independent adjudication and matched daemon comparison.
+independent adjudication; a matched daemon comparison is recorded below.
 
 ## Pinned original observation
 
@@ -64,7 +64,31 @@ NOERROR. The referral supplies neither, so the Rust policy treats it as an
 incomplete refresh. This preserves a previously usable answer instead of
 replacing it with an empty result that suppresses new peer work. The current
 Rust regression uses a different synthetic name and retry timing from the
-pinned input. A matched candidate replay and independent review remain open.
+pinned input. The [matched daemon replay](resolver-stale-referral-daemon-candidate-a.json)
+and its [independent repeat](resolver-stale-referral-daemon-candidate-b.json)
+now use the frozen name, IDs, peer packets and timer settings from the original
+input. Both were captured in fresh loopback-only namespaces at committed
+source `9e0d1ad5205b238bc13815f50e3696d72749ed04` after a clean-target,
+locked, offline Rust 1.99.1 build. The daemon SHA-256 was
+`9adf4b988fc9dee99b52a7e5b225a264b37a815cf320d7ff8f58080cb5306b74`
+before and after both runs. Distinct daemon processes `3925688` and `3926067`
+produced the same typed result:
+
+| Observation | Pinned original | Matched Rust daemon |
+| --- | --- | --- |
+| First client after the NS-only refresh | Empty NOERROR before the 600 ms stale wait | Old A `192.0.2.1`, TTL 10, EDE 3, before the wait |
+| Next client after the 1,500 ms worker window | Empty NOERROR | Same old A, TTL 9, EDE 3 |
+| Peer work | Two requests total; none after the first client | Two requests total; none after the first client or in the 50 ms quiet window |
+| Direct cache after referral | Empty NOERROR observed | Not observed through the daemon probe; the separate Rust resolver regression asserts one retained entry |
+
+The candidate replay preserves exact synthetic client and peer wire packets
+under ignored `.reference/native-stale-referral-runs/` directories and commits
+only typed normalized results. Its offline comparator checked source blobs,
+the frozen input and original reference digests, the executable digest,
+process independence and five mutation controls. The matched wire result
+establishes the answer difference and matching peer silence, while direct Rust
+cache metadata remains a separate observation gap. Independent review of the
+intentional difference and current integrated S05/S06 acceptance remain open.
 
 ## Reproduce
 
@@ -83,3 +107,18 @@ Each capture starts two separate network-isolated .NET processes. Compare the
 rerun after adding this mode: its eight trials matched, its four controls
 were rejected, and its normalized report still matched the committed
 `resolver-stale-reference.json` byte for byte.
+
+For a fresh Rust daemon build and two isolated candidate processes, run:
+
+```sh
+bash tools/reference/capture_native_stale_referral.sh
+python3 -B tools/reference/replay_native_stale_referral.py --compare \
+  evidence/s05/resolver-stale-referral-daemon-candidate-a.json \
+  evidence/s05/resolver-stale-referral-daemon-candidate-b.json
+python3 -B tools/reference/verify_evidence.py
+```
+
+The capture wrapper fetches `origin`, checks source-commit ancestry and
+committed replay sources, builds in a new ignored Cargo target directory, then
+checks the binary digest around the two runs. The offline comparison requires
+no .NET runtime or DNS daemon.
