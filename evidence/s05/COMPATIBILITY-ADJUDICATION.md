@@ -27,10 +27,12 @@ all 49 deviation rows still await independent approval.
 
 The [original source-setting pair](RESOLVER-SOURCE-SETTINGS.md) now measures settings acceptance and selected IPv4 peer source. The [original and corrected broad ECS pairs](RESOLVER-STALE-BROAD-FALLBACK.md) measure a formerly stale narrow Rust hit and the corrected peer refetch. Six final-source Q027 native pairs preserve historical process observations. These findings still require independent behavior review.
 
-The [source-`4df8ca3` candidate rerun](INTEGRATION-2026-12-18-4DF8CA3.md)
-passed the Rust 1.99.1 workspace, native/authority replays, signed-negative
-and iterative ECS controls, and the offline evidence checker. Its manifest
-retains the command and digest provenance. The native route replay itself
+The [source-`6cf6a41` candidate rerun](INTEGRATION-2026-12-18-6CF6A41.md)
+passed the Rust 1.99.1 workspace (529 default and 534 DNSCrypt-enabled tests),
+native/authority replays, signed-negative and iterative ECS controls, and the
+offline evidence checker. Its manifest retains command and digest provenance,
+including the failed peer-helper setup attempt and corrected reruns. The
+native route replay itself
 does not cover the full opt-in ECS matrix; separate current-source ECS pairs
 are linked below. This candidate result does not replace independent review
 of any of the 49 rows. The later
