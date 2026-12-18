@@ -1,16 +1,16 @@
 {
   "case": "S05-ECS-001",
-  "source_commit": "6982abb710710db0d2821faedfffa9b99cba6e5f",
-  "daemon_executable_sha256": "fcd216178d340c51aa3ad5f94f51d770bd096ba1f7d3369cbbb6a250975346e1",
+  "source_commit": "fd39f5c09bbbdb0d72a23900a80390b8de2a7eeb",
+  "daemon_executable_sha256": "633117144bc1b9d46c4a25f5dafa25c63e214c8e12dbc770980d19f0d563e185",
   "first_report": "evidence/s05/resolver-cname-negative-native-corrected-a.json",
-  "first_sha256": "96f13b3a46966a3f434211152117df4b690e3dbd605d0504710e92d26bfddfab",
+  "first_sha256": "4722d5ac3a8b63dca46d85ed9dc8de3dc602d80676f3f7d1c1231c68f7de3061",
   "second_report": "evidence/s05/resolver-cname-negative-native-corrected-b.json",
-  "second_sha256": "1e59fbcfccc5a7fd70d415289f2f996ec64d386b0e7d2fad9092dda269ceb3b1",
+  "second_sha256": "2183c881f51c987a084870965470393e281322cc871dc08abf8bd7ed7aa6421c",
   "process_ids": [
-    4157841,
-    4157842,
-    4157973,
-    4157981
+    195793,
+    195794,
+    195900,
+    195908
   ],
   "controls_rejected": [
     "client CNAME removed",
