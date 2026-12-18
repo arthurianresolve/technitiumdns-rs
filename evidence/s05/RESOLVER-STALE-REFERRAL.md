@@ -93,13 +93,13 @@ intentional difference and current integrated S05/S06 acceptance remain open.
 The [current-source first report](resolver-stale-referral-daemon-current-a.json)
 and [independent repeat](resolver-stale-referral-daemon-current-b.json) reran
 the same frozen packets and timers in fresh loopback-only namespaces at
-committed source `e83769d5a8952c27aa7d102addd4d369bc9504d8`. A clean,
+committed source `f8901a267d31b5fc065a9ce611231cf9f5087f5d`. A clean,
 locked, offline Rust 1.99.1 build with `CARGO_PROFILE_DEV_DEBUG=0` and
 `CARGO_INCREMENTAL=0` produced executable SHA-256
-`d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`.
-Distinct daemon PIDs `149386` and `149531` produced report SHA-256 digests
-`97f7a3d4b0a9e0f50b6b416bd923201c7c0d81a49ac27f00908b2803c91b2a89`
-and `a4ad59f67fe7e4ec933bddadb7bad46a746fb1c6fe1d575c3ed59f648669e74b`.
+`1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de`.
+Distinct daemon PIDs `297837` and `297922` produced report SHA-256 digests
+`e6df609f042c70f6fc594aa40193e46e953755226ecc477f563215350352a571`
+and `46f72ee24bc10851a53c99b9b9522749423fda42ce1446b47293a4540a4ad4a0`.
 The typed results match the historical pair exactly: first and next clients
 received the old A with EDE 3 at TTL 10 and 9; there were two peer queries
 total and none after the first client. The current comparator checks six

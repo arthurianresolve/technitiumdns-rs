@@ -32,8 +32,14 @@ from compare_resolver_cname_negative import validate_report as validate_cname_ne
 from compare_resolver_tc_incomplete import validate_report as validate_tc_incomplete_reference
 from compare_resolver_negative_malformed import validate_report as validate_negative_malformed_reference
 from compare_resolver_positive_ede import validate_report as validate_positive_ede_reference
+from compare_resolver_source_settings import validate_report as validate_source_settings_reference
+from compare_resolver_stale_broad_fallback import validate_report as validate_stale_broad_reference
 from replay_native_negative_malformed import compare_independent as compare_native_negative_malformed
 from replay_native_positive_ede import compare_independent as compare_native_positive_ede
+from replay_native_stale_broad_fallback import (
+    compare_results as compare_native_stale_broad,
+    validate_report as validate_native_stale_broad,
+)
 from replay_native_tc_incomplete import (
     compare_independent as compare_native_tc_incomplete,
     validate_report as validate_native_tc_incomplete_report,
@@ -345,6 +351,24 @@ print('S05 isolated veth resolver source-bind trials match the recorded peer and
 print('S05 iterative validation adapter matrix matches its recorded observations; reference equivalence and integrated resolver parity remain open.')
 print('S05 UDP forwarded validation adapter outcomes and peer traces match the recorded matrix; paired comparison follows.')
 s05 = ROOT / 'evidence/s05'
+source_settings_paths = [
+    s05 / 'resolver-source-settings-inputs.json',
+    s05 / 'resolver-source-settings-reference.json',
+]
+validate_source_settings_reference(source_settings_paths[1])
+verify_group(ROOT, source_settings_paths,
+             '0719308e0166af41918b6946ab2f1d005ff7e288f831048b4e16bb28daf4ee22',
+             'S05 original resolver source-setting API and peer observation')
+print('S05 original source settings accepted the eight pinned values; IPv6 outbound bind and matched Rust API remain unmeasured.')
+broad_original_paths = [
+    s05 / 'resolver-stale-broad-fallback-inputs.json',
+    s05 / 'resolver-stale-broad-fallback-reference.json',
+]
+validate_stale_broad_reference(broad_original_paths[1])
+verify_group(ROOT, broad_original_paths,
+             'e20ba6cb9d9405f48235414d722ba64773aefb60876c94083a83f25567ea6d32',
+             'S05 original A-only broad ECS TTL-zero refresh')
+print('S05 original broad TTL-zero refresh retained a live narrow cache tag but refetched the covered client; eight controls rejected.')
 negative_malformed_input_path = s05 / 'resolver-negative-malformed-inputs.json'
 negative_malformed_reference_path = s05 / 'resolver-negative-malformed-reference.json'
 validate_negative_malformed_reference(
@@ -360,7 +384,7 @@ negative_native_current = [
 ]
 compare_native_negative_malformed(*negative_native_current)
 verify_group(ROOT, negative_native_current,
-             '8b00dfb91375a440eb9bb7f2419b965893b2f9ea6a086dc97fdfb8bce76275c5',
+             '34c48dae82c4e7654820d525168867c39b3d6b45a9ec71f1c7c5a1df42f1c00c',
              'S05 current native negative admission pair')
 negative_native_pre_positive = [
     s05 / 'resolver-negative-malformed-daemon-current-pre-positive-ede-a.json',
@@ -397,27 +421,98 @@ positive_ede_native = [
 ]
 compare_native_positive_ede(*positive_ede_native)
 verify_group(ROOT, [s05 / 'resolver-positive-ede-native-inputs.json', *positive_ede_native],
-             '2b47d5d5bb61ceea0cdfe25afd5de1c6d98bf0b1d58ec76526c754f9f8dac2d1',
+             'a1d5bbf65ce5649158f498414f66c07ea6b071965d1b1c0487fa5556c982974b',
              'S05 current native positive EDE admission pair')
 print('S05 positive EDE original and Rust daemon pairs preserve valid EDE A answers; one-byte EDE original SERVFAIL and Rust A remain a pending deviation.')
 
 
+def verify_historical_source(historical, label):
+    commit = historical['provenance']['source_commit']
+    if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                      cwd=ROOT, check=False, capture_output=True).returncode != 0:
+        raise ValueError(f'{label} source is not an ancestor')
+    for source, expected_sha in historical['provenance']['source_sha256'].items():
+        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
+                              check=False, capture_output=True)
+        if blob.returncode != 0 or hashlib.sha256(blob.stdout).hexdigest() != expected_sha:
+            raise ValueError(f'{label} source blob changed: {source}')
+
+
 def verify_pre_positive_pair(paths, expected_digest, label, current, outcome_key):
     verify_group(ROOT, paths, expected_digest, label)
-    for path in paths:
-        historical = json.loads(path.read_bytes())
-        commit = historical['provenance']['source_commit']
-        if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
-                          cwd=ROOT, check=False, capture_output=True).returncode != 0:
-            raise ValueError(f'{label} source is not an ancestor')
-        for source, expected_sha in historical['provenance']['source_sha256'].items():
-            blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
-                                  check=False, capture_output=True)
-            if blob.returncode != 0 or hashlib.sha256(blob.stdout).hexdigest() != expected_sha:
-                raise ValueError(f'{label} source blob changed: {source}')
+    reports = [json.loads(path.read_bytes()) for path in paths]
+    if (reports[0]['process_id'] == reports[1]['process_id']
+            or reports[0]['provenance']['source_commit'] !=
+            reports[1]['provenance']['source_commit']):
+        raise ValueError(f'{label} process or source identity differs')
+    for historical in reports:
+        verify_historical_source(historical, label)
         if (historical[outcome_key] != current[outcome_key]
                 or historical['reference_comparison'] != current['reference_comparison']):
             raise ValueError(f'{label} outcome differs from current replay')
+
+
+for prefix, group_digest, outcome_key in (
+    ('resolver-negative-malformed-daemon-current',
+     'c5bc8260886dc3d888df0581507ac2bd28e28ff686f30ff2202cbb62073eb587', 'rows'),
+    ('resolver-positive-ede-native',
+     '4f7c4db71cf31087d88203047844f0267a30f4c930e744e00f35a68d34b8d0fa', 'rows'),
+    ('resolver-stale-zero-ttl-daemon-current',
+     '05273d6f49e55d0cdb4bafd54025aba78d08156c7be0c072a697d2e03fc755fe', 'result'),
+    ('resolver-ecs-stale-zero-ttl-daemon-candidate',
+     '36f5dd45d334543272ca4c085d18b55700d95975ac30337d56ad23ef590568f6', 'result'),
+    ('resolver-stale-referral-daemon-current',
+     'c9a5f545e0bc5de983ea6e2871c1c155a78040de7504af3bfc156c0c73c2d170', 'result'),
+):
+    archived = [s05 / f'{prefix}-pre-scope-{letter}.json' for letter in 'ab']
+    current = json.loads((s05 / f'{prefix}-a.json').read_bytes())
+    verify_pre_positive_pair(archived, group_digest,
+                             f'S05 pre-scope {prefix} daemon pair', current, outcome_key)
+
+broad_pre_paths = [s05 / f'resolver-stale-broad-fallback-native-prefix-{part}.json'
+                   for part in ('a', 'b', 'pair')]
+verify_group(ROOT, broad_pre_paths,
+             '6844fa925f7c4fa5ebd722cd5d81dab4579d8b9e4021b4599cee6e4dbca3fa31',
+             'S05 pre-correction native broad ECS fallback pair')
+broad_pre = [json.loads(path.read_bytes()) for path in broad_pre_paths[:2]]
+if (broad_pre[0]['process_id'] == broad_pre[1]['process_id']
+        or broad_pre[0]['provenance']['source_commit'] !=
+        broad_pre[1]['provenance']['source_commit']):
+    raise ValueError('S05 pre-correction broad fallback process or source identity differs')
+for historical in broad_pre:
+    verify_historical_source(historical, 'S05 pre-correction broad fallback')
+    covered = historical['result']['rows'][3]
+    if covered['client']['answer'] != '192.0.2.1' or covered['peer_requests'] != 0:
+        raise ValueError('S05 pre-correction broad fallback outcome changed')
+
+broad_current_paths = [s05 / f'resolver-stale-broad-fallback-native-current-{part}.json'
+                       for part in ('a', 'b', 'pair')]
+broad_current = [json.loads(path.read_bytes()) for path in broad_current_paths[:2]]
+for report in broad_current:
+    validate_native_stale_broad(report)
+compare_native_stale_broad(*broad_current)
+broad_pair = json.loads(broad_current_paths[2].read_bytes())
+if (broad_pair['source_commit'] != broad_current[0]['provenance']['source_commit']
+        or broad_pair['daemon_executable_sha256'] !=
+        broad_current[0]['provenance']['daemon_executable_sha256']
+        or broad_pair['process_ids'] != [report['process_id'] for report in broad_current]
+        or broad_pair['first_sha256'] != hashlib.sha256(broad_current_paths[0].read_bytes()).hexdigest()
+        or broad_pair['second_sha256'] != hashlib.sha256(broad_current_paths[1].read_bytes()).hexdigest()):
+    raise ValueError('S05 corrected broad fallback pair provenance differs')
+original_broad = json.loads(broad_original_paths[1].read_bytes())['result']['rows']
+for report in broad_current:
+    for candidate, original in zip(report['result']['rows'], original_broad, strict=True):
+        if (candidate['id'] != original['id']
+                or candidate['client']['answer'] != original['client']['answer']
+                or candidate['peer_requests'] != original['peer_requests']
+                or candidate['late_peer_requests'] != 0):
+            raise ValueError('S05 corrected broad fallback client or peer work differs')
+    if report['result']['rows'][2]['client']['ttl'] != 0:
+        raise ValueError('S05 corrected broad fallback TTL-zero deviation changed')
+verify_group(ROOT, broad_current_paths,
+             '827a6a85872a6ebefee358539a154cb6c83e2b5f5f6cbb14665b4802e743d5d1',
+             'S05 corrected native broad ECS fallback pair')
+print('S05 broad ECS fallback refetched the covered narrow name after TTL-zero refresh; original direct state and Rust direct state remain distinct/unobserved.')
 historical_negative_candidate_path = s05 / 'resolver-negative-daemon-candidate-5ea47fb.json'
 historical_negative_candidate = json.loads(historical_negative_candidate_path.read_bytes())
 validate_resolver_negative_candidate_report(historical_negative_candidate, require_current=False)
@@ -1025,7 +1120,7 @@ if any((report['result'] != current_stale_zero_ttl['result']
        for report in historical_stale_zero_ttl):
     raise ValueError('S05 current TTL-zero outcomes differ from historical replay')
 verify_group(ROOT, stale_zero_ttl_current_paths,
-             '75428daf62b2f358919bcd5383d60073e5c1bba0da812bd5c6bfa52f1b191e8d',
+             '6b313153d6466da693d4582e02591a2e727b39807568e374b541d6c8e84a4fa9',
              'S05 current native TTL-zero stale Rust daemon replay')
 verify_pre_positive_pair([
     s05 / 'resolver-stale-zero-ttl-daemon-current-pre-positive-ede-a.json',
@@ -1049,7 +1144,7 @@ ecs_stale_zero_candidate_paths = [
 ]
 compare_native_ecs_stale_zero_ttl(*ecs_stale_zero_candidate_paths)
 verify_group(ROOT, ecs_stale_zero_candidate_paths,
-             '774fdbe1fbe85b9dd5b3168f8486f6c1f8e884c3506ea43a474fac42e7fe0c14',
+             '89307e0683bf086343741ec57edf5ff9adeb255c35dd6bfef9d22f08ae77aadd',
              'S05 native disjoint ECS TTL-zero Rust daemon replay')
 verify_pre_positive_pair([
     s05 / 'resolver-ecs-stale-zero-ttl-daemon-candidate-pre-positive-ede-a.json',
@@ -1378,7 +1473,7 @@ if any((report['result'] != current_stale_referral['result']
        for report in historical_stale_referral):
     raise ValueError('S05 current stale-referral outcomes differ from historical replay')
 verify_group(ROOT, stale_referral_current_paths,
-             '3f9b372bc5097b2c8fba7cf33311c7b969051513aaae05a3dfe1a2728bf0c943',
+             '36078255397242838d2295ada2ea1ab5f61e69827fd007ebd8de3ef74a6e4be6',
              'S05 current native stale-referral Rust daemon replay')
 verify_pre_positive_pair([
     s05 / 'resolver-stale-referral-daemon-current-pre-positive-ede-a.json',

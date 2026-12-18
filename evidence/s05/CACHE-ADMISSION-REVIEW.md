@@ -316,13 +316,13 @@ pair below adds that negative control.
 
 The [current-source first report](resolver-stale-zero-ttl-daemon-current-a.json)
 and [independent repeat](resolver-stale-zero-ttl-daemon-current-b.json) use
-committed source `e83769d5a8952c27aa7d102addd4d369bc9504d8` and the
+committed source `f8901a267d31b5fc065a9ce611231cf9f5087f5d` and the
 same clean-built daemon SHA-256
-`d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`
-in fresh loopback-only namespaces. Distinct daemon PIDs were `140888` and
-`140967`; report SHA-256 digests were
-`2be565b5831f369e646fad477e4f1983a476b00772c51430d297337149ce889b`
-and `0696bdd7f17d3ac169790bda563c4f5480219a4930825fc50c3b5f1072d23c02`.
+`1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de`
+in fresh loopback-only namespaces. Distinct daemon PIDs were `289677` and
+`289792`; report SHA-256 digests were
+`03018c387edda6c65d26810618046e44cf15ffe87f01e4f5f973012056f3fa4e`
+and `5620793d1310317e7180cbb362229c4f8ccef0978d38b10e01cd314be1a504a4`.
 The build used locked offline Rust 1.99.1 with `CARGO_PROFILE_DEV_DEBUG=0`
 and `CARGO_INCREMENTAL=0` in a fresh ignored target directory. Both current
 runs repeated the new `192.0.2.2` with TTL **0**, next `192.0.2.3` with TTL
@@ -414,11 +414,11 @@ replayed the frozen five client queries and controlled peer responses through
 `tdnsd --resolver-config` in two fresh loopback-only namespaces with no other
 interfaces or routes. A clean `cargo +1.99.1 build --locked --offline -p tdnsd`
 used `CARGO_PROFILE_DEV_DEBUG=0` and `CARGO_INCREMENTAL=0` under an ignored
-target directory. Both processes used committed source `e83769d5a8952c27aa7d102addd4d369bc9504d8`
-and executable SHA-256 `d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`.
-The distinct daemon PIDs were `144961` and `145067`. The report SHA-256
-digests were `26bac77f971f1e1fa8f9b84bde5f7a1c7398545e8bb716ffe1fd71a1f7a5f9be`
-and `038b4567a64e8ecb5cc0c483e41d066e0bf1751cf0e1862866c0050cbb7fa131`.
+target directory. Both processes used committed source `f8901a267d31b5fc065a9ce611231cf9f5087f5d`
+and executable SHA-256 `1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de`.
+The distinct daemon PIDs were `293777` and `293873`. The report SHA-256
+digests were `0fe842763c263cf5e0582d2c8c8c00300d2fe135459687341bd00d00d0985a3b`
+and `8a4b4f82693e2947e05fdf04717bfd3f6f91ae78058b59bdf2a8258b3b6f685b`.
 The offline pair comparator rechecked committed source blobs, exact original
 input/reference digests, the executable digest, independent PIDs and 12
 cause-specific mutations. It normalized validated loopback source ports and

@@ -38,10 +38,10 @@ one-byte EDE option. Rust made only the first peer request.
 
 The [native first report](resolver-positive-ede-native-a.json) and
 [independent repeat](resolver-positive-ede-native-b.json) used a fresh locked,
-offline Rust 1.99.1 daemon built from source `0d204d1523d2bf7961d70816d465a27da7bfaf8d`,
+offline Rust 1.99.1 daemon built from source `f8901a267d31b5fc065a9ce611231cf9f5087f5d`,
 with executable SHA-256
-`d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`.
-Distinct daemon PIDs `157612` and `157808` produced the same six typed
+`1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de`.
+Distinct daemon PIDs `306966` and `307187` produced the same six typed
 client/peer rows and rejected six mutation controls, including changed result,
 peer work, diagnostic, source digest, executable digest and reused PID. The
 native replay did not inspect direct Rust daemon cache metadata; zero warm peer

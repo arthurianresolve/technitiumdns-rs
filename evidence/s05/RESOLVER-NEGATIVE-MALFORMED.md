@@ -76,10 +76,10 @@ continues to require its diagnostic on a warm EDNS reply.
 The [exact-input native daemon pair](resolver-negative-malformed-daemon-current-a.json)
 and [independent repeat](resolver-negative-malformed-daemon-current-b.json)
 used the original client queries and injected peer bytes, changing only the
-peer transaction ID. At committed source `e83769d5a8952c27aa7d102addd4d369bc9504d8`, a
+peer transaction ID. At committed source `f8901a267d31b5fc065a9ce611231cf9f5087f5d`, a
 fresh locked offline Rust 1.99.1 build produced daemon SHA-256
-`d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`.
-Daemon PIDs `136648` and `136744` yielded identical typed rows and rejected six
+`1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de`.
+Daemon PIDs `302202` and `302295` yielded identical typed rows and rejected six
 comparison controls. Both served the covering-SOA and one-byte-EDE scenarios
 as NXDOMAIN with SOA TTL 20 and no client EDE, using one cold and zero warm
 peer queries. For the unrelated SOA, both returned SERVFAIL with no SOA,

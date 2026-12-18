@@ -25,9 +25,11 @@ address with port zero, such as `[fe80::1%2]:0`. A selected source is bound
 when a new UDP, TCP or DoT socket is opened. An unavailable source fails
 closed. The [process regression](../../crates/tdnsd/tests/process.rs) rejects
 unspecified, multicast, broadcast, IPv4-mapped and unscoped link-local
-sources before readiness. These admission rules may differ from the original
-settings endpoint; its matching acceptance and error response remain
-uncaptured and are listed as a pending potential deviation.
+sources before readiness. The [pinned original settings capture](RESOLVER-SOURCE-SETTINGS.md)
+measured HTTP success and readback for unspecified, multicast, broadcast,
+mapped IPv6 and unscoped link-local values. The first three then made DNS
+peer requests from `192.0.2.10`; the two IPv6 values had no outbound DNS
+trial. These remain pending potential deviations.
 
 Reproduce the isolated candidate trial from the repository root:
 
@@ -45,8 +47,10 @@ The committed JSON contains counts and dispositions, not raw capture.
 
 This is a candidate-only S05 rerun of `S03-EGRESS-001` and
 `S03-EGRESS-002`. [The S03 paired reference](../s03/EGRESS-PAIRED.md)
-established transport-level source and reuse behavior, but the original
-resolver's settings path has not been compared with this daemon trial.
+established transport-level source and reuse behavior. The separate
+[settings capture](RESOLVER-SOURCE-SETTINGS.md) measures original API
+acceptance/readback and selected IPv4 peer source, but a matched Rust
+management API request and original IPv6 outbound bind remain unmeasured.
 The daemon selector currently takes effect on restart through CLI arguments;
 runtime mutation, reused resolver sockets, settings persistence and the S09
 `dnsServerIPv4SourceAddresses` and `dnsServerIPv6SourceAddresses` API rerun
