@@ -874,3 +874,38 @@ In [Technitium issue #1971](https://github.com/TechnitiumSoftware/DnsServer/issu
 [Issue #1614](https://github.com/TechnitiumSoftware/DnsServer/issues/1614#issuecomment-3682191225) separately records a maintainer-reproduced auto-prefetch path that resolved popular names directly while Advanced Forwarding's subnet-tagged client entries were not used for those answers. The maintainer later described an [untagged-entry mitigation for timer-based auto-prefetch](https://github.com/TechnitiumSoftware/DnsServer/issues/1614#issuecomment-3794572303) and noted [missing subnet and conditional-forwarder parameters in query-triggered prefetch](https://github.com/TechnitiumSoftware/DnsServer/issues/1614#issuecomment-3799292758). These are upstream design signals, not a pinned original capture or proof that the current Rust daemon has those defects.
 
 The current native Rust [`Key`](../../crates/tdns-resolver/src/native.rs) includes route, generation, query, validation mode, outbound ECS and client-source prefix. [`Pool`](../../crates/tdns-resolver/src/pool.rs) starts query-triggered prefetch with that same key; its configured trigger defaults to zero in [`config.rs`](../../crates/tdns-resolver/src/config.rs). A focused [Rust regression](../../crates/tdns-resolver/src/native/ecs_tests.rs) at `a36a6f8` enabled prefetch, primed identical ECS questions in two client views with different peers and answers, and checked that each refresh kept its own peer and result. This bounds one two-view UDP scenario; background timer refresh, all app combinations, encrypted routes and deployment-specific leakage were not exercised. No compatibility deviation is approved by these upstream reports or this focused test.
+
+### Validation-enabled UDP scope partition: candidate-only check
+
+At source `c349a064ee85823b452b8c012b7fe1f61890c4d4`, the
+[`S05-ECS-001` Rust regression](../../crates/tdns-resolver/src/native/ecs_tests.rs)
+uses a synthetic loopback UDP peer with `validate=true` and `ecs=true`. Two
+checking-disabled client queries in different IPv4 `/24` scopes received
+distinct A answers and then reused their own entries. A checked query in the
+first scope made a new peer request rather than using the checking-disabled
+entry. The peer returned an unsigned A with one mismatched ECS echo; the
+checked client received SERVFAIL, no A and no AD. The earlier
+checking-disabled entry remained available. Each quiet-window observation
+was bounded to 50 ms.
+
+The checked SERVFAIL does not isolate ECS mismatch as its cause because the
+synthetic answer also lacks DNSSEC proof. The separate
+[`accepted_ecs` unit control](../../crates/tdns-resolver/src/backend.rs)
+checks that mismatch directly. This candidate-only check establishes neither
+cryptographic validation nor a matched original-server result, daemon cache
+metadata, or the full native ECS matrix. Q043 and integrated S05/S06 acceptance
+remain open.
+
+The first attempt to strengthen the fixture failed with `one ECS expected`:
+Hickory's `insert` appended a second ECS option. The corrected test removes
+the original option before inserting the mismatched echo and asserts that
+exactly one remains. This was a fixture error, not a measured daemon failure.
+The corrected commands exited zero:
+
+```sh
+cargo +1.99.1 fmt --all -- --check
+cargo +1.99.1 test --locked --offline -p tdns-resolver s05_ecs_001_validation_enabled_udp_route_isolates_cd_scopes -- --nocapture
+cargo +1.99.1 test --locked --offline -p tdns-resolver --features fixture-roots s05_ecs_001_validation_enabled_udp_route_isolates_cd_scopes -- --nocapture
+cargo +1.99.1 test --locked --offline -p tdns-resolver
+cargo +1.99.1 clippy -p tdns-resolver --all-targets --locked --offline -- -D warnings
+```
