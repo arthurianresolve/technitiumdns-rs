@@ -28,6 +28,7 @@ from compare_resolver_ecs_explicit_zero_net import validate_reference as validat
 from compare_resolver_ecs_cap_zero_no_client import validate_reference as validate_ecs_cap_zero_no_client_reference
 from compare_resolver_cname_negative import validate_report as validate_cname_negative_reference
 from compare_resolver_tc_incomplete import validate_report as validate_tc_incomplete_reference
+from replay_native_tc_incomplete import compare_independent as compare_native_tc_incomplete
 from compare_resolver_udp_late import validate_report as validate_udp_late_reference
 from replay_native_cname_negative import compare_independent as compare_native_cname_negative
 from replay_native_ecs_private import (
@@ -454,6 +455,18 @@ verify_group(ROOT, [tc_incomplete_input_path, tc_incomplete_reference_path],
              'ebbb93c5de18308c5742abe4fec68fef8004043f1362e7a6801f461ec2abe466',
              'S05 original incomplete TC UDP/TCP fallback reference')
 print('S05 original incomplete TC UDP reply caused same-ID TCP retry; client A TTL 60 was cached warm with no new peer work.')
+tc_incomplete_native_paths = [
+    s05 / 'resolver-tc-incomplete-native-a.json',
+    s05 / 'resolver-tc-incomplete-native-b.json',
+]
+tc_incomplete_native_pair = s05 / 'resolver-tc-incomplete-native-pair.json'
+if (compare_native_tc_incomplete(*(path.relative_to(ROOT) for path in tc_incomplete_native_paths))
+        != json.loads(tc_incomplete_native_pair.read_bytes())):
+    raise ValueError('S05 current native incomplete-TC paired comparison changed')
+verify_group(ROOT, [*tc_incomplete_native_paths, tc_incomplete_native_pair],
+             'fecdc59d687c6312f2209f6c8946fb0d10714cacb5b93311d5f4a0218f4be865',
+             'S05 current native incomplete-TC daemon replay')
+print('S05 current native UDP forwarder retried incomplete correlated TC over TCP; two isolated daemons matched observable original fields, with Rust cache metadata unobserved.')
 udp_late_paths = [
     s05 / 'resolver-udp-late-inputs.json',
     s05 / 'resolver-udp-late-reference.json',

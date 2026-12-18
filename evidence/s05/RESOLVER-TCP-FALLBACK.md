@@ -39,8 +39,31 @@ and the comparator rejected ten deliberate mutations. The actual loaded
 DnsServerCore, TechnitiumLibrary.Net, ApplicationCommon and BouncyCastle
 assembly SHA-256 values match the pinned inventories. Raw packets remain in
 ignored `.reference/resolver-tc-incomplete-runs/` directories. This closes the
-original-observation gap for the exact fixture; source-bound Rust daemon
-comparison and independent adjudication are still pending.
+original-observation gap for the exact fixture.
+
+The first [exact-input native daemon replay](../../tools/reference/replay_native_tc_incomplete.py)
+at source `e31eefa` received the same correlated incomplete TC packet but
+returned SERVFAIL with EDE 22 and 13 before any TCP connection. Hickory's UDP
+stream discarded the malformed response before its pool saw TC, so the
+lookup timed out. The failed trace remains ignored in
+`.reference/native-tc-incomplete-runs/run.mku2vosw/`; the earlier invalid
+replay-configuration attempt is also retained. The project-owned native UDP
+adapter now validates the peer, DNS ID and question, retries the identical
+query over TCP for a correlated TC response, and passes only a complete TCP
+reply to the resolver.
+
+The [corrected first daemon report](resolver-tc-incomplete-native-a.json),
+[independent repeat](resolver-tc-incomplete-native-b.json) and
+[paired comparator](resolver-tc-incomplete-native-pair.json) used source
+`d0e631b`, which hashes the new UDP adapter, and executable SHA-256
+`7935e57b40e5d16ca228ba9c32132bf29bb93c8ba09440a4afee5fb51a33a123`.
+Distinct daemon processes `4116742` and `4116846` returned A TTL 60 cold and
+warm, made UDP then TCP peer requests on cold and none on warm, retried the
+same DNS ID, and made no late peer request in the 100 ms window. The
+comparison has no differences on those observable client and peer fields;
+six mutation controls were rejected. Direct Rust cache record metadata and
+its internal UDP parse category were not observed. Independent review,
+broader TCP/ECS variants and S05 integrated acceptance remain pending.
 
 The [resolver peer tests](../../crates/tdns-resolver/tests/tcp_fallback.rs)
 use a disposable UDP socket and TCP listener on the same loopback port. A
@@ -80,4 +103,7 @@ python3 -B tools/reference/verify_evidence.py
 python3 tools/check_api_plan.py --server .reference/DnsServer
 bash tools/reference/capture_resolver_tc_incomplete.sh
 python3 -B tools/reference/compare_resolver_tc_incomplete.py --report evidence/s05/resolver-tc-incomplete-reference.json
+bash tools/reference/capture_native_tc_incomplete.sh
+python3 -B tools/reference/replay_native_tc_incomplete.py --report evidence/s05/resolver-tc-incomplete-native-a.json
+python3 -B tools/reference/replay_native_tc_incomplete.py --compare evidence/s05/resolver-tc-incomplete-native-a.json evidence/s05/resolver-tc-incomplete-native-b.json
 ```

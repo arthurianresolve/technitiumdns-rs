@@ -1,0 +1,22 @@
+{
+  "case": "S05-FORWARD-002",
+  "source_commit": "d0e631b56a9b04de4fbc2c996e64eab79fa752a0",
+  "daemon_executable_sha256": "7935e57b40e5d16ca228ba9c32132bf29bb93c8ba09440a4afee5fb51a33a123",
+  "first_report": "evidence/s05/resolver-tc-incomplete-native-a.json",
+  "first_sha256": "5b947e9ceb8c048d6b9fc74cd403d1ca1dee9c02b75105e86adf1169e52724a7",
+  "second_report": "evidence/s05/resolver-tc-incomplete-native-b.json",
+  "second_sha256": "98bbe487dd294da833b8e20b1be69a30abcb3ed178e2eddac2ab5455aab0e164",
+  "process_ids": [
+    4116742,
+    4116846
+  ],
+  "controls_rejected": [
+    "client A answer changed",
+    "warm peer work introduced",
+    "TCP retry ID changed",
+    "peer observer missing",
+    "daemon executable digest changed",
+    "daemon process reused"
+  ],
+  "rust_cache_metadata": "not observed"
+}
