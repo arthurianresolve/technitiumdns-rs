@@ -5,10 +5,10 @@ use super::super::reply::Diagnostic;
 use super::*;
 use crate::Setup;
 use hickory_resolver::proto::{
-    op::{Message, OpCode, Query},
+    op::{Message, OpCode, Query, ResponseCode},
     rr::{
         Name, RData, Record, RecordType,
-        rdata::{A, CNAME},
+        rdata::{A, CNAME, SOA},
     },
 };
 use serde_json::json;
@@ -198,6 +198,99 @@ fn s05_stale_002_positive_zero_ttl_scope_invalidates_only_overlapping_covering_e
         ),
         Some(narrow),
     );
+}
+
+#[test]
+fn s05_stale_002_zero_ttl_denial_invalidates_overlapping_stale_scope() {
+    let limits = Limits {
+        stale_secs: 120,
+        ..Limits::default()
+    };
+    let broad = ecs_key("198.51.0.0/16");
+    let narrow = ecs_key("198.51.100.0/24");
+    let disjoint = ecs_key("198.51.101.0/24");
+    let exact_source = ecs_key("198.51.0.0/17");
+    for (rcode, cname, broad_age) in [
+        (ResponseCode::NXDomain, false, 61),
+        (ResponseCode::NoError, false, 61),
+        (ResponseCode::NXDomain, true, 61),
+        (ResponseCode::NXDomain, false, 0),
+        (ResponseCode::NoError, false, 0),
+        (ResponseCode::NXDomain, true, 0),
+    ] {
+        let mut state = State::default();
+        state.publish(
+            &broad,
+            &Ok(scoped_answer(&broad, [192, 0, 2, 16], 16, broad_age)),
+            limits,
+        );
+        state.publish(
+            &disjoint,
+            &Ok(scoped_answer(&disjoint, [192, 0, 2, 101], 24, 0)),
+            limits,
+        );
+        state.publish(
+            &exact_source,
+            &Ok(scoped_answer(&exact_source, [192, 0, 2, 17], 24, 0)),
+            limits,
+        );
+        assert_eq!(
+            state.selected_key(
+                &narrow,
+                Some("198.51.100.77".parse().unwrap()),
+                limits,
+                false,
+            ),
+            Some(broad.clone())
+        );
+
+        let mut no_soa = Message::response(0, OpCode::Query);
+        no_soa.add_query(narrow.query.clone());
+        let mut no_soa = Answer::new(&narrow, no_soa, false).unwrap();
+        no_soa.ecs_scope = Some(UpstreamEcsScope::Reported(24));
+        assert_eq!(no_soa.ttl, 0);
+        state.publish(&narrow, &Ok(Arc::new(no_soa)), limits);
+        assert!(state.cache.contains_key(&broad));
+
+        let mut reply = Message::response(0, OpCode::Query);
+        reply.metadata.response_code = rcode;
+        reply.add_query(narrow.query.clone());
+        let target = Name::from_ascii("target.example.").unwrap();
+        if cname {
+            reply.add_answer(Record::from_rdata(
+                narrow.query.name().clone(),
+                60,
+                RData::CNAME(CNAME(target.clone())),
+            ));
+        }
+        let zone = Name::from_ascii("example.").unwrap();
+        reply.add_authority(Record::from_rdata(
+            zone.clone(),
+            60,
+            RData::SOA(SOA::new(zone.clone(), zone, 1, 60, 60, 60, 0)),
+        ));
+        let terminal = cname.then(|| Query::query(target, RecordType::A));
+        let mut denial =
+            Answer::new_with_terminal(&narrow, reply, false, terminal.as_ref()).unwrap();
+        denial.ecs_scope = Some(UpstreamEcsScope::Reported(24));
+        assert_eq!(denial.ttl, 0);
+        assert!(!denial.positive());
+        state.publish(&narrow, &Ok(Arc::new(denial)), limits);
+
+        assert!(!state.cache.contains_key(&broad), "{rcode:?} cname={cname}");
+        assert!(!state.cache.contains_key(&narrow));
+        assert!(state.cache.contains_key(&disjoint));
+        assert!(state.cache.contains_key(&exact_source));
+        assert_eq!(
+            state.selected_key(
+                &narrow,
+                Some("198.51.100.77".parse().unwrap()),
+                limits,
+                false,
+            ),
+            None,
+        );
+    }
 }
 
 #[tokio::test]

@@ -382,6 +382,15 @@ impl Answer {
             && self.message.metadata.response_code == ResponseCode::NoError
             && !self.message.answers.is_empty()
     }
+
+    pub fn negative_with_soa(&self) -> bool {
+        self.negative
+            && self
+                .message
+                .authorities
+                .iter()
+                .any(|record| record.record_type() == RecordType::SOA)
+    }
 }
 
 pub(super) struct Hit {

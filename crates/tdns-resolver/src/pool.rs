@@ -268,9 +268,9 @@ impl State {
                     None
                 };
                 if answer.ttl == 0 {
-                    // A positive zero-TTL answer contradicts older covering
-                    // scopes, even though it cannot itself be cached.
-                    if answer.positive()
+                    // A definitive zero-TTL answer contradicts older
+                    // covering scopes, even though it cannot itself be cached.
+                    if (answer.positive() || answer.negative_with_soa())
                         && answer.diagnostic.is_none()
                         && let Some(scope) = &scope
                         && scope.use_as == ScopeUse::Covering
