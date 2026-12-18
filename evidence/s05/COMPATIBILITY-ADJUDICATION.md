@@ -10,7 +10,7 @@ decision. They are **not independent approval**. The architecture requires
 both an integrated candidate comparison and independent review before a
 deviation leaves pending status. Approved differences: **zero**. Do not treat
 an intentionally stricter result as a compatibility match.
-The [current implementation-source `98fff65` rerun](INTEGRATION-2026-12-18-98FFF65.md) exercises the
+The [prior implementation-source `98fff65` rerun](INTEGRATION-2026-12-18-98FFF65.md) exercised the
 available integrated controls, including the later TTL-zero, signed-denial,
 unsolicited-ECS and explicit-peer invalid-response cache regressions. It does
 not fill the unmatched Q043 matrix or replace a reviewer decision for any of

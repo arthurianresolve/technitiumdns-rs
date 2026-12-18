@@ -6,6 +6,20 @@ Cold lookups required 9–12 upstream requests in Rust and 8 in the original.
 Q040 remains open pending independent review of that difference and its
 performance impact. This comparison does not grant slice acceptance.
 
+The later [normalized Rust daemon candidate replay](resolver-negative-daemon-candidate.json)
+is bound to committed source `6da37ae4f051fcac14cc61341dee5850c05ab795`.
+It ran two isolated processes (`3847335`, `3847444`), matched all pinned
+ordinary signed-negative replies and the two semantic-denial controls, and
+recorded cold peer counts of `9, 11, 9, 12, 9, 9` against the original's eight
+per trial. Its comparator checked each recorded source digest against both the
+current file and the named Git commit, verified commit ancestry, and rejected
+seven cause-specific controls including an altered commit. The normalized
+report SHA-256 is
+`9895e8cb8f8201ae96bd226d6fc12c120f69795cd1b795bcada46a9df6be5017`.
+Raw packets and per-process traces remain ignored under
+`.reference/negative-candidate-runs/run.nZgiuk/`. This refreshes the candidate
+comparison but does not adjudicate the extra peer work or accept Q040.
+
 ## Canonical-order and proof checks
 
 The pinned Hickory 0.26.4 `Name::cmp` compares fully qualified names from the

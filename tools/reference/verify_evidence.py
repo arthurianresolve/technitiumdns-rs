@@ -23,6 +23,7 @@ from compare_resolver_iterative import verify_report as verify_iterative_report
 from compare_resolver_iterative_ecs import validate_reference as validate_iterative_ecs_reference
 from compare_resolver_ecs_reporting import validate_report as validate_resolver_ecs_reporting_report
 from compare_resolver_ecs_private import validate_report as validate_resolver_ecs_private_report
+from compare_resolver_negative_candidate import validate_report as validate_resolver_negative_candidate_report
 from check_iterative_ecs_candidate import validate as validate_iterative_ecs_candidate
 from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
@@ -295,6 +296,12 @@ print('S05 isolated veth resolver source-bind trials match the recorded peer and
 print('S05 iterative validation adapter matrix matches its recorded observations; reference equivalence and integrated resolver parity remain open.')
 print('S05 UDP forwarded validation adapter outcomes and peer traces match the recorded matrix; paired comparison follows.')
 s05 = ROOT / 'evidence/s05'
+negative_candidate_path = s05 / 'resolver-negative-daemon-candidate.json'
+validate_resolver_negative_candidate_report(json.loads(negative_candidate_path.read_bytes()))
+verify_group(ROOT, [negative_candidate_path],
+             'ddf9680063e8e6a99868df4ca30d08961495ece28e4fb3ffbd47b539cc2ee87a',
+             'S05 signed-negative Rust daemon candidate replay')
+print('S05 signed-negative Rust daemon matched pinned replies in two processes; extra cold peer work and Q040 review remain open.')
 iterative_ecs_input_path = s05 / 'resolver-iterative-unsolicited-ecs-inputs.json'
 iterative_ecs_report_path = s05 / 'resolver-iterative-unsolicited-ecs-reference.json'
 iterative_ecs_input_bytes = iterative_ecs_input_path.read_bytes()
