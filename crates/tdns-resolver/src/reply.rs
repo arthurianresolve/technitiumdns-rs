@@ -7,6 +7,7 @@ use hickory_resolver::proto::{
     op::{Edns, Message, Query, ResponseCode},
     rr::{
         Name, Record, RecordType, SerialNumber,
+        rdata::CNAME,
         rdata::opt::{ClientSubnet, EdnsCode, EdnsOption},
     },
 };
@@ -45,6 +46,7 @@ pub(super) struct Answer {
     pub received: Instant,
     pub bytes: usize,
     secure: bool,
+    negative: bool,
     pub stale_allowed: bool,
     pub diagnostic: Option<Diagnostic>,
     pub errors: Vec<EdnsOption>,
@@ -107,11 +109,14 @@ fn nsec_covers(owner: &Name, next: &Name, queried: &Name) -> bool {
 // Hickory validates the full signature and wildcard proof; this guard only
 // rejects contradictions visible at the final response boundary.
 pub(super) fn nsec_denial_contradicts(message: &Message, query: &Query) -> bool {
-    if !message.answers.is_empty()
-        || message
-            .authorities
-            .iter()
-            .any(|record| record.record_type() == RecordType::NSEC3)
+    message.answers.is_empty() && nsec_authorities_contradict(message, query)
+}
+
+fn nsec_authorities_contradict(message: &Message, query: &Query) -> bool {
+    if message
+        .authorities
+        .iter()
+        .any(|record| record.record_type() == RecordType::NSEC3)
     {
         return false;
     }
@@ -154,6 +159,50 @@ pub(super) fn nsec_denial_contradicts(message: &Message, query: &Query) -> bool 
     }
 }
 
+fn alias_chain_matches(message: &Message, query: &Query, terminal: &Query) -> bool {
+    if terminal.query_type() != query.query_type()
+        || terminal.query_class() != query.query_class()
+        || terminal.name() == query.name()
+    {
+        return false;
+    }
+    let mut name = query.name().clone();
+    let mut owners = Vec::new();
+    for _ in 0..=message.answers.len() {
+        if &name == terminal.name() {
+            return message.answers.iter().all(|record| {
+                owners.contains(&record.name)
+                    && record.dns_class == query.query_class()
+                    && (record.record_type() == RecordType::CNAME
+                        || record.try_borrow::<RRSIG>().is_some_and(|signature| {
+                            signature.data().input().type_covered == RecordType::CNAME
+                        }))
+            });
+        }
+        if owners.contains(&name) {
+            return false;
+        }
+        let mut aliases = message.answers.iter().filter_map(|record| {
+            (record.name == name && record.dns_class == query.query_class())
+                .then(|| {
+                    record
+                        .try_borrow::<CNAME>()
+                        .map(|alias| alias.data().0.clone())
+                })
+                .flatten()
+        });
+        let Some(next) = aliases.next() else {
+            return false;
+        };
+        if aliases.next().is_some() {
+            return false;
+        }
+        owners.push(name);
+        name = next;
+    }
+    false
+}
+
 impl Answer {
     pub fn storage_reservation(&self) -> usize {
         let records = self.message.answers.iter().chain(&self.message.authorities);
@@ -177,7 +226,16 @@ impl Answer {
             .saturating_add(self.bytes)
     }
 
-    pub fn new(key: &Key, mut message: Message, checked: bool) -> Result<Self, Failure> {
+    pub fn new(key: &Key, message: Message, checked: bool) -> Result<Self, Failure> {
+        Self::new_with_terminal(key, message, checked, None)
+    }
+
+    pub(super) fn new_with_terminal(
+        key: &Key,
+        mut message: Message,
+        checked: bool,
+        terminal_negative: Option<&Query>,
+    ) -> Result<Self, Failure> {
         if message.metadata.truncation
             || !matches!(
                 message.metadata.response_code,
@@ -186,6 +244,10 @@ impl Answer {
             || (!message.queries.is_empty()
                 && message.queries.as_slice() != std::slice::from_ref(&key.query))
         {
+            return Err(Failure::Upstream);
+        }
+        let terminal = terminal_negative.unwrap_or(&key.query);
+        if terminal_negative.is_some() && !alias_chain_matches(&message, &key.query, terminal) {
             return Err(Failure::Upstream);
         }
         // Never reuse a previous client's metadata, OPT or glue.
@@ -206,23 +268,36 @@ impl Answer {
             return Err(Failure::Bogus);
         }
         let all_secure = checked && records.clone().all(|r| r.proof == Proof::Secure);
-        let signed_denial =
-            all_secure && message.answers.is_empty() && signed_negative_proof(&message);
-        if signed_denial && nsec_denial_contradicts(&message, &key.query) {
+        let negative = terminal_negative.is_some()
+            || message.answers.is_empty()
+            || message.metadata.response_code == ResponseCode::NXDomain;
+        let signed_denial = all_secure && negative && signed_negative_proof(&message);
+        if signed_denial && nsec_authorities_contradict(&message, terminal) {
             return Err(Failure::Bogus);
         }
-        let secure = all_secure && (!message.answers.is_empty() || signed_denial);
+        let signed_aliases = terminal_negative.is_none()
+            || message
+                .answers
+                .iter()
+                .filter(|record| record.record_type() == RecordType::CNAME)
+                .all(|record| has_signature(&message.answers, &record.name, RecordType::CNAME));
+        let secure = all_secure
+            && if negative {
+                signed_denial && signed_aliases
+            } else {
+                true
+            };
         let signed = records
             .clone()
             .any(|r| r.record_type() == RecordType::RRSIG);
         let mut ttl = records.clone().map(|r| r.ttl).min().unwrap_or(0);
-        if message.answers.is_empty() || message.metadata.response_code == ResponseCode::NXDomain {
+        if negative {
             if let Some(soa) = message
                 .authorities
                 .iter()
                 .find_map(|r| r.try_borrow::<hickory_resolver::proto::rr::rdata::SOA>())
             {
-                if !soa.name().zone_of(key.query.name()) {
+                if !soa.name().zone_of(terminal.name()) {
                     return Err(Failure::Upstream);
                 }
                 ttl = ttl.min(soa.data().minimum);
@@ -267,6 +342,7 @@ impl Answer {
             received: Instant::now(),
             bytes,
             secure,
+            negative,
             stale_allowed: signed_address || (!signed && !checked && !key.unchecked),
             diagnostic: None,
             errors: Vec::new(),
@@ -286,7 +362,8 @@ impl Answer {
     }
 
     pub fn positive(&self) -> bool {
-        self.message.metadata.response_code == ResponseCode::NoError
+        !self.negative
+            && self.message.metadata.response_code == ResponseCode::NoError
             && !self.message.answers.is_empty()
     }
 }
@@ -654,6 +731,108 @@ mod tests {
                 assert!(matches!(result, Err(Failure::Bogus)), "{rcode} {next}");
             }
         }
+    }
+
+    #[test]
+    fn cname_terminal_negative_uses_terminal_proof_and_negative_ttl() {
+        // Secure marks isolate the response boundary; these placeholder
+        // signatures are not a DNSSEC validation fixture.
+        let alias = Name::from_ascii("alias.other.example.").unwrap();
+        let terminal = Name::from_ascii("missing.lab.example.").unwrap();
+        let zone = Name::from_ascii("lab.example.").unwrap();
+        let query = Query::query(alias.clone(), RecordType::A);
+        let terminal_query = Query::query(terminal.clone(), RecordType::A);
+        let key = Key {
+            route: 0,
+            generation: 0,
+            query: query.clone(),
+            unchecked: false,
+            ecs: None,
+            client_source: None,
+        };
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as u32;
+        let signature = |owner: &Name, covered: RecordType| {
+            let mut record = Record::from_rdata(
+                owner.clone(),
+                60,
+                RData::DNSSEC(DNSSECRData::RRSIG(RRSIG::from_sig(
+                    SigInput {
+                        type_covered: covered,
+                        algorithm: Algorithm::ED25519,
+                        num_labels: owner.num_labels(),
+                        original_ttl: 60,
+                        sig_expiration: SerialNumber::new(now + 120),
+                        sig_inception: SerialNumber::new(now - 30),
+                        key_tag: 1,
+                        signer_name: owner.clone(),
+                    },
+                    vec![1],
+                ))),
+            );
+            record.proof = Proof::Secure;
+            record
+        };
+        let build = |rcode: ResponseCode, next: &str, advertised: Option<RecordType>| {
+            let mut message = Message::response(0, OpCode::Query);
+            message.metadata.response_code = rcode;
+            message.add_query(query.clone());
+            let mut cname =
+                Record::from_rdata(alias.clone(), 60, RData::CNAME(CNAME(terminal.clone())));
+            cname.proof = Proof::Secure;
+            message.add_answer(cname);
+            message.add_answer(signature(&alias, RecordType::CNAME));
+            let mut soa = Record::from_rdata(
+                zone.clone(),
+                60,
+                RData::SOA(SOA::new(zone.clone(), zone.clone(), 1, 60, 60, 60, 15)),
+            );
+            soa.proof = Proof::Secure;
+            message.add_authority(soa);
+            message.add_authority(signature(&zone, RecordType::SOA));
+            let owner = if rcode == ResponseCode::NXDomain {
+                Name::from_ascii("a.lab.example.").unwrap()
+            } else {
+                terminal.clone()
+            };
+            let mut nsec = Record::from_rdata(
+                owner.clone(),
+                60,
+                RData::DNSSEC(DNSSECRData::NSEC(NSEC::new_cover_self(
+                    Name::from_ascii(next).unwrap(),
+                    [RecordType::SOA].into_iter().chain(advertised),
+                ))),
+            );
+            nsec.proof = Proof::Secure;
+            message.add_authority(nsec);
+            message.add_authority(signature(&owner, RecordType::NSEC));
+            message
+        };
+
+        let nxdomain = build(ResponseCode::NXDomain, "z.lab.example.", None);
+        let answer =
+            Answer::new_with_terminal(&key, nxdomain, true, Some(&terminal_query)).unwrap();
+        assert!(answer.secure);
+        assert!(!answer.positive());
+        assert_eq!(answer.ttl, 15);
+        let false_interval = build(ResponseCode::NXDomain, "m.lab.example.", None);
+        assert!(matches!(
+            Answer::new_with_terminal(&key, false_interval, true, Some(&terminal_query)),
+            Err(Failure::Bogus)
+        ));
+
+        let nodata = build(ResponseCode::NoError, "z.lab.example.", None);
+        let answer = Answer::new_with_terminal(&key, nodata, true, Some(&terminal_query)).unwrap();
+        assert!(answer.secure);
+        assert!(!answer.positive());
+        assert_eq!(answer.ttl, 15);
+        let false_bitmap = build(ResponseCode::NoError, "z.lab.example.", Some(RecordType::A));
+        assert!(matches!(
+            Answer::new_with_terminal(&key, false_bitmap, true, Some(&terminal_query)),
+            Err(Failure::Bogus)
+        ));
     }
 
     #[test]

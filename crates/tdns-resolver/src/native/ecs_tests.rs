@@ -1014,7 +1014,7 @@ async fn cname_negative_probe(rcode: ResponseCode) {
         .insert(EdnsOption::Subnet(ClientSubnet::new(
             sent.addr(),
             sent.source_prefix(),
-            24,
+            16,
         )));
     alias.set_edns(opt);
     socket
@@ -1024,6 +1024,8 @@ async fn cname_negative_probe(rcode: ResponseCode) {
 
     let (terminal, peer) = receive(&socket).await;
     assert_eq!(terminal.queries[0].name(), &target);
+    assert_eq!(outbound_ecs(&terminal).source_prefix(), 24);
+    assert_eq!(outbound_ecs(&terminal).addr(), sent.addr());
     let mut denial = Message::response(terminal.metadata.id, OpCode::Query);
     denial.metadata.response_code = rcode;
     denial.metadata.recursion_available = true;
@@ -1047,25 +1049,84 @@ async fn cname_negative_probe(rcode: ResponseCode) {
         .await
         .unwrap();
 
+    let (cname_query, peer) = receive(&socket).await;
+    assert_eq!(cname_query.queries[0].name(), initial.queries[0].name());
+    assert_eq!(cname_query.queries[0].query_type(), RecordType::CNAME);
+    assert_eq!(outbound_ecs(&cname_query).source_prefix(), 24);
+    assert_eq!(outbound_ecs(&cname_query).addr(), sent.addr());
+    let mut verified_alias = Message::response(cname_query.metadata.id, OpCode::Query);
+    verified_alias.metadata.recursion_available = true;
+    verified_alias.add_query(cname_query.queries[0].clone());
+    verified_alias.add_answer(Record::from_rdata(
+        cname_query.queries[0].name().clone(),
+        60,
+        RData::CNAME(CNAME(target)),
+    ));
+    let mut opt = Edns::new();
+    opt.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            sent.addr(),
+            sent.source_prefix(),
+            16,
+        )));
+    verified_alias.set_edns(opt);
+    socket
+        .send_to(&verified_alias.to_vec().unwrap(), peer)
+        .await
+        .unwrap();
+
     let response = worker.await.unwrap();
     let message = Message::from_vec(&response.encode_public().unwrap()).unwrap();
-    // Current candidate returns SERVFAIL here because Hickory's negative
-    // error retains only the terminal query and drops the alias chain.
     assert_eq!(message.metadata.response_code, rcode);
+    let echoed = outbound_ecs(&message);
+    assert_eq!(echoed.addr(), IpAddr::V4(Ipv4Addr::new(198, 51, 100, 77)));
+    assert_eq!(echoed.source_prefix(), 32);
+    assert_eq!(echoed.scope_prefix(), 24);
     assert!(message.answers.iter().any(|record| {
         record.name == Name::from_ascii("ecs.lab.example.").unwrap()
             && record.record_type() == RecordType::CNAME
     }));
+    assert!(
+        message
+            .authorities
+            .iter()
+            .any(|record| record.record_type() == RecordType::SOA)
+    );
+
+    let warm = service
+        .lookup(
+            &query(662, Ipv4Addr::new(198, 51, 100, 78)),
+            ingress(),
+            0,
+            0,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    let warm = Message::from_vec(&warm.encode_public().unwrap()).unwrap();
+    assert_eq!(warm.metadata.response_code, rcode);
+    let echoed = outbound_ecs(&warm);
+    assert_eq!(echoed.addr(), IpAddr::V4(Ipv4Addr::new(198, 51, 100, 78)));
+    assert_eq!(echoed.source_prefix(), 32);
+    assert_eq!(echoed.scope_prefix(), 24);
+    assert!(
+        warm.answers
+            .iter()
+            .any(|record| record.record_type() == RecordType::CNAME)
+    );
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
 }
 
 #[tokio::test]
-#[ignore = "S05 open: preserve CNAME and terminal NXDOMAIN instead of SERVFAIL"]
 async fn s05_ecs_001_native_cname_terminal_nxdomain_probe() {
     cname_negative_probe(ResponseCode::NXDomain).await;
 }
 
 #[tokio::test]
-#[ignore = "S05 open: preserve CNAME and terminal NODATA instead of SERVFAIL"]
 async fn s05_ecs_001_native_cname_terminal_nodata_probe() {
     cname_negative_probe(ResponseCode::NoError).await;
 }

@@ -158,7 +158,12 @@ pub(super) async fn lookup(backend: &Backend, key: &Key) -> Result<Answer, Failu
     let leaf = observed.answer.take().filter(|_| !observed.ambiguous);
     let negative = observed.negative.take().filter(|_| !observed.ambiguous);
     let mut answer = match result {
-        Ok(message) => Answer::new(key, message, checked)?,
+        Ok(result) => Answer::new_with_terminal(
+            key,
+            result.message,
+            checked,
+            result.terminal_negative.as_ref(),
+        )?,
         Err(Failure::Bogus) if checked => {
             // The validator alone declares failure. Retain only a bounded
             // terminal RRset or denial for a CD inspection of that failure.

@@ -14,9 +14,10 @@ use hickory_net::{
 use hickory_resolver::{
     ConnectionProvider, PoolContext, Resolver,
     config::{ConnectionConfig, NameServerConfig, ProtocolConfig, ResolveHosts, ResolverConfig},
-    net::{DnsError, DnsHandle, NetError, runtime::TokioRuntimeProvider},
+    net::{DnsError, DnsHandle, NetError, NoRecords, runtime::TokioRuntimeProvider},
     proto::{
-        op::{DnsRequest, DnsResponse, Edns, Message, OpCode, ResponseCode},
+        dnssec::rdata::RRSIG,
+        op::{DnsRequest, DnsResponse, Edns, Message, OpCode, Query, ResponseCode},
         rr::{
             Name, Record, RecordType,
             rdata::{
@@ -358,6 +359,11 @@ pub(super) struct Backend {
     ecs_variants: Mutex<EcsVariants>,
 }
 
+pub(super) struct BackendResult {
+    pub message: Message,
+    pub terminal_negative: Option<Query>,
+}
+
 #[derive(Default)]
 struct EcsVariants {
     clients: HashMap<IpNet, Arc<Backend>>,
@@ -613,12 +619,13 @@ impl Backend {
         }
     }
 
-    async fn request(&self, key: &Key) -> Result<Message, Failure> {
+    async fn request(&self, key: &Key) -> Result<BackendResult, Failure> {
         let client = if key.unchecked {
             self.unchecked.as_ref().ok_or(Failure::Upstream)?
         } else {
             &self.normal
         };
+        let mut terminal_negative = None;
         let reply = match client {
             Client::Child(authority) => authority.query(key).await?,
             Client::Iterate(rec) => {
@@ -678,7 +685,12 @@ impl Backend {
                         .await
                     {
                         Ok(lookup) => lookup.message().clone(),
-                        Err(error) => translate(key, error, self.peer, self.validate)?,
+                        Err(error) => {
+                            let result =
+                                forward_error(plain, key, error, self.peer, self.validate).await?;
+                            terminal_negative = result.terminal_negative;
+                            result.message
+                        }
                     }
                 }
                 Err(NetError::Timeout)
@@ -690,17 +702,31 @@ impl Backend {
                         .await
                     {
                         Ok(lookup) => lookup.message().clone(),
-                        Err(error) => translate(key, error, self.peer, self.validate)?,
+                        Err(error) => {
+                            let result =
+                                forward_error(plain, key, error, self.peer, self.validate).await?;
+                            terminal_negative = result.terminal_negative;
+                            result.message
+                        }
                     }
                 }
-                Err(error) => translate(key, error, self.peer, self.validate)?,
+                Err(error) => {
+                    let result =
+                        forward_error(resolver, key, error, self.peer, self.validate).await?;
+                    terminal_negative = result.terminal_negative;
+                    result.message
+                }
             },
         };
-        if matches!(client, Client::Forward(_)) {
-            rebind_forwarded_chain(key, reply)
+        let message = if matches!(client, Client::Forward(_)) {
+            rebind_forwarded_chain(key, reply)?
         } else {
-            Ok(reply)
-        }
+            reply
+        };
+        Ok(BackendResult {
+            message,
+            terminal_negative,
+        })
     }
 }
 
@@ -749,6 +775,113 @@ fn verified_bogus(reply: &Message) -> bool {
         .answers
         .iter()
         .any(|r| r.proof == hickory_resolver::proto::dnssec::Proof::Bogus)
+}
+
+async fn forward_error(
+    resolver: &Resolver<Provider>,
+    key: &Key,
+    error: NetError,
+    peer: Option<SocketAddr>,
+    preserve_proof: bool,
+) -> Result<BackendResult, Failure> {
+    match &error {
+        NetError::Dns(DnsError::NoRecordsFound(info))
+            if *info.query != key.query
+                && info.query.query_type() == key.query.query_type()
+                && info.query.query_class() == key.query.query_class()
+                && key.query.query_type() != RecordType::CNAME =>
+        {
+            recover_negative_chain(resolver, key, info, preserve_proof).await
+        }
+        _ => translate(key, error, peer, preserve_proof).map(|message| BackendResult {
+            message,
+            terminal_negative: None,
+        }),
+    }
+}
+
+// Hickory drops preserved CNAMEs when a followed target returns a negative
+// error. Re-query each alias as its own RRset so checked routes retain the
+// resolver's validation boundary instead of trusting a pre-validation trace.
+async fn recover_negative_chain(
+    resolver: &Resolver<Provider>,
+    key: &Key,
+    info: &NoRecords,
+    preserve_proof: bool,
+) -> Result<BackendResult, Failure> {
+    const MAX_ALIAS_HOPS: usize = 8;
+    const MAX_ALIAS_RECORDS: usize = 32;
+
+    if info.ns.as_ref().is_some_and(|ns| !ns.is_empty()) {
+        return Err(Failure::Upstream);
+    }
+    let mut terminal_key = key.clone();
+    terminal_key.query = (*info.query).clone();
+    let mut denial = negative(
+        &terminal_key,
+        info.response_code,
+        info.soa.as_deref().cloned(),
+        preserve_proof.then_some(info.authorities.clone()).flatten(),
+        info.negative_ttl,
+    )?;
+    let mut name = key.query.name().clone();
+    let mut seen = Vec::new();
+    let mut aliases = Vec::new();
+    while name != *info.query.name() {
+        if seen.len() == MAX_ALIAS_HOPS || seen.contains(&name) {
+            return Err(Failure::Upstream);
+        }
+        seen.push(name.clone());
+        let lookup = resolver
+            .lookup(name.clone(), RecordType::CNAME)
+            .await
+            .map_err(|_| Failure::Upstream)?;
+        let reply = lookup.message();
+        let [question] = reply.queries.as_slice() else {
+            return Err(Failure::Upstream);
+        };
+        if question.name() != &name
+            || question.query_type() != RecordType::CNAME
+            || question.query_class() != key.query.query_class()
+            || reply.metadata.response_code != ResponseCode::NoError
+        {
+            return Err(Failure::Upstream);
+        }
+        let mut next = None;
+        for record in &reply.answers {
+            if record.name != name || record.dns_class != key.query.query_class() {
+                return Err(Failure::Upstream);
+            }
+            match record.record_type() {
+                RecordType::CNAME => {
+                    let target = record.try_borrow::<CNAME>().ok_or(Failure::Upstream)?;
+                    if next.replace(target.data().0.clone()).is_some() {
+                        return Err(Failure::Upstream);
+                    }
+                }
+                RecordType::RRSIG => {
+                    if !record.try_borrow::<RRSIG>().is_some_and(|signature| {
+                        signature.data().input().type_covered == RecordType::CNAME
+                    }) {
+                        return Err(Failure::Upstream);
+                    }
+                }
+                _ => return Err(Failure::Upstream),
+            }
+            aliases.push(record.clone());
+            if aliases.len() > MAX_ALIAS_RECORDS {
+                return Err(Failure::Upstream);
+            }
+        }
+        name = next.ok_or(Failure::Upstream)?;
+    }
+    denial.answers = aliases;
+    denial.queries.clear();
+    denial.add_query(key.query.clone());
+    Ok(BackendResult {
+        message: denial,
+        terminal_negative: Some((*info.query).clone()),
+    })
 }
 
 fn translate(
