@@ -97,9 +97,22 @@ ECS metadata. The comparator checked exact DNS wire, one QUIC connection,
 `doq` ALPN, loaded assembly digests and eleven mutation controls. The first
 attempt exited before DNS traffic because .NET could not load MsQuic; the
 successful runs loaded the pinned, SHA-256-verified package into the isolated
-reference process. The Rust forwarding route currently rejects QUIC before
-readiness, so this is reference-only evidence until native DoQ egress and a
-matched daemon replay are implemented. Iterative peers remain unmeasured.
+reference process. The [Rust DoQ daemon regression](../../crates/tdnsd/tests/forwarding_config.rs)
+now reaches readiness with an authenticated `quic://` peer and replays those
+DNS fields over a loopback DoQ listener. The candidate returns SERVFAIL with
+no A for the unsolicited ECS packet, sends no second peer request within the
+ten-second invalid-response window, accepts a plain A for another name, and
+refetches a plain A after the window. The
+[egress transport test](../../crates/tdns-transport/tests/encrypted.rs)
+checks `doq` framing, a zero DNS ID, TLS name and CA rejection. This is a
+measured, intentional security difference pending independent review.
+The first full-workspace MSRV run exposed a DoQ parser failure for bracketed
+IPv6 without a port (`quic://[::1]`); the parser now supplies port 853 for
+that form. The corrected focused test and full locked offline Rust 1.99.1
+workspace rerun both passed. The full `tdns-transport` and `tdns-resolver`
+crate suites, all 52 daemon forwarding tests, strict workspace Clippy,
+214 evidence-verifier tests and the 287-pair API plan checker also passed.
+Iterative peers remain unmeasured.
 
 The [native connection adapter](../../crates/tdns-resolver/src/backend.rs)
 now rejects unsolicited ECS before the response reaches Hickory resolution,

@@ -28,15 +28,15 @@ that waiting diagnostic.
 
 `--forwarding-config JSON_PATH` now loads a native Advanced Forwarding
 policy before readiness. Each active rule supports up to 64 concrete IP
-targets over UDP or TCP, or authenticated DoT and HTTPS targets with concrete
-bootstrap IPs and `--forwarding-ca PEM_PATH`. Same-priority targets start concurrently;
+targets over UDP or TCP, or authenticated DoT, HTTPS and DoQ targets with
+concrete bootstrap IPs and `--forwarding-ca PEM_PATH`. Same-priority targets start concurrently;
 the first NoError, NXDOMAIN or YXDOMAIN answer wins, and unfinished peers are
 cancelled. DNSSEC validation remains disabled. Route selection
 overrides `--upstream-udp`; an unmatched name uses that default peer when it
 is configured. A forwarding-only daemon has no implicit default peer. All
 routes share the same bounded cache and worker limits, while the selected
 view, route, peer and transport keep their answers separate. An unavailable
-transport, validation mode, UDP/TCP hostname target, a route with more than
+validation mode, UDP/TCP hostname target, a route with more than
 64 targets, a multi-target route combined with `--serve-stale-seconds`, or an
 AdGuard upstream file fails startup before readiness. These are explicit
 S05 capability gaps, not accepted compatibility exceptions. The loaded routes
@@ -79,6 +79,10 @@ certificate name and an untrusted certificate before DNS payload delivery.
 The [HTTPS route replays](RESOLVER-DOH.md) check the pinned HTTP/2 and
 HTTP/1.1 cold/warm outcomes and certificate-name rejection. The original's
 failure EDE remains unmatched.
+The [DoQ route replay](NATIVE-ECS-BOUNDARY.md#unsolicited-peer-ecs-while-native-ecs-is-disabled)
+uses an authenticated loopback QUIC peer and the pinned unsolicited-ECS
+fixture. A new QUIC connection is opened per exchange; upstream connection
+reuse remains a separate S05 performance gate.
 The [negative cache test](RESOLVER-NEGATIVE.md) checks cold and warm routed
 NXDOMAIN with a covering SOA and EDE 0, including zero warm peer requests.
 The [opt-in stale test](RESOLVER-PRODUCTION-STALE.md) uses
