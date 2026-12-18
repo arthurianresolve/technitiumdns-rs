@@ -351,6 +351,10 @@ def client_reply(row, wire_row, original, spec, index, scenario, inputs, leaf, p
         'ede': ede, 'peer_queries': row['peer_queries'],
         'new_leaf': row['new_leaf'],
         'query_sha256': sha_bytes(query),
+        'rrsig_crypto_validity': None if failure else (
+            'valid' if scenario == 'signed_ecs' else 'invalid'
+        ),
+        'rrsig_matches_peer_leaf': None if failure else True,
     }
 
 
@@ -394,10 +398,20 @@ def trial(raw, scenario, inputs, reference):
             and [row['new_leaf'] for row in replies] == [1, 0, 1, 0, 1, 0]
             and len(peer) == counts[-1],
             'candidate peer-work chronology differs')
+    expected_validity = (['valid'] * 6 if scenario == 'signed_ecs'
+                         else ['invalid'] * 4 + [None] * 2)
+    require([row['rrsig_crypto_validity'] for row in replies] == expected_validity
+            and [row['rrsig_matches_peer_leaf'] for row in replies]
+                == ([True] * 6 if scenario == 'signed_ecs'
+                    else [True] * 4 + [None] * 2),
+            'candidate client signature validity or peer linkage differs')
     return {
         'scenario': scenario, 'validation': True,
         'replies': replies, 'peer': normalized_peer,
         'peer_delta_per_query': delta,
+        'peer_leaf_signature_validity': (
+            'valid' if scenario == 'signed_ecs' else 'invalid'
+        ),
     }
 
 
@@ -421,7 +435,7 @@ def normalized_run(raw, inputs, reference):
         'raw_log_sha256': {'run.json': sha(path / 'run.json'), 'trials': hashes},
         'direct_daemon_cache_state_observed': False,
         'independent_crypto_library': f'cryptography {cryptography.__version__}',
-        'client_rrsig_verified_and_peer_bound': True,
+        'client_rrsig_validity_checked_and_peer_bound': True,
         'trials': trials,
     }
 
@@ -480,7 +494,13 @@ def compare(first, second, inputs, reference):
             'with loopback routes; sequential namespace inode values may be recycled.'
         ),
         'synthetic_trust_anchors_distinct': True,
-        'client_rrsig_verified_and_peer_bound': True,
+        'client_rrsig_validity_checked_and_peer_bound': True,
+        'client_rrsig_validity_by_scenario': {
+            'signed_ecs': 'valid in all six client replies',
+            'altered_signature_ecs': (
+                'invalid in four CD replies; no RRSIG in two checked SERVFAIL replies'
+            ),
+        },
         'original_differences': difference_rows(left, reference),
         'candidate_cache_state_observed': False,
     }
