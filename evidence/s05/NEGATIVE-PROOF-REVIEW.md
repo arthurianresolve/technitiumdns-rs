@@ -160,6 +160,20 @@ required. The corrected guard runs only if all authority records were marked
 secure and the signed denial would otherwise receive AD. The insecure control
 then passed; it neither asserts a secure denial nor invents proof of one.
 
+A later [RFC 4034 §6.1](https://www.rfc-editor.org/rfc/rfc4034#section-6.1)
+regression exercises Hickory 0.26.4 `Name::Ord` through the exact nine-name
+example, rightmost-label precedence, ASCII case folding, a shorter label
+before the same label plus a zero octet, and an NSEC interval whose endpoints
+must be excluded. The [unit test](../../crates/tdns-resolver/src/reply.rs)
+passed on Rust 1.99.1 alongside the secure-marked NODATA/NXDOMAIN controls:
+39 resolver library tests passed. The first focused invocation used `--exact`
+without the module path and selected zero tests. The next invocation failed
+while constructing the escaped control-byte names through `from_ascii`;
+using `Name::from_labels` with raw octets corrected that test fixture. This
+confirms the comparator behavior used by the local NSEC guard for these
+vectors. It does not validate signatures or close the remaining Q040 daemon
+comparison and independent review.
+
 Two fresh isolated Rust daemon processes each matched all four pinned
 signed-negative scenarios and rejected both semantic contradictions. Their
 logs were byte-identical, SHA-256

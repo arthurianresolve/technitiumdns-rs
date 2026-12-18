@@ -626,6 +626,39 @@ mod tests {
     }
 
     #[test]
+    fn hickory_name_order_matches_rfc4034_section_6_1() {
+        // RFC 4034 §6.1 orders from the rightmost label, folds ASCII case,
+        // and compares label octets without treating a shorter label as zero-padded.
+        // Raw labels model the RFC's escaped octets. from_ascii deliberately
+        // rejects those presentation forms, but NSEC names can arrive on wire.
+        let names = [
+            Name::from_ascii("example.").unwrap(),
+            Name::from_ascii("a.example.").unwrap(),
+            Name::from_ascii("yljkjljk.a.example.").unwrap(),
+            Name::from_ascii("Z.a.example.").unwrap(),
+            Name::from_ascii("zABC.a.EXAMPLE.").unwrap(),
+            Name::from_ascii("z.example.").unwrap(),
+            Name::from_labels([b"\x01".as_slice(), b"z", b"example"]).unwrap(),
+            Name::from_ascii("*.z.example.").unwrap(),
+            Name::from_labels([b"\x80".as_slice(), b"z", b"example"]).unwrap(),
+        ];
+        for pair in names.windows(2) {
+            assert!(pair[0] < pair[1], "{} >= {}", pair[0], pair[1]);
+        }
+        assert_eq!(names[3], Name::from_ascii("z.a.EXAMPLE.").unwrap());
+        assert!(names[1] < Name::from_labels([b"a\x00".as_slice(), b"example"]).unwrap());
+        let inside = Name::from_ascii("za.a.example.").unwrap();
+        assert!(nsec_covers(&names[3], &names[4], &inside));
+        assert!(!nsec_covers(&names[3], &names[4], &names[3]));
+        assert!(!nsec_covers(&names[3], &names[4], &names[4]));
+        assert!(!nsec_covers(
+            &names[3],
+            &names[4],
+            &Name::from_ascii("y.a.example.").unwrap()
+        ));
+    }
+
+    #[test]
     fn signed_address_stale_eligibility_covers_a_and_aaaa() {
         let name = Name::from_ascii("address.example.").unwrap();
         let now = SystemTime::now()
