@@ -459,9 +459,9 @@ def compare(first, second, inputs, reference):
             ids.extend([process['daemon'], process['peer']])
     require(len(set(ids)) == len(ids),
             'candidate process identity reused')
-    require(left['network_namespace']['inner_namespace']
-            != right['network_namespace']['inner_namespace'],
-            'candidate network namespace reused')
+    # Sequential unshare processes may receive the same recycled namespace
+    # inode after the first exits. Each run separately proves inner != outer
+    # and has only a live loopback interface and loopback routes.
     require(len({
         run['raw_log_sha256']['trials'][scenario]['root-anchors.xml']
         for run in (left, right) for scenario in SCENARIOS
@@ -475,6 +475,10 @@ def compare(first, second, inputs, reference):
         'input_sha256': sha(INPUT),
         'two_candidate_typed_runs_equal': True,
         'independent_processes': 10,
+        'network_namespace_check': (
+            'Each run had inner != outer and only an UP loopback interface '
+            'with loopback routes; sequential namespace inode values may be recycled.'
+        ),
         'synthetic_trust_anchors_distinct': True,
         'client_rrsig_verified_and_peer_bound': True,
         'original_differences': difference_rows(left, reference),

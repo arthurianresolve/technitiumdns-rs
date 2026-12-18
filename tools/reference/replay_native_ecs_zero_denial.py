@@ -156,16 +156,19 @@ def isolated():
 
 def source_paths():
     tracked = subprocess.check_output(
-        ['git', 'ls-files', '--', 'crates', 'tools/reference',
+        ['git', 'ls-files', '--', 'crates',
          'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo'],
         cwd=ROOT, text=True).splitlines()
-    paths = {path for path in tracked if path.startswith('crates/') or
-             path.startswith('tools/reference/') and path.endswith('.py') or
-             path in ('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml') or
-             path.startswith('.cargo/')}
-    return tuple(sorted(paths | {
+    return tuple(sorted(set(tracked) | {
         'tools/reference/replay_native_ecs_zero_denial.py',
         'tools/reference/capture_native_ecs_zero_denial.sh',
+        'tools/reference/compare_policy_lists.py',
+        'tools/reference/compare_resolver_ecs_wire.py',
+        'tools/reference/compare_resolver_ecs.py',
+        'tools/reference/policy_report_wire.py',
+        'tools/reference/replay_resolver_service.py',
+        'tools/reference/compare_resolver_sharing.py',
+        'tools/reference/compare_resolver_stale.py',
         'evidence/s05/resolver-ecs-zero-denial-inputs.json',
         'evidence/s05/resolver-ecs-zero-denial-reference.json',
     }))
