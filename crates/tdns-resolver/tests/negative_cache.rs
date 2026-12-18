@@ -159,6 +159,23 @@ fn large_negative(wire: &[u8]) -> Vec<u8> {
     reply.to_vec().unwrap()
 }
 
+fn positive_answer(wire: &[u8], address: Ipv4Addr, ttl: u32) -> Vec<u8> {
+    let incoming = Message::from_vec(wire).unwrap();
+    let mut reply = Message::new(
+        incoming.metadata.id,
+        MessageType::Response,
+        incoming.metadata.op_code,
+    );
+    reply.metadata.authoritative = true;
+    reply.queries.clone_from(&incoming.queries);
+    reply.add_answer(Record::from_rdata(
+        incoming.queries[0].name.clone(),
+        ttl,
+        RData::A(A(address)),
+    ));
+    reply.to_vec().unwrap()
+}
+
 #[tokio::test]
 async fn s05_cache_admission_002_oversize_negative_refresh_invalidates_old_stale_a() {
     let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
@@ -199,20 +216,7 @@ async fn s05_cache_admission_002_oversize_negative_refresh_invalidates_old_stale
     })
     .unwrap();
     let prime = exchange(&small, &peer, query(6601, name, None), |wire| {
-        let incoming = Message::from_vec(wire).unwrap();
-        let mut reply = Message::new(
-            incoming.metadata.id,
-            MessageType::Response,
-            incoming.metadata.op_code,
-        );
-        reply.metadata.authoritative = true;
-        reply.queries.clone_from(&incoming.queries);
-        reply.add_answer(Record::from_rdata(
-            incoming.queries[0].name.clone(),
-            1,
-            RData::A(A(Ipv4Addr::new(192, 0, 2, 1))),
-        ));
-        reply.to_vec().unwrap()
+        positive_answer(wire, Ipv4Addr::new(192, 0, 2, 1), 1)
     })
     .await;
     assert_eq!(
@@ -239,6 +243,64 @@ async fn s05_cache_admission_002_oversize_negative_refresh_invalidates_old_stale
         0,
         "successful oversized refresh must invalidate stale A"
     );
+
+    let next = exchange(&small, &peer, query(6603, name, None), |wire| {
+        positive_answer(wire, Ipv4Addr::new(192, 0, 2, 3), 60)
+    })
+    .await;
+    assert_eq!(
+        decode(&next).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 3)))
+    );
+    assert_eq!(small.cache_entries().await, 1);
+}
+
+#[tokio::test]
+async fn s05_cache_admission_002_zero_ttl_success_invalidates_stale_and_next_read_refetches() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = UdpForwarder::new(
+        peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap()
+    .with_stale_policy(tdns_resolver::StalePolicy {
+        window: Duration::from_secs(20),
+        wait: Duration::from_millis(300),
+        reply_ttl: 30,
+        retry_delay: Duration::from_secs(10),
+    })
+    .unwrap();
+    let name = "zero-ttl.example.";
+    let prime = exchange(&resolver, &peer, query(6610, name, None), |wire| {
+        positive_answer(wire, Ipv4Addr::new(192, 0, 2, 1), 1)
+    })
+    .await;
+    assert_eq!(decode(&prime).answers[0].ttl, 1);
+    assert_eq!(resolver.cache_entries().await, 1);
+
+    sleep(Duration::from_millis(1100)).await;
+    let refresh = exchange(&resolver, &peer, query(6611, name, None), |wire| {
+        positive_answer(wire, Ipv4Addr::new(192, 0, 2, 2), 0)
+    })
+    .await;
+    let refresh = decode(&refresh);
+    assert_eq!(
+        refresh.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 2)))
+    );
+    assert_eq!(refresh.answers[0].ttl, 0);
+    assert_eq!(resolver.cache_entries().await, 0);
+
+    let next = exchange(&resolver, &peer, query(6612, name, None), |wire| {
+        positive_answer(wire, Ipv4Addr::new(192, 0, 2, 3), 60)
+    })
+    .await;
+    assert_eq!(
+        decode(&next).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 3)))
+    );
+    assert_eq!(resolver.cache_entries().await, 1);
 }
 
 #[tokio::test]

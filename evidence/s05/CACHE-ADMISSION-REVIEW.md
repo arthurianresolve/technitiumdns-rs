@@ -211,7 +211,8 @@ resolver cached the same NXDOMAIN, proving that the packet passed the
 negative-cache admission rules. The corrected
 [`PeerForwarder`](../../crates/tdns-resolver/src/lib.rs) invalidates the
 affected cache scope when insertion fails. The focused replay now returns
-NXDOMAIN and has zero retained entries. Scope-aware invalidation reuses the
+NXDOMAIN with zero retained entries; the next read reaches the peer and
+returns a third A address. Scope-aware invalidation reuses the
 same overlap rule as definitive uncacheable answers, so disjoint ECS scopes
 remain eligible. The [existing scoped-cache tests](../../crates/tdns-cache/src/lib.rs)
 check that overlap rule; a separate daemon-level ECS refresh matrix remains
@@ -224,6 +225,15 @@ cargo +1.99.1 test --locked --offline -p tdns-resolver --test negative_cache s05
 
 The first attempted extra ECS-budget probe retained only one of two positive
 scopes under its small byte limit, so it did not test scoped invalidation and
-was removed. Do not count it as a pass or as Q043 evidence. This case still
-needs the current integrated candidate rerun and independent review of any
-related compatibility differences.
+was removed. Do not count it as a pass or as Q043 evidence. The
+[current integrated candidate rerun](INTEGRATION-2026-12-18-186D823.md)
+passed before the TTL-zero follow-up; independent review of any related
+compatibility differences remains open.
+
+A follow-up `S05-CACHE-ADMISSION-002` loopback control used a TTL-one A answer
+as the stale generation, then returned a definitive TTL-zero A answer. The
+client received the new address with TTL zero, the resolver retained zero
+entries, and the next read reached the controlled peer for a third address.
+The focused test filter passed both admission-002 cases. This guards the
+separate `ttl = None` invalidation branch after the scope helper was shared;
+it does not supply a pinned-original TTL-zero capture or close Q027.
