@@ -1,0 +1,60 @@
+[
+  {
+    "observations": [
+      {
+        "answer": "192.0.2.25",
+        "peer_requests": 1,
+        "scope": 64,
+        "source": 64,
+        "step": "prime-lower-half",
+        "ttl": 120
+      },
+      {
+        "answer": "192.0.2.24",
+        "peer_requests": 1,
+        "scope": 56,
+        "source": 56,
+        "step": "lookup-upper-half",
+        "ttl": 120
+      },
+      {
+        "answer": "192.0.2.25",
+        "peer_requests": 0,
+        "scope": 64,
+        "source": 56,
+        "step": "lookup-lower-half",
+        "ttl": 120
+      }
+    ],
+    "provenance": {
+      "input_sha256": "f219352b8431c0e8f0478e024da0a810afe148194c29b48e7ba906e2b56ac08c",
+      "reference_sha256": "3f2476da45018dd2f6cdfd21121b6e605fc81447bdffae7150b1701c57ff17f5"
+    },
+    "variant": "socket-client-covered-by-ecs-ipv6"
+  },
+  {
+    "observations": [
+      {
+        "answer": "192.0.2.25",
+        "peer_requests": 1,
+        "scope": 64,
+        "source": 64,
+        "step": "prime-lower-half",
+        "ttl": 120
+      },
+      {
+        "answer": "192.0.2.25",
+        "peer_requests": 0,
+        "scope": 64,
+        "source": 56,
+        "step": "lookup-lower-half",
+        "ttl": 120
+      }
+    ],
+    "provenance": {
+      "input_sha256": "77c114830001cf2bbab038dc2c10ff6dbcbeffe6f3b6c34e5230243925d8e215",
+      "reference_sha256": "f14b44aaf55c6a82c60d570673561a8d5154df17fd37c0eb2fc5f41c3fc84433"
+    },
+    "variant": "lower-socket-client-covered-by-ecs-ipv6"
+  }
+]

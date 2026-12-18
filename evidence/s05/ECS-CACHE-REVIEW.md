@@ -277,7 +277,7 @@ shows a second `/56` peer request and fallback `192.0.2.99`, scope zero,
 while the `/64` entry remains live. This is the IPv6 counterpart of the
 measured `S05-ECS-COVERING-SHORT-SOURCE` difference. The Rust resolver test
 reuses `/64` for this lower client without peer work, as RFC 7871 §7.3.2
-directs. There is no matched IPv6 daemon-listener replay yet.
+directs. The matched daemon-listener replay below checks the same selection.
 
 Two independent original-process pairs (`3250512`/`3250564` and
 `3251339`/`3251393`) produced the same normalized SHA-256
@@ -292,6 +292,57 @@ Q043 remain open.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --ecs-v6-covering-lower
+python3 -B tools/reference/verify_evidence.py
+```
+
+### Matched Rust IPv6 daemon UDP replay
+
+The [daemon replay](../../tools/reference/replay_ecs_v6_covering.py) sends the
+exact frozen client query bytes from both IPv6 captures through the
+production UDP listener on `::1`. Its clients bind the same documentation
+addresses in fresh isolated network namespaces. An empty synthetic blocking
+policy admits only `2001:db8:1:100::/56` for recursion; it has no blocking
+rules. Without that admission policy, the daemon's simple upstream mode
+refuses non-loopback clients before forwarding, as an initial exploratory
+run confirmed. The controlled peer listens on isolated IPv4 loopback, and
+the replay checks each outgoing query against the pinned peer packet after
+normalizing only its DNS ID. It sends the pinned peer reply with the live ID,
+then checks the daemon's answer, TTL, public ECS source and scope, and a
+50 ms quiet peer window after every client response.
+
+The [machine-readable Rust result](resolver-ecs-v6-daemon-replay.json) shows
+peer counts `[1, 1, 0]` for the three-step schedule. Rust returns the narrow
+`192.0.2.25`, scope `/64`, to the final lower client; the pinned server
+returned broad `192.0.2.24`, scope `/56`, with the same peer count. In the
+separate lower-only schedule, Rust's counts are `[1, 0]` and its final reply
+is cached `192.0.2.25`, scope `/64`; the original's `[1, 1]` schedule
+returned peer fallback `192.0.2.99`, scope zero. Both Rust schedules used
+the original `/64` source maximum. The daemon process does not expose its
+cache occupancy, so these reply and peer observations establish selection
+and work, not an internal entry count.
+
+Two independent local namespace runs against `3238155` produced identical
+JSON SHA-256 `240468043ea7db38f9d4190610ac5ee9a9a16ba68b2a40648e8e864f251de308`.
+The daemon binary SHA-256 was
+`43d9d9e49b46f2a5976dbcbce7e8405eb7dfaf273b761409a215d25eecdf0796`,
+the same production binary as the earlier integrated rerun. The reviewed
+report's SHA-256 is
+`7014d022fafa517a14af8853665c6432a944738e1881aba8a633458908c9e583`;
+its input and original-report digests are validated offline. The Verify
+workflow now repeats this replay twice in fresh namespaces on each candidate
+revision. Independent deviation review, a pinned stale-path observation and
+the remaining Q043 matrix are still required.
+
+```sh
+cargo +1.99.1 build --locked --offline -p tdnsd
+for pass in 1 2; do
+  timeout 30 unshare --user --map-root-user --net -- sh -ec '
+    ip link set lo up
+    ip -6 address add 2001:db8:1:100::8/128 dev lo
+    ip -6 address add 2001:db8:1:180::8/128 dev lo
+    exec python3 -Bu tools/reference/replay_ecs_v6_covering.py target/debug/tdnsd
+  '
+done
 python3 -B tools/reference/verify_evidence.py
 ```
 

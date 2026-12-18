@@ -28,26 +28,46 @@ jobs:
       - name: Replay DNS service on isolated loopback twice
         run: |
           for pass in 1 2; do
+            # shellcheck disable=SC2016
             timeout 75 sudo unshare --net -- sh -ec '
               ip link set lo up
               sysctl -qw net.ipv4.ip_unprivileged_port_start=0
               exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs python3 -Bu tools/reference/replay_resolver_service.py target/debug/tdnsd
             ' sh "$(id -u)" "$(id -g)"
+            echo "isolated DNS service replay pass $pass passed"
+          done
+      - name: Replay covered IPv6 ECS clients twice on isolated loopback
+        run: |
+          set -euo pipefail
+          for pass in 1 2; do
+            # The positional parameters expand in the nested shell.
+            # shellcheck disable=SC2016
+            timeout 30 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              ip -6 address add 2001:db8:1:100::8/128 dev lo
+              ip -6 address add 2001:db8:1:180::8/128 dev lo
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                python3 -Bu tools/reference/replay_ecs_v6_covering.py target/debug/tdnsd
+            ' sh "$(id -u)" "$(id -g)"
+            echo "isolated IPv6 ECS replay pass $pass passed"
           done
       - name: Compare authority replies and upstream routes twice on isolated loopback
         run: |
           set -euo pipefail
           for pass in 1 2; do
             record=$(mktemp)
+            # shellcheck disable=SC2016
             timeout 40 sudo unshare --net -- sh -ec '
               ip link set lo up
               exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs python3 -Bu tools/reference/replay_authority.py target/debug/tdnsd
             ' sh "$(id -u)" "$(id -g)" > "$record"
             python3 -B tools/reference/compare_authority.py compare "$record"
             rm "$record"
+            echo "isolated authority replay pass $pass passed"
           done
       - name: Compare zone publication and delegation twice on isolated loopback
         run: |
+          # shellcheck disable=SC2016
           timeout 120 sudo unshare --net -- sh -ec '
             ip link set lo up
             exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
@@ -55,6 +75,7 @@ jobs:
           ' sh "$(id -u)" "$(id -g)" "$HOME" "$PATH" "${RUSTUP_HOME:-$HOME/.rustup}" "${CARGO_HOME:-$HOME/.cargo}"
       - name: Compare forwarding, referrals, views and admission twice on isolated loopback
         run: |
+          # shellcheck disable=SC2016
           timeout 180 sudo unshare --net -- sh -ec '
             ip link set lo up
             sysctl -qw net.ipv4.ip_unprivileged_port_start=0
@@ -72,6 +93,7 @@ jobs:
         run: |
           for pass in 1 2; do
             timeout 65 sudo unshare --net -- bash tools/reference/daemon_egress.sh "$(readlink /proc/self/ns/net)" "$(id -u)" "$(id -g)" "$(mktemp -d)"
+            echo "daemon source replay pass $pass passed"
           done
       - name: Check optional DNSCrypt transport on the MSRV
         run: |
@@ -88,8 +110,10 @@ jobs:
           for pass in 1 2; do
             timeout 40 python3 -B tools/transport/dnscrypt/interop.py target/debug "$work/peer"
             timeout 65 sudo unshare --net -- bash tools/reference/daemon_egress.sh "$(readlink /proc/self/ns/net)" "$(id -u)" "$(id -g)" "$(mktemp -d)" "$work/reference"
+            echo "DNSCrypt interop pass $pass passed"
           done
           cargo +1.99.1 build --locked --offline -p tdnsd --features dnscrypt,tdns-resolver/fixture-roots
           for pass in 1 2; do
             timeout 60 python3 -B tools/transport/dnscrypt/signed.py target/debug/tdnsd "$work/reference" target/debug/tdns-dnscrypt-key
+            echo "DNSCrypt signed replay pass $pass passed"
           done

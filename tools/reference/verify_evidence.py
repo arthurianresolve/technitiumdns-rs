@@ -109,6 +109,7 @@ from compare_resolver_dot_forwarding import validate_report as validate_dot_forw
 from compare_resolver_dot_sni import validate_report as validate_dot_sni_report
 from compat_deviations import check as check_compat_deviations, check_adjudication
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
+from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 
 folder = ROOT / 'evidence/s00'
 verify_s00(folder)
@@ -1178,6 +1179,12 @@ verify_group(ROOT, [ecs_v6_covering_lower_input_path, ecs_v6_covering_lower_repo
              '549bbf7709eab5456046fe68910acfbce1a4de2a4c2a62626f4b3f72928f4a34',
              'S05 original IPv6 ECS lower-client shorter-source reference')
 print('S05 original IPv6 lower client missed its only live /64 when querying with /56 ECS, despite its socket address lying inside /64.')
+ecs_v6_daemon_path = s05 / 'resolver-ecs-v6-daemon-replay.json'
+validate_ecs_v6_daemon_replay(json.loads(ecs_v6_daemon_path.read_bytes()))
+verify_group(ROOT, [ecs_v6_daemon_path],
+             'fee3cedd4fe72669d7c42ac4453ab785ce8ed1ce36bb199f9408f59a3e7e7196',
+             'S05 matched Rust IPv6 ECS daemon replay')
+print('S05 Rust IPv6 daemon replay selected live /64 for the covered lower client in both frozen schedules with zero measured warm peer requests.')
 ecs_reverse_input_path = s05 / 'resolver-ecs-overlap-reverse-inputs.json'
 ecs_reverse_report_path = s05 / 'resolver-ecs-overlap-reverse-reference.json'
 ecs_reverse_input_bytes = ecs_reverse_input_path.read_bytes()
