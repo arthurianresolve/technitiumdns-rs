@@ -19,6 +19,7 @@ EDE_ZERO = bytes.fromhex('000f00020000')
 CONTROLS = (
     'client AD', 'client answer', 'client ECS', 'client source',
     'peer response ECS', 'peer leaf', 'loaded assembly', 'reused process',
+    'direct cache address',
 )
 SOURCES = (
     'tools/reference/capture_resolver_iterative.sh',
@@ -122,8 +123,19 @@ def normalize(trials, inputs):
             }
             require(same_record(observed, expected),
                     f'iterative original client outcome changed: {trial} {query["phase"]}')
+            cache = row['cache_lookup']
+            require(cache['hit'] is True and cache['address'] == inputs['address']
+                    and type(cache['ttl']) is int and 0 < cache['ttl'] <= 60
+                    and cache['ecs_source'] is None and cache['ecs_scope'] is None
+                    and type(cache['answer_types']) is list
+                    and 1 in cache['answer_types'],
+                    f'iterative original direct cache lookup changed: {trial} {query["phase"]}')
             normalized_rows.append(dict(observed, client_source=row['client_source'],
-                                        client_ecs=None))
+                                        client_ecs=None,
+                                        cache_lookup={key: cache[key] for key in (
+                                            'hit', 'address', 'ecs_source', 'ecs_scope',
+                                            'answer_types')}
+                                        | {'ttl_live': True}))
         output.append(dict(trial, replies=normalized_rows,
                            peer=normalized_peer, peer_response_ecs=response_ecs))
     return output
@@ -196,6 +208,8 @@ def reject_controls(first, second, inputs, provenance):
                            'loaded assembly'))
     results.append(mutated(7, lambda c: c[0][0][0].__setitem__('process', first[0][0][0]['process']),
                            'reused a process'))
+    results.append(mutated(8, lambda c: c[1][0][1][1]['cache_lookup'].__setitem__(
+        'address', '192.0.2.99'), 'iterative original direct cache lookup changed'))
     return results
 
 

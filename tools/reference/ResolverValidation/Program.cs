@@ -157,6 +157,25 @@ else
         {
             var row = JsonSerializer.SerializeToNode(observation)!.AsObject();
             row["client_source"] = ((IPEndPoint)sourcedClient.Client.LocalEndPoint!).Address.ToString();
+            if (spec.GetProperty("case").GetString() == "S05-ECS-001")
+            {
+                var cacheRequest = new DnsDatagram(0, false, DnsOpcode.StandardQuery, false,
+                    false, true, false, false, false, DnsResponseCode.NoError,
+                    [question], udpPayloadSize: server.UdpPayloadSize,
+                    ednsFlags: clientDo ? EDnsHeaderFlags.DNSSEC_OK : EDnsHeaderFlags.None);
+                var cached = server.CacheZoneManager.Query(cacheRequest);
+                var cachedAnswer = cached?.Answer.FirstOrDefault(record => record.Type == DnsResourceRecordType.A);
+                var cachedEcs = cached?.GetEDnsClientSubnetOption();
+                row["cache_lookup"] = JsonSerializer.SerializeToNode(new
+                {
+                    hit = cachedAnswer is not null,
+                    address = (cachedAnswer?.RDATA as DnsARecordData)?.Address.ToString(),
+                    ttl = cachedAnswer?.TTL,
+                    ecs_source = cachedEcs?.SourcePrefixLength,
+                    ecs_scope = cachedEcs?.ScopePrefixLength,
+                    answer_types = cached?.Answer.Select(record => (int)record.Type).ToArray() ?? [],
+                });
+            }
             Console.WriteLine(row.ToJsonString());
         }
     }
