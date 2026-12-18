@@ -72,7 +72,22 @@ TCP frame removal and rejected the same nine mutation controls. The
 repeated this result in two further independent process pairs. Each TLS peer
 observed one authenticated handshake requesting `localhost`; the comparator
 rejected eleven controls, including changed handshake and requested-name
-observations. DoH, DoQ and iterative peers remain unmeasured.
+observations. The [pinned-original DoH/2 capture](resolver-ecs-unsolicited-doh2-reference.json)
+used the same DNS fields over an authenticated HTTP/2 POST to `/dns-query`.
+Two further capture invocations ran four fresh original processes. Both
+normalized reports were byte-identical, SHA-256
+`b9928128d8e8ecd71071c1ed6b70699d47fc8a51c98701aa81511ea702063d1c`.
+The original accepted the unsolicited scoped A, served it warm to the second
+client without another peer request, and retained the A at TTL 60 without
+ECS metadata in a direct cache lookup. The DoH comparator checked exact DNS
+wire bytes, the HTTP method, version, path, host and media types, loaded
+assembly digests, independent process IDs and eleven mutation controls.
+The [Rust DoH/2 daemon regression](../../crates/tdnsd/tests/forwarding_config.rs)
+uses the same synthetic DNS fields and rejects the unsolicited A with
+SERVFAIL. It observes one outbound request, zero second peer requests, a
+plain A for a different name, and recovery after the ten-second failure
+expiry. This is an intentional security difference, pending independent
+review. DoQ and iterative peers remain unmeasured.
 
 The [native connection adapter](../../crates/tdns-resolver/src/backend.rs)
 now rejects unsolicited ECS before the response reaches Hickory resolution,
@@ -236,6 +251,7 @@ capture does not isolate every intermediate admission decision.
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-tcp
 bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-dot
+bash tools/reference/capture_resolver_reply.sh --ecs-unsolicited-doh2
 bash tools/reference/capture_resolver_views.sh --multi-ecs-unsolicited
 bash tools/reference/capture_resolver_views.sh --multi-ecs-unsolicited-all-invalid
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config \

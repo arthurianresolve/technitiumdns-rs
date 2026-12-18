@@ -5078,14 +5078,25 @@ fn s05_forward_002_named_tls_route_authenticates_and_keeps_warm_answer_private()
 
 #[test]
 fn s05_ecs_001_dot_rejects_unsolicited_peer_ecs_before_global_cache() {
+    rejects_unsolicited_encrypted_peer_ecs(false);
+}
+
+#[test]
+fn s05_ecs_001_doh2_rejects_unsolicited_peer_ecs_before_global_cache() {
+    rejects_unsolicited_encrypted_peer_ecs(true);
+}
+
+fn rejects_unsolicited_encrypted_peer_ecs(doh2: bool) {
     let input: serde_json::Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-ecs-unsolicited-dot-inputs.json"
     ))
     .unwrap();
     let first_id = u16::try_from(input["first_id"].as_u64().unwrap()).unwrap();
-    let reference: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-ecs-unsolicited-dot-reference.json"
-    ))
+    let reference: serde_json::Value = serde_json::from_str(if doh2 {
+        include_str!("../../../evidence/s05/resolver-ecs-unsolicited-doh2-reference.json")
+    } else {
+        include_str!("../../../evidence/s05/resolver-ecs-unsolicited-dot-reference.json")
+    })
     .unwrap();
     assert_eq!(
         reference["comparison"]["client_answers"][0],
@@ -5095,11 +5106,16 @@ fn s05_ecs_001_dot_rejects_unsolicited_peer_ecs_before_global_cache() {
         reference["comparison"]["peer_requests"],
         serde_json::json!([1, 0])
     );
-    assert_eq!(reference["trial"]["tls_handshakes"], 1);
-    assert_eq!(
-        reference["trial"]["tls_names"],
-        serde_json::json!(["localhost"])
-    );
+    if doh2 {
+        assert_eq!(reference["trial"]["http"][0]["version"], "HTTP/2");
+        assert_eq!(reference["trial"]["http"][0]["path"], "/dns-query");
+    } else {
+        assert_eq!(reference["trial"]["tls_handshakes"], 1);
+        assert_eq!(
+            reference["trial"]["tls_names"],
+            serde_json::json!(["localhost"])
+        );
+    }
 
     let scratch = Scratch::new();
     let ca = scratch.0.join("upstream-ca.pem");
@@ -5138,52 +5154,73 @@ fn s05_ecs_001_dot_rejects_unsolicited_peer_ecs_before_global_cache() {
         runtime.block_on(async move {
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
             ready_tx.send(listener.local_addr().unwrap()).unwrap();
-            serve_dot(
-                listener,
-                &identity,
-                IngressLimits::default(),
-                move |request| {
-                    observed_tx.send(request.payload.clone()).unwrap();
-                    let query = Message::from_vec(&request.payload).unwrap();
-                    let scoped = query.queries[0].name != alternate_wire
-                        && original_attempts.fetch_add(1, Ordering::SeqCst) == 0;
-                    let mut answer = Message::new(
-                        query.metadata.id,
-                        MessageType::Response,
-                        query.metadata.op_code,
-                    );
-                    answer.metadata.recursion_desired = query.metadata.recursion_desired;
-                    answer.metadata.recursion_available = true;
-                    answer.queries.clone_from(&query.queries);
-                    answer.add_answer(Record::from_rdata(
-                        query.queries[0].name.clone(),
-                        60,
-                        RData::A(if scoped { address } else { plain }),
-                    ));
-                    if scoped {
-                        let mut edns = Edns::new();
-                        edns.set_max_payload(1232);
-                        edns.options_mut()
-                            .insert(EdnsOption::Subnet(ClientSubnet::new(subnet, source, scope)));
-                        answer.set_edns(edns);
-                    }
-                    std::future::ready(Some(answer.to_vec().unwrap()))
-                },
-                async {
-                    let _ = stop_rx.await;
-                },
-            )
-            .await
-            .unwrap();
+            let handler = move |request: tdns_transport::ClientRequest| {
+                observed_tx.send(request.payload.clone()).unwrap();
+                let query = Message::from_vec(&request.payload).unwrap();
+                let scoped = query.queries[0].name != alternate_wire
+                    && original_attempts.fetch_add(1, Ordering::SeqCst) == 0;
+                let mut answer = Message::new(
+                    query.metadata.id,
+                    MessageType::Response,
+                    query.metadata.op_code,
+                );
+                answer.metadata.recursion_desired = query.metadata.recursion_desired;
+                answer.metadata.recursion_available = true;
+                answer.queries.clone_from(&query.queries);
+                answer.add_answer(Record::from_rdata(
+                    query.queries[0].name.clone(),
+                    60,
+                    RData::A(if scoped { address } else { plain }),
+                ));
+                if scoped {
+                    let mut edns = Edns::new();
+                    edns.set_max_payload(1232);
+                    edns.options_mut()
+                        .insert(EdnsOption::Subnet(ClientSubnet::new(subnet, source, scope)));
+                    answer.set_edns(edns);
+                }
+                std::future::ready(Some(answer.to_vec().unwrap()))
+            };
+            let shutdown = async {
+                let _ = stop_rx.await;
+            };
+            if doh2 {
+                serve_doh2(
+                    listener,
+                    &identity,
+                    IngressLimits::default(),
+                    handler,
+                    shutdown,
+                )
+                .await
+                .unwrap();
+            } else {
+                serve_dot(
+                    listener,
+                    &identity,
+                    IngressLimits::default(),
+                    handler,
+                    shutdown,
+                )
+                .await
+                .unwrap();
+            }
         });
     });
     let peer_address: SocketAddr = ready_rx.recv_timeout(Duration::from_secs(2)).unwrap();
-    let endpoint = format!("tls://localhost:{} ({peer_address})", peer_address.port());
+    let endpoint = if doh2 {
+        format!(
+            "https://localhost:{}/dns-query ({peer_address})",
+            peer_address.port()
+        )
+    } else {
+        format!("tls://localhost:{} ({peer_address})", peer_address.port())
+    };
     std::fs::write(
         &config,
         serde_json::json!({
             "networkGroupMap": {"127.0.0.0/8":"one"},
-            "forwarders": [{"name":"peer","forwarderProtocol":"Tls",
+            "forwarders": [{"name":"peer","forwarderProtocol":if doh2 { "Https" } else { "Tls" },
                 "forwarderAddresses":[endpoint],"dnssecValidation":false}],
             "groups": [{"name":"one","forwardings":[{
                 "domains":[name, alternate],"forwarders":["peer"]}]}]
