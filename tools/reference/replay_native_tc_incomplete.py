@@ -169,6 +169,13 @@ def capture(inputs, folder):
                         peer_rows.append({'transport': 'udp', 'id': udp_id,
                                           'incomplete_tc': True})
 
+                        ready, _, _ = select.select([tcp, client], [], [], 4)
+                        if client in ready:
+                            early = client.recv(4096)
+                            observe('client_response_before_tcp', early)
+                            require(False, 'native TC client replied before TCP retry: '
+                                    f'rcode={early[3] & 15 if len(early) >= 4 else "short"}')
+                        require(tcp in ready, 'native TC had no TCP retry or client reply in four seconds')
                         accepted, tcp_source = tcp.accept()
                         accepted.settimeout(4)
                         prefix = read_exact(accepted, 2)
