@@ -1355,6 +1355,20 @@ verify_group(ROOT, [ecs_unsolicited_dot_input_path, ecs_unsolicited_dot_report_p
              '7143aba965d3dc56e2eecb2234383ac883d425e3d52c5607d4e56ecb99633d4e',
              'S05 original DoT unsolicited ECS reference')
 print('S05 original DoT forwarder accepted the unsolicited scoped A, reused it across clients and retained it without ECS metadata; TLS name localhost was observed.')
+ecs_unsolicited_doh_input_path = s05 / 'resolver-ecs-unsolicited-doh2-inputs.json'
+ecs_unsolicited_doh_report_path = s05 / 'resolver-ecs-unsolicited-doh2-reference.json'
+ecs_unsolicited_doh_input_bytes = ecs_unsolicited_doh_input_path.read_bytes()
+ecs_unsolicited_doh_inputs = json.loads(ecs_unsolicited_doh_input_bytes)
+ecs_unsolicited_doh_report = json.loads(ecs_unsolicited_doh_report_path.read_bytes())
+validate_resolver_ecs_unsolicited_reference(ecs_unsolicited_doh_report,
+                                            ecs_unsolicited_doh_inputs,
+                                            ecs_unsolicited_doh_input_bytes,
+                                            'DnsServer UDP/DoH Forwarder',
+                                            ('changed HTTP version', 'changed HTTP path'))
+verify_group(ROOT, [ecs_unsolicited_doh_input_path, ecs_unsolicited_doh_report_path],
+             '274902f792e6643f840c599a158d2c4d824a951e5fc459c648ba8d0584dbb40d',
+             'S05 original DoH unsolicited ECS reference')
+print('S05 original DoH/2 forwarder served an unsolicited scoped A warm across clients and retained it without ECS metadata.')
 ecs_unsolicited_multi_input_path = s05 / 'resolver-ecs-unsolicited-multi-inputs.json'
 ecs_unsolicited_multi_report_path = s05 / 'resolver-ecs-unsolicited-multi-reference.json'
 ecs_unsolicited_multi_input_bytes = ecs_unsolicited_multi_input_path.read_bytes()

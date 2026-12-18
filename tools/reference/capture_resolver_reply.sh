@@ -55,9 +55,10 @@ case "${1:-}" in
     --ecs-unsolicited) fixture=resolver-ecs-unsolicited; comparator=compare_resolver_ecs_unsolicited; mode=(--ecs-unsolicited) ;;
     --ecs-unsolicited-tcp) fixture=resolver-ecs-unsolicited-tcp; comparator=compare_resolver_ecs_unsolicited_tcp; mode=(--ecs-unsolicited-tcp) ;;
     --ecs-unsolicited-dot) fixture=resolver-ecs-unsolicited-dot; comparator=compare_resolver_ecs_unsolicited_dot; mode=(--ecs-unsolicited-dot) ;;
+    --ecs-unsolicited-doh2) fixture=resolver-ecs-unsolicited-doh2; comparator=compare_resolver_ecs_unsolicited_doh2; mode=(--ecs-unsolicited-doh2) ;;
     --cache-admission) fixture=resolver-cache-admission; comparator=compare_resolver_cache_admission; mode=(--cache-admission) ;;
     --cache-maintenance) fixture=resolver-cache-maintenance; comparator=compare_resolver_cache_maintenance; mode=(--cache-maintenance) ;;
-    *) printf 'Usage: %s [--stale|--stale-zero-ttl|--failure|--timeout|--timeout-fallback|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-stale-zero-ttl|--ecs-overlap-concurrent|--ecs-v6-overlap-concurrent|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-covering-client|--ecs-v6-covering-client|--ecs-covering-lower|--ecs-v6-covering-lower|--ecs-v6-stale-covering|--ecs-refused|--ecs-unsolicited|--ecs-unsolicited-tcp|--ecs-unsolicited-dot|--cache-admission|--cache-maintenance]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--stale|--stale-zero-ttl|--failure|--timeout|--timeout-fallback|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-stale-zero-ttl|--ecs-overlap-concurrent|--ecs-v6-overlap-concurrent|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-covering-client|--ecs-v6-covering-client|--ecs-covering-lower|--ecs-v6-covering-lower|--ecs-v6-stale-covering|--ecs-refused|--ecs-unsolicited|--ecs-unsolicited-tcp|--ecs-unsolicited-dot|--ecs-unsolicited-doh2|--cache-admission|--cache-maintenance]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -89,7 +90,7 @@ fi
 if [[ ${1:-} == --ecs-v6-covering-client || ${1:-} == --ecs-v6-covering-lower || ${1:-} == --ecs-v6-stale-covering ]]; then
     ns_setup+='; ip -6 address add 2001:db8:1:100::8/128 dev lo; ip -6 address add 2001:db8:1:180::8/128 dev lo'
 fi
-if [[ ${1:-} == --sharing-dot || ${1:-} == --sharing-doh2 || ${1:-} == --shared-disconnect-dot || ${1:-} == --ecs-unsolicited-dot ]]; then
+if [[ ${1:-} == --sharing-dot || ${1:-} == --sharing-doh2 || ${1:-} == --shared-disconnect-dot || ${1:-} == --ecs-unsolicited-dot || ${1:-} == --ecs-unsolicited-doh2 ]]; then
     trap 'rm -f -- "$record/local.key" "$record/config-a/server.pfx" "$record/config-b/server.pfx"' EXIT
     openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj /CN=localhost \
         -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -addext basicConstraints=critical,CA:FALSE \

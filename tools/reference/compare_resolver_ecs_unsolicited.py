@@ -215,6 +215,12 @@ def validate_reference(report, inputs, input_bytes, path='DnsServer UDP/Forwarde
         require(report['trial']['tls_handshakes'] == 1 and
                 report['trial']['tls_names'] == ['localhost'],
                 'stored unsolicited ECS DoT handshake differs')
+    if path == 'DnsServer UDP/DoH Forwarder':
+        require(report['trial']['http'] == [{
+            'version': 'HTTP/2', 'method': 'POST', 'path': '/dns-query',
+            'host': 'localhost', 'content_type': 'application/dns-message',
+            'accept': 'application/dns-message',
+        }], 'stored unsolicited ECS DoH request differs')
 
 
 def main():
