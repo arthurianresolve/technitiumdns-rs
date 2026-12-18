@@ -2,6 +2,8 @@
 """Compare independent original reporting captures with frozen S05-ECS-001 wire evidence."""
 
 import argparse
+import base64
+import binascii
 import copy
 import hashlib
 import json
@@ -36,7 +38,7 @@ CONTROLS = (
     'query log ECS', 'query log client', 'query log missing',
     'counter no-error', 'counter cached', 'cache record ECS',
     'cache record metadata observer', 'cache record address',
-    'loaded assembly', 'reused process',
+    'loaded assembly', 'reused process', 'query log RRSIG',
 )
 LOG = re.compile(
     r'^\[[^]]+ UTC\] \[(?P<source>127\.0\.0\.3[12]):(?P<port>[0-9]+)\] '
@@ -74,8 +76,26 @@ def normalize_log(line, source, address, signed):
             and answer.startswith('[' + address)
             and answer[len(address) + 1:len(address) + 2] in (']', ','),
             'query log DNS result changed')
-    require((', ' in answer) is signed, 'query log answer signature presence changed')
     require('; ECS: ' not in answer, 'query log ECS changed')
+    if signed:
+        prefix = '[' + address + ', '
+        require(answer.startswith(prefix) and answer.endswith(']'),
+                'query log answer signature presence changed')
+        signature = answer[len(prefix):-1].split()
+        require(len(signature) == 9 and signature[:4] == ['1', '15', '3', '60']
+                and signature[4].isdecimal() and signature[5].isdecimal()
+                and int(signature[4]) > int(signature[5])
+                and signature[6].isdecimal() and 0 <= int(signature[6]) <= 65535
+                and signature[7] == fields['name'] + '.',
+                'query log RRSIG RDATA changed')
+        try:
+            decoded = base64.b64decode(signature[8], validate=True)
+        except binascii.Error as error:
+            raise ValueError('query log RRSIG RDATA changed') from error
+        require(len(decoded) == 64, 'query log RRSIG RDATA changed')
+    else:
+        require(answer == '[' + address + ']',
+                'query log answer signature presence changed')
     return {'source': fields['source'], 'name': fields['name'],
             'type': fields['type'], 'class': fields['class'],
             'rcode': fields['rcode'], 'address_present': True,
@@ -173,6 +193,9 @@ def reject_controls(first, second, logs_a, logs_b, inputs, provenance, baseline)
             'loaded assembly')
     mutated(9, lambda a, b, la, lb: b[0][0][0].__setitem__('process', a[0][0][0]['process']),
             'reused a process')
+    mutated(10, lambda a, b, la, lb: lb[2].__setitem__(
+        1, lb[2][1].split('ANSWER: ', 1)[0] + 'ANSWER: [192.0.2.1, arbitrary]'),
+        'query log RRSIG RDATA changed')
     return results
 
 
@@ -298,7 +321,7 @@ def main(directory, path):
     if build['source_committed']:
         validate_report(result, path, root)
     print('Four paired original reporting trials agreed across eight fresh processes; '
-          'ten cause-specific controls rejected.')
+          'eleven cause-specific controls rejected.')
     print('Source provenance:', 'committed' if build['source_committed'] else 'provisional-uncommitted')
 
 
