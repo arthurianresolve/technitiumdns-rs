@@ -147,8 +147,8 @@ def capture(inputs, folder):
     accepted = None
     try:
         with daemon(udp, views=[{'clients': '0.0.0.0/0', 'default': route}],
-                    processes=processes, udp_payload=inputs['udp_limit'],
-                    client_ms=2000, worker_ms=2000) as (_, listener):
+                    processes=processes, client_ms=2000,
+                    worker_ms=2000) as (_, listener):
             for index, source_ip in enumerate(inputs['client_sources']):
                 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
                     client.bind((source_ip, 0))
