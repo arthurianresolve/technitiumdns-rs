@@ -262,6 +262,9 @@ def capture(folder, binary, spec):
 
 
 def validate_result(result, spec):
+    def same_reply(actual, expected):
+        return {**actual, 'ecs': list(actual['ecs']) if actual['ecs'] else None} == expected
+
     require(result['peer_observer_control'] is True
             and result['direct_cache_state_observed'] is False
             and len(result['rows']) == len(spec['steps']) == 3,
@@ -277,23 +280,23 @@ def validate_result(result, spec):
             'native stale CNAME scope peer work changed')
     require(rows[2]['client_before_peer_reply'] is True,
             'native stale CNAME scope held early ordering changed')
-    require(rows[0]['reply'] == {
+    require(same_reply(rows[0]['reply'], {
         'rcode': 0, 'answers': [{'owner': spec['name'], 'type': 1,
                                 'ttl': 1, 'data': spec['old_address']}],
         'authority_types': [], 'ecs': ['198.51.0.0', 16, 16],
-    }, 'native stale CNAME scope prime reply changed')
-    require(rows[1]['reply'] == {
+    }), 'native stale CNAME scope prime reply changed')
+    require(same_reply(rows[1]['reply'], {
         'rcode': 0, 'answers': [
             {'owner': spec['name'], 'type': 5, 'ttl': 0, 'data': spec['target']},
             {'owner': spec['target'], 'type': 1, 'ttl': 0,
              'data': spec['target_address']}],
         'authority_types': [], 'ecs': ['198.51.100.0', 24, 24],
-    }, 'native stale CNAME scope zero-TTL CNAME reply changed')
-    require(rows[2]['reply'] == {
+    }), 'native stale CNAME scope zero-TTL CNAME reply changed')
+    require(same_reply(rows[2]['reply'], {
         'rcode': 0, 'answers': [{'owner': spec['name'], 'type': 1,
                                 'ttl': 30, 'data': spec['old_address']}],
         'authority_types': [], 'ecs': ['198.51.100.0', 24, 16],
-    }, 'native stale CNAME scope old broad fallback answer changed')
+    }), 'native stale CNAME scope old broad fallback answer changed')
 
 
 def negative_controls(result, build):
