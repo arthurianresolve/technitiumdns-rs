@@ -42,7 +42,9 @@ SOURCES = (
     'crates/tdns-resolver/src/pool.rs',
     'crates/tdns-resolver/src/reply.rs',
     'crates/tdns-wire/src/datagram.rs',
+    'crates/tdns-wire/src/datagram/policy.rs',
     'crates/tdnsd/src/dns.rs',
+    'crates/tdnsd/src/main.rs',
 )
 CONTROLS = (
     'ordinary reply changed',
