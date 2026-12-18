@@ -18,17 +18,24 @@ the original app's configuration artifact. The
 [capture wrapper](../../tools/reference/capture_native_view_atomic.sh) built
 `tdnsd` with Rust 1.99.1, `--locked --offline`, in a fresh ignored Cargo
 target directory. It checked the executable SHA-256 before and after two
-fresh loopback-only network namespaces. Raw wire and process configuration
-remain ignored under `.reference/native-view-atomic-runs/capture.3l3vwu/`.
+fresh loopback-only network namespaces. Build logs and paths remain under
+`.reference/native-view-atomic-runs/capture.hrhqvJ/`; raw wire and process
+configuration remain under the ignored `run.qyrtsal2/` and `run.h6rd7nzi/`
+directories beside it.
+The build used `CARGO_PROFILE_DEV_DEBUG=0` and `CARGO_INCREMENTAL=0`
+without changing the host toolchain. An earlier fresh build failed when
+concurrent generated Cargo targets filled the filesystem; its build log is
+retained under `.reference/native-view-atomic-runs/capture.dYLOXB/` and only
+its generated target directory was cleaned before this successful rerun.
 
 The normalized [first](resolver-view-atomic-native-candidate-a.json) and
 [second](resolver-view-atomic-native-candidate-b.json) reports are bound to
-source commit `83df914`, daemon SHA-256
-`9adf4b988fc9dee99b52a7e5b225a264b37a815cf320d7ff8f58080cb5306b74`,
-and six distinct daemon processes (`3962489`, `3962541`, `3962577`,
-`3962821`, `3962880`, `3962965`). The report hashes are
-`0971ace068ee078103c2a3dddd248c40f7b36edba7a66e16e495e8306f7cc3ef`
-and `3ca735003be46f39d6e8b10bc515ad863b9fa11382016ccb2c99f9e593d02f05`.
+source commit `44fcfca588f88fb37bfdc67cc8ea6cab6b2b9c01`, daemon SHA-256
+`3c061707479c68310a8f98d062510daf5f8dd12215885ed6b896c7f8ed422c70`,
+and six distinct daemon processes (`4051655`, `4051656`, `4051657`,
+`4051717`, `4051718`, `4051723`). The report hashes are
+`9c1a338054adef9fd1668bfcc6accf1d7325da5789ea74dc145b82df94b3dc6b`
+and `ffcc7df1969e7ce7d6d3e07cebaca1a56e8d7547ac8dc38349e17329e6ddb6e8`.
 The two normalized results match after excluding process IDs. Four controls
 changed cold peer attribution, removed held-miss overlap, introduced warm
 peer work and reused a process ID; all were rejected.
