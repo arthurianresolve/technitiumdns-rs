@@ -24,7 +24,12 @@ CONTROLS = (
 
 
 def question_wire(name):
-    return b"".join(bytes([len(label)]) + label.encode("ascii") for label in name.split(".")) + b"\0\0\1\0\1"
+    labels = [] if name == "." else name.removesuffix(".").split(".")
+    require(all(0 < len(label) <= 63 for label in labels)
+            and sum(1 + len(label) for label in labels) + 1 <= 255,
+            "invalid ECS fixture question name")
+    wire = b"".join(bytes([len(label)]) + label.encode("ascii") for label in labels)
+    return wire + b"\0\0\1\0\1"
 
 
 def ecs_option(address, source, scope):
