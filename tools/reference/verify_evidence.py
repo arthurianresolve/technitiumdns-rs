@@ -29,9 +29,11 @@ from replay_native_ecs_private import (
 )
 from replay_native_stale_referral import compare_independent as compare_native_stale_referral
 from replay_native_stale_zero_ttl import compare_independent as compare_native_stale_zero_ttl
+from replay_native_ecs_stale_zero_ttl import compare_independent as compare_native_ecs_stale_zero_ttl
 from compare_resolver_negative_candidate import validate_report as validate_resolver_negative_candidate_report
 from replay_native_view_atomic import compare_independent as compare_native_view_independent
-from check_iterative_ecs_candidate import validate as validate_iterative_ecs_candidate
+from check_iterative_ecs_candidate import (compare_independent as compare_iterative_ecs_independent,
+                                           validate as validate_iterative_ecs_candidate)
 from compare_forwarded_validation import load_report as compare_forwarded_validation
 from compare_resolver_admission import CONTROLS as RESOLVER_ADMISSION_CONTROLS, validate_trial as validate_resolver_admission
 from compare_resolver_disconnect import (CONTROLS as RESOLVER_DISCONNECT_CONTROLS,
@@ -367,11 +369,24 @@ verify_group(ROOT, native_ecs_private_paths,
              'S05 current native ECS private-source Rust daemon replay')
 print('S05 current native ECS private-source replay matched historical outcomes across six fresh daemon processes; cache metadata remains unobserved.')
 iterative_ecs_candidate_path = s05 / 'resolver-iterative-unsolicited-ecs-candidate.json'
-validate_iterative_ecs_candidate(json.loads(iterative_ecs_candidate_path.read_bytes()), ROOT)
+historical_iterative_ecs_candidate = json.loads(iterative_ecs_candidate_path.read_bytes())
+validate_iterative_ecs_candidate(historical_iterative_ecs_candidate, ROOT,
+                                 require_current=False)
 verify_group(ROOT, [iterative_ecs_candidate_path],
              '6574710fd695a9c109b19da2fa55a5e04c7f617c866a16473d45703b09b59e20',
-             'S05 native iterative unsolicited ECS replay')
-print('S05 Rust iterative resolver rejected the unsolicited ECS leaf before cache admission in both validation modes.')
+             'S05 historical native iterative unsolicited ECS replay')
+iterative_ecs_candidate_paths = [
+    s05 / 'resolver-iterative-unsolicited-ecs-candidate-a.json',
+    s05 / 'resolver-iterative-unsolicited-ecs-candidate-b.json',
+]
+compare_iterative_ecs_independent(*iterative_ecs_candidate_paths, ROOT)
+current_iterative_ecs_candidate = json.loads(iterative_ecs_candidate_paths[0].read_bytes())
+if current_iterative_ecs_candidate['profiles'] != historical_iterative_ecs_candidate['profiles']:
+    raise ValueError('S05 current iterative ECS daemon outcomes differ from historical replay')
+verify_group(ROOT, iterative_ecs_candidate_paths,
+             '0575cf341201288b90f5b9e101c28f61bb653b25e41fe7b48c8454bcb5c7f659',
+             'S05 current native iterative unsolicited ECS replay')
+print('S05 current iterative resolver rejected the unsolicited ECS leaf before cache admission in both validation modes across two independent runs.')
 cache_admission_input_path = s05 / 'resolver-cache-admission-inputs.json'
 cache_admission_report_path = s05 / 'resolver-cache-admission-reference.json'
 cache_admission_input_bytes = cache_admission_input_path.read_bytes()
@@ -423,6 +438,15 @@ verify_group(ROOT, [ecs_stale_zero_input_path, ecs_stale_zero_report_path],
              '23e39054d36070356bfe0d8465004d25341a5ef1963a2e0f198af085e2ad5b05',
              'S05 original disjoint ECS TTL-zero stale refresh reference')
 print('S05 pinned ECS TTL-zero refresh kept the disjoint answer warm, retained the new first answer only as stale and refetched on the next read.')
+ecs_stale_zero_candidate_paths = [
+    s05 / 'resolver-ecs-stale-zero-ttl-daemon-candidate-a.json',
+    s05 / 'resolver-ecs-stale-zero-ttl-daemon-candidate-b.json',
+]
+compare_native_ecs_stale_zero_ttl(*ecs_stale_zero_candidate_paths)
+verify_group(ROOT, ecs_stale_zero_candidate_paths,
+             '1bcbf7d852c3c027687069dd71ab1965010e0afadfa7e5ea49c6c2fc0ecc686b',
+             'S05 native disjoint ECS TTL-zero Rust daemon replay')
+print('S05 native disjoint ECS TTL-zero replay preserved the other scope and rejected twelve mutation controls.')
 broadcast_input = (s05 / 'forwarding-peer-broadcast-inputs.json').read_bytes()
 broadcast_report = json.loads((s05 / 'forwarding-peer-broadcast-reference.json').read_text())
 if hashlib.sha256(broadcast_input).hexdigest() != broadcast_report['input_sha256']:
@@ -1181,7 +1205,7 @@ native_view_paths = [
 ]
 compare_native_view_independent(*native_view_paths)
 verify_group(ROOT, native_view_paths,
-             '14ff9bca050ccda9d15fa6582696223507ee39c31747370bd8d4837584025f69',
+             'feb1a8771ed57d60e24c2e9e441dc1c388cad4cf1eefbf2c36511958602ff67b',
              'S05 native view atomicity Rust daemon replay')
 print('S05 native view replay retained separate cold work and warm hits across two independent process sets; Q010 review remains open.')
 

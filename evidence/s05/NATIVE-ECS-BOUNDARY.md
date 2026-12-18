@@ -127,11 +127,25 @@ ordinary signed-leaf control returned `192.0.2.1` with NOERROR; validation
 on also returned RRSIG and AD. An initial test packet with an extra root label
 returned FORMERR before reaching the peer; this was a harness error and is
 not counted as ECS evidence. This control uses the Rust daemon and a
-development-only Rust peer. The [normalized candidate report](resolver-iterative-unsolicited-ecs-candidate.json)
-records both validation profiles, the typed client replies, exact peer paths,
-source commit and SHA-256 digests of the daemon, peer and relevant sources.
-Two separate candidate invocations produced byte-identical reports (SHA-256
-`c6d0eb810733806dc12b5089649a2a2a4caa306bbfb0a882ec06768d40cb292f`).
+development-only Rust peer. The [historical normalized candidate report](resolver-iterative-unsolicited-ecs-candidate.json)
+at source `fdd2d610` records both validation profiles, typed client replies,
+exact peer paths, source commit and SHA-256 digests of the daemon, peer and
+relevant sources. Two separate historical invocations produced byte-identical
+reports (SHA-256 `c6d0eb810733806dc12b5089649a2a2a4caa306bbfb0a882ec06768d40cb292f`).
+The [current report A](resolver-iterative-unsolicited-ecs-candidate-a.json)
+and [report B](resolver-iterative-unsolicited-ecs-candidate-b.json) were captured
+in separate loopback-only namespaces at source `b830d750`. All ten runner and
+synthetic-peer process IDs differ. The daemon executable SHA-256 is
+`5e1e3c78b5f9e5402fc4c9152fe13e785d2f6d116c496e9811f916e3fd4554e6`;
+the peer SHA-256 is
+`a2fa46a99fc50e83ed03d68088c6d25c459b4b4820cc7f13df8953a2f9794ed4`.
+Both reports have identical normalized profile outcomes and match the
+historical report: four cold requests, zero warm requests and one after
+failure expiry in each validation mode. Four deliberate mutations were
+rejected for answer admission, warm peer work, ECS scope and signed-control
+AD. The first default-debug build failed when the host disk filled; its log
+and provenance remain in the ignored run directory. The low-debuginfo,
+nonincremental retry passed. Direct Rust cache metadata is unobserved.
 
 The [pinned-original iterative input](resolver-iterative-unsolicited-ecs-inputs.json)
 and [normalized reference report](resolver-iterative-unsolicited-ecs-reference.json)
@@ -381,4 +395,10 @@ cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture
 outer=$(readlink /proc/self/ns/net)
 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; python3 -B tools/reference/replay_iterative_unsolicited_ecs.py target/debug/tdnsd tools/resolver-spike/target/debug/tdns-resolver-spike "$1"' sh "$outer"
 # Repeat the preceding command in a second independent namespace.
+bash tools/reference/capture_native_iterative_ecs.sh
+python3 -B tools/reference/check_iterative_ecs_candidate.py --historical-report \
+  evidence/s05/resolver-iterative-unsolicited-ecs-candidate.json
+python3 -B tools/reference/check_iterative_ecs_candidate.py --compare \
+  evidence/s05/resolver-iterative-unsolicited-ecs-candidate-a.json \
+  evidence/s05/resolver-iterative-unsolicited-ecs-candidate-b.json
 ```
