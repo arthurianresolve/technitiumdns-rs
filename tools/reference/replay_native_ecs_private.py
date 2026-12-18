@@ -429,7 +429,7 @@ def provenance(daemon_path):
             'input_sha256': sha(INPUT), 'original_reference_sha256': sha(ORIGINAL)}
 
 
-def validate_report(report, root=ROOT):
+def validate_report(report, root=ROOT, *, require_current=True):
     spec = json.loads(INPUT.read_bytes())
     original = json.loads(ORIGINAL.read_bytes())
     validate_original(original, INPUT, root)
@@ -453,7 +453,7 @@ def validate_report(report, root=ROOT):
                                         cwd=root, check=False, capture_output=True)
         require(committed_blob.returncode == 0
                 and hashlib.sha256(committed_blob.stdout).hexdigest() == digest
-                and sha(root / path) == digest,
+                and (not require_current or sha(root / path) == digest),
                 f'native ECS candidate source changed: {path}')
     require(len(report['process_ids']) == 3
             and all(type(pid) is int and pid > 0 for pid in report['process_ids'])
@@ -502,25 +502,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('daemon', nargs='?', help='tdnsd executable for an isolated capture')
     parser.add_argument('--report', type=Path, help='validate a committed normalized report offline')
+    parser.add_argument('--historical-report', type=Path,
+                        help='validate historical source blobs without claiming current freshness')
     parser.add_argument('--compare', nargs=2, type=Path,
                         metavar=('FIRST', 'SECOND'), help='compare two committed isolated captures')
     parser.add_argument('--check-sources', action='store_true',
                         help='require all relevant replay and daemon sources to match HEAD')
     args = parser.parse_args()
     if args.check_sources:
-        require(args.daemon is None and args.report is None and args.compare is None,
+        require(args.daemon is None and args.report is None and args.historical_report is None
+                and args.compare is None,
                 'source check does not start a capture')
         print(check_committed_sources())
         return
     if args.compare is not None:
-        require(args.daemon is None and args.report is None,
+        require(args.daemon is None and args.report is None and args.historical_report is None,
                 'independent comparison does not start a capture')
         print(json.dumps(compare_independent(*args.compare), indent=2))
         return
     if args.report is not None:
-        require(args.daemon is None, 'offline report validation does not start tdnsd')
+        require(args.daemon is None and args.historical_report is None,
+                'offline report validation does not start tdnsd')
         validate_report(json.loads(args.report.read_bytes()))
         print('Committed native ECS private-source candidate evidence verified offline.')
+        return
+    if args.historical_report is not None:
+        require(args.daemon is None, 'historical report validation does not start tdnsd')
+        validate_report(json.loads(args.historical_report.read_bytes()), require_current=False)
+        print('Historical native ECS private-source candidate source blobs verified offline.')
         return
     require(args.daemon is not None, 'tdnsd executable required for capture')
     require(Path.cwd().resolve() == ROOT, 'capture from the repository root')
