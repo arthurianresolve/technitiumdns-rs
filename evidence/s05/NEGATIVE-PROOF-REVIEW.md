@@ -94,6 +94,29 @@ disposition or performance acceptance. Q040 remains open pending peer-work
 adjudication and independent review; S05/S06 integrated acceptance also
 remains open.
 
+## Signed semantic denial controls
+
+The later `S05-VALIDATION-002` daemon replay adds two **candidate-only**
+controls to the four frozen original-server comparisons. The synthetic peer
+signs the same SOA and NSEC RRsets with the same child key as the valid
+negative cases, then changes one signed NSEC field before sending it:
+
+| Control | Contradiction | Checked daemon result |
+| --- | --- | --- |
+| `wrong_nxdomain_interval` | The apex-to-`a.lab.example.com` NSEC interval ends before `absent.lab.example.com`. | SERVFAIL, AD clear. |
+| `wrong_nodata_bitmap` | The exact-owner NSEC bitmap advertises A while the reply claims NODATA for A. | SERVFAIL, AD clear. |
+
+For each control, a CD read returned the signed SOA and NSEC records with
+their intended successor or A bitmap. The next checked read still returned
+SERVFAIL with AD clear. Two fresh network-namespace processes each passed
+all four frozen scenarios plus both controls. Each control's cold read sent
+nine peer requests, including exactly one A request for the queried name.
+The replay checks the canonical name order and parses the CD-visible NSEC
+fields independently of the daemon's verdict. The controls verify that this
+candidate does not treat a valid NSEC signature alone as a denial proof.
+They are not original-server observations and do not close Q040 or grant
+integrated acceptance.
+
 ## Reproduce
 
 From the repository root, with the S00 pinned .NET 10 reference checkout and

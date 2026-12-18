@@ -246,8 +246,10 @@ pub(crate) async fn serve_at(
         | "mixed_bogus"
         | "nodata"
         | "bad_denial"
+        | "wrong_nodata_bitmap"
         | "nxdomain"
         | "bad_nxdomain"
+        | "wrong_nxdomain_interval"
         | "stale_valid"
         | "stale_bogus_early"
         | "stale_bogus_late"
@@ -550,23 +552,24 @@ pub(crate) async fn serve_at(
             reply
         } else if name == QUESTION
             && kind == RecordType::A
-            && matches!(workload, "nodata" | "bad_denial")
+            && matches!(workload, "nodata" | "bad_denial" | "wrong_nodata_bitmap")
         {
             use super::{NSEC, SOA};
             let apex = child.signer_name();
             let ns = Name::from_ascii("ns.lab.example.com.").map_err(io::Error::other)?;
             let mail = Name::from_ascii("hostmaster.lab.example.com.").map_err(io::Error::other)?;
             let soa = RData::SOA(SOA::new(ns.clone(), mail, 1, 60, 60, 600, 60));
-            let proof = RData::DNSSEC(DNSSECRData::NSEC(NSEC::new(
-                ns,
-                [
-                    RecordType::NS,
-                    RecordType::SOA,
-                    RecordType::RRSIG,
-                    RecordType::NSEC,
-                    RecordType::DNSKEY,
-                ],
-            )));
+            let mut types = vec![
+                RecordType::NS,
+                RecordType::SOA,
+                RecordType::RRSIG,
+                RecordType::NSEC,
+                RecordType::DNSKEY,
+            ];
+            if workload == "wrong_nodata_bitmap" {
+                types.push(RecordType::A);
+            }
+            let proof = RData::DNSSEC(DNSSECRData::NSEC(NSEC::new(ns, types)));
             let mut denial = signed(&child, apex, proof, inception)?;
             if workload == "bad_denial" {
                 alter_signature(&mut denial)?;
@@ -578,7 +581,10 @@ pub(crate) async fn serve_at(
             reply
         } else if name == DENIED_NAME
             && matches!(kind, RecordType::A | RecordType::NS)
-            && matches!(workload, "nxdomain" | "bad_nxdomain")
+            && matches!(
+                workload,
+                "nxdomain" | "bad_nxdomain" | "wrong_nxdomain_interval"
+            )
         {
             use super::{NSEC, SOA};
             let apex = child.signer_name();
@@ -587,8 +593,13 @@ pub(crate) async fn serve_at(
             let soa = RData::SOA(SOA::new(ns, mail, 1, 60, 60, 600, 60));
             // The apex-to-z interval denies both the absent owner and its
             // wildcard. The zone's apex still exists and signs this proof.
+            let next_name = if workload == "wrong_nxdomain_interval" {
+                "a.lab.example.com."
+            } else {
+                "z.lab.example.com."
+            };
             let proof = RData::DNSSEC(DNSSECRData::NSEC(NSEC::new(
-                Name::from_ascii("z.lab.example.com.").map_err(io::Error::other)?,
+                Name::from_ascii(next_name).map_err(io::Error::other)?,
                 [
                     RecordType::NS,
                     RecordType::SOA,

@@ -46,6 +46,34 @@ def exchange(client, spec, scenario, name, index, checking_disabled):
     }
 
 
+def control_cd_read(client, spec, name, rcode, next_name, a_present):
+    ident = spec['first_id'] + 1
+    opt = struct.pack('!BHHIH', 0, 41, spec['udp_limit'], 0x8000, 0)
+    qwire = question({'name': name})
+    client.send(struct.pack('!6H', ident, 0x110, 1, 0, 0, 1) + qwire + opt)
+    wire = client.recv(4096)
+    wire_id, flags = struct.unpack_from('!HH', wire)
+    answers, authorities, additional = record_sections(wire)
+    require(wire_id == ident and flags & 0x8000 and flags & 0x10
+            and not flags & 0x20 and flags & 15 == rcode
+            and not answers and [record.kind for record in authorities] == [6, 46, 47, 46]
+            and len(additional) == 1 and additional[0].kind == 41,
+            'signed denial control was not visible to a CD client')
+    signatures = [struct.unpack_from('!HB', record.data) for record in authorities
+                  if record.kind == 46]
+    require(signatures == [(6, 15), (47, 15)],
+            'signed denial control lost its SOA or NSEC signature')
+    nsec = authorities[2].data
+    prefix = question({'name': next_name})[:-4]
+    require(nsec.startswith(prefix) and len(nsec) > len(prefix) + 2,
+            'signed denial control NSEC successor changed')
+    bitmap = nsec[len(prefix):]
+    require(bitmap[0] == 0 and 1 <= bitmap[1] <= 32
+            and len(bitmap) >= bitmap[1] + 2
+            and bool(bitmap[2] & 0x40) is a_present,
+            'signed denial control NSEC A bitmap changed')
+
+
 def compare():
     spec, reference = fixture('negative-proof')
     require(spec['case'] == 'S05-VALIDATION-002' and len(reference['trials']) == 4,
@@ -79,6 +107,34 @@ def compare():
             if os.environ.get('TDNS_NEGATIVE_TRACE') == '1':
                 print(json.dumps(cold_queries, sort_keys=True))
             print(f'{scenario}: four replies matched, {len(cold_queries)} cold peer requests')
+
+    # This synthetic peer signs the same apex NSEC RRset as the valid
+    # NXDOMAIN case, but its successor is before the absent owner. A valid
+    # signature alone cannot establish that the queried name is absent.
+    require(canonical_key('lab.example.com') < canonical_key('a.lab.example.com')
+            < canonical_key('absent.lab.example.com'),
+            'wrong-interval control lost its independent canonical ordering')
+    # The second control advertises A at the exact owner while claiming
+    # NODATA for A. Both NSEC fields are signed by the valid child key.
+    for scenario, name, rcode, next_name, a_present in (
+            ('wrong_nxdomain_interval', 'absent.lab.example.com', 3,
+             'a.lab.example.com', False),
+            ('wrong_nodata_bitmap', 'lab.example.com', 0,
+             'ns.lab.example.com', True)):
+        with authority('validation', scenario, True) as (client, root, _):
+            invalid = exchange(client, spec, scenario, name, 0, False)
+            trace = observations(root)
+            require(invalid['rcode'] == 2 and not invalid['ad']
+                    and not invalid['answers'] and not invalid['authority']
+                    and trace and sum(row['type'] == 1 and row['name'] == name + '.'
+                                      for row in trace) == 1,
+                    f'{scenario} signed denial was accepted: {invalid}, {trace}')
+            control_cd_read(client, spec, name, rcode, next_name, a_present)
+            checked = exchange(client, spec, scenario, name, 2, False)
+            require(checked['rcode'] == 2 and not checked['ad']
+                    and not checked['authority'],
+                    f'{scenario} checked read after CD accepted the denial')
+            print(f'{scenario}: SERVFAIL without AD, {len(trace)} cold peer requests')
 
 
 if __name__ == '__main__':
