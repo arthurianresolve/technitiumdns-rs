@@ -2,7 +2,8 @@
 """Capture S05-ECS-001 on the native Rust daemon in a disposable network namespace.
 
 Run from the repository root after building tdnsd with Rust 1.99.1:
-  unshare --user --map-root-user --net -- python3 -B \
+  TDNS_ECS_PARENT_NETNS="$(readlink /proc/self/ns/net)" \
+      unshare --user --map-root-user --net -- python3 -B \
       tools/reference/replay_native_ecs_private.py target/debug/tdnsd
 
 Validate a reviewed, source-committed normalized report without .NET or a DNS daemon:
@@ -39,6 +40,7 @@ INPUT = ROOT / 'evidence/s05/resolver-ecs-private-source-inputs.json'
 ORIGINAL = ROOT / 'evidence/s05/resolver-ecs-private-source-reference.json'
 PEER = ('127.0.0.11', 53011)
 SOURCES = (
+    'tools/reference/capture_native_ecs_private.sh',
     'tools/reference/replay_native_ecs_private.py',
     'tools/reference/replay_resolver_service.py',
     'tools/reference/compare_resolver_ecs_private.py',
@@ -53,18 +55,25 @@ SOURCES = (
     'crates/tdns-resolver/src/config.rs',
     'crates/tdns-resolver/src/lib.rs',
     'crates/tdns-resolver/src/reply.rs',
+    'crates/tdns-cache/src/ecs_cache.rs',
+    'crates/tdns-cache/src/lib.rs',
     'crates/tdnsd/src/dns.rs',
     'crates/tdnsd/src/main.rs',
     'crates/tdns-wire/src/datagram.rs',
     'crates/tdns-wire/src/datagram/ecs_wire.rs',
     'crates/tdns-wire/src/datagram/policy.rs',
     'Cargo.toml',
+    'crates/tdns-cache/Cargo.toml',
+    'crates/tdns-resolver/Cargo.toml',
+    'crates/tdns-wire/Cargo.toml',
+    'crates/tdnsd/Cargo.toml',
     'Cargo.lock',
 )
 CONTROLS = (
     'explicit-private warm ECS omitted',
     'special-use socket ECS disclosed upstream',
     'warm peer work introduced',
+    'client OPT removed',
 )
 
 
@@ -73,8 +82,15 @@ def sha(path):
 
 
 def require_isolated_namespace():
-    require(os.readlink('/proc/self/ns/net') != os.readlink('/proc/1/ns/net'),
-            'run only in a new network namespace')
+    parent = os.environ.get('TDNS_ECS_PARENT_NETNS')
+    require(parent is not None and parent.startswith('net:[')
+            and os.readlink('/proc/self/ns/net') != parent,
+            'run only in a network namespace distinct from TDNS_ECS_PARENT_NETNS')
+    links = json.loads(subprocess.check_output(['ip', '-j', 'link', 'show'], text=True))
+    routes = json.loads(subprocess.check_output(['ip', '-j', '-4', 'route', 'show'], text=True))
+    v6_routes = json.loads(subprocess.check_output(['ip', '-j', '-6', 'route', 'show'], text=True))
+    require({link['ifname'] for link in links} == {'lo'} and not routes and not v6_routes,
+            'isolated network namespace has another interface or route')
     subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True, capture_output=True)
     for source in ('192.0.2.31', '192.0.2.32'):
         subprocess.run(['ip', 'address', 'add', source + '/32', 'dev', 'lo'],
@@ -108,11 +124,17 @@ def parse_ecs_option(data):
     return found
 
 
-def packet_ecs(packet):
+def opt_data(packet, spec, label):
     _answers, _authorities, additionals = record_sections(packet)
-    opts = [record for record in additionals if record.kind == 41]
-    require(len(opts) <= 1, 'multiple OPT records in synthetic trial')
-    return parse_ecs_option(opts[0].data) if opts else None
+    require(len(additionals) == 1, f'{label} OPT count differs')
+    opt, = additionals
+    require(opt.owner == '' and opt.kind == 41 and opt.dns_class == spec['udp_limit']
+            and opt.ttl == 0, f'{label} OPT header differs')
+    return opt.data
+
+
+def packet_ecs(packet, spec, label):
+    return parse_ecs_option(opt_data(packet, spec, label))
 
 
 def ecs_text(ecs):
@@ -130,27 +152,36 @@ def query(spec, scenario, ident):
 
 
 def peer_reply(request, spec):
-    ident, flags, questions, answers, authorities, _additionals = struct.unpack_from('!6H', request)
+    ident, flags, questions, answers, authorities, additionals = struct.unpack_from('!6H', request)
     name, end = read_name(request, 12)
-    require((flags & 0x8000) == 0 and questions == 1 and answers == authorities == 0
+    require((flags, questions, answers, authorities, additionals) == (0x0100, 1, 0, 0, 1)
             and name == spec['name'] and request[end:end + 4] == b'\0\1\0\1',
             'native peer query differs from pinned A question')
+    request_opt = opt_data(request, spec, 'peer query')
+    sent = parse_ecs_option(request_opt)
+    require(request_opt == (b'' if sent is None else
+            ecs_option(ipaddress.ip_address(sent['address']), sent['source'], sent['scope'])),
+            'peer query ECS option bytes differ')
     option = b''
-    sent = packet_ecs(request)
     if sent is not None:
         option = ecs_option(ipaddress.ip_address(sent['address']),
                             sent['source'], sent['source'])
     question = request[12:end + 4]
     answer = (b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, spec['ttl'], 4)
               + ipaddress.ip_address(spec['answer']).packed)
-    return (struct.pack('!6H', ident, 0x8180, 1, 1, 0, 1) + question + answer
-            + struct.pack('!BHHIH', 0, 41, spec['udp_limit'], 0, len(option)) + option), sent
+    response = (struct.pack('!6H', ident, 0x8180, 1, 1, 0, 1) + question + answer
+                + struct.pack('!BHHIH', 0, 41, spec['udp_limit'], 0, len(option)) + option)
+    require(opt_data(response, spec, 'peer response') == option,
+            'peer response ECS option bytes differ')
+    return response, sent, request_opt.hex(), option.hex()
 
 
 def inspect_client_reply(reply, spec, ident):
-    observed_id, flags, questions, _answers, _authorities, _additionals = struct.unpack_from('!6H', reply)
+    observed_id, flags, questions, answers_count, authorities_count, additional_count = struct.unpack_from('!6H', reply)
     name, end = read_name(reply, 12)
-    require(observed_id == ident and flags & 0x8000 and questions == 1
+    require(observed_id == ident
+            and (flags, questions, answers_count, authorities_count, additional_count)
+            == (0x8180, 1, 1, 0, 1)
             and name == spec['name'] and reply[end:end + 4] == b'\0\1\0\1',
             'native client reply ID or question differs')
     answers, _authorities, _additionals = record_sections(reply)
@@ -158,9 +189,14 @@ def inspect_client_reply(reply, spec, ident):
             and answers[0].kind == 1 and answers[0].dns_class == 1
             and len(answers[0].data) == 4,
             'native client A answer shape differs')
+    option = opt_data(reply, spec, 'client reply')
+    ecs = parse_ecs_option(option)
+    require(option == (b'' if ecs is None else
+            ecs_option(ipaddress.ip_address(ecs['address']), ecs['source'], ecs['scope'])),
+            'client reply ECS option bytes differ')
     return {'rcode': flags & 0xf, 'flags': flags,
             'answer': str(ipaddress.ip_address(answers[0].data)),
-            'ttl': answers[0].ttl, 'ecs': packet_ecs(reply)}
+            'ttl': answers[0].ttl, 'ecs': ecs, 'opt_data_hex': option.hex()}
 
 
 def exchange(client, peer, packet, spec, ident, trace):
@@ -178,11 +214,13 @@ def exchange(client, peer, packet, spec, ident, trace):
             trace('peer_query', wire)
             require(len(peers) < 8 and remote[0] == '127.0.0.1',
                     'unbounded or non-loopback peer request')
-            response, ecs = peer_reply(wire, spec)
+            response, ecs, query_opt_hex, response_opt_hex = peer_reply(wire, spec)
             trace('peer_response', response)
             peer.sendto(response, remote)
             peers.append({'query_hex': wire.hex(), 'response_hex': response.hex(),
-                          'query_ecs': ecs, 'response_ecs': packet_ecs(response),
+                          'query_ecs': ecs, 'response_ecs': packet_ecs(response, spec, 'peer response'),
+                          'query_opt_data_hex': query_opt_hex,
+                          'response_opt_data_hex': response_opt_hex,
                           'source_ip': remote[0]})
         if client in ready:
             reply = client.recv(4096)
@@ -244,8 +282,11 @@ def capture_scenario(spec, scenario, folder):
                              f"{scenario['client_ecs']['address']}/{scenario['client_ecs']['source']}"),
         'peer_query_ecs': ecs_text(raw[0]['peers'][0]['query_ecs']) if raw[0]['peers'] else None,
         'peer_response_ecs': ecs_text(raw[0]['peers'][0]['response_ecs']) if raw[0]['peers'] else None,
+        'peer_query_opt_data_hex': raw[0]['peers'][0]['query_opt_data_hex'] if raw[0]['peers'] else None,
+        'peer_response_opt_data_hex': raw[0]['peers'][0]['response_opt_data_hex'] if raw[0]['peers'] else None,
         'client_response_ecs': [ecs_text(row['reply']['ecs']) for row in raw],
         'client_response_ecs_typed': [row['reply']['ecs'] for row in raw],
+        'client_response_opt_data_hex': [row['reply']['opt_data_hex'] for row in raw],
         'peer_requests': [len(row['peers']) for row in raw],
         'client_rcodes': [row['reply']['rcode'] for row in raw],
         'client_flags': [row['reply']['flags'] for row in raw],
@@ -290,6 +331,12 @@ def validate_candidate(results, spec):
         ],
         'public_socket_no_client_ecs': [None, None],
     }
+    private_option = ecs_option(ipaddress.ip_address('10.77.88.0'), 24, 0).hex()
+    expected_client_opt = {
+        'private_socket_no_client_ecs': ['', ''],
+        'explicit_private_client_ecs': [private_option, private_option],
+        'public_socket_no_client_ecs': ['', ''],
+    }
     require([row['scenario'] for row in results] == list(expected_client_ecs),
             'native ECS candidate scenario set differs')
     for row, scenario in zip(results, spec['scenarios'], strict=True):
@@ -303,8 +350,13 @@ def validate_candidate(results, spec):
         require(row['client_response_ecs'] == expected_client_ecs[name]
                 and row['client_response_ecs_typed'] == expected_client_typed[name],
                 f'{name}: client ECS policy differs')
+        require(row['client_response_opt_data_hex'] == expected_client_opt[name],
+                f'{name}: client OPT differs')
         require(row['peer_query_ecs'] is None and row['peer_response_ecs'] is None,
                 f'{name}: private or special-use ECS disclosed upstream')
+        require(row['peer_query_opt_data_hex'] == ''
+                and row['peer_response_opt_data_hex'] == '',
+                f'{name}: peer OPT differs')
         require(row['peer_requests'] == [1, 0] and not row['late_peer_request'],
                 f'{name}: cold/warm peer work differs')
         require(row['answer'] == spec['answer'] and row['client_rcodes'] == [0, 0]
@@ -347,6 +399,15 @@ def negative_controls(results, spec):
                 f'{CONTROLS[2]} rejected for wrong reason: {error}')
     else:
         raise ValueError(f'negative control accepted: {CONTROLS[2]}')
+    bad = copy.deepcopy(results)
+    bad[0]['client_response_opt_data_hex'][1] = None
+    try:
+        validate_candidate(bad, spec)
+    except ValueError as error:
+        require('client OPT differs' in str(error),
+                f'{CONTROLS[3]} rejected for wrong reason: {error}')
+    else:
+        raise ValueError(f'negative control accepted: {CONTROLS[3]}')
 
 
 def provenance(daemon_path):
@@ -400,16 +461,62 @@ def validate_report(report, root=ROOT):
             and len(report['results']) == len(spec['scenarios']) == 3,
             'native ECS daemon process or scenario count differs')
     validate_candidate(report['results'], spec)
+    negative_controls(report['results'], spec)
     require(report['reference_comparison'] == compare_to_original(report['results'], original)
             and report['controls_rejected'] == list(CONTROLS),
             'native ECS candidate comparison or controls differ')
+
+
+def check_committed_sources():
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
+                                    cwd=ROOT, text=True).strip()
+    require(not dirty, 'native ECS replay sources have uncommitted changes')
+    for path in SOURCES:
+        blob = subprocess.run(['git', 'show', f'{commit}:{path}'],
+                              cwd=ROOT, check=False, capture_output=True)
+        require(blob.returncode == 0
+                and hashlib.sha256(blob.stdout).hexdigest() == sha(ROOT / path),
+                f'native ECS replay source not committed: {path}')
+    return commit
+
+
+def compare_independent(first_path, second_path):
+    first = json.loads(first_path.read_bytes())
+    second = json.loads(second_path.read_bytes())
+    validate_report(first)
+    validate_report(second)
+    ids = first['process_ids'] + second['process_ids']
+    require(len(ids) == len(set(ids)) == 6, 'native ECS independent process IDs reused')
+    one = {key: value for key, value in first.items() if key != 'process_ids'}
+    two = {key: value for key, value in second.items() if key != 'process_ids'}
+    require(one == two, 'native ECS independent normalized observations differ')
+    return {'case': first['case'], 'source_commit': first['provenance']['source_commit'],
+            'daemon_executable_sha256': first['provenance']['daemon_executable_sha256'],
+            'first_report': str(first_path), 'first_sha256': sha(first_path),
+            'second_report': str(second_path), 'second_sha256': sha(second_path),
+            'process_ids': ids, 'controls_rejected': first['controls_rejected']}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('daemon', nargs='?', help='tdnsd executable for an isolated capture')
     parser.add_argument('--report', type=Path, help='validate a committed normalized report offline')
+    parser.add_argument('--compare', nargs=2, type=Path,
+                        metavar=('FIRST', 'SECOND'), help='compare two committed isolated captures')
+    parser.add_argument('--check-sources', action='store_true',
+                        help='require all relevant replay and daemon sources to match HEAD')
     args = parser.parse_args()
+    if args.check_sources:
+        require(args.daemon is None and args.report is None and args.compare is None,
+                'source check does not start a capture')
+        print(check_committed_sources())
+        return
+    if args.compare is not None:
+        require(args.daemon is None and args.report is None,
+                'independent comparison does not start a capture')
+        print(json.dumps(compare_independent(*args.compare), indent=2))
+        return
     if args.report is not None:
         require(args.daemon is None, 'offline report validation does not start tdnsd')
         validate_report(json.loads(args.report.read_bytes()))
