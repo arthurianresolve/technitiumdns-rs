@@ -14,7 +14,9 @@ The [prior implementation-source `98fff65` rerun](INTEGRATION-2026-12-18-98FFF65
 available integrated controls, including the later TTL-zero, signed-denial,
 unsolicited-ECS and explicit-peer invalid-response cache regressions. It does
 not fill the unmatched Q043 matrix or replace a reviewer decision for any of
-the 47 rows. The later
+the 47 rows. The [current native-source rerun](INTEGRATION-2026-12-18-CURRENT-NATIVE.md)
+passed its available integrated checks, but they still omit opt-in native ECS
+and do not approve any deviation. The later
 pinned-original covering-client capture confirms the corrected upper-half
 miss. Its lower-half broad-scope
 selection remains under `S05-ECS-LONGEST`; the later covered IPv6 socket-client

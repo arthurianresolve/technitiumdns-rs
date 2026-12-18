@@ -213,6 +213,8 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 ### S05 verification and S06 handoff
 
+The [current native-source integration rerun](../evidence/s05/INTEGRATION-2026-12-18-CURRENT-NATIVE.md) passed the available MSRV and namespace controls after the opt-in ECS code landed. Its existing native replay does not exercise opt-in ECS; the Q043 matched daemon matrix and independent S05/S06 acceptance remain open.
+
 The [S05 exit review](../evidence/s05/EXIT.md) records the tested build, comparison rules and reviewed differences. Its acceptance covers opt-in service in the isolated Linux tests at that recorded build. The [prior implementation-source rerun at `98fff65`](../evidence/s05/INTEGRATION-2026-12-18-98FFF65.md) includes the [native unsolicited-ECS response guard and bounded explicit-peer failure cache](../evidence/s05/NATIVE-ECS-BOUNDARY.md#unsolicited-peer-ecs-while-native-ecs-is-disabled) and the later mixed-failure correction; local and GitHub controls passed. Paired original UDP, TCP and DoT captures and the later [mixed-peer](../evidence/s05/resolver-ecs-unsolicited-multi-reference.json) and [all-invalid](../evidence/s05/resolver-ecs-unsolicited-multi-all-invalid-reference.json) two-target UDP captures measured admission of the invalid scoped answer. Independent review of the intentional Rust rejection remains open. A pilot still requires integrated authority acceptance, administration, telemetry and release qualification.
 
 Later native resolver work adds opt-in scoped ECS for UDP/TCP forwarders with
