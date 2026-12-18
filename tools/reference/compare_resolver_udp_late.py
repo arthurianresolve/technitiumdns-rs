@@ -48,7 +48,7 @@ CONTROLS = (
     'wrong-ID SERVFAIL diagnostic changed',
     'malformed injection removed',
     'wrong-ID relation changed',
-    'early client reply introduced',
+    'early client reply removed',
     'extra peer work introduced',
     'loaded assembly digest changed',
     'runner source digest changed',
@@ -399,7 +399,7 @@ def negative_controls(report, inputs):
     reject(CONTROLS[2], 'normalized malformed wrong-ID injection differs',
            lambda row: row['rows'][1]['injections'][0].__setitem__('wire_hex', '010000ff'))
     reject(CONTROLS[3], 'normalized timing or peer work differs',
-           lambda row: row['rows'][0].__setitem__('early_client_reply', True))
+           lambda row: row['rows'][0].__setitem__('early_client_reply', False))
     reject(CONTROLS[4], 'normalized timing or peer work differs',
            lambda row: row['rows'][0].__setitem__('peer_requests', 2))
     reject(CONTROLS[5], 'loaded assembly digest differs',
