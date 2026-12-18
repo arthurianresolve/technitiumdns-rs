@@ -24,6 +24,7 @@ from compare_resolver_iterative_ecs import validate_reference as validate_iterat
 from compare_resolver_ecs_reporting import validate_report as validate_resolver_ecs_reporting_report
 from compare_resolver_ecs_private import validate_report as validate_resolver_ecs_private_report
 from replay_native_ecs_private import validate_report as validate_native_ecs_private_report
+from replay_native_stale_referral import compare_independent as compare_native_stale_referral
 from compare_resolver_negative_candidate import validate_report as validate_resolver_negative_candidate_report
 from check_iterative_ecs_candidate import validate as validate_iterative_ecs_candidate
 from compare_forwarded_validation import load_report as compare_forwarded_validation
@@ -122,6 +123,7 @@ from compat_deviations import check as check_compat_deviations, check_adjudicati
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
+from replay_native_ecs_v6_cap import compare_independent as compare_native_ecs_v6_cap
 
 folder = ROOT / 'evidence/s00'
 verify_s00(folder)
@@ -670,6 +672,15 @@ verify_group(ROOT, [stale_referral_input_path, stale_referral_report_path],
              '55843d15990fd519e09d5db94fd086fb08fbc7a3edc88fcf9bfe3d1f7a70fd38',
              'S05 original stale-referral reference')
 print('S05 pinned NS-only stale refresh replaced the old stale A with empty NOERROR; eight controls rejected.')
+stale_referral_candidate_paths = [
+    s05 / 'resolver-stale-referral-daemon-candidate-a.json',
+    s05 / 'resolver-stale-referral-daemon-candidate-b.json',
+]
+compare_native_stale_referral(*stale_referral_candidate_paths)
+verify_group(ROOT, stale_referral_candidate_paths,
+             '589b3cf884492da691941caac8827759df1d47b8d2590d2b3446cd2028b1a457',
+             'S05 native stale-referral Rust daemon replay')
+print('S05 native stale-referral daemon retained the A with EDE 3 in two source-bound processes; original empty NOERROR remains a pending deviation.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)
@@ -1511,6 +1522,15 @@ verify_group(ROOT, [ecs_v6_cap_input_path, ecs_v6_cap_report_path],
              '7522daa5ae8d3cd8cc7dd9f24814aadbf308f6ae4f91c77e4f4a62559fcb1258',
              'S05 original IPv6 ECS source-cap client-wire reference')
 print('S05 original /64 IPv6 ECS query reached its peer at /56; cold scope /128 became warm scope /56 with one peer request.')
+native_ecs_v6_cap_paths = [
+    s05 / 'resolver-ecs-v6-cap-native-candidate-a.json',
+    s05 / 'resolver-ecs-v6-cap-native-candidate-b.json',
+]
+compare_native_ecs_v6_cap(*native_ecs_v6_cap_paths)
+verify_group(ROOT, native_ecs_v6_cap_paths,
+             'ccd19d625e7b67c0e3b7a07acf36de36f51618fd4138e5a35869733fc36aea0e',
+             'S05 native IPv6 ECS source-cap Rust daemon replay')
+print('S05 native IPv6 ECS source-cap daemon replay retained client /64 and upstream scope /128 in two independent processes; direct cache metadata remains unobserved.')
 ecs_zero_input_path = s05 / 'resolver-ecs-zero-wire-inputs.json'
 ecs_zero_report_path = s05 / 'resolver-ecs-zero-wire-reference.json'
 ecs_zero_input_bytes = ecs_zero_input_path.read_bytes()
