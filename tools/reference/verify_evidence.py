@@ -26,6 +26,7 @@ from compare_resolver_ecs_reporting import validate_report as validate_resolver_
 from compare_resolver_ecs_private import validate_report as validate_resolver_ecs_private_report
 from compare_resolver_ecs_explicit_zero_net import validate_reference as validate_ecs_explicit_zero_net_reference
 from compare_resolver_ecs_cap_zero_no_client import validate_reference as validate_ecs_cap_zero_no_client_reference
+from compare_resolver_ecs_cap_zero_explicit import validate_reference as validate_ecs_cap_zero_explicit_reference
 from compare_resolver_cname_negative import validate_report as validate_cname_negative_reference
 from compare_resolver_tc_incomplete import validate_report as validate_tc_incomplete_reference
 from compare_resolver_negative_malformed import validate_report as validate_negative_malformed_reference
@@ -411,6 +412,15 @@ verify_group(ROOT, ecs_cap_zero_no_client_paths,
              '796c2fc72799b10c6470084eb8eb45e2b5d646eab676ce95b8ea0255d725974b',
              'S05 original zero-cap no-client ECS reference')
 print('S05 original zero maximum accepted a no-client-ECS loopback route; upstream and client ECS were absent, with one cold and zero warm peer requests.')
+ecs_cap_zero_explicit_paths = [
+    s05 / 'resolver-ecs-cap-zero-explicit-inputs.json',
+    s05 / 'resolver-ecs-cap-zero-explicit-reference.json',
+]
+validate_ecs_cap_zero_explicit_reference(json.loads(ecs_cap_zero_explicit_paths[1].read_bytes()))
+verify_group(ROOT, ecs_cap_zero_explicit_paths,
+             'e4b73fa0ab5f9c1b52b5a2c61cd9d7dc9e62fdd8fb1f85dde4a762ccc24571bc',
+             'S05 original explicit-client ECS under zero maximum reference')
+print('S05 original maximum zero sent ECS source zero upstream for an explicit /24 client; cold source zero became warm source /24, with scope zero and no new warm peer work.')
 native_ecs_zero_boundary_paths = [
     s05 / 'resolver-ecs-zero-boundaries-native-candidate-a.json',
     s05 / 'resolver-ecs-zero-boundaries-native-candidate-b.json',
