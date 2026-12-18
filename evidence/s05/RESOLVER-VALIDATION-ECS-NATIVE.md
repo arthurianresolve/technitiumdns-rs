@@ -1,9 +1,12 @@
 # S05-ECS-001: signed ECS daemon replay
 
-Status: paired original and two current-source Rust daemon captures independently
-reviewed. Q043 and S05 remain open for the wider ECS matrix, individual
-compatibility adjudication, direct daemon cache-state observation and current
-integrated acceptance.
+Status: paired original and two source-bound Rust daemon captures independently
+reviewed at commit `6a8cc8c`. Q043 and S05 remain open for the wider ECS
+matrix, individual compatibility adjudication, direct daemon cache-state
+observation and current integrated acceptance.
+
+These captures are historical observations. Current-source acceptance requires
+a fresh candidate capture and review against the pinned reference.
 
 The [frozen synthetic inputs](resolver-validation-ecs-inputs.json) and
 [original reference](resolver-validation-ecs-reference.json) contain two

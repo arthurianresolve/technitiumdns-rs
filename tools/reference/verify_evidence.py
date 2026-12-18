@@ -434,23 +434,21 @@ if (signed_pair['case'] != 'S05-ECS-001'
         or signed_pair['candidate_cache_state_observed'] is not False):
     raise ValueError('S05 signed ECS public comparison changed')
 signed_source = signed_a['provenance']['source']
+if signed_source['commit'] != '6a8cc8c305c42cab49d9b1e4d829ca470e9b176e':
+    raise ValueError('S05 signed ECS captured source commit changed')
+if subprocess.run(['git', 'merge-base', '--is-ancestor',
+                   signed_source['commit'], 'HEAD'], cwd=ROOT,
+                  check=False, capture_output=True).returncode != 0:
+    raise ValueError('S05 signed ECS captured source is not an ancestor')
 if subprocess.check_output(['git', 'rev-parse',
                             signed_source['commit'] + ':crates'],
                            cwd=ROOT, text=True).strip() != signed_source['crates_tree']:
     raise ValueError('S05 signed ECS crates tree source differs')
-if (subprocess.check_output(['git', 'rev-parse', 'HEAD:crates'],
-                            cwd=ROOT, text=True).strip() != signed_source['crates_tree']
-        or subprocess.check_output(
-            ['git', 'status', '--porcelain', '--untracked-files=all', '--', 'crates'],
-            cwd=ROOT, text=True).strip()):
-    raise ValueError('S05 signed ECS current crates tree differs from capture')
 for source_name, source_sha in signed_source['source_sha256'].items():
-    source_path = ROOT / source_name
     at_commit = subprocess.check_output(
         ['git', 'show', signed_source['commit'] + ':' + source_name], cwd=ROOT)
-    if (hashlib.sha256(at_commit).hexdigest() != source_sha
-            or hashlib.sha256(source_path.read_bytes()).hexdigest() != source_sha):
-        raise ValueError(f'S05 signed ECS source changed: {source_name}')
+    if hashlib.sha256(at_commit).hexdigest() != source_sha:
+        raise ValueError(f'S05 signed ECS archived source changed: {source_name}')
 print('S05 original and native signed ECS reports remain source-bound; the capture-only cryptographic check is preserved by reviewed report hashes.')
 negative_malformed_input_path = s05 / 'resolver-negative-malformed-inputs.json'
 negative_malformed_reference_path = s05 / 'resolver-negative-malformed-reference.json'
