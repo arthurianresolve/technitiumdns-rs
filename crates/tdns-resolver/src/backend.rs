@@ -104,10 +104,8 @@ impl DnsHandle for Connection {
         if self.settings.cd {
             query.metadata.checking_disabled = true;
         }
-        if self.settings.request_signatures
-            && let Some(edns) = query.edns.as_mut()
-        {
-            edns.set_dnssec_ok(true);
+        if self.settings.request_signatures {
+            query.edns.get_or_insert_with(Edns::new).set_dnssec_ok(true);
         }
         let trace = diagnostics::current();
         let accept = move |reply: DnsResponse| {
@@ -278,6 +276,69 @@ mod ecs_tests {
         assert!(accepted_ecs(&parsed, Some(padded)).is_err());
     }
 }
+
+#[cfg(test)]
+mod do_tests {
+    use super::*;
+    use hickory_resolver::proto::{
+        op::DnsRequestOptions,
+        rr::{RData, rdata::A},
+    };
+    use std::net::Ipv4Addr;
+    use tokio::{net::UdpSocket, time::timeout};
+
+    #[tokio::test]
+    async fn s05_validation_003_iterative_shaped_provider_request_sets_do() {
+        let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let budget = Duration::from_secs(2);
+        let connection = Connection {
+            inner: Channel::Udp(udp::Connection::new(
+                socket.local_addr().unwrap(),
+                None,
+                budget,
+            )),
+            settings: Provider {
+                child: None,
+                #[cfg(feature = "dnscrypt")]
+                crypt: None,
+                runtime: TokioRuntimeProvider::default(),
+                source: None,
+                owned_udp: true,
+                budget,
+                cd: false,
+                request_signatures: true,
+                ecs: None,
+            },
+        };
+        let question = Query::query(Name::from_ascii("do.lab.example.").unwrap(), RecordType::A);
+        let mut options = DnsRequestOptions::default();
+        options.recursion_desired = false;
+        let request = DnsRequest::from_query(question, options);
+        let lookup = async { connection.send(request).try_next().await.unwrap().unwrap() };
+        let peer = async {
+            let mut bytes = [0; 2048];
+            let (size, from) = socket.recv_from(&mut bytes).await.unwrap();
+            let outbound = Message::from_vec(&bytes[..size]).unwrap();
+            assert!(!outbound.metadata.recursion_desired);
+            assert!(outbound.edns.as_ref().unwrap().flags().dnssec_ok);
+            let mut reply = Message::response(outbound.metadata.id, OpCode::Query);
+            reply.add_query(outbound.queries[0].clone());
+            reply.add_answer(Record::from_rdata(
+                outbound.queries[0].name().clone(),
+                60,
+                RData::A(A(Ipv4Addr::new(192, 0, 2, 77))),
+            ));
+            socket
+                .send_to(&reply.to_vec().unwrap(), from)
+                .await
+                .unwrap();
+        };
+        let (response, ()) = timeout(budget, async { tokio::join!(lookup, peer) })
+            .await
+            .unwrap();
+        assert_eq!(response.answers.len(), 1);
+    }
+}
 impl ConnectionProvider for Provider {
     type Conn = Connection;
     type FutureConn = Pin<Box<dyn Future<Output = Result<Self::Conn, NetError>> + Send>>;
@@ -384,6 +445,7 @@ pub(super) struct Backend {
 pub(super) struct BackendResult {
     pub message: Message,
     pub terminal_negative: Option<Query>,
+    pub cacheable: bool,
 }
 
 #[derive(Default)]
@@ -477,8 +539,9 @@ impl Backend {
                 owned_udp: target.mode == Mode::Udp,
                 budget,
                 cd: target.mode != Mode::Iterative && target.validate,
-                request_signatures: target.mode != Mode::Iterative
-                    && (validate || checking_disabled),
+                // Cache one signature-complete answer for DO=0 and DO=1
+                // clients. The plain fallback intentionally sends no OPT.
+                request_signatures: !plain,
                 ecs: if with_ecs { ecs } else { None },
             };
             if target.mode == Mode::Iterative {
@@ -649,11 +712,15 @@ impl Backend {
             &self.normal
         };
         let mut terminal_negative = None;
+        let mut cacheable = true;
         let reply = match client {
             Client::Child(authority) => authority.query(key).await?,
             Client::Iterate(rec) => {
                 match rec
-                    .resolve(key.query.clone(), Instant::now(), self.validate)
+                    // Hickory strips DNSSEC records from a nonvalidating
+                    // recursor result when this argument is false. Keep the
+                    // shared cache complete; render filters for each client.
+                    .resolve(key.query.clone(), Instant::now(), true)
                     .await
                 {
                     Ok(reply) => {
@@ -662,7 +729,7 @@ impl Backend {
                         }
                         reply
                     }
-                    Err(RecursorError::Net(error)) => translate(key, error, None, self.validate)?,
+                    Err(RecursorError::Net(error)) => translate(key, error, None, true)?,
                     Err(RecursorError::Negative(info))
                         if *info.query == key.query && info.is_no_records_found() =>
                     {
@@ -674,7 +741,7 @@ impl Backend {
                                 ResponseCode::NoError
                             },
                             info.soa.map(|v| *v),
-                            self.validate.then_some(info.authorities).flatten(),
+                            info.authorities,
                             None,
                         )?
                     }
@@ -709,8 +776,7 @@ impl Backend {
                     {
                         Ok(lookup) => lookup.message().clone(),
                         Err(error) => {
-                            let result =
-                                forward_error(plain, key, error, self.peer, self.validate).await?;
+                            let result = forward_error(plain, key, error, self.peer, true).await?;
                             terminal_negative = result.terminal_negative;
                             result.message
                         }
@@ -720,22 +786,23 @@ impl Backend {
                     if !key.unchecked
                         && let Some(Client::Forward(plain)) = &self.plain_fallback =>
                 {
+                    // This retry has no OPT, so it cannot establish a
+                    // signature-complete answer for the shared DO cache.
+                    cacheable = false;
                     match plain
                         .lookup(key.query.name().clone(), key.query.query_type())
                         .await
                     {
                         Ok(lookup) => lookup.message().clone(),
                         Err(error) => {
-                            let result =
-                                forward_error(plain, key, error, self.peer, self.validate).await?;
+                            let result = forward_error(plain, key, error, self.peer, true).await?;
                             terminal_negative = result.terminal_negative;
                             result.message
                         }
                     }
                 }
                 Err(error) => {
-                    let result =
-                        forward_error(resolver, key, error, self.peer, self.validate).await?;
+                    let result = forward_error(resolver, key, error, self.peer, true).await?;
                     terminal_negative = result.terminal_negative;
                     result.message
                 }
@@ -749,6 +816,7 @@ impl Backend {
         Ok(BackendResult {
             message,
             terminal_negative,
+            cacheable,
         })
     }
 }
@@ -819,6 +887,7 @@ async fn forward_error(
         _ => translate(key, error, peer, preserve_proof).map(|message| BackendResult {
             message,
             terminal_negative: None,
+            cacheable: true,
         }),
     }
 }
@@ -904,6 +973,7 @@ async fn recover_negative_chain(
     Ok(BackendResult {
         message: denial,
         terminal_negative: Some((*info.query).clone()),
+        cacheable: true,
     })
 }
 

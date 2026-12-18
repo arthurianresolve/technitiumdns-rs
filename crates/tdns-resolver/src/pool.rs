@@ -261,6 +261,12 @@ impl State {
             Ok(answer) => {
                 self.remove_failure(key);
                 self.remove(key);
+                // CD clients can inspect a fresh raw signature whose time
+                // window fails local validation, but it must not occupy the
+                // reusable cache or suppress a later peer fetch.
+                if key.unchecked && !answer.live() {
+                    return;
+                }
                 let charge = Self::charge(key, answer);
                 let scope = if key.ecs.is_some() {
                     Self::scoped_entry(key, answer, limits)

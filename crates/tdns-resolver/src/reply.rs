@@ -327,8 +327,15 @@ impl Answer {
                 ttl = 0
             }
         }
-        if checked && signed {
-            ttl = ttl.min(signature_limit(records, false).ok_or(Failure::Bogus)?);
+        if signed {
+            let lifetime = signature_limit(records, false);
+            ttl = ttl.min(if checked {
+                lifetime.ok_or(Failure::Bogus)?
+            } else {
+                // Forward an unchecked raw answer to this client, but never
+                // reuse it after any attached signature has expired.
+                lifetime.unwrap_or(0)
+            });
         }
         // Avoid caching a secure result without its proof lifetime.
         if secure && !signed {
@@ -369,12 +376,11 @@ impl Answer {
     }
 
     pub fn live(&self) -> bool {
-        (!self.secure && (!self.validating || self.diagnostic.is_some()))
-            || signature_limit(
-                self.message.answers.iter().chain(&self.message.authorities),
-                true,
-            )
-            .is_some()
+        signature_limit(
+            self.message.answers.iter().chain(&self.message.authorities),
+            true,
+        )
+        .is_some()
     }
 
     pub fn positive(&self) -> bool {
@@ -419,7 +425,9 @@ pub(super) fn render(
     let dnssec = request.edns.as_ref().is_some_and(|e| e.flags().dnssec_ok);
     let mut ede = None;
     let mut options = Vec::new();
-    let mut reply_do = dnssec;
+    // RFC 3225 requires the response DO bit to echo the client's DO bit,
+    // including for a nonvalidating iterative resolver.
+    let reply_do = dnssec;
     let mut ecs_scope = ecs_query.then_some(UpstreamEcsScope::Absent);
     match result {
         Ok(Hit {
@@ -427,7 +435,14 @@ pub(super) fn render(
             stale_ttl,
             cached,
         }) => {
-            if !answer.live() {
+            // Fresh unvalidated data remains inspectable. A fresh diagnostic
+            // must also reach the SERVFAIL branch for a non-CD client.
+            // Cached copies remain ineligible after signature expiry.
+            let cold_exception = !cached
+                && (answer.diagnostic.is_some()
+                    || (!answer.secure
+                        && (!answer.validating || request.metadata.checking_disabled)));
+            if !answer.live() && !cold_exception {
                 return None;
             }
             if ecs_query {
@@ -441,7 +456,6 @@ pub(super) fn render(
             } else {
                 stale_ttl
             };
-            reply_do &= answer.forwarded || answer.validating;
             if !cached || answer.diagnostic.is_some() {
                 options.extend(answer.errors.iter().cloned());
             }
@@ -1094,6 +1108,122 @@ mod tests {
     }
 
     #[test]
+    fn s05_validation_003_unchecked_signature_expiry_bounds_cache_but_allows_cold_cd() {
+        let name = Name::from_ascii("expiry.lab.example.").unwrap();
+        let query = Query::query(name.clone(), RecordType::A);
+        let key = Key {
+            route: 0,
+            generation: 0,
+            query: query.clone(),
+            unchecked: true,
+            ecs: None,
+            client_source: None,
+        };
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as u32;
+        for (expiry, expired) in [(now + 30, false), (now - 1, true)] {
+            let mut message = Message::response(0, OpCode::Query);
+            message.add_query(query.clone());
+            message.add_answer(Record::from_rdata(
+                name.clone(),
+                60,
+                RData::A(A([192, 0, 2, 1].into())),
+            ));
+            message.add_answer(Record::from_rdata(
+                name.clone(),
+                60,
+                RData::DNSSEC(DNSSECRData::RRSIG(RRSIG::from_sig(
+                    SigInput {
+                        type_covered: RecordType::A,
+                        algorithm: Algorithm::ED25519,
+                        num_labels: name.num_labels(),
+                        original_ttl: 60,
+                        sig_expiration: SerialNumber::new(expiry),
+                        sig_inception: SerialNumber::new(now - 60),
+                        key_tag: 1,
+                        signer_name: name.clone(),
+                    },
+                    vec![1],
+                ))),
+            ));
+            let mut answer = Answer::new(&key, message.clone(), false).unwrap();
+            if expired {
+                assert_eq!(answer.ttl, 0);
+                assert!(!answer.live());
+            } else {
+                assert!((1..=30).contains(&answer.ttl));
+                assert!(answer.live());
+            }
+            // The validating route's CD request still sees its fresh raw
+            // response, even when that response cannot enter the cache.
+            answer.validating = true;
+            let mut request = Message::query();
+            request.metadata.checking_disabled = true;
+            request.add_query(query.clone());
+            let mut edns = Edns::new();
+            edns.set_dnssec_ok(true);
+            request.set_edns(edns);
+            if !expired {
+                let mut cached = Answer::new(&key, message, false).unwrap();
+                cached.message.answers[1] = Record::from_rdata(
+                    name.clone(),
+                    60,
+                    RData::DNSSEC(DNSSECRData::RRSIG(RRSIG::from_sig(
+                        SigInput {
+                            type_covered: RecordType::A,
+                            algorithm: Algorithm::ED25519,
+                            num_labels: name.num_labels(),
+                            original_ttl: 60,
+                            sig_expiration: SerialNumber::new(now - 1),
+                            sig_inception: SerialNumber::new(now - 60),
+                            key_tag: 1,
+                            signer_name: name.clone(),
+                        },
+                        vec![1],
+                    ))),
+                );
+                // Its admission TTL is still positive, but the live check
+                // must reject this cached generation after expiry.
+                assert!(cached.ttl > 0);
+                assert!(!cached.live());
+                assert!(
+                    render(
+                        &request,
+                        Ok(Hit {
+                            answer: Arc::new(cached),
+                            stale_ttl: None,
+                            cached: true,
+                        }),
+                        false,
+                    )
+                    .is_none()
+                );
+            }
+            let reply = render(
+                &request,
+                Ok(Hit {
+                    answer: Arc::new(answer),
+                    stale_ttl: None,
+                    cached: false,
+                }),
+                false,
+            )
+            .expect("cold CD response must remain inspectable");
+            let wire = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+            assert!(!wire.metadata.authentic_data);
+            assert_eq!(
+                wire.answers
+                    .iter()
+                    .filter(|record| record.record_type() == RecordType::RRSIG)
+                    .count(),
+                1
+            );
+        }
+    }
+
+    #[test]
     fn alias_and_target_age_separately_and_cache_expires_at_the_first_boundary() {
         let alias = Name::from_ascii("alias.example.").unwrap();
         let target = Name::from_ascii("target.example.").unwrap();
@@ -1236,7 +1366,8 @@ mod tests {
         let mut answer = Answer::new(&key, message, false).unwrap();
         answer.diagnostic = Some(Diagnostic::Answer(6));
         answer.validating = true;
-        assert!(answer.live());
+        assert!(!answer.live());
+        let answer = Arc::new(answer);
         let mut request = Message::query();
         request.metadata.checking_disabled = true;
         request.add_query(query);
@@ -1245,7 +1376,7 @@ mod tests {
         let reply = render(
             &request,
             Ok(Hit {
-                answer: Arc::new(answer),
+                answer: answer.clone(),
                 stale_ttl: None,
                 cached: false,
             }),
@@ -1257,6 +1388,21 @@ mod tests {
         assert!(!reply.metadata.authentic_data);
         assert_eq!(reply.answers.len(), 2);
         assert!(reply.answers.iter().all(|record| record.ttl == 60));
+
+        request.metadata.checking_disabled = false;
+        let failure = render(
+            &request,
+            Ok(Hit {
+                answer,
+                stale_ttl: None,
+                cached: false,
+            }),
+            false,
+        )
+        .expect("non-CD diagnostic must return SERVFAIL");
+        let failure = Message::from_vec(&failure.encode_public().unwrap()).unwrap();
+        assert_eq!(failure.metadata.response_code, ResponseCode::ServFail);
+        assert!(failure.answers.is_empty());
     }
 
     #[test]

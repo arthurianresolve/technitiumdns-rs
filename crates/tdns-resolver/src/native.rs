@@ -105,6 +105,10 @@ impl Service {
 #[path = "native/ecs_tests.rs"]
 mod ecs_tests;
 
+#[cfg(test)]
+#[path = "native/do_tests.rs"]
+mod do_tests;
+
 impl Resolve for Service {
     fn delegation(
         &self,

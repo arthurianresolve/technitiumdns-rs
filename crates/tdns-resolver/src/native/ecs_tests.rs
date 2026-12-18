@@ -1,8 +1,12 @@
 use super::*;
 use hickory_resolver::proto::{
+    dnssec::{
+        Algorithm,
+        rdata::{DNSSECRData, RRSIG, sig::SigInput},
+    },
     op::{Edns, MessageType, OpCode, ResponseCode},
     rr::{
-        DNSClass, RData, Record, RecordType,
+        DNSClass, RData, Record, RecordType, SerialNumber,
         rdata::{
             A, CNAME, SOA,
             opt::{ClientSubnet, EdnsCode, EdnsOption},
@@ -12,7 +16,7 @@ use hickory_resolver::proto::{
 use serde_json::json;
 use std::{
     net::{IpAddr, Ipv4Addr, SocketAddr},
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use tdns_transport::Transport;
 use tokio::{
@@ -84,6 +88,53 @@ async fn receive(socket: &UdpSocket) -> (Message, SocketAddr) {
         .unwrap()
         .unwrap();
     (Message::from_vec(&bytes[..len]).unwrap(), peer)
+}
+
+fn cd_query(id: u16, dnssec_ok: bool) -> Datagram {
+    let datagram = query(id, Ipv4Addr::new(198, 51, 100, 77));
+    let mut message = Message::from_vec(&datagram.encode_public().unwrap()).unwrap();
+    message.metadata.checking_disabled = true;
+    message.edns.as_mut().unwrap().set_dnssec_ok(dnssec_ok);
+    Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+#[derive(Clone, Copy, Debug)]
+enum SignatureWindow {
+    Current,
+    Expired,
+    Future,
+}
+
+fn signed_positive_reply(query: &Message, window: SignatureWindow) -> Message {
+    let mut reply = positive_reply(query, Ipv4Addr::new(192, 0, 2, 77), Some(24));
+    let name = query.queries[0].name().clone();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as u32;
+    let (inception, expiration) = match window {
+        SignatureWindow::Current => (now - 30, now + 120),
+        SignatureWindow::Expired => (now - 180, now - 60),
+        SignatureWindow::Future => (now + 60, now + 120),
+    };
+    reply.add_answer(Record::from_rdata(
+        name.clone(),
+        60,
+        RData::DNSSEC(DNSSECRData::RRSIG(RRSIG::from_sig(
+            SigInput {
+                type_covered: RecordType::A,
+                algorithm: Algorithm::ED25519,
+                num_labels: name.num_labels(),
+                original_ttl: 60,
+                sig_expiration: SerialNumber::new(expiration),
+                sig_inception: SerialNumber::new(inception),
+                key_tag: 1,
+                signer_name: Name::from_ascii("lab.example.").unwrap(),
+            },
+            vec![0x42; 64],
+        ))),
+    ));
+    reply
 }
 
 fn outbound_ecs(request: &Message) -> ClientSubnet {
@@ -490,6 +541,132 @@ async fn s05_ecs_001_validation_enabled_udp_route_isolates_cd_scopes() {
             .await
             .is_err()
     );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_cd_do_keeps_unchecked_leaf_signature() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let config = json!({
+        "views":[{"clients":"127.0.0.0/8", "default":{
+            "mode":"udp", "address":socket.local_addr().unwrap(),
+            "validate":true, "ecs":true
+        }}],
+        "limits":{"max_ecs_v4":24,"failure_secs":1}
+    });
+    let service = Arc::new(Setup::read(config.to_string().as_bytes()).unwrap().service);
+    let request = cd_query(810, true);
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move { service.lookup(&request, ingress(), 0, 0).await })
+    };
+    let outbound = receive(&socket).await;
+    assert!(outbound.0.metadata.checking_disabled);
+    assert!(outbound.0.edns.as_ref().unwrap().flags().dnssec_ok);
+    assert_eq!(outbound_ecs(&outbound.0).source_prefix(), 24);
+    let signed = signed_positive_reply(&outbound.0, SignatureWindow::Current);
+    socket
+        .send_to(&signed.to_vec().unwrap(), outbound.1)
+        .await
+        .unwrap();
+    let cold = worker.await.unwrap().unwrap().unwrap();
+    let cold = Message::from_vec(&cold.encode_public().unwrap()).unwrap();
+    assert_eq!(cold.metadata.response_code, ResponseCode::NoError);
+    assert!(cold.metadata.checking_disabled);
+    assert!(!cold.metadata.authentic_data);
+    assert!(cold.edns.as_ref().unwrap().flags().dnssec_ok);
+    assert_eq!(cold.answers.len(), 2);
+    assert_eq!(cold.answers[0].record_type(), RecordType::A);
+    assert_eq!(cold.answers[1].record_type(), RecordType::RRSIG);
+
+    let warm = service
+        .lookup(&cd_query(811, true), ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    let warm = Message::from_vec(&warm.encode_public().unwrap()).unwrap();
+    assert_eq!(warm.answers.len(), 2);
+    assert_eq!(warm.answers[1].record_type(), RecordType::RRSIG);
+    assert!(!warm.metadata.authentic_data);
+
+    let no_do = service
+        .lookup(&cd_query(812, false), ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    let no_do = Message::from_vec(&no_do.encode_public().unwrap()).unwrap();
+    assert_eq!(no_do.answers.len(), 1);
+    assert_eq!(no_do.answers[0].record_type(), RecordType::A);
+    assert!(!no_do.edns.as_ref().unwrap().flags().dnssec_ok);
+    assert!(!no_do.metadata.authentic_data);
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_cd_do_expired_or_future_signature_is_raw_cold_and_refetched() {
+    for window in [SignatureWindow::Expired, SignatureWindow::Future] {
+        let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let config = json!({
+            "views":[{"clients":"127.0.0.0/8", "default":{
+                "mode":"udp", "address":socket.local_addr().unwrap(),
+                "validate":true, "ecs":true
+            }}],
+            "limits":{"max_ecs_v4":24,"failure_secs":1}
+        });
+        let service = Arc::new(Setup::read(config.to_string().as_bytes()).unwrap().service);
+        for (id, expiry) in [(820, window), (821, SignatureWindow::Current)] {
+            let request = cd_query(id, true);
+            let worker = {
+                let service = Arc::clone(&service);
+                tokio::spawn(async move { service.lookup(&request, ingress(), 0, 0).await })
+            };
+            let outbound = timeout(Duration::from_secs(1), receive(&socket))
+                .await
+                .unwrap_or_else(|_| panic!("{window:?}: CD query {id} did not reach peer"));
+            assert!(outbound.0.metadata.checking_disabled, "{window:?}");
+            assert!(outbound.0.edns.as_ref().unwrap().flags().dnssec_ok);
+            let signed = signed_positive_reply(&outbound.0, expiry);
+            socket
+                .send_to(&signed.to_vec().unwrap(), outbound.1)
+                .await
+                .unwrap();
+            let answer = worker
+                .await
+                .unwrap()
+                .unwrap()
+                .expect("cold CD reply dropped");
+            let wire = Message::from_vec(&answer.encode_public().unwrap()).unwrap();
+            assert_eq!(wire.metadata.response_code, ResponseCode::NoError);
+            assert!(wire.metadata.checking_disabled);
+            assert!(!wire.metadata.authentic_data);
+            assert!(wire.edns.as_ref().unwrap().flags().dnssec_ok);
+            assert_eq!(wire.answers.len(), 2);
+            assert_eq!(wire.answers[0].record_type(), RecordType::A);
+            assert_eq!(wire.answers[1].record_type(), RecordType::RRSIG);
+            if id == 820 {
+                assert!(wire.answers.iter().all(|record| record.ttl == 0));
+            } else {
+                assert!(wire.answers.iter().all(|record| record.ttl > 0));
+            }
+        }
+        let warm = service
+            .lookup(&cd_query(822, true), ingress(), 0, 0)
+            .await
+            .unwrap()
+            .unwrap();
+        let warm = Message::from_vec(&warm.encode_public().unwrap()).unwrap();
+        assert_eq!(warm.answers.len(), 2);
+        assert_eq!(warm.answers[1].record_type(), RecordType::RRSIG);
+        assert!(
+            timeout(Duration::from_millis(50), receive(&socket))
+                .await
+                .is_err(),
+            "valid replacement was not reused for {window:?}"
+        );
+    }
 }
 
 #[tokio::test]
