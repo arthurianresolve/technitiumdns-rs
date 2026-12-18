@@ -29,7 +29,10 @@ from compare_resolver_ecs_cap_zero_no_client import validate_reference as valida
 from compare_resolver_cname_negative import validate_report as validate_cname_negative_reference
 from compare_resolver_tc_incomplete import validate_report as validate_tc_incomplete_reference
 from compare_resolver_negative_malformed import validate_report as validate_negative_malformed_reference
-from replay_native_tc_incomplete import compare_independent as compare_native_tc_incomplete
+from replay_native_tc_incomplete import (
+    compare_independent as compare_native_tc_incomplete,
+    validate_report as validate_native_tc_incomplete_report,
+)
 from compare_resolver_udp_late import validate_report as validate_udp_late_reference
 from replay_native_cname_negative import (
     compare_independent as compare_native_cname_negative,
@@ -489,6 +492,16 @@ verify_group(ROOT, [tc_incomplete_input_path, tc_incomplete_reference_path],
              'ebbb93c5de18308c5742abe4fec68fef8004043f1362e7a6801f461ec2abe466',
              'S05 original incomplete TC UDP/TCP fallback reference')
 print('S05 original incomplete TC UDP reply caused same-ID TCP retry; client A TTL 60 was cached warm with no new peer work.')
+tc_incomplete_pre_ede_paths = [
+    s05 / 'resolver-tc-incomplete-native-pre-ede-a.json',
+    s05 / 'resolver-tc-incomplete-native-pre-ede-b.json',
+    s05 / 'resolver-tc-incomplete-native-pre-ede-pair.json',
+]
+for path in tc_incomplete_pre_ede_paths[:2]:
+    validate_native_tc_incomplete_report(json.loads(path.read_bytes()), require_current=False)
+verify_group(ROOT, tc_incomplete_pre_ede_paths,
+             'a05a20afdfc9d57a0e82561e5085de85e44a102434b33d536990ae75272c043e',
+             'S05 pre-malformed-EDE native incomplete-TC daemon replay')
 tc_incomplete_native_paths = [
     s05 / 'resolver-tc-incomplete-native-a.json',
     s05 / 'resolver-tc-incomplete-native-b.json',
@@ -497,8 +510,13 @@ tc_incomplete_native_pair = s05 / 'resolver-tc-incomplete-native-pair.json'
 if (compare_native_tc_incomplete(*(path.relative_to(ROOT) for path in tc_incomplete_native_paths))
         != json.loads(tc_incomplete_native_pair.read_bytes())):
     raise ValueError('S05 current native incomplete-TC paired comparison changed')
+if any(json.loads(current.read_bytes())['result'] !=
+       json.loads(prior.read_bytes())['result']
+       for current, prior in zip(tc_incomplete_native_paths,
+                                 tc_incomplete_pre_ede_paths[:2])):
+    raise ValueError('S05 incomplete-TC current-source outcomes differ from pre-EDE replay')
 verify_group(ROOT, [*tc_incomplete_native_paths, tc_incomplete_native_pair],
-             'fecdc59d687c6312f2209f6c8946fb0d10714cacb5b93311d5f4a0218f4be865',
+             'e6eda1ba6893df25f8af50316981832ba1e2ba7d19aac83ace4b0f1c5a0da9e4',
              'S05 current native incomplete-TC daemon replay')
 print('S05 current native UDP forwarder retried incomplete correlated TC over TCP; two isolated daemons matched observable original fields, with Rust cache metadata unobserved.')
 udp_late_paths = [

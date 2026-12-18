@@ -52,18 +52,40 @@ adapter now validates the peer, DNS ID and question, retries the identical
 query over TCP for a correlated TC response, and passes only a complete TCP
 reply to the resolver.
 
-The [corrected first daemon report](resolver-tc-incomplete-native-a.json),
-[independent repeat](resolver-tc-incomplete-native-b.json) and
-[paired comparator](resolver-tc-incomplete-native-pair.json) used source
+The [pre-malformed-EDE first daemon report](resolver-tc-incomplete-native-pre-ede-a.json),
+[independent repeat](resolver-tc-incomplete-native-pre-ede-b.json) and
+[paired comparator](resolver-tc-incomplete-native-pre-ede-pair.json) used source
 `d0e631b`, which hashes the new UDP adapter, and executable SHA-256
 `7935e57b40e5d16ca228ba9c32132bf29bb93c8ba09440a4afee5fb51a33a123`.
 Distinct daemon processes `4116742` and `4116846` returned A TTL 60 cold and
 warm, made UDP then TCP peer requests on cold and none on warm, retried the
 same DNS ID, and made no late peer request in the 100 ms window. The
 comparison has no differences on those observable client and peer fields;
-six mutation controls were rejected. Direct Rust cache record metadata and
-its internal UDP parse category were not observed. Independent review,
-broader TCP/ECS variants and S05 integrated acceptance remain pending.
+six mutation controls were rejected. The later malformed-EDE response and
+cache-admission corrections changed source files in this report's digest map,
+so these files remain historical.
+
+The [current first](resolver-tc-incomplete-native-a.json),
+[current second](resolver-tc-incomplete-native-b.json) and
+[paired comparison](resolver-tc-incomplete-native-pair.json) used committed
+source `11f9b834c3971c2a84a3adc4e4a85cce99d1f368` and executable SHA-256
+`fcd216178d340c51aa3ad5f94f51d770bd096ba1f7d3369cbbb6a250975346e1`.
+Fresh loopback-only daemon processes `4162632` and `4162745` matched the
+historical typed result and original observable fields exactly. The pair
+again rejected six controls. Its normalized report SHA-256 values are
+`e017c9de26d1c5c861b9759fdf803bfd4534dc5f068ca9db688dd4e1ae55f09c`
+and `2c9d5029b7cd3488bfc0e10a06dba871e8190cc19a55228d61519df0a288ab5b`;
+raw observations remain ignored under `.reference/native-tc-incomplete-runs/run.gjfyytys/`
+and `run.x30n06yi/`. Direct Rust cache record metadata and its internal UDP
+parse category were not observed. Independent review, broader TCP/ECS
+variants and S05 integrated acceptance remain pending.
+
+The separate [native UDP response-admission regressions](../../crates/tdns-resolver/tests/native_udp_response_admission.rs)
+exercise correlated malformed non-TC packets and fully parseable wrong-question
+packets with the current DNS ID. Both wait for a later valid peer response,
+return its A record, and reuse it warm without new peer work. They passed
+`cargo +1.99.1 test --locked --offline -p tdns-resolver --test native_udp_response_admission`
+(2/2), strict Clippy and rustfmt at commit `ce5db9e`.
 
 The [resolver peer tests](../../crates/tdns-resolver/tests/tcp_fallback.rs)
 use a disposable UDP socket and TCP listener on the same loopback port. A
