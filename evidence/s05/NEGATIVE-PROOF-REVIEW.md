@@ -132,6 +132,44 @@ ignored `.reference`. The replay checks the canonical name order and parses
 the CD-visible NSEC fields independently of the daemon's verdict. Q040 and
 integrated acceptance remain open pending independent review.
 
+## Post-validation response boundary
+
+The project-owned [`Answer::new`](../../crates/tdns-resolver/src/reply.rs)
+previously accepted a negative message when every authority record carried
+`Proof::Secure` and a signed SOA and NSEC existed. Those marks establish RRset
+authenticity, but the boundary did not reject an NSEC bitmap that advertised
+the queried A or an NXDOMAIN interval that missed the queried name. In a
+synthetic post-validation unit test, all records deliberately carry
+`Proof::Secure` and dummy signature bytes: this isolates the response
+boundary and is **not** evidence that the dummy signatures validate.
+
+Before the guard, `cargo +1.99.1 test --locked --offline -p tdns-resolver
+s05_validation_002_rejects_secure_marked_false_nsec_denials -- --nocapture`
+exited 101: `No Error ns.lab.example.com.` failed at the assertion requiring
+`Failure::Bogus` for the A-advertising NODATA. An earlier invocation with
+`--exact` selected zero tests and supplies no behavioral evidence. The
+corrected boundary rejects an exact-owner NODATA bitmap advertising the
+queried type or CNAME, and an NXDOMAIN reply whose NSEC intervals cannot
+cover the queried name in RFC 4034 canonical order. It retains the full
+validator's authority over signatures, wildcard and NSEC3 proofs. The same
+unit test then passed three contradictory and two valid secure-marked cases;
+a separate wrap-order control passed. A first guard draft also rejected an
+insecure-marked negative message carrying the same contradictory NSEC: the
+focused test exited 101 with `Err(Bogus)` where an insecure, non-AD result was
+required. The corrected guard runs only if all authority records were marked
+secure and the signed denial would otherwise receive AD. The insecure control
+then passed; it neither asserts a secure denial nor invents proof of one.
+
+Two fresh isolated Rust daemon processes each matched all four pinned
+signed-negative scenarios and rejected both semantic contradictions. Their
+logs were byte-identical, SHA-256
+`a48811374d40059d10f10829ea9c19235fc3612fefa6be4c707d7c230edb9ac9`.
+Two broader DNSSEC daemon processes also produced identical passing logs,
+SHA-256 `ccb9ffca27cf8ab6cefca7748c3fe81c04771b7b5cf7df23286e0c8cb727f266`.
+This adds a project-owned fail-closed check without changing the observed
+first-read Rust verdict or the EDE 6-versus-12 difference. Independent review,
+the complete integrated rerun on this new source and Q040 closure remain open.
+
 The [Resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50206831626)
 and [Verify](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50206831765)
 workflows passed at `a80c596da671ea6b9321a68fe6f35d7b29dca94b`.
@@ -156,6 +194,7 @@ run twice with a fresh network namespace each time:
 ```sh
 cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
 cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
+cargo +1.99.1 test --locked --offline -p tdns-resolver s05_validation_002_rejects_secure_marked_false_nsec_denials
 outer=$(readlink /proc/self/ns/net)
 unshare --user --map-root-user --net -- sh -ec 'ip link set lo up; python3 -B tools/reference/replay_daemon_negative_proof.py target/debug/tdnsd tools/resolver-spike/target/debug/tdns-resolver-spike "$1"' sh "$outer"
 ```

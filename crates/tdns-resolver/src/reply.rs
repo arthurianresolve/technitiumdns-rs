@@ -1,6 +1,9 @@
 use super::Key;
 use hickory_resolver::proto::{
-    dnssec::{Proof, rdata::RRSIG},
+    dnssec::{
+        Proof,
+        rdata::{NSEC, RRSIG},
+    },
     op::{Edns, Message, Query, ResponseCode},
     rr::{Name, Record, RecordType, SerialNumber, rdata::opt::EdnsOption},
 };
@@ -83,6 +86,58 @@ pub(super) fn signed_negative_proof(message: &Message) -> bool {
         && denials.all(|record| has_signature(records, &record.name, record.record_type()))
 }
 
+fn nsec_covers(owner: &Name, next: &Name, queried: &Name) -> bool {
+    match owner.cmp(next) {
+        std::cmp::Ordering::Less => owner < queried && queried < next,
+        std::cmp::Ordering::Greater => owner < queried || queried < next,
+        std::cmp::Ordering::Equal => owner != queried,
+    }
+}
+
+// A secure RRset marking cannot turn a contradictory NSEC into a denial.
+// Hickory validates the full signature and wildcard proof; this guard only
+// rejects contradictions visible at the final response boundary.
+fn nsec_denial_contradicts(message: &Message, query: &Query) -> bool {
+    if !message.answers.is_empty()
+        || message
+            .authorities
+            .iter()
+            .any(|record| record.record_type() == RecordType::NSEC3)
+    {
+        return false;
+    }
+    if !message
+        .authorities
+        .iter()
+        .any(|record| record.record_type() == RecordType::NSEC)
+    {
+        return false;
+    }
+    match message.metadata.response_code {
+        ResponseCode::NoError => message
+            .authorities
+            .iter()
+            .filter_map(|record| record.try_borrow::<NSEC>())
+            .any(|record| {
+                record.name() == query.name()
+                    && (record.data().type_set().contains(query.query_type())
+                        || record.data().type_set().contains(RecordType::CNAME))
+            }),
+        ResponseCode::NXDomain => !message
+            .authorities
+            .iter()
+            .filter_map(|record| record.try_borrow::<NSEC>())
+            .any(|record| {
+                nsec_covers(
+                    record.name(),
+                    record.data().next_domain_name(),
+                    query.name(),
+                )
+            }),
+        _ => false,
+    }
+}
+
 impl Answer {
     pub fn storage_reservation(&self) -> usize {
         let records = self.message.answers.iter().chain(&self.message.authorities);
@@ -134,9 +189,13 @@ impl Answer {
         {
             return Err(Failure::Bogus);
         }
-        let secure = checked
-            && (!message.answers.is_empty() || signed_negative_proof(&message))
-            && records.clone().all(|r| r.proof == Proof::Secure);
+        let all_secure = checked && records.clone().all(|r| r.proof == Proof::Secure);
+        let signed_denial =
+            all_secure && message.answers.is_empty() && signed_negative_proof(&message);
+        if signed_denial && nsec_denial_contradicts(&message, &key.query) {
+            return Err(Failure::Bogus);
+        }
+        let secure = all_secure && (!message.answers.is_empty() || signed_denial);
         let signed = records
             .clone()
             .any(|r| r.record_type() == RecordType::RRSIG);
@@ -392,15 +451,130 @@ mod tests {
     use hickory_resolver::proto::{
         dnssec::{
             Algorithm,
-            rdata::{DNSSECRData, sig::SigInput},
+            rdata::{DNSSECRData, NSEC, sig::SigInput},
         },
         op::{OpCode, Query},
         rr::{
             Name, RData,
-            rdata::{A, AAAA, CNAME},
+            rdata::{A, AAAA, CNAME, SOA},
         },
     };
     use std::{net::Ipv6Addr, time::Duration};
+
+    #[test]
+    fn s05_validation_002_rejects_secure_marked_false_nsec_denials() {
+        let apex = Name::from_ascii("lab.example.com.").unwrap();
+        let absent = Name::from_ascii("absent.lab.example.com.").unwrap();
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as u32;
+        for (name, rcode, next, advertised, valid) in [
+            (
+                &apex,
+                ResponseCode::NoError,
+                "ns.lab.example.com.",
+                None,
+                true,
+            ),
+            (
+                &apex,
+                ResponseCode::NoError,
+                "ns.lab.example.com.",
+                Some(RecordType::A),
+                false,
+            ),
+            (
+                &apex,
+                ResponseCode::NoError,
+                "ns.lab.example.com.",
+                Some(RecordType::CNAME),
+                false,
+            ),
+            (
+                &absent,
+                ResponseCode::NXDomain,
+                "z.lab.example.com.",
+                None,
+                true,
+            ),
+            (
+                &absent,
+                ResponseCode::NXDomain,
+                "a.lab.example.com.",
+                None,
+                false,
+            ),
+        ] {
+            let query = Query::query(name.clone(), RecordType::A);
+            let key = Key {
+                route: 0,
+                generation: 0,
+                query: query.clone(),
+                unchecked: false,
+            };
+            let mut message = Message::response(0, OpCode::Query);
+            message.metadata.response_code = rcode;
+            message.add_query(query);
+            let soa = SOA::new(apex.clone(), apex.clone(), 1, 60, 60, 60, 60);
+            let types = [RecordType::NS, RecordType::SOA, RecordType::DNSKEY]
+                .into_iter()
+                .chain(advertised);
+            let nsec = NSEC::new_cover_self(Name::from_ascii(next).unwrap(), types);
+            for (kind, data) in [
+                (RecordType::SOA, RData::SOA(soa)),
+                (RecordType::NSEC, RData::DNSSEC(DNSSECRData::NSEC(nsec))),
+            ] {
+                let mut record = Record::from_rdata(apex.clone(), 60, data);
+                record.proof = Proof::Secure;
+                message.add_authority(record);
+                let mut signature = Record::from_rdata(
+                    apex.clone(),
+                    60,
+                    RData::DNSSEC(DNSSECRData::RRSIG(RRSIG::from_sig(
+                        SigInput {
+                            type_covered: kind,
+                            algorithm: Algorithm::ED25519,
+                            num_labels: apex.num_labels(),
+                            original_ttl: 60,
+                            sig_expiration: SerialNumber::new(now + 120),
+                            sig_inception: SerialNumber::new(now - 30),
+                            key_tag: 1,
+                            signer_name: apex.clone(),
+                        },
+                        vec![1],
+                    ))),
+                );
+                signature.proof = Proof::Secure;
+                message.add_authority(signature);
+            }
+            if rcode == ResponseCode::NoError && advertised == Some(RecordType::A) {
+                let mut insecure = message.clone();
+                for record in &mut insecure.authorities {
+                    record.proof = Proof::Insecure;
+                }
+                assert!(!Answer::new(&key, insecure, true).unwrap().secure);
+            }
+            let result = Answer::new(&key, message, true);
+            if valid {
+                assert!(result.unwrap().secure, "{rcode} {next}");
+            } else {
+                assert!(matches!(result, Err(Failure::Bogus)), "{rcode} {next}");
+            }
+        }
+    }
+
+    #[test]
+    fn nsec_interval_wrap_uses_canonical_name_order() {
+        let apex = Name::from_ascii("lab.example.com.").unwrap();
+        let last = Name::from_ascii("z.lab.example.com.").unwrap();
+        let before = Name::from_ascii("a.lab.example.com.").unwrap();
+        let after = Name::from_ascii("zz.lab.example.com.").unwrap();
+        assert!(nsec_covers(&last, &apex, &after));
+        assert!(!nsec_covers(&last, &apex, &before));
+        assert!(!nsec_covers(&last, &apex, &last));
+        assert!(!nsec_covers(&last, &apex, &apex));
+    }
 
     #[test]
     fn signed_address_stale_eligibility_covers_a_and_aaaa() {
