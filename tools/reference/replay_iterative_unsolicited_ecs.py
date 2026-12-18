@@ -2,6 +2,7 @@
 """Candidate-only S05-ECS-001 check for native iterative ECS admission."""
 
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -110,6 +111,10 @@ def compare_profile(validate):
         baseline = observations(root)
         require(trace_path(baseline) == (DNSSEC_PATH if validate else PATH),
                 f'plain iterative control did not reach all authorities: {baseline}')
+        normal_reply = {'rcode': flags & 15, 'ad': bool(flags & 0x20),
+                        'answers': [row.kind for row in answers],
+                        'address': str(ipaddress.IPv4Address(answers[0].data)),
+                        'client_ecs': None}
 
     with authority('iterative', 'unsolicited_ecs', validate,
                    clients='127.0.0.0/8', failure_secs=1,
@@ -136,7 +141,7 @@ def compare_profile(validate):
               f'warm 0, after failure expiry {len(recovery) - len(cold)}; '
               'all client replies SERVFAIL without AD or ECS')
         return {'validation': validate, 'normal_peer_path': trace_path(baseline),
-                'normal_rcode': 0, 'normal_ad': validate,
+                'normal_reply': normal_reply,
                 'invalid_peer_path': trace_path(cold),
                 'cold_peer_requests': len(cold), 'warm_peer_requests': 0,
                 'post_expiry_peer_requests': len(recovery) - len(cold),
