@@ -72,7 +72,7 @@ inputs="$root/evidence/s05/resolver-ecs-benchmark-source-inputs.json"
 for pass in a b; do
     mkdir -p "$record/$pass/config"
     timeout 30 unshare --user --map-root-user --net -- sh -ec \
-        'ip link set lo up; ip address add 198.18.0.31/32 dev lo; ip address add 198.18.0.32/32 dev lo; exec "$@"' resolver-ecs-benchmark-source \
+        'ip link set lo up; ip address add 198.18.0.31/32 dev lo; ip address add 198.18.0.32/32 dev lo; ip address add 198.19.0.33/32 dev lo; exec "$@"' resolver-ecs-benchmark-source \
         "$dotnet" "$record/bin/ResolverEcsPrivate.dll" "$outer" "$manifest" \
         "$core" "$inputs" 0 "$record/$pass/config" \
         >"$record/$pass/reference.jsonl" 2>"$record/$pass/reference.stderr"
