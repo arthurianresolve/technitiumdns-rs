@@ -1,25 +1,25 @@
 {
   "case": "S05-ECS-001",
-  "source_commit": "fb62623b97e06fdecdb7bcd8035f6a6cbff1df60",
+  "source_commit": "cc4233c43b8d243ddf3e5eb2c478f8044255028f",
   "source_sha256": {
-    "tools/reference/replay_iterative_unsolicited_ecs.py": "4ab6afb92a3a51d1c0e54899aedc1eda50876bb0cb756b51fbb59177b8d12583",
-    "tools/resolver-spike/src/validation_trials/reference_peer.rs": "b6f3b5666a74660b323e62495e7ffaf495c11a41a23958e675961e752daabcd4",
-    "crates/tdns-resolver/src/backend.rs": "43173930409b962c2371b850020fdad6a6499cd9459f7b3db4ae59269e7052cc",
+    "tools/reference/replay_iterative_unsolicited_ecs.py": "14f6bc393eacc7413399fcac218ccc00f8330c3638595b6c156259dfbf07d0fb",
+    "tools/resolver-spike/src/validation_trials/reference_peer.rs": "a7b2f027e6b2ecd1ca30ee716e296ef75755855f65e021b58d4b7d1942b2bf86",
+    "crates/tdns-resolver/src/backend.rs": "d2e4147601b6c1c195c0ce533ea84f0b6898715a5c7b2e6e09f77e7e2bd2ad18",
     "crates/tdns-resolver/src/backend/child.rs": "485a254df12abe22d373d830dbede140a90e78db7f27ee982afe95f77f86b64e",
-    "crates/tdns-resolver/src/native.rs": "c260b3b3eb24c7e07c5c29520debaf7588522a8f62f64c505203f0c4c5552a49",
+    "crates/tdns-resolver/src/native.rs": "a7d9fc9596aa1a48f048be782f3fcf4a7e1dd703db7792d8605ce386a64f0708",
     "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934",
     "tools/reference/capture_native_iterative_ecs.sh": "1861db8938cb391a6ec881804c693e98944ce121bb49e9ed6a5d98d8262bdfb6",
-    "tools/reference/check_iterative_ecs_candidate.py": "db04c04697bfb0bad5f1c0ac60a47c380a851fe3da63860920e0a9be567fee05",
+    "tools/reference/check_iterative_ecs_candidate.py": "cd7e7471a5c626c6b7c764b88c56ac3852f34307c6bfa447ee30b9505f89180d",
     "tools/reference/replay_daemon_dnssec.py": "8eadc972205bfbe02ba1f7b8d8bb1250ec0e504d3c1da50112b3fd99a9275cc1",
     "tools/reference/replay_resolver_service.py": "bb37f2502f1137dcd392975c4fa03b317ea780e006b77721af3ad1f505f036b0",
     "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
     "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
     "tools/resolver-spike/Cargo.toml": "ce7d675d86e1e9b6a38e892573e62544018661b366c64cc5970e1119101578fe",
     "tools/resolver-spike/Cargo.lock": "8e7ffad949c886679defe717b87f24e0e645e61fff8945a1f09c73a405a977b2",
-    "crates/tdns-resolver/src/backend/diagnostics.rs": "6ce8eaf94169377672e89ef11c7854a5f63baa373450317c24355973f4c0afba",
+    "crates/tdns-resolver/src/backend/diagnostics.rs": "bb9d02b5fbc8d5d8ca970a3bf84316a4ec0f51b61d998af39556ad07920f65f9",
     "crates/tdns-resolver/src/config.rs": "901dc4ec34ec57e2574b4c5bcff24b70c216adcebc082d14305d449a904b8f5c",
     "crates/tdns-resolver/src/lib.rs": "d7b765f133e2caf27210d5cd75b33cb10c3dc09e1a9c1edbd500113ca47d5a2c",
-    "crates/tdns-resolver/src/reply.rs": "610dce5020ce7cf21d8e842e2ad1a4364ee0b316dbabe80f74599d00d6955720",
+    "crates/tdns-resolver/src/reply.rs": "360b3707165366f9d578289f62344d04bb27dd37fe33ebe53f3381037ef6436b",
     "crates/tdns-cache/src/lib.rs": "900413503005e0e64fa095258d42dd085efcd575bc21dd1f48d07f69a2243123",
     "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
     "crates/tdnsd/src/dns.rs": "b0c425e06160b486abbfb317c8c86055158f5d78e06e545a40d751672e069411",
@@ -36,20 +36,22 @@
     "crates/tdns-wire/Cargo.toml": "fa0e054a9f6b564ffd5183ad8b814e32d699934c2fa9b21551c0adb775a8d3da",
     "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c"
   },
-  "daemon_executable_sha256": "0c42723b57ebf34e397c17410b4cb2dc07a920d3b5c6de4133a05413852e71f0",
-  "peer_executable_sha256": "9105899f62e63d7bb1fdaef16486b62f2e05e4ac613978c898c6517d797cdad6",
+  "daemon_executable_sha256": "0ffc7d68a3dd5a2339a9dfc7e159ef77858c50ddd4c48249c1d5af8b6db6694a",
+  "peer_executable_sha256": "dac23f5754391bb6840457a2fc0203ebdc1f52ece26e4fb81db0c1d3508f0220",
   "process_ids": [
-    274529,
-    274533,
-    274535,
-    274537,
-    274539
+    814549,
+    814553,
+    814555,
+    814559,
+    814561
   ],
   "controls_rejected": [
     "warm client answer admitted",
     "warm peer work introduced",
     "peer ECS scope changed",
-    "normal signed control lost AD"
+    "normal signed control lost AD",
+    "normal unchecked RRSIG removed",
+    "normal client response DO cleared"
   ],
   "profiles": [
     {
@@ -80,10 +82,12 @@
         "rcode": 0,
         "ad": false,
         "answers": [
-          1
+          1,
+          46
         ],
         "address": "192.0.2.1",
-        "client_ecs": null
+        "client_ecs": null,
+        "do": true
       },
       "invalid_peer_path": [
         [
@@ -208,7 +212,8 @@
           46
         ],
         "address": "192.0.2.1",
-        "client_ecs": null
+        "client_ecs": null,
+        "do": true
       },
       "invalid_peer_path": [
         [

@@ -1204,7 +1204,7 @@ historical_iterative_profiles[0]['normal_reply']['answers'] = [1, 46]
 if current_iterative_ecs_candidate['profiles'] != historical_iterative_profiles:
     raise ValueError('S05 current iterative ECS daemon outcomes differ from historical replay')
 verify_group(ROOT, iterative_ecs_candidate_paths,
-             'f5bd2c83ce7ef4c4dbba508aa78f2b63b94a3fdb10fce3b2b6f1565b847f50d5',
+             '167bd3201242b57ebd6f8501d0d9fbd58b9f4b267338502c6b250c0c73cf305b',
              'S05 current native iterative unsolicited ECS replay')
 print('S05 current iterative resolver rejected the unsolicited ECS leaf before cache admission in both validation modes; DO1 plain signed control now returns A and RRSIG.')
 cache_admission_input_path = s05 / 'resolver-cache-admission-inputs.json'
