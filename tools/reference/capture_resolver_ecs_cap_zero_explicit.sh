@@ -9,8 +9,14 @@ git merge-base --is-ancestor origin/dev HEAD
 
 sources=(
     tools/reference/capture_resolver_ecs_cap_zero_explicit.sh
+    tools/reference/compare_resolver_ecs_cap_zero_explicit.py
     tools/reference/ResolverEcsPrivate/ResolverEcsPrivate.csproj
     tools/reference/ResolverEcsPrivate/Program.cs
+    tools/reference/compare_resolver_ecs_private.py
+    tools/reference/compare_resolver_ecs_cap_zero_no_client.py
+    tools/reference/compare_resolver_ecs_wire.py
+    tools/reference/compare_policy_lists.py
+    tools/reference/policy_report_wire.py
     evidence/s05/resolver-ecs-cap-zero-explicit-inputs.json
     evidence/s00/review-2026-12-15/reproduction.json
     evidence/s04/core-wire-reference.json
@@ -76,4 +82,5 @@ for pass in a b; do
     test "$(sha256sum "$record/bin/ResolverEcsPrivate.dll" | cut -d' ' -f1)" = "$runner_sha"
 done
 
-printf 'raw paired observations: %s\n' "$record"
+python3 -B tools/reference/compare_resolver_ecs_cap_zero_explicit.py "$record"
+sha256sum "$record/comparison.json"
