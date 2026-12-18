@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="DnsServerCore" HintPath="$(ReferenceBin)/DnsServerCore.dll" />
+    <Reference Include="DnsServerCore.ApplicationCommon" HintPath="$(ReferenceBin)/DnsServerCore.ApplicationCommon.dll" />
+    <Reference Include="TechnitiumLibrary.Net" HintPath="$(ReferenceBin)/TechnitiumLibrary.Net.dll" />
+    <Reference Include="BouncyCastle.Cryptography" HintPath="$(ReferenceBin)/BouncyCastle.Cryptography.dll" />
+    <Compile Include="../ResolverValidation/ValidationExchange.cs" Link="ValidationExchange.cs" />
+  </ItemGroup>
+</Project>
