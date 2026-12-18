@@ -1,0 +1,13 @@
+{
+  "case": "S05-ECS-001",
+  "name": "ecs-explicit-zero-net.lab.example.com",
+  "client_address": "0.1.2.3",
+  "client_source": 8,
+  "max_source": 24,
+  "peer_scope": 8,
+  "answer": "192.0.2.81",
+  "ttl": 120,
+  "udp_limit": 1232,
+  "first_id": 28800,
+  "observation_ms": 50
+}
