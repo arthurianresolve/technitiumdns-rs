@@ -508,7 +508,14 @@ fn s05_ecs_001_native_private_and_inferred_source_policy() {
         assert!(private_ecs_source(address), "{address}");
         assert!(!routable_ecs_source(address), "{address}");
     }
-    for address in ["192.0.2.1", "198.51.100.1", "203.0.113.1", "2001:db8::1"] {
+    for address in [
+        "192.0.2.1",
+        "198.18.0.31",
+        "198.19.255.254",
+        "198.51.100.1",
+        "203.0.113.1",
+        "2001:db8::1",
+    ] {
         let address: IpAddr = address.parse().unwrap();
         assert!(!private_ecs_source(address), "{address}");
         assert!(!routable_ecs_source(address), "{address}");
