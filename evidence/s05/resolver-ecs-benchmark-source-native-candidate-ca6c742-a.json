@@ -1,0 +1,194 @@
+{
+  "case": "S05-ECS-001",
+  "path": "--resolver-config/udp",
+  "provenance": {
+    "source_commit": "ca6c742441e85a5722b0c37dd4037f488c2dabe8",
+    "source_sha256": {
+      "tools/reference/capture_native_ecs_benchmark_source.sh": "a73cb66039d9ffb09a189f01a5e72cc999b67f4c0e749a2aceab4575ca0ecfaf",
+      "tools/reference/replay_native_ecs_benchmark_source.py": "8dea1663a6600a5461208d5dfa2ced5b25d65d271a1acf11e7a56aabf8fe01b5",
+      "tools/reference/replay_native_ecs_private.py": "e065d06f17c37eb0f97b9c08d30138dbfbdd8b79bd4de147961d7e2cf648de27",
+      "tools/reference/replay_resolver_service.py": "bb37f2502f1137dcd392975c4fa03b317ea780e006b77721af3ad1f505f036b0",
+      "tools/reference/compare_resolver_ecs_benchmark_source.py": "57daf391ed33a2007e889d9cf7182d246172739208e50b8356fa03542084b382",
+      "tools/reference/compare_resolver_ecs_private.py": "6f116c760259996cc756f57308cbcfc2d6d0323b05b43f1c1e251e0e360158ce",
+      "tools/reference/compare_resolver_ecs_wire.py": "bc1c2c033ea0b7494d24c09eee0bfeac9cb67905329429c6e0ba12adcd85ce10",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+      "evidence/s05/resolver-ecs-benchmark-source-inputs.json": "fd3648c91ad72fb368b3ec65f4e7bc24761d9aab9f234c02249ed88ebd2b0c84",
+      "evidence/s05/resolver-ecs-benchmark-source-reference.json": "a2ab4bf28a553c673cf425cb4c2c9461afcc92997d2ea408cb2b2dec2855d2e1",
+      "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+      "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+      "crates/tdns-resolver/src/native.rs": "c260b3b3eb24c7e07c5c29520debaf7588522a8f62f64c505203f0c4c5552a49",
+      "crates/tdns-resolver/src/pool.rs": "6debfe38008be49ec54cb59e8123e8bbef220deff7cda572df5877a9bc83eb36",
+      "crates/tdns-resolver/src/backend.rs": "43173930409b962c2371b850020fdad6a6499cd9459f7b3db4ae59269e7052cc",
+      "crates/tdns-resolver/src/backend/child.rs": "485a254df12abe22d373d830dbede140a90e78db7f27ee982afe95f77f86b64e",
+      "crates/tdns-resolver/src/backend/diagnostics.rs": "6ce8eaf94169377672e89ef11c7854a5f63baa373450317c24355973f4c0afba",
+      "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+      "crates/tdns-resolver/src/config.rs": "901dc4ec34ec57e2574b4c5bcff24b70c216adcebc082d14305d449a904b8f5c",
+      "crates/tdns-resolver/src/lib.rs": "d7b765f133e2caf27210d5cd75b33cb10c3dc09e1a9c1edbd500113ca47d5a2c",
+      "crates/tdns-resolver/src/reply.rs": "610dce5020ce7cf21d8e842e2ad1a4364ee0b316dbabe80f74599d00d6955720",
+      "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
+      "crates/tdns-cache/src/lib.rs": "900413503005e0e64fa095258d42dd085efcd575bc21dd1f48d07f69a2243123",
+      "crates/tdnsd/src/dns.rs": "b0c425e06160b486abbfb317c8c86055158f5d78e06e545a40d751672e069411",
+      "crates/tdnsd/src/main.rs": "3d0cdeefb096861b51f39f97ce3d84ef06a30cd32f616fbf6c7db99509c6378f",
+      "crates/tdns-wire/src/datagram.rs": "ca390de5bd8920bbfe334db8c787e95afcc15a09e64371c861a4b2611ef6119d",
+      "crates/tdns-wire/src/datagram/ecs_wire.rs": "4528bf292f581670072adb2e9a46e2b6594118bfe98d4663decf9dd0c59e4d73",
+      "crates/tdns-wire/src/datagram/policy.rs": "4e72f3fd1d592ce9557d9076bc5bef1b84dd8dbea321c39459cd79e983079c27",
+      "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
+      "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934",
+      "crates/tdns-cache/Cargo.toml": "e60ad509ba771fa452a95ec126f78e6e596ade26f25a037a3341e4cd4ff2e50a",
+      "crates/tdns-resolver/Cargo.toml": "8258deb1cea17f08a717a7e86369965bba0a25625e3fea08f8ea8f347ec9b01a",
+      "crates/tdns-wire/Cargo.toml": "fa0e054a9f6b564ffd5183ad8b814e32d699934c2fa9b21551c0adb775a8d3da",
+      "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c"
+    },
+    "daemon_executable_sha256": "554db87a4a309314b0cedc4455ff245947b2defb7c1dde356fb5eec713ba08e9",
+    "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "input_sha256": "fd3648c91ad72fb368b3ec65f4e7bc24761d9aab9f234c02249ed88ebd2b0c84",
+    "original_sha256": "a2ab4bf28a553c673cf425cb4c2c9461afcc92997d2ea408cb2b2dec2855d2e1"
+  },
+  "process_ids": [
+    118300
+  ],
+  "result": {
+    "scenario": {
+      "scenario": "benchmark_socket_no_client_ecs",
+      "client_sources": [
+        "198.18.0.31",
+        "198.18.0.32",
+        "198.19.0.33"
+      ],
+      "client_query_ecs": null,
+      "peer_query_ecs": null,
+      "peer_response_ecs": null,
+      "peer_query_opt_data_hex": "",
+      "peer_response_opt_data_hex": "",
+      "client_response_ecs": [
+        null,
+        null,
+        null
+      ],
+      "client_response_ecs_typed": [
+        null,
+        null,
+        null
+      ],
+      "client_response_opt_data_hex": [
+        "",
+        "",
+        ""
+      ],
+      "peer_requests": [
+        1,
+        0,
+        0
+      ],
+      "client_rcodes": [
+        0,
+        0,
+        0
+      ],
+      "client_flags": [
+        33152,
+        33152,
+        33152
+      ],
+      "answer": "192.0.2.84",
+      "answer_ttls": [
+        60,
+        60,
+        60
+      ],
+      "late_peer_request": false,
+      "cache_record_observed": false,
+      "peer_observer_control": true
+    },
+    "wire": {
+      "client_queries": [
+        "7eb801000001000000000001146563732d62656e63686d61726b2d736f75726365036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+        "7eb901000001000000000001146563732d62656e63686d61726b2d736f75726365036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+        "7eba01000001000000000001146563732d62656e63686d61726b2d736f75726365036c6162076578616d706c6503636f6d000001000100002904d0000000000000"
+      ],
+      "client_replies": [
+        "7eb881800001000100000001146563732d62656e63686d61726b2d736f75726365036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000025400002904d0000000000000",
+        "7eb981800001000100000001146563732d62656e63686d61726b2d736f75726365036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000025400002904d0000000000000",
+        "7eba81800001000100000001146563732d62656e63686d61726b2d736f75726365036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000025400002904d0000000000000"
+      ],
+      "peer": {
+        "query_hex": "000001000001000000000001146563732d62656e63686d61726b2d736f75726365036c6162076578616d706c6503636f6d000001000100002904d0000000000000",
+        "response_hex": "000081800001000100000001146563732d62656e63686d61726b2d736f75726365036c6162076578616d706c6503636f6d0000010001c00c000100010000003c0004c000025400002904d0000000000000",
+        "source_ip": "127.0.0.1"
+      }
+    }
+  },
+  "reference_comparison": {
+    "peer_query_ecs": {
+      "original": [
+        "198.18.0.0/24",
+        "198.19.0.0/24"
+      ],
+      "rust": [
+        null
+      ]
+    },
+    "peer_response_ecs": {
+      "original": [
+        "198.18.0.0/24",
+        "198.19.0.0/24"
+      ],
+      "rust": [
+        null
+      ]
+    },
+    "client_response_ecs": {
+      "original": [
+        null,
+        null,
+        null
+      ],
+      "rust": [
+        null,
+        null,
+        null
+      ]
+    },
+    "peer_requests": {
+      "original": [
+        1,
+        0,
+        1
+      ],
+      "rust": [
+        1,
+        0,
+        0
+      ]
+    },
+    "direct_cache_metadata": {
+      "original": [
+        {
+          "type": 1,
+          "address": "192.0.2.84",
+          "ttl": 60,
+          "tag_type": "DnsServerCore.Dns.ResourceRecords.CacheRecordInfo",
+          "ecs_property_present": true,
+          "ecs": "198.18.0.0/24"
+        },
+        {
+          "type": 1,
+          "address": "192.0.2.84",
+          "ttl": 60,
+          "tag_type": "DnsServerCore.Dns.ResourceRecords.CacheRecordInfo",
+          "ecs_property_present": true,
+          "ecs": "198.19.0.0/24"
+        }
+      ],
+      "rust": "unobserved in daemon replay"
+    }
+  },
+  "controls_rejected": [
+    "changed client A answer",
+    "added peer query ECS",
+    "added disjoint peer work",
+    "added client response ECS",
+    "changed committed source digest"
+  ]
+}
