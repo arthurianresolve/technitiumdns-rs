@@ -2,7 +2,7 @@
 
 Codex reviewed the Linux daemon and its isolated resolver tests on 16 December 2026.
 **Historical acceptance covers the tested functional scope only.**
-Later integration reopened S05 and S06. The [last completed CI-backed rerun at `a6211ab`](INTEGRATION-2026-12-18-A6211AB.md)
+Later integration reopened S05 and S06. The [last completed CI-backed rerun at `f682384`](INTEGRATION-2026-12-18-F682384.md)
 records the remaining Q027, Q040 and Q043 work. The [cold SERVFAIL comparison](FAILURE-CACHE-REVIEW.md)
 and resulting Rust correction also postdate this acceptance. The later
 [explicit-peer cache admission comparison](CACHE-ADMISSION-REVIEW.md#pinned-full-live-cache-comparison)
