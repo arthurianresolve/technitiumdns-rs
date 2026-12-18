@@ -15,9 +15,12 @@ peer_target="$record_dir/peer-target"
 daemon="$daemon_target/debug/tdnsd"
 peer="$peer_target/debug/tdns-resolver-spike"
 source_commit=$(git rev-parse HEAD)
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+printf 'CARGO_PROFILE_DEV_DEBUG=%s\nCARGO_INCREMENTAL=%s\n' \
+    "$CARGO_PROFILE_DEV_DEBUG" "$CARGO_INCREMENTAL" >"$record_dir/build-provenance.txt"
 
 printf 'CARGO_TARGET_DIR=%s cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots\n' \
-    "$daemon_target" >"$record_dir/build-provenance.txt"
+    "$daemon_target" >>"$record_dir/build-provenance.txt"
 CARGO_TARGET_DIR="$daemon_target" cargo +1.99.1 build --locked --offline \
     -p tdnsd --features tdns-resolver/fixture-roots >"$record_dir/daemon-build.log" 2>&1
 printf 'CARGO_TARGET_DIR=%s cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation\n' \
