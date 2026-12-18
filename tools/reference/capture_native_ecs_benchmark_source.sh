@@ -29,13 +29,13 @@ printf 'daemon_sha256: %s\n' "$binary_sha" >>"$record/build-provenance.txt"
 
 parent_netns=$(readlink /proc/self/ns/net)
 first=$(TDNS_ECS_PARENT_NETNS="$parent_netns" timeout 30 unshare --user --map-root-user --net -- \
-    sh -ec 'ip link set lo up; ip address add 198.18.0.31/32 dev lo; ip address add 198.18.0.32/32 dev lo; exec python3 -B tools/reference/replay_native_ecs_benchmark_source.py "$1"' sh "$binary")
+    sh -ec 'ip link set lo up; ip address add 198.18.0.31/32 dev lo; ip address add 198.18.0.32/32 dev lo; ip address add 198.19.0.33/32 dev lo; exec python3 -B tools/reference/replay_native_ecs_benchmark_source.py "$1"' sh "$binary")
 printf '%s\n' "$first" >"$record/first.path"
 test "$(git rev-parse HEAD)" = "$source_commit"
 test "$(sha256sum "$binary" | cut -d' ' -f1)" = "$binary_sha"
 
 second=$(TDNS_ECS_PARENT_NETNS="$parent_netns" timeout 30 unshare --user --map-root-user --net -- \
-    sh -ec 'ip link set lo up; ip address add 198.18.0.31/32 dev lo; ip address add 198.18.0.32/32 dev lo; exec python3 -B tools/reference/replay_native_ecs_benchmark_source.py "$1"' sh "$binary")
+    sh -ec 'ip link set lo up; ip address add 198.18.0.31/32 dev lo; ip address add 198.18.0.32/32 dev lo; ip address add 198.19.0.33/32 dev lo; exec python3 -B tools/reference/replay_native_ecs_benchmark_source.py "$1"' sh "$binary")
 printf '%s\n' "$second" >"$record/second.path"
 test "$(git rev-parse HEAD)" = "$source_commit"
 test "$(sha256sum "$binary" | cut -d' ' -f1)" = "$binary_sha"

@@ -15,7 +15,6 @@ from compare_policy_lists import require
 from compare_resolver_ecs_benchmark_source import validate_reference as validate_original
 from compare_resolver_ecs_private import check_packet
 from replay_native_ecs_private import capture_scenario, require_isolated_namespace
-from replay_native_ecs_zero_boundaries import wire_record
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,11 +24,9 @@ SOURCES = (
     'tools/reference/capture_native_ecs_benchmark_source.sh',
     'tools/reference/replay_native_ecs_benchmark_source.py',
     'tools/reference/replay_native_ecs_private.py',
-    'tools/reference/replay_native_ecs_zero_boundaries.py',
     'tools/reference/replay_resolver_service.py',
     'tools/reference/compare_resolver_ecs_benchmark_source.py',
     'tools/reference/compare_resolver_ecs_private.py',
-    'tools/reference/compare_resolver_ecs_cap_zero_no_client.py',
     'tools/reference/compare_resolver_ecs_wire.py',
     'tools/reference/compare_policy_lists.py',
     'tools/reference/policy_report_wire.py',
@@ -63,7 +60,7 @@ SOURCES = (
 CONTROLS = (
     'changed client A answer',
     'added peer query ECS',
-    'added warm peer work',
+    'added disjoint peer work',
     'added client response ECS',
     'changed committed source digest',
 )
@@ -71,6 +68,24 @@ CONTROLS = (
 
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def wire_record(raw):
+    exchanges = raw['exchanges']
+    require(len(exchanges) == 3
+            and [len(exchange['peers']) for exchange in exchanges] == [1, 0, 0],
+            'native benchmark-source peer trace shape changed')
+    peer = exchanges[0]['peers'][0]
+    query = bytes.fromhex(peer['query_hex'])
+    response = bytes.fromhex(peer['response_hex'])
+    require(len(query) >= 12 and len(response) >= 12
+            and query[:2] == response[:2],
+            'native benchmark-source peer DNS ID correlation changed')
+    return {'client_queries': [exchange['query_hex'] for exchange in exchanges],
+            'client_replies': [exchange['reply_hex'] for exchange in exchanges],
+            'peer': {'query_hex': (b'\0\0' + query[2:]).hex(),
+                     'response_hex': (b'\0\0' + response[2:]).hex(),
+                     'source_ip': peer['source_ip']}}
 
 
 def load_inputs():
@@ -82,7 +97,7 @@ def load_inputs():
             and inputs['first_id'] == 32440
             and inputs['scenarios'] == [{
                 'name': 'benchmark_socket_no_client_ecs',
-                'client_sources': ['198.18.0.31', '198.18.0.32'],
+                'client_sources': ['198.18.0.31', '198.18.0.32', '198.19.0.33'],
                 'client_ecs': None,
             }], 'benchmark-source frozen input profile changed')
     original = json.loads(ORIGINAL.read_bytes())
@@ -138,7 +153,7 @@ def validate_provenance(build, *, require_current=True):
 
 
 def validate_wire(wire, inputs):
-    require(len(wire['client_queries']) == len(wire['client_replies']) == 2,
+    require(len(wire['client_queries']) == len(wire['client_replies']) == 3,
             'native benchmark-source client packet count changed')
     for offset, (request, response) in enumerate(zip(
             wire['client_queries'], wire['client_replies'], strict=True)):
@@ -159,24 +174,24 @@ def validate_wire(wire, inputs):
 def validate_candidate(result, inputs):
     row, wire = result['scenario'], result['wire']
     require(row['scenario'] == 'benchmark_socket_no_client_ecs'
-            and row['client_sources'] == ['198.18.0.31', '198.18.0.32']
+            and row['client_sources'] == ['198.18.0.31', '198.18.0.32', '198.19.0.33']
             and row['client_query_ecs'] is None
             and row['peer_query_ecs'] is None
             and row['peer_response_ecs'] is None
             and row['peer_query_opt_data_hex'] == ''
             and row['peer_response_opt_data_hex'] == ''
-            and row['client_response_ecs'] == [None, None]
-            and row['client_response_ecs_typed'] == [None, None]
-            and row['client_response_opt_data_hex'] == ['', ''],
+            and row['client_response_ecs'] == [None, None, None]
+            and row['client_response_ecs_typed'] == [None, None, None]
+            and row['client_response_opt_data_hex'] == ['', '', ''],
             'native benchmark-source ECS option changed')
-    require(row['peer_requests'] == [1, 0]
+    require(row['peer_requests'] == [1, 0, 0]
             and row['late_peer_request'] is False
             and row['peer_observer_control'] is True,
             'native benchmark-source peer work changed')
     require(row['answer'] == inputs['answer']
             and row['client_rcodes'] == [0, 0]
             and row['client_flags'] == [0x8180, 0x8180]
-            and row['answer_ttls'] == [inputs['ttl']] * 2
+            and row['answer_ttls'] == [inputs['ttl']] * 3
             and row['cache_record_observed'] is False,
             'native benchmark-source answer, TTL or cache observation changed')
     validate_wire(wire, inputs)
@@ -186,7 +201,9 @@ def reference_comparison(result, original):
     row = result['scenario']
     observed = original['comparison']
     return {'peer_query_ecs': {'original': observed['peer_query_ecs'],
-                               'rust': row['peer_query_ecs']},
+                               'rust': [row['peer_query_ecs']]},
+            'peer_response_ecs': {'original': observed['peer_response_ecs'],
+                                  'rust': [row['peer_response_ecs']]},
             'client_response_ecs': {'original': observed['client_response_ecs'],
                                     'rust': row['client_response_ecs']},
             'peer_requests': {'original': observed['peer_requests'],
@@ -221,7 +238,7 @@ def negative_controls(report, inputs):
     reject(CONTROLS[1], 'peer query ECS option changed', add_peer_ecs)
 
     reject(CONTROLS[2], 'peer work changed',
-           lambda bad: bad['result']['scenario']['peer_requests'].__setitem__(1, 1))
+           lambda bad: bad['result']['scenario']['peer_requests'].__setitem__(2, 1))
 
     def add_client_ecs(bad):
         wire = bytes.fromhex(bad['result']['wire']['client_replies'][1])
