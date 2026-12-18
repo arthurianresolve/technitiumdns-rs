@@ -103,8 +103,8 @@ negative cases, then changes one NSEC field before signing it:
 
 | Control | Contradiction | Original first checked reply | Rust first checked reply |
 | --- | --- | --- | --- |
-| `wrong_nxdomain_interval` | The apex-to-`a.lab.example.com` NSEC interval ends before `absent.lab.example.com`. | NXDOMAIN, AD set, EDE 12. | SERVFAIL, AD clear, EDE 6. |
-| `wrong_nodata_bitmap` | The exact-owner NSEC bitmap advertises A while the reply claims NODATA for A. | NOERROR, AD set, EDE 12. | SERVFAIL, AD clear, EDE 6. |
+| `wrong_nxdomain_interval` | The apex-to-`a.lab.example.com` NSEC interval ends before `absent.lab.example.com`. | NXDOMAIN, AD set, EDE 12. | SERVFAIL, AD clear, EDE 12. |
+| `wrong_nodata_bitmap` | The exact-owner NSEC bitmap advertises A while the reply claims NODATA for A. | NOERROR, AD set, EDE 12. | SERVFAIL, AD clear, EDE 12. |
 
 The original's second checked read returned SERVFAIL with AD clear and EDE 12
 for each control. Its CD read exposed the signed SOA and NSEC records with AD
@@ -118,7 +118,30 @@ deviation, registered as `S05-NEGATIVE-SEMANTIC`. The Rust verdict follows
 a signature over an NSEC RRset does not make an unrelated name or advertised
 type absent. EDE 12 is the more specific missing-proof diagnostic under
 [RFC 8914 §4.13](https://www.rfc-editor.org/rfc/rfc8914.html#section-4.13);
-the Rust EDE 6 remains a separate diagnostic difference for review.
+the Rust checked reply now uses EDE 12 for these visible contradictions.
+The CD inspection retains EDE 6, matching the original. The first checked
+answer and one extra cold peer request remain measured differences for review.
+
+### EDE 12 correction on checked semantic denials
+
+At `7167ac2`, a replay with only the expected checked EDE codes changed
+passed the four signed-negative scenarios, then failed on the first
+`wrong_nodata_bitmap` checked reply: Rust returned SERVFAIL with AD clear and
+EDE 6 while the comparator required EDE 12. This is a test-only uncommitted
+failing state; there is no immutable failing commit for the modified
+expectation. An earlier attempt used the ordinary daemon binary and stopped
+at fixture-root configuration parsing, before any DNS observation.
+
+The diagnostic path now assigns EDE 12 only when a raw NSEC visibly
+contradicts the claimed NODATA or NXDOMAIN. It continues to use EDE 6 for
+other bogus proofs, including invalid signatures and NSEC3, and for CD
+inspection. The answer remains SERVFAIL with AD clear on checked reads.
+Two fresh isolated namespace replays each passed all four pinned signed
+cases and both semantic controls. Each semantic control made nine cold peer
+requests and none on warm or CD reads. This is a reason-specific diagnostic
+judgment based on the visible NSEC fields; it does not assert that the raw
+RRset passed signature validation. Independent review, Q040 closure and
+integrated S05/S06 acceptance remain open.
 
 Two independent capture invocations ran four fresh pinned .NET processes in
 isolated namespaces. Their normalized reports were byte-identical, SHA-256
@@ -180,8 +203,8 @@ logs were byte-identical, SHA-256
 `a48811374d40059d10f10829ea9c19235fc3612fefa6be4c707d7c230edb9ac9`.
 Two broader DNSSEC daemon processes also produced identical passing logs,
 SHA-256 `ccb9ffca27cf8ab6cefca7748c3fe81c04771b7b5cf7df23286e0c8cb727f266`.
-This adds a project-owned fail-closed check without changing the observed
-first-read Rust verdict or the EDE 6-versus-12 difference. The [local
+This added a project-owned fail-closed check without changing the observed
+first-read Rust verdict or the then-existing EDE 6-versus-12 difference. The [local
 `1945aeb` integrated rerun](INTEGRATION-2026-12-18-1945AEB.md) passed on that source;
 independent review, integrated acceptance and Q040 closure remain open.
 

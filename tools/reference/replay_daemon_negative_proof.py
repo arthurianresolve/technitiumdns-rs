@@ -138,14 +138,14 @@ def compare():
             trace = observations(root)
             require(invalid['rcode'] == 2 and not invalid['ad']
                     and not invalid['answers'] and not invalid['authority']
-                    and len(invalid['ede']) == 1 and invalid['ede'][0]['code'] == 6
+                    and len(invalid['ede']) == 1 and invalid['ede'][0]['code'] == 12
                     and trace and sum(row['type'] == 1 and row['name'] == name + '.'
                                       for row in trace) == 1,
                     f'{scenario} signed denial was accepted: {invalid}, {trace}')
             warm = exchange(client, semantic_spec, scenario, name, 1, False)
             require(warm['rcode'] == 2 and not warm['ad']
                     and not warm['answers'] and not warm['authority']
-                    and len(warm['ede']) == 1 and warm['ede'][0]['code'] == 6
+                    and len(warm['ede']) == 1 and warm['ede'][0]['code'] == 12
                     and observations(root) == trace,
                     f'{scenario} warm checked read or peer work changed')
             control_cd_read(client, semantic_spec, name, rcode, next_name, a_present)
@@ -154,7 +154,7 @@ def compare():
             checked = exchange(client, semantic_spec, scenario, name, 3, False)
             require(checked['rcode'] == 2 and not checked['ad']
                     and not checked['answers'] and not checked['authority']
-                    and len(checked['ede']) == 1 and checked['ede'][0]['code'] == 6
+                    and len(checked['ede']) == 1 and checked['ede'][0]['code'] == 12
                     and observations(root) == trace,
                     f'{scenario} checked read after CD accepted the denial')
             print(f'{scenario}: SERVFAIL without AD, {len(trace)} cold peer requests')

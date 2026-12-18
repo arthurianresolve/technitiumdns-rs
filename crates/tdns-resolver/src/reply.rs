@@ -28,7 +28,11 @@ pub(super) enum Failure {
 
 pub(super) enum Diagnostic {
     Answer(u16),
-    Denial { owner: Name, kind: RecordType },
+    Denial {
+        owner: Name,
+        kind: RecordType,
+        code: u16,
+    },
 }
 
 pub(super) struct Answer {
@@ -97,7 +101,7 @@ fn nsec_covers(owner: &Name, next: &Name, queried: &Name) -> bool {
 // A secure RRset marking cannot turn a contradictory NSEC into a denial.
 // Hickory validates the full signature and wildcard proof; this guard only
 // rejects contradictions visible at the final response boundary.
-fn nsec_denial_contradicts(message: &Message, query: &Query) -> bool {
+pub(super) fn nsec_denial_contradicts(message: &Message, query: &Query) -> bool {
     if !message.answers.is_empty()
         || message
             .authorities
@@ -337,8 +341,12 @@ pub(super) fn render(request: &Message, result: Result<Hit, Failure>) -> Option<
                         *code,
                         format!("Attack detected! {name} {} IN", q.query_type()),
                     ),
-                    Diagnostic::Denial { owner, kind } => (
-                        6,
+                    Diagnostic::Denial { owner, kind, code } => (
+                        if request.metadata.checking_disabled {
+                            6
+                        } else {
+                            *code
+                        },
                         format!(
                             "Attack detected! {} {kind} IN",
                             owner.to_ascii().trim_end_matches('.')

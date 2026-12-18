@@ -1,7 +1,7 @@
 //! Observe only this worker's terminal response. Validation stays in Hickory.
 //! A DS mismatch can refine a failure but can never confer trust.
 use super::{Answer, Backend, Failure, Key};
-use crate::native::reply::{Diagnostic, signed_negative_proof};
+use crate::native::reply::{Diagnostic, nsec_denial_contradicts, signed_negative_proof};
 use hickory_resolver::proto::{
     dnssec::rdata::{DNSKEY, DS},
     op::{DnsResponse, Message, Query, ResponseCode},
@@ -171,6 +171,11 @@ pub(super) async fn lookup(backend: &Backend, key: &Key) -> Result<Answer, Failu
                     Diagnostic::Denial {
                         owner: denial.name.clone(),
                         kind: denial.record_type(),
+                        code: if nsec_denial_contradicts(raw, &key.query) {
+                            12
+                        } else {
+                            6
+                        },
                     },
                 )
             } else {
