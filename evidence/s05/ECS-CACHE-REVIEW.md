@@ -222,11 +222,20 @@ answer for the lower-half `/24` query with no second peer request. The
 explicit `S05-ECS-COVERING-SHORT-SOURCE` deviation is pending independent
 review; Q043 and S05 remain open.
 
+A separate [Rust stale-path regression](../../crates/tdns-resolver/tests/stale_forwarding.rs)
+primes a `/25` A at TTL 1 from the lower-half client, waits for expiry and
+holds the next peer response beyond the configured stale wait. The upper-half
+client's `/24` query remains pending instead of receiving the lower-half stale
+A; after the controlled peer answers, it receives the fresh `/24` A. The
+focused test passed. This is candidate-only scope-isolation evidence. The
+pinned-original two-step capture above did not exercise stale service.
+
 ```sh
 bash tools/reference/capture_resolver_reply.sh --ecs-covering-lower
 python3 -B tools/reference/verify_evidence.py
 cargo +1.99.1 test --locked --offline -p tdns-resolver --test ecs_forwarding s05_ecs_001_covering_client_uses_ingress_address_for_cache_selection -- --exact
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_ecs_001_daemon_uses_covered_socket_client_for_cache_selection -- --exact
+cargo +1.99.1 test --locked --offline -p tdns-resolver --test stale_forwarding s05_ecs_001_stale_lookup_keeps_upper_client_out_of_lower_scope -- --exact
 ```
 
 ## Exact-source UDP client-wire control

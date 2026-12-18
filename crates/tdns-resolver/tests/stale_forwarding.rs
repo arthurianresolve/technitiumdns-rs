@@ -34,6 +34,10 @@ fn namespace() -> Namespace {
 }
 
 fn resolver(peer: SocketAddr, stale: StalePolicy) -> UdpForwarder {
+    resolver_with_max_ecs_v4(peer, stale, 24)
+}
+
+fn resolver_with_max_ecs_v4(peer: SocketAddr, stale: StalePolicy, max_ecs_v4: u8) -> UdpForwarder {
     UdpForwarder::new(
         peer,
         OutboundSources::default(),
@@ -45,7 +49,7 @@ fn resolver(peer: SocketAddr, stale: StalePolicy) -> UdpForwarder {
             active: NonZeroUsize::new(2).unwrap(),
             waiters: NonZeroUsize::new(4).unwrap(),
             udp_payload: 1232,
-            max_ecs_v4: 24,
+            max_ecs_v4,
             max_ecs_v6: 56,
         },
     )
@@ -63,13 +67,17 @@ fn query(id: u16, name: &str) -> Datagram {
 }
 
 fn ecs_query(id: u16, name: &str, address: IpAddr) -> Datagram {
+    ecs_query_with_source(id, name, address, 24)
+}
+
+fn ecs_query_with_source(id: u16, name: &str, address: IpAddr, source: u8) -> Datagram {
     let mut message = decoded(&query(id, name));
     message
         .edns
         .as_mut()
         .unwrap()
         .options_mut()
-        .insert(EdnsOption::Subnet(ClientSubnet::new(address, 24, 0)));
+        .insert(EdnsOption::Subnet(ClientSubnet::new(address, source, 0)));
     Datagram::decode(&message.to_vec().unwrap()).unwrap()
 }
 
@@ -676,6 +684,99 @@ async fn s05_stale_002_changed_cname_does_not_leave_old_a_eligible_for_stale() {
         decoded(&next.await.unwrap()).answers[0].data,
         RData::A(A(Ipv4Addr::new(192, 0, 2, 2)))
     );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_stale_lookup_keeps_upper_client_out_of_lower_scope() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let resolver = resolver_with_max_ecs_v4(peer.local_addr().unwrap(), policy(), 32);
+    let name = "covered-stale.lab.example.com.";
+    let ecs: IpAddr = "198.51.100.0".parse().unwrap();
+    let lower: IpAddr = "198.51.100.8".parse().unwrap();
+    let upper: IpAddr = "198.51.100.200".parse().unwrap();
+    let dispatch = |request: Datagram, client: IpAddr| {
+        let resolver = resolver.clone();
+        tokio::spawn(async move {
+            resolver
+                .resolve(
+                    &request,
+                    client,
+                    namespace(),
+                    Instant::now() + Duration::from_secs(3),
+                )
+                .await
+                .unwrap()
+        })
+    };
+    let scoped_reply = |wire: &[u8], address: Ipv4Addr, ttl: u32, scope: u8| {
+        let request = Message::from_vec(wire).unwrap();
+        let Some(EdnsOption::Subnet(subnet)) = request
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .get(EdnsCode::Subnet)
+        else {
+            panic!("expected ECS at controlled peer")
+        };
+        let mut response =
+            Message::from_vec(&reply(wire, ResponseCode::NoError, Some(address), 0, ttl)).unwrap();
+        let mut edns = Edns::new();
+        edns.options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(
+                subnet.addr(),
+                subnet.source_prefix(),
+                scope,
+            )));
+        response.set_edns(edns);
+        response.to_vec().unwrap()
+    };
+
+    let prime = dispatch(ecs_query_with_source(8101, name, ecs, 25), lower);
+    let (wire, source) = peer_query(&peer).await;
+    peer.send_to(
+        &scoped_reply(&wire, Ipv4Addr::new(192, 0, 2, 25), 1, 25),
+        source,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        decoded(&prime.await.unwrap()).answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 25)))
+    );
+    assert_eq!(resolver.cache_entries().await, 1);
+    sleep(Duration::from_millis(1100)).await;
+
+    let upper_query = dispatch(ecs_query_with_source(8102, name, ecs, 24), upper);
+    let (wire, source) = peer_query(&peer).await;
+    let request = Message::from_vec(&wire).unwrap();
+    let Some(EdnsOption::Subnet(subnet)) = request
+        .edns
+        .as_ref()
+        .unwrap()
+        .options()
+        .get(EdnsCode::Subnet)
+    else {
+        panic!("expected upper-client ECS at controlled peer")
+    };
+    assert_eq!((subnet.addr(), subnet.source_prefix()), (ecs, 24));
+    sleep(Duration::from_millis(400)).await;
+    assert!(
+        !upper_query.is_finished(),
+        "upper client received the lower-half stale answer"
+    );
+    peer.send_to(
+        &scoped_reply(&wire, Ipv4Addr::new(192, 0, 2, 24), 20, 24),
+        source,
+    )
+    .await
+    .unwrap();
+    let fresh = decoded(&upper_query.await.unwrap());
+    assert_eq!(
+        fresh.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 24)))
+    );
+    assert_eq!(resolver.cache_entries().await, 2);
 }
 
 #[tokio::test]
