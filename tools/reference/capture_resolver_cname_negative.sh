@@ -32,7 +32,8 @@ test "$("$dotnet" --version)" = 10.0.405
 test "$(git -C .reference/TechnitiumLibrary rev-parse HEAD)" = e977ca5c56e0eda080b17fcd6eb4291c108be7db
 test "$(git -C .reference/DnsServer rev-parse HEAD)" = 9c16176002f17d88a255180d2668169411dc39e7
 "$dotnet" build tools/reference/ResolverCnameNegative/ResolverCnameNegative.csproj -c Release -p:RestoreLockedMode=true \
-  -p:Deterministic=true -p:EnableSourceLink=false "-p:PathMap=$root=/_/project" \
+  -p:Deterministic=true -p:EnableSourceLink=false -p:IncludeSourceRevisionInInformationalVersion=false \
+  "-p:PathMap=$root=/_/project" \
   -p:ReferenceBin="$root/.reference/DnsServer/DnsServerCore/bin/Release" \
   -o "$record/bin" > "$record/build.log" 2>&1
 test ! -e "$record/bin/Microsoft.Bcl.Cryptography.dll"
