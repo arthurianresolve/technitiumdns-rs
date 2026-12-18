@@ -180,6 +180,12 @@ pub(crate) struct PeerQuery {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ecs: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub ecs_request: Option<EcsFields>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ecs_response: Option<EcsFields>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub request_hex: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub unknown_edns: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub response_hex: Option<String>,
@@ -194,6 +200,46 @@ pub(crate) struct PeerQuery {
     pub source: IpAddr,
     #[serde(rename = "type")]
     pub kind: u16,
+}
+
+#[derive(Clone, Serialize)]
+pub(crate) struct EcsFields {
+    address: IpAddr,
+    source: u8,
+    scope: u8,
+}
+
+impl From<ClientSubnet> for EcsFields {
+    fn from(value: ClientSubnet) -> Self {
+        Self {
+            address: value.addr(),
+            source: value.source_prefix(),
+            scope: value.scope_prefix(),
+        }
+    }
+}
+
+fn one_ecs(message: &Message) -> io::Result<Option<ClientSubnet>> {
+    let options = message
+        .edns
+        .as_ref()
+        .map(|edns| edns.options().get_all(EdnsCode::Subnet))
+        .unwrap_or_default();
+    match options.as_slice() {
+        [] => Ok(None),
+        [EdnsOption::Subnet(subnet)] => Ok(Some(*subnet)),
+        _ => Err(io::Error::other(
+            "reference peer expected at most one ECS option",
+        )),
+    }
+}
+
+fn packet_hex(bytes: &[u8]) -> String {
+    let mut text = String::with_capacity(bytes.len() * 2);
+    for octet in bytes {
+        write!(&mut text, "{octet:02x}").expect("writing to String cannot fail");
+    }
+    text
 }
 
 pub(crate) async fn serve_with(
@@ -243,6 +289,7 @@ pub(crate) async fn serve_at(
     );
     let scenario = match workload {
         "signed"
+        | "signed_ecs"
         | "signed_second"
         | "signed_dual_signature"
         | "signed_edns_option"
@@ -262,7 +309,7 @@ pub(crate) async fn serve_at(
         | "stale_aaaa_valid"
         | "stale_aaaa_bogus_early"
         | "stale_aaaa_bogus_late" => Scenario::Signed,
-        "altered_signature" => Scenario::AlteredSignature,
+        "altered_signature" | "altered_signature_ecs" => Scenario::AlteredSignature,
         "wrong_delegation_key" => Scenario::WrongDelegationKey,
         "insecure_delegation" => Scenario::InsecureDelegation,
         _ => return Err(io::Error::other("unknown reference scenario")),
@@ -298,6 +345,27 @@ pub(crate) async fn serve_at(
         crate::FIRST_ANSWER
     };
     let zone = SignedZone::with_keys(&parent, &child, answer_address)?;
+    if matches!(workload, "signed_ecs" | "altered_signature_ecs") {
+        // Check the generated fixture before the pinned server sees it. The
+        // altered response must fail the same cryptographic verifier.
+        let key = child.to_dnskey();
+        for (records, valid) in [(&zone.leaf, true), (&zone.altered_leaf, false)] {
+            let signature = records[1]
+                .try_borrow::<RRSIG>()
+                .ok_or_else(|| io::Error::other("signed ECS fixture lacks RRSIG"))?;
+            let verified = key
+                .verify_rrsig(
+                    child.signer_name(),
+                    DNSClass::IN,
+                    signature.data(),
+                    records[..1].iter(),
+                )
+                .is_ok();
+            if verified != valid {
+                return Err(io::Error::other("signed ECS fixture verification failed"));
+            }
+        }
+    }
     let inception = OffsetDateTime::now_utc() - Duration::from_secs(60);
     let second_signature = if workload == "signed_dual_signature" {
         let mut records = signed(
@@ -632,6 +700,25 @@ pub(crate) async fn serve_at(
         {
             reply.add_answer(signature.clone());
         }
+        let ecs_workload = matches!(workload, "signed_ecs" | "altered_signature_ecs");
+        if ecs_workload && name == QUESTION && kind == RecordType::A {
+            let subnet = one_ecs(&message)?
+                .ok_or_else(|| io::Error::other("signed ECS peer leaf request omitted ECS"))?;
+            if !matches!(subnet.addr(), IpAddr::V4(_)) || subnet.source_prefix() < 24 {
+                return Err(io::Error::other(
+                    "signed ECS peer leaf source is outside fixture",
+                ));
+            }
+            reply
+                .edns
+                .get_or_insert_with(Edns::new)
+                .options_mut()
+                .insert(EdnsOption::Subnet(ClientSubnet::new(
+                    subnet.addr(),
+                    subnet.source_prefix(),
+                    24,
+                )));
+        }
         if iterative && !(kind == RecordType::NS && reply.answers.is_empty()) {
             reply.metadata.authoritative = true;
         }
@@ -663,18 +750,23 @@ pub(crate) async fn serve_at(
             reply.metadata.recursion_desired = client_tree && message.metadata.recursion_desired;
         }
         let reply_wire = reply.to_vec().map_err(io::Error::other)?;
-        let response_hex = (workload == "unsolicited_ecs"
-            && client_tree
-            && receiver == child_peers[2]
-            && name == QUESTION
-            && kind == RecordType::A)
-            .then(|| {
-                let mut text = String::with_capacity(reply_wire.len() * 2);
-                for octet in &reply_wire {
-                    write!(&mut text, "{octet:02x}").expect("writing to String cannot fail");
-                }
-                text
-            });
+        let response_hex = (ecs_workload
+            || workload == "unsolicited_ecs"
+                && client_tree
+                && receiver == child_peers[2]
+                && name == QUESTION
+                && kind == RecordType::A)
+            .then(|| packet_hex(&reply_wire));
+        let request_ecs = if ecs_workload {
+            one_ecs(&message)?.map(EcsFields::from)
+        } else {
+            None
+        };
+        let response_ecs = if ecs_workload {
+            one_ecs(&reply)?.map(EcsFields::from)
+        } else {
+            None
+        };
         observe(PeerQuery {
             receiver,
             listener: (client_tree || matches!(mode, PeerMode::Forwarded | PeerMode::Paired(_)))
@@ -683,12 +775,15 @@ pub(crate) async fn serve_at(
             kind: u16::from(kind),
             source: from.ip(),
             rd: message.metadata.recursion_desired,
-            ecs: (!matches!(mode, PeerMode::ReferenceCapture)).then(|| {
+            ecs: (ecs_workload || !matches!(mode, PeerMode::ReferenceCapture)).then(|| {
                 message
                     .edns
                     .as_ref()
                     .is_some_and(|edns| edns.options().get(EdnsCode::Subnet).is_some())
             }),
+            ecs_request: request_ecs,
+            ecs_response: response_ecs,
+            request_hex: ecs_workload.then(|| packet_hex(&buffer[..size])),
             unknown_edns: (workload == "signed_edns_option").then(|| {
                 message
                     .edns

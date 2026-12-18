@@ -80,6 +80,26 @@ python3 -B -O tools/reference/verify_evidence.py
   against its warm request count. [Archive and source controls](test_reference_integrity.py)
   include a deliberately wrong first blob under ordinary and optimized Python.
 
+## Signed ECS reference capture
+
+The optional `S05-ECS-001` signed validation capture uses an independent
+Ed25519 verifier in its development-only comparator. Install its exact Python
+dependency into an ignored environment, then run the source-isolated capture:
+
+```sh
+python3 -m venv .reference/ecs-crypto-venv
+.reference/ecs-crypto-venv/bin/python -m pip install 'cryptography==43.0.0'
+PATH="$PWD/.reference/ecs-crypto-venv/bin:$PATH" bash tools/reference/capture_resolver_validation.sh --ecs
+```
+
+The capture builds the peer and .NET runner from one recorded Git source
+archive, with only their case-specific source files overlaid. The comparator
+checks the archived files and imported Python helpers against recorded
+digests, verifies the captured valid and altered leaf signatures using the
+packet DNSKEY, and ties each client RRSIG to the selected peer packet. The
+Python package is only needed for this capture and its comparator; ordinary
+offline evidence replay, Rust builds and the daemon remain independent of it.
+
 ## S00 reference capture
 
 The [S00 review](../../evidence/s00/review-2026-12-15/ACCEPTANCE.md) accepted

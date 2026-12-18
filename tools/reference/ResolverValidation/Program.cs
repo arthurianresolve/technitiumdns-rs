@@ -84,6 +84,12 @@ server.ForwarderRetries = 1;
 server.ForwarderTimeout = 1000;
 server.DnssecValidation = !iterative || validation;
 server.UdpPayloadSize = spec.GetProperty("udp_limit").GetUInt16();
+bool ecsTrial = spec.GetProperty("case").GetString() == "S05-ECS-001";
+if (ecsTrial)
+{
+    server.EDnsClientSubnet = true;
+    server.EDnsClientSubnetIPv4PrefixLength = spec.GetProperty("max_source").GetByte();
+}
 bool stale = trial.TryGetProperty("release", out _);
 if (stale)
     ResolverSignedStale.Configure(server, spec);
@@ -132,12 +138,23 @@ else
         {
             sourcedClient.Connect(endpoint);
         }
+        bool clientDo = !query.TryGetProperty("do", out var dnssecOk) || dnssecOk.GetBoolean();
+        bool clientEdns = !query.TryGetProperty("edns", out var useEdns) || useEdns.GetBoolean();
         EDnsOption[]? clientOptions = trial.TryGetProperty("client_unknown_edns", out var unknown)
             ? [new EDnsOption((EDnsOptionCode)unknown.GetProperty("code").GetUInt16(),
                 new EDnsUnknownOptionData(Convert.FromHexString(unknown.GetProperty("data_hex").GetString()!)))]
             : null;
-        bool clientDo = !query.TryGetProperty("do", out var dnssecOk) || dnssecOk.GetBoolean();
-        bool clientEdns = !query.TryGetProperty("edns", out var useEdns) || useEdns.GetBoolean();
+        if (query.TryGetProperty("client_ecs", out var ecs))
+        {
+            if (!ecsTrial || !clientEdns || clientOptions is not null)
+                throw new InvalidDataException("Invalid validation ECS client fixture");
+            IPAddress address = IPAddress.Parse(ecs.GetProperty("address").GetString()!);
+            byte[] octets = address.GetAddressBytes();
+            if (octets.Length != 4 || octets[0] != 198 || octets[1] != 51 || octets[2] is not (100 or 101)
+                || ecs.GetProperty("source").GetByte() != 32)
+                throw new InvalidDataException("Validation ECS address is outside the synthetic fixture");
+            clientOptions = EDnsClientSubnetOptionData.GetEDnsClientSubnetOption(32, 0, address);
+        }
         var request = new DnsDatagram(id++, false, DnsOpcode.StandardQuery, false, false, true, false,
             false, query.GetProperty("cd").GetBoolean(), DnsResponseCode.NoError, [question],
             udpPayloadSize: clientEdns ? server.UdpPayloadSize : (ushort)0,
@@ -151,19 +168,16 @@ else
             && recordAuthorities.GetBoolean()
             ? exchange.ObserveNegative(phase, peerQueries)
             : exchange.Observe(phase, peerQueries);
-        if (sourcedClient is null)
+        if (sourcedClient is null && !ecsTrial)
             Console.WriteLine(JsonSerializer.Serialize(observation));
         else
         {
             var row = JsonSerializer.SerializeToNode(observation)!.AsObject();
-            row["client_source"] = ((IPEndPoint)sourcedClient.Client.LocalEndPoint!).Address.ToString();
-            if (spec.GetProperty("case").GetString() == "S05-ECS-001")
+            if (sourcedClient is not null)
+                row["client_source"] = ((IPEndPoint)sourcedClient.Client.LocalEndPoint!).Address.ToString();
+            if (ecsTrial)
             {
-                var cacheRequest = new DnsDatagram(0, false, DnsOpcode.StandardQuery, false,
-                    false, true, false, false, false, DnsResponseCode.NoError,
-                    [question], udpPayloadSize: server.UdpPayloadSize,
-                    ednsFlags: clientDo ? EDnsHeaderFlags.DNSSEC_OK : EDnsHeaderFlags.None);
-                var cached = server.CacheZoneManager.Query(cacheRequest);
+                var cached = server.CacheZoneManager.Query(request);
                 var cachedAnswer = cached?.Answer.FirstOrDefault(record => record.Type == DnsResourceRecordType.A);
                 var cachedEcs = cached?.GetEDnsClientSubnetOption();
                 row["cache_lookup"] = JsonSerializer.SerializeToNode(new
@@ -174,6 +188,7 @@ else
                     ecs_source = cachedEcs?.SourcePrefixLength,
                     ecs_scope = cachedEcs?.ScopePrefixLength,
                     answer_types = cached?.Answer.Select(record => (int)record.Type).ToArray() ?? [],
+                    proof = cachedAnswer?.DnssecStatus.ToString(),
                 });
             }
             Console.WriteLine(row.ToJsonString());
