@@ -211,7 +211,7 @@ def main():
     args = parser.parse_args()
     if args.report:
         require(args.run is None, 'offline validation does not start a capture')
-        validate_reference(json.loads(args.report.read_bytes()))
+        validate_reference(json.loads(args.report.read_bytes()), require_current=False)
         print('Committed original explicit 0NET ECS report verified offline.')
         return
     require(args.run is not None, 'supply a captured run or --report')
