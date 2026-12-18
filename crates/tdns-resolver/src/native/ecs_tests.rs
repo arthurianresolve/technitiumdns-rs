@@ -190,6 +190,117 @@ fn answer(response: &Datagram) -> Ipv4Addr {
 }
 
 #[tokio::test]
+async fn s05_ecs_001_prefetch_keeps_two_view_routes_and_scopes_isolated() {
+    async fn lookup(service: Arc<Service>, id: u16, peer: &str) -> Datagram {
+        let request = query_with_ecs(id, IpAddr::V4(Ipv4Addr::new(198, 51, 100, 77)), 32);
+        service
+            .resolve_or_drop(&request, ingress_with_peer(peer), None)
+            .await
+            .unwrap()
+            .unwrap()
+    }
+
+    async fn reply(socket: &UdpSocket, request: (Message, SocketAddr), address: Ipv4Addr) {
+        let mut response = positive_reply(&request.0, address, Some(24));
+        response.answers[0].ttl = 2;
+        socket
+            .send_to(&response.to_vec().unwrap(), request.1)
+            .await
+            .unwrap();
+    }
+
+    let left_peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let right_peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let config = json!({
+        "views": [
+            {"clients":"127.0.0.31/32", "default":{
+                "mode":"udp", "address":left_peer.local_addr().unwrap(),
+                "validate":false, "ecs":true
+            }},
+            {"clients":"127.0.0.32/32", "default":{
+                "mode":"udp", "address":right_peer.local_addr().unwrap(),
+                "validate":false, "ecs":true
+            }}
+        ],
+        "limits":{"max_ecs_v4":24,"prefetch_eligibility":2,"prefetch_trigger":1}
+    });
+    let service = Arc::new(Setup::read(config.to_string().as_bytes()).unwrap().service);
+    let left = "127.0.0.31:53000";
+    let right = "127.0.0.32:53000";
+    let cold_left = tokio::spawn(lookup(Arc::clone(&service), 700, left));
+    let cold_right = tokio::spawn(lookup(Arc::clone(&service), 701, right));
+    let left_query = receive(&left_peer).await;
+    let right_query = receive(&right_peer).await;
+    for query in [&left_query.0, &right_query.0] {
+        let ecs = outbound_ecs(query);
+        assert_eq!(ecs.addr(), IpAddr::V4(Ipv4Addr::new(198, 51, 100, 0)));
+        assert_eq!((ecs.source_prefix(), ecs.scope_prefix()), (24, 0));
+    }
+    reply(&left_peer, left_query, Ipv4Addr::new(192, 0, 2, 1)).await;
+    reply(&right_peer, right_query, Ipv4Addr::new(192, 0, 2, 2)).await;
+    assert_eq!(
+        answer(&cold_left.await.unwrap()),
+        Ipv4Addr::new(192, 0, 2, 1)
+    );
+    assert_eq!(
+        answer(&cold_right.await.unwrap()),
+        Ipv4Addr::new(192, 0, 2, 2)
+    );
+
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    assert_eq!(
+        answer(&lookup(Arc::clone(&service), 702, left).await),
+        Ipv4Addr::new(192, 0, 2, 1)
+    );
+    let left_refresh = receive(&left_peer).await;
+    assert_eq!(outbound_ecs(&left_refresh.0).source_prefix(), 24);
+    assert!(
+        timeout(Duration::from_millis(50), receive(&right_peer))
+            .await
+            .is_err()
+    );
+    reply(&left_peer, left_refresh, Ipv4Addr::new(192, 0, 2, 3)).await;
+    timeout(Duration::from_secs(1), async {
+        while answer(&lookup(Arc::clone(&service), 703, left).await) != Ipv4Addr::new(192, 0, 2, 3)
+        {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+
+    assert_eq!(
+        answer(&lookup(Arc::clone(&service), 704, right).await),
+        Ipv4Addr::new(192, 0, 2, 2)
+    );
+    let right_refresh = receive(&right_peer).await;
+    assert_eq!(outbound_ecs(&right_refresh.0).source_prefix(), 24);
+    reply(&right_peer, right_refresh, Ipv4Addr::new(192, 0, 2, 4)).await;
+    timeout(Duration::from_secs(1), async {
+        while answer(&lookup(Arc::clone(&service), 705, right).await) != Ipv4Addr::new(192, 0, 2, 4)
+        {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(
+        answer(&lookup(Arc::clone(&service), 706, left).await),
+        Ipv4Addr::new(192, 0, 2, 3)
+    );
+    assert!(
+        timeout(Duration::from_millis(50), receive(&left_peer))
+            .await
+            .is_err()
+    );
+    assert!(
+        timeout(Duration::from_millis(50), receive(&right_peer))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
 async fn s05_ecs_001_native_forwarding_caps_isolates_and_reuses_scoped_answers() {
     let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let service = service(&socket);
