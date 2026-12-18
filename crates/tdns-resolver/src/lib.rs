@@ -1903,4 +1903,25 @@ mod invalid_response_cache_tests {
         record_multi_error(&mut last, ResolveError::InvalidResponse);
         assert!(matches!(last, Some(ResolveError::InvalidResponse)));
     }
+
+    #[test]
+    fn s05_ecs_001_multi_error_invalid_after_operational_failure() {
+        let mut last = Some(ResolveError::Busy);
+        record_multi_error(&mut last, ResolveError::InvalidResponse);
+        assert!(matches!(last, Some(ResolveError::Busy)));
+    }
+
+    #[test]
+    fn s05_ecs_001_multi_error_operational_after_operational_failure() {
+        let mut last = Some(ResolveError::Busy);
+        record_multi_error(&mut last, ResolveError::TimedOut);
+        assert!(matches!(last, Some(ResolveError::TimedOut)));
+    }
+
+    #[test]
+    fn s05_ecs_001_multi_error_first_invalid_response() {
+        let mut last = None;
+        record_multi_error(&mut last, ResolveError::InvalidResponse);
+        assert!(matches!(last, Some(ResolveError::InvalidResponse)));
+    }
 }
