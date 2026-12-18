@@ -1,0 +1,21 @@
+{
+  "case": "S05-SOURCE-ADMISSION",
+  "web": "127.0.0.1:5380",
+  "dns": "127.0.0.1:53",
+  "peer": "192.0.2.200:53040",
+  "local_address": "192.0.2.10",
+  "selected_address": "192.0.2.11",
+  "answer": "192.0.2.44",
+  "query_prefix": "source-settings",
+  "observation_ms": 100,
+  "scenarios": [
+    {"id": "selected", "family": 4, "value": "192.0.2.11", "query": true},
+    {"id": "removed", "family": 4, "value": "192.0.2.11", "query": true},
+    {"id": "unset", "family": 4, "value": "0.0.0.0", "query": true},
+    {"id": "multicast", "family": 4, "value": "224.0.0.1", "query": true},
+    {"id": "broadcast", "family": 4, "value": "255.255.255.255", "query": true},
+    {"id": "restored", "family": 4, "value": "192.0.2.11", "query": true},
+    {"id": "mapped", "family": 6, "value": "::ffff:192.0.2.11", "query": false},
+    {"id": "unscoped-link-local", "family": 6, "value": "fe80::1", "query": false}
+  ]
+}
