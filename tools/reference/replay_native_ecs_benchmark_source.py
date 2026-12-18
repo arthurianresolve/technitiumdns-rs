@@ -14,7 +14,9 @@ import tempfile
 from compare_policy_lists import require
 from compare_resolver_ecs_benchmark_source import validate_reference as validate_original
 from compare_resolver_ecs_private import check_packet
-from replay_native_ecs_private import capture_scenario, require_isolated_namespace
+from replay_native_ecs_private import (
+    capture_scenario, native_peer_query_without_do, require_isolated_namespace,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -152,7 +154,7 @@ def validate_provenance(build, *, require_current=True):
                 f'native benchmark-source committed source changed: {name}')
 
 
-def validate_wire(wire, inputs):
+def validate_wire(wire, inputs, *, expected_do=True):
     require(len(wire['client_queries']) == len(wire['client_replies']) == 3,
             'native benchmark-source client packet count changed')
     for offset, (request, response) in enumerate(zip(
@@ -165,13 +167,15 @@ def validate_wire(wire, inputs):
     peer = wire['peer']
     require(peer['source_ip'] == '127.0.0.1',
             'native benchmark-source peer socket source changed')
-    check_packet(peer['query_hex'], inputs, ident=0, response=False, option=b'',
+    check_packet(native_peer_query_without_do(peer['query_hex'], inputs,
+                                              expected_do=expected_do),
+                 inputs, ident=0, response=False, option=b'',
                  label='native benchmark-source peer query')
     check_packet(peer['response_hex'], inputs, ident=0, response=True, option=b'',
                  label='native benchmark-source peer reply')
 
 
-def validate_candidate(result, inputs):
+def validate_candidate(result, inputs, *, expected_do=True):
     row, wire = result['scenario'], result['wire']
     require(row['scenario'] == 'benchmark_socket_no_client_ecs'
             and row['client_sources'] == ['198.18.0.31', '198.18.0.32', '198.19.0.33']
@@ -194,7 +198,7 @@ def validate_candidate(result, inputs):
             and row['answer_ttls'] == [inputs['ttl']] * 3
             and row['cache_record_observed'] is False,
             'native benchmark-source answer, TTL or cache observation changed')
-    validate_wire(wire, inputs)
+    validate_wire(wire, inputs, expected_do=expected_do)
 
 
 def reference_comparison(result, original):
@@ -212,12 +216,12 @@ def reference_comparison(result, original):
                                       'rust': 'unobserved in daemon replay'}}
 
 
-def negative_controls(report, inputs):
+def negative_controls(report, inputs, *, expected_do=True):
     def reject(label, reason, change):
         bad = copy.deepcopy(report)
         change(bad)
         try:
-            validate_candidate(bad['result'], inputs)
+            validate_candidate(bad['result'], inputs, expected_do=expected_do)
         except ValueError as error:
             require(reason in str(error), f'{label} rejected for wrong reason: {error}')
         else:
@@ -268,10 +272,10 @@ def validate_report(report, *, require_current=True):
             and report['controls_rejected'] == list(CONTROLS),
             'native benchmark-source report process or control identity changed')
     validate_provenance(report['provenance'], require_current=require_current)
-    validate_candidate(report['result'], inputs)
+    validate_candidate(report['result'], inputs, expected_do=require_current)
     require(report['reference_comparison'] == reference_comparison(report['result'], original),
             'native benchmark-source original comparison changed')
-    negative_controls(report, inputs)
+    negative_controls(report, inputs, expected_do=require_current)
 
 
 def compare_independent(first_path, second_path):

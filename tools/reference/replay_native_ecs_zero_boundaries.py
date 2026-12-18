@@ -16,7 +16,9 @@ from compare_resolver_ecs_cap_zero_no_client import validate_reference as valida
 from compare_resolver_ecs_explicit_zero_net import validate_reference as validate_0net_original
 from compare_resolver_ecs_private import check_packet
 from compare_resolver_ecs_wire import ecs_option
-from replay_native_ecs_private import capture_scenario, require_isolated_namespace
+from replay_native_ecs_private import (
+    capture_scenario, native_peer_query_without_do, require_isolated_namespace,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -83,8 +85,10 @@ def sha(path):
 def load_inputs():
     explicit = json.loads(INPUT_0NET.read_bytes())
     cap = json.loads(INPUT_CAP0.read_bytes())
-    validate_0net_original(json.loads(ORIGINAL_0NET.read_bytes()))
-    validate_cap0_original(json.loads(ORIGINAL_CAP0.read_bytes()))
+    validate_0net_original(json.loads(ORIGINAL_0NET.read_bytes()),
+                           require_current=False)
+    validate_cap0_original(json.loads(ORIGINAL_CAP0.read_bytes()),
+                           require_current=False)
     require(explicit['case'] == cap['case'] == 'S05-ECS-001'
             and explicit['client_address'] == '0.1.2.3'
             and explicit['client_source'] == 8
@@ -152,7 +156,7 @@ def normalized_cap0(raw):
             'stderr': raw['stderr']}
 
 
-def validate_wire(wire, explicit):
+def validate_wire(wire, explicit, *, expected_do=True):
     address = ipaddress.ip_address(explicit['client_address'])
     client_option = ecs_option(address, explicit['client_source'], 0)
     for offset, (query, reply) in enumerate(zip(
@@ -165,13 +169,15 @@ def validate_wire(wire, explicit):
     peer = wire['peer']
     require(peer['source_ip'] == '127.0.0.1',
             'native zero-boundary peer source changed')
-    check_packet(peer['query_hex'], explicit, ident=0, response=False,
+    check_packet(native_peer_query_without_do(peer['query_hex'], explicit,
+                                              expected_do=expected_do),
+                 explicit, ident=0, response=False,
                  option=b'', label='native zero-boundary peer query')
     check_packet(peer['response_hex'], explicit, ident=0, response=True,
                  option=b'', label='native zero-boundary peer reply')
 
 
-def validate_candidate(result, explicit):
+def validate_candidate(result, explicit, *, expected_do=True):
     row, wire, cap0 = result['explicit_0net'], result['wire'], result['cap0']
     source = explicit['client_source']
     network = str(ipaddress.ip_network(
@@ -200,7 +206,7 @@ def validate_candidate(result, explicit):
             and row['answer_ttls'] == [explicit['ttl']] * 2
             and row['cache_record_observed'] is False,
             'native zero-boundary answer, TTL or cache observer changed')
-    validate_wire(wire, explicit)
+    validate_wire(wire, explicit, expected_do=expected_do)
     require(cap0 == {'exit_code': 1,
                      'admin_readiness_observed': False,
                      'dns_readiness_observed': False,
@@ -274,12 +280,12 @@ def validate_provenance(build, *, require_current=True):
                 f'native zero-boundary committed source changed: {path}')
 
 
-def negative_controls(report, explicit):
+def negative_controls(report, explicit, *, expected_do=True):
     def reject(label, reason, mutation):
         broken = copy.deepcopy(report)
         mutation(broken)
         try:
-            validate_candidate(broken['result'], explicit)
+            validate_candidate(broken['result'], explicit, expected_do=expected_do)
         except ValueError as error:
             require(reason in str(error),
                     f'{label} rejected for wrong reason: {error}')
@@ -335,11 +341,11 @@ def validate_report(report, *, require_current=True):
             and report['controls_rejected'] == list(CONTROLS),
             'native zero-boundary process or control identity changed')
     validate_provenance(report['provenance'], require_current=require_current)
-    validate_candidate(report['result'], explicit)
+    validate_candidate(report['result'], explicit, expected_do=require_current)
     original = json.loads(ORIGINAL_0NET.read_bytes())
     require(report['reference_comparison'] == reference_comparison(report['result'], original),
             'native zero-boundary original comparison changed')
-    negative_controls(report, explicit)
+    negative_controls(report, explicit, expected_do=require_current)
 
 
 def compare_independent(first_path, second_path):

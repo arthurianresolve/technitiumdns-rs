@@ -126,17 +126,32 @@ def parse_ecs_option(data):
     return found
 
 
-def opt_data(packet, spec, label):
+def opt_data(packet, spec, label, *, dnssec_ok=False):
     _answers, _authorities, additionals = record_sections(packet)
     require(len(additionals) == 1, f'{label} OPT count differs')
     opt, = additionals
     require(opt.owner == '' and opt.kind == 41 and opt.dns_class == spec['udp_limit']
-            and opt.ttl == 0, f'{label} OPT header differs')
+            and opt.ttl == (0x8000 if dnssec_ok else 0),
+            f'{label} OPT header differs')
     return opt.data
 
 
-def packet_ecs(packet, spec, label):
-    return parse_ecs_option(opt_data(packet, spec, label))
+def packet_ecs(packet, spec, label, *, dnssec_ok=False):
+    return parse_ecs_option(opt_data(packet, spec, label, dnssec_ok=dnssec_ok))
+
+
+def native_peer_query_without_do(raw, spec, *, expected_do=True):
+    """Normalize only a current candidate's DO bit for the frozen checker."""
+    wire = bytearray(bytes.fromhex(raw))
+    opt_offset = 12 + len(question_wire(spec['name']))
+    require(len(wire) >= opt_offset + 11
+            and wire[opt_offset:opt_offset + 5] ==
+            struct.pack('!BHH', 0, 41, spec['udp_limit'])
+            and wire[opt_offset + 5:opt_offset + 9] ==
+            (b'\0\0\x80\0' if expected_do else b'\0' * 4),
+            'native peer query DNSSEC OK differs')
+    wire[opt_offset + 5:opt_offset + 9] = b'\0' * 4
+    return wire.hex()
 
 
 def ecs_text(ecs):
@@ -159,7 +174,7 @@ def peer_reply(request, spec):
     require((flags, questions, answers, authorities, additionals) == (0x0100, 1, 0, 0, 1)
             and name == spec['name'] and request[end:end + 4] == b'\0\1\0\1',
             'native peer query differs from pinned A question')
-    request_opt = opt_data(request, spec, 'peer query')
+    request_opt = opt_data(request, spec, 'peer query', dnssec_ok=True)
     sent = parse_ecs_option(request_opt)
     require(request_opt == (b'' if sent is None else
             ecs_option(ipaddress.ip_address(sent['address']), sent['source'], sent['scope'])),

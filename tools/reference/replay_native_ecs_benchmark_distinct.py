@@ -21,7 +21,8 @@ from compare_resolver_ecs_benchmark_distinct import validate_reference as valida
 from compare_resolver_ecs_private import check_packet
 from policy_report_wire import record_sections
 from replay_native_ecs_private import (
-    PEER, ecs_text, inspect_client_reply, packet_ecs, peer_reply, query,
+    PEER, ecs_text, inspect_client_reply, native_peer_query_without_do,
+    packet_ecs, peer_reply, query,
 )
 from replay_resolver_service import daemon, target
 
@@ -186,7 +187,8 @@ def capture_scenario(spec, folder):
                             trace('peer_query', wire)
                             require(len(peers) < 8 and remote[0] == '127.0.0.1',
                                     'native distinct-answer peer unbounded or non-loopback')
-                            outbound = packet_ecs(wire, spec, 'peer query')
+                            outbound = packet_ecs(wire, spec, 'peer query',
+                                                  dnssec_ok=True)
                             peer_key = ecs_text(outbound) if outbound is not None else 'none'
                             require(peer_key in spec['answers_by_peer_ecs'],
                                     f'unexpected distinct-answer peer ECS: {peer_key}')
@@ -294,7 +296,7 @@ def client_ttl(raw):
     return answers[0].ttl
 
 
-def validate_wire(wire, inputs, typed_ttls):
+def validate_wire(wire, inputs, typed_ttls, *, expected_do=True):
     require(len(wire['client_queries']) == len(wire['client_replies']) == 3,
             'native benchmark-distinct client packet count changed')
     for offset, (request, response) in enumerate(zip(
@@ -311,14 +313,16 @@ def validate_wire(wire, inputs, typed_ttls):
     peer = wire['peer']
     require(peer['source_ip'] == '127.0.0.1',
             'native benchmark-distinct peer socket source changed')
-    check_packet(peer['query_hex'], inputs, ident=0, response=False, option=b'',
+    check_packet(native_peer_query_without_do(peer['query_hex'], inputs,
+                                              expected_do=expected_do),
+                 inputs, ident=0, response=False, option=b'',
                  label='native benchmark-distinct peer query')
     check_packet(peer['response_hex'], dict(inputs, answer='192.0.2.84'),
                  ident=0, response=True, option=b'',
                  label='native benchmark-distinct peer reply')
 
 
-def validate_candidate(result, inputs):
+def validate_candidate(result, inputs, *, expected_do=True):
     row, wire = result['scenario'], result['wire']
     require(row['scenario'] == inputs['scenario']
             and row['client_sources'] == inputs['client_sources']
@@ -345,7 +349,7 @@ def validate_candidate(result, inputs):
                     for ttl in row['answer_ttls'][1:])
             and row['cache_record_observed'] is False,
             'native benchmark-distinct answer, TTL or cache observation changed')
-    validate_wire(wire, inputs, row['answer_ttls'])
+    validate_wire(wire, inputs, row['answer_ttls'], expected_do=expected_do)
 
 
 def reference_comparison(result, original):
@@ -367,12 +371,12 @@ def reference_comparison(result, original):
                                       'rust': 'unobserved in daemon replay'}}
 
 
-def negative_controls(report, inputs):
+def negative_controls(report, inputs, *, expected_do=True):
     def reject(label, reason, change):
         bad = copy.deepcopy(report)
         change(bad)
         try:
-            validate_candidate(bad['result'], inputs)
+            validate_candidate(bad['result'], inputs, expected_do=expected_do)
         except ValueError as error:
             require(reason in str(error), f'{label} rejected for wrong reason: {error}')
         else:
@@ -423,10 +427,10 @@ def validate_report(report, *, require_current=True):
             and report['controls_rejected'] == list(CONTROLS),
             'native benchmark-distinct report process or control identity changed')
     validate_provenance(report['provenance'], require_current=require_current)
-    validate_candidate(report['result'], inputs)
+    validate_candidate(report['result'], inputs, expected_do=require_current)
     require(report['reference_comparison'] == reference_comparison(report['result'], original),
             'native benchmark-distinct original comparison changed')
-    negative_controls(report, inputs)
+    negative_controls(report, inputs, expected_do=require_current)
 
 
 def compare_independent(first_path, second_path):

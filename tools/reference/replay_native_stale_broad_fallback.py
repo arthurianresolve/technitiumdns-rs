@@ -96,7 +96,7 @@ def sources():
     return commit, not dirty, digests
 
 
-def validate_sources(commit, digests):
+def validate_sources(commit, digests, *, require_current=True):
     require(type(commit) is str and len(commit) == 40
             and set(digests) == set(SOURCES)
             and subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
@@ -107,7 +107,7 @@ def validate_sources(commit, digests):
                               capture_output=True, check=False)
         require(blob.returncode == 0
                 and hashlib.sha256(blob.stdout).hexdigest() == digests[path]
-                and sha(ROOT / path) == digests[path],
+                and (not require_current or sha(ROOT / path) == digests[path]),
                 f'native broad-fallback source digest differs: {path}')
 
 
@@ -152,6 +152,22 @@ def options(wire, spec):
         found.append((code, data))
         offset += 4 + length
     return found
+
+
+def native_peer_query_matches(wire, frozen, spec):
+    """Require the original query bytes with only candidate DO=1 added."""
+    expected = bytes.fromhex(frozen['query_hex'])
+    normalized = bytearray(wire)
+    ttl_offset = 12 + len(question_wire(spec['name'])) + 5
+    require(len(normalized) == len(expected)
+            and expected[:2] == b'\0\0'
+            and expected[ttl_offset:ttl_offset + 4] == b'\0' * 4
+            and normalized[ttl_offset:ttl_offset + 4] == b'\0\0\x80\0',
+            'native broad-fallback peer query DNSSEC OK differs')
+    normalized[:2] = b'\0\0'
+    normalized[ttl_offset:ttl_offset + 4] = b'\0' * 4
+    require(bytes(normalized) == expected,
+            'native broad-fallback peer query differs from original bytes')
 
 
 def client_reply(wire, spec, step, index):
@@ -231,13 +247,16 @@ def capture(folder, binary, spec, original):
                     require(ready, f'native broad-fallback {step["id"]} timed out')
                     if peer in ready:
                         wire, remote = peer.recvfrom(4096)
+                        with (folder / 'peer-query-observed.jsonl').open('a') as observed:
+                            observed.write(json.dumps({'step': step['id'],
+                                                       'wire_hex': wire.hex()}) + '\n')
                         require(len(observed_peer) == 0 and remote[0] == '127.0.0.1'
                                 and 0 < remote[1] <= 65535,
                                 'native broad-fallback peer source or bounded count differs')
                         frozen = original['result']['rows'][index]['peer']
-                        require(frozen is not None and
-                                (b'\0\0' + wire[2:]).hex() == frozen['query_hex'],
-                                'native broad-fallback peer query differs from original bytes')
+                        require(frozen is not None,
+                                'native broad-fallback peer query without original peer')
+                        native_peer_query_matches(wire, frozen, spec)
                         response = struct.pack('!H', struct.unpack_from('!H', wire)[0]) + \
                             bytes.fromhex(frozen['response_hex'])[2:]
                         peer.sendto(response, remote)
@@ -286,7 +305,7 @@ def compare_results(first, second):
             'native broad-fallback paired TTL drift exceeds two seconds')
 
 
-def validate_report(report):
+def validate_report(report, *, require_current=True):
     spec, original = fixture()
     build = report['provenance']
     require(report.get('case') == spec['case']
@@ -303,7 +322,8 @@ def validate_report(report):
             and len(report['result']['rows']) == len(spec['steps'])
             and report.get('controls_rejected') == list(CONTROLS),
             'native broad-fallback report identity differs')
-    validate_sources(build['source_commit'], build['source_sha256'])
+    validate_sources(build['source_commit'], build['source_sha256'],
+                     require_current=require_current)
     for index, row in enumerate(report['result']['rows']):
         require(row['id'] == spec['steps'][index]['id']
                 and row['client']['id'] == spec['first_id'] + index
@@ -359,6 +379,7 @@ def main():
     parser.add_argument('binary', nargs='?')
     parser.add_argument('--check-sources', action='store_true')
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--historical-report', type=Path)
     parser.add_argument('--compare', nargs=2, type=Path)
     args = parser.parse_args()
     if args.check_sources:
@@ -369,6 +390,11 @@ def main():
     if args.report:
         validate_report(json.loads(args.report.read_bytes()))
         print('Native broad-fallback report verified offline.')
+        return
+    if args.historical_report:
+        validate_report(json.loads(args.historical_report.read_bytes()),
+                        require_current=False)
+        print('Historical native broad-fallback report verified against archived source.')
         return
     if args.compare:
         first, second = [json.loads(path.read_bytes()) for path in args.compare]
