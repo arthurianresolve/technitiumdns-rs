@@ -10,10 +10,10 @@ decision. They are **not independent approval**. The architecture requires
 both an integrated candidate comparison and independent review before a
 deviation leaves pending status. Approved differences: **zero**. Do not treat
 an intentionally stricter result as a compatibility match.
-The [latest completed local `186d823` rerun](INTEGRATION-2026-12-18-186D823.md) exercises the
-available integrated controls; it does not fill the unmatched Q043 matrix or
-replace a reviewer decision for any of the 41 rows. That rerun predates the
-TTL-zero and semantic-denial pinned captures and their frozen-input Rust regressions.
+The [latest completed local `6428dab` rerun](INTEGRATION-2026-12-18-6428DAB.md) exercises the
+available integrated controls, including the later TTL-zero and signed-denial
+regressions. It does not fill the unmatched Q043 matrix or replace a reviewer
+decision for any of the 41 rows.
 
 | ID | Engineering disposition | Remaining evidence or decision |
 | --- | --- | --- |

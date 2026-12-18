@@ -2,15 +2,16 @@
 
 Codex reviewed the Linux daemon and its isolated resolver tests on 16 December 2026.
 **Historical acceptance covers the tested functional scope only.**
-Later integration reopened S05 and S06. The [latest completed local integrated rerun at `186d823`](INTEGRATION-2026-12-18-186D823.md)
-records the remaining Q027 and Q043 work. The [cold SERVFAIL comparison](FAILURE-CACHE-REVIEW.md)
+Later integration reopened S05 and S06. The [latest completed local integrated rerun at `6428dab`](INTEGRATION-2026-12-18-6428DAB.md)
+records the remaining Q027, Q040 and Q043 work. The [cold SERVFAIL comparison](FAILURE-CACHE-REVIEW.md)
 and resulting Rust correction also postdate this acceptance. The later
 [explicit-peer cache admission comparison](CACHE-ADMISSION-REVIEW.md#pinned-full-live-cache-comparison)
 is included in the current rerun; its independent review and additional comparisons remain open.
 This record follows the [S04 review](../s04/REVIEW-02.md) and supersedes the
 open items in the [initial integration review](RESOLVER-SERVICE.md) for the
 cases below. The [component decision](RESOLVER-CLIENTS.md) stands. Use
-Hickory 0.26.4 Recursor and Resolver with the workspace adapter. Keep the
+Hickory 0.26.4 Recursor and Resolver under the project-owned orchestration
+defined by the [current backend decision](RESOLVER-BACKEND-DECISION.md). Keep the
 mock, synthetic authorities, test keys and .NET tools outside the runtime.
 
 ## Reviewed build
