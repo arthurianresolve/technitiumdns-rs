@@ -1,0 +1,598 @@
+//! S05-ECS-001: replay original client packets against an isolated signed peer.
+#![cfg(target_os = "linux")]
+
+use std::fmt::Write as _;
+use std::fs::{self, File, OpenOptions};
+use std::io::{BufRead, BufReader, Write as _};
+use std::net::{SocketAddr, UdpSocket};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc;
+use std::thread;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use hickory_proto::dnssec::rdata::RRSIG;
+use hickory_proto::op::{Message, ResponseCode};
+use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
+use hickory_proto::rr::{RData, RecordType};
+use serde_json::{Value, json};
+
+const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
+const NAME: &str = "lab.example.com.";
+const REVIEWED_REFERENCE_SHA256: &str =
+    "32014b967be37791973659dd4c36b63e2c63e232ec2a4d0607cbf76884024ddd";
+
+struct Process(Child);
+
+impl Drop for Process {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn field<'a>(value: &'a Value, key: &str) -> &'a str {
+    value[key]
+        .as_str()
+        .unwrap_or_else(|| panic!("missing {key}"))
+}
+
+fn hex(bytes: &[u8]) -> String {
+    let mut result = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        write!(&mut result, "{byte:02x}").unwrap();
+    }
+    result
+}
+
+fn unhex(value: &str) -> Vec<u8> {
+    assert!(value.len().is_multiple_of(2), "odd hex length");
+    (0..value.len())
+        .step_by(2)
+        .map(|index| u8::from_str_radix(&value[index..index + 2], 16).unwrap())
+        .collect()
+}
+
+fn ecs(message: &Message) -> Option<ClientSubnet> {
+    let options = message
+        .edns
+        .as_ref()
+        .map(|edns| edns.options().get_all(EdnsCode::Subnet))
+        .unwrap_or_default();
+    match options.as_slice() {
+        [] => None,
+        [EdnsOption::Subnet(subnet)] => Some(*subnet),
+        _ => panic!("expected at most one ECS option"),
+    }
+}
+
+fn ede(message: &Message) -> Vec<Value> {
+    message
+        .edns
+        .iter()
+        .flat_map(|edns| edns.options().get_all(EdnsCode::Unknown(15)))
+        .map(|option| match option {
+            EdnsOption::Unknown(15, data) if data.len() >= 2 => json!({
+                "code":u16::from_be_bytes([data[0], data[1]]),
+                "text":String::from_utf8(data[2..].to_vec()).unwrap()
+            }),
+            _ => panic!("malformed EDE option"),
+        })
+        .collect()
+}
+
+fn trace(path: &Path) -> Vec<Value> {
+    fs::read_to_string(path)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect()
+}
+
+fn command_output(program: &str, args: &[&str], root: &Path) -> String {
+    let output = Command::new(program)
+        .args(args)
+        .current_dir(root)
+        .output()
+        .unwrap_or_else(|error| panic!("cannot run {program}: {error}"));
+    assert!(
+        output.status.success(),
+        "{program} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap().trim().to_owned()
+}
+
+fn digest(path: &Path) -> String {
+    let output = Command::new("sha256sum").arg(path).output().unwrap();
+    assert!(
+        output.status.success(),
+        "sha256sum failed for {}",
+        path.display()
+    );
+    String::from_utf8(output.stdout).unwrap()[..64].to_owned()
+}
+
+fn committed_source(root: &Path) -> String {
+    // The test binary alone cannot prove which modified sources Cargo compiled.
+    // Require the affected crates, harness and frozen oracle to match one Git
+    // revision before and after the replay. Other slice work may coexist.
+    let paths = [
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        "crates",
+        "tools/reference/compare_native_validation_ecs.py",
+        "tools/reference/compare_policy_lists.py",
+        "tools/reference/compare_resolver_validation_ecs.py",
+        "tools/reference/compare_resolver_validation.py",
+        "tools/reference/policy_report_wire.py",
+        "evidence/s05/resolver-validation-ecs-inputs.json",
+        "evidence/s05/resolver-validation-ecs-reference.json",
+    ];
+    let mut args = vec!["status", "--porcelain", "--untracked-files=all", "--"];
+    args.extend(paths);
+    assert!(
+        command_output("git", &args, root).is_empty(),
+        "Q043 candidate source, harness or frozen oracle is uncommitted"
+    );
+    command_output("git", &["rev-parse", "HEAD"], root)
+}
+
+fn isolated_loopback(root: &Path, outer: &Path) -> Value {
+    let inner = fs::read_link("/proc/self/ns/net").unwrap();
+    assert_ne!(
+        outer.as_os_str(),
+        inner.as_os_str(),
+        "expected a distinct network namespace"
+    );
+    let links: Value =
+        serde_json::from_str(&command_output("ip", &["-j", "link", "show"], root)).unwrap();
+    let links = links.as_array().unwrap();
+    assert_eq!(links.len(), 1, "Q043 requires only a loopback interface");
+    assert_eq!(links[0]["ifname"], "lo");
+    let flags = links[0]["flags"].as_array().unwrap();
+    assert!(flags.iter().any(|flag| flag == "LOOPBACK"));
+    assert!(flags.iter().any(|flag| flag == "UP"));
+    let mut routes = serde_json::Map::new();
+    for (family, flag) in [("ipv4", "-4"), ("ipv6", "-6")] {
+        let rows: Value = serde_json::from_str(&command_output(
+            "ip",
+            &["-j", flag, "route", "show", "table", "all"],
+            root,
+        ))
+        .unwrap();
+        let rows = rows.as_array().unwrap();
+        assert!(
+            rows.iter().all(|route| {
+                route["dev"] == "lo" && route["dst"] != "default" && route["gateway"].is_null()
+            }),
+            "Q043 namespace has a route outside loopback"
+        );
+        routes.insert(family.to_owned(), Value::Array(rows.clone()));
+    }
+    json!({
+        "outer_namespace": outer.to_string_lossy(),
+        "inner_namespace": inner.to_string_lossy(),
+        "interfaces": links,
+        "routes": routes,
+    })
+}
+
+fn wait_for_key(path: &Path, peer: &mut Process) -> [u8; 32] {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        if let Ok(bytes) = fs::read(path) {
+            return bytes
+                .try_into()
+                .expect("signed peer root key must be 32 bytes");
+        }
+        assert!(peer.0.try_wait().unwrap().is_none(), "signed peer exited");
+        assert!(Instant::now() < deadline, "signed peer did not publish key");
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
+fn start_daemon(config: &Path, directory: &Path) -> (Process, SocketAddr) {
+    let mut child = Command::new(DAEMON)
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+        ])
+        .arg("--resolver-config")
+        .arg(config)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::from(
+            File::create(directory.join("daemon.stderr")).unwrap(),
+        ))
+        .spawn()
+        .unwrap();
+    let stdout = child.stdout.take().unwrap();
+    let output = directory.join("daemon.stdout");
+    let (send, receive) = mpsc::channel();
+    thread::spawn(move || {
+        let mut log = File::create(output).unwrap();
+        for line in BufReader::new(stdout).lines() {
+            let line = line.unwrap();
+            writeln!(log, "{line}").unwrap();
+            if let Some(address) = line.strip_prefix("DNS listening on ") {
+                let _ = send.send(address.to_owned());
+            }
+        }
+    });
+    let address = receive
+        .recv_timeout(Duration::from_secs(5))
+        .expect("daemon did not become ready")
+        .parse()
+        .unwrap();
+    (Process(child), address)
+}
+
+fn check_peer_trace(peer: &[Value]) {
+    for entry in peer {
+        assert_eq!(entry["source"], "127.0.0.22");
+        assert_eq!(entry["do"], true);
+        let leaf = entry["type"] == 1 && entry["name"] == NAME;
+        if leaf {
+            let request = &entry["ecs_request"];
+            let response = &entry["ecs_response"];
+            assert!(request.is_object() && response.is_object());
+            assert_eq!(request["source"], 24);
+            assert_eq!(request["scope"], 0);
+            assert_eq!(response["source"], 24);
+            assert_eq!(response["scope"], 24);
+            assert_eq!(request["address"], response["address"]);
+            assert!(matches!(
+                request["address"].as_str(),
+                Some("198.51.100.0" | "198.51.101.0")
+            ));
+            assert!(entry["request_hex"].as_str().is_some());
+            assert!(entry["response_hex"].as_str().is_some());
+        } else {
+            assert!(
+                entry["ecs_request"].is_null(),
+                "DNSSEC metadata carried ECS"
+            );
+            assert!(
+                entry["ecs_response"].is_null(),
+                "DNSSEC metadata replied with ECS"
+            );
+        }
+    }
+}
+
+fn run_trial(
+    scenario: &str,
+    input: &Value,
+    reference: &Value,
+    peer_binary: &Path,
+    outer_ns: &Path,
+    directory: &Path,
+) -> Vec<String> {
+    let trial_dir = directory.join(scenario);
+    fs::create_dir(&trial_dir).unwrap();
+    let peer_trace = trial_dir.join("peer.jsonl");
+    let mut peer = Process(
+        Command::new(peer_binary)
+            .arg(outer_ns)
+            .args(["--daemon-peer", "validation", scenario])
+            .arg(&trial_dir)
+            .stdout(Stdio::from(File::create(&peer_trace).unwrap()))
+            .stderr(Stdio::from(
+                File::create(trial_dir.join("peer.stderr")).unwrap(),
+            ))
+            .spawn()
+            .unwrap(),
+    );
+    let key = wait_for_key(&trial_dir.join("key"), &mut peer);
+    let config = trial_dir.join("resolver.json");
+    fs::write(
+        &config,
+        json!({
+            "views": [{"clients":"127.0.0.0/8", "default":{
+                "mode":"udp", "address":field(input, "peer"), "source":"127.0.0.22",
+                "validate":true, "ecs":true, "fixture_key":key
+            }}],
+            "limits":{"max_ecs_v4":24}
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let (daemon, listener) = start_daemon(&config, &trial_dir);
+    fs::write(
+        trial_dir.join("process.json"),
+        json!({
+            "test": std::process::id(),
+            "peer": peer.0.id(),
+            "daemon": daemon.0.id(),
+            "listener": listener.to_string(),
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let socket = UdpSocket::bind("127.0.0.31:0").unwrap();
+    socket
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let trial = reference["trials"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|trial| trial["scenario"] == scenario)
+        .expect("missing original scenario");
+    let queries = input["queries"].as_array().unwrap();
+    let originals = trial["replies"].as_array().unwrap();
+    assert_eq!(queries.len(), 6);
+    assert_eq!(originals.len(), queries.len());
+    let mut issues = Vec::new();
+    let mut counts = Vec::new();
+    let mut leaf_scopes = Vec::new();
+    for (index, (query, original)) in queries.iter().zip(originals).enumerate() {
+        let phase = field(query, "phase");
+        assert_eq!(original["phase"], phase);
+        let wire = unhex(field(original, "query_hex"));
+        let request = Message::from_vec(&wire).unwrap();
+        let id = input["first_id"].as_u64().unwrap() as u16 + index as u16;
+        assert_eq!(request.metadata.id, id);
+        assert_eq!(
+            request.metadata.checking_disabled,
+            query["cd"].as_bool().unwrap()
+        );
+        assert_eq!(request.queries[0].name().to_string(), NAME);
+        assert_eq!(request.queries[0].query_type(), RecordType::A);
+        assert!(request.edns.as_ref().unwrap().flags().dnssec_ok);
+        let client_ecs = ecs(&request).expect("original client query omitted ECS");
+        assert_eq!(
+            client_ecs.addr().to_string(),
+            field(&query["client_ecs"], "address")
+        );
+        assert_eq!(client_ecs.source_prefix(), 32);
+        assert_eq!(client_ecs.scope_prefix(), 0);
+
+        socket.send_to(&wire, listener).unwrap();
+        let mut buffer = [0; 4096];
+        let (size, from) = socket.recv_from(&mut buffer).unwrap();
+        assert_eq!(from, listener);
+        let reply_wire = &buffer[..size];
+        let mut wire_log = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(trial_dir.join("candidate-wire.jsonl"))
+            .unwrap();
+        writeln!(
+            wire_log,
+            "{}",
+            json!({"scenario":scenario, "phase":phase, "query_hex":hex(&wire),
+                "response_hex":hex(reply_wire)})
+        )
+        .unwrap();
+        let reply = Message::from_vec(reply_wire).unwrap();
+        thread::sleep(Duration::from_millis(
+            input["observation_ms"].as_u64().unwrap(),
+        ));
+        let observed_peer = trace(&peer_trace);
+        check_peer_trace(&observed_peer);
+        let previous = counts.last().copied().unwrap_or(0);
+        counts.push(observed_peer.len());
+        let new_leaf: Vec<_> = observed_peer[previous..]
+            .iter()
+            .filter(|entry| entry["type"] == 1 && entry["name"] == NAME)
+            .collect();
+        for entry in &new_leaf {
+            leaf_scopes.push(entry["ecs_request"]["address"].as_str().unwrap().to_owned());
+        }
+        let addresses: Vec<_> = reply
+            .answers
+            .iter()
+            .filter_map(|record| match &record.data {
+                RData::A(address) => Some(address.0.to_string()),
+                _ => None,
+            })
+            .collect();
+        let signatures: Vec<_> = reply
+            .answers
+            .iter()
+            .filter_map(|record| {
+                record
+                    .try_borrow::<RRSIG>()
+                    .map(|signature| u16::from(signature.data().input().type_covered))
+            })
+            .collect();
+        let client_response_ecs = ecs(&reply);
+        let summary = json!({
+            "case":"S05-ECS-001", "scenario":scenario, "phase":phase,
+            "query_hex":hex(&wire), "response_hex":hex(reply_wire),
+            "id":reply.metadata.id, "rcode":u16::from(reply.metadata.response_code),
+            "ad":reply.metadata.authentic_data, "cd":reply.metadata.checking_disabled,
+            "do":reply.edns.as_ref().is_some_and(|edns| edns.flags().dnssec_ok),
+            "addresses":&addresses,
+            "signature_types":&signatures,
+            "ede":ede(&reply),
+            "answer_types":reply.answers.iter().map(|record| u16::from(record.record_type())).collect::<Vec<_>>(),
+            "ecs":client_response_ecs.map(|value| json!({
+                "address":value.addr().to_string(),
+                "source":value.source_prefix(), "scope":value.scope_prefix()
+            })),
+            "peer_queries":observed_peer.len(), "new_leaf":new_leaf.len()
+        });
+        let mut log = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(trial_dir.join("candidate.jsonl"))
+            .unwrap();
+        writeln!(log, "{summary}").unwrap();
+        assert_eq!(reply.metadata.id, id, "{scenario} {phase}");
+        assert_eq!(reply.queries, request.queries, "{scenario} {phase}");
+        assert!(
+            reply
+                .edns
+                .as_ref()
+                .is_some_and(|edns| edns.flags().dnssec_ok),
+            "{scenario} {phase} lost reply DO"
+        );
+        assert_eq!(
+            reply.metadata.checking_disabled,
+            request.metadata.checking_disabled
+        );
+        if index == 1 || index == 3 || index == 5 {
+            assert_eq!(counts[index], previous, "{scenario} {phase} warm peer work");
+        }
+        if index == 0 || index == 2 {
+            let expected = if index == 0 {
+                "198.51.100.0"
+            } else {
+                "198.51.101.0"
+            };
+            assert!(
+                new_leaf
+                    .iter()
+                    .any(|entry| entry["ecs_request"]["address"] == expected),
+                "{scenario} {phase} missed cold scope"
+            );
+        }
+        if index < 4 || scenario == "signed_ecs" {
+            assert_eq!(
+                reply.metadata.response_code,
+                ResponseCode::NoError,
+                "{scenario} {phase}"
+            );
+            assert_eq!(addresses, ["192.0.2.1"], "{scenario} {phase}");
+            if signatures != [u16::from(RecordType::A)] {
+                issues.push(format!("{scenario} {phase} lost A-covering RRSIG"));
+            }
+            let option = client_response_ecs.expect("positive reply omitted ECS");
+            let (std::net::IpAddr::V4(request_addr), std::net::IpAddr::V4(reply_addr)) =
+                (client_ecs.addr(), option.addr())
+            else {
+                panic!("expected IPv4 ECS")
+            };
+            assert_eq!(request_addr.octets()[..3], reply_addr.octets()[..3]);
+            assert!((24..=32).contains(&option.source_prefix()));
+            assert_eq!(option.scope_prefix(), 24);
+        } else {
+            assert_eq!(
+                reply.metadata.response_code,
+                ResponseCode::ServFail,
+                "{scenario} {phase}"
+            );
+            assert!(addresses.is_empty(), "bogus data reached checked caller");
+        }
+        if index >= 4 {
+            assert_eq!(
+                reply.metadata.authentic_data,
+                scenario == "signed_ecs",
+                "{scenario} {phase} checked DNSSEC result"
+            );
+        } else {
+            assert!(
+                !reply.metadata.authentic_data,
+                "unchecked reply unexpectedly claimed AD"
+            );
+        }
+    }
+    assert!(counts[2] > counts[1], "second ECS scope did not reach peer");
+    assert!(leaf_scopes.contains(&"198.51.100.0".to_owned()));
+    assert!(leaf_scopes.contains(&"198.51.101.0".to_owned()));
+    assert!(
+        peer.0.try_wait().unwrap().is_none(),
+        "signed peer exited early"
+    );
+    println!(
+        "{scenario}: peer counts {counts:?}; observations: {}",
+        trial_dir.display()
+    );
+    issues
+}
+
+#[test]
+#[ignore = "requires isolated network namespace, original query bytes, signed peer binary and tdns-resolver/fixture-roots"]
+fn s05_ecs_001_signed_validation_keeps_scopes_and_checked_state_separate() {
+    let peer_binary = PathBuf::from(
+        std::env::var_os("TDNS_SIGNED_PEER_BIN")
+            .expect("set TDNS_SIGNED_PEER_BIN to the validation-enabled resolver-spike binary"),
+    );
+    assert!(peer_binary.is_file());
+    let outer_ns = PathBuf::from(
+        std::env::var_os("TDNS_OUTER_NETNS")
+            .expect("set TDNS_OUTER_NETNS to readlink /proc/self/ns/net before unshare"),
+    );
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap();
+    let namespace = isolated_loopback(&root, &outer_ns);
+    let commit = committed_source(&root);
+    let input: Value = serde_json::from_slice(
+        &fs::read(root.join("evidence/s05/resolver-validation-ecs-inputs.json")).unwrap(),
+    )
+    .unwrap();
+    let reference: Value = serde_json::from_slice(
+        &fs::read(root.join("evidence/s05/resolver-validation-ecs-reference.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(input["case"], "S05-ECS-001");
+    assert_eq!(input["peer"], "127.0.0.12:8854");
+    assert_eq!(input["max_source"], 24);
+    assert_eq!(
+        digest(&root.join("evidence/s05/resolver-validation-ecs-reference.json")),
+        REVIEWED_REFERENCE_SHA256,
+        "Q043 requires a reviewed original report"
+    );
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let directory = root
+        .join(".reference/q043-native-signed-runs")
+        .join(format!("run-{}-{unique}", std::process::id()));
+    fs::create_dir_all(&directory).unwrap();
+    fs::write(
+        directory.join("run.json"),
+        json!({
+            "case": "S05-ECS-001",
+            "source_commit": commit,
+            "network_namespace": namespace,
+            "test_process": std::process::id(),
+            "test_binary": std::env::current_exe().unwrap(),
+            "daemon_binary": DAEMON,
+            "peer_binary": peer_binary,
+            "rustc": command_output("rustc", &["+1.99.1", "--version"], &root),
+            "test_binary_sha256": digest(&std::env::current_exe().unwrap()),
+            "daemon_binary_sha256": digest(Path::new(DAEMON)),
+            "peer_binary_sha256": digest(&peer_binary),
+            "cargo_lock_sha256": digest(&root.join("Cargo.lock")),
+            "input_sha256": digest(&root.join("evidence/s05/resolver-validation-ecs-inputs.json")),
+            "reference_sha256": digest(&root.join("evidence/s05/resolver-validation-ecs-reference.json")),
+        })
+        .to_string(),
+    )
+    .unwrap();
+    println!(
+        "S05-ECS-001 candidate observations: {}",
+        directory.display()
+    );
+    let mut issues = Vec::new();
+    for scenario in ["signed_ecs", "altered_signature_ecs"] {
+        issues.extend(run_trial(
+            scenario,
+            &input,
+            &reference,
+            &peer_binary,
+            &outer_ns,
+            &directory,
+        ));
+    }
+    assert_eq!(
+        committed_source(&root),
+        commit,
+        "candidate source changed during replay"
+    );
+    assert_eq!(
+        isolated_loopback(&root, &outer_ns),
+        namespace,
+        "candidate network namespace changed during replay"
+    );
+    assert!(issues.is_empty(), "{}", issues.join("; "));
+}
