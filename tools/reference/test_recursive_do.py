@@ -49,20 +49,22 @@ class RecursiveDo(unittest.TestCase):
             with self.assertRaises(ValueError):
                 observed_do(dict(query_hex=invalid.hex()), name)
 
-    def test_tls_padding_is_bounded_and_transport_specific(self):
+    def test_dau_is_specific_to_validating_tls(self):
         import struct
-        wire = query(1, 'a.example', 1, RD, dnssec_ok=True)
-        for option, size, data in [(12, 4, bytes(4)), (12, 0, b''), (8, 4, bytes(4)),
-                                   (12, 5, bytes(4)), (12, 1, b'X'), (12, 0, bytes(4))]:
-            body = struct.pack('!HH', option, size) + data
-            padded = wire[:-2] + struct.pack('!H', len(body)) + body
-            with self.assertRaises(ValueError):
-                check_recursive_query(padded, False)
-            if option == 12 and len(data) == size and not any(data):
-                check_recursive_query(padded, False, tls=True)
-            else:
-                with self.assertRaises(ValueError):
-                    check_recursive_query(padded, False, tls=True)
+        dau = struct.pack('!HH5B', 5, 5, 8, 10, 13, 14, 15)
+        for validate in (False, True):
+            wire = query(1, 'a.example', 1, RD | (16 if validate else 0), dnssec_ok=True)
+            for body in (b'', dau, dau * 2, dau[:-1], dau[:-1] + bytes([8]),
+                         struct.pack('!HH', 8, 0), struct.pack('!HH', 12, 0)):
+                packet = wire[:-2] + struct.pack('!H', len(body)) + body
+                if body == (dau if validate else b''):
+                    check_recursive_query(packet, validate, tls=True)
+                else:
+                    with self.assertRaises(ValueError):
+                        check_recursive_query(packet, validate, tls=True)
+                if body:
+                    with self.assertRaises(ValueError):
+                        check_recursive_query(packet, validate)
 
     def test_recursive_cd_and_do_are_independent(self):
         for validate in (False, True):
