@@ -108,6 +108,8 @@ Run the [signed daemon matrix](../tools/reference/replay_daemon_dnssec.py) and t
 - `S05-VALIDATION-001`. Hold the signed leaf and its DNSKEY constant. Change only the parent's signed DS between a match and a mismatch. Include an authenticated absence of DS. Reset daemon and validator caches between DS variants, keeping each read sequence together. Compare the independent chain verdict, RCODE, AD, CD, EDE, RRsets and observed peer work. Check cold, warm, checking-disabled and checked-again reads separately.
 - `S05-VALIDATION-002`. Exercise signed NODATA and NXDOMAIN with valid, absent and expired denial proofs. Check the SOA, denial records, signatures, validity window and AD disposition against the selected trust policy. Verify that unchecked reads cannot populate the checked cache. Repeat during S10 rollover.
 
+Supplemental S05 check `S05-VAL-SIG-PROOF-001`. Replay the [dual-signature response](../evidence/s05/RESOLVER-VALIDATION.md#first-production-validation-boundary) and compare AD, returned signatures and peer work. Separately test that a secure signature paired with a bogus RRset in the Rust adapter cannot produce a CD answer. This internal proof state has no original-server counterpart and earns no Q040 chain-validation credit.
+
 Optional [`kdig +validate`](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/doc/man_kdig.rst#L186-L192) checks signatures with an extra DNSKEY lookup. Run it separately to preserve measured peer counts and cache state. A per-zone result cannot establish an anchored chain verdict. Record tool versions and skipped diagnostics.
 
 **Control.** Substitute a successful per-zone check for a missing chain verdict. Require the anchored assertion to remain unverified.

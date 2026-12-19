@@ -31,9 +31,9 @@ Before viewing coverage results, review the actual Rust code for the selected ta
 
 For S09, use the [API scenarios](Technitium-Rust-API-Checks.md#mandatory-scenarios) to identify decisions about permissions, field presence and default selection. Link the method, path and variant to the observed Rust decision. A pair of HTTP responses alone cannot show which condition changed the decision. Report API compatibility and MC/DC separately.
 
-### DNS decisions added in revision 0.6
+### DNS policy and resolver decisions
 
-Use the [Q021–Q028 cases](Technitium-Rust-DNS-Checks.md) to locate decisions. Split each variant used for a pair into separately identified test inputs before capture. The two parent cases per question organise the work. They do not imply a valid independence pair.
+Use the [Q021–Q028 and Q043 cases](Technitium-Rust-DNS-Checks.md) to locate decisions. Split each variant used for a pair into separately identified test inputs before capture. The two parent cases per question organise the work. They do not imply a valid independence pair.
 
 | Area | Conditions to vary while holding other inputs fixed |
 |---|---|
@@ -43,6 +43,9 @@ Use the [Q021–Q028 cases](Technitium-Rust-DNS-Checks.md) to locate decisions. 
 | `S04-IMPACT` | Review changes to group, route and local data. Count shared production policy decisions once. Keep test-only comparison logic outside the daemon total |
 | `S05-ADMISSION` | Eligible work already present, view equivalence, queue capacity and waiter capacity |
 | `S05-SHARING` | Caller deadline reached, remaining eligible callers and worker completion |
+| `S05-CACHE` | Separate entry capacity, byte capacity, expiry and maintenance. Observe admission and subsequent reuse independently. |
+| Q043 · `S05-ECS` | Hold the view and query fixed. Vary prefix eligibility, exact-source matching and expiry independently. Repeat with reversed insertion order. |
+| Q043 · `S05-ECS-REPLY` | Separate client ECS presence, upstream ECS provenance and private view selection. Compare cold and warm response scopes. |
 | `S05-STALE` | Stale entry eligible, wait expired, validation status and late cache update |
 | `S08-ORIGIN` | Review upstream classification, cached status, local CNAME handling and disclosure decisions |
 
@@ -58,7 +61,7 @@ Map the [operational cases](Technitium-Rust-Operational-Resilience.md) to actual
 | `S13-SYNC` | Applying a shared field, retaining local identity, committing the checkpoint and replaying an interrupted change |
 | `S03-EGRESS` | Reusable connection, eligible address family, available source and connection replacement |
 | `S11-RESERVATION` | Named reservation, forced removal, conflicting static record and dynamic overwrite permission |
-| `S05-FORWARD` | Exact and wildcard matches, local authority, selected transport, per-forwarder validation and extended error reporting |
+| `S05-FORWARD` | Exact and wildcard matches, local authority, selected transport, per-forwarder validation and extended error reporting. For upstream DO, separate route type, client DO and validation mode |
 
 For Q032, hold a named reservation and lease constant and vary only the forced-removal input at the decision boundary. A release followed by deletion may also change reservation state. Use fresh snapshots and record the actual inputs. For Q030, two different interruption times demonstrate recovery paths. They cannot by themselves show the independent effect of a Boolean condition.
 
