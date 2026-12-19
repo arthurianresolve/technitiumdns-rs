@@ -102,12 +102,15 @@ The [historical source-bound pair](resolver-ecs-zero-denial-native/comparison.js
 was captured at `6a8cc8c305c42cab49d9b1e4d829ca470e9b176e`. The prior
 [current-source pair](resolver-ecs-zero-denial-native-current/comparison.json)
 was captured at `b32c08ba27d53cb252e9055f2ae8c151f4902b40` and remains
-unchanged as historical evidence. The latest [current-source pair](resolver-ecs-zero-denial-native-current-29bcf53/comparison.json)
+unchanged as historical evidence. The [intermediate pair](resolver-ecs-zero-denial-native-current-29bcf53/comparison.json)
 was captured at `29bcf537eca938eadd5cf5df5a407d1569aa1d4c` after isolating
-live replay helpers from digest-pinned source helpers. It ran two fresh
-daemon processes, with the source map and crate tree OID validated against the
-committed source; the daemon executable digest remained unchanged. The typed
-comparison preserves all measured TTL, ECS and upstream DO differences.
+live replay helpers. The latest [current-source pair](resolver-ecs-zero-denial-native-current-0efd006/comparison.json)
+was recaptured at `0efd006cb78190e1b488c7e7ff7f35d965c6a66c` after restoring
+the digest-pinned helper file and routing live checks through the dedicated
+forwarding observer. Both runs used two fresh daemon processes. The latest
+source map and crate tree OID validate against committed source; the daemon
+executable digest remained unchanged. The typed comparison preserves all
+measured TTL, ECS and upstream DO differences.
 
 At the historical source commit, the
 [portable candidate A](resolver-ecs-zero-denial-native/candidate-a.json) and

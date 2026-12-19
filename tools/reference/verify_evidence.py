@@ -412,11 +412,11 @@ verify_native_zero_denial_export(zero_denial_native_dir,
                                  zero_denial_spec, zero_denial_reference,
                                  require_current=False)
 print('S05 archived native TTL-zero scoped denial pair matches frozen packets, captured source and nine controls; direct daemon cache metadata remains unobserved.')
-zero_denial_native_current_dir = s05 / 'resolver-ecs-zero-denial-native-current-29bcf53'
+zero_denial_native_current_dir = s05 / 'resolver-ecs-zero-denial-native-current-0efd006'
 zero_denial_native_current_paths = [zero_denial_native_current_dir / name for name in
                                     ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
 verify_group(ROOT, zero_denial_native_current_paths,
-             '01965651f5b2424a87da1268afea1ad72d5f82f0e244ccb065e3afaeac8bfebc',
+             'fa0f67d4254ee68652427d60e79373ca1c2326dff76be0c9b8a0f1585101e0bb',
              'S05 current source-bound native TTL-zero scoped denial pair')
 verify_native_zero_denial_export(zero_denial_native_current_dir,
                                  zero_denial_spec, zero_denial_reference,
@@ -636,7 +636,7 @@ validate_resolver_negative_candidate_report(pre_scope_negative_candidate, requir
 verify_group(ROOT, [pre_scope_negative_candidate_path],
              '89da47e91f9df35fed442db6ec5c5ac16ce76b6f3e9063d4048f1bf75680db12',
              'S05 pre-scope signed-negative Rust daemon candidate replay')
-negative_candidate_path = s05 / 'resolver-negative-daemon-candidate.json'
+negative_candidate_path = s05 / 'resolver-negative-daemon-candidate-0efd006.json'
 negative_candidate = json.loads(negative_candidate_path.read_bytes())
 validate_resolver_negative_candidate_report(negative_candidate)
 if any((negative_candidate['trials'] != prior['trials']
@@ -646,7 +646,7 @@ if any((negative_candidate['trials'] != prior['trials']
                      pre_scope_negative_candidate)):
     raise ValueError('S05 signed-negative current-source outcomes differ from historical replay')
 verify_group(ROOT, [negative_candidate_path],
-             '8de86bc5bc6884d8b1b3a127fbbff6a1d17c99e18beeb800e7a76b223d4a3730',
+             '42a170ebf197b85e7a411265a15e74b0960115676d914fbb9d249ab021b2f76a',
              'S05 current signed-negative Rust daemon candidate replay')
 print('S05 current-source signed-negative Rust daemon matched both historical ordinary and semantic outcomes; extra cold peer work and Q040 review remain open.')
 iterative_ecs_input_path = s05 / 'resolver-iterative-unsolicited-ecs-inputs.json'
