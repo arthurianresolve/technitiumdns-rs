@@ -111,22 +111,14 @@ def receive(client, query):
     return dict(query_hex=query.hex(), response_hex=reply.hex())
 
 
-def check_recursive_query(data, validate, dnssec_ok=True):
-    # Shared recursive entries retain signatures even for a DO-clear client.
-    # DO is always sent upstream; CD only applies when validation is enabled.
-    expected_do = 0x8000 if dnssec_ok else 0
-    require(bool(data[3] & 16) is validate and sections(data)[2] == [(41, expected_do, b'')],
-            'recursive query requires DO, no EDNS options and CD matching validation')
-
-
-def hold(peer, expected, source='127.0.0.1', *, dnssec_ok=True):
+def hold(peer, expected, source='127.0.0.1'):
     data, remote = peer.recvfrom(4096)
     name, end = read_name(data, 12)
     _, flags, qd, an, ns, ar = struct.unpack_from('!6H', data)
     require(remote[0] == source and name.lower() == expected and flags == 0x100 and
             (qd, an, ns, ar) == (1, 0, 0, 1) and data[end:end + 4] == b'\0\1\0\1',
             f'unexpected question, flags or source for {expected}')
-    check_recursive_query(data, False, dnssec_ok)
+    require(sections(data)[2] == [(41, 0, b'')], 'unrequested EDNS option or DO bit')
     return data[:2], data[12:end + 4], remote
 
 
@@ -148,11 +140,11 @@ def match(client, query, spec, expected):
     check_record(actual, expected, spec['name'])
 
 
-def check_fallback(client, peer, *, dnssec_ok=False):
+def check_fallback(client, peer):
     """Prove the competing UDP route works before testing its silence."""
     other = 'outside.example.com'
     control = send(client, other, 116)
-    release(peer, hold(peer, other, dnssec_ok=dnssec_ok), '192.0.2.4', 60)
+    release(peer, hold(peer, other), '192.0.2.4', 60)
     packet(receive(client, control), dict(name=other, address='192.0.2.4', ttl=60, udp_limit=1232), 116, 0)
 
 
@@ -467,7 +459,8 @@ def encrypted(sync=None, *, native=False):
                                 data = read(size)
                                 actual, pos = read_name(data, 12)
                                 require(actual.lower() == name and data[pos:pos + 4] == b'\0\1\0\1', 'wrong DoT question')
-                                check_recursive_query(data, validate)
+                                require(bool(data[3] & 16) == validate and bool(sections(data)[2][0][1] & 32768) == validate,
+                                        'validation did not control CD and DO together')
                                 # A SERVFAIL for the validation case must not fall through to UDP.
                                 answer = b'' if validate else b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, 60, 4) + b'\xc0\x00\x02\x04'
                                 result = data[:2] + struct.pack('!5H', 0x8182 if validate else 0x8180, 1, bool(answer), 0, 1)

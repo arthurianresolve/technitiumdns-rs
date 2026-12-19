@@ -1,14 +1,28 @@
 """Offline packet controls for recursive DO and the signed replay contract."""
 from copy import deepcopy
+import json
 import unittest
 
-from compare_native_routes import observed_do
+from compare_native_routes import ROOT, observed_do, verify_upstream_do
 from replay_authority import RD, query
 from replay_daemon_dnssec import candidate_reply
-from replay_resolver_service import check_recursive_query, fixture
+from replay_authority_forwarding import check_recursive_query
+from replay_resolver_service import fixture
 
 
 class RecursiveDo(unittest.TestCase):
+    def test_paired_route_review(self):
+        report = json.loads((ROOT / 'evidence/s05/resolver-native-route-do-candidate.json').read_bytes())
+        verify_upstream_do(report)
+        for key, value in [('do', True), ('do', 0), ('id', 44001), ('peer', 'native')]:
+            copy = deepcopy(report)
+            copy['original_observation']['upstream_do'][0][key] = value
+            with self.assertRaises(ValueError):
+                verify_upstream_do(copy)
+        report['candidate']['peer_query_counts']['default'] -= 1
+        with self.assertRaises(ValueError):
+            verify_upstream_do(report)
+
     def test_only_the_original_can_report_either_bit(self):
         name = 'probe.example.com'
         for bit in (False, True):

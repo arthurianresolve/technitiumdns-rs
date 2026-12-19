@@ -10,7 +10,7 @@ from compare import compare, ROOT
 from compare_authority import verify as verify_authority
 from compare_decode import verify as verify_decode
 from compare_native_admission import verify as verify_native_admission
-from compare_native_routes import verify as verify_native_routes
+from compare_native_routes import verify as verify_native_routes, verify_upstream_do
 from compare_referral import verify as verify_referral
 from compare_update_permission import verify as verify_update_permission
 from compare_zone_transfer import check_report as verify_zone_transfer_report, controls as zone_transfer_controls
@@ -2932,7 +2932,7 @@ native_route_do_candidate = native_route_do['candidate']
 native_route_do_source = native_route_do_candidate['source_commit']
 if (native_route_do.get('case') != 'S05-UPSTREAM-DO'
         or native_route_do.get('original_observation', {}).get('status')
-        != 'missing for this exact route matrix'
+        != 'paired original captured'
         or native_route_do.get('review_status')
         != 'pending independent compatibility review; no deviation approval is implied'
         or subprocess.run(['git', 'merge-base', '--is-ancestor', native_route_do_source, 'HEAD'],
@@ -2949,7 +2949,8 @@ if (native_route_do.get('case') != 'S05-UPSTREAM-DO'
         or len(native_route_do_candidate['capture_sha256']) != 64
         or len(native_route_do_candidate['daemon_sha256']) != 64):
     raise ValueError('S05 upstream DO candidate evidence summary differs')
-print('S05 native route candidate typed 73 outbound DO=1 queries; original route packet is explicitly missing and deviation remains pending.')
+verify_upstream_do(native_route_do)
+print('S05 paired original DO=0 and recorded Rust DO=1 on all 73 native route requests. Review pending.')
 
 historical_integration_path = s05 / 'INTEGRATION-2026-12-18-8E0773D.json'
 historical_integration = json.loads(historical_integration_path.read_bytes())
