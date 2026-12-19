@@ -4,7 +4,6 @@ import struct
 from compare_resolver_clients import decode, same_record
 from policy_report_wire import sections
 from replay_daemon_dnssec import authority, extended, observations, request, signed_stale
-from replay_recursive_service import recursive_observer
 from replay_resolver_service import fixture, question, require
 
 
@@ -91,15 +90,18 @@ def compare_mode(mode, native=False):
                   len(cold), 'original', len(row['peer']))
 
 
-if __name__ == '__main__':
+def main():
     failures = []
     for check in (matrix, signed_stale, lambda: signed_stale('signed-stale-retry', False),
                   lambda: signed_stale('signed-stale-aaaa', False), extended):
         try:
-            with recursive_observer():
-                check()
+            check()
         except (ValueError, OSError) as exc:
             failures.append(exc)
             print(check.__name__, exc)
     if failures:
         raise failures[0]
+
+
+if __name__ == '__main__':
+    main()

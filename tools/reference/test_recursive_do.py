@@ -22,6 +22,29 @@ class RecursiveDo(unittest.TestCase):
                 raise ValueError('control')
         self.assertIs(service.hold, prior)
 
+    def test_signed_driver_checks_native_fallback_do(self):
+        from unittest.mock import Mock, patch
+        import replay_signed_routes as signed
+        import replay_resolver_service as service
+
+        def native_fallback():
+            name = 'outside.example.com'
+            peer = Mock()
+            for bit in (True, False):
+                wire = query(116, name, 1, RD, dnssec_ok=bit)
+                peer.recvfrom.return_value = wire, ('127.0.0.1', 12345)
+                with patch.object(service, 'receive'), patch.object(service, 'packet'):
+                    if bit:
+                        service.check_fallback(Mock(), peer, dnssec_ok=True)
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'unexpected EDNS'):
+                            service.check_fallback(Mock(), peer, dnssec_ok=True)
+            peer.sendto.assert_called_once()
+
+        with patch.object(signed, 'matrix', native_fallback), \
+                patch.object(signed, 'signed_stale'), patch.object(signed, 'extended'):
+            signed.main()
+
     def test_paired_route_review(self):
         report = json.loads((ROOT / 'evidence/s05/resolver-native-route-do-candidate.json').read_bytes())
         verify_upstream_do(report)
