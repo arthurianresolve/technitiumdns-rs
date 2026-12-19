@@ -2,6 +2,9 @@ name: Native candidate source refresh
 on:
   push:
     branches: [s05-dot-reuse-81312b6]
+    paths:
+      - 'crates/**'
+      - 'tools/reference/refresh_native_pairs.sh'
 permissions:
   contents: read
 jobs:
