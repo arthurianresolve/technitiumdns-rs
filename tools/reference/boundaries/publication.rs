@@ -1,4 +1,3 @@
-
 // Appended to the existing forwarder fixture only in a disposable worktree.
 #[test]
 fn boundary_q034_durable_before_swap() {
@@ -26,16 +25,33 @@ fn boundary_q034_durable_before_swap() {
         for v in [BROAD, NARROW] {
             answered(server, v, WWW, 95, Some(A::new(192, 0, 2, host)));
             cold_then_warm(server, v, name, &peers[v.index]);
-            let referral = receive(&send(server, v.client, 96, "x.cut.parent.example.com.", false)).0;
+            let referral = receive(&send(
+                server,
+                v.client,
+                96,
+                "x.cut.parent.example.com.",
+                false,
+            ))
+            .0;
             let ns = Name::from_ascii("ns.cut.parent.example.com.").unwrap();
             assert!(referral.answers.is_empty() && !referral.metadata.authoritative);
             assert_eq!(referral.metadata.response_code, ResponseCode::NoError);
-            assert_eq!(referral.authorities, [Record::from_rdata(
-                Name::from_ascii("cut.parent.example.com.").unwrap(), 60, RData::NS(NS(ns.clone()))
-            )]);
-            assert_eq!(referral.additionals, [Record::from_rdata(
-                ns, 60, RData::A(A::new(127, 0, 0, host))
-            )]);
+            assert_eq!(
+                referral.authorities,
+                [Record::from_rdata(
+                    Name::from_ascii("cut.parent.example.com.").unwrap(),
+                    60,
+                    RData::NS(NS(ns.clone()))
+                )]
+            );
+            assert_eq!(
+                referral.additionals,
+                [Record::from_rdata(
+                    ns,
+                    60,
+                    RData::A(A::new(127, 0, 0, host))
+                )]
+            );
         }
         let mut question = query(97, "parent.example.com.");
         question.queries[0].query_type = RecordType::SOA;
@@ -51,7 +67,9 @@ fn boundary_q034_durable_before_swap() {
     observe(&server, 1, 2, &p.blue, EXACT);
     stage(2, "partial", 3);
     let readers = (0..8).map(|id| server.send(id, WWW)).collect::<Vec<_>>();
-    server.reload("tdnsd: authority reload failed: forwarder unavailable in one or more resolver views");
+    server.reload(
+        "tdnsd: authority reload failed: forwarder unavailable in one or more resolver views",
+    );
     for (id, reader) in readers.iter().enumerate() {
         check(receive(reader).0, id as u16, WWW, true, LOCAL);
     }

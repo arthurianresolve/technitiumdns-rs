@@ -8,6 +8,9 @@ on:
       - '.github/workflows/scoped-timers.yml'
       - 'tools/reference/replay_scope_timers.py'
       - 'tools/reference/boundaries/**'
+      - 'tools/reference/observe_cache.py'
+      - 'tools/reference/cache_observer.rs'
+      - 'tools/reference/replay_resolver_service.py'
 permissions:
   contents: read
 jobs:
@@ -42,8 +45,7 @@ jobs:
           git worktree add --detach "$work/source" HEAD
           cd "$work/source"
           for file in tools/reference/boundaries/*.rs; do
-            rustfmt +1.99.1 --edition 2024 "$file"
-            gzip -nc "$file" | base64 -w 1024 | sed "s|^|formatted:$file:|"
+            rustfmt +1.99.1 --edition 2024 --check "$file"
           done
           python3 -B tools/reference/boundaries/instrument.py
           cargo +1.99.1 test --locked --offline -p tdns-resolver --lib --no-run
@@ -56,5 +58,29 @@ jobs:
                   cargo +1.99.1 test --locked --offline -p tdns-resolver --lib boundary_q0 -- --nocapture --test-threads=1
                   cargo +1.99.1 test --locked --offline -p tdnsd --test authority boundary_q034 -- --nocapture --test-threads=1
                 "
-            ' sh "$(id -u)" "$(id -g)" "$HOME" "$PATH" "${RUSTUP_HOME:-$HOME/.rustup}" "${CARGO_HOME:-$HOME/.cargo}" "$CARGO_TARGET_DIR"
+            ' sh "$(id -u)" "$(id -g)" "$HOME" "$PATH" "${RUSTUP_HOME:-$HOME/.rustup}" "${CARGO_HOME:-$HOME/.cargo}" "$CARGO_TARGET_DIR" | tee "$work/pass-$pass"
+            grep -Fq 'Q034 rejected=1 synced=2 live=1 killed=9 recovered=2 views=2' "$work/pass-$pass"
+            grep -Fq 'Q043 checked 72 selections' "$work/pass-$pass"
+            test "$(grep -c 'Q027 joined=2' "$work/pass-$pass")" = 4
           done
+      - name: Reconcile cache publications with the stock wire contract
+        run: |
+          set -euo pipefail
+          export CARGO_TARGET_DIR="$PWD/target"
+          work=$(mktemp -d)
+          git worktree add --detach "$work/source" HEAD
+          cd "$work/source"
+          python3 -B tools/reference/observe_cache.py --instrument
+          cargo +1.99.1 build --locked --offline -p tdnsd
+          sha256sum "$CARGO_TARGET_DIR/debug/tdnsd" crates/tdns-resolver/src/pool.rs
+          for part in a b; do
+            timeout 90 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                python3 -B tools/reference/replay_scope_timers.py "$3"
+            ' sh "$(id -u)" "$(id -g)" "$CARGO_TARGET_DIR/debug/tdnsd" 2> "$work/$part.log" || {
+              tail -15 "$work/$part.log"
+              exit 1
+            }
+          done
+          python3 -B tools/reference/boundaries/verify.py "$work/a.log" "$work/b.log"
