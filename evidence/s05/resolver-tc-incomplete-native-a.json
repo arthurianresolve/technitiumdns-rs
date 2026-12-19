@@ -3,12 +3,12 @@
   "scenario": "correlated_incomplete_tc_udp",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "fc7a3b8cc3d3f894675c251c13468e454427cd30",
+    "source_commit": "51c3d7c61cbe66825754fc32bc1a87925efce253",
     "source_committed": true,
     "source_sha256": {
       "tools/reference/capture_native_tc_incomplete.sh": "ebe960e5acc9d3359cb08a4153d7dcdb132a07b98a5fa2f295c9c069c5fd24c0",
       "tools/reference/replay_native_tc_incomplete.py": "6426a9b3dc801957da4b6e1d1aaa6a8256721a16222eb602f5c29bf7a62a21e2",
-      "tools/reference/replay_resolver_service.py": "bb37f2502f1137dcd392975c4fa03b317ea780e006b77721af3ad1f505f036b0",
+      "tools/reference/replay_resolver_service.py": "eaec9526796e7249bcd5d17977717746a0f8851cce1a46113906faffaaff70db",
       "tools/reference/compare_resolver_tc_incomplete.py": "f55ac46bafabef94e76e5dbfb8b7ada3414ebecd6a7808c6b13743e574151a4b",
       "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
       "tools/reference/compare_resolver_ecs_wire.py": "bc1c2c033ea0b7494d24c09eee0bfeac9cb67905329429c6e0ba12adcd85ce10",
@@ -20,7 +20,7 @@
       "crates/tdns-resolver/src/pool.rs": "a63f2a78d3a8d89ca9055af54072fdf11d3cc1ca3ffd3f508d305d7c97d89080",
       "crates/tdns-resolver/src/backend.rs": "d2e4147601b6c1c195c0ce533ea84f0b6898715a5c7b2e6e09f77e7e2bd2ad18",
       "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
-      "crates/tdns-resolver/src/reply.rs": "360b3707165366f9d578289f62344d04bb27dd37fe33ebe53f3381037ef6436b",
+      "crates/tdns-resolver/src/reply.rs": "ce6f453134c73bed93937da3f25a31adcdb1370c38a87bb383a2733722c82462",
       "crates/tdns-resolver/src/config.rs": "901dc4ec34ec57e2574b4c5bcff24b70c216adcebc082d14305d449a904b8f5c",
       "crates/tdns-cache/src/lib.rs": "900413503005e0e64fa095258d42dd085efcd575bc21dd1f48d07f69a2243123",
       "crates/tdnsd/src/dns.rs": "b0c425e06160b486abbfb317c8c86055158f5d78e06e545a40d751672e069411",
@@ -29,12 +29,12 @@
       "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
       "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934"
     },
-    "daemon_executable_sha256": "2d8a17a066e546efee9c6c746e39387402077259c7e9b11d966d70dcda9d6f43",
+    "daemon_executable_sha256": "4fc1a02b924c833f2bf474c0d2313fe495b793845648a5aef17de82f281f89bb",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "input_sha256": "4a10d7bf90b7948a66f09a6bad107f64c5e21baf3875d06be032d38463790bdf",
     "original_reference_sha256": "d73b315ad365690eb8de3c9913e8030178d207b74bddf2c70a886230dfd0d18d"
   },
-  "process_id": 768322,
+  "process_id": 1204534,
   "result": {
     "case": "S05-FORWARD-002",
     "scenario": "correlated_incomplete_tc_udp",

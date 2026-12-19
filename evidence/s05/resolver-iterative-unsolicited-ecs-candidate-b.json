@@ -1,6 +1,6 @@
 {
   "case": "S05-ECS-001",
-  "source_commit": "cc4233c43b8d243ddf3e5eb2c478f8044255028f",
+  "source_commit": "51c3d7c61cbe66825754fc32bc1a87925efce253",
   "source_sha256": {
     "tools/reference/replay_iterative_unsolicited_ecs.py": "14f6bc393eacc7413399fcac218ccc00f8330c3638595b6c156259dfbf07d0fb",
     "tools/resolver-spike/src/validation_trials/reference_peer.rs": "a7b2f027e6b2ecd1ca30ee716e296ef75755855f65e021b58d4b7d1942b2bf86",
@@ -10,16 +10,16 @@
     "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934",
     "tools/reference/capture_native_iterative_ecs.sh": "1861db8938cb391a6ec881804c693e98944ce121bb49e9ed6a5d98d8262bdfb6",
     "tools/reference/check_iterative_ecs_candidate.py": "cd7e7471a5c626c6b7c764b88c56ac3852f34307c6bfa447ee30b9505f89180d",
-    "tools/reference/replay_daemon_dnssec.py": "8eadc972205bfbe02ba1f7b8d8bb1250ec0e504d3c1da50112b3fd99a9275cc1",
-    "tools/reference/replay_resolver_service.py": "bb37f2502f1137dcd392975c4fa03b317ea780e006b77721af3ad1f505f036b0",
+    "tools/reference/replay_daemon_dnssec.py": "e854580235fbf36e5814df08cb5f8f34ce068f8b91dc5d5a7af8a75c0b945b82",
+    "tools/reference/replay_resolver_service.py": "eaec9526796e7249bcd5d17977717746a0f8851cce1a46113906faffaaff70db",
     "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
     "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
     "tools/resolver-spike/Cargo.toml": "ce7d675d86e1e9b6a38e892573e62544018661b366c64cc5970e1119101578fe",
     "tools/resolver-spike/Cargo.lock": "8e7ffad949c886679defe717b87f24e0e645e61fff8945a1f09c73a405a977b2",
-    "crates/tdns-resolver/src/backend/diagnostics.rs": "bb9d02b5fbc8d5d8ca970a3bf84316a4ec0f51b61d998af39556ad07920f65f9",
+    "crates/tdns-resolver/src/backend/diagnostics.rs": "dc4bd9541f55a4b905af4b7dbdba9943a996b0ae8f3f1dccdc39c8c8210b5232",
     "crates/tdns-resolver/src/config.rs": "901dc4ec34ec57e2574b4c5bcff24b70c216adcebc082d14305d449a904b8f5c",
     "crates/tdns-resolver/src/lib.rs": "d7b765f133e2caf27210d5cd75b33cb10c3dc09e1a9c1edbd500113ca47d5a2c",
-    "crates/tdns-resolver/src/reply.rs": "360b3707165366f9d578289f62344d04bb27dd37fe33ebe53f3381037ef6436b",
+    "crates/tdns-resolver/src/reply.rs": "ce6f453134c73bed93937da3f25a31adcdb1370c38a87bb383a2733722c82462",
     "crates/tdns-cache/src/lib.rs": "900413503005e0e64fa095258d42dd085efcd575bc21dd1f48d07f69a2243123",
     "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
     "crates/tdnsd/src/dns.rs": "b0c425e06160b486abbfb317c8c86055158f5d78e06e545a40d751672e069411",
@@ -36,14 +36,14 @@
     "crates/tdns-wire/Cargo.toml": "fa0e054a9f6b564ffd5183ad8b814e32d699934c2fa9b21551c0adb775a8d3da",
     "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c"
   },
-  "daemon_executable_sha256": "0ffc7d68a3dd5a2339a9dfc7e159ef77858c50ddd4c48249c1d5af8b6db6694a",
-  "peer_executable_sha256": "dac23f5754391bb6840457a2fc0203ebdc1f52ece26e4fb81db0c1d3508f0220",
+  "daemon_executable_sha256": "f9c55be90d4f48e6566bd2df0016ecd28fd897d8dd86242a8fdadc30db253410",
+  "peer_executable_sha256": "704641a31001f1f0f8590eb36190867fa38b743938f452fdc7484684f57772f6",
   "process_ids": [
-    814633,
-    814637,
-    814639,
-    814685,
-    814687
+    1228692,
+    1228696,
+    1228698,
+    1228724,
+    1228730
   ],
   "controls_rejected": [
     "warm client answer admitted",

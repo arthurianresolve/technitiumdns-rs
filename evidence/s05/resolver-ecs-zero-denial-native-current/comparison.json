@@ -1,13 +1,13 @@
 {
   "case": "S05-STALE-ZERO-DENIAL",
-  "source_commit": "b32c08ba27d53cb252e9055f2ae8c151f4902b40",
-  "daemon_executable_sha256": "669fa05d90b175243b8983f6085cb551d228c3779a49066151aa13c6edfa26b1",
+  "source_commit": "51c3d7c61cbe66825754fc32bc1a87925efce253",
+  "daemon_executable_sha256": "f229842f6d5975e6a8dffe1834a8c1b6912b4de2b8a505100d0a178860a27ab1",
   "process_ids": [
-    959682,
-    959912
+    1116857,
+    1117062
   ],
-  "first_sha256": "1be7c163ec9f496cb70f58595412817c0cde441c641518648bb8d8c9e6746ad8",
-  "second_sha256": "5fa4cdb55261d711cb9d7c216bec6c8d06f0cb1e3aa1b0809fb19872709f0711",
+  "first_sha256": "98efe146e1d196e56ea0a57bdbc442309cb82cbe6f07ff28ae5d872880ea4dd2",
+  "second_sha256": "255e680d8c1ba0319efc520ec8645a1e80d9b536f1a0ee8f08844a5b7e18e07d",
   "differences_from_original": [
     {
       "scenario": "nxdomain",

@@ -1,16 +1,16 @@
 {
   "case": "S05-FAILURE-001",
-  "source_commit": "458cf4d306418ee93f76e063f473d94a9b0eeeea",
-  "daemon_executable_sha256": "2d8a17a066e546efee9c6c746e39387402077259c7e9b11d966d70dcda9d6f43",
-  "first_sha256": "54176d143f4893e405583b72eaace7ad11866a87b68192a5466beb151f8fe4b3",
-  "second_sha256": "6fbb2a156a750122c403864bd9809ac8cb30cce0cdc164d780773f67866578a9",
+  "source_commit": "51c3d7c61cbe66825754fc32bc1a87925efce253",
+  "daemon_executable_sha256": "4fc1a02b924c833f2bf474c0d2313fe495b793845648a5aef17de82f281f89bb",
+  "first_sha256": "8dac705fabd5dbe9633a74b7baf330335a0723dcb8a38877975af728eb1925ee",
+  "second_sha256": "3928be77928e749a63b7e2459bca6bcf0ceec3171912a5092b947830e6775c30",
   "process_ids": [
-    946752,
-    946829
+    1280340,
+    1280502
   ],
   "network_namespaces": [
-    "net:[4026532639]",
-    "net:[4026532639]"
+    "net:[4026532641]",
+    "net:[4026532641]"
   ],
   "controls_rejected": [
     "cold client result changed",

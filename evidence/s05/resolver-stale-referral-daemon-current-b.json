@@ -2,12 +2,12 @@
   "case": "S05-STALE-002",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "a4e93b22101bd81851f14b84dd860de20b3ec840",
+    "source_commit": "51c3d7c61cbe66825754fc32bc1a87925efce253",
     "source_committed": true,
     "source_sha256": {
       "tools/reference/capture_native_stale_referral.sh": "78a886557360ed3b9750c44af906ffc05eaff187aab2a94f805c45b3bd891fe6",
       "tools/reference/replay_native_stale_referral.py": "6b2b112c12226018a0039c178c1d78da37d7209a006cf9c04f6a4e064c0dc308",
-      "tools/reference/replay_resolver_service.py": "bb37f2502f1137dcd392975c4fa03b317ea780e006b77721af3ad1f505f036b0",
+      "tools/reference/replay_resolver_service.py": "eaec9526796e7249bcd5d17977717746a0f8851cce1a46113906faffaaff70db",
       "tools/reference/compare_resolver_stale_referral.py": "71ca7642223b73b9bf4e424878dcbab40fe9836efd028a1c6879db85fc5f0997",
       "tools/reference/compare_resolver_sharing.py": "6b8048dfb5b6407c878e6f065a46cf557195cbadc5055856cf5cd7eb520f2cd3",
       "tools/reference/compare_resolver_stale.py": "179a2c767b25da33d9b7260afaba4784ea464f83b3609232a6cc6255b3552352",
@@ -17,11 +17,11 @@
       "evidence/s05/resolver-stale-referral-reference.json": "393fdd379f006f54505d3c95c57479753ee9bdee3e1f8da5a6a2dfb3a8cdc380",
       "crates/tdns-resolver/src/backend.rs": "d2e4147601b6c1c195c0ce533ea84f0b6898715a5c7b2e6e09f77e7e2bd2ad18",
       "crates/tdns-resolver/src/backend/child.rs": "485a254df12abe22d373d830dbede140a90e78db7f27ee982afe95f77f86b64e",
-      "crates/tdns-resolver/src/backend/diagnostics.rs": "bb9d02b5fbc8d5d8ca970a3bf84316a4ec0f51b61d998af39556ad07920f65f9",
+      "crates/tdns-resolver/src/backend/diagnostics.rs": "dc4bd9541f55a4b905af4b7dbdba9943a996b0ae8f3f1dccdc39c8c8210b5232",
       "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
       "crates/tdns-resolver/src/config.rs": "901dc4ec34ec57e2574b4c5bcff24b70c216adcebc082d14305d449a904b8f5c",
       "crates/tdns-resolver/src/pool.rs": "a63f2a78d3a8d89ca9055af54072fdf11d3cc1ca3ffd3f508d305d7c97d89080",
-      "crates/tdns-resolver/src/reply.rs": "360b3707165366f9d578289f62344d04bb27dd37fe33ebe53f3381037ef6436b",
+      "crates/tdns-resolver/src/reply.rs": "ce6f453134c73bed93937da3f25a31adcdb1370c38a87bb383a2733722c82462",
       "crates/tdns-resolver/src/lib.rs": "d7b765f133e2caf27210d5cd75b33cb10c3dc09e1a9c1edbd500113ca47d5a2c",
       "crates/tdns-resolver/src/native.rs": "a7d9fc9596aa1a48f048be782f3fcf4a7e1dd703db7792d8605ce386a64f0708",
       "crates/tdnsd/src/dns.rs": "b0c425e06160b486abbfb317c8c86055158f5d78e06e545a40d751672e069411",
@@ -32,12 +32,12 @@
       "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c",
       "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934"
     },
-    "daemon_executable_sha256": "669fa05d90b175243b8983f6085cb551d228c3779a49066151aa13c6edfa26b1",
+    "daemon_executable_sha256": "f229842f6d5975e6a8dffe1834a8c1b6912b4de2b8a505100d0a178860a27ab1",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "input_sha256": "5db86958867e315a1ea6498589e2dfacbe1a5b8bc4a7cb8afc4bd85b666b3f81",
     "original_reference_sha256": "393fdd379f006f54505d3c95c57479753ee9bdee3e1f8da5a6a2dfb3a8cdc380"
   },
-  "process_id": 865182,
+  "process_id": 1272978,
   "result": {
     "observer_control": true,
     "prime": {
