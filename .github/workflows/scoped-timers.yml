@@ -1,0 +1,36 @@
+name: Scope timers and durable publication
+on:
+  push:
+    branches: [verify-scoped-timers-5e822e2]
+    paths:
+      - 'crates/**'
+      - 'Cargo.*'
+      - '.github/workflows/scoped-timers.yml'
+      - 'tools/reference/replay_scope_timers.py'
+      - 'tools/reference/boundaries/**'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt
+      - run: cargo +1.99.1 fetch --locked
+      - run: cargo +1.99.1 build --locked --offline -p tdnsd
+      - name: Replay Q027 and Q043 against the stock daemon
+        run: |
+          sha256sum target/debug/tdnsd
+          for pass in 1 2; do
+            timeout 90 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                python3 -B tools/reference/replay_scope_timers.py target/debug/tdnsd
+            ' sh "$(id -u)" "$(id -g)"
+          done
