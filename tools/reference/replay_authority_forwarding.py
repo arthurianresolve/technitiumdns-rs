@@ -29,9 +29,21 @@ SOURCES = {name: f'127.0.0.{i}' for i, name in enumerate(
     ('catchall', 'wildcard', 'exact', 'default', 'native-a', 'native-b'), 21)}
 
 
-def check_recursive_query(data, validate):
-    require(bool(data[3] & 16) is validate and sections(data)[2] == [(41, 0x8000, b'')],
-            'recursive query requires DO, no EDNS options and CD matching validation')
+def check_recursive_query(data, validate, *, tls=False):
+    opt = sections(data)[2]
+    cd = bool(data[3] & 16)
+    require(cd is validate and len(opt) == 1 and opt[0][:2] == (41, 0x8000),
+            f'recursive query flags changed: tls={tls}, validate={validate}, cd={cd}, '
+            f'additional={[(kind, flags, len(body)) for kind, flags, body in opt]}')
+    # The UDP fixture requires an empty OPT. The encrypted transport may pad
+    # queries. Only accept one complete zero-filled EDNS Padding option.
+    body = opt[0][2]
+    if tls and body:
+        require(len(body) >= 4 and struct.unpack_from('!HH', body) == (12, len(body) - 4)
+                and not any(body[4:]), f'unexpected DoT option header {body[:4].hex()} size {len(body)}')
+        print('DoT peer padding bytes', len(body) - 4, 'DO=1 CD=', int(cd))
+    else:
+        require(not body, 'unexpected recursive UDP options')
 
 
 def check_fallback(client, base):
@@ -278,7 +290,7 @@ def encrypted_forwarder(*, native=True):
                                 require(actual.lower() == name and
                                         data[pos:pos + 4] == b'\0\1\0\1',
                                         'wrong DoT question')
-                                check_recursive_query(data, validate)
+                                check_recursive_query(data, validate, tls=True)
                                 answer = (b'' if validate else b'\xc0\x0c' +
                                           struct.pack('!HHIH', 1, 1, 60, 4) + b'\xc0\0\2\4')
                                 result = data[:2] + struct.pack('!5H',
