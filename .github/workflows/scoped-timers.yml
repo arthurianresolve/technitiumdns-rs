@@ -30,12 +30,15 @@ jobs:
       - name: Replay Q027 and Q043 against the stock daemon
         run: |
           sha256sum target/debug/tdnsd
-          for pass in 1 2; do
-            timeout 90 sudo unshare --net -- sh -ec '
-              ip link set lo up
-              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
-                python3 -B tools/reference/replay_scope_timers.py target/debug/tdnsd
-            ' sh "$(id -u)" "$(id -g)"
+          for transport in tcp udp; do
+            echo "Testing $transport"
+            for pass in 1 2; do
+              timeout 90 sudo unshare --net -- sh -ec '
+                ip link set lo up
+                exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                  python3 -B tools/reference/replay_scope_timers.py target/debug/tdnsd "$3"
+              ' sh "$(id -u)" "$(id -g)" "$transport"
+            done
           done
       - name: Test held workers and the S06 post-sync interruption in a disposable tree
         run: |
@@ -73,14 +76,17 @@ jobs:
           python3 -B tools/reference/observe_cache.py --instrument
           cargo +1.99.1 build --locked --offline -p tdnsd
           sha256sum "$CARGO_TARGET_DIR/debug/tdnsd" crates/tdns-resolver/src/pool.rs
-          for part in a b; do
-            timeout 90 sudo unshare --net -- sh -ec '
-              ip link set lo up
-              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
-                python3 -B tools/reference/replay_scope_timers.py "$3"
-            ' sh "$(id -u)" "$(id -g)" "$CARGO_TARGET_DIR/debug/tdnsd" 2> "$work/$part.log" || {
-              tail -15 "$work/$part.log"
-              exit 1
-            }
+          for transport in tcp udp; do
+            echo "Testing $transport"
+            for part in a b; do
+              timeout 90 sudo unshare --net -- sh -ec '
+                ip link set lo up
+                exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                  python3 -B tools/reference/replay_scope_timers.py "$3" "$4"
+              ' sh "$(id -u)" "$(id -g)" "$CARGO_TARGET_DIR/debug/tdnsd" "$transport" 2> "$work/$part.log" || {
+                tail -15 "$work/$part.log"
+                exit 1
+              }
+            done
+            python3 -B tools/reference/boundaries/verify.py "$work/a.log" "$work/b.log"
           done
-          python3 -B tools/reference/boundaries/verify.py "$work/a.log" "$work/b.log"

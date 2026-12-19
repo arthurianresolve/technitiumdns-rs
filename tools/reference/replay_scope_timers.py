@@ -2,6 +2,8 @@
 from ipaddress import ip_address
 
 import select
+import socket
+import sys
 import struct
 import time
 
@@ -36,11 +38,22 @@ def options(packet):
     return subnet, codes, bool(records[0].ttl & 32768)
 
 
-def run():
+def listener(mode):
+    if mode == 'udp':
+        return channel('127.0.0.11')
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.bind(('127.0.0.11', 0))
+    sock.listen()
+    sock.settimeout(4)
+    return sock
+
+
+def run(mode):
+    require(mode in ('udp', 'tcp'), 'expected udp or tcp')
     processes = []
-    with channel('127.0.0.11') as peer, channel('127.0.0.2') as other:
+    with listener(mode) as peer, channel('127.0.0.2') as other:
         views = [dict(clients=f'127.0.0.{i}/32',
-                      default=dict(target(peer, f'127.0.0.{20+i}'), ecs=True)) for i in [1, 2]]
+                      default=dict(target(peer, f'127.0.0.{20+i}'), mode=mode, ecs=True)) for i in [1, 2]]
         with daemon(peer, views=views, processes=processes, max_ecs_v4=24, max_ecs_v6=56,
                     client_ms=2000, worker_ms=1500, stale_wait_ms=200, stale_secs=120,
                     failure_secs=1, stale_retry_secs=15) as (client, addr):
@@ -63,18 +76,34 @@ def exercise(peer, client, other):
     def hold(request):
         nonlocal calls
         sock, _, question, address, bits = request
-        data, remote = peer.recvfrom(4096)
+        if peer.type == socket.SOCK_STREAM:
+            connection, remote = peer.accept()
+            connection.settimeout(4)
+            size, = struct.unpack('!H', connection.recv(2, socket.MSG_WAITALL))
+            data = connection.recv(size, socket.MSG_WAITALL)
+            require(len(data) == size, 'short TCP frame')
+        else:
+            connection = None
+            data, remote = peer.recvfrom(4096)
         calls += 1
         require(remote[0] == ('127.0.0.21' if sock is client else '127.0.0.22')
                 and data[12:12+len(question)].lower() == question
                 and options(data) == (ecs_option(ip_address(address), bits, 0)[4:], [], True),
                 f'wrong peer question, view or ECS {request[1]} {remote} {options(data)}')
-        return data[:2], remote, question, address, bits
+        return data[:2], (remote, connection), question, address, bits
+
+    def reply(packet, endpoint):
+        remote, connection = endpoint
+        if connection is None:
+            peer.sendto(packet, remote)
+        else:
+            with connection:
+                connection.sendall(struct.pack('!H', len(packet)) + packet)
 
     def release(work, value, scope, ttl):
         dns_id, remote, question, address, bits = work
         record = b'\xc0\x0c' + struct.pack('!HHIH4B', 1, 1, ttl, 4, 192, 0, 2, value)
-        peer.sendto(dns_id + struct.pack('!5H', 0x8180, 1, 1, 0, 1) + question
+        reply(dns_id + struct.pack('!5H', 0x8180, 1, 1, 0, 1) + question
                     + record + opt(address, bits, scope), remote)
 
     def check(request, value, scope, ttl, stale=False):
@@ -158,7 +187,7 @@ def exercise(peer, client, other):
         request = send(client, name, address, bits)
         dns_id, remote, question, _, _ = hold(request)
         failure = dns_id + struct.pack('!5H', 0x8182, 1, 0, 0, 1) + question + opt(address, bits, 0)
-        peer.sendto(failure, remote)
+        reply(failure, remote)
         started[name] = time.monotonic()
         check(request, 7, scope, [15] if exact else [30], True)
     for delay, name, address, bits, scope, exact in sorted(checkpoints):
@@ -179,4 +208,4 @@ def exercise(peer, client, other):
 
 
 if __name__ == '__main__':
-    run()
+    run(sys.argv[2] if len(sys.argv) > 2 else 'udp')
