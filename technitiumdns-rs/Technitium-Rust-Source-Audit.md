@@ -1,5 +1,6 @@
-# Technitium DNS Server: source audit for a Rust port
-**Evidence date:** 15 December 2026 | **Status:** Static architectural audit; not a security clearance or formal conformance assessment.
+# Technitium DNS Server source audit for the Rust port
+
+**Original audit date:** 15 December 2026. **Comparative source index:** 19 December 2026. This document records source evidence at pinned revisions. The [architecture plan](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks implementation and acceptance. The [comparative matrix](Technitium-Comparative-Matrix.md) contains feature comparisons and improvement recommendations.
 
 ## 1. Scope and provenance
 
@@ -10,65 +11,107 @@
 | [Hickory DNS](https://github.com/hickory-dns/hickory-dns/tree/cf46406b24eea0c056d1689e73117c09d01edb80) | cf46406b24eea0c056d1689e73117c09d01edb80 | 539 | 537 | 372 Rust / 139,424 |
 | Total | | **1,115** | **1,113** | |
 
-The two Technitium repositories contain 369 C# files and 142,199 physical C# lines; comments, blanks and generated/designer files are included. These are not estimates of implementation effort. DnsServerCore alone has 114 C# files, 70,912 physical lines. The Apps subprojects contain 50 C# files, 17,097 lines. DnsServerCore targets .NET 10 and identifies version 15.6.2 in its project manifest. TechnitiumLibrary.Net identifies 15.2.1. These default-branch snapshots were fetched independently; the exact published NuGet/DLL build pairing has not been established. The server references local DLL artifacts rather than pinning a specific library Git commit in its project file.
+The two Technitium repositories contain 369 C# files and 142,199 physical C# lines, including comments, blank lines and generated files. These counts do not estimate implementation effort. DnsServerCore accounts for 114 C# files and 70,912 lines. The Apps subprojects account for 50 C# files and 17,097 lines. DnsServerCore targets .NET 10 and declares version 15.6.2. TechnitiumLibrary.Net declares version 15.2.1. The repositories were fetched independently. The server project references local DLL artifacts without identifying a library Git commit. The later [S00 build and assembly review](../evidence/s00/review-2026-12-15/ACCEPTANCE.md) established the source and loaded-assembly pairing used by the reference harness. The pairing of published DLL packages remains unverified.
 
-Hickory main declares 0.27.0-alpha.1, Rust MSRV 1.88, edition 2021, MIT OR Apache-2.0. GitHub latest release at retrieval is [v0.26.4](https://github.com/hickory-dns/hickory-dns/releases/tag/v0.26.4), published 24 November 2026. Six release source/manifests were spot-checked, including the recursor and record type. The full Hickory ledger is against main, not the release. Both Technitium repositories identify GPL-3.0 licensing; their principal source headers permit version 3 or later. Treat the derived port as GPL-3.0-or-later pending formal licence inventory and dependency/asset review.
+At the audit date, Hickory's main branch declared version 0.27.0-alpha.1, MSRV 1.88, edition 2021 and MIT OR Apache-2.0 licensing. The latest GitHub release then was [v0.26.4](https://github.com/hickory-dns/hickory-dns/releases/tag/v0.26.4), published 24 November 2026. Six release source files or manifests were spot-checked, including the recursor and record type. The full Hickory ledger covers the pinned main-branch commit. Both Technitium repositories identify GPL-3.0 licensing, and principal source headers allow version 3 or later. The [S00 licence inventory](../evidence/s00/licenses.json) and later dependency reviews supply separate evidence for the Rust build. Legal clearance of the port and its dependencies remains outside this audit.
 
-### What was done, and what was not
+### Audit method and limits
 
-- GitHub repository metadata and recursive Git trees were read through the GitHub connector. All three trees reported no truncation.
-- Each of 1,115 tracked paths was fetched at the pinned revision and inventoried. For 1,113 paths, recomputation of Git SHA-1 over the blob header and exact recovered bytes matched the tree. All 576 Technitium files match. The two mismatches are Hickory test fixtures `crates/proto/tests/test-data/rfc4034-2.3.key` and `rfc4034-5.4.key`: both UTF-8 and base64 file retrieval produced 191/192 bytes rather than the 130-byte expected blobs. Direct blob/API retrieval also failed to recover the expected bytes. Exclude them from executable verification until recovered via a trustworthy Git checkout.
-- 1,078 hash-verified text files received whole-file line scanning and classification; C#, Rust, JavaScript and project/Cargo manifests additionally received automated lexical analysis. 35 binary assets/fixtures were inventoried and hash-checked only. Selected source regions in 32 high-value files were directly inspected; this is not a comprehensive manual statement-by-statement review. The ledger marks that distinction.
-- The lexical extractor records namespaces, types, methods/functions and imports/dependencies with source line references where supported; it also records token indicators for async, concurrency, network, crypto, codecs, persistence, etc. It is not a compiler AST, a call graph, semantic data-flow proof, or a vulnerability scanner. It may omit or misidentify declarations and count comments or strings. Each disposition is a proposed engineering judgment, not an assertion that the file can be safely replaced.
-- API route registrations and the upstream supported-RFC list were extracted separately. Neither extraction proves that the endpoints or RFCs work.
-- No repository, infrastructure, production service, or configuration was changed. No source was built, no suites run, no CVEs reviewed, and no benchmark performed.
+- GitHub repository metadata and recursive Git trees were read through the GitHub connector. None of the three trees reported truncation.
+- All 1,115 tracked paths at the pinned revisions were fetched and inventoried. Recomputing Git blob SHA-1 from the recovered bytes matched 1,113 tree entries, including all 576 Technitium files. Two Hickory fixtures, `crates/proto/tests/test-data/rfc4034-2.3.key` and `rfc4034-5.4.key`, returned 191 and 192 bytes through file retrieval although their expected blobs are 130 bytes. Direct blob retrieval also failed to recover the expected bytes. The byte-verification claim excludes these two paths.
+- All 1,078 hash-verified text files received whole-file line scanning and classification. C#, Rust, JavaScript and project or Cargo manifests also received automated lexical analysis. The 35 hash-verified binary assets were inventoried without code inspection. Selected regions of 32 files were read directly. The [file ledger](Technitium-Rust-File-Audit.tsv) distinguishes these review depths.
+- The lexical extractor records declarations, imports and token indicators where supported. It can miss declarations or count comments and strings. Its output is neither a compiler AST nor a call graph, data-flow proof or vulnerability scan. Each port disposition is a proposal.
+- API registrations and the upstream supported-RFC list were extracted separately. Their presence does not establish endpoint behavior or standards conformance.
+- This original static audit did not build sources, run suites, review CVEs or benchmark code. Subsequent build, replay and implementation results belong to the [slice evidence](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates).
 
-**Required next evidence gate:** compile the matched upstream release sources on VM108, capture an actual deployment configuration without secrets, establish method-level requirements and generate differential fixtures. Do not start a production port under the fiction that all interactions are already verified.
+## 1A. Comparative DNS implementations
+
+The index below pins the source snapshots selected on 19 December 2026. It covers each project's role and the files inspected for the comparison. The [comparative matrix](Technitium-Comparative-Matrix.md) holds the feature-level findings and recommendations. “BLIND9” in the original request is interpreted as BIND 9.
+
+| Product | Pinned source and inspected files | Role at this snapshot |
+|---|---|---|
+| BIND 9 | [9e83bfb](https://github.com/isc-projects/bind9/tree/9e83bfb09a11aea51eb66212809548f5c0a7fb0d) · [README](https://github.com/isc-projects/bind9/blob/9e83bfb09a11aea51eb66212809548f5c0a7fb0d/README.md) · [views](https://github.com/isc-projects/bind9/blob/9e83bfb09a11aea51eb66212809548f5c0a7fb0d/doc/arm/reference.rst#L6744-L6765) | `named` can serve authoritative data, recurse and forward in one server. |
+| NLnet Labs NSD | [7aa0fa7](https://github.com/NLnetLabs/nsd/tree/7aa0fa79b24e800d8044fab38e35aa349269fe07) · [README](https://github.com/NLnetLabs/nsd/blob/7aa0fa79b24e800d8044fab38e35aa349269fe07/README.md) · [transfer daemon](https://github.com/NLnetLabs/nsd/blob/7aa0fa79b24e800d8044fab38e35aa349269fe07/xfrd.c#L1167-L1210) | Authoritative name server with secondary transfer handling. |
+| NLnet Labs Unbound | [590098f](https://github.com/NLnetLabs/unbound/tree/590098ff82767b2216e1c267ec100aa4f5772830) · [README](https://github.com/NLnetLabs/unbound/blob/590098ff82767b2216e1c267ec100aa4f5772830/README.md) · [query mesh](https://github.com/NLnetLabs/unbound/blob/590098ff82767b2216e1c267ec100aa4f5772830/services/mesh.c#L465-L495) | Validating, recursive, caching resolver. |
+| PowerDNS Authoritative | [3c04673](https://github.com/PowerDNS/pdns/tree/3c046737bd0f18543d325cc30071b9f393c033db/pdns) · [zone API](https://github.com/PowerDNS/pdns/blob/3c046737bd0f18543d325cc30071b9f393c033db/docs/http-api/zone.rst#L132-L183) | Authoritative server in the PowerDNS monorepo. |
+| PowerDNS Recursor | [3c04673](https://github.com/PowerDNS/pdns/tree/3c046737bd0f18543d325cc30071b9f393c033db/pdns/recursordist) · [cache](https://github.com/PowerDNS/pdns/blob/3c046737bd0f18543d325cc30071b9f393c033db/pdns/recursordist/recursor_cache.cc#L321-L375) | Recursive resolver in the same repository. |
+| PowerDNS dnsdist | [3c04673](https://github.com/PowerDNS/pdns/tree/3c046737bd0f18543d325cc30071b9f393c033db/pdns/dnsdistdist) · [README](https://github.com/PowerDNS/pdns/blob/3c046737bd0f18543d325cc30071b9f393c033db/pdns/dnsdistdist/README.md) · [backend checks](https://github.com/PowerDNS/pdns/blob/3c046737bd0f18543d325cc30071b9f393c033db/pdns/dnsdistdist/docs/guides/downstreams.rst#L75-L101) | DNS traffic distributor and proxy. |
+| CoreDNS | [88909a5](https://github.com/coredns/coredns/tree/88909a5c95b4d43d50d2cd13cc6117158286cf3a) · [README](https://github.com/coredns/coredns/blob/88909a5c95b4d43d50d2cd13cc6117158286cf3a/README.md) · [forward plugin](https://github.com/coredns/coredns/blob/88909a5c95b4d43d50d2cd13cc6117158286cf3a/plugin/forward/README.md#L92-L98) | DNS server and forwarder assembled from plugins. |
+| AdGuard Home | [88eee12](https://github.com/AdguardTeam/AdGuardHome/tree/88eee124514adcaf7d4515f61125977edc8a2bdd) · [README](https://github.com/AdguardTeam/AdGuardHome/blob/88eee124514adcaf7d4515f61125977edc8a2bdd/README.md) · [filtering API](https://github.com/AdguardTeam/AdGuardHome/blob/88eee124514adcaf7d4515f61125977edc8a2bdd/openapi/openapi.yaml#L683-L715) | DNS filtering server with management API and UI. |
+| Pi-hole FTL | [2a0fcb7](https://github.com/pi-hole/FTL/tree/2a0fcb7421d84d065f4501eb226d2775d3767011) · [README](https://github.com/pi-hole/FTL/blob/2a0fcb7421d84d065f4501eb226d2775d3767011/README.md) · [query API](https://github.com/pi-hole/FTL/blob/2a0fcb7421d84d065f4501eb226d2775d3767011/src/api/docs/content/specs/queries.yaml#L189-L236) | Pi-hole's dnsmasq-based DNS runtime, statistics and API. |
+| dnsmasq | [cf08eee](https://github.com/imp/dnsmasq/tree/cf08eeee12b0f76a1259736c7795bfae82e08d2c) · [manual](https://github.com/imp/dnsmasq/blob/cf08eeee12b0f76a1259736c7795bfae82e08d2c/man/dnsmasq.8) · [leases](https://github.com/imp/dnsmasq/blob/cf08eeee12b0f76a1259736c7795bfae82e08d2c/src/lease.c#L556-L612) | DNS cache and forwarder with local authority, DHCP and TFTP support. |
+| Knot DNS | [7e5ed9d](https://github.com/CZ-NIC/knot/tree/7e5ed9de7be5a74515e08a7715acc5bc29fa5beb) · [introduction](https://github.com/CZ-NIC/knot/blob/7e5ed9de7be5a74515e08a7715acc5bc29fa5beb/doc/introduction.rst) · [zone transactions](https://github.com/CZ-NIC/knot/blob/7e5ed9de7be5a74515e08a7715acc5bc29fa5beb/doc/man_knotc.rst#L266-L286) | Authoritative name server. |
+| Knot Resolver | [11d7c72](https://github.com/CZ-NIC/knot-resolver/tree/11d7c72794a534b0169a20834b65aedf63326ef7) · [manager architecture](https://github.com/CZ-NIC/knot-resolver/blob/11d7c72794a534b0169a20834b65aedf63326ef7/ARCHITECTURE.md) · [cache storage](https://github.com/CZ-NIC/knot-resolver/blob/11d7c72794a534b0169a20834b65aedf63326ef7/lib/cache/README.rst#L28-L46) | Recursive resolver with modules and a configuration manager. |
+
+These twelve products come from ten repositories. The three PowerDNS products share one commit. The Pi-hole row covers FTL only. The dnsmasq row uses the `imp/dnsmasq` GitHub mirror, whose relationship to current upstream release packaging was not checked. These comparative sources were sampled without a full file ledger, byte verification, build, runtime trial or security review. Their roles do not establish feature parity with Technitium.
 
 ## 2. Source-to-port findings
 
 The links below point to immutable revisions. Findings describe inspected code, while the recommendations and impact statements are design proposals.
 
 ### A01. The server is a coupled orchestration layer, not a pure resolver
-**Evidence:** [DnsServer.cs (constructor/configuration)](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L309-L652), [request dispatch](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2769-L2983), [recursive orchestration](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L4774-L5094). A single source file owns configuration, listener lifecycle, transport processing, rate controls, app hooks, query dispatch, recursive coalescing, prefetch and timeout behavior. The library's `DnsClient.cs` implements actual iterative resolution and validation; see [resolver entry and DNSSEC methods](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsClient.cs#L380).
+
+**Evidence:** [DnsServer.cs (constructor/configuration)](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L309-L652), [request dispatch](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2769-L2983), [recursive orchestration](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L4774-L5094). One source file owns configuration, listener lifecycle, transport processing, rate controls, app hooks, query dispatch, recursive coalescing, prefetch and timeout behavior. The library's `DnsClient.cs` implements actual iterative resolution and validation; see [resolver entry and DNSSEC methods](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsClient.cs#L380).
+
 **Design implication:** Split orchestration, transport, policy, authority, resolution, cache and persistence. Preserve observable precedence, not C# class topology.
+
 **Verification:** trace every ingress protocol through malformed/unsigned/signed/opcode paths; instrument decision trace in baseline and candidate.
 
 ### A02. Query processing order is a compatibility contract
+
 **Evidence:** `ProcessRequestAsync` runs request-controller apps, handles parse/name validity, checks TSIG, handles EDNS version on the unsigned branch, dispatches and runs postprocessors. `ProcessQueryAsync` dispatches opcode; standard queries consult authoritative resolution before recursion permission/referral/recursive fallback. `ProcessAuthoritativeQueryAsync` handles CNAME, ANAME/ALIAS, NS, FWD and APP outcomes ([source](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3838-L3993)). Recursive path evaluates allow/block first; then resolves using cache/upstream; then checks CNAME cloaking when not allowed ([source](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L4774-L4861)).
+
 **Design implication:** A generic early blocklist middleware is not equivalent. Implement explicit bounded phases and typed authoritative outcomes. Preserve where policy is invoked, app exceptions are handled and TSIG response signature is applied.
-**Verification:** local authority plus blocked domain, RD off, referral, APP/FWD, allowed CNAME target, blocked CNAME target, app postprocessor/drop, signed and unsigned EDNS, UDP ANY, and zone transfer.
+
+**Verification:** Compare local authority plus a blocked domain, RD off, referral, APP/FWD, allowed CNAME target, blocked CNAME target, app postprocessor/drop, signed and unsigned EDNS, UDP ANY, and zone transfer.
 
 ### A03. Advanced group routing is implemented in first-party plugins
+
 **Evidence:** [AdvancedBlockingApp](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L290-L355) derives a group from listener metadata or longest matching source IP prefix. Its group config and multiple list types are handled later in the file; [block/allow callbacks](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L564-L715). [AdvancedForwardingApp](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedForwardingApp/App.cs#L173-L217) performs longest prefix matching, resolves group-specific forwarding rules, avoids wildcard forwarding of locally served zones, sets a shadow ECS group network, and returns private FWD records.
+
 **Design implication:** Provide these modules natively in the first useful home-network release. Preserve independent blocking and forwarding group maps, listeners, rule specificity and JSON import. Distinguish internal group identity from public ECS.
-**Verification:** overlapping CIDR, IPv6, listener precedence, multiple forwarding groups with different upstream answers, local zones, regex/list exceptions, refresh failure preserving preceding list, and no cross-group result leakage.
+
+**Verification:** overlapping CIDR, IPv6, listener precedence, multiple forwarding groups with different upstream answers, local zones, regex/list exceptions, refresh failures and the fate of preceding rules, and no cross-group result leakage.
 
 ### A04. Wire representations differ, including an actual numeric conflict
+
 **Evidence:** [Technitium record codes](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ResourceRecords/DnsResourceRecord.cs#L105-L129) define NXNAME=128, ANAME=65280, FWD=65281, APP=65282, CHILD_NS=65283, PARENT_NS=65284, ALIAS=65357. [Hickory main](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/proto/src/rr/record_type.rs#L265-L309) maps ANAME to 65305 and uses Unknown for unrecognized values. [v0.26.4](https://github.com/hickory-dns/hickory-dns/blob/v0.26.4/crates/proto/src/rr/record_type.rs#L265-L310) has the same 65305 code. [Hickory EDNS](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/proto/src/rr/rdata/opt.rs#L357-L556) has typed ECS and unknown-option handling, but exact Technitium option semantics need tests. Technitium's [DnsDatagram codec](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsDatagram.cs#L205) implements wire, stream and TSIG handling.
-**Design implication:** Do not translate records by enum name alone. Owned domain record model or tightly wrapped Hickory RecordType plus exact opaque bytes. Private routing metadata must not escape onto external wire except where explicitly supported.
+
+**Design implication:** Do not translate records by enum name alone. Use an owned record model or a tightly wrapped Hickory RecordType with exact opaque bytes. Private routing metadata must not escape onto external wire except where explicitly supported.
+
 **Verification:** byte-exact private record round trips, RFC3597 unknown payloads, compression, RDATA length bounds, IDNA/case behavior, EDNS/EDE and signed messages.
 
 ### A05. Recursion, authoritative data and cache are tightly linked
-**Evidence:** [ResolverDnsCache.cs](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ResolverDnsCache.cs#L44-L233) integrates local authority, conditional forwarding, cached delegations and cache writes. [CacheZoneManager.cs](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs#L105-L176) persists cache. [DnsServer.cs](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L4862-L5094) queries cache, coalesces in-flight resolutions, uses a resolver work pool and stale response fallback; [GetResolverQueryKey](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5937-L5944) uses question and effective ECS. Hickory's [ResponseCache](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/resolver/src/cache.rs#L27-L114) accepts Query and time on insert/get; the recursor includes NS/response caches.
-**Design implication:** A full Hickory recursor must not silently bypass Technitium's cache/local-authority contract. Adapter must establish view-aware and validation-aware isolation, underlying cache visibility and stale semantics. Shadow ECS is deliberate in the upstream; the task key alone is not evidence of an existing vulnerability.
+
+**Evidence:** [ResolverDnsCache.cs](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ResolverDnsCache.cs#L44-L233) integrates local authority, conditional forwarding, cached delegations and cache writes. [CacheZoneManager.cs](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs#L105-L176) persists cache. [DnsServer.cs](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L4862-L5094) queries cache, coalesces in-flight resolutions, uses a resolver work pool and stale response fallback; [GetResolverQueryKey](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5937-L5944) uses the question and effective ECS. Hickory's [ResponseCache](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/resolver/src/cache.rs#L27-L114) accepts Query and time on insert/get; the recursor includes NS and response caches.
+
+**Design implication:** A full Hickory recursor must not silently bypass Technitium's cache/local-authority contract. The adapter must establish view and validation isolation, underlying cache visibility and stale semantics. The upstream deliberately uses shadow ECS. Its task key alone does not establish a vulnerability.
+
 **Verification:** referral cuts, local delegation, concurrency, persistent warm restart, expiry/stale, prefetch, failure caching, CD/DO, negative trust anchors, ECS and upstream changes.
 
 ### A06. Recursive DNSSEC validation and authoritative signing are different systems
-**Evidence:** [DnsClient.cs validation and sanitization](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsClient.cs#L2842-L3973) checks signatures, DNSKEY, DS, denial of existence. [PrimaryZone.cs](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/PrimaryZone.cs#L1042-L1844) implements key generation, activation, rollover, retirement and RRset signing. DNSSEC key subclasses are under `DnsServerCore/Dns/Dnssec/`.
+
+**Evidence:** [DnsClient.cs validation and sanitization](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsClient.cs#L2842-L3973) checks signatures, DNSKEY, DS and denial of existence. [PrimaryZone.cs](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/PrimaryZone.cs#L1042-L1844) implements key generation, activation, rollover, retirement and RRset signing. DNSSEC key subclasses are under `DnsServerCore/Dns/Dnssec/`.
+
 **Design implication:** Reuse verifier and cryptographic primitives only with equivalent algorithm/denial/validation semantics; separately implement signing/key lifecycle state machine. Rust memory safety is not DNSSEC correctness.
+
 **Verification:** root trust bootstrap, forged referral rejection, signed/unsigned/bogus/insecure, NSEC/NSEC3 wildcard and opt-out, time and algorithm rollover, backup sign-state round trip.
 
 ### A07. Authority is a multi-zone-type product
+
 **Evidence:** [AuthZoneInfo.cs](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/AuthZoneInfo.cs#L34-L43) distinguishes primary, secondary, stub, forwarder, secondary forwarder, catalog and secondary catalog zones. AuthZoneManager and specialized zone classes are separate files. [DomainTree](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Trees/DomainTree.cs#L26) extends TechnitiumLibrary.ByteTree. `ProcessUpdateQueryAsync`, `ProcessNotifyQueryAsync`, `ProcessZoneTransferQueryAsync` are dedicated handlers.
+
 **Design implication:** Own a suffix/zone tree and typed record metadata, transfer/update and secondary lifecycle. Use Hickory server as an implementation reference/conformance peer, not the default server engine. An ordinary authoritative store does not represent every zone type or transfer contract.
+
 **Verification:** delegations, wildcard/empty non-terminal, zone access, serial arithmetic, NOTIFY, AXFR/IXFR/TSIG, updates/prerequisites, DNSSEC and catalog membership.
 
 ### A08. Legacy binary state is extensive and versioned
-**Evidence:** inspected writer magic/version:
+
+**Evidence:** The inspected writers use these markers and versions.
+
 | Artifact | Magic/version at snapshot | Source |
 |---|---|---|
-| dns.config | DC/7; reader accepts 1–7 | [DnsServer.cs:652,1226](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L652-L670) |
+| dns.config | DC/7; reader accepts 1–7 | [reader](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L652-L670), [writer](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L1226-L1233) |
 | webservice.config | WC/4 | [DnsWebService.cs:595](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/DnsWebService.cs#L595-L605) |
 | auth.config | AS/4 | [AuthManager.cs:809](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Auth/AuthManager.cs#L809-L810) |
 | cluster.config | CL/1 | [ClusterManager.cs:390](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Cluster/ClusterManager.cs#L390-L391) |
@@ -78,47 +121,66 @@ The links below point to immutable revisions. Findings describe inspected code, 
 | log.config | LS/2 | [LogManager.cs:373](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/LogManager.cs#L373-L374) |
 
 Additional resources include allowed/blocked/blocklist data, application data, certificates, root hints/anchors, stats, and backup archives; see [DnsWebService backup operations](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/DnsWebService.cs#L649-L885). Nested zone/record/user structures have independent serialization. 
+
 **Design implication:** Treat legacy decoding as a separate hostile-input parser, not the runtime storage model. Never modify originals; report unsupported fields/versions explicitly. Defer byte-for-byte export until a proven roundtrip contract.
+
 **Verification:** synthetic fixtures for each reader branch; truncated/count overflow, old versions, keys/certs, archive path confinement, rollback and power-failure injection; exact legacy export if claimed.
 
 ### A09. API compatibility is a protocol, not a UI clone
+
 **Evidence:** [DnsWebService.cs registrations](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/DnsWebService.cs#L2090-L2262): 142 GET-and-POST, 3 POST-only, and 1 fallback registration in the extracted ledger. The individual WebService*Api classes implement endpoints. [User.cs:293](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Auth/User.cs#L293-L294) uses PBKDF2-SHA256 with stored salt/iterations. AuthManager, LDAP, token/session and permissions files are separate; project references OIDC and LDAP packages.
+
 **Design implication:** Separate compatibility HTTP adapter and internal typed management commands. Retain routes, parameter encoding, permissions, status/JSON conventions, pagination and upload/download contract where in scope. Use a distinct Rust-port UI. Existing PBKDF2 hashes require migration verification and session invalidation strategy, not blind password resets.
-**Verification:** each concrete endpoint success/error/permissions; invalid token and 2FA path; LDAP/OIDC boundaries; backup and restore; redaction of secrets; legacy mutation-via-GET protections evaluated as explicit compatibility policy.
+
+**Verification:** each concrete endpoint success/error/permissions; invalid token and 2FA path; LDAP/OIDC boundaries; backup and restore; redaction of secrets; evaluate protections for legacy mutations via GET as an explicit compatibility policy.
 
 ### A10. CLR apps cannot simply be loaded into a native Rust process
+
 **Evidence:** [Application assembly loader](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Applications/DnsApplicationAssemblyLoadContext.cs#L83-L123) loads .NET assemblies. [Application manager](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Applications/DnsApplicationManager.cs#L183-L207) sorts request controllers, authoritative handlers, blocking handlers, query loggers and postprocessors by app preference. Interfaces under ApplicationCommon additionally cover APP records and query-log retrieval.
+
 **Design implication:** First-party modules compile into the Rust process; external native plugins are not an ABI goal. For extension parity, versioned WASM component or isolated .NET worker with bounded RPC, subject to explicit approval and security review. Preserve hook order and failure behavior; give external runtime limited capabilities.
+
 **Verification:** ordered mixed hooks, deadlines, cancellation, reentrancy, ABI mismatch, trap/crash, app config migration, telemetry backpressure.
 
-### A11. Cluster is not a generic consensus problem
-**Evidence:** [ClusterManager.cs](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Cluster/ClusterManager.cs#L506-L885) has cluster creation, join, node changes, config transfer. Other methods handle heartbeat, catalog zone record updates, notification, config synchronization and promotion ([sync](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Cluster/ClusterManager.cs#L1609-L1770), [promotion](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Cluster/ClusterManager.cs#L1942)).
+### A11. Cluster follows a primary and secondary contract
+
+**Evidence:** [ClusterManager.cs](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Cluster/ClusterManager.cs#L506-L885) has cluster creation, join, node changes, configuration transfer. Other methods handle heartbeat, catalog zone record updates, notification, config synchronization and promotion ([sync](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Cluster/ClusterManager.cs#L1609-L1770), [promotion](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Cluster/ClusterManager.cs#L1942)).
+
 **Design implication:** Native primary/secondary replication with explicit version/generation, authenticated trust, staged sync/validation and deliberate failover. Do not select Raft merely because clustering exists. Mixed C#/Rust clustering is a separate acceptance target.
+
 **Verification:** cross-version node join, certificate mismatch, partial sync, lost heartbeat, promotion, split-brain prevention test, catalog sync, restore and rollback. No production cluster until these pass.
 
 ### A12. DHCPv4 is a separately stateful subsystem
+
 **Evidence:** [DhcpServer.cs](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dhcp/DhcpServer.cs#L327-L606) handles Discover, Request, Decline, Release and Inform; creates/removes DNS records in the integrated authoritative server. Scope, lease, message and DHCP option files are separate.
+
 **Design implication:** Separate module and state machine with atomically persisted lease state and an idempotent DNS update interface. Do not expose DHCP on real LAN until intentionally selected.
+
 **Verification:** offer/ack/nak renewal, rebinding, relay, reservations, exhaustion, options, expiry, DNS A/PTR update, reboot and duplicate lease protection.
 
 ### A13. Library scope can be narrowed without losing DNS functionality
-**Evidence:** [DnsServerCore.csproj](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/DnsServerCore.csproj#L24-L54) references library base, ByteTree, IO, Net, OTP. App/project manifests additionally reference Firewall and Mail. [TechnitiumLibrary.Net.csproj](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/TechnitiumLibrary.Net.csproj) depends on base and IO and BouncyCastle. BitTorrent, Tor controller, UPnP and the standalone custom cryptography project are not direct project references found in server manifests.
+
+**Evidence:** [DnsServerCore.csproj](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/DnsServerCore.csproj#L24-L54) references library base, ByteTree, IO, Net, OTP. App/project manifests additionally reference Firewall and Mail. [TechnitiumLibrary.Net.csproj](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/TechnitiumLibrary.Net.csproj) depends on base and IO and BouncyCastle. BitTorrent, the Tor controller, UPnP and the standalone custom cryptography project are not direct project references found in server manifests.
+
 **Design implication:** No default port of unrelated projects. Check transitive/dynamic dependencies and code references, including Tor-via-SOCKS transport, before excluding functionality. Do not reimplement cryptographic algorithms or arbitrary framework helpers.
+
 **Verification:** manifest/dependency graph and app/feature coverage before scope closure.
 
 ### A14. Hickory is a reusable substrate, not a product drop-in
-**Evidence:** [Hickory workspace main](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/Cargo.toml#L1-L40) defines four principal crates: proto, net, resolver, server; [resolver manifest](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/resolver/Cargo.toml#L25-L41) includes recursive resolver as a feature, not a standalone recursor crate. [Recursor](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/resolver/src/recursor/mod.rs#L68-L171) provides configurable recursor and validating response cache. [Network features](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/net/Cargo.toml#L23-L36) expose TLS, HTTPS, QUIC, H3 and DNSSEC. The test corpus includes conformance and integration suites; no suite was run.
-**Design implication:** Prototype stable v0.26.4 first, with narrowly controlled features, local adapters and independently versioned compatibility model. Main alpha is a research baseline only. Gate reuse on protocol mismatch tests and upstream API extension feasibility. Do not claim that cached query identity or the recursor's public hooks are sufficient for Technitium without a spike.
-**Verification:** same controlled zone and wire corpus against source reference and both candidate resolver strategies.
 
-## 3. File-by-file deliverables
+**Evidence:** [Hickory workspace main](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/Cargo.toml#L1-L40) defines four principal crates: proto, net, resolver, server; [resolver manifest](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/resolver/Cargo.toml#L25-L41) exposes recursion through a feature of the resolver crate. [Recursor](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/resolver/src/recursor/mod.rs#L68-L171) provides a configurable recursor and validating response cache. [Network features](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/net/Cargo.toml#L23-L36) expose TLS, HTTPS, QUIC, H3 and DNSSEC. The test corpus includes conformance and integration suites; no suite was run.
 
-- **Technitium-Rust-File-Audit.tsv:** one row per tracked path across three repositories; blob and commit, bytes/lines, hash check, depth, module, recommendation, slice, lexical evidence and immutable source URL. 1,115 data rows. Source signals are heuristics; binary assets are not code-reviewed.
-- **Technitium-Rust-API-Route-Inventory.tsv:** 146 registrations including fallback; route mapping is not yet a complete API contract.
-- **Technitium-Rust-RFC-Inventory.tsv:** 82 upstream-listed RFC/draft entries covering DNS/DHCP. Verify each against normative RFC text and assign applicability/tests/supersession. The list alone is not a standards certification.
-- **Technitium-Rust-Architecture.md:** architecture proposal derived from this audit, implementation sequence and gates.
+**Design implication:** The audit recommended a v0.26.4 spike with controlled features and local adapters. The later [resolver spike](../evidence/s05/RESOLVER-SPIKE.md) and [backend decision](../evidence/s05/RESOLVER-BACKEND-DECISION.md) record the tested choice. Cache identity and recursor hooks still require Technitium-specific checks.
 
-## 4. Decision conclusion
+**Verification:** The [resolver spike](../evidence/s05/RESOLVER-SPIKE.md) compared controlled zone and wire cases. Recheck affected cases when the adapter or upstream version changes.
 
-Do not begin with a C# translation, a whole-Hickory-server fork, a management UI clone, or a from-scratch recursive resolver. Begin with protocol and policy compatibility contracts, a baseline harness, then selective Hickory adaptation. If the stable resolver spike cannot expose required semantics without invasive changes, keep the same adapter contract and implement a targeted custom iterative engine using reused codec/transport/crypto components. The architecture proposal defines that decision gate. No performance claim is supported until benchmarking.
+## 3. Audit deliverables
 
+- [File audit](Technitium-Rust-File-Audit.tsv) records one row for each of the 1,115 tracked paths in the three original audit repositories. It includes commit, blob, byte and line counts, review depth, proposed slice, lexical signals and immutable source URL. The source signals are heuristics.
+- [API route inventory](Technitium-Rust-API-Route-Inventory.tsv) records 146 registrations, including the fallback. Route presence does not establish an API contract.
+- [RFC inventory](Technitium-Rust-RFC-Inventory.tsv) records 82 upstream-listed RFC and draft entries across DNS and DHCP. Applicability, supersession and conformance require separate review.
+- [Architecture and slice plan](Technitium-Rust-Architecture.md) records the implementation decisions and acceptance gates derived from the audit.
+
+## 4. Decision and follow-up
+
+The original audit recommended explicit protocol and policy contracts followed by selective Hickory adaptation. The later [resolver spike](../evidence/s05/RESOLVER-SPIKE.md) tested that direction, and the [backend decision](../evidence/s05/RESOLVER-BACKEND-DECISION.md) records the current choice. The [slice plan](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks completed and reopened verification work. This source inventory alone supports no performance or conformance claim.
