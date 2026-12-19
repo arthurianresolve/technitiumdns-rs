@@ -1,0 +1,30 @@
+name: Cache selection and positive restart trial
+on:
+  push:
+    branches: [s05-health-fairness-3dce10d]
+    paths:
+      - 'tools/perf/cache_trial.rs'
+      - '.github/workflows/cache-trial.yml'
+      - 'crates/tdns-cache/**'
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt
+      - run: cargo +1.99.1 build --release --locked -p tdns-cache
+      - run: |
+          rustfmt +1.99.1 --edition 2024 tools/perf/cache_trial.rs
+          git diff -- tools/perf/cache_trial.rs
+          rustc +1.99.1 --edition 2024 -O -D warnings tools/perf/cache_trial.rs \
+            -L dependency=target/release/deps --extern tdns_cache=target/release/libtdns_cache.rlib \
+            -o "$RUNNER_TEMP/trial"
+          "$RUNNER_TEMP/trial" "$RUNNER_TEMP/cache"
+          "$RUNNER_TEMP/trial" "$RUNNER_TEMP/cache" restore
