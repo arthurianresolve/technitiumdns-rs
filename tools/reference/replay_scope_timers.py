@@ -2,7 +2,6 @@
 from ipaddress import ip_address
 
 import select
-
 import struct
 import time
 
@@ -142,6 +141,40 @@ def exercise(peer, client, other):
             check(send(client, name, b, bits), 2, bits, range(55, 61))
         quiet()
         print('late', name, 'refreshes', calls-before, 'joined replies 2', flush=True)
+
+    # Use different questions for each checkpoint. An earlier probe must not
+    # reset the deadline of a later one. All names share the same two views.
+    checkpoints = []
+    for a, b, _, bits, broad in families:
+        for exact in [False, True]:
+            for delay in (0, 2, 16):
+                name = f'failure-{bits}-{int(exact)}-{delay}.example'
+                scope = bits if exact else broad
+                cold(client, name, a, bits, 7, scope, 1)
+                checkpoints.append((delay, name, a if exact else b, bits, scope, exact))
+    time.sleep(1.2)
+    started = {}
+    for _, name, address, bits, scope, exact in checkpoints:
+        request = send(client, name, address, bits)
+        dns_id, remote, question, _, _ = hold(request)
+        failure = dns_id + struct.pack('!5H', 0x8182, 1, 0, 0, 1) + question + opt(address, bits, 0)
+        peer.sendto(failure, remote)
+        started[name] = time.monotonic()
+        check(request, 7, scope, [15] if exact else [30], True)
+    for delay, name, address, bits, scope, exact in sorted(checkpoints):
+        time.sleep(max(0, started[name] + delay - time.monotonic()))
+        elapsed = time.monotonic() - started[name]
+        require(delay <= elapsed < delay + 0.9, f'probe outside timer window {name} {elapsed}')
+        before = calls
+        request = send(client, name, address, bits)
+        if delay < (15 if exact else 1):
+            ttl = check(request, 7, scope, [15-delay] if exact else [30], True)
+        else:
+            release(hold(request), 8, bits, 60)
+            ttl = check(request, 8, bits, range(59, 61))
+        quiet()
+        print('timer', name, 'ttl', ttl, 'peer', calls-before, flush=True)
+    require((ident, calls) == (122, 70), f'unexpected full totals {ident} {calls}')
     print('scope totals', ident, calls, flush=True)
 
 
