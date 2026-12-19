@@ -1,0 +1,49 @@
+name: Native route reference
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/native-route-reference.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build pinned S00 sources with SDK 10.0.405 and locked restore
+        run: bash tools/reference/bootstrap.sh
+      - name: Capture S05-FORWARD-001 twice in isolated network namespaces
+        run: bash tools/reference/capture_authority.sh routes
+      - name: Compare original routing and report observed DO by exchange
+        run: |
+          python3 -B - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, 'tools/reference')
+          from compare_native_routes import verify
+          from compare_authority import provenance
+          from compare_policy_lists import require
+
+          path, = Path('.reference/routes-runs').glob('run.*/review.json')
+          report = json.loads(path.read_bytes())
+          require(report['runs'] == 2 and report['provenance'] == provenance('NativeRoutes'),
+                  'paired original provenance mismatch')
+          baseline = verify()
+          bits = report['cases'].pop('upstream_do')
+          require(report['cases'] == baseline, 'route observations differ from frozen original')
+          expected = [(p['id'], p['peer']) for p in baseline['pairs'] if p['peer']]
+          require([(r['id'], r['peer']) for r in bits] == expected
+                  and all(type(r['do']) is bool for r in bits), 'incomplete DO observations')
+          print('Paired review SHA256', hashlib.sha256(path.read_bytes()).hexdigest())
+          print('Reference peer count', len(bits), 'DO set', sum(r['do'] for r in bits))
+          print('S05-UPSTREAM-DO', json.dumps(bits, separators=(',', ':')))
+          PY
