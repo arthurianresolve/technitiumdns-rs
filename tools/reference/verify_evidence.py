@@ -1776,7 +1776,7 @@ if json.loads(timeout_fallback_pair.read_bytes()) != compare_native_timeout_fall
 verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
                     s05 / 'resolver-timeout-fallback-reference.json',
                     *timeout_fallback_native, timeout_fallback_pair],
-             '5e1acf4701491a43d225e0658cd106d47012b50fe46e5fc1cbf7a45d11112c34',
+             '8a7adda0bb35dcd8164348fc8f384cc633ff30ff4b1cf4ba8e029a9f228cfd94',
              'S05 native EDNS timeout-fallback source-bound pair')
 print('S05 native EDNS timeout-fallback pair kept the original A but refetched on the warm query; nine controls rejected.')
 if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),

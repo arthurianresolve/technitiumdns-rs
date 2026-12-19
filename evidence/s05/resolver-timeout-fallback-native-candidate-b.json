@@ -1,13 +1,13 @@
 {
   "case": "S05-FAILURE-001",
   "path": "--resolver-config/udp",
-  "process_id": 1280502,
-  "network_namespace": "net:[4026532641]",
+  "process_id": 8502,
+  "network_namespace": "net:[4026532307]",
   "provenance": {
-    "source_commit": "51c3d7c61cbe66825754fc32bc1a87925efce253",
+    "source_commit": "5a5e3e7ff453e94be16f5e9866ba80c27b07c4f9",
     "source_sha256": {
       "tools/reference/capture_native_timeout_fallback.sh": "07902c444012acb642bc5560077f137abafdbf493177568e81e967f47c8ded25",
-      "tools/reference/replay_native_timeout_fallback.py": "20726974770b8ec2db55f9af63121d99e6000d5ce2956639c855ec2e91998f7e",
+      "tools/reference/replay_native_timeout_fallback.py": "087ecfeab725507c7419bcd1a7c142c798efae855c8a8680e5134dfa09a319d0",
       "tools/reference/compare_resolver_timeout_fallback.py": "a19a3d7a8fcc3affea4392f961192633c744f0c39b134791f21a714096a00ae9",
       "tools/reference/compare_resolver_positive_ede.py": "a679c10828d4179910671e69828899786e0806718b5d8d754c5cdf96cb7f54b3",
       "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
@@ -26,11 +26,11 @@
       "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
       "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934"
     },
-    "workspace_crates_tree": "cfd05d69b25724def5d816b0efcaba1b48b93749",
+    "workspace_crates_tree": "d9fd516b0fcf71eb18f26709fe39782df6a01439",
     "input_sha256": "532ea2fd955c9a4acf2d855f13594699699941f75c9bb8a7344e9329710eddd9",
     "original_reference_sha256": "2230ee9c92bc562054cecd1dbcc2aa3d409fcf641d00f66c6dba26fa24bda2f2",
-    "parent_network_namespace": "net:[4026531840]",
-    "daemon_executable_sha256": "4fc1a02b924c833f2bf474c0d2313fe495b793845648a5aef17de82f281f89bb",
+    "parent_network_namespace": "net:[4026531833]",
+    "daemon_executable_sha256": "51d7adbd1f3050162ff24283833b663efb6a8e771c58b35eaf0b9891f080d55d",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
   },
   "rows": [
