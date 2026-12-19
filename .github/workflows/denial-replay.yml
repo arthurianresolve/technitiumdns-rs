@@ -11,6 +11,8 @@ on:
       - '.github/workflows/denial-replay.yml'
       - 'tools/reference/replay_native_ecs_zero_denial.py'
       - 'tools/reference/replay_native_timeout_fallback.py'
+      - 'tools/reference/observe_cache.py'
+      - 'tools/reference/cache_observer.rs'
 
 permissions:
   contents: read
@@ -50,6 +52,7 @@ jobs:
           done
           python3 -B "$tool" --export "$record" "$record/public"
           python3 -B "$tool" --verify-export "$record/public"
+          echo "STOCK=$PWD/$record/public" >> "$GITHUB_ENV"
           # Only export the reviewed public schema. Raw packets and local paths stay on the runner.
           cd "$record/public"
           sha256sum candidate-a.json candidate-b.json comparison.json
@@ -79,3 +82,28 @@ jobs:
             gzip -nc "$report" | base64 -w 1024 | sed "s/^/fallback:$report:/"
           done
       - run: cargo +1.99.1 test --locked --offline -p tdns-authority s06_publish_001
+      - name: Observe Q027 and Q043 cache publications on a disposable instrumented daemon
+        run: |
+          set -euo pipefail
+          export CARGO_TARGET_DIR="$PWD/target"
+          work=$(mktemp -d)
+          git worktree add --detach "$work/source" HEAD
+          cd "$work/source"
+          python3 -B tools/reference/observe_cache.py --instrument
+          cargo +1.99.1 build --locked --offline -p tdnsd
+          for part in a b; do
+            timeout 65 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                env TDNS_ZERO_DENIAL_PARENT_NETNS="$3" \
+                python3 -B tools/reference/observe_cache.py "$4" "$5"
+            ' sh "$(id -u)" "$(id -g)" "$(readlink /proc/self/ns/net)" \
+              "$CARGO_TARGET_DIR/debug/tdnsd" "$STOCK/candidate-$part.json" > "$work/$part.json"
+          done
+          python3 - "$work" <<'PY'
+          import json, pathlib, sys
+          a, b = [json.loads((pathlib.Path(sys.argv[1]) / name).read_bytes()) for name in ('a.json', 'b.json')]
+          if a['pid'] == b['pid'] or a['rows'] != b['rows'] or a['binary'] != b['binary']:
+              raise ValueError('cache observer pair disagrees or daemon reused')
+          print('observed-cache', json.dumps([a, b]))
+          PY
