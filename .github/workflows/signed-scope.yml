@@ -8,6 +8,9 @@ on:
       - 'tools/resolver-spike/**'
       - '.github/workflows/signed-scope.yml'
       - 'tools/reference/check_signed_scope.py'
+      - 'tools/reference/observe_signed_scope.py'
+      - 'tools/reference/cache_observer.rs'
+      - 'tools/reference/observe_cache.py'
       - 'tools/reference/compare_native_validation_ecs.py'
       - 'tools/reference/compare_resolver_validation_ecs.py'
       - 'evidence/s05/resolver-validation-ecs-*.json'
@@ -46,3 +49,27 @@ jobs:
             ' sh "$(id -u)" "$(id -g)" "$HOME" "$PATH" "${RUSTUP_HOME:-$HOME/.rustup}" "${CARGO_HOME:-$HOME/.cargo}" "$(readlink /proc/self/ns/net)"
           done
           .reference/ecs-crypto-venv/bin/python -B tools/reference/check_signed_scope.py
+      - name: Observe signed cache publication in a disposable tree
+        run: |
+          set -euo pipefail
+          export CARGO_TARGET_DIR="$PWD/target"
+          peer="$PWD/tools/resolver-spike/target/debug/tdns-resolver-spike"
+          work=$(mktemp -d)
+          git worktree add --detach "$work/source" HEAD
+          cd "$work/source"
+          python3 -B tools/reference/observe_signed_scope.py --install
+          cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
+          sha256sum "$CARGO_TARGET_DIR/debug/tdnsd" crates/tdns-resolver/src/pool.rs
+          for part in a b; do
+            timeout 60 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                python3 -B tools/reference/observe_signed_scope.py "$3" "$4" "$5"
+            ' sh "$(id -u)" "$(id -g)" "$CARGO_TARGET_DIR/debug/tdnsd" "$peer" "$(readlink /proc/self/ns/net)" 2> "$work/$part.log" || {
+              tail -12 "$work/$part.log"
+              exit 1
+            }
+            python3 -B tools/reference/observe_signed_scope.py --check "$work/$part.log" > "$work/$part.json"
+          done
+          cmp "$work/a.json" "$work/b.json"
+          cat "$work/a.json"
