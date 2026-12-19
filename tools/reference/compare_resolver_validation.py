@@ -54,7 +54,8 @@ def packet(row, query, offset, inputs, *, allowed_addresses=None, reply_do=True,
             'resolver validation header observation differs from the wire')
     opt_flags = 0x8000 if reply_do else 0
     require(not authority and len(additional) == 1 and additional[0][:2] == (41, opt_flags),
-            'unexpected resolver validation authority or OPT')
+            f'unexpected resolver validation authority or OPT: authority={authority!r} '
+            f'additional={additional!r} expected_opt_flags={opt_flags:#06x}')
     opt_data = additional[0][2]
     require(wire[-len(opt_data) - 11:] == struct.pack('!BHHIH', 0, 41, inputs['udp_limit'], opt_flags, len(opt_data)) + opt_data,
             'resolver validation OPT header differs')

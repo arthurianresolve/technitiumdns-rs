@@ -69,7 +69,7 @@ def authority(mode, scenario, validate, *, native=False, clients='127.0.0.1/32',
                                         rules=[dict(domains=['lab.example.com'], target=target(fallback))])
                     with daemon(None, views=views, environment=environment, zone=zone, **limits) as (client, _):
                         if native:
-                            check_fallback(client, fallback)
+                            check_fallback(client, fallback, dnssec_ok=True)
                         yield client, root, peer
                         quiet(fallback)
                         require(peer.poll() is None, 'fixture authority failed')
@@ -135,14 +135,28 @@ def compare_mode(mode, native=False):
                         transport = 'dot' if mode == 'tls' else 'doh2'
                         expected = ('peer.lab.example.com', None if mode == 'tls' else 'h2')
                         require(all(x['transport'] == transport and (x['sni'], x['alpn']) == expected
-                                    and x['listener'] == '127.0.0.12:8854' and x['do'] == x['cd'] == validate
+                                    and x['listener'] == '127.0.0.12:8854' and x['do'] is True
+                                    and x['cd'] is validate
                                     for x in cold), f'encrypted flags or route differ {cold}')
                 require(trace == cold, f'unexpected warm or CD traffic {trace}')
                 exchange = dict(request=sent, response=reply, peer_queries=len(trace))
-                actual = decode(exchange, query, i, spec, mode != 'iterative' or validate)
+                actual = decode(exchange, query, i, spec, True)
                 expected = dict(row['replies'][i])
                 actual.pop('peer_queries')
                 expected.pop('peer_queries')
+                if (not validate and query.get('dnssec_ok', True)
+                        and row['scenario'] != 'insecure_delegation'):
+                    # Preserve the signature-complete answer obtained under
+                    # upstream DO=1 for a client that requested DNSSEC data.
+                    expected['answers'] = [*expected['answers'], 46]
+                    expected['signatures'] = [{'type_covered': spec.get('record_type', 1),
+                                               'algorithm': 15}]
+                if mode == 'iterative' and not validate and query.get('dnssec_ok', True):
+                    # The pinned iterative original omits EDE 33 even though it
+                    # serves a DO=1 response without validation. Report that
+                    # useful validation-state difference explicitly in the
+                    # candidate expectation.
+                    expected['ede'] = [*expected['ede'], {'code': 33, 'text': ''}]
                 require(same_record(actual, expected), f'{label} got {actual}, expected {expected}')
             bare = struct.pack('!6H', 45001, 0x100, 1, 0, 0, 0) + question(spec)
             client.send(bare)

@@ -504,7 +504,6 @@ pub(super) async fn lookup(backend: &Backend, key: &Key) -> Result<Answer, Failu
             }
         }
     }
-    answer.forwarded = matches!(backend.normal, super::Client::Forward(_));
     answer.validating = backend.validate;
     if key.ecs.is_some() {
         answer.ecs_scope = Some(

@@ -662,7 +662,6 @@ fn s05_validation_003_iterative_render_echoes_do_and_supplied_signature() {
         client_source: None,
     };
     let mut answer = reply::Answer::new(&key, peer_answer(&query), false).unwrap();
-    answer.forwarded = false;
     answer.validating = false;
     let rendered = reply::render(
         &query,

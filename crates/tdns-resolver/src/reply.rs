@@ -50,7 +50,6 @@ pub(super) struct Answer {
     pub stale_allowed: bool,
     pub diagnostic: Option<Diagnostic>,
     pub errors: Vec<EdnsOption>,
-    pub forwarded: bool,
     pub validating: bool,
     pub ecs_scope: Option<UpstreamEcsScope>,
 }
@@ -369,7 +368,6 @@ impl Answer {
             stale_allowed: signed_address || (!signed && !checked && !key.unchecked),
             diagnostic: None,
             errors: Vec::new(),
-            forwarded: false,
             validating: checked,
             ecs_scope: None,
         })
@@ -484,7 +482,7 @@ pub(super) fn render(
                     ),
                 };
                 ede = Some((code, text));
-            } else if dnssec && answer.forwarded && !answer.validating {
+            } else if dnssec && !answer.validating {
                 ede = Some((33, String::new()));
             }
             let msg = &answer.message;
@@ -661,6 +659,54 @@ mod tests {
         },
     };
     use std::{net::Ipv6Addr, time::Duration};
+
+    #[test]
+    fn nonvalidating_iterative_answer_reports_dnssec_indeterminate() {
+        let name = Name::from_ascii("signed.example.").unwrap();
+        let query = Query::query(name.clone(), RecordType::A);
+        let key = Key {
+            route: 0,
+            generation: 0,
+            query: query.clone(),
+            unchecked: false,
+            ecs: None,
+            client_source: None,
+        };
+        let mut message = Message::response(0, OpCode::Query);
+        message.add_query(query);
+        message.add_answer(Record::from_rdata(
+            name,
+            60,
+            RData::A(A([192, 0, 2, 1].into())),
+        ));
+        let answer = Answer::new(&key, message.clone(), false).unwrap();
+        assert!(!answer.validating);
+        let mut request = Message::query();
+        request.add_query(key.query.clone());
+        let mut edns = Edns::new();
+        edns.set_dnssec_ok(true);
+        request.set_edns(edns);
+        for cached in [false, true] {
+            let reply = render(
+                &request,
+                Ok(Hit {
+                    answer: Arc::new(Answer::new(&key, message.clone(), false).unwrap()),
+                    stale_ttl: None,
+                    cached,
+                }),
+                false,
+            )
+            .unwrap();
+            let reply = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+            let edns = reply.edns.unwrap();
+            let options = edns.options().get_all(EdnsCode::Unknown(15));
+            assert_eq!(options.len(), 1, "cached={cached}");
+            assert!(matches!(
+                &options[0],
+                EdnsOption::Unknown(15, data) if data.as_slice() == [0, 33]
+            ));
+        }
+    }
 
     #[test]
     fn s05_validation_002_rejects_secure_marked_false_nsec_denials() {
