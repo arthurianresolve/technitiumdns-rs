@@ -3,6 +3,7 @@
 pub mod blocking;
 pub use tdns_cache::ecs_cache;
 pub mod feeds;
+mod waiters;
 
 use std::{future::Future, io};
 
@@ -155,6 +156,7 @@ pub struct Dispatcher<A, R, P> {
     resolver: R,
     recursion_policy: P,
     has_resolver: bool,
+    proxy_waiters: Option<waiters::Budget>,
     blocking: Option<CoreFeedPolicy>,
     advanced: Option<AdvancedPolicy>,
     forwarding: Option<ForwardingPolicy>,
@@ -181,6 +183,7 @@ where
             resolver,
             recursion_policy,
             has_resolver: true,
+            proxy_waiters: None,
             blocking: None,
             advanced: None,
             forwarding: None,
@@ -188,6 +191,12 @@ where
             controllers: Vec::new(),
             postprocessors: Vec::new(),
         })
+    }
+
+    /// Bound pending recursive requests per client asserted by a trusted proxy.
+    pub fn with_proxy_waiters(mut self, limit: Option<std::num::NonZeroUsize>) -> Self {
+        self.proxy_waiters = limit.map(waiters::Budget::new);
+        self
     }
 
     pub fn with_core_feed_policy(mut self, blocking: CoreFeedPolicy) -> Self {
@@ -383,6 +392,10 @@ where
         if !self.has_resolver {
             return error(ResponseCode::Refused);
         }
+        let _permit = match (&self.proxy_waiters, ingress.proxy_peer) {
+            (Some(budget), Some(_)) => Some(budget.enter(ingress.peer.ip())?),
+            _ => None,
+        };
         let outcome = if let Some(work) = child {
             match work.await {
                 Ok(Some(reply)) => ResolveOutcome::Answer(reply),

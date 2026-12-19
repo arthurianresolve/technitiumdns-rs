@@ -30,7 +30,7 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--ecs-max-v4 0..32] [--ecs-max-v6 0..128]\n\
     [--resolver-active 1..64] [--resolver-waiters 1..256] [--forwarder-cache-entries 1..1048576]\n\
     [--dns-request-timeout-ms 100..60000]\n\
-    [--dns-slots-per-peer 1..128]
+    [--dns-slots-per-peer 1..128] [--proxy-client-waiters 1..127] [--forwarder-health]
     [--resolver-config JSON_PATH] [--authority-config JSON_PATH] [--authority-state DIR]";
 
 struct Args {
@@ -42,6 +42,8 @@ struct Args {
     state: Option<PathBuf>,
     forwarding: Option<PathBuf>,
     forwarding_ca: Option<PathBuf>,
+    health: bool,
+    proxy_waiters: Option<NonZeroUsize>,
     stale_window: Option<u64>,
     outbound_sources: OutboundSources,
     ecs_max_v4: u8,
@@ -65,6 +67,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut state = None;
     let mut forwarding = None;
     let mut forwarding_ca = None;
+    let mut health = false;
+    let mut proxy_waiters = None;
     let mut stale_window = None;
     let mut outbound_v4 = None;
     let mut outbound_v6 = None;
@@ -154,6 +158,10 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--forwarding-config" if forwarding.is_none() => {
                 forwarding = Some(args.next().ok_or(USAGE)?.into());
             }
+            "--forwarder-health" if !health => health = true,
+            "--proxy-client-waiters" if proxy_waiters.is_none() => {
+                proxy_waiters = Some(resolver_limit(&mut args, 127, "proxy client waiter limit")?);
+            }
             "--forwarding-ca" if forwarding_ca.is_none() => {
                 forwarding_ca = Some(args.next().ok_or(USAGE)?.into());
             }
@@ -239,6 +247,17 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     dns.validate()?;
     let outbound_sources =
         OutboundSources::new(outbound_v4, outbound_v6).map_err(|error| error.to_string())?;
+    if health && forwarding.is_none() {
+        return Err("--forwarder-health requires --forwarding-config".into());
+    }
+    if let Some(limit) = proxy_waiters {
+        if dns.proxy_udp.is_none() && dns.proxy_tcp.is_none() {
+            return Err("--proxy-client-waiters requires a proxy listener".into());
+        }
+        if limit.get() >= dns_slots_per_peer.map_or(16, NonZeroUsize::get) {
+            return Err("--proxy-client-waiters must be smaller than --dns-slots-per-peer".into());
+        }
+    }
     if forwarding_ca.is_some() && forwarding.is_none() {
         return Err("--forwarding-ca requires --forwarding-config".into());
     }
@@ -303,6 +322,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         state,
         forwarding,
         forwarding_ca,
+        health,
+        proxy_waiters,
         stale_window,
         outbound_sources,
         ecs_max_v4: ecs_max_v4.unwrap_or(24),
@@ -417,6 +438,10 @@ async fn run(config: Args) -> io::Result<()> {
         ..IngressLimits::default()
     };
     let listeners = config.dns.bind(ingress_limits).await?;
+    let limits = dns::DispatchLimits {
+        ingress: ingress_limits,
+        proxy_waiters: config.proxy_waiters,
+    };
     #[cfg(feature = "dnscrypt")]
     let management = config
         .access
@@ -498,7 +523,7 @@ async fn run(config: Args) -> io::Result<()> {
             &mut services,
             watch,
             policy,
-            ingress_limits,
+            limits,
             native_setup,
             authority,
         )?;
@@ -508,8 +533,9 @@ async fn run(config: Args) -> io::Result<()> {
             &mut services,
             watch,
             policy,
-            ingress_limits,
+            limits,
             dns::ResolverConfig {
+                health: config.health,
                 forwarding,
                 upstream_udp,
                 stale_window: config.stale_window,

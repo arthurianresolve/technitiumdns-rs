@@ -23,6 +23,7 @@ use tokio::task::JoinSet;
 use tokio::time::{Instant, sleep_until, timeout_at};
 
 pub mod dnssec;
+mod health;
 pub mod native;
 pub use native::{ForwarderNames, Service, Setup};
 
@@ -281,6 +282,7 @@ pub struct PeerForwarder {
     protocol: PeerProtocol,
     tls: Option<TlsRoute>,
     dot: Arc<tdns_transport::DotPool<Namespace>>,
+    health: Option<Arc<health::Health>>,
     sources: OutboundSources,
     limits: ForwarderLimits,
     stale: Option<StalePolicy>,
@@ -384,12 +386,7 @@ fn multi_flight_key(
     Ok(MultiFlightKey {
         targets: candidates
             .iter()
-            .map(|(peer, namespace)| MultiTargetKey {
-                namespace: *namespace,
-                peer: peer.peer,
-                protocol: peer.protocol,
-                tls: peer.tls.as_ref().map(|route| route.key.clone()),
-            })
+            .map(|(peer, namespace)| peer.target_key(*namespace))
             .collect(),
         query,
     })
@@ -565,10 +562,14 @@ async fn resolve_multi_direct(
     let udp_payload = candidates[0].0.limits.udp_payload;
     let mut tasks = JoinSet::new();
     let winner = Arc::new(Mutex::new(false));
-    for (peer, namespace) in candidates {
+    let (delayed, retry_at) = health::schedule(&candidates, Instant::now(), deadline);
+    for (index, (peer, namespace)) in candidates.into_iter().enumerate() {
         let query = request.clone();
         let selection = Arc::clone(&winner);
         tasks.spawn(async move {
+            if delayed & (1_u64 << index) != 0 {
+                sleep_until(retry_at).await;
+            }
             peer.resolve_direct(
                 &query,
                 client_ip,
@@ -721,6 +722,7 @@ impl PeerForwarder {
             protocol,
             tls: None,
             dot: Arc::default(),
+            health: None,
             sources,
             active: Arc::new(Semaphore::new(limits.active.get())),
             queued: Arc::new(Semaphore::new(queued_capacity)),
@@ -1524,9 +1526,11 @@ impl PeerForwarder {
             let upstream_address = upstream_ecs_request.map_or(address, |ecs| ecs.address);
             let upstream_source = upstream_ecs_request.map_or(0, |ecs| ecs.source_prefix);
             let query_bytes = upstream_query.encode_internal()?;
-            let (response, size) = self
+            let result = self
                 .exchange(&upstream_query, &query_bytes, namespace, deadline)
-                .await?;
+                .await;
+            self.observe_exchange(namespace, result.as_ref().err());
+            let (response, size) = result?;
             if !response.is_answer_to(&upstream_query) || response.is_truncated() {
                 return Err(ResolveError::InvalidResponse);
             }

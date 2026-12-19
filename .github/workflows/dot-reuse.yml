@@ -2,7 +2,7 @@ name: DoT reuse
 
 on:
   push:
-    branches: [dev]
+    branches: [s05-health-fairness-3dce10d]
     paths:
       - 'tools/perf/check_dot_reuse.py'
       - 'tools/perf/profile_forwarding_tls.py'
@@ -24,8 +24,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - run: rustup toolchain install 1.99.1 --profile minimal
+      - run: rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt
       - run: cargo +1.99.1 fetch --locked
+      - run: cargo +1.99.1 clippy --locked --offline --workspace --all-targets -- -D warnings
+      - run: cargo +1.99.1 test --locked --offline -p tdns-engine -p tdns-resolver --lib
       - run: cargo +1.99.1 build --locked --offline -p tdnsd
       - name: Check S03-EGRESS-001 and S05-FORWARD-002 on isolated loopback
         run: |

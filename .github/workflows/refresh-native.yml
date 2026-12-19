@@ -1,11 +1,12 @@
 name: Native candidate source refresh
 on:
-  workflow_dispatch:
+  push:
+    branches: [s05-health-fairness-3dce10d]
+    paths: ["crates/**", ".github/workflows/refresh-native.yml"]
 permissions:
   contents: read
 jobs:
   replay:
-    if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

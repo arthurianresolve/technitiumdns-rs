@@ -541,7 +541,13 @@ impl Resolve for ConfiguredResolver {
     }
 }
 
+pub(crate) struct DispatchLimits {
+    pub(crate) ingress: IngressLimits,
+    pub(crate) proxy_waiters: Option<NonZeroUsize>,
+}
+
 pub(crate) struct ResolverConfig {
+    pub(crate) health: bool,
     pub(crate) forwarding: Option<Prepared>,
     pub(crate) upstream_udp: Option<SocketAddr>,
     pub(crate) stale_window: Option<u64>,
@@ -558,10 +564,11 @@ pub(crate) fn start(
     services: &mut JoinSet<io::Result<()>>,
     stop: watch::Receiver<bool>,
     policy: Option<ActivePolicy>,
-    ingress_limits: IngressLimits,
+    limits: DispatchLimits,
     resolver_config: ResolverConfig,
 ) -> io::Result<()> {
     let ResolverConfig {
+        health,
         forwarding,
         upstream_udp,
         stale_window,
@@ -609,7 +616,8 @@ pub(crate) fn start(
                     max_ecs_v6: ecs_max_v6,
                 },
             )
-            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?
+            .with_endpoint_health(health);
             match stale_window {
                 Some(window) => forwarder
                     .with_stale_policy(StalePolicy {
@@ -668,7 +676,8 @@ pub(crate) fn start(
                 || (default_loopback && ingress.peer.ip().is_loopback())
         },
         CLIENT_UDP_PAYLOAD,
-    )?;
+    )?
+    .with_proxy_waiters(limits.proxy_waiters);
     let dispatcher = if has_resolver {
         dispatcher
     } else {
@@ -691,7 +700,7 @@ pub(crate) fn start(
         async move { dispatcher.dispatch(request).await }
     };
     for listener in listeners {
-        listener.spawn(services, handler.clone(), stop.clone(), ingress_limits);
+        listener.spawn(services, handler.clone(), stop.clone(), limits.ingress);
     }
     Ok(())
 }
@@ -701,7 +710,7 @@ pub(crate) fn start_native(
     services: &mut JoinSet<io::Result<()>>,
     stop: watch::Receiver<bool>,
     policy: Option<ActivePolicy>,
-    ingress_limits: IngressLimits,
+    limits: DispatchLimits,
     resolver: Option<tdns_resolver::Setup>,
     authority: crate::authority::Authority,
 ) -> io::Result<()> {
@@ -728,7 +737,8 @@ pub(crate) fn start_native(
             }
         },
         CLIENT_UDP_PAYLOAD,
-    )?;
+    )?
+    .with_proxy_waiters(limits.proxy_waiters);
     let dispatcher = match forwarding {
         Some(policy) => dispatcher.with_forwarding_policy(policy),
         None => dispatcher.without_resolver(),
@@ -746,7 +756,7 @@ pub(crate) fn start_native(
         async move { dispatcher.dispatch(request).await }
     };
     for listener in listeners {
-        listener.spawn(services, handler.clone(), stop.clone(), ingress_limits);
+        listener.spawn(services, handler.clone(), stop.clone(), limits.ingress);
     }
     Ok(())
 }

@@ -2,7 +2,7 @@ name: Scoped denial replay
 
 on:
   push:
-    branches: [dev]
+    branches: [s05-health-fairness-3dce10d]
     paths:
       - 'crates/**'
       - 'Cargo.*'
