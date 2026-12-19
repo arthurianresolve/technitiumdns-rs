@@ -33,7 +33,7 @@ def normalize(rows, original=False):
             peer = event['peer']
             child = peer == 'child'
             require(peer in PEERS and response(event, name, 1, 0 if child else RD,
-                                               dnssec_ok=True) ==
+                                               dnssec_ok=not child) ==
                     ['8400' if child else '8180', [f'{name}. 60 IN A {PEERS[peer]}'], [], []],
                     f'{ident} upstream reply drift')
             peers.append(peer)
