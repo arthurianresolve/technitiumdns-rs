@@ -12,7 +12,7 @@ that deadline without sleeping. Failure on the exact key sets a 15-second
 retry. A fresh narrower answer must leave the other prefix eligible for
 the broad stale answer. A different route cannot use that answer.
 
-The [instrumented job](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50452638121/job/155674046760)
+The [instrumented job](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50453847008/job/155677868190)
 first ran the ordinary daemon twice. It then inserted the [publication observer](../../tools/reference/cache_observer.rs)
 into a disposable checkout, built a different executable and repeated the
 frozen client queries in two fresh namespaces. The [driver](../../tools/reference/observe_cache.py)
@@ -21,7 +21,7 @@ build. The instrumented version records the scoped index and exact cache
 entry after publication and worker removal. Only the disposable build has
 the logging code.
 
-The [two records](resolver-ecs-zero-denial-native-current-b8d81f9/cache.json)
+The [two records](resolver-ecs-zero-denial-native-current-571d814/cache.json)
 agree for both NXDOMAIN and NODATA. The original source prefix was 25 and
 the outbound prefix was 24. Both synthetic names followed this sequence.
 
@@ -36,7 +36,7 @@ The fifth client read used the disjoint entry with no additional peer work.
 No publication retained a failure or a running flight for its key. The
 stale age limit in the record is derived from the stored TTL and the
 configured window. It is not a measured signature expiry. The ordinary
-[comparison](resolver-ecs-zero-denial-native-current-b8d81f9/comparison.json)
+[comparison](resolver-ecs-zero-denial-native-current-571d814/comparison.json)
 still reports no direct observation in the stock executable. The two
 instrumented runs supplement that record. Their six mutation controls cover
 client and outbound prefixes, entries, worker state, failure and exact hit.

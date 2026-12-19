@@ -12,6 +12,9 @@ from contextlib import contextmanager
 
 from profile_forwarding_tls import query_wire, read_ready, receive_exact, reply_for, verify_reply
 
+if not __debug__:
+    raise RuntimeError("route verification requires enabled assertions")
+
 LOCAL = '127.0.0.1'
 
 

@@ -41,7 +41,16 @@ fn profile(v6: bool, count: u8, reverse: bool) {
         let i = if reverse { count - 1 - offset } else { offset };
         let scope = if i == 0 { 0 } else { source };
         let until = if i == 0 { 200 } else { 100 };
-        assert!(cache.insert(key.clone(), address(i), source, source, Reported(scope), until, 128, i));
+        assert!(cache.insert(
+            key.clone(),
+            address(i),
+            source,
+            source,
+            Reported(scope),
+            until,
+            128,
+            i
+        ));
     }
     assert_eq!(cache.len(), usize::from(count));
     let client = address(count - 1);
@@ -58,14 +67,24 @@ fn profile(v6: bool, count: u8, reverse: bool) {
     for _ in 0..200_000 {
         black_box(cache.lookup(black_box(&key), black_box(client), Some(source), 99));
     }
-    println!("v6={v6} entries={count} reverse={reverse} ns/lookup={}", start.elapsed().as_nanos()/200_000);
+    println!(
+        "v6={v6} entries={count} reverse={reverse} ns/lookup={}",
+        start.elapsed().as_nanos() / 200_000
+    );
 }
 
 // Synthetic positive A record only. Fixed question, one view and no signed,
 // negative, stale, ECS-specific or policy-generated records in this trial.
 // A real restore needs durable policy identities, not process-local counters.
 fn context(ns: Namespace) -> [u64; 6] {
-    [ns.policy_view, ns.route, ns.route_generation, ns.validation_policy, ns.validation_generation, ns.policy_generation]
+    [
+        ns.policy_view,
+        ns.route,
+        ns.route_generation,
+        ns.validation_policy,
+        ns.validation_generation,
+        ns.policy_generation,
+    ]
 }
 
 fn main() {
@@ -88,10 +107,13 @@ fn main() {
     }
     let record: [u8; 72] = std::fs::read(path).unwrap().try_into().unwrap();
     assert_eq!(&record[..4], b"POSA");
-    let field = |i: usize| u64::from_be_bytes(record[4+i*8..12+i*8].try_into().unwrap());
+    let field = |i: usize| u64::from_be_bytes(record[4 + i * 8..12 + i * 8].try_into().unwrap());
     let saved = std::array::from_fn::<_, 6, _>(field);
     let ip = "192.0.2.7".parse().unwrap();
-    let key = CacheKey { namespace: CONTEXT, question: "fixture.example. IN A" };
+    let key = CacheKey {
+        namespace: CONTEXT,
+        question: "fixture.example. IN A",
+    };
     let restore = |current: [u64; 6], now, budget| {
         let mut cache = ScopedCache::new(limits(budget));
         if saved == current && field(6) <= now && now < field(7) {

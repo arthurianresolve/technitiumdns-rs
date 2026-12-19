@@ -161,6 +161,16 @@ denied. TCP accepts PROXY v1 and v2. UDP requires a PROXY v2 header on every dat
 replies to the immediate proxy. The dispatcher sees the forwarded client
 while transport admission and UDP routing use the kernel peer.
 
+Two optional controls are disabled by default.
+
+* With a trusted proxy listener, `--proxy-client-waiters N` permits 1 to 127 pending recursive
+  requests per canonical client IP across proxy listeners. Choose a value below
+  `--dns-slots-per-peer` (default 16). Excess requests receive no DNS reply.
+  This leaves the kernel-peer cap in place. Direct traffic and local answers use their existing paths.
+* With `--forwarding-config`, `--forwarder-health` delays a repeatedly failing target
+  by 50 ms when a sibling can start immediately. A recovering target can take longer
+  to win. See the [loopback results and limitations](evidence/s05/ROUTE-AND-CACHE-TRIALS.md).
+
 Core list blocking is opt-in. Add `--blocking-config policy.json` alongside a
 DNS listener. The following example uses a disposable loopback HTTP feed.
 

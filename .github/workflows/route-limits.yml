@@ -2,10 +2,11 @@ name: Route fairness and health
 
 on:
   push:
-    branches: [s05-health-fairness-3dce10d]
+    branches: [dev]
     paths:
       - 'tools/perf/check_route_limits.py'
       - 'tools/perf/profile_forwarding_tls.py'
+      - 'crates/tdns-engine/**'
       - 'crates/tdns-transport/**'
       - 'crates/tdns-resolver/**'
       - 'crates/tdnsd/**'

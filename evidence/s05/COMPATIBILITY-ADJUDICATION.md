@@ -1,7 +1,7 @@
 # S05 compatibility deviation adjudication queue
 
 19 December 2026. This is a row-by-row evidence-sufficiency review of the
-[59 registered differences or potential differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+[61 registered differences or potential differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 The register retains the exact original observation, intended Rust value,
 source rationale, implementation, regressions and links. Every linked evidence
 path exists. The dispositions below decide which proposed differences remain
@@ -23,7 +23,7 @@ The [native TCP fallback pair](RESOLVER-TCP-FALLBACK.md)
 matched the pinned original's observable client and peer fields, and the
 [current view pair](RESOLVER-VIEW-ATOMIC-NATIVE.md) repeated all three frozen
 schedules against source `0f1770f`. These observations narrow the queues below;
-all 59 deviation rows still await independent approval.
+all 61 deviation rows still await independent approval.
 
 The [original source-setting pair](RESOLVER-SOURCE-SETTINGS.md) now measures settings acceptance and selected IPv4 peer source. The [original and corrected broad ECS pairs](RESOLVER-STALE-BROAD-FALLBACK.md) measure a formerly stale narrow Rust hit and the corrected peer refetch. Six final-source Q027 native pairs preserve historical process observations. These findings still require independent behavior review.
 
@@ -35,10 +35,10 @@ including the failed peer-helper setup attempt and corrected reruns. The
 native route replay itself
 does not cover the full opt-in ECS matrix; later source-bound ECS pairs
 are linked below. This earlier result does not replace independent review
-of any of the 58 pending rows. The fresh [candidate rerun at
+of any pending row. The fresh [candidate rerun at
 `8e0773d`](INTEGRATION-2026-12-18-8E0773D.md) passed base workspace, route,
 authority and child checks but failed the DNSSEC matrix; independent signed-
-negative and iterative ECS repeats passed. This is evidence against the
+negative and iterative ECS repeats passed. This is evidence against that
 current candidate, not S05/S06 acceptance. The later
 pinned-original covering-client capture confirms the corrected upper-half
 miss. Its lower-half broad-scope
@@ -80,6 +80,8 @@ the current local integrated rerun.
 | S05-VIEW-ATOMIC | Retain atomic replacement of a view entry; at source `a4e93b2`, the [refreshed source first native report](resolver-view-atomic-native-candidate-a.json) and [independent repeat](resolver-view-atomic-native-candidate-b.json) exercise three frozen schedules in two fresh namespaces and six distinct daemon processes, with one cold peer request per view and zero Rust warm requests in every schedule; four controls were rejected. Original warm peer requests were `[1,1]` in the equal-answer schedule, `[0,1]` in different-forward and `[1,1]` in different-reverse; Rust returned `[0,0]` in all three. | Independently review the measured warm peer-work and original cache-state differences. Direct Rust daemon cache records remain unobserved; current integrated acceptance remains open. |
 | S05-PEER-BROADCAST | Retain forwarder broadcast rejection as a network safety boundary. | Two paired pinned-app captures admitted and selected the limited-broadcast route; the Rust daemon rejects it before readiness. Independent approval remains pending. See [the capture review](FORWARDING-PEER-BROADCAST.md). |
 | S05-SOURCE-ADMISSION | Retain explicit source-bind failure instead of fallback. The [pinned original settings pair](RESOLVER-SOURCE-SETTINGS.md) accepted seven settings submissions and separately read back one no-set removal scenario in two .NET processes with eight controls: selected `.11` used peer source `.11`; unspecified, multicast and broadcast values used `.10`; mapped IPv6 and unscoped link-local were accepted/read back without DNS trials. | A matched Rust management API request, original IPv6 outbound bind, restart/rebind mechanism and independent review remain open. The original source address after `.11` was removed from loopback was observed, but socket reuse versus kernel selection was not. |
+| S05-PROXY-WAITERS | [Limit pending recursive requests](ROUTE-AND-CACHE-TRIALS.md) per trusted client when enabled. | Compare the original with two clients and repeat under cancellation and mixed TCP and UDP load. Independent review pending. |
+| S05-PEER-HEALTH | [Delay a failing endpoint](ROUTE-AND-CACHE-TRIALS.md) only within the selected route. | Compare the original and measure both recovery and latency under load before considering a default change. Independent review pending. |
 | S05-DOT-REUSE | [Reuse an authenticated DoT stream](DOT-CONNECTION-PROFILE.md#bounded-sequential-reuse) for sequential cache misses within one namespace, endpoint, source and TLS identity. | Require paired original connection counts and independent review. The loopback diagnostic covers neither dedicated-host load nor all disconnect races. |
 | S05-DOT-TRUST | Retain trust-partitioned DoT entries; valid and wrong-name candidate paths replayed. The [pinned source check](RESOLVER-DOT.md#pinned-default-trust-source-check) found `SslStream` with the configured target host and no custom validation callback. | Default trust-chain acceptance on a deployment host remains unmeasured; independently review the explicit CA requirement and cache partition. |
 | S05-NEG-ADMISSION | Require a covering SOA for negative cache admission while treating EDE as supplemental. The [pinned original](RESOLVER-NEGATIVE-MALFORMED.md) cached an unrelated SOA as NXDOMAIN TTL 20, but retried a one-byte EDE twice and returned SERVFAIL with EDE 23/13 and FailureCache TTL 10. The [current Rust pair](resolver-negative-malformed-daemon-current-a.json) and [repeat](resolver-negative-malformed-daemon-current-b.json) at `e34721f` returned NXDOMAIN/SOA20 without EDE for the covering one-byte case, peer `[1,0]`, and SERVFAIL for the unrelated SOA; six controls rejected. The prior source-bound pair is [archived](resolver-negative-malformed-daemon-current-pre-scope-a.json). | Independently decide both intentional client/reporting differences. Direct Rust daemon cache metadata, stale-state effects, wider Q027 controls and integrated S05 acceptance remain open. |
