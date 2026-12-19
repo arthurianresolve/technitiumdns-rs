@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/workflows/scoped-original.yml'
       - 'tools/reference/repeat_scoped_original.py'
+      - 'tools/reference/repeat_signed_original.py'
+      - 'tools/reference/capture_resolver_validation.sh'
+      - 'tools/reference/ResolverValidation/**'
       - 'tools/reference/capture_resolver_reply.sh'
       - 'tools/reference/ResolverReply/**'
 permissions:
@@ -20,3 +23,17 @@ jobs:
           persist-credentials: false
       - run: bash tools/reference/bootstrap.sh
       - run: python3 -Bu tools/reference/repeat_scoped_original.py
+  signed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: bash tools/reference/bootstrap.sh
+      - run: rustup toolchain install 1.99.1 --profile minimal
+      - run: cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml
+      - run: python3 -Bu tools/reference/repeat_signed_original.py
