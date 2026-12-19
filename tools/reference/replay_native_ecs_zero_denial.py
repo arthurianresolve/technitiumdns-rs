@@ -155,6 +155,8 @@ def isolated():
     routes6 = json.loads(subprocess.check_output(['ip', '-j', '-6', 'route', 'show'], text=True))
     require({row['ifname'] for row in links} == {'lo'} and not routes and not routes6,
             'native zero-denial namespace has another interface or route')
+    if 'UP' in links[0]['flags']:
+        return  # CI brought up loopback before dropping privileges.
     subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True, capture_output=True)
 
 
