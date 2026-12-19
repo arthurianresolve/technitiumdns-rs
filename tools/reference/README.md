@@ -200,5 +200,5 @@ Keep captures private and review any difference before changing the baseline.
 
 Run `python3 -B -m unittest discover -s tools/reference -p test_recursive_do.py`
 for offline observer controls. The [service replay](replay_recursive_service.py)
-and [signed matrix](replay_daemon_dnssec.py) still require separate daemon
+and [signed matrix](replay_signed_routes.py) still require separate daemon
 runs. Track differing signature visibility under `S05-DO-UNVALIDATED-RRSIG`.

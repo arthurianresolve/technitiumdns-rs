@@ -5,12 +5,23 @@ import unittest
 
 from compare_native_routes import ROOT, observed_do, verify_upstream_do
 from replay_authority import RD, query
-from replay_daemon_dnssec import candidate_reply
+from replay_signed_routes import candidate_reply
 from replay_authority_forwarding import check_recursive_query
 from replay_resolver_service import fixture
 
 
 class RecursiveDo(unittest.TestCase):
+    def test_recursive_observer_is_scoped(self):
+        import replay_resolver_service as service
+        from replay_recursive_service import recursive_observer
+        from replay_authority_forwarding import hold
+        prior = service.hold
+        with self.assertRaisesRegex(ValueError, 'control'):
+            with recursive_observer():
+                self.assertIs(service.hold, hold)
+                raise ValueError('control')
+        self.assertIs(service.hold, prior)
+
     def test_paired_route_review(self):
         report = json.loads((ROOT / 'evidence/s05/resolver-native-route-do-candidate.json').read_bytes())
         verify_upstream_do(report)
@@ -55,15 +66,20 @@ class RecursiveDo(unittest.TestCase):
             before = deepcopy(report)
             for row in report['trials']:
                 for index, original in enumerate(row['replies']):
-                    candidate = candidate_reply(row, index)
+                    iterative = stem == 'iterative'
+                    candidate = candidate_reply(row, index, iterative=iterative)
                     if row['validation'] or row['scenario'] == 'insecure_delegation':
                         self.assertEqual(dict(candidate, peer_queries=original['peer_queries']), original)
                     else:
                         self.assertEqual(candidate['answers'], [1, 46])
                         self.assertEqual(candidate['signatures'], [dict(type_covered=1, algorithm=15)])
                         self.assertIs(candidate['ad'], False)
-                        for key in ('cd', 'ede', 'rcode', 'addresses', 'phase', 'id'):
+                        for key in ('cd', 'rcode', 'addresses', 'phase', 'id'):
                             self.assertEqual(candidate[key], original[key])
+                        expected_ede = list(original['ede'])
+                        if iterative:
+                            expected_ede.append({'code': 33, 'text': ''})
+                        self.assertEqual(candidate['ede'], expected_ede)
             self.assertEqual(report, before)
 
     def test_unexpected_original_ad_fails_closed(self):
