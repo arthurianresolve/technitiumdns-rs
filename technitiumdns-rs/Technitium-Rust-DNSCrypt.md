@@ -100,7 +100,7 @@ Use the [pinned classical protocol vectors](https://github.com/DNSCrypt/dnscrypt
 | S14-DC-001 | Invalid replacement retains serial 1. Valid overlap publishes serial 2 without restart | Passed real expiry, restart, withdrawal, restoration and deterministic clock steps. See admin.py and dnscrypt_clock_steps_and_withdrawal |
 | S15-DC-001 | Compare cold and warm latency, CPU, RSS, replay eviction and saturation with the same listener limits | [Three trials per path](../evidence/dnscrypt/REVIEW.md#s15-dc-001-transport-measurements) and bounded replay eviction complete. Matched-load release approval remains open |
 
-For MC/DC, reproduce [DC-TRACE-2](../evidence/dnscrypt/REVIEW.md#decision-evidence) and reconcile the [open decisions](../evidence/dnscrypt/DECISIONS.md). Inventory actual condition occurrences in certificate selection, key admission, reply binding, retry and reload decisions. Retain unmatched decisions and record each independent pair with input, outcome and source revision. Unit test counts do not measure decision coverage.
+Before compiling the observer, run `python3 -B tools/decision-coverage/dnscrypt.py --freshness` from the repository root. This checks source binding only. For MC/DC, reproduce [DC-TRACE-2](../evidence/dnscrypt/REVIEW.md#decision-evidence) and reconcile the [open decisions](../evidence/dnscrypt/DECISIONS.md). Inventory actual condition occurrences in certificate selection, key admission, reply binding, retry and reload decisions. Retain unmatched decisions and record each independent pair with input, outcome and source revision. Unit test counts do not measure decision coverage.
 
 ### Local branch integration
 

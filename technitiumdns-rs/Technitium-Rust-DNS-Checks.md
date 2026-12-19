@@ -1,9 +1,9 @@
 # DNS policy and resolver verification
 
-**Revision 0.9 · Q021–Q028, Q043** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.11 · Q021–Q028, Q043** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
-Use these 17 cases to compare the Rust port with the pinned Technitium server and library. Other projects supply test ideas only. The cases add no service, crate, CI dependency or management endpoint.
+Use the 23 cases below to compare the Rust port with the pinned Technitium server and library. Other projects supply test ideas only. The cases add no service, crate, CI dependency or management endpoint.
 
 The [S06 review](../evidence/s06/EXIT.md) records the native reruns for [Q024](../evidence/s06/EXIT.md#single-edits) and [Q025](../evidence/s06/EXIT.md#q025-admission). For S06 repeat Q021 alongside [bounded name decoding](Technitium-Rust-Authority-Checks.md#q036-bounded-wire-decoding). Retain separate evidence for serialization size and decoding work. Repeat Q024 and Q025 during [zone publication](Technitium-Rust-Authority-Checks.md#q034-zone-publication). Include the native answer while a distinct miss consumes the last worker.
 
@@ -81,6 +81,10 @@ For the optional transport, run the [separate DNSCrypt cases](Technitium-Rust-DN
 - `S05-STALE-001`. Disable prefetch, prime `age.lab.example.com` with `192.0.2.1`, then expire the entry inside the stale window. Hold a fresh `192.0.2.2` reply until after the first stale response while the worker remains active. Release it and observe completion. Query again before the fresh TTL expires. Record both answers, TTL, EDE, validation status, cache generation and peer count.
 - `S05-STALE-002`. Restore and vary early success, early failure, absence of stale data and expiry beyond the stale limit. Compare effective expiry before and after each run. Reuse the validation controls from `S05-VALIDATION`. Keep the wait threshold, stale lifetime and TTL returned to clients distinct.
 
+- `S05-POS-EDE-ADMISSION`. Compare a positive A answer with no EDE, a valid EDE and a one-byte EDE. Check cold and warm RCODE, diagnostic bytes, TTL, cache class and peer counts against the [paired observations](../evidence/s05/RESOLVER-POSITIVE-EDE.md). Keep the malformed diagnostic difference visible.
+- `S05-STALE-SCOPE-BROAD`. Prime overlapping /16 and /24 answers plus a disjoint control. Return a covering TTL-zero answer during refresh. Compare retained scopes and the next covered and disjoint reads, including whether the peer receives a query.
+- `S05-STALE-ZERO-DENIAL`. Repeat with [TTL-zero NXDOMAIN and NODATA](../evidence/s05/RESOLVER-STALE-ZERO-DENIAL.md). Record client SOA TTL, outbound DO, ECS prefixes, retained state and peer counts separately. A matching answer sequence cannot establish cache occupancy.
+
 - `S05-FAILURE-001`. With a controlled peer, let a cold lookup fail, repeat the same route/question/checking mode before and after its failure-cache deadline, and ask a different name and an unchecked DNSSEC query. Record client RCODE/EDE, peer attempts, in-flight work, retained failure count, recovery and behavior when a stale answer exists. Bound failure storage separately from live answers. Compare the pinned reference and [RFC 9520 §3.2](https://www.rfc-editor.org/rfc/rfc9520.html#section-3.2); keep a standards-driven difference pending review until paired original observations exist. See the [candidate failure-cache review](../evidence/s05/FAILURE-CACHE-REVIEW.md).
 
 **Controls.** Keep the first reply and discard the next read's refreshed answer. Separately preserve both wire replies and change the recorded generation, expiry, retry deadline, source or peer trace. Reject each mismatch. Check the [unsigned worker trials](../evidence/s05/RESOLVER-STALE.md) and [signed replay](../evidence/s05/RESOLVER-SIGNED-STALE.md) separately. Report each backend's attempts, including retries, alongside the reference counts.
@@ -135,7 +139,11 @@ ECS differed as described above. Direct Rust cache metadata was not observed;
 the initial namespace-guard failure occurred before any DNS observation and
 remains in ignored fixture logs. Repeat with IPv6, source zero, zero configured caps,
 private view changes, validation and encrypted/iterative routes before closing
-Q043. The two ignored CNAME-terminal negative probes remain a separate S05 gap.
+Q043. The [paired CNAME replay](../evidence/s05/resolver-cname-negative-native-corrected-pair.json)
+covers terminal NXDOMAIN and NODATA at `6f5f34f`. Review the SOA TTL difference
+(60 seconds in the original, 45 in Rust) and extra alias query under
+`S05-CNAME-NEGATIVE-SOA-TTL`. Signed paths and direct daemon cache metadata
+remain outside that pair.
 
 The [pinned-original reporting capture](../evidence/s05/RESOLVER-ECS-REPORTING.md)
 measured the file query log, `StatsManager` lifetime counters and direct cache
