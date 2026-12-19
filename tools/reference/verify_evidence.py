@@ -636,7 +636,7 @@ validate_resolver_negative_candidate_report(pre_scope_negative_candidate, requir
 verify_group(ROOT, [pre_scope_negative_candidate_path],
              '89da47e91f9df35fed442db6ec5c5ac16ce76b6f3e9063d4048f1bf75680db12',
              'S05 pre-scope signed-negative Rust daemon candidate replay')
-negative_candidate_path = s05 / 'resolver-negative-daemon-candidate-0efd006.json'
+negative_candidate_path = s05 / 'resolver-negative-daemon-candidate-2511783.json'
 negative_candidate = json.loads(negative_candidate_path.read_bytes())
 validate_resolver_negative_candidate_report(negative_candidate)
 if any((negative_candidate['trials'] != prior['trials']
@@ -646,7 +646,7 @@ if any((negative_candidate['trials'] != prior['trials']
                      pre_scope_negative_candidate)):
     raise ValueError('S05 signed-negative current-source outcomes differ from historical replay')
 verify_group(ROOT, [negative_candidate_path],
-             '42a170ebf197b85e7a411265a15e74b0960115676d914fbb9d249ab021b2f76a',
+             '7275d4718dd60e44f7bc43252f382e47a58ff668695fb551aa6abd22473ba361',
              'S05 current signed-negative Rust daemon candidate replay')
 print('S05 current-source signed-negative Rust daemon matched both historical ordinary and semantic outcomes; extra cold peer work and Q040 review remain open.')
 iterative_ecs_input_path = s05 / 'resolver-iterative-unsolicited-ecs-inputs.json'
