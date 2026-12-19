@@ -7,10 +7,13 @@ records the remaining Q027, Q040 and Q043 work. The [cold SERVFAIL comparison](F
 and resulting Rust correction also postdate this acceptance. The later
 [explicit-peer cache admission comparison](CACHE-ADMISSION-REVIEW.md#pinned-full-live-cache-comparison)
 is included in that rerun; its independent review and additional comparisons remain open.
-The later [current native-source rerun](INTEGRATION-2026-12-18-CURRENT-NATIVE.md)
-passed the available integrated checks after the opt-in ECS code landed, but
-those scripts still do not exercise opt-in native ECS. Q043 and S05/S06
-independent acceptance remain open.
+The [historical current-native-source rerun](INTEGRATION-2026-12-18-CURRENT-NATIVE.md)
+passed its recorded integrated checks after opt-in ECS code landed, but it
+predates later resolver changes and does not exercise opt-in native ECS. The
+fresh [candidate run at `8e0773d`](INTEGRATION-2026-12-18-8E0773D.md) passed
+base workspace, authority and route checks but failed the DNSSEC matrix; its
+separate signed-negative and iterative ECS replays passed. S05/S06 acceptance
+remains open.
 This record follows the [S04 review](../s04/REVIEW-02.md) and supersedes the
 open items in the [initial integration review](RESOLVER-SERVICE.md) for the
 cases below. The [component decision](RESOLVER-CLIENTS.md) stands. Use

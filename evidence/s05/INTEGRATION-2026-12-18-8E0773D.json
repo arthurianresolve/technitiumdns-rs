@@ -1,0 +1,416 @@
+{
+  "purpose": "S05/S06 integrated candidate rerun; evidence freshness and regression check, not slice acceptance",
+  "source_commit": "8e0773dd51ebacf9b7347d1c2cded317b8b7f15a",
+  "origin_dev_at_start": "dd1e3839dedb73c3eba9a7d90e19faaf44d04bd0",
+  "origin_dev_after_run": "dd1e3839dedb73c3eba9a7d90e19faaf44d04bd0",
+  "crates_tree_oid": "5b629614c5e10e11fca485bcc17ed88c2e786900",
+  "cargo_lock_sha256": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "run_directory_ignored": ".reference/integration-reruns/run.current-8e0773d",
+  "binaries": {
+    "tdnsd-default-pinned": {
+      "path": ".reference/integration-reruns/run.current-8e0773d/tdnsd-default-pinned",
+      "sha256": "2d8a17a066e546efee9c6c746e39387402077259c7e9b11d966d70dcda9d6f43"
+    },
+    "tdnsd-fixture-pinned": {
+      "path": ".reference/integration-reruns/run.current-8e0773d/tdnsd-fixture-pinned",
+      "sha256": "5ea9fcea245c7f0ef33736dc7f9e3c791a1827d740710fdbe67fbd2cda1521fa"
+    },
+    "spike-validation-pinned": {
+      "path": ".reference/integration-reruns/run.current-8e0773d/spike-validation-pinned",
+      "sha256": "30661994ae84de3947066600e61483a9ad43b7d6b8284cf3628779a1fc4f48a9"
+    }
+  },
+  "checks": [
+    {
+      "name": "fmt",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 0.645,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/fmt.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "verify-evidence",
+      "command": [
+        "python3",
+        "-B",
+        "tools/reference/verify_evidence.py"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 17.033,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/verify-evidence.log",
+      "log_sha256": "4209c596c9feb0deb814177c304757d289ca98b8123209a900e3aa70ba4badc8"
+    },
+    {
+      "name": "compat-deviations",
+      "command": [
+        "python3",
+        "-B",
+        "tools/reference/test_compat_deviations.py"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 0.073,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/compat-deviations.log",
+      "log_sha256": "620d24d66057e458ce1594cdef9cd666253ce1c9ee632cfa6d81f272cdab56b5"
+    },
+    {
+      "name": "api-plan",
+      "command": [
+        "python3",
+        "-B",
+        "tools/check_api_plan.py",
+        "--server",
+        ".reference/DnsServer"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 0.049,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/api-plan.log",
+      "log_sha256": "3d652be38eb62c48679eb29003c3609a4b6739efd98ee37dc0715a262f7d0d3f"
+    },
+    {
+      "name": "dnscrypt-freshness",
+      "command": [
+        "python3",
+        "-B",
+        "tools/decision-coverage/dnscrypt.py",
+        "--freshness"
+      ],
+      "environment": {
+        "RUSTUP_TOOLCHAIN": "1.99.1"
+      },
+      "exit_code": 0,
+      "seconds": 0.038,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/dnscrypt-freshness.log",
+      "log_sha256": "3cda4facbdec4d59c15bff0ce6de3ae80be46e3aae819219ef6f4a295bdf643f"
+    },
+    {
+      "name": "build-workspace",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "build",
+        "--workspace",
+        "--locked",
+        "--offline"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 0.149,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/build-workspace.log",
+      "log_sha256": "22e0df986057b9ba5be07526ac5fb348862a3dedef42108383cc3e088acbb889"
+    },
+    {
+      "name": "test-default",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--workspace",
+        "--locked",
+        "--offline",
+        "--quiet"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 93.454,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/test-default.log",
+      "log_sha256": "3c47928edcc30a90adad634d12a597116c965f26ea49a52d96b933b794d422ba"
+    },
+    {
+      "name": "test-dnscrypt",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--workspace",
+        "--locked",
+        "--offline",
+        "--features",
+        "tdnsd/dnscrypt",
+        "--quiet"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 93.415,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/test-dnscrypt.log",
+      "log_sha256": "2a985f545582bcdf6987287b58fdacfece9099fd8a0d9ab6901ec9df443394e4"
+    },
+    {
+      "name": "clippy-default",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 0.21,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/clippy-default.log",
+      "log_sha256": "f0788aa36d1c86b6ccdfb7f4042a5574102d82061c046422a2d42e008a1e4710"
+    },
+    {
+      "name": "clippy-dnscrypt",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--features",
+        "tdnsd/dnscrypt",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 0.175,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/clippy-dnscrypt.log",
+      "log_sha256": "22e0df986057b9ba5be07526ac5fb348862a3dedef42108383cc3e088acbb889"
+    },
+    {
+      "name": "build-default-daemon",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "build",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 0.157,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/build-default-daemon.log",
+      "log_sha256": "a41051563a4cb5fc1b1bcdd9aa0ba28ca80f7736d629d90cc138218756e8e3a9"
+    },
+    {
+      "name": "native-replay",
+      "command": [
+        "timeout",
+        "240",
+        "unshare",
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "sh",
+        "-ec",
+        "ip link set lo up; exec bash tools/reference/replay_native.sh",
+        "sh"
+      ],
+      "environment": {
+        "TDNS_NATIVE_DAEMON": ".reference/integration-reruns/run.current-8e0773d/tdnsd-default-pinned"
+      },
+      "exit_code": 0,
+      "seconds": 80.616,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/native-replay.log",
+      "log_sha256": "f249e198a04cfe9853855d107a196fe1a59145f4a106f3437971a330d80745fc"
+    },
+    {
+      "name": "zones-replay",
+      "command": [
+        "timeout",
+        "180",
+        "unshare",
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "sh",
+        "-ec",
+        "ip link set lo up; exec bash tools/reference/replay_zones.sh",
+        "sh"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 9.06,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/zones-replay.log",
+      "log_sha256": "7ee162497d9aafb07c0ab756d116b163cabe996fe157ce80164351793c4096c3"
+    },
+    {
+      "name": "decode-replay",
+      "command": [
+        "bash",
+        "tools/reference/replay_decode.sh"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 0.568,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/decode-replay.log",
+      "log_sha256": "c165fd25da6e92bec655d3f1f0642b881b0256fbb504998ad77064704e490e41"
+    },
+    {
+      "name": "child-1",
+      "command": [
+        "timeout",
+        "120",
+        "unshare",
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "sh",
+        "-ec",
+        "ip link set lo up; exec .reference/s06-child-venv/bin/python -B tools/reference/independent_child.py \"$1\"",
+        "sh",
+        ".reference/integration-reruns/run.current-8e0773d/tdnsd-default-pinned"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 1.715,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/child-1.log",
+      "log_sha256": "0fadd0787170f4084cb8536fc88df8a1beb738af375c976c9f2d543443b70f2c"
+    },
+    {
+      "name": "child-2",
+      "command": [
+        "timeout",
+        "120",
+        "unshare",
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "sh",
+        "-ec",
+        "ip link set lo up; exec .reference/s06-child-venv/bin/python -B tools/reference/independent_child.py \"$1\"",
+        "sh",
+        ".reference/integration-reruns/run.current-8e0773d/tdnsd-default-pinned"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 1.641,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/child-2.log",
+      "log_sha256": "0fadd0787170f4084cb8536fc88df8a1beb738af375c976c9f2d543443b70f2c"
+    },
+    {
+      "name": "build-fixture-daemon",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "build",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd",
+        "--features",
+        "tdns-resolver/fixture-roots"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 11.904,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/build-fixture-daemon.log",
+      "log_sha256": "fa415cfaabe92b194f8ed52d00c55989fdfbf2dc2b69a7a1fbf2be4dddf32842"
+    },
+    {
+      "name": "build-spike-validation",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "build",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "tools/resolver-spike/Cargo.toml",
+        "--features",
+        "validation"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "seconds": 16.442,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/build-spike-validation.log",
+      "log_sha256": "97b9f0b0a3133b78495e926ea1d2f69ab5395446cd4f76389b5bce58e499f577"
+    },
+    {
+      "name": "dnssec-1",
+      "command": [
+        "timeout",
+        "150",
+        "unshare",
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "sh",
+        "-ec",
+        "ip link set lo up; exec python3 -Bu tools/reference/replay_daemon_dnssec.py \"$1\" \"$2\" \"$3\"",
+        "sh",
+        ".reference/integration-reruns/run.current-8e0773d/tdnsd-fixture-pinned",
+        ".reference/integration-reruns/run.current-8e0773d/spike-validation-pinned",
+        "net:[4026531840]"
+      ],
+      "environment": {},
+      "exit_code": 1,
+      "seconds": 33.269,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/dnssec-1.log",
+      "log_sha256": "c509dbaa65d32ad5fdfcd727f79ac0417b5966de9c9a7a6a1b9c30370862b28e"
+    }
+  ],
+  "supplemental_checks": [
+    {
+      "name": "negative_proof-1",
+      "script": "replay_daemon_negative_proof.py",
+      "exit_code": 0,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/negative_proof-supplement-1.log",
+      "log_sha256": "a48811374d40059d10f10829ea9c19235fc3612fefa6be4c707d7c230edb9ac9"
+    },
+    {
+      "name": "negative_proof-2",
+      "script": "replay_daemon_negative_proof.py",
+      "exit_code": 0,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/negative_proof-supplement-2.log",
+      "log_sha256": "a48811374d40059d10f10829ea9c19235fc3612fefa6be4c707d7c230edb9ac9"
+    },
+    {
+      "name": "iterative_unsolicited_ecs-1",
+      "script": "replay_iterative_unsolicited_ecs.py",
+      "exit_code": 0,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/iterative_unsolicited_ecs-supplement-1.log",
+      "log_sha256": "6b97e2792c6745b06116e74135a1ae5a3a33507b1d22e8e94964e72f8ca82d93"
+    },
+    {
+      "name": "iterative_unsolicited_ecs-2",
+      "script": "replay_iterative_unsolicited_ecs.py",
+      "exit_code": 0,
+      "log_path": ".reference/integration-reruns/run.current-8e0773d/iterative_unsolicited_ecs-supplement-2.log",
+      "log_sha256": "6b97e2792c6745b06116e74135a1ae5a3a33507b1d22e8e94964e72f8ca82d93"
+    }
+  ],
+  "dnssec_failure_summary": [
+    "Iterative nonvalidating route returned a reply whose authority/OPT fields do not match the typed expectation; current error does not yet identify which field.",
+    "Nonvalidating signed forwarder returned A plus RRSIG for a DO=1 client; pinned original returned A only.",
+    "Iterative, DoT and DoH recursive peer DO bits differ from the old DO=0 expectation; recorded as pending S05-UPSTREAM-DO.",
+    "The encrypted native route control assumes DO=0 for its recursive fallback peer and fails against the candidate DO=1 query."
+  ],
+  "signed_stale_checks": "The signed stale, retry, AAAA and extended denial portions ran and emitted results in dnssec-1; the command remains failed because the matrix reported the listed mismatches.",
+  "approval": {
+    "s05": "open",
+    "s06": "open",
+    "deviations_approved": 0
+  },
+  "completed": false,
+  "failure": "dnssec-1 failed; evidence retained in /home/developer/technitiumdns-rs/.reference/integration-reruns/run.current-8e0773d/dnssec-1.log"
+}

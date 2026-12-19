@@ -143,6 +143,9 @@ The current public A/B reports and comparison are verified by
 The current capture did not add new behavioral coverage or resolve the
 individual TTL, ECS-source, DO-bit or retained-state adjudications.
 
-Next evidence: independently adjudicate the client TTL, ECS source, DO-bit
-and retained-state differences and rerun current integrated S05 acceptance
-before approving Q027 or the deviation.
+The fresh [integrated candidate run](INTEGRATION-2026-12-18-8E0773D.md)
+passed the zero-denial evidence verifier, then stopped at the DNSSEC matrix
+for separately recorded DO/signature and iterative authority/OPT differences.
+It does not accept this deviation or S05. Independently adjudicate the client
+TTL, ECS source, DO-bit and retained-state differences before approving Q027
+or the deviation.

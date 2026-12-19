@@ -2951,6 +2951,28 @@ if (native_route_do.get('case') != 'S05-UPSTREAM-DO'
     raise ValueError('S05 upstream DO candidate evidence summary differs')
 print('S05 native route candidate typed 73 outbound DO=1 queries; original route packet is explicitly missing and deviation remains pending.')
 
+integration_path = s05 / 'INTEGRATION-2026-12-18-8E0773D.json'
+integration = json.loads(integration_path.read_bytes())
+integration_checks = integration.get('checks', [])
+integration_supplemental = integration.get('supplemental_checks', [])
+integration_source = integration.get('source_commit', '')
+if (integration.get('purpose') != 'S05/S06 integrated candidate rerun; evidence freshness and regression check, not slice acceptance'
+        or integration.get('completed') is not False
+        or integration.get('approval') != {'s05': 'open', 's06': 'open', 'deviations_approved': 0}
+        or subprocess.run(['git', 'merge-base', '--is-ancestor', integration_source, 'HEAD'],
+                          cwd=ROOT, check=False, capture_output=True).returncode != 0
+        or subprocess.check_output(['git', 'rev-parse', integration_source + ':crates'],
+                                   cwd=ROOT, text=True).strip()
+        != integration.get('crates_tree_oid')
+        or len(integration_checks) != 19
+        or [row['name'] for row in integration_checks if row['exit_code'] != 0] != ['dnssec-1']
+        or len(integration_supplemental) != 4
+        or any(row['exit_code'] != 0 or len(row['log_sha256']) != 64
+               for row in integration_supplemental)
+        or any(len(row['log_sha256']) != 64 for row in integration_checks)):
+    raise ValueError('S05/S06 current integration candidate manifest differs')
+print('S05/S06 current integration manifest records the DNSSEC matrix failure and four passing supplemental replays; approval remains open.')
+
 s07 = ROOT / 'evidence/s07'
 verify_group(ROOT, [s07 / 'update-permission-inputs.json', s07 / 'update-permission-reference.json'],
              'b4459992ff01e61d6fc85d17c82edd7c94faacafcc67ac43a420d970357162a8',

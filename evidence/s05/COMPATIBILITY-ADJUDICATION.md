@@ -35,8 +35,11 @@ including the failed peer-helper setup attempt and corrected reruns. The
 native route replay itself
 does not cover the full opt-in ECS matrix; later source-bound ECS pairs
 are linked below. This earlier result does not replace independent review
-of any of the 57 pending rows. A new integrated rerun is required after
-the latest resolver test and evidence changes. The later
+of any of the 57 pending rows. The fresh [candidate rerun at
+`8e0773d`](INTEGRATION-2026-12-18-8E0773D.md) passed base workspace, route,
+authority and child checks but failed the DNSSEC matrix; independent signed-
+negative and iterative ECS repeats passed. This is evidence against the
+current candidate, not S05/S06 acceptance. The later
 pinned-original covering-client capture confirms the corrected upper-half
 miss. Its lower-half broad-scope
 selection remains under `S05-ECS-LONGEST`; the later covered IPv6 socket-client
