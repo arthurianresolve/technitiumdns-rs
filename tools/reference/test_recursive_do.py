@@ -5,12 +5,23 @@ import unittest
 
 from compare_native_routes import ROOT, observed_do, verify_upstream_do
 from replay_authority import RD, query
-from replay_daemon_dnssec import candidate_reply
+from replay_signed_routes import candidate_reply
 from replay_authority_forwarding import check_recursive_query
 from replay_resolver_service import fixture
 
 
 class RecursiveDo(unittest.TestCase):
+    def test_recursive_observer_is_scoped(self):
+        import replay_resolver_service as service
+        from replay_recursive_service import recursive_observer
+        from replay_authority_forwarding import hold
+        prior = service.hold
+        with self.assertRaisesRegex(ValueError, 'control'):
+            with recursive_observer():
+                self.assertIs(service.hold, hold)
+                raise ValueError('control')
+        self.assertIs(service.hold, prior)
+
     def test_paired_route_review(self):
         report = json.loads((ROOT / 'evidence/s05/resolver-native-route-do-candidate.json').read_bytes())
         verify_upstream_do(report)

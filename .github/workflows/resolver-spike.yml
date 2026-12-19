@@ -126,12 +126,14 @@ jobs:
           # egress.sh rebuilds the same peer binary with default features.
           cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
           cargo +1.99.1 build --locked -p tdnsd --features tdns-resolver/fixture-roots
+          git rev-parse HEAD HEAD:crates
+          sha256sum Cargo.lock target/debug/tdnsd tools/resolver-spike/Cargo.lock tools/resolver-spike/target/debug/tdns-resolver-spike
           outer=$(readlink /proc/self/ns/net)
           for pass in 1 2; do
             timeout 90 sudo unshare --net -- sh -ec '
               ip link set lo up
               sysctl -qw net.ipv4.ip_unprivileged_port_start=0
-              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs python3 -Bu tools/reference/replay_daemon_dnssec.py target/debug/tdnsd tools/resolver-spike/target/debug/tdns-resolver-spike "$3"
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs python3 -Bu tools/reference/replay_signed_routes.py target/debug/tdnsd tools/resolver-spike/target/debug/tdns-resolver-spike "$3"
             ' sh "$(id -u)" "$(id -g)" "$outer"
           done
       - name: Replay signed-negative daemon matrix twice
