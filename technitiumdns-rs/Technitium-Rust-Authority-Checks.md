@@ -1,6 +1,6 @@
 # Authoritative DNS and transport checks
 
-**Revision 0.10 · Q034–Q042** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
+**Revision 0.11 · Q034–Q042** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
 
 [Q011 revision 2](../evidence/s06/REPLAY.md#q011-review) covers the initial paired UDP check. For each rerun, query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
 
@@ -103,7 +103,7 @@ Use [SOA refresh](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645ee
 
 ## Q040 Independent DNSSEC checks
 
-Extend the [S05 daemon matrix](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/tools/reference/replay_daemon_dnssec.py#L81-L140). Preserve the [accepted peer-count differences and negative-answer limits](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s05/EXIT.md#L98-L124). Use an independent validator with an explicit synthetic trust anchor and a controlled validation time.
+Run the [signed daemon matrix](../tools/reference/replay_daemon_dnssec.py) and the [negative-proof replay](../tools/reference/replay_daemon_negative_proof.py) with an independent validator, explicit synthetic trust anchor and controlled validation time. The [ordinary denial comparison](../evidence/s05/NEGATIVE-PROOF-REVIEW.md) matched client replies but recorded extra cold requests. For [contradictory signed NSEC](../evidence/s05/resolver-negative-semantic-reference.json), compare the first checked reply separately. The original set AD with EDE 12. Rust returned SERVFAIL with AD clear. Q040 remains open for independent review of both differences.
 
 - `S05-VALIDATION-001`. Hold the signed leaf and its DNSKEY constant. Change only the parent's signed DS between a match and a mismatch. Include an authenticated absence of DS. Reset daemon and validator caches between DS variants, keeping each read sequence together. Compare the independent chain verdict, RCODE, AD, CD, EDE, RRsets and observed peer work. Check cold, warm, checking-disabled and checked-again reads separately.
 - `S05-VALIDATION-002`. Exercise signed NODATA and NXDOMAIN with valid, absent and expired denial proofs. Check the SOA, denial records, signatures, validity window and AD disposition against the selected trust policy. Verify that unchecked reads cannot populate the checked cache. Repeat during S10 rollover.
