@@ -280,6 +280,7 @@ pub struct PeerForwarder {
     peer: SocketAddr,
     protocol: PeerProtocol,
     tls: Option<TlsRoute>,
+    dot: Arc<tdns_transport::DotPool<Namespace>>,
     sources: OutboundSources,
     limits: ForwarderLimits,
     stale: Option<StalePolicy>,
@@ -719,6 +720,7 @@ impl PeerForwarder {
             peer,
             protocol,
             tls: None,
+            dot: Arc::default(),
             sources,
             active: Arc::new(Semaphore::new(limits.active.get())),
             queued: Arc::new(Semaphore::new(queued_capacity)),
@@ -1523,7 +1525,7 @@ impl PeerForwarder {
             let upstream_source = upstream_ecs_request.map_or(0, |ecs| ecs.source_prefix);
             let query_bytes = upstream_query.encode_internal()?;
             let (response, size) = self
-                .exchange(&upstream_query, &query_bytes, deadline)
+                .exchange(&upstream_query, &query_bytes, namespace, deadline)
                 .await?;
             if !response.is_answer_to(&upstream_query) || response.is_truncated() {
                 return Err(ResolveError::InvalidResponse);
@@ -1681,6 +1683,7 @@ impl PeerForwarder {
         &self,
         query: &Datagram,
         query_bytes: &[u8],
+        namespace: Namespace,
         deadline: Instant,
     ) -> Result<(Datagram, usize), ResolveError> {
         match self.protocol {
@@ -1728,7 +1731,10 @@ impl PeerForwarder {
                 }
             }
             PeerProtocol::Tcp => self.tcp_exchange(query_bytes, deadline).await,
-            PeerProtocol::Tls => self.tls_exchange(query_bytes, deadline).await,
+            PeerProtocol::Tls => {
+                self.tls_exchange(query, query_bytes, namespace, deadline)
+                    .await
+            }
             PeerProtocol::Https => self.doh_exchange(query_bytes, deadline).await,
             PeerProtocol::Quic => self.doq_exchange(query_bytes, deadline).await,
         }
@@ -1749,18 +1755,32 @@ impl PeerForwarder {
 
     async fn tls_exchange(
         &self,
+        query: &Datagram,
         query_bytes: &[u8],
+        namespace: Namespace,
         deadline: Instant,
     ) -> Result<(Datagram, usize), ResolveError> {
         let route = self.tls.as_ref().ok_or(ResolveError::Unsupported)?;
         let EncryptedTrust::Stream(trust) = &route.trust else {
             return Err(ResolveError::Unsupported);
         };
-        let stream = trust
-            .connect(self.sources, self.peer, &route.key.name, deadline)
+        let mut lease = self
+            .dot
+            .checkout(
+                namespace,
+                self.sources,
+                self.peer,
+                &route.key.name,
+                trust,
+                deadline,
+            )
             .await
             .map_err(map_io)?;
-        framed_exchange(stream, query_bytes, deadline).await
+        let result = framed_exchange(lease.stream(), query_bytes, deadline).await?;
+        if result.0.is_answer_to(query) && !result.0.is_truncated() {
+            lease.recycle();
+        }
+        Ok(result)
     }
 
     async fn doh_exchange(

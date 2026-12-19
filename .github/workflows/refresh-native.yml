@@ -1,0 +1,28 @@
+name: Native candidate source refresh
+on:
+  push:
+    branches: [s05-dot-reuse-81312b6]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - run: rustup toolchain install 1.99.1 --profile minimal
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: cargo +1.99.1 fetch --locked
+      - run: cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml
+      - run: cargo +1.99.1 build --locked --offline -p tdnsd
+      - run: bash tools/reference/refresh_native_pairs.sh native
+      - if: success() || failure()
+        run: |
+          cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
+          cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
+          bash tools/reference/refresh_native_pairs.sh signed

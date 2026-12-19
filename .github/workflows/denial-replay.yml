@@ -2,7 +2,7 @@ name: Scoped denial replay
 
 on:
   push:
-    branches: [dev]
+    branches: [dev, s05-dot-reuse-81312b6]
     paths:
       - 'crates/**'
       - 'Cargo.*'
