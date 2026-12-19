@@ -58,10 +58,23 @@ test ! -e "$record/bin/Microsoft.Bcl.Cryptography.dll"
 outer=$(readlink /proc/self/ns/net)
 for capture in a b; do
     mkdir "$record/config-$capture"
-    timeout 65 unshare --user --map-root-user --net -- sh -ec '
-        ip link set lo up
-        exec "$@"
-    ' authority "$dotnet" "$record/bin/$project.dll" "$record/config-$capture" "$outer" \
+    if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
+        # The hosted runner can restrict unprivileged user namespaces.
+        # Only loopback setup runs as root. The fixture runs as the checkout owner.
+        isolate=(sudo -n unshare --net -- sh -ec '
+            ip link set lo up
+            uid=$1 gid=$2
+            shift 2
+            exec setpriv --reuid="$uid" --regid="$gid" --clear-groups --no-new-privs "$@"
+        ' authority "$(id -u)" "$(id -g)" env "HOME=$HOME" "DOTNET_ROOT=$DOTNET_ROOT"
+            "DOTNET_CLI_HOME=$DOTNET_CLI_HOME" DOTNET_CLI_TELEMETRY_OPTOUT=1)
+    else
+        isolate=(unshare --user --map-root-user --net -- sh -ec '
+            ip link set lo up
+            exec "$@"
+        ' authority)
+    fi
+    timeout 65 "${isolate[@]}" "$dotnet" "$record/bin/$project.dll" "$record/config-$capture" "$outer" \
         "$manifest" "$pins" \
         >"$record/reference-$capture.jsonl" 2>"$record/reference-$capture.stderr"
 done
