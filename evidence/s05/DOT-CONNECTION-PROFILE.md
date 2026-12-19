@@ -2,7 +2,7 @@
 
 Status: diagnostic baseline for the project-owned `--forwarding-config` DoT
 route. It does not establish S15 production performance acceptance or a
-Technitium reference comparison. Upstream connection reuse remains open.
+Technitium reference comparison. The follow-up below tests sequential reuse.
 
 The immutable harness is [`tools/perf/profile_forwarding_tls.py`](../../tools/perf/profile_forwarding_tls.py)
 at `834c683f6c40c1ef82a2791e31e64ac661dadf67` (SHA-256
@@ -49,3 +49,37 @@ compared on the same controlled peer with cold *cache misses* after warm TLS
 establishment, plus idle expiry, certificate rotation, source-address changes,
 failure recovery, cancellation and view isolation. The S15 dedicated-host
 benchmark gate remains separate.
+
+## Bounded sequential reuse
+
+S03-EGRESS-001 and S05-FORWARD-002 apply to the selected forwarding route.
+The separate native resolver uses its own transport. The pool keeps one idle
+stream per key and at most 16 across a forwarder. The key contains the full
+namespace, endpoint, source preferences, TLS name and trust digest. Checkout
+rejects streams idle for 10 seconds or aged 60 seconds. A periodic sweep
+reclaims unused streams. Active exchanges retain the resolver deadline and
+admission limits. A cancelled exchange drops its lease. There is no automatic
+resend after an ambiguous write.
+
+The [paired CI diagnostic](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50451860718/job/155671594544)
+built both debug binaries from the same checkout with the same compiler.
+The candidate used the patch integrated at 956bb11. Each trial sent one
+warm-up, 64 distinct misses and 64 warm repeats. All six trials used 65
+upstream questions. Warm hits added no upstream traffic or connections.
+
+| Trial | Earlier handshakes | Pooled handshakes | Earlier cold p95 (µs) | Pooled cold p95 (µs) |
+|---|---:|---:|---:|---:|
+| 1 | 65 | 1 | 42,986 | 382 |
+| 2 | 65 | 1 | 43,030 | 420 |
+| 3 | 65 | 1 | 42,985 | 397 |
+
+The [integrated lifecycle test](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50452391971/job/155673258056)
+used two views of the same upstream. It observed one separate stream for each
+view, reuse on subsequent misses, a new handshake after idle expiry and no
+peer query for a warm read. The [test](../../tools/perf/check_dot_reuse.py)
+runs inside an isolated loopback namespace.
+
+These debug timings are sensitive to socket scheduling and the Python peer.
+Keep S05-DOT-REUSE open for a pinned original comparison, certificate
+rotation, mid-exchange disconnects and independent review. S15 requires
+dedicated-host measurements.

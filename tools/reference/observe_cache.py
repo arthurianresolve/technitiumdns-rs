@@ -51,6 +51,18 @@ def verify(rows, spec):
                     f'cache publication {offset + index} differs: {row}')
 
 
+def verify_pair(record, spec, stock_paths):
+    a, b = json.loads(record.read_bytes())
+    require(a['pid'] != b['pid'] and a['rows'] == b['rows'] and a['binary'] == b['binary']
+            and a['instrumented_pool'] == b['instrumented_pool'], 'instrumented pair differs')
+    for item, stock in zip((a, b), stock_paths, strict=True):
+        provenance = json.loads(stock.read_bytes())['provenance']
+        require(item['source'] == provenance['source_commit'] and item['stock'] == replay.sha(stock)
+                and item['probe'] == replay.sha(PROBE) and item['controls'] == 6
+                and item['binary'] != provenance['daemon_executable_sha256'], 'cache provenance differs')
+        verify(item['rows'], spec)
+
+
 def run():
     spec, original = replay.inputs_and_reference()
     replay.isolated()

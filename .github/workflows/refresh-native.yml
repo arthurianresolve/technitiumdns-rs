@@ -1,14 +1,11 @@
 name: Native candidate source refresh
 on:
-  push:
-    branches: [s05-dot-reuse-81312b6]
-    paths:
-      - 'crates/**'
-      - 'tools/reference/refresh_native_pairs.sh'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   replay:
+    if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

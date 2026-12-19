@@ -2,7 +2,7 @@
   "case": "S05-STALE-002",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "51c3d7c61cbe66825754fc32bc1a87925efce253",
+    "source_commit": "b17f0d082f622c5c76e586d7085786ceb68655ff",
     "source_committed": true,
     "source_sha256": {
       "tools/reference/capture_native_stale_referral.sh": "78a886557360ed3b9750c44af906ffc05eaff187aab2a94f805c45b3bd891fe6",
@@ -22,7 +22,7 @@
       "crates/tdns-resolver/src/config.rs": "901dc4ec34ec57e2574b4c5bcff24b70c216adcebc082d14305d449a904b8f5c",
       "crates/tdns-resolver/src/pool.rs": "a63f2a78d3a8d89ca9055af54072fdf11d3cc1ca3ffd3f508d305d7c97d89080",
       "crates/tdns-resolver/src/reply.rs": "ce6f453134c73bed93937da3f25a31adcdb1370c38a87bb383a2733722c82462",
-      "crates/tdns-resolver/src/lib.rs": "d7b765f133e2caf27210d5cd75b33cb10c3dc09e1a9c1edbd500113ca47d5a2c",
+      "crates/tdns-resolver/src/lib.rs": "f1fc9ac472f24c40b1aa71b0c0ff796e4494e00ea5e550051234a2df3b1c85b8",
       "crates/tdns-resolver/src/native.rs": "a7d9fc9596aa1a48f048be782f3fcf4a7e1dd703db7792d8605ce386a64f0708",
       "crates/tdnsd/src/dns.rs": "b0c425e06160b486abbfb317c8c86055158f5d78e06e545a40d751672e069411",
       "crates/tdnsd/src/main.rs": "3d0cdeefb096861b51f39f97ce3d84ef06a30cd32f616fbf6c7db99509c6378f",
@@ -32,12 +32,12 @@
       "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c",
       "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934"
     },
-    "daemon_executable_sha256": "f229842f6d5975e6a8dffe1834a8c1b6912b4de2b8a505100d0a178860a27ab1",
+    "daemon_executable_sha256": "e38f18a8034a0b4196be63e7adf7c19dd1bda60ac29a362e22e043d800d4b1a7",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "input_sha256": "5db86958867e315a1ea6498589e2dfacbe1a5b8bc4a7cb8afc4bd85b666b3f81",
     "original_reference_sha256": "393fdd379f006f54505d3c95c57479753ee9bdee3e1f8da5a6a2dfb3a8cdc380"
   },
-  "process_id": 1272859,
+  "process_id": 10820,
   "result": {
     "observer_control": true,
     "prime": {

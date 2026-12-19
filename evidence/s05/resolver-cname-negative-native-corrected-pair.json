@@ -1,16 +1,16 @@
 {
   "case": "S05-ECS-001",
-  "source_commit": "51c3d7c61cbe66825754fc32bc1a87925efce253",
-  "daemon_executable_sha256": "4fc1a02b924c833f2bf474c0d2313fe495b793845648a5aef17de82f281f89bb",
+  "source_commit": "b17f0d082f622c5c76e586d7085786ceb68655ff",
+  "daemon_executable_sha256": "e38f18a8034a0b4196be63e7adf7c19dd1bda60ac29a362e22e043d800d4b1a7",
   "first_report": "evidence/s05/resolver-cname-negative-native-corrected-a.json",
-  "first_sha256": "2e33f3c17a004c59b2cef5caccd58cae72a7492f3e44c0d5536164dc5f519bfe",
+  "first_sha256": "1f817e95de1ac2a0ff615c056e017ad0cb0aabacf4d07269a3b1d4678f1b8215",
   "second_report": "evidence/s05/resolver-cname-negative-native-corrected-b.json",
-  "second_sha256": "000681ae5d235772b38cc455eadde49f7e101034b7ae34eab2bf47aae63bbaca",
+  "second_sha256": "3f7f21ed2bc882bef7998d0f46e7bf681288126d19cc2c313ebcec6dc07904f7",
   "process_ids": [
-    1197579,
-    1197581,
-    1197693,
-    1197711
+    9124,
+    9125,
+    9232,
+    9233
   ],
   "controls_rejected": [
     "client CNAME removed",

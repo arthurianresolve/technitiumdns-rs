@@ -2,7 +2,7 @@ name: DoT reuse
 
 on:
   push:
-    branches: [dev, s05-dot-reuse-81312b6]
+    branches: [dev]
     paths:
       - 'tools/perf/check_dot_reuse.py'
       - 'tools/perf/profile_forwarding_tls.py'

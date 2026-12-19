@@ -1,6 +1,6 @@
 {
   "case": "S05-ECS-001",
-  "source_commit": "51c3d7c61cbe66825754fc32bc1a87925efce253",
+  "source_commit": "b17f0d082f622c5c76e586d7085786ceb68655ff",
   "source_sha256": {
     "tools/reference/replay_iterative_unsolicited_ecs.py": "14f6bc393eacc7413399fcac218ccc00f8330c3638595b6c156259dfbf07d0fb",
     "tools/resolver-spike/src/validation_trials/reference_peer.rs": "a7b2f027e6b2ecd1ca30ee716e296ef75755855f65e021b58d4b7d1942b2bf86",
@@ -18,7 +18,7 @@
     "tools/resolver-spike/Cargo.lock": "8e7ffad949c886679defe717b87f24e0e645e61fff8945a1f09c73a405a977b2",
     "crates/tdns-resolver/src/backend/diagnostics.rs": "dc4bd9541f55a4b905af4b7dbdba9943a996b0ae8f3f1dccdc39c8c8210b5232",
     "crates/tdns-resolver/src/config.rs": "901dc4ec34ec57e2574b4c5bcff24b70c216adcebc082d14305d449a904b8f5c",
-    "crates/tdns-resolver/src/lib.rs": "d7b765f133e2caf27210d5cd75b33cb10c3dc09e1a9c1edbd500113ca47d5a2c",
+    "crates/tdns-resolver/src/lib.rs": "f1fc9ac472f24c40b1aa71b0c0ff796e4494e00ea5e550051234a2df3b1c85b8",
     "crates/tdns-resolver/src/reply.rs": "ce6f453134c73bed93937da3f25a31adcdb1370c38a87bb383a2733722c82462",
     "crates/tdns-cache/src/lib.rs": "900413503005e0e64fa095258d42dd085efcd575bc21dd1f48d07f69a2243123",
     "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
@@ -36,14 +36,14 @@
     "crates/tdns-wire/Cargo.toml": "fa0e054a9f6b564ffd5183ad8b814e32d699934c2fa9b21551c0adb775a8d3da",
     "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c"
   },
-  "daemon_executable_sha256": "f9c55be90d4f48e6566bd2df0016ecd28fd897d8dd86242a8fdadc30db253410",
-  "peer_executable_sha256": "704641a31001f1f0f8590eb36190867fa38b743938f452fdc7484684f57772f6",
+  "daemon_executable_sha256": "8cc04050b7642a5a5efc30947b079c6ae6e0e069b10ccccdb2391386679579b6",
+  "peer_executable_sha256": "a7a7270584478fb6f489b6eb36f4cfb76966d79df92dc950c9e8c7e8b443aa76",
   "process_ids": [
-    1228633,
-    1228637,
-    1228639,
-    1228641,
-    1228643
+    15576,
+    15582,
+    15584,
+    15586,
+    15588
   ],
   "controls_rejected": [
     "warm client answer admitted",
