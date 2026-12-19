@@ -1,0 +1,42 @@
+name: Capture DNSCrypt decisions
+on:
+  workflow_dispatch:
+  push:
+    branches: [s05-dot-reuse-81312b6]
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/**'
+      - 'tools/decision-coverage/dnscrypt*'
+      - 'tools/transport/dnscrypt/paired.py'
+      - 'evidence/dnscrypt/**'
+      - 'evidence/s05/resolver-ecs-*.json'
+      - '.github/workflows/refresh-decisions.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check decision input boundary controls
+        run: python3 -B tools/decision-coverage/dnscrypt_freshness_test.py
+      - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt
+      - run: cargo +1.99.1 fetch --locked
+      - name: Replay both uninstrumented and instrumented release-profile tests
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/dc-target
+          RUSTUP_TOOLCHAIN: 1.99.1
+        run: |
+          rustfmt --edition 2024 --check tools/decision-coverage/dnscrypt_*.rs
+          file=evidence/dnscrypt/decisions.json
+          python3 -B tools/decision-coverage/dnscrypt.py --release > "$RUNNER_TEMP/record"
+          cp "$RUNNER_TEMP/record" "$file"
+          python3 -B tools/decision-coverage/dnscrypt.py --freshness
+          sha256sum "$file"
+          gzip -nc "$file" | base64 -w 1024 | sed 's/^/decision:/'
