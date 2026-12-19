@@ -84,7 +84,8 @@ server.ForwarderRetries = 1;
 server.ForwarderTimeout = 1000;
 server.DnssecValidation = !iterative || validation;
 server.UdpPayloadSize = spec.GetProperty("udp_limit").GetUInt16();
-bool ecsTrial = spec.GetProperty("case").GetString() == "S05-ECS-001";
+bool ecsTrial = spec.TryGetProperty("case", out var caseId)
+    && caseId.GetString() == "S05-ECS-001";
 if (ecsTrial)
 {
     server.EDnsClientSubnet = true;
