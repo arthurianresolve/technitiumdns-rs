@@ -41,7 +41,7 @@ native() {
     echo "Capturing $name"
     mkdir -p ".reference/native-${name//_/-}-runs"
     for file in "$a" "$b"; do
-        report=$(isolated "$name" "TDNS_${namespace}_PARENT_NETNS=$outer" python3 -B "$script" "$binary")
+        report=$(isolated "$name" "TDNS_${namespace}_PARENT_NETNS=$outer" TDNS_STALE_CNAME_PHASE=post_fix python3 -B "$script" "$binary")
         [[ $report == "$root"/.reference/*/comparison.json ]]
         cp "$report" "$file"
     done
