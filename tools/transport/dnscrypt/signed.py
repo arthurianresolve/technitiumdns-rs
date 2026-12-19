@@ -40,6 +40,13 @@ def query(addr, source, name, tcp, cd, ident, edns=True):
     return a[3] & 15, bool(a[3] & 32), int.from_bytes(a[6:8], "big"), a
 
 
+def peer_query(source, transport, question, rrtype, validate):
+    # The native recursive cache requests signatures in both views. Only
+    # local validation sets CD on the upstream query, including on TC retry.
+    cd = str(validate).lower()
+    return f"{source} {transport} {question} {rrtype} {cd} true"
+
+
 def matrix(daemon, peer, suite, mode, family):
     if family == 6:
         with socket.socket(socket.AF_INET6) as s:
@@ -89,13 +96,12 @@ def matrix(daemon, peer, suite, mode, family):
                 for question, rrtype, validate in [(name.decode()+".",1,True), (".",48,True),
                                                    (name.decode()+".",1,False)]:
                     for transport in (["udp", "tcp"] if mode == "retry" else ["udp"]):
-                        flag = str(validate).lower()
-                        expected.append(f"{source} {transport} {question} {rrtype} {flag} {flag}")
+                        expected.append(peer_query(source, transport, question, rrtype, validate))
             sp.run([peer, "large", public], check=True, timeout=10)
             count += 2
             for question, rrtype in [("large.", 1), (".", 48)]:
                 for transport in (["udp", "tcp"] if mode == "retry" else ["udp"]):
-                    expected.append(f"{source} {transport} {question} {rrtype} true true")
+                    expected.append(peer_query(source, transport, question, rrtype, True))
             upstream.stdin.close()
             upstream.wait(timeout=5)
             observed = upstream.stdout.read().splitlines()
