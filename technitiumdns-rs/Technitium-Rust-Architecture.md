@@ -240,7 +240,7 @@ Q009, Q010 and Q031 have [resolver reruns](../evidence/s05/EXIT.md#integration-r
 
 ### Authority and transport decisions
 
-The [authority and transport checks](Technitium-Rust-Authority-Checks.md) add 18 planned cases from the Knot DNS comparison. Keep the existing Technitium references for compatibility. Record Rust-specific requirements and optional interoperability observations separately. No dependency, service, production setting or previous acceptance record changes here.
+The [authority and transport checks](Technitium-Rust-Authority-Checks.md) cover 18 cases from the Knot DNS comparison. The [register](Technitium-Rust-Behaviour-Questions.tsv) records Q034–Q037 as resolved for eight cases in the [original S06 review](../evidence/s06/EXIT.md). The ten cases under Q038–Q042 remain open at S07, S10 and S15. The integrated S06 rerun still requires review. Keep the existing Technitium references for compatibility. Record Rust-specific requirements and optional interoperability observations separately. No dependency, service, production setting or previous acceptance record changes here.
 
 1. Begin with Q011 and a working peer control. Stage zone changes against the last committed generation. Publish only validated, durable state. Track catalogue ownership separately from the DNS name.
 2. Keep draft DELEG interpretation disabled by default. Preserve unknown data and prove ordinary referrals work independently. Recheck draft and registry changes before testing optional behaviour.
@@ -406,7 +406,7 @@ The [DNS policy and resolver cases](Technitium-Rust-DNS-Checks.md) cover Q021–
 
 ### Operational resilience
 
-Run the [ten resilience cases](Technitium-Rust-Operational-Resilience.md) for Q029–Q033. The first gate checks its own component. Preserve each later integration result separately under the same case ID with the backend, build and run identified. The new cases exercise existing behaviours and leave the API inventory unchanged.
+Run the [ten registered resilience cases](Technitium-Rust-Operational-Resilience.md) for Q029–Q033. Include the supplemental `S05-SOURCE-ADMISSION` check when rerunning Q031. The first gate checks its own component. Preserve each later integration result separately under the same case ID with the backend, build and run identified. The new cases exercise existing behaviours and leave the API inventory unchanged.
 
 | Question | First gate | Integration evidence |
 |---|---|---|
