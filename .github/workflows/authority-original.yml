@@ -1,0 +1,52 @@
+name: Reproduce authority and resolver boundary
+on:
+  workflow_dispatch:
+  push:
+    branches: [verify-scoped-timers-5e822e2]
+    paths:
+      - '.github/workflows/authority-original.yml'
+      - 'tools/reference/capture_authority.sh'
+      - 'tools/reference/Authority/**'
+      - 'tools/reference/ZoneLifecycle/**'
+      - 'tools/reference/NativeRoutes/**'
+      - 'tools/reference/Referral/**'
+      - 'tools/reference/NativeAdmission/**'
+permissions:
+  contents: read
+jobs:
+  original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: bash tools/reference/bootstrap.sh
+      - name: Repeat each original twice and compare the normalized review
+        run: |
+          set -euo pipefail
+          for mode in authority zones routes referral admission; do
+            bash tools/reference/capture_authority.sh "$mode"
+          done
+          PYTHONPATH=tools/reference python3 -B - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          import compare_authority, compare_zones, compare_referral, compare_native_admission
+
+          for name, verifier in [('authority', compare_authority), ('zones', compare_zones),
+                                 ('referral', compare_referral), ('admission', compare_native_admission),
+                                 ('routes', None)]:
+              review, = Path(f'.reference/{name}-runs').glob('run.*/review.json')
+              if verifier:
+                  verifier.verify()
+                  expected = verifier.DIGEST
+              else:
+                  # The later upstream DO observation includes all 73 requests.
+                  expected = '9026f3dab48d810765cdc3064eba4636edffd898e71f095581d2c400fa1c43e1'
+              digest = sha256(review.read_bytes()).hexdigest()
+              print(name, digest)
+              if digest != expected:
+                  raise ValueError(f'{name} paired reference differs')
+          PY
+      - if: failure()
+        run: find .reference -name 'reference-*.stderr' -size +0 -print -exec tail -10 {} \;
