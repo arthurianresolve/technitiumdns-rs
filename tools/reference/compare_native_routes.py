@@ -8,7 +8,7 @@ from pathlib import Path
 
 from compare_authority import ROOT, paired, provenance, read_rows, response, write_review
 from compare_policy_lists import require
-from replay_authority import RD
+from replay_authority import RD, query
 from replay_native_routes import (ADDRESS, ADDRESSES, APEX, CASE, CLIENTS, EDIT, EXACT, FIRST,
                                   MODES, NAMES, ORDERS, PREFIXES, cases)
 
@@ -29,6 +29,16 @@ def check_route(mode, client, name):
     return {EXACT: ('exact', EXACT), 'y.' + APEX: ('wildcard', '*.' + APEX)}.get(name, ('catchall', '*'))
 
 
+def observed_do(event, name):
+    # Match the entire request, including the empty OPT. Only ID and DO vary.
+    wire = bytes.fromhex(event['query_hex'])
+    ident = int.from_bytes(wire[:2], 'big')
+    for bit in (False, True):
+        if wire == query(ident, name, 1, RD, dnssec_ok=bit):
+            return bit
+    raise ValueError(f'{name} unexpected upstream query')
+
+
 def normalize(rows, original=False):
     """Keep every cold observation. Fold a warm row only after a complete comparison."""
     result = []
@@ -46,8 +56,9 @@ def normalize(rows, original=False):
         events = row['upstream']
         require(len(events) <= 1, f'{ident} extra upstream')
         for event in events:
-            require(event['peer'] in ADDRESSES and response(event, name, 1, RD,
-                                                            dnssec_ok=True) ==
+            # Observe the original independently. Enforce the Rust policy on replay.
+            bit = observed_do(event, name) if original else True
+            require(event['peer'] in ADDRESSES and response(event, name, 1, RD, dnssec_ok=bit) ==
                     ['8180', [f'{name}. 60 IN A {ADDRESS}'], [], []], f'{ident} upstream drift')
         # Client IDs differ across variants and are checked above. Compare
         # every other byte, even when the semantic records are equivalent.
@@ -122,7 +133,11 @@ def capture(rows):
     for row in pairs:
         peer, _ = check_route(row['mode'], row['client'], row['name'])
         require(row['peer'] == peer, f"{row['id']} app or zone and observed peer disagree")
-    return dict(pairs=pairs, impact=summarize(pairs))
+    # Retain per-exchange observations in the private paired review. A changed
+    # bit in only one process must fail paired() even if client replies agree.
+    upstream_do = [dict(id=row['id'], peer=event['peer'], do=observed_do(event, row['name']))
+                   for row in rows for event in row['upstream']]
+    return dict(pairs=pairs, impact=summarize(pairs), upstream_do=upstream_do)
 
 
 def verify():

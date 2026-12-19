@@ -74,7 +74,7 @@ def normalize(rows, original):
             peer = exchange['peer']
             require(peer in ADDRESSES and kind == 1 and flags == 0x100, f'{ident} unexpected peer')
             # Peer transaction IDs are random. Check correlation before omitting them.
-            require(response(exchange, name, kind, flags) ==
+            require(response(exchange, name, kind, flags, dnssec_ok=not original) ==
                     ['8180', [f'{name}. 60 IN A {ADDRESSES[peer]}'], [], []],
                     f'{ident} peer reply drift')
             peers.append(peer)
