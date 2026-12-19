@@ -182,8 +182,8 @@ client IDs and the plain peer response correlation remain checked.
 The corrected unsigned UDP backend reserves the peer budget inside the worker
 deadline, splits it between an EDNS attempt and one plain attempt when at
 least two seconds are available, and retries only after an EDNS timeout. The
-daemon test now receives a plain second question, answers it and observes a
-cold and warm A. A separate complete-outage test observes exactly two peer
+historical daemon test received a plain second question, answered it and
+observed a cold and warm A. A separate complete-outage test observes exactly two peer
 queries, a typed timeout reply and zero warm peer work. Budgets shorter than
 two seconds keep one attempt. Checked DNSSEC, iterative, child and encrypted
 routes do not use the plain fallback. A checked UDP route control with the same
@@ -196,6 +196,24 @@ force ID reuse. The client ID and plain peer response correlation are checked.
 This wire-level difference is recorded in the
 [compatibility register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 and awaits independent review. This correction does not itself reaccept S05.
+
+The later [matched native first](resolver-timeout-fallback-native-candidate-a.json),
+[independent repeat](resolver-timeout-fallback-native-candidate-b.json) and
+[pair comparison](resolver-timeout-fallback-native-comparison.json) at source
+`458cf4d` returned A `192.0.2.29` at TTL 60 on both cold and warm client
+queries, matching the pinned original answers. The Rust peer received an EDNS
+DO=1 query and a plain no-OPT retry for **each** client query, or `[2,2]`
+peer work versus the original `[2,0]`. Nine controls rejected mutations to
+the client answers, warm retry, peer DO bit, source or executable digest,
+process identity, namespace invocation and frozen original digest. The two
+fresh daemon processes used independent `unshare` invocations but their child
+network namespace inode was recycled; distinct inode values are not claimed.
+The candidate's direct cache state was not observed. The focused
+[`tdnsd` regression](../../crates/tdnsd/tests/resolver_failure.rs) separately
+substitutes A `192.0.2.30` on the second plain reply and observes that new
+warm answer; that changed-peer result was not part of the matched capture.
+Keep `S05-EDNS-PLAIN-UNCACHED` pending individual review and integrated S05
+acceptance.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --timeout-fallback

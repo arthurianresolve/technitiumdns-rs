@@ -412,6 +412,16 @@ verify_native_zero_denial_export(zero_denial_native_dir,
                                  zero_denial_spec, zero_denial_reference,
                                  require_current=False)
 print('S05 archived native TTL-zero scoped denial pair matches frozen packets, captured source and nine controls; direct daemon cache metadata remains unobserved.')
+zero_denial_native_current_dir = s05 / 'resolver-ecs-zero-denial-native-current'
+zero_denial_native_current_paths = [zero_denial_native_current_dir / name for name in
+                                    ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
+verify_group(ROOT, zero_denial_native_current_paths,
+             'c575ce6ad545b5ddcfbceaf15dba7cc1a218e07d3c0d317a3021afdf34ece19b',
+             'S05 current source-bound native TTL-zero scoped denial pair')
+verify_native_zero_denial_export(zero_denial_native_current_dir,
+                                 zero_denial_spec, zero_denial_reference,
+                                 require_current=True)
+print('S05 current native TTL-zero scoped denial pair matches frozen packets, current source and nine controls; direct daemon cache metadata remains unobserved.')
 signed_ecs_paths = [s05 / name for name in (
     'resolver-validation-ecs-inputs.json',
     'resolver-validation-ecs-reference.json',

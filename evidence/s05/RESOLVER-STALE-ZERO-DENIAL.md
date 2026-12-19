@@ -98,7 +98,16 @@ explanation of the measured result, not a substitute for the observation.
 
 ## Matched Rust daemon replay
 
-At source commit `6a8cc8c305c42cab49d9b1e4d829ca470e9b176e`, the
+The [historical source-bound pair](resolver-ecs-zero-denial-native/comparison.json)
+was captured at `6a8cc8c305c42cab49d9b1e4d829ca470e9b176e`. A refreshed
+[current-source pair](resolver-ecs-zero-denial-native-current/comparison.json)
+was captured at `b32c08ba27d53cb252e9055f2ae8c151f4902b40` after the evidence
+and resolver test changes. The current report source map, crate tree OID,
+retained daemon digest, distinct process IDs and pinned export hash were
+independently checked; archived and current typed comparisons differ only in
+randomized upstream DNS IDs.
+
+At the historical source commit, the
 [portable candidate A](resolver-ecs-zero-denial-native/candidate-a.json) and
 [independent candidate B](resolver-ecs-zero-denial-native/candidate-b.json)
 replayed the exact ten frozen client queries and eight original peer response
@@ -119,15 +128,20 @@ effect but does not expose Rust daemon cache metadata; the in-process
 regression is the only direct Rust state observation. These are pending
 individual compatibility adjudication, not approved differences.
 
-The ignored raw runs and retained daemon executable remain under
+The historical ignored raw runs and retained daemon executable remain under
 `.reference/native-ecs-zero-denial-runs/capture.IACpQx/`. Public A/B SHA-256
 are `8915842eb21c8180c0d58fe1a97946876e318181c2674db4b6287b07337dbf60`
 and `75dde84fd55355095f1d6f099f459c22923f40cf3953fb940a594b89d2b7ddd3`;
 the pair SHA-256 is `84e48b39fc8bc1b14392302081df54bdcb22eda5fdc3ff460981bd3f1aa00500`.
-An independent reviewer reran the raw comparison and portable offline
+An independent reviewer reran the historical raw comparison and portable offline
 verification, checked the binary and source digests and found no evidence
 integrity defect. Reproduce the Rust capture and export using the
 [reference instructions](../../tools/reference/README.md#q027-ttl-zero-ecs-denial-replay).
+
+The current public A/B reports and comparison are verified by
+`tools/reference/verify_evidence.py`; the ignored raw capture remains local.
+The current capture did not add new behavioral coverage or resolve the
+individual TTL, ECS-source, DO-bit or retained-state adjudications.
 
 Next evidence: independently adjudicate the client TTL, ECS source, DO-bit
 and retained-state differences and rerun current integrated S05 acceptance

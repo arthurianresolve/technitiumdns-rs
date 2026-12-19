@@ -626,7 +626,8 @@ The historical source-bound native daemon [run A](resolver-ecs-v6-cap-native-can
 
 The pre-native-UDP [run A](resolver-ecs-v6-cap-native-candidate-6eda51f-a.json) and [run B](resolver-ecs-v6-cap-native-candidate-6eda51f-b.json) used a low-debuginfo, nonincremental fresh build at source `6eda51f9eff5fd44919f30352dad6000fafc1151`; daemon SHA-256 was `3c061707479c68310a8f98d062510daf5f8dd12215885ed6b896c7f8ed422c70`. Distinct loopback-only processes `4080420` and `4080468` repeated the original's exact client and peer packet schedule, rejected the same seven controls, and returned normalized answers and original comparisons identical to the earlier Rust pair. Raw runs remain ignored under `.reference/native-ecs-v6-cap-runs/run.tcsm8g9l/` and `run.ubiooe7q/`. The offline verifier checks those committed historical source blobs without claiming current freshness.
 
-The historical `a515079` [run A](resolver-ecs-v6-cap-native-candidate-a515079-a.json) and [run B](resolver-ecs-v6-cap-native-candidate-a515079-b.json) used a fresh locked offline Rust 1.99.1 build at source `a51507983697cb76a56d89f2f7d831b7b3f97b48`; immutable daemon SHA-256 was `aafa8693e604d9c09698982525aed3888eaabee5ce62c4f4261f4bd02feda86d`. Distinct loopback-only daemon PIDs `1617` and `1673` repeated the original's exact IPv6 client and peer packets, rejected the same seven controls, and returned the same normalized answers and original comparison as both historical Rust pairs. Report SHA-256 digests are `a024947617d70cb916e2aa4ec168b6635265464ac01d6b611286bc1b689c826b` and `8e9b31a5831f39a98aefb2ecdde1c870a98da127ee8921d505e1db38a6658ba6`. Raw runs remain ignored under `.reference/native-ecs-v6-cap-runs/run.vzavpfko/` and `run.kupjx7k0/`; only normalized reports are committed. The current [IPv6 run A](resolver-ecs-v6-cap-native-candidate-a.json) and [run B](resolver-ecs-v6-cap-native-candidate-b.json) at source `d6f6b90b9ab85f46ada56bccd4a88c094c49da36` used immutable daemon SHA-256 `d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`, distinct PIDs `172240` and `172313`, and matched the original comparison and all historical Rust outcomes. Seven controls rejected. Normalized report SHA-256 digests are `8bf31593a36740390d62cee87ed90eedc3284ecb1909e0e9c9c3b597e6ae53e5` and `d47a6d16d23b350570dcf07164491969423b863756d740457cd022de4771ba84`; the `e3db628` pair remains historical. Raw runs remain ignored under `.reference/native-ecs-v6-cap-runs/capture.iPMm4m/`. Direct Rust cache metadata remains unobserved, and `S05-ECS-V6-CAP-REPLY` remains pending independent review.
+The historical `a515079` [run A](resolver-ecs-v6-cap-native-candidate-a515079-a.json) and [run B](resolver-ecs-v6-cap-native-candidate-a515079-b.json) used a fresh locked offline Rust 1.99.1 build at source `a51507983697cb76a56d89f2f7d831b7b3f97b48`; immutable daemon SHA-256 was `aafa8693e604d9c09698982525aed3888eaabee5ce62c4f4261f4bd02feda86d`. Distinct loopback-only daemon PIDs `1617` and `1673` repeated the original's exact IPv6 client and peer packets, rejected the same seven controls, and returned the same normalized answers and original comparison as both historical Rust pairs. Report SHA-256 digests are `a024947617d70cb916e2aa4ec168b6635265464ac01d6b611286bc1b689c826b` and `8e9b31a5831f39a98aefb2ecdde1c870a98da127ee8921d505e1db38a6658ba6`. Raw runs remain ignored under `.reference/native-ecs-v6-cap-runs/run.vzavpfko/` and `run.kupjx7k0/`; only normalized reports are committed. The earlier [IPv6 run A](resolver-ecs-v6-cap-native-candidate-a.json) and [run B](resolver-ecs-v6-cap-native-candidate-b.json) at source `d6f6b90b9ab85f46ada56bccd4a88c094c49da36` used immutable daemon SHA-256 `d25dbd9fa70929085806f46754bd50dcb03480401fcb49f4cf84cbe2c574e3b2`, distinct PIDs `172240` and `172313`, and matched the original comparison and all historical Rust outcomes. Seven controls rejected. Normalized report SHA-256 digests are `8bf31593a36740390d62cee87ed90eedc3284ecb1909e0e9c9c3b597e6ae53e5` and `d47a6d16d23b350570dcf07164491969423b863756d740457cd022de4771ba84`; the `e3db628` pair remains historical. Raw runs remain ignored under `.reference/native-ecs-v6-cap-runs/capture.iPMm4m/`. Direct Rust cache metadata remains unobserved, and `S05-ECS-V6-CAP-REPLY` remains pending independent review.
+
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --ecs-cap-wire
@@ -851,19 +852,33 @@ cargo +1.99.1 test --locked --offline -p tdnsd --test process rejects_invalid_ec
 python3 -B tools/reference/verify_evidence.py
 ```
 
-## Current native ECS rerun after scoped-cache correction
+## Refreshed source-bound native ECS pairs
 
-The five current paired `--resolver-config` daemon reports below were recaptured from committed source `fb62623b97e06fdecdb7bcd8035f6a6cbff1df60` after the [scoped TTL-zero correction](../../crates/tdns-resolver/src/pool.rs). Each pair passed its standalone offline report and independent-process comparator; all ten preceding reports were preserved as byte-identical [pre-scope archives](resolver-ecs-zero-boundaries-native-pre-scope-a.json) and validated against their committed source blobs. The normalized DNS outcomes in all five pairs equal their respective pre-scope reports. The source change did not alter these frozen schedules.
+The five linked `--resolver-config` pairs were refreshed after the scoped-cache
+correction. Each report retains its own committed source, executable digest and
+distinct daemon or runner process IDs. The earlier `fb62623` table and
+[pre-scope archives](resolver-ecs-zero-boundaries-native-pre-scope-a.json)
+remain historical source-bound observations. The refreshed typed DNS results
+agree with their earlier pairs; the iterative normal signed control now also
+types the DO=1, A-plus-RRSIG client response under disabled validation.
 
-| Current pair | Distinct process IDs | Report SHA-256 A / B | Controls |
-| --- | --- | --- | ---: |
-| [Zero boundary](resolver-ecs-zero-boundaries-native-candidate-a.json) / [B](resolver-ecs-zero-boundaries-native-candidate-b.json) | `257568,257569,257731,257732` | `23a67fd4… / f76c88b0…` | 6 report + 2 pair |
-| [Private source](resolver-ecs-private-daemon-candidate-a.json) / [B](resolver-ecs-private-daemon-candidate-b.json) | `262173,262174,262175,262289,262290,262291` | `267d20ad… / 62a8dd42…` | 4 report |
-| [IPv6 cap](resolver-ecs-v6-cap-native-candidate-a.json) / [B](resolver-ecs-v6-cap-native-candidate-b.json) | `266589,266680` | `050e278a… / bf274c16…` | 7 report |
-| [Iterative unsolicited ECS](resolver-iterative-unsolicited-ecs-candidate-a.json) / [B](resolver-iterative-unsolicited-ecs-candidate-b.json) | `274529,274533,274535,274537,274539,274587,274591,274593,274618,274624` | `bffc4d21… / 084414ed…` | 4 report |
-| [Benchmarking source](resolver-ecs-benchmark-source-native-candidate-a.json) / [B](resolver-ecs-benchmark-source-native-candidate-b.json) | `278793,278921` | `9883d44c… / ca29d8d4…` | 5 report + 2 pair |
+| Pair | Source | Distinct process IDs | Report SHA-256 A / B | Controls |
+| --- | --- | --- | --- | ---: |
+| [Zero boundary](resolver-ecs-zero-boundaries-native-candidate-a.json) / [B](resolver-ecs-zero-boundaries-native-candidate-b.json) | `73eead1` | `720132,720133,720295,720296` | `d985ce15… / 3a0d7494…` | 6 report + 2 pair |
+| [Private source](resolver-ecs-private-daemon-candidate-a.json) / [B](resolver-ecs-private-daemon-candidate-b.json) | `73eead1` | `727327,727328,727329,727443,727444,727445` | `b350a835… / d4d3cb7c…` | 4 report |
+| [IPv6 cap](resolver-ecs-v6-cap-native-candidate-a.json) / [B](resolver-ecs-v6-cap-native-candidate-b.json) | `a4e93b2` | `887702,887773` | `9bbaf527… / a31ff9e6…` | 7 report |
+| [Iterative unsolicited ECS](resolver-iterative-unsolicited-ecs-candidate-a.json) / [B](resolver-iterative-unsolicited-ecs-candidate-b.json) | `cc4233c` | `814549,814553,814555,814559,814561,814633,814637,814639,814685,814687` | `1b45477f… / f5b1eec2…` | 6 report |
+| [Benchmarking source](resolver-ecs-benchmark-source-native-candidate-a.json) / [B](resolver-ecs-benchmark-source-native-candidate-b.json) | `73eead1` | `734842,734981` | `4d4a5fd8… / 0d8bdec7…` | 5 report + 2 pair |
 
-The UDP/TCP daemon SHA-256 for the four non-iterative pairs was `1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de`. The iterative fixture-roots daemon SHA-256 was `0c42723b57ebf34e397c17410b4cb2dc07a920d3b5c6de4133a05413852e71f0`, and its independent peer executable SHA-256 was `9105899f62e63d7bb1fdaef16486b62f2e05e4ac613978c898c6517d797cdad6`. Full report digests and source maps are in the JSON reports and [offline verifier](../../tools/reference/verify_evidence.py). All raw packets, build logs and failed attempts remain ignored under `.reference/`; only generated Cargo target trees were cleaned.
+The four non-iterative pairs have daemon SHA-256
+`669fa05d90b175243b8983f6085cb551d228c3779a49066151aa13c6edfa26b1`.
+The iterative fixture-roots daemon SHA-256 is
+`0ffc7d68a3dd5a2339a9dfc7e159ef77858c50ddd4c48249c1d5af8b6db6694a`,
+and its independent peer SHA-256 is
+`dac23f5754391bb6840457a2fc0203ebdc1f52ece26e4fb81db0c1d3508f0220`.
+Full digests and source maps are in the JSON reports and
+[offline verifier](../../tools/reference/verify_evidence.py). Raw packets,
+build logs and failed attempts remain ignored under `.reference/`.
 
 This rerun does not add direct Rust daemon cache metadata. Private-source disclosure and warm ECS differences, the original's separate `/24` Benchmarking-range cache tags versus Rust's shared unscoped answer, zero-cap policy, validated outbound routes and encrypted ECS routes still require individual review or additional observations. Q043 and S05 remain open; no deviation is approved by this freshness rerun.
 
