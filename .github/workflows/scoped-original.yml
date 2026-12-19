@@ -37,3 +37,7 @@ jobs:
       - run: rustup toolchain install 1.99.1 --profile minimal
       - run: cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml
       - run: python3 -Bu tools/reference/repeat_signed_original.py
+      - name: Show synthetic test diagnostics on failure
+        if: failure()
+        run: |
+          find .reference/resolver-signed-*-runs -name '*.stderr' -size +0 -print -exec tail -12 {} \;
