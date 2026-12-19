@@ -46,7 +46,8 @@ def normalize(rows, original=False):
         events = row['upstream']
         require(len(events) <= 1, f'{ident} extra upstream')
         for event in events:
-            require(event['peer'] in ADDRESSES and response(event, name, 1, RD) ==
+            require(event['peer'] in ADDRESSES and response(event, name, 1, RD,
+                                                            dnssec_ok=True) ==
                     ['8180', [f'{name}. 60 IN A {ADDRESS}'], [], []], f'{ident} upstream drift')
         # Client IDs differ across variants and are checked above. Compare
         # every other byte, even when the semantic records are equivalent.

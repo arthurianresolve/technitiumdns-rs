@@ -1,0 +1,32 @@
+{
+  "case": "S05-UPSTREAM-DO",
+  "observation": "For this Rust native-forwarding candidate replay, every outbound EDNS query set DNSSEC OK even though the synthetic clients queried without DO. This report does not claim that the pinned original used the same outbound bit; the exact original packet observation for this route matrix is missing.",
+  "candidate": {
+    "source_commit": "4428e7dab907838bfdbe5c6d327d2f3f2c04e4d4",
+    "crates_tree_oid": "5b629614c5e10e11fca485bcc17ed88c2e786900",
+    "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "daemon_sha256": "2d8a17a066e546efee9c6c746e39387402077259c7e9b11d966d70dcda9d6f43",
+    "capture_sha256": "eaed20cef1fe7167391acd25fa223e85cc157021d60ac8b457f1a014eec746e7",
+    "capture_command": "unshare --user --map-root-user --net -- sh -ec \"ip link set lo up; python3 -Bu tools/reference/replay_native_routes.py <pinned-tdnsd>\"",
+    "frozen_case": "S05-FORWARD-001",
+    "observed_exchange_rows": 161,
+    "outbound_peer_queries": 73,
+    "outbound_queries_with_do": 73,
+    "peer_query_counts": {
+      "alternate": 12,
+      "catchall": 12,
+      "default": 16,
+      "exact": 2,
+      "fallback": 1,
+      "native": 28,
+      "wildcard": 2
+    },
+    "route_replay_comparison": "passed after updating the candidate comparator to require DO=1; client replies and route selection matched all frozen expectations"
+  },
+  "original_observation": {
+    "status": "missing for this exact route matrix",
+    "prior_comparator_assumption": "The prior helper constructed the expected upstream OPT record with DO=0. That was a comparator assumption, not a separately captured original packet."
+  },
+  "intended_rust_policy": "Set DO=1 on recursive upstream exchanges so the shared response cache can retain DNSSEC records for later DNSSEC-aware clients and validation paths.",
+  "review_status": "pending independent compatibility review; no deviation approval is implied"
+}

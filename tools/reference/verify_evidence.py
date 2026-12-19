@@ -2926,6 +2926,31 @@ referrals = verify_referral()
 print(f"S06 verified the fallback control and {len(native['pairs']) - 1} cold/warm pairs, "
       f"{len(admission['steps'])} admission outcomes and {len(referrals)} referral observations.")
 
+native_route_do_path = ROOT / 'evidence/s05/resolver-native-route-do-candidate.json'
+native_route_do = json.loads(native_route_do_path.read_bytes())
+native_route_do_candidate = native_route_do['candidate']
+native_route_do_source = native_route_do_candidate['source_commit']
+if (native_route_do.get('case') != 'S05-UPSTREAM-DO'
+        or native_route_do.get('original_observation', {}).get('status')
+        != 'missing for this exact route matrix'
+        or native_route_do.get('review_status')
+        != 'pending independent compatibility review; no deviation approval is implied'
+        or subprocess.run(['git', 'merge-base', '--is-ancestor', native_route_do_source, 'HEAD'],
+                          cwd=ROOT, check=False, capture_output=True).returncode != 0
+        or subprocess.check_output(['git', 'rev-parse', native_route_do_source + ':crates'],
+                                   cwd=ROOT, text=True).strip()
+        != native_route_do_candidate['crates_tree_oid']
+        or native_route_do_candidate['frozen_case'] != 'S05-FORWARD-001'
+        or native_route_do_candidate['observed_exchange_rows'] != 161
+        or native_route_do_candidate['outbound_peer_queries'] != 73
+        or native_route_do_candidate['outbound_queries_with_do'] != 73
+        or set(native_route_do_candidate['peer_query_counts'].values())
+        != {1, 2, 12, 16, 28}
+        or len(native_route_do_candidate['capture_sha256']) != 64
+        or len(native_route_do_candidate['daemon_sha256']) != 64):
+    raise ValueError('S05 upstream DO candidate evidence summary differs')
+print('S05 native route candidate typed 73 outbound DO=1 queries; original route packet is explicitly missing and deviation remains pending.')
+
 s07 = ROOT / 'evidence/s07'
 verify_group(ROOT, [s07 / 'update-permission-inputs.json', s07 / 'update-permission-reference.json'],
              'b4459992ff01e61d6fc85d17c82edd7c94faacafcc67ac43a420d970357162a8',

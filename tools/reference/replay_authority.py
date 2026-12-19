@@ -13,8 +13,9 @@ import struct
 import sys
 
 from replay_resolver_service import (OPT, channel, daemon, forwarding_zone, labels,
-                                     read_name, receive, require, target)
+                                    read_name, receive, require, target)
 
+OPT_DO = struct.pack('!BHHIH', 0, 41, 1232, 0x8000, 0)
 APEX = 'lab.example.com'
 HOST = 'host.' + APEX
 FORWARD = 'fwd.example.com'
@@ -64,9 +65,10 @@ def zones():
     return [primary, forwarder]
 
 
-def query(ident, name, kind, flags, *, edns=True):
+def query(ident, name, kind, flags, *, edns=True, dnssec_ok=False):
     header = struct.pack('!6H', ident, flags, 1, 0, 0, int(edns))
-    return header + labels(name) + struct.pack('!HH', kind, 1) + (OPT if edns else b'')
+    opt = OPT_DO if dnssec_ok else OPT
+    return header + labels(name) + struct.pack('!HH', kind, 1) + (opt if edns else b'')
 
 
 def respond(peer, sock, expected, addresses):

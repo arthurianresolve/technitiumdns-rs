@@ -49,6 +49,18 @@ class RouteControls(unittest.TestCase):
         result = routes.impact(group, deepcopy(group))
         self.assertEqual((result['unchanged'], result['changed'], result['unknown']), (8, 0, 2))
 
+    def test_upstream_dnssec_ok_is_required(self):
+        from compare_authority import response
+        from replay_authority import RD, query
+
+        expected = query(54233, 'probe.example.com', 1, RD, dnssec_ok=True)
+        observed_without_do = query(54233, 'probe.example.com', 1, RD)
+        self.assertNotEqual(expected, observed_without_do)
+        with self.assertRaisesRegex(ValueError, '54233 input drift'):
+            response({'query_hex': observed_without_do.hex(),
+                      'response_hex': bytes(12).hex()},
+                     'probe.example.com', 1, RD, dnssec_ok=True)
+
 
 class ReferralControls(unittest.TestCase):
     def setUp(self):

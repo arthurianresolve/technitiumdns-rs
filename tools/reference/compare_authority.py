@@ -45,12 +45,13 @@ def rr(wire, record):
     return f'{record.owner}. {record.ttl} IN {TYPES[kind]} {data}'
 
 
-def response(row, name, kind, flags, *, edns=True):
+def response(row, name, kind, flags, *, edns=True, dnssec_ok=False):
     request = bytes.fromhex(row['query_hex'])
     wire = bytes.fromhex(row['response_hex'])
     require(len(request) >= 12 and len(wire) >= 12, 'short exchange')
     ident = int.from_bytes(request[:2], 'big')
-    require(request == query(ident, name, kind, flags, edns=edns), f'{ident} input drift')
+    require(request == query(ident, name, kind, flags, edns=edns,
+                             dnssec_ok=dnssec_ok), f'{ident} input drift')
     reply, bits, questions = struct.unpack_from('!3H', wire)
     require(reply == ident and bits & 0x8000 and questions == 1, f'{ident} uncorrelated reply')
     owner, end = read_name(wire, 12)
