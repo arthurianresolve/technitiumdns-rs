@@ -308,3 +308,43 @@ fn q034_mixed_snapshot_matches_neither_committed_version() {
         assert_ne!(observed, b);
     }
 }
+
+#[test]
+fn s06_publish_001_preview_is_bound_to_the_inspected_state() {
+    let dir = Directory::new();
+    let store = Store::open(&dir.0).unwrap();
+    let (a, b) = versions();
+    let first = store.preview(&a.manifest()).unwrap();
+    assert_eq!(first.generations(), (0, 1));
+    assert!(first.changes()[0].before.is_none());
+    store.publish_preview(first, || Ok(()), |_| Ok(())).unwrap();
+    let mut later = b.clone();
+    later.generation = 3;
+    later.serial += 1;
+    let stale = store.preview(&later.manifest()).unwrap();
+    let removal = store.preview(SECOND).unwrap();
+    assert!(removal.changes()[0].after.is_none());
+    let mut owned: serde_json::Value = serde_json::from_slice(&b.manifest()).unwrap();
+    owned["zones"][0]["catalogue"] = json!("catalogue.example.");
+    let conflict = store.preview(&serde_json::to_vec(&owned).unwrap()).unwrap();
+    let owner = &conflict.changes()[0].after.as_ref().unwrap().catalogue;
+    assert_eq!(owner.as_deref(), Some("catalogue.example."));
+    let commit = |preview| store.publish_preview(preview, || Ok(()), |_| Ok(()));
+    assert!(commit(conflict).is_err());
+    assert_eq!(observe(&store.snapshot()), a);
+    let next = store.preview(&b.manifest()).unwrap();
+    assert_eq!(next.generations(), (1, 2));
+    let change = &next.changes()[0];
+    assert_eq!(change.origin, APEX);
+    assert_eq!(change.before.as_ref().unwrap().serial, a.serial);
+    assert_eq!(change.after.as_ref().unwrap().serial, b.serial);
+    commit(next).unwrap();
+    let error = commit(stale).unwrap_err();
+    assert_eq!(error.to_string(), "stale authority preview");
+    assert_eq!(observe(&store.snapshot()), b);
+    drop(store);
+    let recovered = Store::open(&dir.0).unwrap();
+    assert_eq!(observe(&recovered.snapshot()), b);
+    let same = recovered.preview(&b.manifest()).unwrap();
+    assert!(same.changes().is_empty());
+}

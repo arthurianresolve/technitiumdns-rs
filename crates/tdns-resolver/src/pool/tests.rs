@@ -1034,3 +1034,59 @@ fn ordinary_build_rejects_fixture_trust_configuration() {
     }}]});
     assert!(Setup::read(config.to_string().as_bytes()).is_err());
 }
+
+#[test]
+fn s05_ecs_001_stale_002_covered_failure_is_local_to_request_prefix() {
+    let limits = Limits {
+        stale_secs: 120,
+        failure_secs: 1,
+        stale_retry_secs: 15,
+        ..Limits::default()
+    };
+    for (a, b, c, prefix) in [
+        ("198.51.100.0/24", "198.51.101.0/24", "198.51.102.0/24", 16),
+        ("2001:db8:1::/56", "2001:db8:2::/56", "2001:db8:3::/56", 32),
+    ] {
+        let (a, b, c) = (ecs_key(a), ecs_key(b), ecs_key(c));
+        for scope in [
+            UpstreamEcsScope::Absent,
+            UpstreamEcsScope::Reported(0),
+            UpstreamEcsScope::Reported(prefix),
+        ] {
+            let mut state = State::default();
+            let mut old = scoped_answer(&a, [192, 0, 2, 1], 0, 61);
+            Arc::get_mut(&mut old).unwrap().ecs_scope = Some(scope);
+            state.publish(&a, &Ok(old), limits);
+            for key in [&a, &b, &c] {
+                let selected = state.selected_key(key, None, limits, false);
+                assert_eq!(selected.as_ref(), Some(&a));
+                assert!(state.selected_key(key, None, limits, true).is_none());
+            }
+            let mut other = b.clone();
+            other.route += 1;
+            assert!(state.selected_key(&other, None, limits, false).is_none());
+            let start = Instant::now();
+            state.publish(&b, &Err(Failure::Upstream), limits);
+            let expires = state.failures[&b].expires_at;
+            assert!(expires >= start + Duration::from_secs(1));
+            assert!(expires <= Instant::now() + Duration::from_secs(1));
+            assert!(state.cache[&a].retry.is_none());
+            assert!(state.failure(&c, start).is_none());
+            assert!(state.failure(&other, start).is_none());
+            let before = expires - Duration::from_nanos(1);
+            assert!(state.failure(&b, before).is_some());
+            assert!(state.failure(&b, expires).is_none());
+
+            let start = Instant::now();
+            state.publish(&a, &Err(Failure::Upstream), limits);
+            let retry = state.cache[&a].retry.unwrap();
+            assert!(retry >= start + Duration::from_secs(15));
+            assert!(retry <= Instant::now() + Duration::from_secs(15));
+            let exact = b.ecs.unwrap().prefix_len();
+            let fresh = scoped_answer(&b, [192, 0, 2, 2], exact, 0);
+            state.publish(&b, &Ok(fresh), limits);
+            assert_eq!(state.selected_key(&b, None, limits, true), Some(b.clone()));
+            assert_eq!(state.selected_key(&c, None, limits, false), Some(a.clone()));
+        }
+    }
+}

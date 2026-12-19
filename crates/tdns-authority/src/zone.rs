@@ -224,6 +224,40 @@ struct Zone {
 }
 
 impl Snapshot {
+    pub(crate) fn diff(&self, next: &Self) -> (Vec<crate::ZoneChange>, (bool, bool)) {
+        let version = |zone: &Zone| crate::ZoneVersion {
+            serial: zone.serial,
+            catalogue: zone.catalogue.as_ref().map(Name::to_ascii),
+        };
+        let mut changes = Vec::new();
+        for (origin, old) in &self.zones {
+            let new = next.zones.get(origin);
+            if new.is_some_and(|zone| {
+                old.catalogue == zone.catalogue
+                    && old.serial == zone.serial
+                    && old.same_records(zone)
+            }) {
+                continue;
+            }
+            changes.push(crate::ZoneChange {
+                origin: origin.to_ascii(),
+                before: Some(version(old)),
+                after: new.map(version),
+            });
+        }
+        for (origin, new) in &next.zones {
+            if !self.zones.contains_key(origin) {
+                changes.push(crate::ZoneChange {
+                    origin: origin.to_ascii(),
+                    before: None,
+                    after: Some(version(new)),
+                });
+            }
+        }
+        let local = (self.locally_served_zones, next.locally_served_zones);
+        (changes, local)
+    }
+
     pub fn parse(bytes: &[u8]) -> io::Result<Self> {
         Self::parse_checked(bytes, &|| Ok(()))
     }
