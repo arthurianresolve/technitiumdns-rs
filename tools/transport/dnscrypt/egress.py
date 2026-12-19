@@ -6,7 +6,7 @@ import sys
 import time
 
 from interop import address, process
-from signed import query
+from signed import peer_query, query
 
 
 def barrier(root, action):
@@ -49,7 +49,7 @@ def verify(daemon, peer, root):
                 else:
                     assert status == 0 and n and bytes([192, 0, 2, 9]) in data
                     for proto in ["udp", "tcp"]:
-                        expected.setdefault(server, []).append(f"{source or ip} {proto} {name}. 1 false false")
+                        expected.setdefault(server, []).append(peer_query(source or ip, proto, name + ".", 1, False))
         for server, events in expected.items():
             server.stdin.close()
             assert server.wait(timeout=5) == 0
