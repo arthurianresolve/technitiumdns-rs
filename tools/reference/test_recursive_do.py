@@ -108,18 +108,16 @@ class RecursiveDo(unittest.TestCase):
                 for index, original in enumerate(row['replies']):
                     iterative = stem == 'iterative'
                     candidate = candidate_reply(row, index, iterative=iterative)
-                    if row['validation'] or row['scenario'] == 'insecure_delegation':
-                        self.assertEqual(dict(candidate, peer_queries=original['peer_queries']), original)
-                    else:
-                        self.assertEqual(candidate['answers'], [1, 46])
-                        self.assertEqual(candidate['signatures'], [dict(type_covered=1, algorithm=15)])
-                        self.assertIs(candidate['ad'], False)
-                        for key in ('cd', 'rcode', 'addresses', 'phase', 'id'):
-                            self.assertEqual(candidate[key], original[key])
-                        expected_ede = list(original['ede'])
+                    expected = deepcopy(original)
+                    expected.pop('peer_queries')
+                    if not row['validation']:
+                        if row['scenario'] != 'insecure_delegation':
+                            expected['answers'] = [1, 46]
+                            expected['signatures'] = [dict(type_covered=1, algorithm=15)]
                         if iterative:
-                            expected_ede.append({'code': 33, 'text': ''})
-                        self.assertEqual(candidate['ede'], expected_ede)
+                            expected['ede'].append({'code': 33, 'text': ''})
+                        self.assertIs(candidate['ad'], False)
+                    self.assertEqual(candidate, expected)
             self.assertEqual(report, before)
 
     def test_unexpected_original_ad_fails_closed(self):

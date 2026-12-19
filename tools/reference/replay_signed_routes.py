@@ -29,9 +29,9 @@ def candidate_reply(row, index, *, iterative=False):
         require(expected['answers'] == [1] and expected['signatures'] == [] and expected['ad'] is False,
                 'pinned nonvalidating signature baseline changed')
         expected.update(answers=[1, 46], signatures=[dict(type_covered=1, algorithm=15)])
-    if iterative and not row['validation'] and row['scenario'] != 'insecure_delegation':
-        # A nonvalidating iterative answer carries requested DNSSEC records,
-        # but explicitly reports that the resolver did not validate them.
+    if iterative and not row['validation']:
+        # EDE describes validation state even for an unsigned delegation.
+        # Only RRSIG presence depends on the fixture having a signed leaf.
         # The pinned original omitted EDE 33 on both cold and warm replies.
         expected['ede'] = [*expected['ede'], {'code': 33, 'text': ''}]
     return expected
