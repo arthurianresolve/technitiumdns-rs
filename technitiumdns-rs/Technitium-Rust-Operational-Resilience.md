@@ -1,8 +1,8 @@
 # Operational resilience checks
 
-**Revision 0.10 · Q029–Q033** · The [Q031 transport review](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
+**Revision 0.10 · Q029–Q033** · The [Q031 transport review](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
 
-The [S05 review](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s05/EXIT.md) records IPv4 and IPv6 source removal and recovery, encrypted connection reuse, rule precedence and original DoT and DoH comparisons. Repeat Q033 with native forwarder zones in S06 and Q031 through settings activation in S09.
+The [S05 review](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/EXIT.md) records IPv4 and IPv6 source removal and recovery, encrypted connection reuse, rule precedence and original DoT and DoH comparisons. The [Q033 native rerun](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s06/EXIT.md#view-isolation-and-signed-forwarding) covers the S06 forwarding scope. Repeat Q031 through settings activation in S09.
 
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [API matrix](Technitium-Rust-API-Contracts.tsv)
 
@@ -67,5 +67,6 @@ Use event barriers and a declared deadline. A missed interruption point, unavail
 
 - `S05-FORWARD-001`. Configure separate Advanced Forwarding entries for `*`, `*.lab.example.com` and `x.lab.example.com`. Use different peers returning identical data. Query the apex, the exact name and a sibling. Reverse declaration order, then vary the client group. Record the matched rule, route, actual peer and cache view on cold and warm runs. In S06 overlay a native forwarder zone and a complete local answer in separate variants. Check local and remote calls independently.
 - `S05-FORWARD-002`. Use one peer per route. Hold the route fixed while changing DNS over TLS to DNS over HTTPS. Separately vary forwarder validation with global DNSSEC enabled. Serve controlled valid and invalid signed data with a test trust anchor. Compare the actual transport, peer, validation result, response code, AD flag, EDE with and without EDNS, and warm cache behaviour. Record any fallback. A successful TLS connection alone says nothing about DNSSEC validation.
+- For the UDP-to-TCP variant of `S05-FORWARD-002`, make the UDP peer set TC and answer the same question fully over TCP. Compare the client answer, peer identity, question and ID, ECS echo, cache admission and a warm read. Reject a mismatched or still-truncated TCP response and bound the whole attempt by the original caller deadline.
 
 **Control.** Swap the observed peers while keeping both answers identical. Fail route attribution. For Q031 and Q033 require a successful control lookup at each intended peer before interpreting silence. Use the [isolated DNS fixtures](Technitium-Rust-DNS-Checks.md#how-to-run-the-cases).

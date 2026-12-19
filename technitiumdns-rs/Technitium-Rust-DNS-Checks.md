@@ -1,13 +1,13 @@
 # DNS policy and resolver verification
 
-**Revision 0.10 · Q021–Q028** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.11 · Q021–Q028, Q043** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
-The [S05 review](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s05/EXIT.md) reconciles Q025–Q027. Repeat the local answer at capacity with native authority in S06. Preserve the observed queue, retry and signature lifetime differences in regression checks.
+Use the 23 cases below to compare the Rust port with the pinned Technitium server and library. Other projects supply test ideas only. The cases add no service, crate, CI dependency or management endpoint.
 
-Use these 16 cases to compare the Rust port with the pinned Technitium server and library. Other projects supply test ideas only. The cases add no service, crate, CI dependency or management endpoint.
+The [S06 review](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s06/EXIT.md) records the native reruns for [Q024](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s06/EXIT.md#single-edits) and [Q025](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s06/EXIT.md#q025-admission). For S06 repeat Q021 alongside [bounded name decoding](Technitium-Rust-Authority-Checks.md#q036-bounded-wire-decoding). Retain separate evidence for serialization size and decoding work. Repeat Q024 and Q025 during [zone publication](Technitium-Rust-Authority-Checks.md#q034-zone-publication). Include the native answer while a distinct miss consumes the last worker.
 
-For S06 repeat Q021 alongside [bounded name decoding](Technitium-Rust-Authority-Checks.md#q036-bounded-wire-decoding). Retain separate evidence for serialization size and decoding work. Repeat Q024 and Q025 during [zone publication](Technitium-Rust-Authority-Checks.md#q034-zone-publication). Include the native answer while a distinct miss consumes the last worker.
+For the optional transport, run the [separate DNSCrypt cases](Technitium-Rust-DNSCrypt.md#verification-plan). Review [signed Q021 and Q033, Q031 source binding and overload results](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/dnscrypt/REVIEW.md). Repeat the namespace controls on any change to source handling and retain a separate matched-load S15 run.
 
 ## How to run the cases
 
@@ -34,7 +34,7 @@ For S06 repeat Q021 alongside [bounded name decoding](Technitium-Rust-Authority-
 - `S04-LISTS-001`. Give feeds A and B unique names and a shared marker. Change A while B returns 304, identical bytes with 200, or an error. Repeat an unavailable B with no prior file. Check each file digest, check time, modification time, parsed entries and active answers before refresh, after publication and after restart.
 - `S04-LISTS-002`. Serve empty, wholly invalid and partially valid 200 responses independently. Include a plain domain, a hosts entry, an Adblock exception and a rule with a modifier. Record accepted and ignored examples, duplicate handling, and decisions for the name and a child. Compare [core parsing](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L370-L414) with [app parsing](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L1612-L1684). Keep transport success, parser acceptance and publication separate.
 
-**Controls.** Remove B's attribution while A still blocks the shared marker. Separately change the original to retain B after an empty or invalid 200. Reject both changes. For each backend check the original digest, modification time and B membership before applying the [reviewed Rust retention rule](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s04/REVIEW-02.md#q022-retention). Carry [Q022-CHECK-TIME](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s04/REVIEW-02.md#q022-check-time) separately. An HTTP request or file modification time cannot establish an internal check timestamp.
+**Controls.** Remove B's attribution while A still blocks the shared marker. Separately change the original to retain B after an empty or invalid 200. Reject both changes. For each backend check the original digest, modification time and B membership before applying the [reviewed Rust retention rule](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s04/REVIEW-02.md#q022-retention). Carry [Q022-CHECK-TIME](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s04/REVIEW-02.md#q022-check-time) separately. An HTTP request or file modification time cannot establish an internal check timestamp.
 
 ## Q023 · Explain the filtering decision
 
@@ -60,6 +60,8 @@ For S06 repeat Q021 alongside [bounded name decoding](Technitium-Rust-Authority-
 
 - `S05-ADMISSION-001`. Hold a cold miss at a controlled peer with a small, declared work limit. Join an eligible same-view request on another transport. Repeat with a different view and a distinct name. Record map entries, active and queued work, waiting clients, peer calls and each outcome. Check independent bounds for workers and waiters. Confirm that rejected work leaves no orphaned entry. Capture the reference's actual saturation point and response, including possible silence.
 - `S05-ADMISSION-002`. At the limit, request a warm answer and local data. Release the peer, observe cleanup, then retry a previously excluded miss. Repeat with cancellation. Use a deterministic capacity barrier in the adapter test and observe actual queue occupancy in the integrated run.
+- `S05-CACHE-ADMISSION-001`. Fill the explicit-peer answer cache with live entries in distinct views and scopes. Admit a new answer at both entry and byte limits, reject an answer larger than the whole byte budget, and confirm the evicted name reaches the controlled peer again. Check expiry, stale reclamation, ECS selection and accounting. The [paired pinned-server admission capture](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/CACHE-ADMISSION-REVIEW.md#pinned-full-live-cache-comparison) measures the one-entry limit before maintenance; the later maintenance phase and byte-limit comparison remain open. Keep the intentional difference pending review.
+- `S05-CACHE-ADMISSION-002`. When an authoritative NoError or SOA-backed NXDOMAIN supersedes a stale answer but cannot be retained, require the [explicit-peer resolver](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/crates/tdns-resolver/src/lib.rs) to invalidate the affected cached scope. Replay both a response above the Rust byte budget and a TTL-zero positive answer through a controlled peer; check the delivered reply, cache count and next peer request. Also retain a disjoint live ECS scope after a TTL-zero scoped refresh and prove its warm reply sent no peer request. The [pinned unscoped](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/CACHE-ADMISSION-REVIEW.md#pinned-ttl-zero-stale-refresh) and [two-scope](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/CACHE-ADMISSION-REVIEW.md#pinned-disjoint-ecs-ttl-zero-refresh) captures expose client TTL and internal stale-state differences; the pinned cache path has no matched Rust byte-budget setting. See the [candidate regression review](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/CACHE-ADMISSION-REVIEW.md#successful-refresh-that-cannot-be-retained).
 
 **Control.** Keep client replies unchanged and leave one occupied slot after cleanup. Require detection before the recovery run. A test double cannot establish reference overload behaviour.
 
@@ -79,7 +81,88 @@ For S06 repeat Q021 alongside [bounded name decoding](Technitium-Rust-Authority-
 - `S05-STALE-001`. Disable prefetch, prime `age.lab.example.com` with `192.0.2.1`, then expire the entry inside the stale window. Hold a fresh `192.0.2.2` reply until after the first stale response while the worker remains active. Release it and observe completion. Query again before the fresh TTL expires. Record both answers, TTL, EDE, validation status, cache generation and peer count.
 - `S05-STALE-002`. Restore and vary early success, early failure, absence of stale data and expiry beyond the stale limit. Compare effective expiry before and after each run. Reuse the validation controls from `S05-VALIDATION`. Keep the wait threshold, stale lifetime and TTL returned to clients distinct.
 
-**Controls.** Keep the first reply and discard the next read's refreshed answer. Separately preserve both wire replies and change the recorded generation, expiry, retry deadline, source or peer trace. Reject each mismatch. Check the [unsigned worker trials](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s05/RESOLVER-STALE.md) and [signed replay](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s05/RESOLVER-SIGNED-STALE.md) separately. Report each backend's attempts, including retries, alongside the reference counts.
+- `S05-POS-EDE-ADMISSION`. Compare a positive A answer with no EDE, a valid EDE and a one-byte EDE. Check cold and warm RCODE, diagnostic bytes, TTL, cache class and peer counts against the [paired observations](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/RESOLVER-POSITIVE-EDE.md). Keep the malformed diagnostic difference visible.
+- `S05-STALE-SCOPE-BROAD`. Prime overlapping /16 and /24 answers plus a disjoint control. Return a covering TTL-zero answer during refresh. Compare retained scopes and the next covered and disjoint reads, including whether the peer receives a query.
+- `S05-STALE-ZERO-DENIAL`. Repeat with [TTL-zero NXDOMAIN and NODATA](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/RESOLVER-STALE-ZERO-DENIAL.md). Record client SOA TTL, outbound DO, ECS prefixes, retained state and peer counts separately. A matching answer sequence cannot establish cache occupancy.
+
+- `S05-FAILURE-001`. With a controlled peer, let a cold lookup fail, repeat the same route/question/checking mode before and after its failure-cache deadline, and ask a different name and an unchecked DNSSEC query. Record client RCODE/EDE, peer attempts, in-flight work, retained failure count, recovery and behavior when a stale answer exists. Bound failure storage separately from live answers. Compare the pinned reference and [RFC 9520 §3.2](https://www.rfc-editor.org/rfc/rfc9520.html#section-3.2); keep a standards-driven difference pending review until paired original observations exist. See the [candidate failure-cache review](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/FAILURE-CACHE-REVIEW.md).
+
+**Controls.** Keep the first reply and discard the next read's refreshed answer. Separately preserve both wire replies and change the recorded generation, expiry, retry deadline, source or peer trace. Reject each mismatch. Check the [unsigned worker trials](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/RESOLVER-STALE.md) and [signed replay](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/RESOLVER-SIGNED-STALE.md) separately. Report each backend's attempts, including retries, alongside the reference counts.
+
+## Q043 · ECS cache scope selection
+
+**S05.** The pinned [CacheZone.QueryRecords](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/CacheZone.cs#L390-L430) chooses the shortest eligible ECS prefix. [RFC 7871 §7.3.2](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3.2) requires the longest matching prefix for an eligible cached RRset. Keep the compatibility observation and the standards expectation separate; see the [source review](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/ECS-CACHE-REVIEW.md).
+
+- `S05-ECS-001`. In isolated forwarding mode, use one query tuple and two controlled answers with distinct A data and TTLs. Populate overlapping /16 and /24 scopes in both orders, then query a client address covered by both. Record the exact client and upstream ECS source/scope fields, cache entries, answer, TTL and peer count. Repeat for a client covered only by /16, after /24 expiry, with a second policy view, and with IPv6 prefixes. Reject a /24 entry that is ineligible under RFC 7871 §7.3.1 even if its address matches. Compare pinned-server behavior and the Rust candidate separately with the RFC oracle.
+- A broad-first normal resolver lookup can satisfy the later narrow-address query before that query reaches the peer. The [measured broad-first control](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/resolver-ecs-overlap-reverse-reference.json) records one retained /16 entry and peer counts `[1, 0, 0]`. Use direct cache priming for the two-entry reverse insertion comparison; do not report the normal broad-first sequence as a dual-entry selection test.
+- For `S05-ECS-001`, repeat with a client ECS source longer than the configured maximum and with source `/0`. Record the outgoing address and prefix, echoed upstream fields, client response prefix and reported scope, cache eligibility and warm peer count. Capture the pinned server under the same maximum before classifying a compatibility difference. Keep a `/0` entry caused by a `/0` query distinct from a genuinely broad response scope `/0`.
+
+For the ineligible-entry control, configure a maximum source `/32`, prime a response with source `/24` and scope `/32`, and query source `/24`, `/25` and `/23`. Record the original direct-cache hit or miss and reported scope separately from the RFC exact-source rule. The original UDP client-wire rerun uses a positive peer observer; repeat it through the integrated Rust resolver. Preserve the upstream reported scope separately from the `/24` storage key in the Rust cache.
+
+For the second-view control, also send identical public ECS from clients in two private forwarding views. Compare cold and warm response ECS scope, the upstream ECS option, each route and peer, and both retained cache entries. [RFC 7871 §7.3](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3) treats an upstream response without ECS as scope 0; a private view marker supplies no public scope. Record the pinned server's differing warm scope and require a separate reviewed deviation before candidate acceptance.
+
+For `S05-ECS-001`, also test a controlled upstream REFUSED answer to an ECS query. [RFC 7871 §7.3](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3) requires one retry without ECS to distinguish refusal of the option from refusal of the name. Keep the same overall deadline, validate the first response's ECS echo before retrying, and preserve the original client ECS on a successful final reply. A malformed echo must not trigger the fallback. The [pinned-server capture](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/resolver-ecs-refused-reference.json) confirms one retry without ECS, a successful A answer and a warm cache hit for its synthetic input. The [Rust daemon test](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/crates/tdnsd/tests/forwarding_config.rs) replays the frozen client packets and agrees on the retry and warm-hit sequence.
+
+For `S05-ECS-001`, send a peer response carrying ECS to a native query without
+ECS. [RFC 7871 §7.2.1](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.2.1)
+forbids that response option. Compare first and second client answers,
+response ECS, outbound peer ECS and peer counts before permitting a global
+cache hit. The [pinned UDP capture](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/resolver-ecs-unsolicited-reference.json)
+and [TCP](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/resolver-ecs-unsolicited-tcp-reference.json) and
+[DoT](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/resolver-ecs-unsolicited-dot-reference.json) captures
+accepted the scoped A, served it warm to another client and retained it in a
+direct cache lookup without ECS metadata. The
+[mixed-peer](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/resolver-ecs-unsolicited-multi-reference.json)
+and [all-invalid](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/resolver-ecs-unsolicited-multi-all-invalid-reference.json)
+two-target UDP captures also returned the first unsolicited scoped A before
+the second target replied, then served it warm with no further peer work;
+their direct core cache lookups had no entry. The
+[Rust guard](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/NATIVE-ECS-BOUNDARY.md#unsolicited-peer-ecs-while-native-ecs-is-disabled)
+rejects it on native UDP/TCP, explicit DoT and two-target UDP routes; review
+this security deviation. The paired [original iterative capture](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/resolver-iterative-unsolicited-ecs-reference.json)
+and candidate [iterative replay](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/NATIVE-ECS-BOUNDARY.md#native-iterative-unsolicited-ecs-control)
+confirm the same security difference with validation off and on. They do not
+establish native opt-in ECS parity or complete Q043 adjudication.
+
+The [source-bound private-source capture](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/RESOLVER-ECS-PRIVATE.md)
+measured an ECS-enabled original UDP forwarder: loopback clients with no ECS
+sent none upstream, explicit private `10.77.88.0/24` sent none upstream and
+lost client ECS on the warm reply, while a TEST-NET socket originated `/24`
+upstream ECS. The native opt-in UDP/TCP path now suppresses private sources,
+keeps scope-zero ECS on both explicit-private client replies and suppresses
+inferred TEST-NET ECS. The last two are intentional differences requiring
+individual adjudication. The [matched Rust UDP daemon report](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/resolver-ecs-private-daemon-candidate.json)
+at committed source `1b0fdb1` repeated the three exact input schedules in
+two isolated runs and six distinct processes: every case made peer requests
+`[1, 0]`, while the explicit-private warm ECS and inferred TEST-NET upstream
+ECS differed as described above. Direct Rust cache metadata was not observed;
+the initial namespace-guard failure occurred before any DNS observation and
+remains in ignored fixture logs. Repeat with IPv6, source zero, zero configured caps,
+private view changes, validation and encrypted/iterative routes before closing
+Q043. The [paired CNAME replay](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/resolver-cname-negative-native-corrected-pair.json)
+covers terminal NXDOMAIN and NODATA at `6f5f34f`. Review the SOA TTL difference
+(60 seconds in the original, 45 in Rust) and extra alias query under
+`S05-CNAME-NEGATIVE-SOA-TTL`. Signed paths and direct daemon cache metadata
+remain outside that pair.
+
+The [pinned-original reporting capture](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/s05/RESOLVER-ECS-REPORTING.md)
+measured the file query log, `StatsManager` lifetime counters and direct cache
+record metadata for that unsolicited-ECS case. The second client incremented
+the cached counter, while neither its query-log line nor the cached A record
+exposed ECS. Repeat this path in S08 for valid and rejected ECS, and for Q027
+stale and Q040 negative replies: compare client attribution, recursive/cached
+and error counters, log redaction and bounded rejection diagnostics. Exercise
+resolver and main logs for application closest-delegation failures, and distinguish
+accepted, stored, exported and omitted query-log rows when a SQL provider or
+optional exporter saturates. Exercise trusted full-prefix ECS source-address
+override with QPM sampling across a limit transition, observing effective
+client attribution, main-log transition and subsequent query admission. In S09,
+compare the authenticated cache-list, lifetime and time-window dashboard
+statistics, application query logs, file-log list/download and CSV export
+through the actual management API. Compare the separate DNS Client diagnostic `resolve` output and its `rawResponses` under an explicit ECS query with import disabled. Check a configured query-log provider and
+the optional first-party exporter, including EDE with EDNS logging on and off, separately; those outputs remain unmeasured.
+
+**Control.** Swap the selected answer while retaining the same scope and peer trace; require a mismatch. A cache entry list or source inspection alone cannot stand in for the measured DNS reply. Do not copy the candidate output into the reference expectation.
 
 ## Q028 · Origin of blocked answers
 
