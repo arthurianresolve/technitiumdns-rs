@@ -35,15 +35,14 @@ def check_recursive_query(data, validate, *, tls=False):
     require(cd is validate and len(opt) == 1 and opt[0][:2] == (41, 0x8000),
             f'recursive query flags changed: tls={tls}, validate={validate}, cd={cd}, '
             f'additional={[(kind, flags, len(body)) for kind, flags, body in opt]}')
-    # The UDP fixture requires an empty OPT. The encrypted transport may pad
-    # queries. Only accept one complete zero-filled EDNS Padding option.
+    # Hickory 0.26.4 DnssecDnsHandle calls Edns::enable_dnssec. The
+    # validating DoT fixture advertises its five supported algorithms (DAU).
+    # All other EDNS options, including ECS, remain outside this fixture.
+    expected = bytes.fromhex('0005 0005 08 0a 0d 0e 0f') if tls and validate else b''
     body = opt[0][2]
-    if tls and body:
-        require(len(body) >= 4 and struct.unpack_from('!HH', body) == (12, len(body) - 4)
-                and not any(body[4:]), f'unexpected DoT option header {body[:4].hex()} size {len(body)}')
-        print('DoT peer padding bytes', len(body) - 4, 'DO=1 CD=', int(cd))
-    else:
-        require(not body, 'unexpected recursive UDP options')
+    require(body == expected,
+            f'unexpected recursive options: tls={tls}, validate={validate}, '
+            f'header={body[:4].hex()}, length={len(body)}')
 
 
 def check_fallback(client, base):
