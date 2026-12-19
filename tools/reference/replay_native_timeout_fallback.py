@@ -119,6 +119,8 @@ def require_namespace():
     routes6 = json.loads(subprocess.check_output(['ip', '-j', '-6', 'route', 'show'], text=True))
     require({item['ifname'] for item in links} == {'lo'} and not routes and not routes6,
             'timeout-fallback namespace has another interface or route')
+    if 'UP' in links[0]['flags']:
+        return namespace  # CI dropped privileges after bringing up loopback.
     subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True, capture_output=True)
     return namespace
 

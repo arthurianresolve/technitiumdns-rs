@@ -10,6 +10,7 @@ on:
       - '.cargo/**'
       - '.github/workflows/denial-replay.yml'
       - 'tools/reference/replay_native_ecs_zero_denial.py'
+      - 'tools/reference/replay_native_timeout_fallback.py'
 
 permissions:
   contents: read
@@ -56,3 +57,25 @@ jobs:
             gzip -nc "$report" | base64 -w 1024 | sed "s/^/public:$report:/"
           done
       - run: cargo +1.99.1 test --locked --offline -p tdns-resolver s05_ecs_001_stale_002
+      - name: Replay S05-FAILURE-001 with two fresh daemon processes
+        run: |
+          set -euo pipefail
+          tool=tools/reference/replay_native_timeout_fallback.py
+          python3 -B "$tool" --check-sources
+          record=$(mktemp -d)
+          for part in a b; do
+            result=$(timeout 60 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                env HOME="$3" PATH="$4" TDNS_TIMEOUT_FALLBACK_PARENT_NETNS="$5" \
+                python3 -B "$6" target/debug/tdnsd
+            ' sh "$(id -u)" "$(id -g)" "$HOME" "$PATH" "$(readlink /proc/self/ns/net)" "$tool")
+            cp "$result" "$record/candidate-$part.json"
+          done
+          python3 -B "$tool" --compare "$record/candidate-a.json" "$record/candidate-b.json" > "$record/comparison.json"
+          cd "$record"
+          for report in candidate-a.json candidate-b.json comparison.json; do
+            sha256sum "$report"
+            gzip -nc "$report" | base64 -w 1024 | sed "s/^/fallback:$report:/"
+          done
+      - run: cargo +1.99.1 test --locked --offline -p tdns-authority s06_publish_001
