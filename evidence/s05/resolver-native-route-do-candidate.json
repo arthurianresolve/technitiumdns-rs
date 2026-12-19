@@ -1,6 +1,6 @@
 {
   "case": "S05-UPSTREAM-DO",
-  "observation": "For this Rust native-forwarding candidate replay, every outbound EDNS query set DNSSEC OK even though the synthetic clients queried without DO. This report does not claim that the pinned original used the same outbound bit; the exact original packet observation for this route matrix is missing.",
+  "observation": "The pinned original and the recorded Rust native route matrix received client queries with DO clear. All 73 original recursive peer requests had DO clear. All 73 Rust peer requests had DO set. The per-peer counts agree.",
   "candidate": {
     "source_commit": "4428e7dab907838bfdbe5c6d327d2f3f2c04e4d4",
     "crates_tree_oid": "5b629614c5e10e11fca485bcc17ed88c2e786900",
@@ -24,8 +24,378 @@
     "route_replay_comparison": "passed after updating the candidate comparator to require DO=1; client replies and route selection matched all frozen expectations"
   },
   "original_observation": {
-    "status": "missing for this exact route matrix",
-    "prior_comparator_assumption": "The prior helper constructed the expected upstream OPT record with DO=0. That was a comparator assumption, not a separately captured original packet."
+    "status": "paired original captured",
+    "prior_comparator_assumption": "The prior helper constructed the expected upstream OPT record with DO=0. That was a comparator assumption, not a separately captured original packet.",
+    "source_commit": "0c8696e9d601ccc24dbafa11bae77ee74f53b31d",
+    "job": "https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50446630139/job/155655053557",
+    "review_sha256": "9026f3dab48d810765cdc3064eba4636edffd898e71f095581d2c400fa1c43e1",
+    "upstream_do": [
+      {
+        "id": 44000,
+        "peer": "fallback",
+        "do": false
+      },
+      {
+        "id": 44001,
+        "peer": "catchall",
+        "do": false
+      },
+      {
+        "id": 44003,
+        "peer": "catchall",
+        "do": false
+      },
+      {
+        "id": 44005,
+        "peer": "wildcard",
+        "do": false
+      },
+      {
+        "id": 44007,
+        "peer": "exact",
+        "do": false
+      },
+      {
+        "id": 44009,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44011,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44013,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44015,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44017,
+        "peer": "catchall",
+        "do": false
+      },
+      {
+        "id": 44019,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44021,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44023,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44025,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44027,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44029,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44031,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44033,
+        "peer": "catchall",
+        "do": false
+      },
+      {
+        "id": 44035,
+        "peer": "alternate",
+        "do": false
+      },
+      {
+        "id": 44037,
+        "peer": "alternate",
+        "do": false
+      },
+      {
+        "id": 44039,
+        "peer": "alternate",
+        "do": false
+      },
+      {
+        "id": 44041,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44043,
+        "peer": "alternate",
+        "do": false
+      },
+      {
+        "id": 44045,
+        "peer": "alternate",
+        "do": false
+      },
+      {
+        "id": 44047,
+        "peer": "alternate",
+        "do": false
+      },
+      {
+        "id": 44049,
+        "peer": "catchall",
+        "do": false
+      },
+      {
+        "id": 44051,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44053,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44057,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44059,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44061,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44065,
+        "peer": "catchall",
+        "do": false
+      },
+      {
+        "id": 44067,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44069,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44073,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44075,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44077,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44081,
+        "peer": "catchall",
+        "do": false
+      },
+      {
+        "id": 44083,
+        "peer": "catchall",
+        "do": false
+      },
+      {
+        "id": 44085,
+        "peer": "wildcard",
+        "do": false
+      },
+      {
+        "id": 44087,
+        "peer": "exact",
+        "do": false
+      },
+      {
+        "id": 44089,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44091,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44093,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44095,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44097,
+        "peer": "catchall",
+        "do": false
+      },
+      {
+        "id": 44099,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44101,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44103,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44105,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44107,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44109,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44111,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44113,
+        "peer": "catchall",
+        "do": false
+      },
+      {
+        "id": 44115,
+        "peer": "alternate",
+        "do": false
+      },
+      {
+        "id": 44117,
+        "peer": "alternate",
+        "do": false
+      },
+      {
+        "id": 44119,
+        "peer": "alternate",
+        "do": false
+      },
+      {
+        "id": 44121,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44123,
+        "peer": "alternate",
+        "do": false
+      },
+      {
+        "id": 44125,
+        "peer": "alternate",
+        "do": false
+      },
+      {
+        "id": 44127,
+        "peer": "alternate",
+        "do": false
+      },
+      {
+        "id": 44129,
+        "peer": "catchall",
+        "do": false
+      },
+      {
+        "id": 44131,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44133,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44137,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44139,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44141,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44145,
+        "peer": "catchall",
+        "do": false
+      },
+      {
+        "id": 44147,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44149,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44153,
+        "peer": "default",
+        "do": false
+      },
+      {
+        "id": 44155,
+        "peer": "native",
+        "do": false
+      },
+      {
+        "id": 44157,
+        "peer": "native",
+        "do": false
+      }
+    ]
   },
   "intended_rust_policy": "Set DO=1 on recursive upstream exchanges so the shared response cache can retain DNSSEC records for later DNSSEC-aware clients and validation paths.",
   "review_status": "pending independent compatibility review; no deviation approval is implied"

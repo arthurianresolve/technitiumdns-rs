@@ -151,6 +151,28 @@ def verify():
     return baseline
 
 
+def verify_upstream_do(report):
+    # Rebuild the private paired review from the frozen client observations
+    # and the per-query fields emitted by the original-only capture job.
+    original = report['original_observation']
+    baseline = verify()
+    events = original['upstream_do']
+    expected = [dict(id=row['id'], peer=row['peer'], do=False)
+                for row in baseline['pairs'] if row['peer']]
+    require(events == expected and all(row['do'] is False for row in events),
+            'original upstream DO, exchange or peer drift')
+    candidate = report['candidate']
+    require(Counter(row['peer'] for row in events) == candidate['peer_query_counts']
+            and len(events) == candidate['outbound_peer_queries'] == candidate['outbound_queries_with_do'] == 73,
+            'native route candidate peer totals differ')
+    baseline['upstream_do'] = events
+    review = dict(provenance=provenance('NativeRoutes'), runs=2, cases=baseline)
+    digest = hashlib.sha256((json.dumps(review, indent=2) + '\n').encode()).hexdigest()
+    require(digest == original['review_sha256'] ==
+            '9026f3dab48d810765cdc3064eba4636edffd898e71f095581d2c400fa1c43e1',
+            'paired route review digest drift')
+
+
 def match(baseline, actual):
     expected = baseline['pairs']
     for original, row in zip(expected, actual, strict=True):

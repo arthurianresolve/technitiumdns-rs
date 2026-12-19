@@ -29,6 +29,19 @@ SOURCES = {name: f'127.0.0.{i}' for i, name in enumerate(
     ('catchall', 'wildcard', 'exact', 'default', 'native-a', 'native-b'), 21)}
 
 
+def check_recursive_query(data, validate):
+    require(bool(data[3] & 16) is validate and sections(data)[2] == [(41, 0x8000, b'')],
+            'recursive query requires DO, no EDNS options and CD matching validation')
+
+
+def check_fallback(client, base):
+    outside = 'outside.example.com'
+    control = send(client, outside, 116)
+    release(base, hold(base, outside), '192.0.2.4', 60)
+    packet(receive(client, control),
+           dict(name=outside, address='192.0.2.4', ttl=60, udp_limit=1232), 116, 0)
+
+
 def hold(peer, expected, source='127.0.0.1'):
     data, remote = peer.recvfrom(4096)
     name, end = read_name(data, 12)
@@ -37,8 +50,7 @@ def hold(peer, expected, source='127.0.0.1'):
             and (questions, answers, authorities, additionals) == (1, 0, 0, 1)
             and data[end:end + 4] == b'\0\1\0\1',
             f'unexpected question, flags or source for {expected}')
-    require(sections(data)[2] == [(41, 0x8000, b'')],
-            'forwarding peer query must request DNSSEC records')
+    check_recursive_query(data, False)
     return data[:2], data[12:end + 4], remote
 
 
@@ -197,7 +209,7 @@ def attribution():
                     print('S05-FORWARD-001 S06', mode, 'first rule', order[0]['domains'][0], actual)
 
 
-def encrypted_forwarder():
+def encrypted_forwarder(*, native=True):
     # Keep the native DoT matrix independent of the historical DO=0 helper.
     with tempfile.TemporaryDirectory() as folder, socket.socket() as listener, channel() as base:
         folder = Path(folder)
@@ -229,17 +241,15 @@ def encrypted_forwarder():
                 secure = dict(target(listener, '127.0.0.29'), mode='tls',
                               tls_name=tls_name, validate=validate)
                 name = 'secure.example.com'
-                route = [dict(clients='127.0.0.1/32', default=target(base),
-                              rules=[dict(domains=['*.example.com'], target=target(base)),
-                                     dict(domains=[name], target=target(base))],
-                              forwarders=[dict(name='blue', target=secure)])]
-                with daemon(base, views=route, environment=environment,
-                            zone=forwarding_zone(name)) as (client, _):
-                    outside = 'outside.example.com'
-                    control = send(client, outside, 116)
-                    release(base, hold(base, outside), '192.0.2.4', 60)
-                    packet(receive(client, control),
-                           dict(name=outside, address='192.0.2.4', ttl=60, udp_limit=1232), 116, 0)
+                rule = dict(domains=[name], target=target(base) if native else secure)
+                view = dict(clients='127.0.0.1/32', default=target(base),
+                            rules=[dict(domains=['*.example.com'], target=target(base)), rule])
+                if native:
+                    view['forwarders'] = [dict(name='blue', target=secure)]
+                with daemon(base, views=[view], environment=environment,
+                            zone=forwarding_zone(name) if native else None) as (client, _):
+                    if native:
+                        check_fallback(client, base)
                     wire = send(client, name, 117)
                     conn, remote = listener.accept()
                     require(remote[0] == '127.0.0.29', 'encrypted route source changed')
@@ -268,12 +278,7 @@ def encrypted_forwarder():
                                 require(actual.lower() == name and
                                         data[pos:pos + 4] == b'\0\1\0\1',
                                         'wrong DoT question')
-                                opt = sections(data)[2]
-                                require(bool(data[3] & 16) == validate and
-                                        len(opt) == 1 and opt[0][0] == 41 and
-                                        opt[0][1] == 0x8000,
-                                        f'DoT peer CD or DNSSEC OK flag changed: '
-                                        f'validate={validate}, cd={bool(data[3] & 16)}, opt={opt}')
+                                check_recursive_query(data, validate)
                                 answer = (b'' if validate else b'\xc0\x0c' +
                                           struct.pack('!HHIH', 1, 1, 60, 4) + b'\xc0\0\2\4')
                                 result = data[:2] + struct.pack('!5H',
@@ -294,7 +299,8 @@ def encrypted_forwarder():
                                 'encrypted failure was accepted')
                     quiet(base)
                     quiet(listener)
-    print('Q033 S06 native matched encrypted route, peer source, CD/DO, warm reply, '
+    print('Q033 S06 native' if native else 'Q033 S05 application',
+          'matched encrypted route, peer source, CD/DO, warm reply, '
           'name mismatch and no UDP fallback.')
 
 
