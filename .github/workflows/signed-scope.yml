@@ -59,7 +59,7 @@ jobs:
           cd "$work/source"
           python3 -B tools/reference/observe_signed_scope.py --install
           cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
-          sha256sum "$CARGO_TARGET_DIR/debug/tdnsd" crates/tdns-resolver/src/pool.rs
+          sha256sum "$CARGO_TARGET_DIR/debug/tdnsd" crates/tdns-resolver/src/{pool,reply}.rs
           for part in a b; do
             timeout 60 sudo unshare --net -- sh -ec '
               ip link set lo up

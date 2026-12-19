@@ -17,11 +17,13 @@ from replay_resolver_service import channel, daemon
 
 def install():
     instrument()
+    with POOL.with_name('reply.rs').open('a') as reply:
+        reply.write("\nimpl Answer { pub(super) fn observed_secure(&self) -> bool { self.secure } }\n")
     text = POOL.read_text()
     for field, insert in [
         ('"source": key.client_source,', '"unchecked": key.unchecked,'),
         ('"validating": answer.validating,',
-         '"diagnostic": answer.diagnostic.is_some(), "secure": answer.secure,'),
+         '"diagnostic": answer.diagnostic.is_some(), "secure": answer.observed_secure(),'),
     ]:
         require(text.count(field) == 1, 'observer layout changed')
         text = text.replace(field, field + ' ' + insert)
