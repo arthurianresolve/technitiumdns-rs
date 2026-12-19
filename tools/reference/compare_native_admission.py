@@ -25,7 +25,7 @@ def normalize(row, original):
         reply = None if item['response_hex'] is None else response(item, name, 1, 0x100)
         peers = []
         for exchange in item['upstream']:
-            require(response(exchange, name, 1, 0x100) ==
+            require(response(exchange, name, 1, 0x100, dnssec_ok=True) ==
                     ['8180', [f'{name}. 60 IN A 192.0.2.9'], [], []], f'{ident} upstream drift')
             peers.append(exchange['peer'])
         step = dict(id=ident, case_id=item['case_id'], transport=item['transport'],
