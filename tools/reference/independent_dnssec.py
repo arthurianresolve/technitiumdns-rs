@@ -31,7 +31,8 @@ from dns.rdatatype import A, DNSKEY, DS, NS, NSEC, SOA
 from compare_resolver_clients import decode, same_record
 from compare_resolver_validation import validate_trials
 from replay_daemon_dnssec import request
-from replay_resolver_service import (channel, check_fallback, daemon, fixture, forwarding_zone,
+from replay_authority_forwarding import check_fallback
+from replay_resolver_service import (channel, daemon, fixture, forwarding_zone,
                                      quiet, require, target)
 
 TTL = 60

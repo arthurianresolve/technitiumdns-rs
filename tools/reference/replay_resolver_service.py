@@ -111,14 +111,16 @@ def receive(client, query):
     return dict(query_hex=query.hex(), response_hex=reply.hex())
 
 
-def hold(peer, expected, source='127.0.0.1'):
+def hold(peer, expected, source='127.0.0.1', *, dnssec_ok=False):
     data, remote = peer.recvfrom(4096)
     name, end = read_name(data, 12)
     _, flags, qd, an, ns, ar = struct.unpack_from('!6H', data)
     require(remote[0] == source and name.lower() == expected and flags == 0x100 and
             (qd, an, ns, ar) == (1, 0, 0, 1) and data[end:end + 4] == b'\0\1\0\1',
             f'unexpected question, flags or source for {expected}')
-    require(sections(data)[2] == [(41, 0, b'')], 'unrequested EDNS option or DO bit')
+    expected_do = 0x8000 if dnssec_ok else 0
+    require(sections(data)[2] == [(41, expected_do, b'')],
+            f'unexpected EDNS option or DO bit: {sections(data)[2]!r}')
     return data[:2], data[12:end + 4], remote
 
 
@@ -140,11 +142,11 @@ def match(client, query, spec, expected):
     check_record(actual, expected, spec['name'])
 
 
-def check_fallback(client, peer):
+def check_fallback(client, peer, *, dnssec_ok=False):
     """Prove the competing UDP route works before testing its silence."""
     other = 'outside.example.com'
     control = send(client, other, 116)
-    release(peer, hold(peer, other), '192.0.2.4', 60)
+    release(peer, hold(peer, other, dnssec_ok=dnssec_ok), '192.0.2.4', 60)
     packet(receive(client, control), dict(name=other, address='192.0.2.4', ttl=60, udp_limit=1232), 116, 0)
 
 

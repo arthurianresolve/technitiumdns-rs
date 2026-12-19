@@ -9,7 +9,8 @@ import tempfile
 import time
 
 from compare_resolver_clients import decode, same_record
-from replay_resolver_service import (channel, check_fallback, daemon, fixture, forwarding_zone,
+from replay_authority_forwarding import check_fallback
+from replay_resolver_service import (channel, daemon, fixture, forwarding_zone,
                                      question, quiet, require, target)
 from policy_report_wire import sections, report_text
 from compare_resolver_signed_stale import signed_packet
