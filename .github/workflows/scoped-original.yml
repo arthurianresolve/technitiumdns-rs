@@ -1,0 +1,22 @@
+name: Reproduce scoped Technitium reference
+on:
+  workflow_dispatch:
+  push:
+    branches: [verify-scoped-timers-5e822e2]
+    paths:
+      - '.github/workflows/scoped-original.yml'
+      - 'tools/reference/repeat_scoped_original.py'
+      - 'tools/reference/capture_resolver_reply.sh'
+      - 'tools/reference/ResolverReply/**'
+permissions:
+  contents: read
+jobs:
+  original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: bash tools/reference/bootstrap.sh
+      - run: python3 -Bu tools/reference/repeat_scoped_original.py
