@@ -63,10 +63,14 @@ for capture in a b; do
         # Only loopback setup runs as root. The fixture runs as the checkout owner.
         isolate=(sudo -n unshare --net -- sh -ec '
             ip link set lo up
+            # The synthetic referral child binds 127.0.0.19:53 after dropping privileges.
+            if [ "$3" = referral ]; then
+                sysctl -qw net.ipv4.ip_unprivileged_port_start=53
+            fi
             uid=$1 gid=$2
-            shift 2
+            shift 3
             exec setpriv --reuid="$uid" --regid="$gid" --clear-groups --no-new-privs "$@"
-        ' authority "$(id -u)" "$(id -g)" env "HOME=$HOME" "DOTNET_ROOT=$DOTNET_ROOT"
+        ' authority "$(id -u)" "$(id -g)" "${1:-authority}" env "HOME=$HOME" "DOTNET_ROOT=$DOTNET_ROOT"
             "DOTNET_CLI_HOME=$DOTNET_CLI_HOME" DOTNET_CLI_TELEMETRY_OPTOUT=1)
     else
         isolate=(unshare --user --map-root-user --net -- sh -ec '
