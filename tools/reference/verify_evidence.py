@@ -412,11 +412,20 @@ verify_native_zero_denial_export(zero_denial_native_dir,
                                  zero_denial_spec, zero_denial_reference,
                                  require_current=False)
 print('S05 archived native TTL-zero scoped denial pair matches frozen packets, captured source and nine controls; direct daemon cache metadata remains unobserved.')
-zero_denial_native_current_dir = s05 / 'resolver-ecs-zero-denial-native-current-0efd006'
+zero_denial_native_previous_dir = s05 / 'resolver-ecs-zero-denial-native-current-0efd006'
+zero_denial_native_previous_paths = [zero_denial_native_previous_dir / name for name in
+                                    ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
+verify_group(ROOT, zero_denial_native_previous_paths,
+             'fa0f67d4254ee68652427d60e79373ca1c2326dff76be0c9b8a0f1585101e0bb',
+             'S05 previous source-bound native TTL-zero scoped denial pair')
+verify_native_zero_denial_export(zero_denial_native_previous_dir,
+                                 zero_denial_spec, zero_denial_reference,
+                                 require_current=False)
+zero_denial_native_current_dir = s05 / 'resolver-ecs-zero-denial-native-current-12561e6'
 zero_denial_native_current_paths = [zero_denial_native_current_dir / name for name in
                                     ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
 verify_group(ROOT, zero_denial_native_current_paths,
-             'fa0f67d4254ee68652427d60e79373ca1c2326dff76be0c9b8a0f1585101e0bb',
+             '8531cdce1db870500c97a02dafdbd7bfc056f9176b4acd127f1a6c260e6fe027',
              'S05 current source-bound native TTL-zero scoped denial pair')
 verify_native_zero_denial_export(zero_denial_native_current_dir,
                                  zero_denial_spec, zero_denial_reference,
