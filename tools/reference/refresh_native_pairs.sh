@@ -39,6 +39,7 @@ native() {
     local base=evidence/s05/resolver-$prefix
     local a=$base-a.json b=$base-b.json report file
     echo "Capturing $name"
+    mkdir -p ".reference/native-${name//_/-}-runs"
     for file in "$a" "$b"; do
         report=$(isolated "$name" "TDNS_${namespace}_PARENT_NETNS=$outer" python3 -B "$script" "$binary")
         [[ $report == "$root"/.reference/*/comparison.json ]]
