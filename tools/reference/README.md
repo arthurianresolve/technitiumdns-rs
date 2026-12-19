@@ -185,3 +185,20 @@ Raw observations, diagnostic streams, SDK/source trees, credentials and private
 configuration must never be committed. Only inspected synthetic observations and
 allowlisted provenance records belong in the repository. No production Rust code,
 .NET production dependency, external skill dependency or MC/DC tooling is added.
+
+### S05 and S06 upstream DO comparison
+
+After the pinned bootstrap in a disposable checkout, run
+`bash tools/reference/capture_authority.sh routes`. In the private run
+directory, inspect `review.json` under `cases.upstream_do`. Each entry
+identifies the client exchange, peer and observed DO bit. The two processes
+must agree, including on the bit. Compare the route and impact results with
+[the frozen baseline](../../evidence/s06/native-routes-reference.json) and
+the bit counts by peer with [the candidate](../../evidence/s05/resolver-native-route-do-candidate.json).
+The frozen route baseline alone cannot establish the original DO bit.
+Keep captures private and review any difference before changing the baseline.
+
+Run `python3 -B -m unittest discover -s tools/reference -p test_recursive_do.py`
+for offline observer controls. The [service replay](replay_resolver_service.py)
+and [signed matrix](replay_daemon_dnssec.py) still require separate daemon
+runs. Track differing signature visibility under `S05-DO-UNVALIDATED-RRSIG`.

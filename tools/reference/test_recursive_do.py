@@ -1,0 +1,60 @@
+"""Offline packet controls for recursive DO and the signed replay contract."""
+from copy import deepcopy
+import unittest
+
+from compare_native_routes import observed_do
+from replay_authority import RD, query
+from replay_daemon_dnssec import candidate_reply
+from replay_resolver_service import check_recursive_query, fixture
+
+
+class RecursiveDo(unittest.TestCase):
+    def test_only_the_original_can_report_either_bit(self):
+        name = 'probe.example.com'
+        for bit in (False, True):
+            wire = query(73, name, 1, RD, dnssec_ok=bit)
+            self.assertIs(observed_do(dict(query_hex=wire.hex()), name), bit)
+            if bit:
+                check_recursive_query(wire, False)
+            else:
+                with self.assertRaises(ValueError):
+                    check_recursive_query(wire, False)
+        for invalid in (query(73, name, 1, RD, edns=False), wire[:-1], wire + b'X',
+                        query(73, name, 1, RD | 16, dnssec_ok=True)):
+            with self.assertRaises(ValueError):
+                observed_do(dict(query_hex=invalid.hex()), name)
+
+    def test_recursive_cd_and_do_are_independent(self):
+        for validate in (False, True):
+            for cd in (False, True):
+                for do in (False, True):
+                    wire = query(1, 'a.example', 1, RD | (16 if cd else 0), dnssec_ok=do)
+                    if do and cd == validate:
+                        check_recursive_query(wire, validate)
+                    else:
+                        with self.assertRaises(ValueError):
+                            check_recursive_query(wire, validate)
+
+    def test_reference_is_preserved_and_exceptions_are_narrow(self):
+        for stem in ('iterative', 'validation'):
+            _, report = fixture(stem)
+            before = deepcopy(report)
+            for row in report['trials']:
+                for index, original in enumerate(row['replies']):
+                    candidate = candidate_reply(row, index)
+                    if row['validation'] or row['scenario'] == 'insecure_delegation':
+                        self.assertEqual(dict(candidate, peer_queries=original['peer_queries']), original)
+                    else:
+                        self.assertEqual(candidate['answers'], [1, 46])
+                        self.assertEqual(candidate['signatures'], [dict(type_covered=1, algorithm=15)])
+                        self.assertIs(candidate['ad'], False)
+                        for key in ('cd', 'ede', 'rcode', 'addresses', 'phase', 'id'):
+                            self.assertEqual(candidate[key], original[key])
+            self.assertEqual(report, before)
+
+    def test_unexpected_original_ad_fails_closed(self):
+        _, report = fixture('validation')
+        trial = next(row for row in report['trials'] if not row['validation'])
+        trial['replies'][0]['ad'] = True
+        with self.assertRaisesRegex(ValueError, 'baseline changed'):
+            candidate_reply(trial, 0)
