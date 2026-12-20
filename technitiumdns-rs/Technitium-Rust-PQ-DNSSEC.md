@@ -22,9 +22,11 @@ extends that scope with six mixed classical/PQ and PQ-only DS workloads.
 It preserves both signature algorithms on successful answers and rejects
 both invalid leaf signatures or an invalid PQ DNSKEY signature when only
 its PQ DS authenticates the child. These are candidate functional results.
-Independent BIND/PowerDNS vector interoperability, dual-chain disposition,
-authenticated-DS policy, original comparison and independent review remain open
-before Q044 can close.
+The [external vector check](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md)
+verifies a PowerDNS draft signature and matches BIND's DNSKEY key tag and DS.
+Independent served-zone interoperability, dual-chain disposition,
+authenticated-DS policy, original comparison and independent review remain
+open before Q044 can close.
 
 ## External implementation and deployment evidence
 
@@ -150,12 +152,14 @@ budgeting before broad migration.
    signing and validation require separate work.
 3. Retain the valid/bogus 14/15/18 adapter controls and algorithm-18 daemon
    replay with UDP truncation and TCP retry. Cross-check algorithm-18 wire
-   data against independent BIND and PowerDNS fixtures. Retain the completed
+   data against independent BIND and PowerDNS fixtures. The [PowerDNS signature
+   and BIND DS vector check](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md)
+   passes; extend it to served zones. Retain the completed
    candidate expiry and signed-denial cases in the historical [26-workload replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md).
    Retain the six implemented mixed classical/PQ and PQ-only DS controls in
    the [32-workload candidate record](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md).
    Review their ordinary any-valid path behavior independently. Independent
-   vector interoperability and a separately designed require-PQ policy remain open.
+   served-zone interoperability and a separately designed require-PQ policy remain open.
 
 4. Preserve ordinary DNSSEC downgrade and unsupported-algorithm behavior as
    the default. Consider an explicit per-view `require-pq-dnssec` policy only
@@ -175,7 +179,7 @@ S05 case `S05-PQ-DNSSEC-001` tracks algorithm-18 validation and mixed-DS
 behavior; algorithm 19 remains unsupported. Two source-bound 32-workload
 runs at `63f278f` include the earlier expiry/denial cases, six dual-chain
 workloads and large-answer TCP fallback. Q044
-remains open for independent interoperability, authenticated-DS policy
+remains open for served-zone interoperability, authenticated-DS policy
 and independent disposition of the dual-chain behavior. The completed candidate
 expiry and signed-denial checks do not close those gates. This record does not claim production PQ readiness
 or slice acceptance.

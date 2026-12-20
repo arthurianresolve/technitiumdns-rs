@@ -509,11 +509,14 @@ impl TryFrom<DigestType> for &'static digest::Algorithm {
 
 #[cfg(test)]
 mod tests {
+    use data_encoding::{BASE64, HEXLOWER};
     use ml_dsa::{signature::Signer as _, Keypair, MlDsa44, Seed, SigningKey as MlDsaSigningKey};
     use rustls_pki_types::pem::PemObject;
 
     use super::*;
+    use crate::dnssec::rdata::DNSKEY;
     use crate::dnssec::test_utils::{hash_test, public_key_test};
+    use crate::rr::Name;
 
     #[test]
     fn test_ec_p256_pkcs8() {
@@ -651,5 +654,40 @@ mod tests {
                 .is_err()
         );
         assert!(key.verify(message, &signature[..2419]).is_err());
+    }
+
+    #[test]
+    fn test_mldsa44_powerdns_draft02_vector() {
+        // The PowerDNS test-signers.cc vector was generated outside RustCrypto.
+        let vector = include_str!("testdata/mldsa44_powerdns_draft02.txt");
+        let mut lines = vector.lines().filter(|line| !line.starts_with('#'));
+        let public_key = BASE64.decode(lines.next().unwrap().as_bytes()).unwrap();
+        let message = HEXLOWER.decode(lines.next().unwrap().as_bytes()).unwrap();
+        let signature = BASE64.decode(lines.next().unwrap().as_bytes()).unwrap();
+        assert!(lines.next().is_none());
+        assert_eq!(public_key.len(), 1312);
+        assert_eq!(signature.len(), 2420);
+
+        let key = PublicKeyBuf::new(public_key, Algorithm::MLDSA44);
+        key.verify(&message, &signature).unwrap();
+        // BIND's draft-04 DNSKEY uses this key and publishes this DS for example.com.
+        let dnskey = DNSKEY::new(true, true, false, key.clone());
+        assert_eq!(dnskey.calculate_key_tag().unwrap(), 59829);
+        let digest = dnskey
+            .to_digest(
+                &Name::from_ascii("example.com.").unwrap(),
+                DigestType::SHA256,
+            )
+            .unwrap();
+        assert_eq!(
+            HEXLOWER.encode(digest.as_ref()),
+            "812cb1a22af04380e2f72d91c06c14eb1a918cf30037a8a9c67497e9264b4bfa"
+        );
+        let mut changed_message = message.clone();
+        changed_message[0] ^= 1;
+        assert!(key.verify(&changed_message, &signature).is_err());
+        let mut changed_signature = signature;
+        changed_signature[100] ^= 1;
+        assert!(key.verify(&message, &changed_signature).is_err());
     }
 }

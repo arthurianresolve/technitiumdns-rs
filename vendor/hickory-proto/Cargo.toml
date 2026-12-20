@@ -226,6 +226,7 @@ optional = true
 package = "wasm-bindgen"
 
 [dev-dependencies]
+critical-section = { version = "1.2.0", features = ["std"] }
 
 [target.'cfg(target_os = "android")'.dependencies.jni]
 version = "0.22.1"
