@@ -650,6 +650,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
         let peer_trace = case_dir.join("peer.jsonl");
         let mut peer = Process(
             Command::new(&peer_binary)
+                .arg(&outer_ns)
                 .args(["--daemon-peer", "validation", workload])
                 .arg(&case_dir)
                 .stdout(Stdio::from(File::create(&peer_trace).unwrap()))
