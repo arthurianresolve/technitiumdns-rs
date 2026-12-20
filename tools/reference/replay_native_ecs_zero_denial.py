@@ -408,7 +408,10 @@ def respond_peer(peer, scenario, step, spec, original, count):
 
 
 def validate_raw(report, folder, spec, original):
-    raw_path = folder / 'raw.json'
+    raw_name = report['provenance'].get('raw_capture_file', 'raw.json')
+    require(type(raw_name) is str and Path(raw_name).name == raw_name,
+            'native zero-denial raw capture filename is invalid')
+    raw_path = folder / raw_name
     require(sha(raw_path) == report['provenance']['raw_capture_sha256'],
             'native zero-denial raw capture digest differs')
     raw = json.loads(raw_path.read_bytes())
@@ -724,10 +727,11 @@ def capture_paths(folder):
     return paths
 
 
-def public_report(report):
+def public_report(report, raw_capture_file):
     public = copy.deepcopy(report)
     require(public['provenance'].pop('daemon_executable_path', None) is not None,
             'native zero-denial local executable path missing')
+    public['provenance']['raw_capture_file'] = raw_capture_file
     return public
 
 
@@ -738,14 +742,18 @@ def encoded(document):
 def export_capture(capture_folder, output_folder, spec, original):
     first_path, second_path = capture_paths(capture_folder)
     first, second = validated_capture(first_path, second_path)
-    first_bytes, second_bytes = (encoded(public_report(report))
-                                 for report in (first, second))
+    raw_names = ('raw-a.json', 'raw-b.json')
+    first_bytes, second_bytes = (encoded(public_report(report, raw_name))
+                                 for report, raw_name in zip(
+                                     (first, second), raw_names, strict=True))
     pair = pair_result(first, second, spec, original,
                        digest(first_bytes), digest(second_bytes))
     targets = {
         'candidate-a.json': first_bytes,
         'candidate-b.json': second_bytes,
         'comparison.json': encoded(pair),
+        raw_names[0]: (first_path.parent / 'raw.json').read_bytes(),
+        raw_names[1]: (second_path.parent / 'raw.json').read_bytes(),
     }
     output_folder.mkdir(parents=True, exist_ok=True)
     for name, data in targets.items():
