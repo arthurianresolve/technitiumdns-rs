@@ -1,0 +1,21 @@
+# Hickory network DNSSEC patch set
+
+Base: Hickory DNS `hickory-net` 0.26.4, upstream commit
+[`12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa`](https://github.com/hickory-dns/hickory-dns/tree/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa)
+(`v0.26.4`). The workspace and standalone resolver probe patch crates.io to
+this source directory. Upstream MIT/Apache-2.0 licences are retained.
+
+The local change in `src/dnssec/mod.rs` limits the DNSKEY RRset fallback to
+keys authenticated directly by configured trust anchors. A DNSKEY matching an
+authenticated DS is a candidate for verifying its RRset's RRSIG; it does not
+make an expired, corrupted or missing DNSKEY RRSIG secure. The old fallback
+checked the post-DS proof state and could accept such a DNSKEY RRset when all
+its keys matched DS records. The regression is the isolated daemon replay
+`S05-PQ-DNSSEC-001` in
+`crates/tdnsd/tests/resolver_ecs_validation.rs`, using the project-owned
+validation peer in `tools/resolver-spike/src/validation_trials/reference_peer.rs`.
+
+This changes DNSSEC validation for all algorithms, not only ML-DSA-44. Keep
+the patch until the same behavior is fixed and verified in a pinned upstream
+release. See RFC 4035 section 5.3.1 for DNSKEY authentication and RRSIG
+validity requirements.

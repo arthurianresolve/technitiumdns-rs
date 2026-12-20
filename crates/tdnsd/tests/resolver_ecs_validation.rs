@@ -652,6 +652,8 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
         ("dnssec_algorithm_18_invalid", "bogus"),
         ("dnssec_algorithm_18_expired_rrsig", "bogus"),
         ("dnssec_algorithm_18_expired_dnskey", "bogus"),
+        ("dnssec_algorithm_18_bad_dnskey_rrsig", "bogus"),
+        ("dnssec_algorithm_18_missing_dnskey_rrsig", "bogus"),
         ("dnssec_algorithm_18_nodata", "nodata"),
         ("dnssec_algorithm_18_bad_denial", "bogus_denial"),
         ("dnssec_algorithm_18_nxdomain", "nxdomain"),

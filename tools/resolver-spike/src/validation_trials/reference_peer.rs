@@ -365,6 +365,8 @@ pub(crate) async fn serve_at(
         | "dnssec_algorithm_18_invalid"
         | "dnssec_algorithm_18_expired_rrsig"
         | "dnssec_algorithm_18_expired_dnskey"
+        | "dnssec_algorithm_18_bad_dnskey_rrsig"
+        | "dnssec_algorithm_18_missing_dnskey_rrsig"
         | "dnssec_algorithm_18_nodata"
         | "dnssec_algorithm_18_bad_denial"
         | "dnssec_algorithm_18_nxdomain"
@@ -414,6 +416,8 @@ pub(crate) async fn serve_at(
             | "dnssec_algorithm_18_invalid"
             | "dnssec_algorithm_18_expired_rrsig"
             | "dnssec_algorithm_18_expired_dnskey"
+            | "dnssec_algorithm_18_bad_dnskey_rrsig"
+            | "dnssec_algorithm_18_missing_dnskey_rrsig"
             | "dnssec_algorithm_18_nodata"
             | "dnssec_algorithm_18_bad_denial"
             | "dnssec_algorithm_18_nxdomain"
@@ -453,6 +457,10 @@ pub(crate) async fn serve_at(
             RData::DNSSEC(DNSSECRData::DNSKEY(child.to_dnskey())),
             expired_inception,
         )?;
+    } else if workload == "dnssec_algorithm_18_bad_dnskey_rrsig" {
+        alter_signature(&mut zone.child_key)?;
+    } else if workload == "dnssec_algorithm_18_missing_dnskey_rrsig" {
+        zone.child_key.truncate(1);
     }
     if matches!(workload, "dnssec_algorithm_18_expired_rrsig" | "dnssec_algorithm_18_expired_dnskey") {
         let records = if workload == "dnssec_algorithm_18_expired_rrsig" {
