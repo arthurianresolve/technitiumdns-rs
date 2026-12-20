@@ -4,7 +4,7 @@ This candidate is based on `227693e6eb3e798c82a912b3da2bb4a19457867b`. Its imple
 
 The original Q022 reference establishes rule, cache, HTTP, and restart outcomes for `S04-LISTS-001` in [REVIEW-02.md](REVIEW-02.md#q022-retention). The [Q022 check-time review](REVIEW-02.md#q022-check-time) and [external timing capture](CHECK-TIME.md) lack a direct internal per-feed check clock. The pinned Core and Advanced Blocking source exposes aggregate check fields, but no per-feed check field. This diagnostic is a candidate-only operational improvement; per-feed clock parity remains **unverified**. No Rust timestamp is used as the expected original result.
 
-The implementation is in `crates/tdns-policy/src/refresh.rs`, `crates/tdns-engine/src/feeds.rs`, and `crates/tdnsd/src/blocking.rs`. The synthetic two-feed HTTP regression in `crates/tdns-engine/tests/feed_refresh.rs` checks status after success, HTTP failure, unusable content, 304, and a fresh-process restart. The directory sync failure unit test in `crates/tdns-policy/src/refresh.rs` checks unconfirmed publication state and recovery. These tests retain the existing rule assertions. The diagnostic has not been paired with an original per-feed clock, and it does not extend S04 acceptance.
+The implementation is in `crates/tdns-policy/src/refresh.rs`, `crates/tdns-engine/src/feeds.rs`, and `crates/tdnsd/src/blocking.rs`. The synthetic two-feed HTTP regression in `crates/tdns-engine/tests/feed_refresh.rs` checks status after success, HTTP failure, unusable content, 304, and a fresh-process restart. The directory sync failure unit test in `crates/tdns-policy/src/refresh.rs` checks unconfirmed publication state and recovery. These tests retain the existing rule assertions. S04 remains accepted for its recorded scope under [REVIEW-02.md](REVIEW-02.md). This candidate adds a diagnostic outside that scope; its deviation review is pending and does not reopen S04 acceptance.
 
 The focused checks passed on Rust 1.99.1:
 
@@ -23,4 +23,4 @@ The exported reports and raw bundle are in the ignored `.reference/native-ecs-ze
 
 The repository evidence verifier still stops at the historical `63f278f` current-source pin with `native zero-denial source digest differs: crates/tdns-engine/src/feeds.rs`. The source-audit thread updated `dev` through `227693e`; updating the shared S05 evidence and verifier belongs in that coordinated review. This candidate does not inherit S05 acceptance.
 
-Review status: pending independent review and any later S09 concurrent feed-edit replay. Recheck if the source audit changes the feed source interpretation or direct original per-feed clock evidence becomes available.
+Candidate review status: pending independent review and any later S09 concurrent feed-edit replay. S04 acceptance remains unchanged. Recheck if the source audit changes the feed source interpretation or direct original per-feed clock evidence becomes available.
