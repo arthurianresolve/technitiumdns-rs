@@ -2063,6 +2063,7 @@ dependencies = [
  "ipnet",
  "rcgen",
  "rustls",
+ "rustls-platform-verifier",
  "serde",
  "serde_json",
  "tdns-authority",

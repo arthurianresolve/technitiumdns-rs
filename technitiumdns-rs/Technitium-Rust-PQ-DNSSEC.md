@@ -141,13 +141,11 @@ budgeting before broad migration.
 2. Keep DNSSEC signing explicitly unsupported until key lifecycle, denial
    proofs, rollover and zone interoperability satisfy S10. Algorithm-19
    signing and validation require separate work.
-3. Keep valid and corrupted-signature controls for 14, 15 and 18 in the
-   candidate matrix. Add these cases to the isolated daemon route replay and
-   cross-check the 18 key/signature representation against independent BIND
-   and PowerDNS fixtures. Then add expired algorithm-18 signatures, expired
-   DNSKEY signatures, a valid classical path beside invalid algorithm-18 data,
-   and a valid algorithm-18 path beside invalid classical data. Include a
-   non-PQ bogus control, signed denial and UDP truncation followed by TCP retry.
+3. Retain the valid/bogus 14/15/18 adapter controls and algorithm-18 daemon
+   replay with UDP truncation and TCP retry. Cross-check algorithm-18 wire
+   data against independent BIND and PowerDNS fixtures. Add expired DNSKEY
+   and leaf signatures, signed denial, and both classical-valid/PQ-invalid
+   and PQ-valid/classical-invalid dual-chain cases.
 
 4. Preserve ordinary DNSSEC downgrade and unsupported-algorithm behavior as
    the default. Consider an explicit per-view `require-pq-dnssec` policy only

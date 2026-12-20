@@ -39,10 +39,13 @@ use std::{
     time::{Duration, Instant},
 };
 use tdns_cache::ecs_cache::UpstreamEcsScope;
+use tdns_transport::TlsKeyExchangePolicy;
 use tdns_wire::datagram::Datagram;
 
 #[path = "backend/child.rs"]
 mod child;
+#[path = "backend/tls.rs"]
+mod tls;
 #[path = "backend/udp.rs"]
 mod udp;
 
@@ -438,7 +441,7 @@ pub(super) struct Backend {
     pub validate: bool,
     peer: Option<SocketAddr>,
     pub ecs: bool,
-    ecs_target: Option<(Target, Limits)>,
+    ecs_target: Option<EcsTarget>,
     ecs_variants: Mutex<EcsVariants>,
 }
 
@@ -454,6 +457,12 @@ struct EcsVariants {
     order: VecDeque<IpNet>,
 }
 
+struct EcsTarget {
+    target: Target,
+    limits: Limits,
+    tls: Option<rustls::ClientConfig>,
+}
+
 const MAX_ECS_PREFIX_CLIENTS_PER_ROUTE: usize = 16;
 
 fn usable(ip: IpAddr) -> bool {
@@ -461,7 +470,11 @@ fn usable(ip: IpAddr) -> bool {
 }
 
 impl Backend {
-    pub fn build(target: Target, limits: Limits) -> io::Result<Self> {
+    pub fn build(
+        target: Target,
+        limits: Limits,
+        tls_policy: TlsKeyExchangePolicy,
+    ) -> io::Result<Self> {
         if target.ecs && (limits.max_ecs_v4 == 0 || limits.max_ecs_v6 == 0) {
             return Err(invalid("native ECS requires positive source caps"));
         }
@@ -475,14 +488,26 @@ impl Backend {
         if target.ecs && matches!(target.mode, Mode::DnsCrypt) {
             return Err(invalid("native DNSCrypt ECS is not supported"));
         }
-        Self::build_with_ecs(target, limits, None)
+        let tls = matches!(target.mode, Mode::Tls | Mode::Https)
+            .then(|| tls::client_config(tls_policy))
+            .transpose()?;
+        Self::build_with_ecs(target, limits, tls, None)
     }
 
-    fn build_with_ecs(target: Target, limits: Limits, ecs: Option<IpNet>) -> io::Result<Self> {
+    fn build_with_ecs(
+        target: Target,
+        limits: Limits,
+        tls_config: Option<rustls::ClientConfig>,
+        ecs: Option<IpNet>,
+    ) -> io::Result<Self> {
         if target.source.is_some_and(|ip| !usable(ip)) {
             return Err(invalid("invalid resolver source"));
         }
-        let ecs_target = (target.ecs && ecs.is_none()).then(|| (target.clone(), limits));
+        let ecs_target = (target.ecs && ecs.is_none()).then(|| EcsTarget {
+            target: target.clone(),
+            limits,
+            tls: tls_config.clone(),
+        });
         #[cfg(feature = "fixture-roots")]
         let anchor = fixture_anchor(&target)?;
         #[cfg(feature = "dnscrypt")]
@@ -629,6 +654,9 @@ impl Backend {
             }
             let config = ResolverConfig::from_name_servers(vec![server]);
             let mut builder = Resolver::builder_with_config(config, provider);
+            if let Some(tls) = &tls_config {
+                builder = builder.with_tls_config(tls.clone());
+            }
             #[cfg(feature = "fixture-roots")]
             if validate && let Some(anchor) = anchor.clone() {
                 builder = builder.with_trust_anchor(anchor);
@@ -673,7 +701,7 @@ impl Backend {
 
     pub async fn lookup(&self, key: &Key) -> Result<Answer, Failure> {
         if let Some(source) = key.ecs {
-            let Some((target, limits)) = &self.ecs_target else {
+            let Some(route) = &self.ecs_target else {
                 return Err(Failure::Upstream);
             };
             let client = {
@@ -684,8 +712,13 @@ impl Backend {
                     client
                 } else {
                     let client = Arc::new(
-                        Self::build_with_ecs(target.clone(), *limits, Some(source))
-                            .map_err(|_| Failure::Upstream)?,
+                        Self::build_with_ecs(
+                            route.target.clone(),
+                            route.limits,
+                            route.tls.clone(),
+                            Some(source),
+                        )
+                        .map_err(|_| Failure::Upstream)?,
                     );
                     if variants.clients.len() >= MAX_ECS_PREFIX_CLIENTS_PER_ROUTE
                         && let Some(oldest) = variants.order.pop_front()

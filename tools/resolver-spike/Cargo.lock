@@ -1865,6 +1865,7 @@ dependencies = [
  "http",
  "ipnet",
  "rustls",
+ "rustls-platform-verifier",
  "serde",
  "serde_json",
  "tdns-cache",

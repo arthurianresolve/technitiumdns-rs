@@ -19,6 +19,7 @@ use std::{
 use tdns_policy::forwarding::{
     ForwardGroup, ForwardRule, ForwardTarget, ForwardTransport, ForwardingPolicy,
 };
+use tdns_transport::TlsKeyExchangePolicy;
 
 /// Only names present in every client view can be selected by a global zone.
 #[derive(Clone, Default)]
@@ -232,6 +233,15 @@ pub(super) fn invalid(reason: &'static str) -> io::Error {
 
 impl Setup {
     pub fn read(reader: impl Read) -> io::Result<Self> {
+        Self::read_with_tls_policy(reader, TlsKeyExchangePolicy::ProviderDefault)
+    }
+
+    /// Apply one immutable TLS key-exchange policy to every encrypted route.
+    /// Each setup owns its backends and caches, including ECS variants.
+    pub fn read_with_tls_policy(
+        reader: impl Read,
+        tls_policy: TlsKeyExchangePolicy,
+    ) -> io::Result<Self> {
         const MAX_BYTES: u64 = 128 * 1024;
         let mut buf = Vec::new();
         reader.take(MAX_BYTES + 1).read_to_end(&mut buf)?;
@@ -292,7 +302,7 @@ impl Setup {
             networks.push((network, groups.len()));
             let default = backends.len();
             let require_validation = view.default.validate;
-            backends.push(Backend::build(view.default, limits)?);
+            backends.push(Backend::build(view.default, limits, tls_policy)?);
             let mut rules = Vec::new();
             for rule in view.rules {
                 if rule.domains.is_empty() {
@@ -307,7 +317,7 @@ impl Setup {
                     ForwardRule::new(rule.domains, vec![target])
                         .ok_or_else(|| invalid("invalid forwarding rule"))?,
                 );
-                backends.push(Backend::build(rule.target, limits)?);
+                backends.push(Backend::build(rule.target, limits, tls_policy)?);
             }
             // Each view and named target gets its own backend index. The index
             // also partitions cache entries, coalescing, prefetch and stale data.
@@ -327,7 +337,7 @@ impl Setup {
                     Arc::<str>::from(name),
                     Arc::<[ForwardTarget]>::from([route]),
                 );
-                backends.push(Backend::build(target, limits)?);
+                backends.push(Backend::build(target, limits, tls_policy)?);
             }
             match &mut shared {
                 Some(names) => names.retain(|name| forwarders.contains_key(name)),

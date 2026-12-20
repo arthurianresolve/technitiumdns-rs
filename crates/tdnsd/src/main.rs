@@ -268,11 +268,6 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         return Err("--forwarding-ca requires --forwarding-config".into());
     }
     let native_mode = resolver.is_some() || authority.is_some() || state.is_some();
-    if native_mode && require_hybrid {
-        return Err(
-            "--tls-require-hybrid is unavailable with native resolver configuration".into(),
-        );
-    }
     if native_mode
         && (forwarding.is_some()
             || dns.upstream_udp.is_some()
@@ -433,7 +428,15 @@ async fn run(config: Args) -> io::Result<()> {
                 "resolver configuration requires a DNS listener",
             ));
         }
-        Some(tdns_resolver::Setup::read(std::fs::File::open(path)?)?)
+        let tls_policy = if config.require_hybrid {
+            tdns_transport::TlsKeyExchangePolicy::RequireHybrid
+        } else {
+            tdns_transport::TlsKeyExchangePolicy::ProviderDefault
+        };
+        Some(tdns_resolver::Setup::read_with_tls_policy(
+            std::fs::File::open(path)?,
+            tls_policy,
+        )?)
     } else {
         None
     };
@@ -571,7 +574,10 @@ mod tests {
             "--resolver-config".to_owned(),
             "resolver.json".to_owned(),
         ];
-        assert!(arguments(args.into_iter()).is_err());
+        let config = arguments(args.into_iter()).unwrap().unwrap();
+        assert!(config.require_hybrid);
+        assert!(config.dns.require_hybrid);
+        assert_eq!(config.resolver, Some(PathBuf::from("resolver.json")));
     }
 
     #[cfg(feature = "dnscrypt")]

@@ -29,8 +29,9 @@ The valid ML-DSA-44 chain returned A and RRSIG with AD set. Its oversized
 response produced UDP truncation and the test retried over TCP. The corrupted
 algorithm-18 signature returned SERVFAIL with EDE 6 for checked clients; CD
 clients could inspect the returned bogus signed data with AD clear. The
-separate algorithm-18 DS case remained insecure when it was the only DS, and a
-mixed classical/PQ DS set validated through the supported classical entry.
+separate algorithm-18 DS case is a mismatched supported DS and returned
+bogus, not insecure. A mixed classical/PQ DS set validated through the valid
+classical entry.
 Algorithm 19 remained unsupported.
 
 The loopback peer now limits UDP responses to the advertised payload and

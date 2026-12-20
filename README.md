@@ -68,6 +68,12 @@ For opt-in resolution, add `--resolver-config resolver.json` with at least one D
 listener. This example requires a synthetic upstream listening on loopback.
 It opts out of DNSSEC validation for this unsigned test peer.
 
+For native DoT/DoH routes, add `--tls-require-hybrid` to require
+X25519MLKEM768 with TLS 1.3. This also covers conditional and named encrypted
+routes and DoT ECS variants; certificate and hostname verification remain
+required. See the [TLS policy](technitiumdns-rs/Technitium-Rust-TLS-PQ.md)
+for scope, fallback and candidate evidence.
+
 ```json
 {
   "views": [

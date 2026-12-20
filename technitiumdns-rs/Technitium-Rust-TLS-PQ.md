@@ -2,71 +2,62 @@
 
 ## Implemented policy
 
-The AWS-LC rustls provider offers `X25519MLKEM768` first by default and keeps
-classical groups available for compatibility. `tdnsd --tls-require-hybrid`
-restricts TLS listeners and legacy `--forwarding-config` DoT, DoH and DoQ
-forwarders to `X25519MLKEM768` and TLS 1.3. A peer that cannot negotiate the
-hybrid group fails the handshake. The flag is rejected with native
-`--resolver-config`: native DoT and DoH routes use Hickory's default outbound
-TLS provider configuration, which currently has no daemon-level hybrid policy
-hook. The rejection is deliberate so the flag cannot claim protection it does
-not enforce on every configured encrypted route.
+The AWS-LC rustls provider prefers `X25519MLKEM768` and retains classical
+fallback by default. `tdnsd --tls-require-hybrid` restricts TLS listeners and
+encrypted forwarders to `X25519MLKEM768` and TLS 1.3. Classical-only and TLS
+1.2-only peers fail the handshake.
 
-This leaves an outbound TLS scope gap for native resolver configuration. The
-next improvement is to carry the selected key-exchange policy into every
-native Hickory TLS client configuration, including conditional routes, or to
-reject encrypted native routes explicitly when hybrid enforcement is required.
-Keep UDP/TCP and iterative routes unaffected. Add end-to-end tests for native
-DoT and DoH with a hybrid-capable peer and a classical-only peer, and retain
-the existing startup rejection until enforcement is demonstrated. DoQ is not
-a native `--resolver-config` mode in this candidate.
+The flag covers native `--resolver-config` DoT and DoH routes: defaults,
+conditional rules, named forwarders and DoT ECS variants. Native clients retain
+platform certificate and hostname verification. ECS variants clone the route's
+TLS configuration, preserving its policy and avoiding repeated trust setup.
+Native DoQ and ECS over DoH remain unavailable. UDP/TCP and iterative routes
+retain their configured transports; the flag does not require every DNS hop to
+be encrypted.
 
-Library callers can select `TlsKeyExchangePolicy::RequireHybrid` when creating
-`TlsIdentity`, `TlsTrust` or `DoqTrust`. Existing constructors retain provider
-defaults. The trust digest includes selected policy so cached resolver
-work cannot cross default and hybrid-required trust configurations.
+Legacy `--forwarding-config` DoT, DoH and DoQ use the same required-hybrid
+policy. Library callers can select `TlsKeyExchangePolicy::RequireHybrid` for
+`TlsIdentity`, `TlsTrust`, `DoqTrust` and
+`Setup::read_with_tls_policy`. Existing constructors retain provider defaults.
+Legacy trust digests include the policy. Each native setup owns its route
+backends, caches and in-flight work, so it cannot share answers with another
+setup using a different TLS policy.
 
-This changes key exchange only. Certificate validation remains a separate
-authentication property. Locked rustls and AWS-LC versions accept ML-DSA
-certificates, but independent client and trust-chain interoperability is still
-needed before relying on ML-DSA identity certificates in deployments.
+This controls key exchange. Classical certificates still supply classical
+identity authentication. The locked rustls and AWS-LC versions accept ML-DSA
+certificates, but independent certificate-chain interoperability remains a
+release gate. Negotiated-group telemetry, operational certificate rotation and
+non-Linux native platform-verifier evidence remain open.
+
+## Evidence and remaining gates
+
+[Native TLS policy evidence](../evidence/s05/NATIVE-TLS-HYBRID-CANDIDATE.md)
+records the earlier startup rejection and current daemon checks. Cases:
+
+- `S03-PQ-TLS-001`: local ML-DSA-44 identity with hybrid TLS 1.3.
+- `S03-PQ-TLS-002`: provider-default hybrid negotiation and classical fallback.
+- `S03-PQ-TLS-003`: required hybrid rejects a classical-only peer.
+- `S03-PQ-TLS-004`: CLI policy reaches listeners and native resolver setup.
+- `S03-PQ-TLS-005`: real native DoT/DoH peers verify negotiated group and TLS
+  version across default, conditional and named routes, plus DoT ECS variants.
+  Controls reject classical-only, TLS 1.2-only, wrong-name and untrusted peers;
+  default-policy fallback and ordinary UDP forwarding also pass.
+
+These are local candidate checks. Historical S03 acceptance and integrated
+S05/S06 acceptance remain separate. The compatibility deviation is pending
+independent review; release MC/DC coverage remains unmeasured.
 
 ## DNSSEC boundary
 
-The project-owned Hickory `0.26.4` patch now has candidate verification for
-algorithm 18, ML-DSA-44; algorithm 19 remains unsupported. Adapter tests
-validate a signed chain and reject a corrupted signature. An authenticated DS
-set containing only unsupported algorithms or digest types is treated as an
-insecure delegation, consistent with RFC 6840 §5.2. A mixed DS set can
-validate through a supported entry. A supported DS path with only unsupported
-RRSIGs fails validation. See the [candidate evidence](../evidence/s05/PQ-DNSSEC-MLDSA44-CANDIDATE.md);
-Q044 still requires independent interoperability and remaining route-policy evidence.
+The project-owned Hickory `0.26.4` patch verifies candidate ML-DSA-44 DNSSEC
+signatures under algorithm 18. Algorithm 19 remains unsupported.
+[Two source-bound daemon replays](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
+cover valid/bogus algorithm-18 chains and large-answer UDP truncation followed
+by TCP retry. These DNSSEC checks are independent of TLS hybrid enforcement.
 
-Case `S05-PQ-DNSSEC-001` has [adapter diagnostics](../tools/resolver-spike/src/validation_trials/pq.rs)
-and [historical integrated daemon runs](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md).
-Those runs predate the ML-DSA patch: they cover valid algorithms 14/15 and
-unsupported-only DS, mixed DS and unsupported RRSIG paths 16–19, checked/CD
-clients, AD, EDE and peer-work assertions. Pinned Technitium parity remains
-unestablished.
-
-Algorithm 19 remains unsupported. Isolated daemon-route verification,
-authenticated-DS downgrade policy, expiry and signed-denial behavior remain
-Q044 gaps. The current isolated replay covers algorithm-18 large-answer
-UDP truncation and TCP retry. Add capability claims only after independent
-chain, rollover, denial, size and interoperability checks support them. Keep
-ML-DSA signing experimental until S10 and S15 evidence is reviewed.
-
-## TLS checks
-
-- `S03-PQ-TLS-001`: an ML-DSA-44 identity is accepted by the locked TLS
-  provider and completes a local TLS 1.3 handshake with the hybrid group.
-- `S03-PQ-TLS-002`: provider defaults negotiate the hybrid group when both
-  peers support it and fall back to X25519 when the server only supports the
-  classical group.
-- `S03-PQ-TLS-003`: hybrid-required configuration rejects a classical-only
-  peer.
-- `S03-PQ-TLS-004`: the daemon flag parses explicitly and is rejected with
-  native resolver configuration.
-
-These are local implementation checks. They do not measure deployment peer
-support or establish post-quantum authentication with classical certificates.
+Q044 remains open for independent BIND/PowerDNS vectors, expiry, signed denial,
+dual-chain controls and authenticated-DS policy review. Unsupported-only
+algorithms retain the ordinary insecure-delegation rule; a supported DS with
+no matching valid DNSKEY or signature is bogus. Signing and rollover remain
+gated on S10, and production capability claims on S15. See the
+[PQ DNSSEC assessment](Technitium-Rust-PQ-DNSSEC.md).
