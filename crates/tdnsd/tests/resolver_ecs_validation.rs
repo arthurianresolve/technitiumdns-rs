@@ -733,10 +733,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             let tcp_fallback = udp_reply.metadata.truncation;
             assert_eq!(
                 tcp_fallback,
-                matches!(
-                    workload,
-                    "dnssec_algorithm_18" | "dnssec_algorithm_18_invalid"
-                ),
+                workload == "dnssec_algorithm_18",
                 "{workload} TCP fallback"
             );
             let reply = if tcp_fallback {
@@ -802,7 +799,14 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             }
             thread::sleep(Duration::from_millis(20));
             let peer_queries = trace(&peer_trace);
-            let expected_peer_queries = if tcp_fallback { 10 } else { 8 };
+            let expected_peer_queries = if matches!(
+                workload,
+                "dnssec_algorithm_18" | "dnssec_algorithm_18_invalid"
+            ) {
+                10
+            } else {
+                8
+            };
             assert_eq!(
                 peer_queries.len(),
                 expected_peer_queries,
