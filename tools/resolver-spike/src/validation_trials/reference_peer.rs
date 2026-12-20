@@ -575,6 +575,11 @@ pub(crate) async fn serve_at(
     }
 
     let root_socket = tokio::net::UdpSocket::bind(address).await?;
+    let tcp_listener = if matches!(mode, PeerMode::Forwarded) {
+        Some(tokio::net::TcpListener::bind(address).await?)
+    } else {
+        None
+    };
     let children = if client_tree || matches!(mode, PeerMode::Delegated) {
         Some([
             tokio::net::UdpSocket::bind((child_peers[0], 53)).await?,
@@ -587,10 +592,30 @@ pub(crate) async fn serve_at(
     ready(&root)?;
     let mut buffer = [0; 4096];
     loop {
-        let (socket, size, from) = receive(&root_socket, children.as_ref(), &mut buffer).await?;
+        let (socket, packet, from, tcp_stream) = if let Some(listener) = &tcp_listener {
+            tokio::select! {
+                incoming = receive(&root_socket, children.as_ref(), &mut buffer) => {
+                    let (_, size, from) = incoming?;
+                    (&root_socket, buffer[..size].to_vec(), from, None)
+                }
+                accepted = listener.accept() => {
+                    use tokio::io::AsyncReadExt as _;
+
+                    let (mut stream, from) = accepted?;
+                    let mut length = [0; 2];
+                    stream.read_exact(&mut length).await?;
+                    let mut packet = vec![0; usize::from(u16::from_be_bytes(length))];
+                    stream.read_exact(&mut packet).await?;
+                    (&root_socket, packet, from, Some(stream))
+                }
+            }
+        } else {
+            let (socket, size, from) = receive(&root_socket, children.as_ref(), &mut buffer).await?;
+            (socket, buffer[..size].to_vec(), from, None)
+        };
         let listener = socket.local_addr()?;
         let receiver = listener.ip();
-        let message = Message::from_vec(&buffer[..size]).map_err(io::Error::other)?;
+        let message = Message::from_vec(&packet).map_err(io::Error::other)?;
         let [question] = message.queries.as_slice() else {
             return Err(io::Error::other("expected one reference peer question"));
         };
@@ -880,7 +905,7 @@ pub(crate) async fn serve_at(
             }),
             ecs_request: request_ecs,
             ecs_response: response_ecs,
-            request_hex: ecs_workload.then(|| packet_hex(&buffer[..size])),
+            request_hex: ecs_workload.then(|| packet_hex(&packet)),
             unknown_edns: (workload == "signed_edns_option").then(|| {
                 message
                     .edns
@@ -909,7 +934,16 @@ pub(crate) async fn serve_at(
         {
             leaf.wait_for_release().await?;
         }
-        socket.send_to(&reply_wire, from).await?;
+        if let Some(mut stream) = tcp_stream {
+            use tokio::io::AsyncWriteExt as _;
+
+            let length = u16::try_from(reply_wire.len())
+                .map_err(|_| io::Error::other("DNS response exceeds TCP framing limit"))?;
+            stream.write_all(&length.to_be_bytes()).await?;
+            stream.write_all(&reply_wire).await?;
+        } else {
+            socket.send_to(&reply_wire, from).await?;
+        }
     }
 }
 
