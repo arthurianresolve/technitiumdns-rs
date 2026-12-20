@@ -190,3 +190,17 @@ gate. All five controls passed locally.
 | suite, retry, active, retirement, replay | Single Boolean observations. The replay case repeats the admitted packet. The TC case preserves ID and question. |
 
 **Release MC/DC remains unmeasured.** These are candidate independence pairs in instrumented release-profile tests. Independent review of skipped-input proofs and mapping to the shipped configuration remains open. Do not combine the two binaries into a coverage percentage. The new cases exercise stamp parsing, curve checks, cache boundaries and pruning, request framing, discovery, retry, session refresh, rollback, access-file handling, HTTP validation and command queues. The [remaining review inventory](DECISIONS.md) identifies unresolved obligations. Keep timed or state-dependent skipped operands unresolved. Complete the critical inventory and apply the [release review rule](../../technitiumdns-rs/Technitium-Rust-Architecture.md#7-independent-quality-and-release-checks) before acceptance.
+
+
+### 20 December source refresh
+
+[Decision CI at `1535783`](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50661601677)
+failed freshness before compilation. A full Rust 1.99.1 release-profile capture
+against the decision inputs at `049ffb3` retained all 57 protocol and 18 admin
+site maps, event digests, compiler, profile and rule. Only input, workspace and
+instrumented/plain executable digests changed. The [maintenance record](../s05/EVIDENCE-MAINTENANCE-2026-12-20.md)
+retains the independent replay result and the interrupted attempt when another
+working task changed the shared manifest. New work uses an isolated checkout.
+This refresh supplies no additional MC/DC credit, skipped-input proof,
+independent compatibility approval or release acceptance. CI on the corrected
+branch remains to be observed.

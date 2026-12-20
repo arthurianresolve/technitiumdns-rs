@@ -118,7 +118,8 @@ pub(crate) struct Fixture {
 impl Fixture {
     pub(crate) async fn new() -> io::Result<Self> {
         let route = ROUTES[1];
-        let tcp = TcpListener::bind(SocketAddr::new(route.peer.into(), 0)).await?;
+        let port = if cfg!(test) { 0 } else { 8853 };
+        let tcp = TcpListener::bind(SocketAddr::new(route.peer.into(), port)).await?;
         let address = tcp.local_addr()?;
         let cert =
             rcgen::generate_simple_self_signed(vec![HOST.to_owned()]).map_err(io::Error::other)?;

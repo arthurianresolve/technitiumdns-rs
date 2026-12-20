@@ -9,7 +9,7 @@ This observation records the native UDP cache state for the three private-source
 - Pinned-reference digest: `1c084fc1284cb06bf6da2a3a670002e00fb96b402bd39d4cc4bf37ad7c2b4845`.
 - Clean daemon digest: `7066d7c979f47980ecce44b13cd5e1f2e5b4534393c870d2080868e563177226`.
 - A detached worktree at the candidate commit received a temporary observer at the cache publication point. The committed resolver source and replay harness were left unchanged.
-- Instrumented daemon digest: `31e6aa6d9bd91e7a7f22e32cae2fc9f324f7d1ceb1078a968cacf83bc3bc6aec`.
+- Instrumented daemon digest: `da7409787842744dbfcb0c161b9216501c528f9a2f469c3d7138429afafc7a1f`.
 - Instrumented `pool.rs` digest: `ef4076f3bf41cb2951a4853058e1f897ccb5e0e4c61cefa749760f7f4f3e80be`.
 - The clean and instrumented daemons ran in separate isolated namespaces, each across three fresh processes. Typed client outcomes and pinned-reference comparisons matched exactly; process sets were disjoint.
 - Replay command: `TDNS_ECS_PARENT_NETNS=<outer network namespace> unshare --user --map-root-user --net python3 -B tools/reference/replay_native_ecs_private.py target/debug/tdnsd`.
@@ -27,4 +27,8 @@ Each snapshot was taken after `State::publish` and flight removal. In all three 
 
 ## Limits
 
-This is candidate-only cache-state evidence. It does not expose the pinned server's internal cache object, establish cache policy for other routes or transports, or adjudicate the response-ECS difference for the explicit private client and the inferred-ECS difference for the public socket. Q043 remains open pending the remaining route, view and validation matrix and independent review of the deviations.
+This is historical candidate-only cache-state evidence at `27c2296`. The later
+`c0f66df` clean-daemon pair records replies and peer work; its executable differs
+from this observer's stock daemon. These snapshots do not establish cache state
+for that later executable. The instrumented binary digest above agrees with
+[the retained typed record](resolver-ecs-private-cache-observation.json). It does not expose the pinned server's internal cache object, establish cache policy for other routes or transports, or adjudicate the response-ECS difference for the explicit private client and the inferred-ECS difference for the public socket. Q043 remains open pending the remaining route, view and validation matrix and independent review of the deviations.

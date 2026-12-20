@@ -3,10 +3,36 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from compat_deviations import COLUMNS, check
+from compat_deviations import COLUMNS, check, check_adjudication
 
 
 class CompatibilityDeviationTests(unittest.TestCase):
+    def test_adjudication_requires_complete_table(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            register = root / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
+            register.parent.mkdir(parents=True)
+            register.write_text('id\nS05-A\nS05-B\n')
+            review = root / 'evidence/s05/COMPATIBILITY-ADJUDICATION.md'
+            review.parent.mkdir(parents=True)
+            header = ('| ID | Engineering disposition | Remaining evidence or decision |\n'
+                      '| --- | --- | --- |\n')
+            first = '| S05-A | Retain A | Review pending |\n'
+            second = '| S05-B | Retain B | Review pending |\n'
+            review.write_text(header + first + second)
+            self.assertEqual(check_adjudication(root), 2)
+            for invalid in (
+                first + second,
+                header + first + '\n' + second,
+                header + first + '\nS05-B is pending.\n',
+                header + first + second + second,
+                header + first + second.replace('Review pending', ''),
+            ):
+                with self.subTest(review=invalid):
+                    review.write_text(invalid)
+                    with self.assertRaises(ValueError):
+                        check_adjudication(root)
+
     def test_project_register_has_traceable_entries(self):
         root = Path(__file__).resolve().parents[2]
         self.assertGreaterEqual(check(root), 33)

@@ -70,7 +70,12 @@ def check_adjudication(root: Path) -> int:
     with register.open(newline='') as source:
         ids = {row['id'] for row in csv.DictReader(source, delimiter='\t')}
     review = (root / 'evidence/s05/COMPATIBILITY-ADJUDICATION.md').read_text()
-    rows = re.findall(r'^\| (S05-[A-Z0-9-]+) \| ([^|]+) \| ([^|]+) \|$', review, re.M)
+    table = re.search(
+        r'^\| ID \| Engineering disposition \| Remaining evidence or decision \|\n'
+        r'\| --- \| --- \| --- \|\n((?:\|[^\n]*\n)+)', review, re.M)
+    if table is None:
+        raise ValueError('compatibility adjudication table missing')
+    rows = re.findall(r'^\| (S05-[A-Z0-9-]+) \| ([^|]+) \| ([^|]+) \|$', table[1], re.M)
     seen = [identifier for identifier, _, _ in rows]
     if len(seen) != len(set(seen)) or set(seen) != ids:
         raise ValueError(f'compatibility adjudication IDs differ: missing={ids - set(seen)}, extra={set(seen) - ids}')

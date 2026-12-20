@@ -883,6 +883,9 @@ verify_group(ROOT, native_ecs_private_paths,
              'S05 current native ECS private-source Rust daemon replay')
 cache_observation_path = s05 / 'resolver-ecs-private-cache-observation.json'
 cache_observation = json.loads(cache_observation_path.read_bytes())
+verify_group(ROOT, [cache_observation_path],
+             '15880b36ecab87a5011843ac2d2d26fe7ac58bc5fce5261c6e6c9a531bc79e62',
+             'S05 historical private-source cache publication observation')
 if subprocess.run(
         ['git', 'merge-base', '--is-ancestor', cache_observation['source_commit'],
          current_native_ecs_private['provenance']['source_commit']], cwd=ROOT, check=False).returncode != 0:
@@ -924,6 +927,7 @@ if ([row['name'] for row in cache_observation['scenarios']] != expected_cache_sc
 comparison = cache_observation['comparison']
 if (not comparison['process_sets_disjoint'] or not comparison['typed_outcomes_equal']
         or comparison['stock_outcome_sha256'] != comparison['instrumented_outcome_sha256']
+        or comparison['stock_daemon_sha256'] != cache_observation['stock_daemon_sha256']
         or comparison['instrumented_daemon_sha256']
         != cache_observation['observer']['instrumented_daemon_sha256']
         or set(comparison['instrumented_process_ids'])
@@ -936,7 +940,7 @@ for row in cache_observation['scenarios']:
             or row['upstream_ecs_prefix'] is not None or row['failure_cached']
             or row['flight_active']):
         raise ValueError(f"S05 private ECS native cache publication changed: {row['name']}")
-print('S05 current native ECS private-source replay matched six fresh daemon outcomes; disposable publication probes confirmed unscoped cache entries in three UDP scenarios.')
+print('S05 current native ECS private-source replay matched six fresh daemon outcomes; historical 27c2296 publication probes confirmed unscoped cache entries in three UDP scenarios.')
 historical_benchmark_input = s05 / 'resolver-ecs-benchmark-source-two-client-inputs.json'
 historical_benchmark_reference = s05 / 'resolver-ecs-benchmark-source-two-client-reference.json'
 historical_benchmark_native_paths = [
