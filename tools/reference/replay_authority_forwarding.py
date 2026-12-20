@@ -53,7 +53,7 @@ def check_fallback(client, base):
            dict(name=outside, address='192.0.2.4', ttl=60, udp_limit=1232), 116, 0)
 
 
-def hold(peer, expected, source='127.0.0.1'):
+def hold(peer, expected, source='127.0.0.1', *, dnssec_ok=False):
     data, remote = peer.recvfrom(4096)
     name, end = read_name(data, 12)
     _, flags, questions, answers, authorities, additionals = struct.unpack_from('!6H', data)

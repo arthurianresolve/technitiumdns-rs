@@ -1,9 +1,9 @@
 {
   "case": "S05-MULTI-EDE-BOUND",
   "path": "--forwarding-config/tcp",
-  "process_id": 12000,
+  "process_id": 1867112,
   "provenance": {
-    "source_commit": "571d814c433c751d9d5fc75fafc3958bdcb7f1bd",
+    "source_commit": "496e7d4b45172c2c6e24eeb6cecc929f10de1716",
     "source_sha256": {
       "tools/reference/replay_native_multi_ede_bound.py": "d75ff6c72ea69539b6576a4a8d6dc1d473d001375b555650e35c93fb5f854322",
       "tools/reference/capture_native_multi_ede_bound.sh": "aeac60a919bd69dbacb2c105cef274e770aa4d4817fa2e1d510e68eb4d730dc8",
@@ -25,16 +25,16 @@
       "crates/tdns-config/src/forwarding.rs": "f6186d92d1f05b3c15f0806bb5d861c9057d3ba8c2e956394261b10322fde984",
       "crates/tdns-policy/src/forwarding.rs": "94f1ed7ca1b876561a66e6c60e0b284aa30c465d41cd6eba67e38d96dea3bc79",
       "crates/tdns-policy/src/forwarding/config.rs": "2a4419c9272508e57586683b5213505146482a1c96d02f82d673c929e1071f08",
-      "crates/tdnsd/src/dns.rs": "8ac8f1fd99488a2f9938f3df668daedddb5ce183584acbc7874182c6ecb803b1",
-      "crates/tdnsd/src/forwarding.rs": "371c6940d7d37eb46fa2947e789c2d4a60d7673ab31a8988a22a41d4b487afbf",
-      "crates/tdnsd/src/main.rs": "e54e8b3e812343b2b316339580c3445393a252fd6b82724e0f9598285721c375",
+      "crates/tdnsd/src/dns.rs": "b38391babdafef4fb21de778ccaf171fd6c1273866c4a005889e5bdc01c90363",
+      "crates/tdnsd/src/forwarding.rs": "420c9d89848d60bda621a30da736d6016736f96a4339f184682901cf9d148114",
+      "crates/tdnsd/src/main.rs": "eca9773165f56e7dd44ff8bd6deda127dd46a9a6a7a8323a4384dd438aeb949e",
       "crates/tdns-wire/src/datagram.rs": "8c1b1ad332b06fa8eaaa0328768c948dd2196eae4eb6c40626657d3e6b440997",
       "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
-      "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934"
+      "Cargo.lock": "0fd122a877ec800b41f1e1f3f94768c6bf01e26cc14e0a1e01334ff14b9a92db"
     },
     "input_sha256": "2abf47654bd45039429c0991c413c647a6f483170c179651e628c5d94b1915a9",
     "original_reference_sha256": "95dda002c20290757077d1175779448a4dbb692ea3a030cad1094dc6918b8779",
-    "daemon_executable_sha256": "48a4a49d9af0b3a201e33950564aa5c1bc7e38368de3f45f2f8a45d573a69af2",
+    "daemon_executable_sha256": "4888ceaaf3c562898d8588af853a83a5aef1db460020bbd0df3231bfb94defeb",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
   },
   "result": {

@@ -2,43 +2,19 @@
 
 ## Current status
 
-The current candidate test matrix covers DNSSEC algorithms 14 through 19.
-Algorithms 14 (ECDSA P-384) and 15 (Ed25519) validate a synthetic signed
-chain, and reject a corrupted signature. Hickory `0.26.4` maps 16 (Ed448),
-17 (SM2/SM3), 18 (ML-DSA-44) and 19 (MTL-ML-DSA-44) to `Algorithm::Unknown`;
-no daemon capability should be advertised for any of those four. Candidate
-tests exercise unsupported-only and mixed DS sets and unsupported RRSIGs for
-16 through 19 as separate identifiers in
-[`pq.rs`](../tools/resolver-spike/src/validation_trials/pq.rs). That is
-adapter evidence only. A source-bound `tdnsd` route replay remains required
-before claiming the behaviors are integrated.
+Candidate tests cover DNSSEC algorithms 14 through 19. Algorithms 14 (ECDSA
+P-384) and 15 (Ed25519) validate synthetic signed chains and reject corrupted
+signatures. Hickory `0.26.4` maps 16 (Ed448), 17 (SM2/SM3), 18 (ML-DSA-44) and
+19 (MTL-ML-DSA-44) to `Algorithm::Unknown`; no daemon capability should be
+advertised for any of those four. The [adapter tests](../tools/resolver-spike/src/validation_trials/pq.rs)
+and [integrated route evidence](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md)
+cover valid 14/15 chains, unsupported-only and mixed DS sets for 16–19, and
+unsupported RRSIGs for 16–19, separately. Integrated checks include checked
+and CD clients, AD, EDE and peer work. They do not prove PQ cryptographic
+support: known-valid and known-invalid ML-DSA signatures, authenticated-DS
+anti-downgrade policy, and algorithm-18/19 large-response transport remain
+untested.
 
-The current DNSSEC default must retain Hickory's unsupported-algorithm
-semantics. RFC 4035 §5.2, “Authenticating Referrals,” says that if the
-validator supports none of the algorithms in an authenticated DS RRset, there
-is no supported authentication path and the child is treated like an
-authenticated insecure delegation. RFC 6840 §5.2 extends that treatment to
-unsupported DS digest types; RFC 6840 §5.11 says validators should accept any
-single valid path. A mixed DS RRset may therefore validate through a
-supported entry. An unsupported RRSIG beneath an otherwise supported DS path
-cannot satisfy that path. These rules do not provide post-quantum protection. A user who
-requires ML-DSA protection needs an authenticated algorithm-18 path and a
-working verifier, not merely a successful lookup or an AD bit from an
-unrelated classical path.
-
-RFC 9715 §3.2 is about UDP requestors: it recommends a maximum payload no
-larger than the minimum of local/interface/network limits and 1,400 bytes,
-while allowing a smaller limit; it also recommends dropping fragmented
-responses at the firewall and eventually trying another transport when
-responses are lost to fragmentation. Response sizing is in §3.1. The Rust
-forwarder advertises 1,232 bytes and its UDP adapter retries correlated
-truncated responses over TCP in
-[`backend/udp.rs`](../crates/tdns-resolver/src/backend/udp.rs). This is a
-useful base for large DNSSEC records, but a synthetic 2,420-byte RRSIG case
-must verify the full daemon route, TCP retry, size limits and DNSSEC result.
-The application generally cannot distinguish an IP-fragmented datagram after
-the host network stack reassembles it; firewall-level fragment policy
-belongs to deployment operations.
 
 ## External implementation and deployment evidence
 
@@ -162,15 +138,15 @@ budgeting before broad migration.
 2. Keep the DNSSEC signer explicitly unsupported until the algorithm-18
    verifier, key lifecycle, denial proofs, rollover and zone interoperability
    satisfy S10. Algorithm-19 signing and validation require separate work.
-3. Keep the 14/15 known-valid and corrupted-signature controls in the
-   candidate test matrix. Before advertising PQ capability, replace the
-   candidate-only experiment with daemon-route cases for: unsupported-only
-   DS 16, 17, 18 and 19; mixed supported and unsupported DS for each; valid
-   and invalid algorithm-18 signatures; expired leaf and DNSKEY signatures;
-   a valid classical path beside invalid algorithm-18 signatures; and a valid
-   algorithm-18 path beside invalid classical signatures. Include a non-PQ
-   bogus control, signed denial, checked and CD queries, AD/EDE, peer counts,
-   and UDP truncation followed by TCP retry.
+3. Keep valid and corrupted-signature controls for 14/15 in the candidate
+matrix. Integrated daemon-route tests now cover unsupported-only and mixed
+DS 16–19, unsupported RRSIG 16–19, checked/CD behavior, AD, EDE and peer
+counts. Before advertising PQ capability, add known-valid, known-invalid and
+expired algorithm-18 signatures; expired DNSKEY signatures; a valid classical
+path beside an invalid algorithm-18 path; and a valid algorithm-18 path beside
+an invalid classical path. Include a non-PQ bogus control, signed denial and
+UDP truncation followed by TCP retry.
+
 4. Preserve ordinary DNSSEC downgrade and unsupported-algorithm behavior as
    the default. Consider an explicit per-view `require-pq-dnssec` policy only
    after a supported PQ algorithm is available, with authenticated DS-based
@@ -186,6 +162,6 @@ budgeting before broad migration.
    decision. S15 must keep algorithm 18 and 19 claims separate.
 
 S05 case `S05-PQ-DNSSEC-001` tracks current unsupported and mixed-DS behavior.
-Q044 remains open until the test matrix runs through the integrated daemon
-route and its results are reviewed. This record does not claim PQ DNSSEC
-support or slice acceptance.
+Q044 remains open because valid/invalid PQ signatures, authenticated-DS
+anti-downgrade policy and full-size UDP/TCP behavior are still untested.
+This record does not claim PQ DNSSEC support or slice acceptance.

@@ -2,7 +2,7 @@
   "case": "S05-WAITER-CAP",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "571d814c433c751d9d5fc75fafc3958bdcb7f1bd",
+    "source_commit": "496e7d4b45172c2c6e24eeb6cecc929f10de1716",
     "source_committed": true,
     "source_sha256": {
       "tools/reference/capture_native_waiter_cap.sh": "1c18d62edf12cdfbf6966c93eeaf058bf5fdada4e6986d328d17fadf8aae2bbe",
@@ -25,20 +25,20 @@
       "crates/tdns-resolver/src/reply.rs": "ce6f453134c73bed93937da3f25a31adcdb1370c38a87bb383a2733722c82462",
       "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
       "crates/tdns-cache/src/lib.rs": "900413503005e0e64fa095258d42dd085efcd575bc21dd1f48d07f69a2243123",
-      "crates/tdnsd/src/dns.rs": "8ac8f1fd99488a2f9938f3df668daedddb5ce183584acbc7874182c6ecb803b1",
-      "crates/tdnsd/src/main.rs": "e54e8b3e812343b2b316339580c3445393a252fd6b82724e0f9598285721c375",
+      "crates/tdnsd/src/dns.rs": "b38391babdafef4fb21de778ccaf171fd6c1273866c4a005889e5bdc01c90363",
+      "crates/tdnsd/src/main.rs": "eca9773165f56e7dd44ff8bd6deda127dd46a9a6a7a8323a4384dd438aeb949e",
       "crates/tdns-engine/src/lib.rs": "87d5e92df5c977666d2cb9936c44062d2dd476501018e14114dc0a2ae2ce1a8c",
       "crates/tdns-transport/src/ingress.rs": "8c4b088fc8c66c31fa0c7ed284480640cdf55074e2d3dfa7bb6f58a78184a21a",
-      "crates/tdns-transport/src/egress.rs": "189d20d3f73ae2c8c2bbfc1c783ba7b521e21c91dc95fad7d187aa3ae649a4fe",
+      "crates/tdns-transport/src/egress.rs": "d80f77d158bf7129aedd251d7e33f12ff55c1e6b585430098632c9ec47e54059",
       "crates/tdns-wire/src/datagram.rs": "8c1b1ad332b06fa8eaaa0328768c948dd2196eae4eb6c40626657d3e6b440997",
       "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
       "crates/tdns-resolver/Cargo.toml": "8258deb1cea17f08a717a7e86369965bba0a25625e3fea08f8ea8f347ec9b01a",
       "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c",
       "crates/tdns-engine/Cargo.toml": "a4ba719b25b9ebb92fa676785a896b4fa765f1fab0f22dd8f13b6b24c8014721",
-      "crates/tdns-transport/Cargo.toml": "33893ccd574f9ba78392b774c95a04827e6423c9cc40f42c1289ae7938559a80",
-      "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934"
+      "crates/tdns-transport/Cargo.toml": "9b6df1fe2dd54c18ef04eb4218a2293705528b01d818bd7895eff819ab6c4a74",
+      "Cargo.lock": "0fd122a877ec800b41f1e1f3f94768c6bf01e26cc14e0a1e01334ff14b9a92db"
     },
-    "daemon_executable_sha256": "48a4a49d9af0b3a201e33950564aa5c1bc7e38368de3f45f2f8a45d573a69af2",
+    "daemon_executable_sha256": "0f2d2e1442a104d2c74a38f91c3447d4737b06c3a62a92f2b51191f5e31ff390",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "input_sha256": "bb15c44ef60e39e1ffaee309fdaf73d5d6ad2990956de34be08cf399440f9774",
     "native_input_sha256": "57f549b26503014343ba87248c7aab2422dda844d136700d5bbb71090439f395",
@@ -46,8 +46,8 @@
     "candidate_client_ms": 2900,
     "original_client_timeout_ms": 3000
   },
-  "runner_process_id": 10707,
-  "daemon_process_id": 10723,
+  "runner_process_id": 1808532,
+  "daemon_process_id": 1808547,
   "result": {
     "held": {
       "client_sockets_without_reply": 3,

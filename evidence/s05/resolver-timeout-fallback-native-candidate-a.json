@@ -1,10 +1,10 @@
 {
   "case": "S05-FAILURE-001",
   "path": "--resolver-config/udp",
-  "process_id": 11216,
-  "network_namespace": "net:[4026532252]",
+  "process_id": 1823653,
+  "network_namespace": "net:[4026532641]",
   "provenance": {
-    "source_commit": "571d814c433c751d9d5fc75fafc3958bdcb7f1bd",
+    "source_commit": "496e7d4b45172c2c6e24eeb6cecc929f10de1716",
     "source_sha256": {
       "tools/reference/capture_native_timeout_fallback.sh": "07902c444012acb642bc5560077f137abafdbf493177568e81e967f47c8ded25",
       "tools/reference/replay_native_timeout_fallback.py": "087ecfeab725507c7419bcd1a7c142c798efae855c8a8680e5134dfa09a319d0",
@@ -21,16 +21,16 @@
       "crates/tdns-resolver/src/native.rs": "a7d9fc9596aa1a48f048be782f3fcf4a7e1dd703db7792d8605ce386a64f0708",
       "crates/tdns-resolver/src/pool.rs": "a63f2a78d3a8d89ca9055af54072fdf11d3cc1ca3ffd3f508d305d7c97d89080",
       "crates/tdns-resolver/src/reply.rs": "ce6f453134c73bed93937da3f25a31adcdb1370c38a87bb383a2733722c82462",
-      "crates/tdnsd/src/dns.rs": "8ac8f1fd99488a2f9938f3df668daedddb5ce183584acbc7874182c6ecb803b1",
-      "crates/tdnsd/src/main.rs": "e54e8b3e812343b2b316339580c3445393a252fd6b82724e0f9598285721c375",
+      "crates/tdnsd/src/dns.rs": "b38391babdafef4fb21de778ccaf171fd6c1273866c4a005889e5bdc01c90363",
+      "crates/tdnsd/src/main.rs": "eca9773165f56e7dd44ff8bd6deda127dd46a9a6a7a8323a4384dd438aeb949e",
       "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
-      "Cargo.lock": "a0cb4d0a59a996e83f03019bd468c72c4beb2fddb3be0fb31827f6e7055c6934"
+      "Cargo.lock": "0fd122a877ec800b41f1e1f3f94768c6bf01e26cc14e0a1e01334ff14b9a92db"
     },
-    "workspace_crates_tree": "c7b4314daa748e906834dc61542edf373e4f9f90",
+    "workspace_crates_tree": "199dad51c58734412250ed165a893f3a7310f8b3",
     "input_sha256": "532ea2fd955c9a4acf2d855f13594699699941f75c9bb8a7344e9329710eddd9",
     "original_reference_sha256": "2230ee9c92bc562054cecd1dbcc2aa3d409fcf641d00f66c6dba26fa24bda2f2",
-    "parent_network_namespace": "net:[4026531833]",
-    "daemon_executable_sha256": "48a4a49d9af0b3a201e33950564aa5c1bc7e38368de3f45f2f8a45d573a69af2",
+    "parent_network_namespace": "net:[4026531840]",
+    "daemon_executable_sha256": "0f2d2e1442a104d2c74a38f91c3447d4737b06c3a62a92f2b51191f5e31ff390",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
   },
   "rows": [
