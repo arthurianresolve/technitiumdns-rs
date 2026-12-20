@@ -1,13 +1,13 @@
 {
   "case": "S05-STALE-SCOPE-BROAD",
-  "source_commit": "1dae11ec89aac33a529b089a7f8918dfb4a4b1a0",
-  "daemon_executable_sha256": "56cb6e550dc1ddeddd524bfff11fb6c135f1849a5ec799c20a04ba4550c7cda0",
+  "source_commit": "fc8a9ac3758c33ec20b2a34483f25c8d15ce72a1",
+  "daemon_executable_sha256": "aafa06f607f1ff60aa285c4308660e64f6d77c4ddef1fa4fa42fbd125eddb529",
   "process_ids": [
-    2304695,
-    2305404
+    2427713,
+    2428427
   ],
-  "first_sha256": "af5d87ceb9a4c821a8dda5b0f9f5205dec99df540bb8513c1b9c29a236584e7c",
-  "second_sha256": "6e1624e6433821e48324cfc1737b333d0342a9bf5c7051945fa235ec5827bfb4",
+  "first_sha256": "a54b51a762e53776c79e26eb63c8ef65d4e9a00a720997ac785df61478a9a27c",
+  "second_sha256": "b686dc752b266aff16128f456809f7ebd4c90ffa48e9cf90fa91119d476c8768",
   "controls_rejected": [
     "client answer changed",
     "client ECS scope changed",

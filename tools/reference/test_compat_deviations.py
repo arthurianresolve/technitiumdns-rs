@@ -61,6 +61,11 @@ class CompatibilityDeviationTests(unittest.TestCase):
 
             write(row)
             self.assertEqual(check(root, register, frozenset()), 1)
+            vendor = root / 'vendor/hickory-net/src/dnssec/mod.rs'
+            vendor.parent.mkdir(parents=True)
+            vendor.write_text('synthetic patched verifier')
+            write({**row, 'implementation': 'vendor/hickory-net/src/dnssec/mod.rs'})
+            self.assertEqual(check(root, register, frozenset()), 1)
             for field, invalid in (
                 ('evidence', 'evidence/absent.md'),
                 ('implementation', 'evidence/observation.md'),

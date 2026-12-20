@@ -195,3 +195,10 @@ or the deviation.
 ## Current candidate at 1dae11e
 
 The [new source-bound pair](resolver-ecs-zero-denial-native-current-1dae11e/comparison.json) and [cache observations](resolver-ecs-zero-denial-native-current-1dae11e/cache.json) supersede the earlier current-candidate replay for source freshness. Both clean and instrumented process pairs passed; see the [refresh record](NATIVE-TLS-AND-S05-REFRESH-1DAE11E.md). This adds no behavioral approval or wider cache-state coverage.
+
+The [later `fc8a9ac` pair](resolver-ecs-zero-denial-native-current-fc8a9ac/comparison.json)
+and [cache record](resolver-ecs-zero-denial-native-current-fc8a9ac/cache.json)
+are now the current-source checks after the DNSKEY verifier correction. See
+the [refresh record](PQ-DNSSEC-AND-S05-REFRESH-FC8A9AC.md). The previous
+pair remains historical evidence; individual review and broader cache-state
+coverage remain open.

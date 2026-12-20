@@ -3,7 +3,7 @@
 20 December 2026. Candidate references below reflect the `c0f66df` replay refresh
 verified in `049ffb3`; earlier observations remain in their linked reports and Git history.
 This is a row-by-row evidence-sufficiency review of the
-[62 registered differences or potential differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+[64 registered differences or potential differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 The register retains the exact original observation, intended Rust value,
 source rationale, implementation, regressions and links. Every linked evidence
 path exists. The dispositions below decide which proposed differences remain
@@ -25,7 +25,7 @@ The [native TCP fallback pair](RESOLVER-TCP-FALLBACK.md)
 matched the pinned original's observable client and peer fields, and the
 [current view pair](RESOLVER-VIEW-ATOMIC-NATIVE.md) repeated all three frozen
 schedules against source `0f1770f`. These observations narrow the queues below;
-all 62 deviation rows still await independent approval.
+all 64 deviation rows still await independent approval.
 
 The [original source-setting pair](RESOLVER-SOURCE-SETTINGS.md) now measures settings acceptance and selected IPv4 peer source. The [original and corrected broad ECS pairs](RESOLVER-STALE-BROAD-FALLBACK.md) measure a formerly stale narrow Rust hit and the corrected peer refetch. Six final-source Q027 native pairs preserve historical process observations. These findings still require independent behavior review.
 
@@ -117,6 +117,7 @@ The [source refresh at `1dae11e`](NATIVE-TLS-AND-S05-REFRESH-1DAE11E.md) updates
 | S05-STALE-ZERO-TTL | Retain the received TTL zero for the first client and invalidate old stale data. Six unscoped and four [scoped](CACHE-ADMISSION-REVIEW.md#pinned-disjoint-ecs-ttl-zero-refresh) pinned original processes returned the new A with TTL 30 and held it internally as stale. The `c0f66df` [unscoped pair](resolver-stale-zero-ttl-daemon-current-a.json) and [repeat](resolver-stale-zero-ttl-daemon-current-b.json), plus the [scoped pair](resolver-ecs-stale-zero-ttl-daemon-candidate-a.json) and [repeat](resolver-ecs-stale-zero-ttl-daemon-candidate-b.json), returned the new A with TTL 0. Both refetched the first scope on the next read, while the disjoint scoped A stayed warm. Six and twelve controls passed; pre-scope reports are preserved. | Rust in-process regression asserts no retained zero-TTL entry; direct daemon cache metadata was not observed. Independently review the client TTL and internal state difference under RFC 8767, then repeat integrated S05/S06 acceptance. |
 | S05-NATIVE-DOT-ECS | Keep native DoT ECS enabled in the Rust candidate; the generated-certificate loopback regression verifies the capped request, TLS name, scoped cold reply, warm reuse and per-client ECS rendering. | Pinned-original DoT ECS comparison and independent review remain open; do not claim compatibility or S05 acceptance. |
 | S05-NATIVE-TLS-HYBRID | Extend the opt-in policy to native DoT/DoH default, conditional and named routes and DoT ECS variants; local peers verify group/version, certificate rejection, source binding and fallback. See [candidate evidence](NATIVE-TLS-HYBRID-CANDIDATE.md). | The prior Rust startup rejection was reproduced. Pinned-original hybrid evidence, independent review, platform qualification and structural coverage remain open. |
+| S05-DNSKEY-RRSIG-TRUST | Require a valid DNSKEY RRset RRSIG after DS authentication. The [candidate replay](PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md) reproduced the pre-fix expired-signature acceptance and passed 26 workloads twice after the shared Hickory correction, including classical 14/15 and ML-DSA-44 controls. | No pinned C# ML-DSA-44 observation exists. Independently review the cross-algorithm correction, external vectors, dual chains and integrated S05 acceptance. |
 
 Before a row can be approved, record a reviewer, reviewed candidate commit,
 exact original and Rust observations (or the explicit original evidence gap),

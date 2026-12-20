@@ -2,7 +2,7 @@
   "case": "S05-ECS-001",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "1dae11ec89aac33a529b089a7f8918dfb4a4b1a0",
+    "source_commit": "fc8a9ac3758c33ec20b2a34483f25c8d15ce72a1",
     "source_committed": true,
     "source_sha256": {
       "tools/reference/capture_native_ecs_v6_cap.sh": "93aa1a285992e450cca16f93f64e4c85cb9dc7f44daf0f59004c81b9b1a3dc89",
@@ -27,8 +27,8 @@
       "crates/tdnsd/src/main.rs": "580f31bcc0420ee2a77ea7302f8a66d04d36f062e50819940c94d542760b41d5",
       "crates/tdns-wire/src/datagram.rs": "8c1b1ad332b06fa8eaaa0328768c948dd2196eae4eb6c40626657d3e6b440997",
       "crates/tdns-wire/src/datagram/ecs_wire.rs": "4528bf292f581670072adb2e9a46e2b6594118bfe98d4663decf9dd0c59e4d73",
-      "Cargo.toml": "9cebf5dcb5f46e1a4dda8d2a0c1e814c34848c4ad2dd15fcc9826e6cf33d2bcf",
-      "Cargo.lock": "5d1387d1752b339496add7d342f458390e0faa3bf2633956cdc6c3f1d730e539",
+      "Cargo.toml": "2cba75a9ad2698b596a2a91d3dc99b421777027699f9b54f7f3cb3f2d0e25a64",
+      "Cargo.lock": "cd3277e90a543a50283061e3cda867e3532da5d5315282f66e2fe3deae85e736",
       "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
       "crates/tdns-resolver/src/backend/child.rs": "485a254df12abe22d373d830dbede140a90e78db7f27ee982afe95f77f86b64e",
       "crates/tdns-wire/src/datagram/policy.rs": "4e72f3fd1d592ce9557d9076bc5bef1b84dd8dbea321c39459cd79e983079c27",
@@ -37,13 +37,13 @@
       "crates/tdns-wire/Cargo.toml": "fa0e054a9f6b564ffd5183ad8b814e32d699934c2fa9b21551c0adb775a8d3da",
       "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c"
     },
-    "daemon_executable_sha256": "56cb6e550dc1ddeddd524bfff11fb6c135f1849a5ec799c20a04ba4550c7cda0",
+    "daemon_executable_sha256": "aafa06f607f1ff60aa285c4308660e64f6d77c4ddef1fa4fa42fbd125eddb529",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "input_sha256": "90bf51c332f89f4232ad431ae87a560ce88e89548c25457427955230cbd76379",
     "original_reference_sha256": "7d06a5a08e72c53616bfca88eb2b998132aa147b3d89d5c740ae6724a0b184bd"
   },
   "process_ids": [
-    2309865
+    2432963
   ],
   "result": {
     "cold": {

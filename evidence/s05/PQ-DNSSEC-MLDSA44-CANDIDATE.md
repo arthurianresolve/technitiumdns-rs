@@ -46,8 +46,10 @@ independent vectors already run against this patch.
 ## Remaining Q044 work
 
 1. Compare independent BIND and PowerDNS algorithm-18 DNSKEY/RRSIG vectors.
-2. Add expired DNSKEY/RRSIG, signed denial and dual-chain cases. The current
-   replay exercises large-answer UDP truncation and TCP retry for algorithm 18.
+2. Expired DNSKEY/RRSIG and signed denial daemon cases are now covered by the
+   [later candidate replay](PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md). Add dual
+   classical/PQ chains and independent denial interoperability. The earlier
+   replay exercised large-answer UDP truncation and TCP retry for algorithm 18.
 3. Exercise authenticated-DS and mixed classical/PQ chains before deciding
    whether to add an explicit anti-downgrade policy; preserve the current
    default until that policy has separate review.

@@ -79,6 +79,7 @@ For [Q034–Q042](Technitium-Rust-Authority-Checks.md), the [source links](Techn
 | Q038 · `S07-UPDATE` and `S07-XFR` | Distinguish authenticated identity, zone permission, prerequisite, transfer continuity and permission to retry. |
 | Q039 · `S07-REFRESH` and `S10-ROLLOVER` | Review validity deadlines and bounds separately from the statistical distribution of due times. |
 | Q040 · `S05-VALIDATION` | Vary the proof verdict at the adapter with checking intent fixed. Check cache selection, AD and failure classification independently. |
+| Q044 · `S05-VALIDATION` | In the patched `hickory-net::dnssec::verify_dnskey_rrset`, hold DS authentication fixed and vary whether every DNSKEY was already an explicit trust anchor, then vary DNSKEY RRSIG validity. The 26-workload daemon replay is functional evidence only; compiled condition occurrences and independent MC/DC pairs remain unmeasured. |
 | Q041 · `S10-RECOVERY` | Separate permission to restore from permission to activate. Test expiry, compromise and remaining references to the key. |
 | Q042 · `S15-IO` | Review admission, backend selection, readiness and fallback in each supported build. Preserve existing critical policy and identity decisions on every path. |
 

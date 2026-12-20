@@ -15,9 +15,12 @@ unsupported RRSIG behavior for 16–19. The
 [historical integrated route evidence](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md)
 predates the patch. The current [source-bound daemon replay](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
 passes twice and verifies valid/bogus algorithm-18 routes, DS controls and
-large-answer UDP truncation followed by TCP retry. Independent BIND/PowerDNS
-vector interoperability, authenticated-DS policy, expiry and signed-denial
-cases remain open before Q044 can close.
+large-answer UDP truncation followed by TCP retry. A [later 26-workload
+replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md) covers
+expired DNSKEY and leaf signatures, valid and corrupted ML-DSA-44 denial,
+and the shared DNSKEY RRset verifier correction. Independent BIND/PowerDNS
+vector interoperability, dual-chain controls and authenticated-DS policy
+remain open before Q044 can close.
 
 ## External implementation and deployment evidence
 

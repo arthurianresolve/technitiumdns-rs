@@ -46,6 +46,11 @@ reviewed authenticated-DS downgrade policy remain open. Keep algorithm 19
 separate and unsupported. This replay does not establish DNSSEC signing,
 rollover, release capability, production readiness, or S05 acceptance.
 
+Later source `fc8a9ac` covered expired DNSKEY/RRSIG and signed denial, and
+corrected a DNSKEY RRset validation flaw. See the
+[current candidate record](PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md). The
+remaining-gates list above describes this historical replay.
+
 ## Refresh after native TLS policy integration
 
 The same 16-workload replay passed twice at `1dae11e`, with identical summaries.

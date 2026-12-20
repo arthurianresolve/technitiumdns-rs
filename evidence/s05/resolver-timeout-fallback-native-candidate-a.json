@@ -1,10 +1,10 @@
 {
   "case": "S05-FAILURE-001",
   "path": "--resolver-config/udp",
-  "process_id": 2309296,
+  "process_id": 2432399,
   "network_namespace": "net:[4026532696]",
   "provenance": {
-    "source_commit": "1dae11ec89aac33a529b089a7f8918dfb4a4b1a0",
+    "source_commit": "fc8a9ac3758c33ec20b2a34483f25c8d15ce72a1",
     "source_sha256": {
       "tools/reference/capture_native_timeout_fallback.sh": "07902c444012acb642bc5560077f137abafdbf493177568e81e967f47c8ded25",
       "tools/reference/replay_native_timeout_fallback.py": "087ecfeab725507c7419bcd1a7c142c798efae855c8a8680e5134dfa09a319d0",
@@ -23,14 +23,14 @@
       "crates/tdns-resolver/src/reply.rs": "ce6f453134c73bed93937da3f25a31adcdb1370c38a87bb383a2733722c82462",
       "crates/tdnsd/src/dns.rs": "b38391babdafef4fb21de778ccaf171fd6c1273866c4a005889e5bdc01c90363",
       "crates/tdnsd/src/main.rs": "580f31bcc0420ee2a77ea7302f8a66d04d36f062e50819940c94d542760b41d5",
-      "Cargo.toml": "9cebf5dcb5f46e1a4dda8d2a0c1e814c34848c4ad2dd15fcc9826e6cf33d2bcf",
-      "Cargo.lock": "5d1387d1752b339496add7d342f458390e0faa3bf2633956cdc6c3f1d730e539"
+      "Cargo.toml": "2cba75a9ad2698b596a2a91d3dc99b421777027699f9b54f7f3cb3f2d0e25a64",
+      "Cargo.lock": "cd3277e90a543a50283061e3cda867e3532da5d5315282f66e2fe3deae85e736"
     },
-    "workspace_crates_tree": "64ba7f040b6a771f3acc0e2ac8ea949bc4188878",
+    "workspace_crates_tree": "1e29354a9d8e4f8ba44047dd14bbe93ab093b5b5",
     "input_sha256": "532ea2fd955c9a4acf2d855f13594699699941f75c9bb8a7344e9329710eddd9",
     "original_reference_sha256": "2230ee9c92bc562054cecd1dbcc2aa3d409fcf641d00f66c6dba26fa24bda2f2",
     "parent_network_namespace": "net:[4026531840]",
-    "daemon_executable_sha256": "56cb6e550dc1ddeddd524bfff11fb6c135f1849a5ec799c20a04ba4550c7cda0",
+    "daemon_executable_sha256": "aafa06f607f1ff60aa285c4308660e64f6d77c4ddef1fa4fa42fbd125eddb529",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
   },
   "rows": [

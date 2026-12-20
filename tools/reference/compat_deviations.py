@@ -55,7 +55,10 @@ def check(root: Path, register: Path | None = None, required: frozenset[str] = R
                 target = (root / path).resolve()
                 if path.is_absolute() or not target.is_relative_to(root) or not target.is_file():
                     raise ValueError(f'missing compatibility deviation {field}: {identifier}: {item}')
-                if field == 'implementation' and (path.parts[0] != 'crates' or path.suffix != '.rs'):
+                if field == 'implementation' and (
+                    path.suffix != '.rs'
+                    or (path.parts[0] != 'crates' and path.parts[:2] != ('vendor', 'hickory-net'))
+                ):
                     raise ValueError(f'non-Rust compatibility deviation implementation: {identifier}: {item}')
             if field == 'regression' and not any(
                 Path(item).parts[0] == 'crates' and Path(item).suffix == '.rs'

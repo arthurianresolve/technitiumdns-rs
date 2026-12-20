@@ -2,7 +2,7 @@
   "case": "S05-WAITER-CAP",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "1dae11ec89aac33a529b089a7f8918dfb4a4b1a0",
+    "source_commit": "fc8a9ac3758c33ec20b2a34483f25c8d15ce72a1",
     "source_committed": true,
     "source_sha256": {
       "tools/reference/capture_native_waiter_cap.sh": "1c18d62edf12cdfbf6966c93eeaf058bf5fdada4e6986d328d17fadf8aae2bbe",
@@ -31,14 +31,14 @@
       "crates/tdns-transport/src/ingress.rs": "8c4b088fc8c66c31fa0c7ed284480640cdf55074e2d3dfa7bb6f58a78184a21a",
       "crates/tdns-transport/src/egress.rs": "d80f77d158bf7129aedd251d7e33f12ff55c1e6b585430098632c9ec47e54059",
       "crates/tdns-wire/src/datagram.rs": "8c1b1ad332b06fa8eaaa0328768c948dd2196eae4eb6c40626657d3e6b440997",
-      "Cargo.toml": "9cebf5dcb5f46e1a4dda8d2a0c1e814c34848c4ad2dd15fcc9826e6cf33d2bcf",
+      "Cargo.toml": "2cba75a9ad2698b596a2a91d3dc99b421777027699f9b54f7f3cb3f2d0e25a64",
       "crates/tdns-resolver/Cargo.toml": "0db96a9ddf72e8f6fafe8e8f8846bbd5c4b1ccf14db710d6f5915febb8e273c0",
       "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c",
       "crates/tdns-engine/Cargo.toml": "a4ba719b25b9ebb92fa676785a896b4fa765f1fab0f22dd8f13b6b24c8014721",
       "crates/tdns-transport/Cargo.toml": "9b6df1fe2dd54c18ef04eb4218a2293705528b01d818bd7895eff819ab6c4a74",
-      "Cargo.lock": "5d1387d1752b339496add7d342f458390e0faa3bf2633956cdc6c3f1d730e539"
+      "Cargo.lock": "cd3277e90a543a50283061e3cda867e3532da5d5315282f66e2fe3deae85e736"
     },
-    "daemon_executable_sha256": "56cb6e550dc1ddeddd524bfff11fb6c135f1849a5ec799c20a04ba4550c7cda0",
+    "daemon_executable_sha256": "aafa06f607f1ff60aa285c4308660e64f6d77c4ddef1fa4fa42fbd125eddb529",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "input_sha256": "bb15c44ef60e39e1ffaee309fdaf73d5d6ad2990956de34be08cf399440f9774",
     "native_input_sha256": "57f549b26503014343ba87248c7aab2422dda844d136700d5bbb71090439f395",
@@ -46,8 +46,8 @@
     "candidate_client_ms": 2900,
     "original_client_timeout_ms": 3000
   },
-  "runner_process_id": 2308874,
-  "daemon_process_id": 2308918,
+  "runner_process_id": 2432005,
+  "daemon_process_id": 2432020,
   "result": {
     "held": {
       "client_sockets_without_reply": 3,

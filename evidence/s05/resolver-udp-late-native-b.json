@@ -2,7 +2,7 @@
   "case": "S05-SHARING-002",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "1dae11ec89aac33a529b089a7f8918dfb4a4b1a0",
+    "source_commit": "fc8a9ac3758c33ec20b2a34483f25c8d15ce72a1",
     "source_sha256": {
       "tools/reference/capture_native_udp_late.sh": "a29c9b3cf05aa4beb3d3678beea0871466d482c4ff2576bf550903d52bae7095",
       "tools/reference/replay_native_udp_late.py": "4ad7dd5fc6ea3e2b8a7217f8040385da3d93863ea821e7c6e3503e5d67e2139d",
@@ -26,15 +26,15 @@
       "crates/tdnsd/src/main.rs": "580f31bcc0420ee2a77ea7302f8a66d04d36f062e50819940c94d542760b41d5",
       "crates/tdns-transport/src/ingress.rs": "8c4b088fc8c66c31fa0c7ed284480640cdf55074e2d3dfa7bb6f58a78184a21a",
       "crates/tdns-wire/src/datagram.rs": "8c1b1ad332b06fa8eaaa0328768c948dd2196eae4eb6c40626657d3e6b440997",
-      "Cargo.toml": "9cebf5dcb5f46e1a4dda8d2a0c1e814c34848c4ad2dd15fcc9826e6cf33d2bcf",
-      "Cargo.lock": "5d1387d1752b339496add7d342f458390e0faa3bf2633956cdc6c3f1d730e539"
+      "Cargo.toml": "2cba75a9ad2698b596a2a91d3dc99b421777027699f9b54f7f3cb3f2d0e25a64",
+      "Cargo.lock": "cd3277e90a543a50283061e3cda867e3532da5d5315282f66e2fe3deae85e736"
     },
-    "daemon_executable_sha256": "56cb6e550dc1ddeddd524bfff11fb6c135f1849a5ec799c20a04ba4550c7cda0",
+    "daemon_executable_sha256": "aafa06f607f1ff60aa285c4308660e64f6d77c4ddef1fa4fa42fbd125eddb529",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "input_sha256": "404ab4470c1128eea8809951853dcf42fba4bfcd57fa4de38b3d0fe5b90f479c",
     "original_reference_sha256": "f98ddd29a93f359f79b2e0202d0822989db3b4f5cd2bae476bfbbe68f3213428"
   },
-  "process_id": 2307763,
+  "process_id": 2431009,
   "rows": [
     {
       "scenario": "S05-UDP-STALE-ID",

@@ -55,8 +55,11 @@ signatures under algorithm 18. Algorithm 19 remains unsupported.
 cover valid/bogus algorithm-18 chains and large-answer UDP truncation followed
 by TCP retry. These DNSSEC checks are independent of TLS hybrid enforcement.
 
-Q044 remains open for independent BIND/PowerDNS vectors, expiry, signed denial,
-dual-chain controls and authenticated-DS policy review. Unsupported-only
+The [later 26-workload replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md)
+also covers expired DNSKEY and leaf signatures, valid and corrupted signed
+denial, and a fix to the shared Hickory DNSKEY RRset verifier. Q044 remains
+open for independent BIND/PowerDNS vectors, dual-chain controls and
+authenticated-DS policy review. Unsupported-only
 algorithms retain the ordinary insecure-delegation rule; a supported DS with
 no matching valid DNSKEY or signature is bogus. Signing and rollover remain
 gated on S10, and production capability claims on S15. See the
