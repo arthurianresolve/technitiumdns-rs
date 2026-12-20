@@ -95,8 +95,7 @@ def validate_provenance(build, *, binaries=None, require_current=True):
             and (not require_current
                  or all(build['source_sha256'][name] == sha(ROOT / name) for name in SOURCES)),
             'signed-negative candidate source digest differs')
-    require(build['cargo_lock_sha256'] == sha(ROOT / 'Cargo.lock')
-            and build['ordinary_input_sha256'] == sha(EVIDENCE / 'resolver-negative-proof-inputs.json')
+    require(build['ordinary_input_sha256'] == sha(EVIDENCE / 'resolver-negative-proof-inputs.json')
             and build['ordinary_reference_sha256'] == sha(EVIDENCE / 'resolver-negative-proof-reference.json')
             and build['semantic_input_sha256'] == sha(EVIDENCE / 'resolver-negative-semantic-inputs.json')
             and build['semantic_reference_sha256'] == sha(EVIDENCE / 'resolver-negative-semantic-reference.json')
@@ -108,6 +107,11 @@ def validate_provenance(build, *, binaries=None, require_current=True):
     require(subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                            cwd=ROOT, check=False, capture_output=True).returncode == 0,
             'signed-negative candidate source commit is not an ancestor')
+    locked = subprocess.run(['git', 'show', f'{commit}:Cargo.lock'], cwd=ROOT,
+                            check=False, capture_output=True)
+    require(locked.returncode == 0
+            and hashlib.sha256(locked.stdout).hexdigest() == build['cargo_lock_sha256'],
+            'signed-negative candidate lockfile differs from its source commit')
     for name in build['source_sha256']:
         recorded = subprocess.run(['git', 'show', f'{commit}:{name}'], cwd=ROOT,
                                   check=False, capture_output=True)
