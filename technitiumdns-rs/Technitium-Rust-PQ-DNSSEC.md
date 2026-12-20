@@ -11,7 +11,7 @@ DNSSEC signer does not produce ML-DSA keys or signatures.
 
 The [adapter tests](../tools/resolver-spike/src/validation_trials/pq.rs) cover
 valid and corrupted 14/15/18 chains, plus unsupported-only and mixed DS and
-unsupported RRSIG behavior for 16–19. The
+unsupported RRSIG behavior for 16–19 and dual Ed25519/ML-DSA-44 chains. The
 [historical integrated route evidence](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md)
 predates the patch. The [earlier source-bound replay](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
 verified valid/bogus algorithm-18 routes, DS controls and large-answer
@@ -23,7 +23,8 @@ It preserves both signature algorithms on successful answers and rejects
 both invalid leaf signatures or an invalid PQ DNSKEY signature when only
 its PQ DS authenticates the child. These are candidate functional results.
 Independent BIND/PowerDNS vector interoperability, dual-chain disposition,
-authenticated-DS policy and independent review remain open before Q044 can close.
+authenticated-DS policy, original comparison and independent review remain open
+before Q044 can close.
 
 ## External implementation and deployment evidence
 
@@ -158,9 +159,9 @@ budgeting before broad migration.
 
 4. Preserve ordinary DNSSEC downgrade and unsupported-algorithm behavior as
    the default. Consider an explicit per-view `require-pq-dnssec` policy only
-   after a supported PQ algorithm is available, with authenticated DS-based
-   activation and tests proving that a failed PQ path cannot fall back to a
-   classical path. Keep that policy distinct from TLS hybrid enforcement.
+   after independent algorithm-18 interoperability and authenticated DS-based
+   activation are reviewed, with tests proving that a failed PQ path cannot
+   fall back to a classical path. Keep that policy distinct from TLS hybrid enforcement.
 5. Add operational telemetry for configured hybrid policy and the negotiated
    TLS key-exchange group. Distinguish hybrid, classical fallback and failed
    handshakes; do not treat session counts as group evidence. Include DoT,
@@ -174,7 +175,7 @@ S05 case `S05-PQ-DNSSEC-001` tracks algorithm-18 validation and mixed-DS
 behavior; algorithm 19 remains unsupported. Two source-bound 32-workload
 runs at `63f278f` include the earlier expiry/denial cases, six dual-chain
 workloads and large-answer TCP fallback. Q044
-remains open for independent interoperability, dual-chain disposition,
-authenticated-DS policy and independent disposition. The completed candidate
+remains open for independent interoperability, authenticated-DS policy
+and independent disposition of the dual-chain behavior. The completed candidate
 expiry and signed-denial checks do not close those gates. This record does not claim production PQ readiness
 or slice acceptance.

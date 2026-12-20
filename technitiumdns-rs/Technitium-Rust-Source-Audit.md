@@ -65,7 +65,7 @@ The FTL DNSSEC selector has no algorithm 18 or 19 implementation. Ed448 (16) is 
 ### Runtime patch supplement — 20 December 2026
 
 The original Hickory ledger above remains an audit of its pinned development
-snapshot. The runtime candidate `fc8a9ac` instead uses release `0.26.4` with
+snapshot. The earlier runtime candidate `fc8a9ac` instead uses release `0.26.4` with
 two project-maintained patch sets, both based on upstream
 [`12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa`](https://github.com/hickory-dns/hickory-dns/tree/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa).
 The workspace manifests and lockfile identify their consumers. Candidate

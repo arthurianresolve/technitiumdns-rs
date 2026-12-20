@@ -62,7 +62,7 @@ at `63f278f` adds ordinary classical/PQ alternatives and valid/invalid PQ-only
 DS controls after the project-owned reply-admission correction. These DNSSEC
 results do not extend TLS key-exchange or certificate evidence. Q044 remains
 open for independent BIND/PowerDNS vectors, dual-chain disposition and
-authenticated-DS policy review. Unsupported-only
+authenticated-DS policy, original comparison and independent review. Unsupported-only
 algorithms retain the ordinary insecure-delegation rule; a supported DS with
 no matching valid DNSKEY or signature is bogus. Signing and rollover remain
 gated on S10, and production capability claims on S15. See the
