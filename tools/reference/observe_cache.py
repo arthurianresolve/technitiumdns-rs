@@ -16,9 +16,10 @@ MARKER = 'synthetic-cache '
 
 
 def instrument():
-    require((Path('.git').is_file() and os.environ.get('GITHUB_ACTIONS') == 'true'
-             and subprocess.check_output(['git', 'status', '--porcelain', '--', str(POOL)]) == b''),
-            'instrument only a clean disposable CI worktree')
+    require((Path('.git').is_file()
+             and subprocess.check_output(
+                 ['git', 'status', '--porcelain', '--untracked-files=all', '--', 'crates']) == b''),
+            'instrument only an explicitly selected clean disposable worktree')
     source = POOL.read_text()
     original = '            sender.send_replace(Some(result));'
     require(source.count(original) == 1, 'resolver publication point changed')
