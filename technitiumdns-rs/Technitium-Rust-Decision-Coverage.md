@@ -38,7 +38,7 @@ Use the [Q021–Q028 and Q043 cases](Technitium-Rust-DNS-Checks.md) to locate de
 | Area | Conditions to vary while holding other inputs fixed |
 |---|---|
 | `S03-UDP` | Advertised size, effective limit, ability to fit after glue removal and signed response handling |
-| `S04-LISTS` | Prior file present, update available, parse result and publication decision for one source |
+| `S04-LISTS` | Prior file present, update available, parse result and publication decision for one source. In the planned S09 rerun, vary publisher admission and configuration identity across a newer feed edit. |
 | `S04-EXPLAIN` | Group selection, matching source, report enabled, TXT question and EDNS presence |
 | `S04-IMPACT` | Review changes to group, route and local data. Count shared production policy decisions once. Keep test-only comparison logic outside the daemon total |
 | `S05-ADMISSION` | Eligible work already present, view equivalence, queue capacity and waiter capacity |
@@ -47,7 +47,7 @@ Use the [Q021–Q028 and Q043 cases](Technitium-Rust-DNS-Checks.md) to locate de
 | Q043 · `S05-ECS` | Hold the view and query fixed. Vary prefix eligibility, exact-source matching and expiry independently. Repeat with reversed insertion order. |
 | Q043 · `S05-ECS-REPLY` | Separate client ECS presence, upstream ECS provenance and private view selection. Compare cold and warm response scopes. |
 | `S05-STALE` | Stale entry eligible, wait expired, validation status and late cache update |
-| `S08-ORIGIN` | Review upstream classification, cached status, local CNAME handling and disclosure decisions |
+| `S08-ORIGIN` | Review upstream classification, cached status, local CNAME handling and disclosure decisions. Include per-client counting through shared work and duplicated queries. |
 
 For example, hold an eligible miss at a peer and keep the view, name, deadline and waiter count constant. Change only the available worker capacity. Check the actual Rust branch before crediting a pair. A joined request may skip the capacity check entirely. If two timings changed or worker identity cannot be recovered, leave that occurrence open.
 
@@ -57,7 +57,7 @@ Map the [operational cases](Technitium-Rust-Operational-Resilience.md) to actual
 
 | Area | Decisions to inspect |
 |---|---|
-| `S09-REVERT` | Candidate listener activation, eligibility of the old endpoint, address scope and required TLS mode |
+| `S09-REVERT` | Candidate listener activation, eligibility of the old endpoint, address scope and required TLS mode. Review candidate-only environment/read-only write gates and observations of active and persisted state separately. |
 | `S13-SYNC` | Applying a shared field, retaining local identity, committing the checkpoint and replaying an interrupted change |
 | `S03-EGRESS` | Reusable connection, eligible address family, available source and connection replacement |
 | `S11-RESERVATION` | Named reservation, forced removal, conflicting static record and dynamic overwrite permission |
@@ -84,6 +84,8 @@ For [Q034–Q042](Technitium-Rust-Authority-Checks.md), the [source links](Techn
 | Q042 · `S15-IO` | Review admission, backend selection, readiness and fallback in each supported build. Preserve existing critical policy and identity decisions on every path. |
 
 A timing change, packet count or successful restore cannot establish which condition controlled a branch. Keep performance evidence separate. Where features are compiled separately, never combine observations from different builds into a pair.
+
+The [Pi-hole release supplement](Technitium-Rust-Source-Audit.md#pi-hole-stable-release-supplement--20-december-2026) adds planned inputs for `S04-LISTS`, `S08-ORIGIN`, `S08-LOG` and `S09-REVERT`. Inventory actual compiled conditions for privacy checks before persistence, telemetry budgets, history page limits and configuration ownership when those components exist. Source comparisons and proposed cases earn no MC/DC credit; keep unimplemented and unmatched sites visible.
 
 ## Evidence for one pair
 
