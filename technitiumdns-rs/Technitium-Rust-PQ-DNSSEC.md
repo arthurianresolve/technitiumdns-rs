@@ -2,21 +2,22 @@
 
 ## Current status
 Candidate tests cover DNSSEC algorithms 14 through 19. Algorithms 14 (ECDSA
-P-384), 15 (Ed25519), and 18 (ML-DSA-44) now verify synthetic signed chains
-and reject corrupted signatures. Hickory `0.26.4` is patched locally: algorithm
-18 is parsed and verified with RustCrypto `ml-dsa` 0.1.3, while 19
+P-384), 15 (Ed25519), and 18 (ML-DSA-44) verify synthetic signed chains and
+reject corrupted signatures. Hickory `0.26.4` is patched locally: algorithm 18
+is parsed and verified with RustCrypto `ml-dsa` 0.1.3, while 19
 (MTL-ML-DSA-44) remains unknown. Algorithms 16 (Ed448) and 17 (SM2/SM3) also
 remain unsupported. This is resolver verification support only; the Rust
-DNSSEC signer does not produce ML-DSA keys or signatures. The
-[adapter tests](../tools/resolver-spike/src/validation_trials/pq.rs) cover
-valid and corrupted 14/15/18 chains, plus unsupported-only and mixed DS and
-unsupported RRSIG behavior for 16–19. The prior
-[integrated route evidence](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md)
-is historical and records the pre-patch candidate. The current patch still
-needs its isolated daemon route replay, independent BIND/PowerDNS vector
-interoperability, authenticated-DS anti-downgrade policy, and large-response
-UDP-to-TCP evidence before Q044 can close.
+DNSSEC signer does not produce ML-DSA keys or signatures.
 
+The [adapter tests](../tools/resolver-spike/src/validation_trials/pq.rs) cover
+valid and corrupted 14/15/18 chains, plus unsupported-only and mixed DS and
+unsupported RRSIG behavior for 16–19. The
+[historical integrated route evidence](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md)
+predates the patch. The current [source-bound daemon replay](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
+passes twice and verifies valid/bogus algorithm-18 routes, DS controls and
+large-answer UDP truncation followed by TCP retry. Independent BIND/PowerDNS
+vector interoperability, authenticated-DS policy, expiry and signed-denial
+cases remain open before Q044 can close.
 
 ## External implementation and deployment evidence
 
@@ -163,8 +164,8 @@ budgeting before broad migration.
    decision. S15 must keep algorithm 18 and 19 claims separate.
 
 S05 case `S05-PQ-DNSSEC-001` tracks algorithm-18 validation and mixed-DS
-behavior; algorithm 19 remains unsupported. Q044 remains open because the
-new verifier has not yet passed the isolated daemon route replay or independent
-interoperability checks, and authenticated-DS anti-downgrade policy and
-full-size UDP/TCP behavior are not yet tested. This record does not claim
-production PQ readiness or slice acceptance.
+behavior; algorithm 19 remains unsupported. The current verifier passed two
+isolated daemon-route replays, including large-answer TCP fallback. Q044
+remains open for independent interoperability, authenticated-DS policy, expiry
+and signed-denial evidence. This record does not claim production PQ readiness
+or slice acceptance.

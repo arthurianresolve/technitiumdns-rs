@@ -40,7 +40,7 @@ set containing only unsupported algorithms or digest types is treated as an
 insecure delegation, consistent with RFC 6840 §5.2. A mixed DS set can
 validate through a supported entry. A supported DS path with only unsupported
 RRSIGs fails validation. See the [candidate evidence](../evidence/s05/PQ-DNSSEC-MLDSA44-CANDIDATE.md);
-Q044 still requires isolated daemon-route and interoperability runs.
+Q044 still requires independent interoperability and remaining route-policy evidence.
 
 Case `S05-PQ-DNSSEC-001` has [adapter diagnostics](../tools/resolver-spike/src/validation_trials/pq.rs)
 and [historical integrated daemon runs](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md).
@@ -50,8 +50,9 @@ clients, AD, EDE and peer-work assertions. Pinned Technitium parity remains
 unestablished.
 
 Algorithm 19 remains unsupported. Isolated daemon-route verification,
-authenticated-DS downgrade policy and algorithm-18 large-answer UDP-to-TCP
-behavior remain Q044 gaps. Add capability claims only after independent
+authenticated-DS downgrade policy, expiry and signed-denial behavior remain
+Q044 gaps. The current isolated replay covers algorithm-18 large-answer
+UDP truncation and TCP retry. Add capability claims only after independent
 chain, rollover, denial, size and interoperability checks support them. Keep
 ML-DSA signing experimental until S10 and S15 evidence is reviewed.
 

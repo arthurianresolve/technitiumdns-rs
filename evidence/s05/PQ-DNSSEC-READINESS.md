@@ -2,10 +2,11 @@
 
 ## Scope and pinned state
 
-Case: `S05-PQ-DNSSEC-001`. This is a candidate-adapter assessment, not an
-integrated daemon result or S05 acceptance record. The production resolver
-uses Hickory `0.26.4`; its `Algorithm::from_u8` maps unimplemented values to
-`Unknown`, and its verifier does not implement DNSSEC algorithms 18 or 19.
+Case: `S05-PQ-DNSSEC-001`. This assessment began before the ML-DSA patch; its
+observations below remain historical. The current candidate patches Hickory
+`0.26.4` to verify algorithm 18 and passed two source-bound integrated daemon
+replays. See [current replay evidence](PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md).
+Algorithm 19 remains `Unknown` and unsupported. This is not S05 acceptance.
 The Rust DNSSEC implementation must not claim PQ verification based on parsing
 the algorithm number or accepting an insecure delegation.
 
@@ -69,6 +70,7 @@ full-size UDP/TCP behavior.
    proofs in S10. Keep interoperability, size, load, telemetry and release
    capability claims in the S15 review.
 
-The current source change expands adapter tests for 18 and 19 and adds the
-tracked Q044 gate. It does not claim complete adoption, daemon integration,
-PQ cryptographic support, or approval of a compatibility deviation.
+The current candidate passes two source-bound daemon replays for algorithm
+18, including large-answer UDP truncation and TCP retry. Independent
+interoperability and remaining Q044 gates stay open. This assessment does not
+claim complete adoption, production readiness or S05 acceptance.

@@ -1,7 +1,7 @@
 # ML-DSA-44 DNSSEC verifier candidate
 
-Case: `S05-PQ-DNSSEC-001`. Status: adapter and Hickory crypto tests pass;
-isolated daemon-route evidence and independent interoperability remain open.
+Case: `S05-PQ-DNSSEC-001`. Hickory crypto, adapter and isolated daemon-route
+tests pass. Independent interoperability and other Q044 gates remain open.
 This record documents candidate capability only and does not accept S05 or Q044.
 
 ## Implementation
@@ -17,7 +17,7 @@ implemented.
 
 ## Evidence available
 
-- Hickory unit suite with the DNSSEC AWS-LC feature: 318 passed. The added test
+- Hickory unit suite with the DNSSEC AWS-LC feature: 325 passed in the full workspace run. The added test
   signs and verifies a deterministic ML-DSA-44 message, rejects a changed
   message and corrupted signature, and rejects malformed key and signature
   lengths.
@@ -27,9 +27,10 @@ implemented.
   for 16–19 remain separate controls; algorithm 19 remains unknown.
 - Rust 1.99.1 resolver check passed after adding the patch and dependency.
 
-The tests above are local candidate evidence. The two daemon runs in
-[`PQ-DNSSEC-INTEGRATED-14-19.md`](PQ-DNSSEC-INTEGRATED-14-19.md) predate the
-patch and cannot establish integrated algorithm-18 verification.
+The daemon runs in [`PQ-DNSSEC-INTEGRATED-14-19.md`](PQ-DNSSEC-INTEGRATED-14-19.md)
+predate this patch. Current source-bound valid/bogus algorithm-18 route and
+UDP-to-TCP observations are recorded separately in
+[`PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md`](PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md).
 
 ## Interoperability guidance
 
@@ -44,13 +45,11 @@ independent vectors already run against this patch.
 
 ## Remaining Q044 work
 
-1. Run the signed algorithm-18 valid/bogus cases through the isolated daemon
-   route harness in two fresh namespaces and retain source/binary-bound reports.
-2. Compare independent BIND and PowerDNS algorithm-18 DNSKEY/RRSIG vectors.
+1. Compare independent BIND and PowerDNS algorithm-18 DNSKEY/RRSIG vectors.
+2. Add expired DNSKEY/RRSIG, signed denial and dual-chain cases. The current
+   replay exercises large-answer UDP truncation and TCP retry for algorithm 18.
 3. Exercise authenticated-DS and mixed classical/PQ chains before deciding
    whether to add an explicit anti-downgrade policy; preserve the current
    default until that policy has separate review.
-4. Add expired DNSKEY/RRSIG, signed denial and full-size UDP truncation/TCP
-   retry cases. Keep algorithm 19 separate and unsupported.
-5. Keep DNSSEC signing, rollover, key import and release claims gated on S10
-   and S15 evidence.
+4. Keep algorithm 19 separate and unsupported. Gate signing, rollover, key
+   import and release claims on S10 and S15 evidence.
