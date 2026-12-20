@@ -1,6 +1,6 @@
 # DNS policy and resolver verification
 
-**Revision 0.11 · Q021–Q028, Q043** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.12 · Q021–Q028, Q043** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
 The register assigns 21 cases to Q021–Q028 and Q043. Three additional resolver checks cover live eviction (`S05-CACHE-ADMISSION-001`), maintenance (`S05-CACHE-MAINTENANCE-001`) and failure caching (`S05-FAILURE-001`). Compare each with the pinned server where an equivalent control exists. Other projects supply test ideas only. The cases add no service, crate, CI dependency or management endpoint.
@@ -35,6 +35,11 @@ For the optional transport, run the [separate DNSCrypt cases](Technitium-Rust-DN
 - `S04-LISTS-002`. Serve empty, wholly invalid and partially valid 200 responses independently. Include a plain domain, a hosts entry, an Adblock exception and a rule with a modifier. Record accepted and ignored examples, duplicate handling, and decisions for the name and a child. Compare [core parsing](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L370-L414) with [app parsing](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L1612-L1684). Keep transport success, parser acceptance and publication separate.
 
 **Controls.** Remove B's attribution while A still blocks the shared marker. Separately change the original to retain B after an empty or invalid 200. Reject both changes. For each backend check the original digest, modification time and B membership before applying the [reviewed Rust retention rule](../evidence/s04/REVIEW-02.md#q022-retention). Carry [Q022-CHECK-TIME](../evidence/s04/REVIEW-02.md#q022-check-time) separately. An HTTP request or file modification time cannot establish an internal check timestamp.
+
+
+**Planned S09 integration rerun of Q022.** The [Pi-hole release supplement](Technitium-Rust-Source-Audit.md#pi-hole-stable-release-supplement--20-december-2026) motivates extending `S04-LISTS-001` when administration can change feeds. Hold a download open, then independently change its URL, enabled state or group assignment, remove it, or start a second refresh. Reconcile publication with the active configuration identity; preserve newer edits and last-valid rules after restart. Observe last fetch attempt separately from last successful publication. These are future integration cases; the reviewed S04 result remains scoped to its recorded build.
+
+**Additional control.** In a copied publication result, restore a removed feed or apply old group membership after a newer edit. Require rejection even if another feed produces the same DNS answer.
 
 ## Q023 · Explain the filtering decision
 
@@ -174,6 +179,11 @@ the optional first-party exporter, including EDE with EDNS logging on and off, s
 - `S08-ORIGIN-002`. Serve a complete `alias.lab.example.com` → `middle.lab.example.com` → `end.lab.example.com` chain with a normal terminal A. Block only the final target locally, then allow the middle name as a control. Compare the ordered chain, original query name, triggering target, visible reports and peer calls. A blocked tag alone cannot prove zero upstream work. Observe statistics consumption before reading counters. A missing event leaves the affected delta unverified.
 
 **Control.** Exchange cold and warm origin labels or remove a recursive increment while retaining the total blocked count. Reject both.
+
+
+**Planned S08 extensions.** Use the [FTL 6.9.1 source/API observations](Technitium-Rust-Source-Audit.md#pi-hole-stable-release-supplement--20-december-2026) as design inputs for `S08-ORIGIN-001/002`. Repeat each origin with two clients sharing work, duplicate requests and warm CNAME chains. Count each client outcome separately while recording shared peer work; preserve the triggering name, list and EDE through cache reuse. For history, use stable query IDs, declared page/byte limits and new queries inserted between pages. Check missing and duplicate rows, expiry and restart without assuming that query-history persistence implies DNS-answer persistence.
+
+Apply privacy before event persistence and inspect stored fields as well as API results. Vary event, domain and client cardinality budgets independently from the response cache. When telemetry is full, require bounded loss accounting, working local DNS and capacity recovery. Extend the S08 logging decision review for redaction and retention. Mutate a per-client count, reveal a redacted CNAME target or exceed a declared page limit in disposable results and require rejection. These checks are planned; no Pi-hole or Rust runtime result is claimed here.
 
 ## Performance and release replay
 

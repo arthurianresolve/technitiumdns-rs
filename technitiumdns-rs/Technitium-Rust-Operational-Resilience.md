@@ -34,6 +34,9 @@ Use event barriers and a declared deadline. A missed interruption point, unavail
 
 **Control.** Keep a successful API result and replace the observed private address with a wildcard. Fail the listener check.
 
+
+**Planned candidate-only operator metadata checks.** Extend `S09-REVERT-001/002` using the [Pi-hole configuration API observations](Technitium-Rust-Source-Audit.md#pi-hole-stable-release-supplement--20-december-2026). Through the distinct Rust UI or internal diagnostics, distinguish submitted, persisted and active values and identify environment-owned, read-only or activation-dependent settings. Reject a prohibited edit without changing live or durable state. Retain immutable read snapshots during concurrent reads and writes. Keep the v15 response contract intact; these metadata checks are Rust design requirements, not measured fields of the pinned original. A configuration response alone supplies no activation or rollback evidence.
+
 ## Q030 · Selective cluster replication
 
 **S13, repeat recovery in S14.** Adapt [OPNsense's secondary recovery scenario](https://docs.opnsense.org/manual/hacarp.html). Technitium separates [node and shared fields](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L663-L715), [DNS configuration writes](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L606-L628) and [cluster checkpoint writes](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Cluster/ClusterManager.cs#L272-L309). Follow the [restore and checkpoint order](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Cluster/ClusterManager.cs#L1713-L1755).

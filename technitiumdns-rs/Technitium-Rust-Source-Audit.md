@@ -1,6 +1,6 @@
 # Technitium DNS Server source audit for the Rust port
 
-**Original audit date:** 15 December 2026. **Comparative source index:** 19 December 2026. This document records source evidence at pinned revisions. The [architecture plan](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks implementation and acceptance. The [comparative matrix](Technitium-Comparative-Matrix.md) contains feature comparisons and improvement recommendations.
+**Original audit date:** 15 December 2026. **Comparative source index:** 19 December 2026, with a Pi-hole stable-release supplement on 20 December 2026. This document records source evidence at pinned revisions. The [architecture plan](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks implementation and acceptance. The [comparative matrix](Technitium-Comparative-Matrix.md) contains feature comparisons and improvement recommendations.
 
 ## 1. Scope and provenance
 
@@ -44,6 +44,23 @@ The index below pins the source snapshots selected on 19 December 2026. It cover
 | Knot Resolver | [11d7c72](https://github.com/CZ-NIC/knot-resolver/tree/11d7c72794a534b0169a20834b65aedf63326ef7) · [manager architecture](https://github.com/CZ-NIC/knot-resolver/blob/11d7c72794a534b0169a20834b65aedf63326ef7/ARCHITECTURE.md) · [cache storage](https://github.com/CZ-NIC/knot-resolver/blob/11d7c72794a534b0169a20834b65aedf63326ef7/lib/cache/README.rst#L28-L46) | Recursive resolver with modules and a configuration manager. |
 
 These twelve products come from ten repositories. The three PowerDNS products share one commit. The Pi-hole row covers FTL only. The dnsmasq row uses the `imp/dnsmasq` GitHub mirror, whose relationship to current upstream release packaging was not checked. These comparative sources were sampled without a full file ledger, byte verification, build, runtime trial or security review. Their roles do not establish feature parity with Technitium.
+
+
+### Pi-hole stable-release supplement — 20 December 2026
+
+The latest stable releases checked on 20 December 2026 are Core 6.7, FTL 6.9.1 and Web 6.6.2. The original index above remains the 19 December FTL-only snapshot. This supplement expands Pi-hole coverage to its three components; it adds no files to the original byte-verified ledger or source totals.
+
+| Component | Release and immutable source | Inspected responsibility |
+|---|---|---|
+| Core | [6.7](https://github.com/pi-hole/pi-hole/releases/tag/v6.7) · [`f961c0b`](https://github.com/pi-hole/pi-hole/tree/f961c0b318cbfdb2e3e628e2f60c35952a915968) · [Gravity publisher lock](https://github.com/pi-hole/pi-hole/blob/f961c0b318cbfdb2e3e628e2f60c35952a915968/gravity.sh#L1198) · [publication reconciliation](https://github.com/pi-hole/pi-hole/blob/f961c0b318cbfdb2e3e628e2f60c35952a915968/advanced/Templates/gravity_resync.sql#L15) | Installation and administration scripts, list refresh, preservation of concurrent group/client/list edits, and empty-download fallback. |
+| FTL | [6.9.1](https://github.com/pi-hole/FTL/releases/tag/v6.9.1) · [`c7990ff`](https://github.com/pi-hole/FTL/tree/c7990ff1a8668670d64315e00875e6111fb554fa) · [query API](https://github.com/pi-hole/FTL/blob/c7990ff1a8668670d64315e00875e6111fb554fa/src/api/docs/content/specs/queries.yaml#L178) · [configuration flags](https://github.com/pi-hole/FTL/blob/c7990ff1a8668670d64315e00875e6111fb554fa/src/api/config.c#L578) · [privacy at persistence](https://github.com/pi-hole/FTL/blob/c7990ff1a8668670d64315e00875e6111fb554fa/src/database/query-table.c#L2451) · [memory pressure](https://github.com/pi-hole/FTL/blob/c7990ff1a8668670d64315e00875e6111fb554fa/src/gc.c#L456) · [DNSSEC selector](https://github.com/pi-hole/FTL/blob/c7990ff1a8668670d64315e00875e6111fb554fa/src/dnsmasq/crypto.c#L446) | DNS filtering and dnsmasq integration, query history, attribution, configuration, privacy, and conditional DNSSEC capabilities. The release includes bundled dnsmasq 2.93+73. |
+| Web | [6.6.2](https://github.com/pi-hole/web/releases/tag/v6.6.2) · [`4680a25`](https://github.com/pi-hole/web/tree/4680a252bcc1a7be4eb3de66069e8dac3eccc2f3) · [administration and groups](https://github.com/pi-hole/web/blob/4680a252bcc1a7be4eb3de66069e8dac3eccc2f3/README.md#L150) | Operator interface to the FTL API, including group management. Web functionality does not establish a separate DNS transport or verifier capability. |
+
+Release metadata and these tagged source paths were inspected; no Pi-hole build, installed-binary trial, interoperability run or common performance benchmark was executed. The inspected source and API cover history, client/group management, DHCP and backup/restore while the corresponding Rust S08, S09 and S11 work remains planned. This supports operational recommendations for individual tasks in the [matrix](Technitium-Comparative-Matrix.md#filtering-and-operations), rather than a general resolver or security ranking.
+
+Core 6.7 supplies concrete list-publication ideas for the S09 rerun of Q022. FTL 6.9.1 supplies attribution and bounded-history ideas for Q028, and operator metadata for Q029. These are future verification inputs. They neither replace the pinned Technitium oracle nor extend earlier slice acceptance. Rust's retain-last-valid feed behavior remains supported by its own S04 evidence.
+
+The FTL DNSSEC selector has no algorithm 18 or 19 implementation. Ed448 (16) is present behind the Nettle 3.6 build gate; package capability and independent valid/invalid signature results remain unmeasured. Persistent query history is distinct from a persistent DNS answer cache. Keep web TLS, DNS transport and DNSSEC verdicts separate.
 
 ## 2. Source-to-port findings
 
