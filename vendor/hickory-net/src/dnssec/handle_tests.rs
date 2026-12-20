@@ -94,6 +94,104 @@ async fn unanchored_dnskey_authenticates_through_parent_ds() {
     assert_eq!(queries.count(&zone, RecordType::DS), 1);
 }
 
+/// S05-PQ-DNSSEC-001 (Q044): BIND's independently signed algorithm-18 DNSKEY
+/// and A wire RRsets must validate through a signed parent DS, not only a
+/// local child trust anchor.
+#[tokio::test]
+async fn bind_mldsa44_rrsets_authenticate_through_parent_ds() {
+    let zone = Name::from_ascii("example.test.").unwrap();
+    let leaf = Name::from_ascii("www.example.test.").unwrap();
+    let dnskey_reply = Message::from_vec(include_bytes!(
+        "../../../hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire"
+    ))
+    .unwrap();
+    let leaf_reply = Message::from_vec(include_bytes!(
+        "../../../hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire"
+    ))
+    .unwrap();
+    let ksk = dnskey_reply
+        .answers
+        .iter()
+        .filter_map(|record| record.try_borrow::<DNSKEY>())
+        .find(|key| key.data().calculate_key_tag().unwrap() == 44831)
+        .unwrap()
+        .data()
+        .clone();
+
+    for (valid_ds, valid_signature, expected) in [
+        (true, true, Proof::Secure),
+        (false, true, Proof::Bogus),
+        (true, false, Proof::Bogus),
+    ] {
+        let parent = signer(Name::root());
+        let mut responses = HashMap::new();
+        canned_response(
+            &mut responses,
+            &Name::root(),
+            RecordType::DNSKEY,
+            sign([dnskey(&parent)], &parent),
+        );
+        let ds_key = if valid_ds {
+            ksk.public_key().clone()
+        } else {
+            signer(zone.clone()).key().to_public_key().unwrap()
+        };
+        let ds = DS::from_key(&ds_key, &zone, DigestType::SHA256).unwrap();
+        canned_response(
+            &mut responses,
+            &zone,
+            RecordType::DS,
+            sign(
+                [Record::from_rdata(
+                    zone.clone(),
+                    TTL,
+                    RData::DNSSEC(DNSSECRData::DS(ds)),
+                )],
+                &parent,
+            ),
+        );
+        canned_response(
+            &mut responses,
+            &zone,
+            RecordType::DNSKEY,
+            dnskey_reply.answers.clone(),
+        );
+        let mut leaf_answers = leaf_reply.answers.clone();
+        if !valid_signature {
+            let signature = leaf_answers
+                .iter_mut()
+                .find(|record| record.record_type() == RecordType::RRSIG)
+                .unwrap();
+            let RData::DNSSEC(DNSSECRData::RRSIG(rrsig)) = &mut signature.data else {
+                unreachable!();
+            };
+            let mut corrupted = rrsig.sig().to_vec();
+            corrupted[100] ^= 1;
+            *rrsig = RRSIG::from_sig(rrsig.input().clone(), corrupted);
+        }
+        canned_response(&mut responses, &leaf, RecordType::A, leaf_answers);
+        let (handle, queries) = test_handle(responses, &parent);
+        let reply = handle
+            .lookup(
+                Query::query(leaf.clone(), RecordType::A),
+                DnsRequestOptions::default(),
+            )
+            .first_answer()
+            .await
+            .unwrap();
+        let answer = reply
+            .answers
+            .iter()
+            .find(|record| record.record_type() == RecordType::A)
+            .unwrap();
+        assert_eq!(
+            answer.proof, expected,
+            "DS={valid_ds} signature={valid_signature}"
+        );
+        assert_eq!(queries.count(&zone, RecordType::DS), 1);
+    }
+}
+
 fn anchored_child_dnskeys(valid_signature: bool) -> (DnssecDnsHandle<MockHandle>, QueryLog, Name) {
     let ksk = signer(Name::from_ascii("child.").unwrap());
     let zsk = zsk_signer(ksk.signer_name().clone());

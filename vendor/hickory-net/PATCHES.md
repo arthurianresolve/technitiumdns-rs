@@ -25,6 +25,10 @@ records algorithm-18 interoperability and UDP-to-TCP retry. The small local
 `test-support` crate with a `critical-section` std implementation restores
 standalone vendored unit tests; neither is a daemon runtime dependency.
 
+The standalone manifest also selects the repository's patched
+`hickory-proto`, so [the signed-parent-DS BIND fixture test](../../evidence/s05/PQ-DNSSEC-BIND-DS-CHAIN-CANDIDATE.md)
+checks algorithm 18 against the same implementation as the workspace.
+
 This changes DNSSEC validation for all algorithms, not only ML-DSA-44. Keep
 the patch until the same behavior is fixed and verified in a pinned upstream
 release. See RFC 4035 section 5.3.1 for DNSKEY authentication and RRSIG
