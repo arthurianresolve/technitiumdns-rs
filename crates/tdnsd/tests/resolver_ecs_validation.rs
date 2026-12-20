@@ -647,7 +647,9 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
     .unwrap();
     let cases = [
         ("dnssec_algorithm_14", "secure"),
+        ("dnssec_algorithm_14_expired_dnskey", "bogus"),
         ("dnssec_algorithm_15", "secure"),
+        ("dnssec_algorithm_15_expired_dnskey", "bogus"),
         ("dnssec_algorithm_18", "secure"),
         ("dnssec_algorithm_18_invalid", "bogus"),
         ("dnssec_algorithm_18_expired_rrsig", "bogus"),

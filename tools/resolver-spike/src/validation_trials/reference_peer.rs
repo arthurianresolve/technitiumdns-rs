@@ -360,7 +360,9 @@ pub(crate) async fn serve_at(
         | "stale_aaaa_bogus_early"
         | "stale_aaaa_bogus_late"
         | "dnssec_algorithm_14"
+        | "dnssec_algorithm_14_expired_dnskey"
         | "dnssec_algorithm_15"
+        | "dnssec_algorithm_15_expired_dnskey"
         | "dnssec_algorithm_18"
         | "dnssec_algorithm_18_invalid"
         | "dnssec_algorithm_18_expired_rrsig"
@@ -405,7 +407,7 @@ pub(crate) async fn serve_at(
             Name::from_ascii(QUESTION).map_err(io::Error::other)?,
             Duration::from_secs(3600),
         )
-    } else if workload == "dnssec_algorithm_14" {
+    } else if matches!(workload, "dnssec_algorithm_14" | "dnssec_algorithm_14_expired_dnskey") {
         super::zone_signer_with_algorithm(
             QUESTION,
             hickory_resolver::proto::dnssec::Algorithm::ECDSAP384SHA384,
@@ -450,7 +452,12 @@ pub(crate) async fn serve_at(
             RData::A(A(answer_address)),
             expired_inception,
         )?;
-    } else if workload == "dnssec_algorithm_18_expired_dnskey" {
+    } else if matches!(
+        workload,
+        "dnssec_algorithm_14_expired_dnskey"
+            | "dnssec_algorithm_15_expired_dnskey"
+            | "dnssec_algorithm_18_expired_dnskey"
+    ) {
         zone.child_key = signed(
             &child,
             child.signer_name(),
@@ -462,7 +469,13 @@ pub(crate) async fn serve_at(
     } else if workload == "dnssec_algorithm_18_missing_dnskey_rrsig" {
         zone.child_key.truncate(1);
     }
-    if matches!(workload, "dnssec_algorithm_18_expired_rrsig" | "dnssec_algorithm_18_expired_dnskey") {
+    if matches!(
+        workload,
+        "dnssec_algorithm_14_expired_dnskey"
+            | "dnssec_algorithm_15_expired_dnskey"
+            | "dnssec_algorithm_18_expired_rrsig"
+            | "dnssec_algorithm_18_expired_dnskey"
+    ) {
         let records = if workload == "dnssec_algorithm_18_expired_rrsig" {
             &zone.leaf
         } else {
