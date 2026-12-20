@@ -881,7 +881,65 @@ if (current_native_ecs_private['results'] != historical_native_ecs_private['resu
 verify_group(ROOT, native_ecs_private_paths,
              '90a4afb0a66930f07d114f6d8b2a61bc551456f1d5fea7e107782d768bec4361',
              'S05 current native ECS private-source Rust daemon replay')
-print('S05 current native ECS private-source replay matched historical outcomes across six fresh daemon processes; cache metadata remains unobserved.')
+cache_observation_path = s05 / 'resolver-ecs-private-cache-observation.json'
+cache_observation = json.loads(cache_observation_path.read_bytes())
+if subprocess.run(
+        ['git', 'merge-base', '--is-ancestor', current_native_ecs_private['provenance']['source_commit'],
+         cache_observation['source_commit']], cwd=ROOT, check=False).returncode != 0:
+    raise ValueError('S05 private ECS cache observation does not extend the candidate replay source')
+if cache_observation['input_sha256'] != current_native_ecs_private['provenance']['input_sha256']:
+    raise ValueError('S05 private ECS cache observation input differs from candidate replay')
+if cache_observation['original_reference_sha256'] != current_native_ecs_private['provenance']['original_reference_sha256']:
+    raise ValueError('S05 private ECS cache observation reference differs from candidate replay')
+if cache_observation['stock_daemon_sha256'] != current_native_ecs_private['provenance']['daemon_executable_sha256']:
+    raise ValueError('S05 private ECS cache observer stock daemon differs from candidate replay')
+pool_path = 'crates/tdns-resolver/src/pool.rs'
+observer_path = cache_observation['observer']['source']
+source_commit = cache_observation['source_commit']
+clean_pool = subprocess.check_output(['git', 'show', f'{source_commit}:{pool_path}'], cwd=ROOT)
+observer = subprocess.check_output(['git', 'show', f'{source_commit}:{observer_path}'], cwd=ROOT)
+publication = b'            sender.send_replace(Some(result));'
+instrumented_publication = (
+    b'            let snapshot = observe_cache(&state, &self.key, self.limits);\n'
+    + b'            sender.send_replace(Some(result));\n'
+    + b'            drop(state);\n'
+    + b'            eprintln!("synthetic-cache {snapshot}");'
+)
+if clean_pool.count(publication) != 1:
+    raise ValueError('S05 private ECS cache observer publication point changed')
+instrumented_pool = clean_pool.replace(publication, instrumented_publication) + b'\n' + observer
+if hashlib.sha256(clean_pool).hexdigest() != cache_observation['observer']['clean_pool_sha256']:
+    raise ValueError('S05 private ECS clean pool source digest changed')
+if hashlib.sha256(observer).hexdigest() != cache_observation['observer']['source_sha256']:
+    raise ValueError('S05 private ECS observer source digest changed')
+if hashlib.sha256(instrumented_pool).hexdigest() != cache_observation['observer']['instrumented_pool_sha256']:
+    raise ValueError('S05 private ECS instrumented pool source digest changed')
+expected_cache_scenarios = [
+    'private_socket_no_client_ecs', 'explicit_private_client_ecs', 'public_socket_no_client_ecs'
+]
+if ([row['name'] for row in cache_observation['scenarios']] != expected_cache_scenarios
+        or cache_observation['process_count'] != 3
+        or len({row['process_id'] for row in cache_observation['scenarios']}) != 3
+        or cache_observation['controls_rejected'] != 4
+        or not cache_observation['pinned_reference_replay_passed']):
+    raise ValueError('S05 private ECS cache observer process or replay controls changed')
+comparison = cache_observation['comparison']
+if (not comparison['process_sets_disjoint'] or not comparison['typed_outcomes_equal']
+        or comparison['stock_outcome_sha256'] != comparison['instrumented_outcome_sha256']
+        or comparison['stock_daemon_sha256'] != cache_observation['stock_daemon_sha256']
+        or comparison['instrumented_daemon_sha256']
+        != cache_observation['observer']['instrumented_daemon_sha256']
+        or set(comparison['instrumented_process_ids'])
+        != {row['process_id'] for row in cache_observation['scenarios']}
+        or set(comparison['stock_process_ids']) & set(comparison['instrumented_process_ids'])):
+    raise ValueError('S05 private ECS stock and instrumented daemon comparison changed')
+for row in cache_observation['scenarios']:
+    if (row['peer_requests'] != [1, 0] or not row['exact_cache_entry']
+            or row['scoped_entries'] != 0 or row['client_source_prefix'] is not None
+            or row['upstream_ecs_prefix'] is not None or row['failure_cached']
+            or row['flight_active']):
+        raise ValueError(f"S05 private ECS native cache publication changed: {row['name']}")
+print('S05 current native ECS private-source replay matched six fresh daemon outcomes; disposable publication probes confirmed unscoped cache entries in three UDP scenarios.')
 historical_benchmark_input = s05 / 'resolver-ecs-benchmark-source-two-client-inputs.json'
 historical_benchmark_reference = s05 / 'resolver-ecs-benchmark-source-two-client-reference.json'
 historical_benchmark_native_paths = [

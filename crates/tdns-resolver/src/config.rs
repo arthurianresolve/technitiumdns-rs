@@ -426,10 +426,10 @@ mod tests {
         let iterative =
             json!({"mode":"iterative","roots":["127.0.0.1"],"validate":false,"ecs":true});
         assert!(read(iterative, json!({})).is_err());
-        for mode in ["tls", "https"] {
-            let encrypted = json!({"mode":mode,"address":"127.0.0.1:8854","tls_name":"dns.example.","validate":false,"ecs":true});
-            assert!(read(encrypted, json!({})).is_err());
-        }
+        let dot = json!({"mode":"tls","address":"127.0.0.1:8854","tls_name":"dns.example.","validate":false,"ecs":true});
+        assert!(read(dot, json!({})).is_ok());
+        let doh = json!({"mode":"https","address":"127.0.0.1:8854","tls_name":"dns.example.","validate":false,"ecs":true});
+        assert!(read(doh, json!({})).is_err());
         #[cfg(feature = "dnscrypt")]
         {
             let stamp = "sdns://AQAAAAAAAAAACTE5Mi4wLjIuMSDXWpgBgrEKt9VL_tPJZAc6DuFy89qmIyWvAhpo9wdRGgkyLmV4YW1wbGU";

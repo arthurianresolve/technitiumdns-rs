@@ -1,7 +1,7 @@
 # S05 compatibility deviation adjudication queue
 
 19 December 2026. This is a row-by-row evidence-sufficiency review of the
-[61 registered differences or potential differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+[62 registered differences or potential differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 The register retains the exact original observation, intended Rust value,
 source rationale, implementation, regressions and links. Every linked evidence
 path exists. The dispositions below decide which proposed differences remain
@@ -23,7 +23,7 @@ The [native TCP fallback pair](RESOLVER-TCP-FALLBACK.md)
 matched the pinned original's observable client and peer fields, and the
 [current view pair](RESOLVER-VIEW-ATOMIC-NATIVE.md) repeated all three frozen
 schedules against source `0f1770f`. These observations narrow the queues below;
-all 61 deviation rows still await independent approval.
+all 62 deviation rows still await independent approval.
 
 The [original source-setting pair](RESOLVER-SOURCE-SETTINGS.md) now measures settings acceptance and selected IPv4 peer source. The [original and corrected broad ECS pairs](RESOLVER-STALE-BROAD-FALLBACK.md) measure a formerly stale narrow Rust hit and the corrected peer refetch. Six final-source Q027 native pairs preserve historical process observations. These findings still require independent behavior review.
 
@@ -118,3 +118,8 @@ the decision on that field, and a passing integrated rerun. Keep every other
 row pending. This queue is deliberately separate from the register so its
 historical observations and unresolved requirements cannot be erased by a
 blanket status change.
+
+
+## Added candidate route evidence
+
+The pending `S05-NATIVE-DOT-ECS` row enables native DoT ECS after an end-to-end generated-certificate candidate test. It still needs a pinned-original DoT ECS capture and independent review. DoH remains gated.

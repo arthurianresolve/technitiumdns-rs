@@ -1,0 +1,81 @@
+{
+  "case": "S05-ECS-001",
+  "source_commit": "27c2296609df7ba438da416ff81f3cad10ec3c2a",
+  "input_sha256": "c191ab8b8de092348bbfc3693a7f9b16102b54b4bfc0a3cfa402a02551418fae",
+  "original_reference_sha256": "1c084fc1284cb06bf6da2a3a670002e00fb96b402bd39d4cc4bf37ad7c2b4845",
+  "stock_daemon_sha256": "7066d7c979f47980ecce44b13cd5e1f2e5b4534393c870d2080868e563177226",
+  "observer": {
+    "source": "tools/reference/cache_observer.rs",
+    "source_sha256": "14659ce23dd94edf4e1d949049e7e1fe2a32eed6be957b2595124ed6f594b638",
+    "clean_pool_sha256": "a63f2a78d3a8d89ca9055af54072fdf11d3cc1ca3ffd3f508d305d7c97d89080",
+    "instrumented_pool_sha256": "ef4076f3bf41cb2951a4853058e1f897ccb5e0e4c61cefa749760f7f4f3e80be",
+    "instrumented_daemon_sha256": "da7409787842744dbfcb0c161b9216501c528f9a2f469c3d7138429afafc7a1f",
+    "capture_point": "after State::publish and flight removal, before notifying waiters"
+  },
+  "isolation": "unprivileged user and network namespaces; parent network namespace recorded at runtime",
+  "process_count": 3,
+  "controls_rejected": 4,
+  "scenarios": [
+    {
+      "name": "private_socket_no_client_ecs",
+      "process_id": 1957353,
+      "peer_requests": [
+        1,
+        0
+      ],
+      "exact_cache_entry": true,
+      "scoped_entries": 0,
+      "client_source_prefix": null,
+      "upstream_ecs_prefix": null,
+      "failure_cached": false,
+      "flight_active": false
+    },
+    {
+      "name": "explicit_private_client_ecs",
+      "process_id": 1957354,
+      "peer_requests": [
+        1,
+        0
+      ],
+      "exact_cache_entry": true,
+      "scoped_entries": 0,
+      "client_source_prefix": null,
+      "upstream_ecs_prefix": null,
+      "failure_cached": false,
+      "flight_active": false
+    },
+    {
+      "name": "public_socket_no_client_ecs",
+      "process_id": 1957355,
+      "peer_requests": [
+        1,
+        0
+      ],
+      "exact_cache_entry": true,
+      "scoped_entries": 0,
+      "client_source_prefix": null,
+      "upstream_ecs_prefix": null,
+      "failure_cached": false,
+      "flight_active": false
+    }
+  ],
+  "pinned_reference_replay_passed": true,
+  "comparison": {
+    "stock_process_ids": [
+      1938739,
+      1938740,
+      1938741
+    ],
+    "instrumented_process_ids": [
+      1957353,
+      1957354,
+      1957355
+    ],
+    "process_sets_disjoint": true,
+    "typed_outcomes_equal": true,
+    "stock_outcome_sha256": "e1a8f6e60789be2a25df82b33b1ef91bff4999d8e2f11af7b5343c5c7d306bcc",
+    "instrumented_outcome_sha256": "e1a8f6e60789be2a25df82b33b1ef91bff4999d8e2f11af7b5343c5c7d306bcc",
+    "stock_daemon_sha256": "7066d7c979f47980ecce44b13cd5e1f2e5b4534393c870d2080868e563177226",
+    "instrumented_daemon_sha256": "da7409787842744dbfcb0c161b9216501c528f9a2f469c3d7138429afafc7a1f"
+  }
+}

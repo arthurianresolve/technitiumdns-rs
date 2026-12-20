@@ -468,10 +468,8 @@ impl Backend {
         if target.ecs && matches!(target.mode, Mode::Iterative) {
             return Err(invalid("native iterative ECS is not supported"));
         }
-        if target.ecs && matches!(target.mode, Mode::Tls | Mode::Https) {
-            return Err(invalid(
-                "native encrypted forwarder ECS is not yet verified",
-            ));
+        if target.ecs && target.mode == Mode::Https {
+            return Err(invalid("native DNS-over-HTTPS ECS is not yet verified"));
         }
         #[cfg(feature = "dnscrypt")]
         if target.ecs && matches!(target.mode, Mode::DnsCrypt) {
