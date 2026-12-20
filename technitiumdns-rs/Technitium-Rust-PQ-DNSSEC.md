@@ -24,7 +24,9 @@ both invalid leaf signatures or an invalid PQ DNSKEY signature when only
 its PQ DS authenticates the child. These are candidate functional results.
 The [external vector check](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md)
 verifies a PowerDNS draft signature and matches BIND's DNSKEY key tag and DS.
-Independent served-zone interoperability, dual-chain disposition,
+The [BIND authoritative-wire check](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md)
+verifies independently signed DNSKEY and A RRsets. End-to-end resolver-route
+interoperability, dual-chain disposition,
 authenticated-DS policy, original comparison and independent review remain
 open before Q044 can close.
 
@@ -154,12 +156,14 @@ budgeting before broad migration.
    replay with UDP truncation and TCP retry. Cross-check algorithm-18 wire
    data against independent BIND and PowerDNS fixtures. The [PowerDNS signature
    and BIND DS vector check](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md)
-   passes; extend it to served zones. Retain the completed
+   passes; the [BIND authoritative-wire check](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md)
+   verifies independently signed DNSKEY and A RRsets. Extend both to full
+   resolver-route interoperability and a PowerDNS served zone. Retain the completed
    candidate expiry and signed-denial cases in the historical [26-workload replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md).
    Retain the six implemented mixed classical/PQ and PQ-only DS controls in
    the [32-workload candidate record](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md).
    Review their ordinary any-valid path behavior independently. Independent
-   served-zone interoperability and a separately designed require-PQ policy remain open.
+   resolver-route interoperability and a separately designed require-PQ policy remain open.
 
 4. Preserve ordinary DNSSEC downgrade and unsupported-algorithm behavior as
    the default. Consider an explicit per-view `require-pq-dnssec` policy only
@@ -179,7 +183,7 @@ S05 case `S05-PQ-DNSSEC-001` tracks algorithm-18 validation and mixed-DS
 behavior; algorithm 19 remains unsupported. Two source-bound 32-workload
 runs at `63f278f` include the earlier expiry/denial cases, six dual-chain
 workloads and large-answer TCP fallback. Q044
-remains open for served-zone interoperability, authenticated-DS policy
+remains open for end-to-end resolver-route interoperability, authenticated-DS policy
 and independent disposition of the dual-chain behavior. The completed candidate
 expiry and signed-denial checks do not close those gates. This record does not claim production PQ readiness
 or slice acceptance.

@@ -11,6 +11,14 @@ RustCrypto `ml-dsa` 0.1.3 implementation of final FIPS 204. Tests cover a valid
 signature, changed signed data, corrupted signature bytes, and malformed key
 and signature lengths.
 
+The [external vector test](../../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md)
+verifies a PowerDNS draft signature and BIND DNSKEY/DS values. The
+[BIND signed-zone wire test](../../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md)
+verifies BIND-generated DNSKEY and A RRsets against captured public DNS
+replies. A development-only `critical-section/std` dependency lets the
+vendored crate's standalone tests link; the production dependency features
+are unchanged. Full resolver-route interoperability remains open.
+
 Algorithm 19 (MTL-ML-DSA-44) remains unknown. This patch does not add DNSSEC
 signing, key-file loading, MTL proof handling, authenticated-DS downgrade
 policy, or large-response transport policy. Those remain separate gates.

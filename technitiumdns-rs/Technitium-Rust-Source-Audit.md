@@ -78,7 +78,7 @@ remain separate from the historical upstream audit.
 
 | Local source | Change and retained provenance | Verification boundary |
 |---|---|---|
-| [`vendor/hickory-proto`](../vendor/hickory-proto/PATCHES.md) | Algorithm-18 parsing, advertisement, DNSKEY decoding and ML-DSA-44 verification using locked RustCrypto `ml-dsa` 0.1.3; upstream MIT/Apache-2.0 notices retained | Candidate adapter and daemon checks; independent vector interoperability, algorithm 19, signing and release qualification remain open |
+| [`vendor/hickory-proto`](../vendor/hickory-proto/PATCHES.md) | Algorithm-18 parsing, advertisement, DNSKEY decoding and ML-DSA-44 verification using locked RustCrypto `ml-dsa` 0.1.3; upstream MIT/Apache-2.0 notices retained | Candidate adapter and daemon checks, [PowerDNS/BIND vectors](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md) and [BIND signed-zone wire](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md) pass; full resolver-route interoperability, algorithm 19, signing and release qualification remain open |
 | [`vendor/hickory-net`](../vendor/hickory-net/PATCHES.md) | Shared DNSKEY RRset validation correction, affecting classical and algorithm-18 chains; upstream MIT/Apache-2.0 notices retained | The [26-workload candidate replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md) covers DNSKEY/leaf expiry and denial outcomes; independent review and compatibility disposition remain open |
 
 This supplement records current dependency provenance, not a byte audit of the

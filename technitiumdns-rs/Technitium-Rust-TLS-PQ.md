@@ -60,9 +60,12 @@ covers DNSKEY/leaf expiry, signed denial and the shared DNSKEY RRset correction.
 The [32-workload dual-chain replay](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md)
 at `63f278f` adds ordinary classical/PQ alternatives and valid/invalid PQ-only
 DS controls after the project-owned reply-admission correction. These DNSSEC
-results do not extend TLS key-exchange or certificate evidence. Q044 remains
-open for independent BIND/PowerDNS vectors, dual-chain disposition and
-authenticated-DS policy, original comparison and independent review. Unsupported-only
+results do not extend TLS key-exchange or certificate evidence. The
+[PowerDNS/BIND vector check](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md)
+and [BIND signed-zone wire check](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md)
+pass. Q044 remains open for end-to-end resolver-route interoperability,
+dual-chain disposition, authenticated-DS policy, original comparison and
+independent review. Unsupported-only
 algorithms retain the ordinary insecure-delegation rule; a supported DS with
 no matching valid DNSKEY or signature is bogus. Signing and rollover remain
 gated on S10, and production capability claims on S15. See the

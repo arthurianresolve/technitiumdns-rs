@@ -514,9 +514,11 @@ mod tests {
     use rustls_pki_types::pem::PemObject;
 
     use super::*;
-    use crate::dnssec::rdata::DNSKEY;
+    use crate::dnssec::rdata::{DNSSECRData, DNSKEY, RRSIG};
     use crate::dnssec::test_utils::{hash_test, public_key_test};
-    use crate::rr::Name;
+    use crate::dnssec::Verifier;
+    use crate::op::Message;
+    use crate::rr::{DNSClass, Name, RData, RecordType};
 
     #[test]
     fn test_ec_p256_pkcs8() {
@@ -689,5 +691,69 @@ mod tests {
         let mut changed_signature = signature;
         changed_signature[100] ^= 1;
         assert!(key.verify(&message, &changed_signature).is_err());
+    }
+
+    #[test]
+    fn test_mldsa44_bind_signed_zone() {
+        let origin = Name::from_ascii("example.test.").unwrap();
+        let leaf = Name::from_ascii("www.example.test.").unwrap();
+        let dnskey_reply =
+            Message::from_vec(include_bytes!("testdata/mldsa44_bind_dnskey.wire")).unwrap();
+        let leaf_reply = Message::from_vec(include_bytes!("testdata/mldsa44_bind_a.wire")).unwrap();
+        let keys: Vec<&DNSKEY> = dnskey_reply
+            .answers
+            .iter()
+            .filter_map(|record| match &record.data {
+                RData::DNSSEC(DNSSECRData::DNSKEY(key)) => Some(key),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(keys.len(), 2);
+        let ksk = keys
+            .iter()
+            .find(|key| key.calculate_key_tag().unwrap() == 44831)
+            .unwrap();
+        assert_eq!(
+            HEXLOWER.encode(ksk.to_digest(&origin, DigestType::SHA256).unwrap().as_ref()),
+            "02066215ec42d0b041bb6b3f1a5c6d672b0cbdd85ae3fa40d594e2c9f8032fff"
+        );
+
+        for (reply, name, rrtype, record_count, signature_count) in [
+            (&dnskey_reply, &origin, RecordType::DNSKEY, 2, 2),
+            (&leaf_reply, &leaf, RecordType::A, 1, 1),
+        ] {
+            let rrset: Vec<_> = reply
+                .answers
+                .iter()
+                .filter(|record| &record.name == name && record.record_type() == rrtype)
+                .collect();
+            assert_eq!(rrset.len(), record_count);
+            let signatures: Vec<_> = reply
+                .answers
+                .iter()
+                .filter(|record| &record.name == name)
+                .filter_map(|record| record.try_borrow::<RRSIG>())
+                .collect();
+            assert_eq!(signatures.len(), signature_count);
+            for signature in signatures {
+                assert_eq!(signature.data().input().algorithm, Algorithm::MLDSA44);
+                let key = keys
+                    .iter()
+                    .find(|key| {
+                        key.calculate_key_tag().unwrap() == signature.data().input().key_tag
+                    })
+                    .unwrap();
+                key.verify_rrsig(name, DNSClass::IN, signature.data(), rrset.iter().copied())
+                    .unwrap();
+                if rrtype == RecordType::A {
+                    let mut changed = signature.data().sig().to_vec();
+                    changed[100] ^= 1;
+                    let bad = RRSIG::from_sig(signature.data().input().clone(), changed);
+                    assert!(key
+                        .verify_rrsig(name, DNSClass::IN, &bad, rrset.iter().copied(),)
+                        .is_err());
+                }
+            }
+        }
     }
 }
