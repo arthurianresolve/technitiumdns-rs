@@ -363,6 +363,12 @@ pub(crate) async fn serve_at(
         | "dnssec_algorithm_15"
         | "dnssec_algorithm_18"
         | "dnssec_algorithm_18_invalid"
+        | "dnssec_algorithm_18_expired_rrsig"
+        | "dnssec_algorithm_18_expired_dnskey"
+        | "dnssec_algorithm_18_nodata"
+        | "dnssec_algorithm_18_bad_denial"
+        | "dnssec_algorithm_18_nxdomain"
+        | "dnssec_algorithm_18_bad_nxdomain"
         | "dnssec_unsupported_ds_16"
         | "dnssec_unsupported_ds_17"
         | "dnssec_unsupported_ds_18"
@@ -404,7 +410,14 @@ pub(crate) async fn serve_at(
         )?
     } else if matches!(
         workload,
-        "dnssec_algorithm_18" | "dnssec_algorithm_18_invalid"
+        "dnssec_algorithm_18"
+            | "dnssec_algorithm_18_invalid"
+            | "dnssec_algorithm_18_expired_rrsig"
+            | "dnssec_algorithm_18_expired_dnskey"
+            | "dnssec_algorithm_18_nodata"
+            | "dnssec_algorithm_18_bad_denial"
+            | "dnssec_algorithm_18_nxdomain"
+            | "dnssec_algorithm_18_bad_nxdomain"
     ) {
         super::zone_signer_with_algorithm(
             QUESTION,
@@ -425,6 +438,37 @@ pub(crate) async fn serve_at(
     };
     let inception = OffsetDateTime::now_utc() - Duration::from_secs(60);
     let mut zone = SignedZone::with_keys(&parent, &child, answer_address)?;
+    let expired_inception = OffsetDateTime::now_utc() - child.sig_duration() - Duration::from_secs(60);
+    if workload == "dnssec_algorithm_18_expired_rrsig" {
+        zone.leaf = signed(
+            &child,
+            child.signer_name(),
+            RData::A(A(answer_address)),
+            expired_inception,
+        )?;
+    } else if workload == "dnssec_algorithm_18_expired_dnskey" {
+        zone.child_key = signed(
+            &child,
+            child.signer_name(),
+            RData::DNSSEC(DNSSECRData::DNSKEY(child.to_dnskey())),
+            expired_inception,
+        )?;
+    }
+    if matches!(workload, "dnssec_algorithm_18_expired_rrsig" | "dnssec_algorithm_18_expired_dnskey") {
+        let records = if workload == "dnssec_algorithm_18_expired_rrsig" {
+            &zone.leaf
+        } else {
+            &zone.child_key
+        };
+        let signature = records[1]
+            .try_borrow::<RRSIG>()
+            .ok_or_else(|| io::Error::other("expired fixture lacks RRSIG"))?;
+        if i64::from(signature.data().input().sig_expiration.get())
+            >= OffsetDateTime::now_utc().unix_timestamp()
+        {
+            return Err(io::Error::other("expired fixture signature is still valid"));
+        }
+    }
     if let Some(algorithm) = dnssec_test_algorithm(workload) {
         if workload.starts_with("dnssec_unsupported_ds_") {
             zone.ds = dnssec_test_ds(&parent, &zone.ds, algorithm, false, inception)?;
@@ -747,7 +791,7 @@ pub(crate) async fn serve_at(
             reply
         } else if name == QUESTION
             && kind == RecordType::A
-            && matches!(workload, "nodata" | "bad_denial" | "wrong_nodata_bitmap")
+            && matches!(workload, "nodata" | "bad_denial" | "wrong_nodata_bitmap" | "dnssec_algorithm_18_nodata" | "dnssec_algorithm_18_bad_denial")
         {
             use super::{NSEC, SOA};
             let apex = child.signer_name();
@@ -766,7 +810,7 @@ pub(crate) async fn serve_at(
             }
             let proof = RData::DNSSEC(DNSSECRData::NSEC(NSEC::new(ns, types)));
             let mut denial = signed(&child, apex, proof, inception)?;
-            if workload == "bad_denial" {
+            if matches!(workload, "bad_denial" | "dnssec_algorithm_18_bad_denial") {
                 alter_signature(&mut denial)?;
             }
             let mut reply = encrypted_peer::response(&message, question);
@@ -778,7 +822,7 @@ pub(crate) async fn serve_at(
             && matches!(kind, RecordType::A | RecordType::NS)
             && matches!(
                 workload,
-                "nxdomain" | "bad_nxdomain" | "wrong_nxdomain_interval"
+                "nxdomain" | "bad_nxdomain" | "wrong_nxdomain_interval" | "dnssec_algorithm_18_nxdomain" | "dnssec_algorithm_18_bad_nxdomain"
             )
         {
             use super::{NSEC, SOA};
@@ -804,7 +848,7 @@ pub(crate) async fn serve_at(
                 ],
             )));
             let mut denial = signed(&child, apex, proof, inception)?;
-            if workload == "bad_nxdomain" {
+            if matches!(workload, "bad_nxdomain" | "dnssec_algorithm_18_bad_nxdomain") {
                 alter_signature(&mut denial)?;
             }
             let mut reply = encrypted_peer::response(&message, question);

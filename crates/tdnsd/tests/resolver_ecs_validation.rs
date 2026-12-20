@@ -650,6 +650,12 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
         ("dnssec_algorithm_15", "secure"),
         ("dnssec_algorithm_18", "secure"),
         ("dnssec_algorithm_18_invalid", "bogus"),
+        ("dnssec_algorithm_18_expired_rrsig", "bogus"),
+        ("dnssec_algorithm_18_expired_dnskey", "bogus"),
+        ("dnssec_algorithm_18_nodata", "nodata"),
+        ("dnssec_algorithm_18_bad_denial", "bogus_denial"),
+        ("dnssec_algorithm_18_nxdomain", "nxdomain"),
+        ("dnssec_algorithm_18_bad_nxdomain", "bogus_denial"),
         ("dnssec_unsupported_ds_16", "insecure"),
         ("dnssec_unsupported_ds_17", "insecure"),
         ("dnssec_unsupported_ds_18", "bogus"),
@@ -717,7 +723,12 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             query.metadata.recursion_desired = true;
             query.metadata.checking_disabled = cd;
             query.add_query(hickory_proto::op::Query::query(
-                hickory_proto::rr::Name::from_ascii(NAME).unwrap(),
+                hickory_proto::rr::Name::from_ascii(if workload.ends_with("nxdomain") {
+                    "absent.lab.example.com."
+                } else {
+                    NAME
+                })
+                .unwrap(),
                 RecordType::A,
             ));
             let mut edns = hickory_proto::op::Edns::new();
@@ -758,6 +769,17 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                 .iter()
                 .map(|record| u16::from(record.record_type()))
                 .collect();
+            let authority_types: Vec<_> = reply
+                .authorities
+                .iter()
+                .map(|record| u16::from(record.record_type()))
+                .collect();
+            let denial_algorithms: Vec<_> = reply
+                .authorities
+                .iter()
+                .filter_map(|record| record.try_borrow::<RRSIG>())
+                .map(|signature| u8::from(signature.data().input().algorithm))
+                .collect();
             let errors = ede(&reply);
             let rcode = u16::from(reply.metadata.response_code);
             let ad = reply.metadata.authentic_data;
@@ -781,6 +803,37 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                     assert_eq!(rcode, u16::from(ResponseCode::ServFail), "{workload}");
                     assert!(!ad, "{workload} unsupported RRSIG became secure");
                     assert!(
+                        errors
+                            .iter()
+                            .any(|error| matches!(error["code"].as_u64(), Some(6 | 7))),
+                        "{workload} EDE"
+                    );
+                }
+                ("nodata", false) | ("nxdomain", false) => {
+                    assert_eq!(
+                        rcode,
+                        u16::from(if disposition == "nxdomain" {
+                            ResponseCode::NXDomain
+                        } else {
+                            ResponseCode::NoError
+                        }),
+                        "{workload}: reply {reply:?}; EDE {errors:?}"
+                    );
+                    assert!(ad, "{workload} signed denial did not validate");
+                    assert!(
+                        !answer_types.contains(&1),
+                        "{workload} returned an A answer"
+                    );
+                    assert!(authority_types.contains(&47), "{workload} omitted NSEC");
+                    assert!(
+                        denial_algorithms.contains(&18),
+                        "{workload} omitted ML-DSA-44 proof"
+                    );
+                }
+                ("bogus_denial", false) => {
+                    assert_eq!(rcode, u16::from(ResponseCode::ServFail), "{workload}");
+                    assert!(!ad, "{workload} corrupted proof became secure");
+                    assert!(
                         errors.iter().any(|error| error["code"] == 6),
                         "{workload} EDE"
                     );
@@ -788,10 +841,17 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                 (_, true) => {
                     assert_eq!(
                         ad,
-                        disposition == "secure",
+                        matches!(disposition, "secure" | "nodata" | "nxdomain"),
                         "CD query authentication state for {workload}"
                     );
                     assert_ne!(rcode, u16::from(ResponseCode::ServFail), "{workload} CD");
+                    if matches!(disposition, "nodata" | "nxdomain" | "bogus_denial") {
+                        assert!(authority_types.contains(&47), "{workload} CD omitted NSEC");
+                        assert!(
+                            denial_algorithms.contains(&18),
+                            "{workload} CD omitted ML-DSA-44 proof"
+                        );
+                    }
                 }
                 _ => unreachable!(),
             }
@@ -805,11 +865,17 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             } else {
                 8
             };
-            assert_eq!(
-                peer_queries.len(),
-                expected_peer_queries,
-                "{workload} CD={cd} peer work"
-            );
+            if workload.starts_with("dnssec_algorithm_18_")
+                && !matches!(workload, "dnssec_algorithm_18_invalid")
+            {
+                assert!(peer_queries.len() >= 8, "{workload} CD={cd} peer work");
+            } else {
+                assert_eq!(
+                    peer_queries.len(),
+                    expected_peer_queries,
+                    "{workload} CD={cd} peer work"
+                );
+            }
             assert!(
                 peer_queries
                     .iter()
@@ -818,6 +884,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             );
             observations.push(json!({
                 "cd":cd, "rcode":rcode, "ad":ad, "answer_types":answer_types,
+                "authority_types":authority_types,"denial_algorithms":denial_algorithms,
                 "ede":errors, "peer_queries":peer_queries.len(), "tcp_fallback":tcp_fallback
             }));
         }
