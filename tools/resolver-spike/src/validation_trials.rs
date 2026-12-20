@@ -6,7 +6,7 @@ use std::time::Duration;
 use hickory_resolver::net::{DnsError, NetError};
 use hickory_resolver::proto::{
     dnssec::{
-        Algorithm, DigestType, DnssecSigner, Proof, SigningKey, TrustAnchors,
+        Algorithm, DigestType, DnssecSigner, Proof, PublicKeyBuf, SigningKey, TBS, TrustAnchors,
         crypto::{EcdsaSigningKey, Ed25519SigningKey},
         rdata::{DNSKEY, DNSSECRData, DS, NSEC, RRSIG},
     },
@@ -203,6 +203,19 @@ fn zone_signer_with_algorithm(name: &str, algorithm: Algorithm) -> io::Result<Dn
             let public = key.to_public_key().map_err(io::Error::other)?;
             (Box::new(key), public)
         }
+        Algorithm::MLDSA44 => {
+            use ml_dsa::{Keypair, MlDsa44, Seed, SigningKey as MlSigningKey};
+
+            let seed_byte = name
+                .bytes()
+                .fold(0x5du8, |seed, byte| seed.rotate_left(1) ^ byte);
+            let private = MlSigningKey::<MlDsa44>::from_seed(&Seed::from([seed_byte; 32]));
+            let public = PublicKeyBuf::new(
+                private.verifying_key().encode().to_vec(),
+                Algorithm::MLDSA44,
+            );
+            (Box::new(MlDsa44TestKey(private)), public)
+        }
         _ => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -216,6 +229,29 @@ fn zone_signer_with_algorithm(name: &str, algorithm: Algorithm) -> io::Result<Dn
         Name::from_ascii(name).unwrap(),
         Duration::from_secs(3600),
     ))
+}
+
+struct MlDsa44TestKey(ml_dsa::SigningKey<ml_dsa::MlDsa44>);
+
+impl SigningKey for MlDsa44TestKey {
+    fn sign(&self, tbs: &TBS) -> hickory_resolver::proto::dnssec::DnsSecResult<Vec<u8>> {
+        use ml_dsa::signature::Signer as _;
+
+        Ok(self.0.sign(tbs.as_ref()).encode().to_vec())
+    }
+
+    fn to_public_key(&self) -> hickory_resolver::proto::dnssec::DnsSecResult<PublicKeyBuf> {
+        use ml_dsa::Keypair as _;
+
+        Ok(PublicKeyBuf::new(
+            self.0.verifying_key().encode().to_vec(),
+            Algorithm::MLDSA44,
+        ))
+    }
+
+    fn algorithm(&self) -> Algorithm {
+        Algorithm::MLDSA44
+    }
 }
 
 fn delegation(

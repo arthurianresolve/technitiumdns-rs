@@ -1,19 +1,21 @@
 # Post-quantum DNSSEC readiness and adoption
 
 ## Current status
-
 Candidate tests cover DNSSEC algorithms 14 through 19. Algorithms 14 (ECDSA
-P-384) and 15 (Ed25519) validate synthetic signed chains and reject corrupted
-signatures. Hickory `0.26.4` maps 16 (Ed448), 17 (SM2/SM3), 18 (ML-DSA-44) and
-19 (MTL-ML-DSA-44) to `Algorithm::Unknown`; no daemon capability should be
-advertised for any of those four. The [adapter tests](../tools/resolver-spike/src/validation_trials/pq.rs)
-and [integrated route evidence](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md)
-cover valid 14/15 chains, unsupported-only and mixed DS sets for 16–19, and
-unsupported RRSIGs for 16–19, separately. Integrated checks include checked
-and CD clients, AD, EDE and peer work. They do not prove PQ cryptographic
-support: known-valid and known-invalid ML-DSA signatures, authenticated-DS
-anti-downgrade policy, and algorithm-18/19 large-response transport remain
-untested.
+P-384), 15 (Ed25519), and 18 (ML-DSA-44) now verify synthetic signed chains
+and reject corrupted signatures. Hickory `0.26.4` is patched locally: algorithm
+18 is parsed and verified with RustCrypto `ml-dsa` 0.1.3, while 19
+(MTL-ML-DSA-44) remains unknown. Algorithms 16 (Ed448) and 17 (SM2/SM3) also
+remain unsupported. This is resolver verification support only; the Rust
+DNSSEC signer does not produce ML-DSA keys or signatures. The
+[adapter tests](../tools/resolver-spike/src/validation_trials/pq.rs) cover
+valid and corrupted 14/15/18 chains, plus unsupported-only and mixed DS and
+unsupported RRSIG behavior for 16–19. The prior
+[integrated route evidence](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md)
+is historical and records the pre-patch candidate. The current patch still
+needs its isolated daemon route replay, independent BIND/PowerDNS vector
+interoperability, authenticated-DS anti-downgrade policy, and large-response
+UDP-to-TCP evidence before Q044 can close.
 
 
 ## External implementation and deployment evidence
@@ -135,17 +137,16 @@ budgeting before broad migration.
 1. Keep algorithms 18 and 19 independently represented in tests, capability
    reporting and future configuration. Do not infer support for one from the
    other.
-2. Keep the DNSSEC signer explicitly unsupported until the algorithm-18
-   verifier, key lifecycle, denial proofs, rollover and zone interoperability
-   satisfy S10. Algorithm-19 signing and validation require separate work.
-3. Keep valid and corrupted-signature controls for 14/15 in the candidate
-matrix. Integrated daemon-route tests now cover unsupported-only and mixed
-DS 16–19, unsupported RRSIG 16–19, checked/CD behavior, AD, EDE and peer
-counts. Before advertising PQ capability, add known-valid, known-invalid and
-expired algorithm-18 signatures; expired DNSKEY signatures; a valid classical
-path beside an invalid algorithm-18 path; and a valid algorithm-18 path beside
-an invalid classical path. Include a non-PQ bogus control, signed denial and
-UDP truncation followed by TCP retry.
+2. Keep DNSSEC signing explicitly unsupported until key lifecycle, denial
+   proofs, rollover and zone interoperability satisfy S10. Algorithm-19
+   signing and validation require separate work.
+3. Keep valid and corrupted-signature controls for 14, 15 and 18 in the
+   candidate matrix. Add these cases to the isolated daemon route replay and
+   cross-check the 18 key/signature representation against independent BIND
+   and PowerDNS fixtures. Then add expired algorithm-18 signatures, expired
+   DNSKEY signatures, a valid classical path beside invalid algorithm-18 data,
+   and a valid algorithm-18 path beside invalid classical data. Include a
+   non-PQ bogus control, signed denial and UDP truncation followed by TCP retry.
 
 4. Preserve ordinary DNSSEC downgrade and unsupported-algorithm behavior as
    the default. Consider an explicit per-view `require-pq-dnssec` policy only
@@ -161,7 +162,9 @@ UDP truncation followed by TCP retry.
    interoperability peers, resource costs, downgrade policy, and a release
    decision. S15 must keep algorithm 18 and 19 claims separate.
 
-S05 case `S05-PQ-DNSSEC-001` tracks current unsupported and mixed-DS behavior.
-Q044 remains open because valid/invalid PQ signatures, authenticated-DS
-anti-downgrade policy and full-size UDP/TCP behavior are still untested.
-This record does not claim PQ DNSSEC support or slice acceptance.
+S05 case `S05-PQ-DNSSEC-001` tracks algorithm-18 validation and mixed-DS
+behavior; algorithm 19 remains unsupported. Q044 remains open because the
+new verifier has not yet passed the isolated daemon route replay or independent
+interoperability checks, and authenticated-DS anti-downgrade policy and
+full-size UDP/TCP behavior are not yet tested. This record does not claim
+production PQ readiness or slice acceptance.

@@ -122,6 +122,9 @@ fn committed_source(root: &Path) -> String {
         "Cargo.lock",
         "rust-toolchain.toml",
         "crates",
+        "vendor/hickory-proto",
+        "tools/resolver-spike/Cargo.toml",
+        "tools/resolver-spike/Cargo.lock",
         "tools/resolver-spike/src/validation_trials.rs",
         "tools/resolver-spike/src/validation_trials/reference_peer.rs",
         "tools/reference/compare_native_validation_ecs.py",
@@ -136,7 +139,7 @@ fn committed_source(root: &Path) -> String {
     args.extend(paths);
     assert!(
         command_output("git", &args, root).is_empty(),
-        "Q043 candidate source, harness or frozen oracle is uncommitted"
+        "S05 candidate source, harness or frozen oracle is uncommitted"
     );
     command_output("git", &["rev-parse", "HEAD"], root)
 }
@@ -151,7 +154,7 @@ fn isolated_loopback(root: &Path, outer: &Path) -> Value {
     let links: Value =
         serde_json::from_str(&command_output("ip", &["-j", "link", "show"], root)).unwrap();
     let links = links.as_array().unwrap();
-    assert_eq!(links.len(), 1, "Q043 requires only a loopback interface");
+    assert_eq!(links.len(), 1, "S05 requires only a loopback interface");
     assert_eq!(links[0]["ifname"], "lo");
     let flags = links[0]["flags"].as_array().unwrap();
     assert!(flags.iter().any(|flag| flag == "LOOPBACK"));
@@ -169,7 +172,7 @@ fn isolated_loopback(root: &Path, outer: &Path) -> Value {
             rows.iter().all(|route| {
                 route["dev"] == "lo" && route["dst"] != "default" && route["gateway"].is_null()
             }),
-            "Q043 namespace has a route outside loopback"
+            "S05 namespace has a route outside loopback"
         );
         routes.insert(family.to_owned(), Value::Array(rows.clone()));
     }
@@ -645,9 +648,11 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
     let cases = [
         ("dnssec_algorithm_14", "secure"),
         ("dnssec_algorithm_15", "secure"),
+        ("dnssec_algorithm_18", "secure"),
+        ("dnssec_algorithm_18_invalid", "bogus"),
         ("dnssec_unsupported_ds_16", "insecure"),
         ("dnssec_unsupported_ds_17", "insecure"),
-        ("dnssec_unsupported_ds_18", "insecure"),
+        ("dnssec_unsupported_ds_18", "bogus"),
         ("dnssec_unsupported_ds_19", "insecure"),
         ("dnssec_mixed_ds_16", "secure"),
         ("dnssec_mixed_ds_17", "secure"),
@@ -737,7 +742,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             let ad = reply.metadata.authentic_data;
             match (disposition, cd) {
                 ("secure", false) => {
-                    assert_eq!(rcode, 0, "{workload}");
+                    assert_eq!(rcode, 0, "{workload}: reply {reply:?}; EDE {errors:?}");
                     assert!(ad, "{workload} supported algorithm did not validate");
                     assert!(answer_types.contains(&1) && answer_types.contains(&46));
                     assert!(errors.iter().all(|error| error["code"] != 6));

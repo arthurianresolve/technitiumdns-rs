@@ -7,9 +7,9 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    DNSClass, DNSSECRData, DS, DigestType, DnssecSigner, Message, NS, Name, OffsetDateTime,
-    PARENT, RData, RRSIG, Record, RecordSet, RecordType, Scenario, SignedZone, alter_signature,
-    delegation, encrypted_peer, signed, signed_with_ttl, zone_signer,
+    DNSClass, DNSSECRData, DS, DigestType, DnssecSigner, Message, NS, Name, OffsetDateTime, PARENT,
+    RData, RRSIG, Record, RecordSet, RecordType, Scenario, SignedZone, alter_signature, delegation,
+    encrypted_peer, signed, signed_with_ttl, zone_signer,
 };
 use crate::QUESTION;
 use hickory_resolver::proto::dnssec::Verifier;
@@ -60,8 +60,8 @@ fn dnssec_test_ds(
         rrset.insert(record.clone(), 0);
         records.push(record);
     }
-    let signature = RRSIG::from_rrset(&rrset, DNSClass::IN, inception, parent)
-        .map_err(io::Error::other)?;
+    let signature =
+        RRSIG::from_rrset(&rrset, DNSClass::IN, inception, parent).map_err(io::Error::other)?;
     records.push(Record::from_rdata(
         owner,
         60,
@@ -361,6 +361,8 @@ pub(crate) async fn serve_at(
         | "stale_aaaa_bogus_late"
         | "dnssec_algorithm_14"
         | "dnssec_algorithm_15"
+        | "dnssec_algorithm_18"
+        | "dnssec_algorithm_18_invalid"
         | "dnssec_unsupported_ds_16"
         | "dnssec_unsupported_ds_17"
         | "dnssec_unsupported_ds_18"
@@ -400,10 +402,18 @@ pub(crate) async fn serve_at(
             QUESTION,
             hickory_resolver::proto::dnssec::Algorithm::ECDSAP384SHA384,
         )?
+    } else if matches!(
+        workload,
+        "dnssec_algorithm_18" | "dnssec_algorithm_18_invalid"
+    ) {
+        super::zone_signer_with_algorithm(
+            QUESTION,
+            hickory_resolver::proto::dnssec::Algorithm::MLDSA44,
+        )?
     } else {
         zone_signer(QUESTION)?
     };
-    let scenario = if workload == "mixed_bogus" {
+    let scenario = if matches!(workload, "mixed_bogus" | "dnssec_algorithm_18_invalid") {
         Scenario::AlteredSignature
     } else {
         scenario

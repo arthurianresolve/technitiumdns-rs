@@ -1,0 +1,20 @@
+# Hickory protocol patch set
+
+Base: Hickory DNS `hickory-proto` 0.26.4, upstream commit
+[`12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa`](https://github.com/hickory-dns/hickory-dns/tree/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa)
+(`v0.26.4`). The workspace patches crates.io to this source directory so the
+resolver and every other Hickory consumer use the same implementation.
+
+The local changes add DNSSEC algorithm 18 (ML-DSA-44) parsing, supported
+algorithm advertisement, DNSKEY decoding and RRSIG verification with the
+RustCrypto `ml-dsa` 0.1.3 implementation of final FIPS 204. Tests cover a valid
+signature, changed signed data, corrupted signature bytes, and malformed key
+and signature lengths.
+
+Algorithm 19 (MTL-ML-DSA-44) remains unknown. This patch does not add DNSSEC
+signing, key-file loading, MTL proof handling, authenticated-DS downgrade
+policy, or large-response transport policy. Those remain separate gates.
+
+Hickory retains its upstream MIT/Apache-2.0 licensing. The `ml-dsa` crate is
+Apache-2.0 OR MIT. See the upstream licenses and the workspace dependency lock
+for exact package versions and checksums.

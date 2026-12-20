@@ -16,6 +16,19 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, UdpSocket};
 use tokio::time::{Instant, timeout};
 
+async fn local_udp_tcp_pair() -> (UdpSocket, TcpListener) {
+    loop {
+        // Reserve TCP first, then retry if an unrelated UDP bind won the same
+        // ephemeral port between the two protocol-specific reservations.
+        let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        match UdpSocket::bind(tcp.local_addr().unwrap()).await {
+            Ok(udp) => return (udp, tcp),
+            Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => drop(tcp),
+            Err(error) => panic!("failed to bind local UDP fallback peer: {error}"),
+        }
+    }
+}
+
 fn decode_hex(value: &str) -> Vec<u8> {
     (0..value.len())
         .step_by(2)
@@ -58,9 +71,8 @@ async fn incomplete_tc_with_wrong_id_cannot_start_tcp_retry() {
         reference["rows"][0]["query_hex"].as_str().unwrap(),
     ))
     .unwrap();
-    let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let (udp, tcp) = local_udp_tcp_pair().await;
     let peer = udp.local_addr().unwrap();
-    let tcp = TcpListener::bind(peer).await.unwrap();
     let forwarder = UdpForwarder::new(peer, OutboundSources::default(), limits()).unwrap();
     let lookup = tokio::spawn(async move {
         forwarder
@@ -116,9 +128,8 @@ async fn incomplete_correlated_tc_reply_still_retries_over_tcp() {
         reference["rows"][0]["query_hex"].as_str().unwrap(),
     ))
     .unwrap();
-    let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let (udp, tcp) = local_udp_tcp_pair().await;
     let peer = udp.local_addr().unwrap();
-    let tcp = TcpListener::bind(peer).await.unwrap();
     let forwarder =
         Arc::new(UdpForwarder::new(peer, OutboundSources::default(), limits()).unwrap());
     let worker = Arc::clone(&forwarder);
@@ -187,9 +198,8 @@ async fn truncated_udp_answer_fetches_complete_tcp_answer_before_caching() {
     .unwrap();
     let wire = decode_hex(reference["rows"][0]["query_hex"].as_str().unwrap());
     let request = Datagram::decode(&wire).unwrap();
-    let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let (udp, tcp) = local_udp_tcp_pair().await;
     let peer = udp.local_addr().unwrap();
-    let tcp = TcpListener::bind(peer).await.unwrap();
     let forwarder =
         Arc::new(UdpForwarder::new(peer, OutboundSources::default(), limits()).unwrap());
     let client_ip: IpAddr = "127.0.0.31".parse().unwrap();
@@ -321,9 +331,8 @@ async fn malformed_tcp_fallback_cannot_be_returned_or_cached() {
     let wire = decode_hex(reference["rows"][0]["query_hex"].as_str().unwrap());
     let request = Datagram::decode(&wire).unwrap();
     for mode in ["wrong-id", "still-truncated", "short-frame"] {
-        let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let (udp, tcp) = local_udp_tcp_pair().await;
         let peer = udp.local_addr().unwrap();
-        let tcp = TcpListener::bind(peer).await.unwrap();
         let forwarder =
             Arc::new(UdpForwarder::new(peer, OutboundSources::default(), limits()).unwrap());
         let active = Arc::clone(&forwarder);
@@ -394,9 +403,8 @@ async fn tcp_fallback_caller_deadline_does_not_cancel_shared_worker() {
     .unwrap();
     let wire = decode_hex(reference["rows"][0]["query_hex"].as_str().unwrap());
     let request = Datagram::decode(&wire).unwrap();
-    let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let (udp, tcp) = local_udp_tcp_pair().await;
     let peer = udp.local_addr().unwrap();
-    let tcp = TcpListener::bind(peer).await.unwrap();
     let forwarder =
         Arc::new(UdpForwarder::new(peer, OutboundSources::default(), limits()).unwrap());
     let active = Arc::clone(&forwarder);
