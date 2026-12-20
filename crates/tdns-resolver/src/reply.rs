@@ -54,12 +54,19 @@ pub(super) struct Answer {
     pub ecs_scope: Option<UpstreamEcsScope>,
 }
 
-fn signature_limit<'a>(records: impl Iterator<Item = &'a Record>, stale: bool) -> Option<u32> {
+fn signature_limit<'a>(
+    records: impl Iterator<Item = &'a Record>,
+    stale: bool,
+    validated_only: bool,
+) -> Option<u32> {
     let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs() as u32;
     let current = SerialNumber::new(now);
     let mut limit = u32::MAX;
     for record in records {
         if let Some(signature) = record.try_borrow::<RRSIG>() {
+            if validated_only && record.proof != Proof::Secure {
+                continue;
+            }
             let fields = signature.data().input();
             if !(current >= fields.sig_inception && current < fields.sig_expiration) {
                 return None;
@@ -73,10 +80,17 @@ fn signature_limit<'a>(records: impl Iterator<Item = &'a Record>, stale: bool) -
     Some(limit)
 }
 
-fn signature_render_limit<'a>(records: impl Iterator<Item = &'a Record> + Clone, age: u32) -> u32 {
-    let expiry = signature_limit(records.clone(), true).unwrap_or(0);
+fn signature_render_limit<'a>(
+    records: impl Iterator<Item = &'a Record> + Clone,
+    age: u32,
+    validated_only: bool,
+) -> u32 {
+    let expiry = signature_limit(records.clone(), true, validated_only).unwrap_or(0);
     let ttl = records
         .filter_map(|record| {
+            if validated_only && record.proof != Proof::Secure {
+                return None;
+            }
             record.try_borrow::<RRSIG>().map(|signature| {
                 record
                     .ttl
@@ -275,14 +289,22 @@ impl Answer {
         {
             return Err(Failure::Upstream);
         }
+        // Hickory marks the RRSIG used to prove an RRset Secure and leaves
+        // other signatures unverified. A bad extra signature cannot make an
+        // already authenticated RRset bogus (RFC 4035 section 5.3.2).
         if checked
-            && records
-                .clone()
-                .any(|r| matches!(r.proof, Proof::Bogus | Proof::Indeterminate))
+            && records.clone().any(|r| {
+                r.record_type() != RecordType::RRSIG
+                    && matches!(r.proof, Proof::Bogus | Proof::Indeterminate)
+            })
         {
             return Err(Failure::Bogus);
         }
-        let all_secure = checked && records.clone().all(|r| r.proof == Proof::Secure);
+        let all_secure = checked
+            && records
+                .clone()
+                .filter(|r| r.record_type() != RecordType::RRSIG)
+                .all(|r| r.proof == Proof::Secure);
         let negative = terminal_negative.is_some()
             || message.answers.is_empty()
             || message.metadata.response_code == ResponseCode::NXDomain;
@@ -305,7 +327,12 @@ impl Answer {
         let signed = records
             .clone()
             .any(|r| r.record_type() == RecordType::RRSIG);
-        let mut ttl = records.clone().map(|r| r.ttl).min().unwrap_or(0);
+        let mut ttl = records
+            .clone()
+            .filter(|r| !secure || r.record_type() != RecordType::RRSIG || r.proof == Proof::Secure)
+            .map(|r| r.ttl)
+            .min()
+            .unwrap_or(0);
         if negative {
             if let Some(soa) = message
                 .authorities
@@ -327,7 +354,7 @@ impl Answer {
             }
         }
         if signed {
-            let lifetime = signature_limit(records, false);
+            let lifetime = signature_limit(records, false, secure);
             ttl = ttl.min(if checked {
                 lifetime.ok_or(Failure::Bogus)?
             } else {
@@ -377,6 +404,7 @@ impl Answer {
         signature_limit(
             self.message.answers.iter().chain(&self.message.authorities),
             true,
+            self.secure,
         )
         .is_some()
     }
@@ -449,7 +477,7 @@ pub(super) fn render(
             let stale_ttl = if answer.secure
                 && let Some(ttl) = stale_ttl
             {
-                let remaining = signature_limit(answer.message.answers.iter(), true)?;
+                let remaining = signature_limit(answer.message.answers.iter(), true, true)?;
                 Some(ttl.min(remaining))
             } else {
                 stale_ttl
@@ -501,12 +529,12 @@ pub(super) fn render(
             };
             let check_signatures = answer.validating && answer.diagnostic.is_none();
             let answer_signature_limit = if check_signatures {
-                signature_render_limit(msg.answers.iter(), age)
+                signature_render_limit(msg.answers.iter(), age, answer.secure)
             } else {
                 u32::MAX
             };
             let authority_signature_limit = if check_signatures {
-                signature_render_limit(msg.authorities.iter(), age)
+                signature_render_limit(msg.authorities.iter(), age, answer.secure)
             } else {
                 u32::MAX
             };
@@ -1151,6 +1179,94 @@ mod tests {
                 "{kind}"
             );
         }
+    }
+
+    #[test]
+    fn s05_pq_dnssec_001_extra_unverified_signature_does_not_invalidate_secure_rrset() {
+        let name = Name::from_ascii("dual.lab.example.com.").unwrap();
+        let query = Query::query(name.clone(), RecordType::A);
+        let key = Key {
+            route: 0,
+            generation: 0,
+            query: query.clone(),
+            unchecked: false,
+            ecs: None,
+            client_source: None,
+        };
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as u32;
+        let mut message = Message::response(0, OpCode::Query);
+        message.add_query(query.clone());
+        let mut address = Record::from_rdata(name.clone(), 60, RData::A(A([192, 0, 2, 1].into())));
+        address.proof = Proof::Secure;
+        message.add_answer(address);
+        for (algorithm, proof, expiration) in [
+            (Algorithm::ED25519, Proof::Secure, now + 120),
+            (Algorithm::MLDSA44, Proof::Indeterminate, now - 1),
+        ] {
+            let mut signature = Record::from_rdata(
+                name.clone(),
+                60,
+                RData::DNSSEC(DNSSECRData::RRSIG(RRSIG::from_sig(
+                    SigInput {
+                        type_covered: RecordType::A,
+                        algorithm,
+                        num_labels: name.num_labels(),
+                        original_ttl: 60,
+                        sig_expiration: SerialNumber::new(expiration),
+                        sig_inception: SerialNumber::new(now - 60),
+                        key_tag: 1,
+                        signer_name: name.clone(),
+                    },
+                    vec![1],
+                ))),
+            );
+            signature.proof = proof;
+            message.add_answer(signature);
+        }
+        let mut bad_data = message.clone();
+        bad_data.answers[0].proof = Proof::Bogus;
+        assert!(matches!(
+            Answer::new(&key, bad_data, true),
+            Err(Failure::Bogus)
+        ));
+        let mut expired_proof = message.clone();
+        let RData::DNSSEC(DNSSECRData::RRSIG(signature)) = &mut expired_proof.answers[1].data
+        else {
+            panic!("expected authenticated signature");
+        };
+        let mut input = signature.input().clone();
+        input.sig_expiration = SerialNumber::new(now - 1);
+        *signature = RRSIG::from_sig(input, signature.sig().to_vec());
+        assert!(matches!(
+            Answer::new(&key, expired_proof, true),
+            Err(Failure::Bogus)
+        ));
+        let answer = Answer::new(&key, message, true).unwrap();
+        assert!(answer.secure);
+        assert!(answer.live());
+        assert_eq!(answer.ttl, 60);
+        let mut request = Message::query();
+        request.add_query(query);
+        let mut edns = Edns::new();
+        edns.set_dnssec_ok(true);
+        request.set_edns(edns);
+        let reply = render(
+            &request,
+            Ok(Hit {
+                answer: Arc::new(answer),
+                stale_ttl: None,
+                cached: false,
+            }),
+            false,
+        )
+        .unwrap();
+        let reply = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+        assert!(reply.metadata.authentic_data);
+        assert_eq!(reply.answers.len(), 3);
+        assert!(reply.answers.iter().all(|record| record.ttl > 0));
     }
 
     #[test]
