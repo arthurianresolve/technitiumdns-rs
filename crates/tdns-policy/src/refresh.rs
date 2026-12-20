@@ -147,6 +147,17 @@ impl FeedCache {
         self.published.as_ref()
     }
 
+    /// A renamed cache generation is not confirmed durable until its directory is synced.
+    pub fn confirmed_publication(&self) -> Option<&PublishedFeed> {
+        self.published
+            .as_ref()
+            .filter(|_| self.pending_directory_sync.is_none())
+    }
+
+    pub fn publication_pending_sync(&self) -> bool {
+        self.pending_directory_sync.is_some()
+    }
+
     /// The last completed fetch attempt observed by this writer since opening the cache.
     pub fn last_checked(&self) -> Option<SystemTime> {
         self.last_checked
@@ -412,6 +423,10 @@ mod tests {
                 .unwrap(),
             RefreshOutcome::Published
         );
+        assert_eq!(
+            cache.confirmed_publication().unwrap().accepted_at(),
+            old_time
+        );
         let old_rules = Arc::clone(cache.published().unwrap().rules());
 
         let fails = |_: &File| Err(io::Error::other("synthetic directory sync failure"));
@@ -422,6 +437,8 @@ mod tests {
             "synthetic directory sync failure"
         );
         assert!(cache.pending_directory_sync.is_some());
+        assert!(cache.confirmed_publication().is_none());
+        assert!(cache.publication_pending_sync());
         let active = cache.published().unwrap();
         assert_eq!(
             active.rules().find("new.example", Action::Block),
@@ -453,6 +470,11 @@ mod tests {
             RefreshOutcome::NotModified
         );
         assert!(cache.pending_directory_sync.is_none());
+        assert_eq!(
+            cache.confirmed_publication().unwrap().accepted_at(),
+            new_time
+        );
+        assert!(!cache.publication_pending_sync());
         assert_eq!(cache.published().unwrap().accepted_at(), new_time);
         assert_eq!(cache.last_checked(), Some(retry_time));
         assert_eq!(fs::read(&path).unwrap(), file);

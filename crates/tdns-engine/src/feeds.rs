@@ -1,5 +1,6 @@
 //! Feed refresh and publication across the transport and policy boundaries.
 
+use std::fmt;
 use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -13,6 +14,49 @@ use tokio::sync::{Mutex, watch};
 pub struct FeedRefresh {
     pub outcome: RefreshOutcome,
     pub fetch_error: Option<FeedFetchError>,
+    pub status: FeedStatus,
+}
+
+/// A feed's latest fetch attempt and confirmed publication are separate events.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FeedStatus {
+    pub last_fetch_attempt: Option<SystemTime>,
+    pub last_successful_publication: Option<SystemTime>,
+    pub active_digest: Option<[u8; 32]>,
+    pub publication_pending_sync: bool,
+}
+
+impl FeedStatus {
+    fn from_cache(cache: &FeedCache) -> Self {
+        Self {
+            last_fetch_attempt: cache.last_checked(),
+            last_successful_publication: cache
+                .confirmed_publication()
+                .map(|feed| feed.accepted_at()),
+            active_digest: cache.published().map(|feed| feed.digest()),
+            publication_pending_sync: cache.publication_pending_sync(),
+        }
+    }
+}
+
+impl fmt::Display for FeedStatus {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "last_fetch_attempt={:?} last_successful_publication={:?} publication_pending_sync={} active_digest=",
+            self.last_fetch_attempt,
+            self.last_successful_publication,
+            self.publication_pending_sync
+        )?;
+        if let Some(digest) = self.active_digest {
+            for byte in digest {
+                write!(formatter, "{byte:02x}")?;
+            }
+        } else {
+            formatter.write_str("none")?;
+        }
+        Ok(())
+    }
 }
 
 /// Coordinates one configured feed. Each feed has its own sequential writer.
@@ -53,6 +97,11 @@ impl ManagedFeed {
             .map(|feed| feed.accepted_at())
     }
 
+    pub async fn status(&self) -> FeedStatus {
+        let writer = self.writer.lock().await;
+        FeedStatus::from_cache(&writer)
+    }
+
     /// Readers can clone the current immutable rules without waiting for HTTP or disk work.
     pub fn subscribe(&self) -> FeedRules {
         FeedRules(self.readers.subscribe())
@@ -89,6 +138,7 @@ impl ManagedFeed {
             Ok(FeedRefresh {
                 outcome,
                 fetch_error: downloaded.err(),
+                status: FeedStatus::from_cache(&writer),
             })
         })
         .await

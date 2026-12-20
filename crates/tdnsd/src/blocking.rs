@@ -162,12 +162,13 @@ async fn refresh(
         Some(at) => period.saturating_sub(SystemTime::now().duration_since(at).unwrap_or_default()),
         None => Duration::ZERO,
     };
+    eprintln!("tdnsd: blocking feed {id}: {}", feed.status().await);
     let mut timer = interval_at(Instant::now() + delay, period);
     timer.set_missed_tick_behavior(MissedTickBehavior::Skip);
     loop {
         timer.tick().await;
         let _permit = permits.acquire().await.map_err(io::Error::other)?;
-        match feed.refresh(downloader).await {
+        let status = match feed.refresh(downloader).await {
             Ok(report) => {
                 if let Some(error) = report.fetch_error {
                     eprintln!("tdnsd: blocking feed {id}: {error}");
@@ -179,9 +180,14 @@ async fn refresh(
                 ) {
                     eprintln!("tdnsd: blocking feed {id}: {:?}", report.outcome);
                 }
+                report.status
             }
-            Err(error) => eprintln!("tdnsd: blocking feed {id}: {error}"),
-        }
+            Err(error) => {
+                eprintln!("tdnsd: blocking feed {id}: {error}");
+                feed.status().await
+            }
+        };
+        eprintln!("tdnsd: blocking feed {id}: {status}");
     }
 }
 

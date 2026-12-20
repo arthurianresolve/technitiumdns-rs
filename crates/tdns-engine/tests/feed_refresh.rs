@@ -92,6 +92,8 @@ async fn q022_http_refreshes_publish_independently_and_recover_in_a_new_process(
         let a_reader = a.subscribe();
         let b_reader = b.subscribe();
         assert!(a_reader.current().is_none() && b_reader.current().is_none());
+        assert_eq!(a.status().await.last_fetch_attempt, None);
+        assert_eq!(a.status().await.last_successful_publication, None);
         let downloader = FeedDownloader::new(Duration::from_secs(4)).unwrap();
         let (b_held, holding) = oneshot::channel();
         let peer = tokio::spawn(async move {
@@ -108,7 +110,14 @@ async fn q022_http_refreshes_publish_independently_and_recover_in_a_new_process(
             let report = feed.refresh(&downloader).await.unwrap();
             assert_eq!(report.outcome, RefreshOutcome::Published);
             assert!(report.fetch_error.is_none());
+            assert!(report.status.last_fetch_attempt.is_some());
+            assert!(report.status.last_successful_publication.is_some());
+            assert!(report.status.active_digest.is_some());
+            assert!(!report.status.publication_pending_sync);
+            assert_eq!(feed.status().await, report.status);
         }
+        let a_published = a.status().await;
+        let b_published = b.status().await;
         let retained_b = b_reader.current().unwrap();
         assert_rules(&a_reader, &["a-old.lab.example.com"], &["a-new.lab.example.com"]);
         let b_failed = async { b.refresh(&downloader).await.unwrap() };
@@ -120,10 +129,25 @@ async fn q022_http_refreshes_publish_independently_and_recover_in_a_new_process(
         let (failed, changed) = tokio::join!(b_failed, a_changed);
         assert!(matches!(failed.fetch_error, Some(FeedFetchError::Status(status)) if status.as_u16() == 503));
         assert_eq!(failed.outcome, RefreshOutcome::FetchFailed);
+        assert!(failed.status.last_fetch_attempt.is_some());
+        assert_eq!(failed.status.last_successful_publication, b_published.last_successful_publication);
+        assert_eq!(failed.status.active_digest, b_published.active_digest);
+        assert!(!failed.status.publication_pending_sync);
         assert_eq!(changed.outcome, RefreshOutcome::Published);
+        assert_ne!(changed.status.active_digest, a_published.active_digest);
         assert_rules(&a_reader, &["a-new.lab.example.com", "shared.lab.example.com"], &["a-old.lab.example.com"]);
-        assert_eq!(b.refresh(&downloader).await.unwrap().outcome, RefreshOutcome::NoUsableRules);
-        assert_eq!(b.refresh(&downloader).await.unwrap().outcome, RefreshOutcome::NotModified);
+        let invalid = b.refresh(&downloader).await.unwrap();
+        assert_eq!(invalid.outcome, RefreshOutcome::NoUsableRules);
+        assert_eq!(invalid.status.last_successful_publication, b_published.last_successful_publication);
+        assert_eq!(invalid.status.active_digest, b_published.active_digest);
+        assert!(!invalid.status.publication_pending_sync);
+        let unchanged = b.refresh(&downloader).await.unwrap();
+        assert_eq!(unchanged.outcome, RefreshOutcome::NotModified);
+        assert_eq!(unchanged.status.last_successful_publication, b_published.last_successful_publication);
+        assert_eq!(unchanged.status.active_digest, b_published.active_digest);
+        assert!(!unchanged.status.publication_pending_sync);
+        assert!(unchanged.status.to_string().contains("last_fetch_attempt="));
+        assert!(unchanged.status.to_string().contains("last_successful_publication="));
         assert!(Arc::ptr_eq(&retained_b, &b_reader.current().unwrap()));
         peer.await.unwrap();
         drop((a, b, a_reader, b_reader));
@@ -145,14 +169,21 @@ async fn q022_http_refreshes_publish_independently_and_recover_in_a_new_process(
     }).await.unwrap();
 }
 
-#[test]
+#[tokio::test]
 #[ignore = "fresh-process recovery probe launched by the Q022 loopback test"]
-fn q022_restart_probe() -> io::Result<()> {
+async fn q022_restart_probe() -> io::Result<()> {
     let directory = PathBuf::from(std::env::var_os(CACHE_PATH).expect("probe directory"));
     let address = std::env::var(PEER_ADDR).expect("probe peer address");
     let source = |feed| format!("http://{address}/{feed}").parse().unwrap();
     let a = ManagedFeed::open(source("a"), directory.join("a"), FORMAT, 1024)?;
     let b = ManagedFeed::open(source("b"), directory.join("b"), FORMAT, 1024)?;
+    for feed in [&a, &b] {
+        let status = feed.status().await;
+        assert_eq!(status.last_fetch_attempt, None);
+        assert!(status.last_successful_publication.is_some());
+        assert!(status.active_digest.is_some());
+        assert!(!status.publication_pending_sync);
+    }
     assert_rules(
         &a.subscribe(),
         &["a-new.lab.example.com", "shared.lab.example.com"],
