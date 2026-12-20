@@ -79,3 +79,32 @@ worktree. Only reviewed synthetic summaries are committed.
 | `decisions-capture.json` | `b03ab5ca357dca86d0fc3afe510268e75f8c65c79b1d18ff784ae74cc8a3330a` |
 | `decisions-capture.log` | `8e1a853b31e7ed7c5fda1e1feea19a37ff3110552b23eeb218743461bca55402` |
 | `decisions-check.log` | `d9ac029441fcd0c511a91b91f945d1bc76ab95862af472d6b5060fd9565121ae` |
+
+
+## Planning reconciliation
+
+This refresh is based on `70c7241b781280590daafa04be284aca6032fd72`.
+Architecture revision 0.15 names the tested runtime `fc8a9ac` separately from
+metadata-only commits and uses its current zero-denial and S05 source records.
+Q027, Q040 and Q043 point to the refreshed observations while retaining the
+historical records and open review obligations. Q044 distinguishes the completed
+candidate expiry/denial checks from independent interoperability and dual-chain
+work. The remaining stale adoption checklist was corrected.
+
+The `1504e6d` Pi-hole supplement remains intact. Its missing Q022 revision-4
+S09 publication rerun requirement was restored from that commit; Q028 and Q029
+match the same source. Their historical first-gate dispositions remain intact.
+No slice status, historical audit count or original expected result changed.
+
+The full offline evidence verifier passes 226 comparator tests and 64
+register/adjudication rows. The API plan checker and S05 plan inspector pass;
+upstream and optional-client API drift checks were not run. Planning file links,
+heading anchors and current review references resolve. The historical ledger
+retains 1,115 rows and the question register retains 44 unique IDs.
+The retained `evidence-verifier.log` and `plan-check.log` in the verification
+worktree have SHA-256 values:
+
+| Record | SHA-256 |
+|---|---|
+| `evidence-verifier.log` | `2c09d7f49fa7408590981281cac5931f4fb1cbcf18a2e096c70e6e7adc9e8a95` |
+| `plan-check.log` | `e6a4dcfd3552d2cbb7f16a0f4be3d6c0e4e4ef3d2205c1a17a5890705ec018bc` |
