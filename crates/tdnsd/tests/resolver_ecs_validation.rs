@@ -664,6 +664,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
         ("dnssec_dual_classical_leaf_bad", "secure"),
         ("dnssec_dual_pq_leaf_bad", "secure"),
         ("dnssec_dual_both_leaf_bad", "bogus"),
+        ("dnssec_dual_pq_only_valid", "secure"),
         ("dnssec_dual_pq_only_bad_dnskey", "bogus"),
         ("dnssec_unsupported_ds_16", "insecure"),
         ("dnssec_unsupported_ds_17", "insecure"),
@@ -751,7 +752,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             assert_eq!(from, listener);
             let udp_reply = Message::from_vec(&bytes[..size]).unwrap();
             let tcp_fallback = udp_reply.metadata.truncation;
-            if workload == "dnssec_algorithm_18" {
+            if matches!(workload, "dnssec_algorithm_18" | "dnssec_dual_valid") {
                 assert!(tcp_fallback, "{workload} large answer lacked TCP fallback");
             }
             let reply = if tcp_fallback {
@@ -904,6 +905,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                 | "dnssec_dual_classical_leaf_bad"
                 | "dnssec_dual_pq_leaf_bad"
                 | "dnssec_dual_both_leaf_bad"
+                | "dnssec_dual_pq_only_valid"
                 | "dnssec_dual_pq_only_bad_dnskey" => 10,
                 _ => 8,
             };

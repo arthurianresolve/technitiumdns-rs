@@ -378,6 +378,7 @@ pub(crate) async fn serve_at(
         | "dnssec_dual_classical_leaf_bad"
         | "dnssec_dual_pq_leaf_bad"
         | "dnssec_dual_both_leaf_bad"
+        | "dnssec_dual_pq_only_valid"
         | "dnssec_dual_pq_only_bad_dnskey"
         | "dnssec_unsupported_ds_16"
         | "dnssec_unsupported_ds_17"
@@ -456,7 +457,10 @@ pub(crate) async fn serve_at(
     if workload.starts_with("dnssec_dual_") {
         let pq = super::zone_signer_with_algorithm(QUESTION, Algorithm::MLDSA44)?;
         let owner = child.signer_name();
-        let ds_keys: &[&DnssecSigner] = if workload == "dnssec_dual_pq_only_bad_dnskey" {
+        let ds_keys: &[&DnssecSigner] = if matches!(
+            workload,
+            "dnssec_dual_pq_only_valid" | "dnssec_dual_pq_only_bad_dnskey"
+        ) {
             &[&pq]
         } else {
             &[&child, &pq]
