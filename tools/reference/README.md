@@ -105,23 +105,37 @@ offline evidence replay, Rust builds and the daemon remain independent of it.
 The Rust replay reconstructs exact client queries and observed peer replies
 from the reviewed synthetic inputs and verifies their original packet hashes.
 It requires no .NET runtime or original raw capture. After the committed-source
-two-process capture, export typed public evidence from the ignored run:
+two-process capture, export a development bundle into an ignored directory:
 
 ```sh
 bash tools/reference/capture_native_ecs_zero_denial.sh
 python3 -B tools/reference/replay_native_ecs_zero_denial.py \
   --export .reference/native-ecs-zero-denial-runs/capture.RUN \
-  evidence/s05/resolver-ecs-zero-denial-native
+  .reference/native-ecs-zero-denial-runs/export.RUN
 python3 -B tools/reference/replay_native_ecs_zero_denial.py \
-  --verify-export evidence/s05/resolver-ecs-zero-denial-native
+  --verify-export .reference/native-ecs-zero-denial-runs/export.RUN
 ```
 
-Replace `capture.RUN` with the directory printed by the capture command.
-Export first verifies both ignored raw traces, the actual daemon binary and
-nine comparator controls. The published A/B reports contain typed outcomes
-and hashes without local executable paths or raw packets; the pair file hashes
-those exact published files. The offline verification command needs only the
-published evidence and checked-out sources.
+Replace `capture.RUN` with the directory printed by the capture command and
+choose a new `export.RUN` directory. Export first verifies both ignored raw
+traces, the actual daemon binary and nine comparator controls. The bundle
+contains `candidate-a.json`, `candidate-b.json`, `comparison.json`,
+`raw-a.json` and `raw-b.json`. Each candidate's `raw_capture_file` and
+`raw_capture_sha256` bind its own raw trace. The per-run raw filenames and
+digests may differ; source and executable provenance must still match.
+
+Keep the complete bundle under `.reference/`. After independent review,
+publish only the typed candidate A/B reports and comparison in a new versioned
+evidence directory. These reports omit local executable paths and raw packets;
+the pair hashes the exact published reports. Keep `raw-a.json`, `raw-b.json`
+and the retained daemon executable outside Git. A separately reviewed cache
+observer record may accompany the typed reports.
+
+The offline `--verify-export` check validates the typed pair, source binding,
+file hashes and comparator controls using published evidence and checked-out
+sources. Raw-packet and retained-binary checks occur before export; retain the
+ignored capture and bundle for an independent reproduction. A successful export
+does not approve a deviation or supply integrated S05 acceptance.
 
 ## S00 reference capture
 

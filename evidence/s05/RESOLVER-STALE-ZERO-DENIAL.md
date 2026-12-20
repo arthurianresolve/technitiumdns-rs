@@ -104,13 +104,48 @@ was captured at `6a8cc8c305c42cab49d9b1e4d829ca470e9b176e`. The prior
 was captured at `b32c08ba27d53cb252e9055f2ae8c151f4902b40` and remains
 unchanged as historical evidence. The [intermediate pair](resolver-ecs-zero-denial-native-current-29bcf53/comparison.json)
 was captured at `29bcf537eca938eadd5cf5df5a407d1569aa1d4c` after isolating
-live replay helpers. The latest [current-source pair](resolver-ecs-zero-denial-native-current-0efd006/comparison.json)
+live replay helpers. A later [historical pair](resolver-ecs-zero-denial-native-current-0efd006/comparison.json)
 was recaptured at `0efd006cb78190e1b488c7e7ff7f35d965c6a66c` after restoring
 the digest-pinned helper file and routing live checks through the dedicated
-forwarding observer. Both runs used two fresh daemon processes. The latest
+forwarding observer. Both runs used two fresh daemon processes. That historical
 source map and crate tree OID validate against committed source; the daemon
 executable digest remained unchanged. The typed comparison preserves all
-measured TTL, ECS and upstream DO differences.
+measured TTL, ECS and upstream DO differences. These records retain their
+original source identities.
+
+### Current candidate at `c0f66df`
+
+The [candidate pair](resolver-ecs-zero-denial-native-current-c0f66df/comparison.json)
+records source `c0f66dfd6dca8a2be1fc4642aefad979ccf29622` and stock daemon
+processes 2010448 and 2010662. Targeted verification passed the current-source
+typed comparison, both separate raw-capture bindings and nine comparator
+controls. Both NXDOMAIN and NODATA schedules retain peer counts
+`[1, 1, 1, 1, 0]` and the previously recorded client TTL, ECS-source and
+outbound DO differences.
+
+Two [disposable cache-observer runs](resolver-ecs-zero-denial-native-current-c0f66df/cache.json)
+used processes 2017539 and 2017554. Their eight publication snapshots agree,
+and the cache verifier passed six controls per run. After each TTL-zero denial
+publication, the old broad `198.51.0.0/16` entry is absent, the disjoint
+`203.0.113.0/24` entry remains fresh, and no exact negative entry, failure or
+flight remains. The covered refetch then publishes `198.51.100.0/24` alongside
+the disjoint entry. The observer records the stock-report, probe and
+instrumented-binary digests separately from the clean daemon.
+
+This supplies direct publication-state evidence for these two unsigned native
+UDP schedules. The clean daemon reports remain observations of replies and
+peer work. Other routes, signing states, views and observation points remain
+outside this cache-state claim. Full source-fresh S05 evidence verification
+and independent behavioral adjudication remain pending; this candidate does
+not extend the earlier acceptance record.
+
+The exporter retains `raw-a.json` and `raw-b.json` per process. Keep them and
+the original capture under ignored `.reference/` paths as described in the
+[capture guide](../../tools/reference/README.md#q027-ttl-zero-ecs-denial-replay).
+Only reviewed typed reports and the separately reviewed cache record belong
+in the versioned evidence set.
+
+### Historical wire comparison
 
 At the historical source commit, the
 [portable candidate A](resolver-ecs-zero-denial-native/candidate-a.json) and
@@ -128,10 +163,10 @@ original cold client ECS source `/24` versus Rust `/25`, and original peer
 DO=0 versus Rust DO=1 on four peer queries per scenario. The DO difference
 follows Rust's shared signed-data cache path; this fixture's peer replies
 contain no signatures. Rust's denial TTL preserves the peer's zero lifetime
-and avoids advertising reuse. The daemon replay establishes the next-read
-effect but does not expose Rust daemon cache metadata; the in-process
-regression is the only direct Rust state observation. These are pending
-individual compatibility adjudication, not approved differences.
+and avoids advertising reuse. The historical clean-daemon replay establishes
+the next-read effect without exposing cache metadata. The current candidate's
+disposable publication observer narrows that state gap for the two schedules
+above. Individual compatibility adjudication remains pending.
 
 The historical ignored raw runs and retained daemon executable remain under
 `.reference/native-ecs-zero-denial-runs/capture.IACpQx/`. Public A/B SHA-256
@@ -143,12 +178,14 @@ verification, checked the binary and source digests and found no evidence
 integrity defect. Reproduce the Rust capture and export using the
 [reference instructions](../../tools/reference/README.md#q027-ttl-zero-ecs-denial-replay).
 
-The current public A/B reports and comparison are verified by
-`tools/reference/verify_evidence.py`; the ignored raw capture remains local.
-The current capture did not add new behavioral coverage or resolve the
-individual TTL, ECS-source, DO-bit or retained-state adjudications.
+The historical public A/B reports and comparisons retain their recorded
+verification results. The `c0f66df` candidate passed the focused typed, raw
+binding and cache-publication checks above; integration into a fully
+source-fresh `tools/reference/verify_evidence.py` run remains pending. Its
+publication-state observations leave the individual TTL, ECS-source, DO-bit
+and retained-state adjudications open.
 
-The fresh [integrated candidate run](INTEGRATION-2026-12-18-8E0773D.md)
+The historical [integrated candidate run](INTEGRATION-2026-12-18-8E0773D.md)
 passed the zero-denial evidence verifier, then stopped at the DNSSEC matrix
 for separately recorded DO/signature and iterative authority/OPT differences.
 It does not accept this deviation or S05. Independently adjudicate the client
