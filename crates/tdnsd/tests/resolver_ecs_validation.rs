@@ -627,6 +627,21 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                 .as_nanos()
         ));
     fs::create_dir_all(&run).unwrap();
+    fs::write(
+        run.join("run.json"),
+        json!({
+            "case":"S05-PQ-DNSSEC-001", "source_commit":commit,
+            "network_namespace":namespace.clone(),
+            "test_process":std::process::id(),
+            "test_binary_sha256":digest(&std::env::current_exe().unwrap()),
+            "daemon_binary_sha256":digest(Path::new(DAEMON)),
+            "peer_binary_sha256":digest(&peer_binary),
+            "cargo_lock_sha256":digest(&root.join("Cargo.lock")),
+            "rustc":command_output("rustc", &["+1.99.1", "--version"], &root)
+        })
+        .to_string(),
+    )
+    .unwrap();
     let cases = [
         ("dnssec_algorithm_14", "secure"),
         ("dnssec_algorithm_15", "secure"),
@@ -674,6 +689,15 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
         )
         .unwrap();
         let (mut daemon, listener) = start_daemon(&config, &case_dir);
+        fs::write(
+            case_dir.join("process.json"),
+            json!({
+                "peer_process":peer.0.id(), "daemon_process":daemon.0.id(),
+                "listener":listener.to_string()
+            })
+            .to_string(),
+        )
+        .unwrap();
         let socket = UdpSocket::bind("127.0.0.31:0").unwrap();
         socket
             .set_read_timeout(Some(Duration::from_secs(5)))
@@ -737,6 +761,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             }
             thread::sleep(Duration::from_millis(20));
             let peer_queries = trace(&peer_trace);
+            assert_eq!(peer_queries.len(), 8, "{workload} CD={cd} peer work");
             assert!(
                 peer_queries
                     .iter()
