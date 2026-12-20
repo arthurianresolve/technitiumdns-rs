@@ -567,9 +567,9 @@ def compare(first, second):
     require(first['process_id'] != second['process_id'],
             'native zero-denial daemon process reused')
     left = {key: value for key, value in first['provenance'].items()
-            if key != 'raw_capture_sha256'}
+            if key not in ('raw_capture_sha256', 'raw_capture_file')}
     right = {key: value for key, value in second['provenance'].items()
-             if key != 'raw_capture_sha256'}
+             if key not in ('raw_capture_sha256', 'raw_capture_file')}
     require(left == right,
             'native zero-denial source or executable provenance differs')
     require(comparable(first['result']) == comparable(second['result']),
