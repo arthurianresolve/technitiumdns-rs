@@ -7,9 +7,9 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    DNSClass, DNSSECRData, DigestType, DnssecSigner, Message, NS, Name, OffsetDateTime, PARENT,
-    RData, RRSIG, Record, RecordType, Scenario, SignedZone, alter_signature, delegation,
-    encrypted_peer, signed, signed_with_ttl, zone_signer,
+    DNSClass, DNSSECRData, DS, DigestType, DnssecSigner, Message, NS, Name, OffsetDateTime,
+    PARENT, RData, RRSIG, Record, RecordSet, RecordType, Scenario, SignedZone, alter_signature,
+    delegation, encrypted_peer, signed, signed_with_ttl, zone_signer,
 };
 use crate::QUESTION;
 use hickory_resolver::proto::dnssec::Verifier;
@@ -19,6 +19,56 @@ use hickory_resolver::proto::rr::rdata::{A, AAAA};
 
 pub(crate) const SHORT_SIGNATURE_LIFETIME: Duration = Duration::from_secs(10);
 const DENIED_NAME: &str = "absent.lab.example.com.";
+
+fn dnssec_test_algorithm(workload: &str) -> Option<u8> {
+    let value = workload.rsplit('_').next()?.parse().ok()?;
+    (16..=19).contains(&value).then_some(value)
+}
+
+fn dnssec_test_ds(
+    parent: &DnssecSigner,
+    existing: &[Record],
+    unsupported_algorithm: u8,
+    mixed: bool,
+    inception: OffsetDateTime,
+) -> io::Result<Vec<Record>> {
+    use hickory_resolver::proto::dnssec::Algorithm;
+
+    let Some(Record {
+        data: RData::DNSSEC(DNSSECRData::DS(valid)),
+        ..
+    }) = existing.first()
+    else {
+        return Err(io::Error::other("algorithm test DS RRset is empty"));
+    };
+    let unknown = DS::new(
+        valid.key_tag(),
+        Algorithm::Unknown(unsupported_algorithm),
+        valid.digest_type(),
+        valid.digest().to_vec(),
+    );
+    let owner = existing[0].name.clone();
+    let mut rrset = RecordSet::with_ttl(owner.clone(), RecordType::DS, 60);
+    let mut records = Vec::with_capacity(if mixed { 3 } else { 2 });
+    let ds_values = if mixed {
+        vec![valid.clone(), unknown]
+    } else {
+        vec![unknown]
+    };
+    for ds in ds_values {
+        let record = Record::from_rdata(owner.clone(), 60, RData::DNSSEC(DNSSECRData::DS(ds)));
+        rrset.insert(record.clone(), 0);
+        records.push(record);
+    }
+    let signature = RRSIG::from_rrset(&rrset, DNSClass::IN, inception, parent)
+        .map_err(io::Error::other)?;
+    records.push(Record::from_rdata(
+        owner,
+        60,
+        RData::DNSSEC(DNSSECRData::RRSIG(signature)),
+    ));
+    Ok(records)
+}
 
 #[cfg(test)]
 mod canonical_order_tests {
@@ -308,7 +358,21 @@ pub(crate) async fn serve_at(
         | "stale_signature_expiry"
         | "stale_aaaa_valid"
         | "stale_aaaa_bogus_early"
-        | "stale_aaaa_bogus_late" => Scenario::Signed,
+        | "stale_aaaa_bogus_late"
+        | "dnssec_algorithm_14"
+        | "dnssec_algorithm_15"
+        | "dnssec_unsupported_ds_16"
+        | "dnssec_unsupported_ds_17"
+        | "dnssec_unsupported_ds_18"
+        | "dnssec_unsupported_ds_19"
+        | "dnssec_mixed_ds_16"
+        | "dnssec_mixed_ds_17"
+        | "dnssec_mixed_ds_18"
+        | "dnssec_mixed_ds_19"
+        | "dnssec_unsupported_rrsig_16"
+        | "dnssec_unsupported_rrsig_17"
+        | "dnssec_unsupported_rrsig_18"
+        | "dnssec_unsupported_rrsig_19" => Scenario::Signed,
         "altered_signature" | "altered_signature_ecs" => Scenario::AlteredSignature,
         "wrong_delegation_key" => Scenario::WrongDelegationKey,
         "insecure_delegation" => Scenario::InsecureDelegation,
@@ -331,6 +395,11 @@ pub(crate) async fn serve_at(
             Name::from_ascii(QUESTION).map_err(io::Error::other)?,
             Duration::from_secs(3600),
         )
+    } else if workload == "dnssec_algorithm_14" {
+        super::zone_signer_with_algorithm(
+            QUESTION,
+            hickory_resolver::proto::dnssec::Algorithm::ECDSAP384SHA384,
+        )?
     } else {
         zone_signer(QUESTION)?
     };
@@ -344,7 +413,26 @@ pub(crate) async fn serve_at(
     } else {
         crate::FIRST_ANSWER
     };
-    let zone = SignedZone::with_keys(&parent, &child, answer_address)?;
+    let inception = OffsetDateTime::now_utc() - Duration::from_secs(60);
+    let mut zone = SignedZone::with_keys(&parent, &child, answer_address)?;
+    if let Some(algorithm) = dnssec_test_algorithm(workload) {
+        if workload.starts_with("dnssec_unsupported_ds_") {
+            zone.ds = dnssec_test_ds(&parent, &zone.ds, algorithm, false, inception)?;
+        } else if workload.starts_with("dnssec_mixed_ds_") {
+            zone.ds = dnssec_test_ds(&parent, &zone.ds, algorithm, true, inception)?;
+        } else if workload.starts_with("dnssec_unsupported_rrsig_") {
+            let Some(Record {
+                data: RData::DNSSEC(DNSSECRData::RRSIG(signature)),
+                ..
+            }) = zone.leaf.last_mut()
+            else {
+                return Err(io::Error::other("algorithm test leaf lacks RRSIG"));
+            };
+            let mut input = signature.input().clone();
+            input.algorithm = hickory_resolver::proto::dnssec::Algorithm::Unknown(algorithm);
+            *signature = RRSIG::from_sig(input, signature.sig().to_vec());
+        }
+    }
     if matches!(workload, "signed_ecs" | "altered_signature_ecs") {
         // Check the generated fixture before the pinned server sees it. The
         // altered response must fail the same cryptographic verifier.
@@ -366,7 +454,6 @@ pub(crate) async fn serve_at(
             }
         }
     }
-    let inception = OffsetDateTime::now_utc() - Duration::from_secs(60);
     let second_signature = if workload == "signed_dual_signature" {
         let mut records = signed(
             &child,

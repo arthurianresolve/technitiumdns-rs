@@ -12,7 +12,7 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use hickory_proto::dnssec::rdata::RRSIG;
-use hickory_proto::op::{Message, ResponseCode};
+use hickory_proto::op::{Message, MessageType, OpCode, ResponseCode};
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::{RData, RecordType};
 use serde_json::{Value, json};
@@ -122,6 +122,8 @@ fn committed_source(root: &Path) -> String {
         "Cargo.lock",
         "rust-toolchain.toml",
         "crates",
+        "tools/resolver-spike/src/validation_trials.rs",
+        "tools/resolver-spike/src/validation_trials/reference_peer.rs",
         "tools/reference/compare_native_validation_ecs.py",
         "tools/reference/compare_policy_lists.py",
         "tools/reference/compare_resolver_validation_ecs.py",
@@ -595,4 +597,174 @@ fn s05_ecs_001_signed_validation_keeps_scopes_and_checked_state_separate() {
         "candidate network namespace changed during replay"
     );
     assert!(issues.is_empty(), "{}", issues.join("; "));
+}
+
+#[test]
+#[ignore = "requires isolated network namespace, validation peer binary and tdns-resolver/fixture-roots"]
+fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
+    let peer_binary = PathBuf::from(
+        std::env::var_os("TDNS_SIGNED_PEER_BIN")
+            .expect("set TDNS_SIGNED_PEER_BIN to the validation-enabled resolver-spike binary"),
+    );
+    let outer_ns = PathBuf::from(
+        std::env::var_os("TDNS_OUTER_NETNS")
+            .expect("set TDNS_OUTER_NETNS before entering the isolated namespace"),
+    );
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap();
+    let namespace = isolated_loopback(&root, &outer_ns);
+    let commit = committed_source(&root);
+    let run = root
+        .join(".reference/q044-dnssec-algorithm-runs")
+        .join(format!(
+            "run-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+    fs::create_dir_all(&run).unwrap();
+    let cases = [
+        ("dnssec_algorithm_14", "secure"),
+        ("dnssec_algorithm_15", "secure"),
+        ("dnssec_unsupported_ds_16", "insecure"),
+        ("dnssec_unsupported_ds_17", "insecure"),
+        ("dnssec_unsupported_ds_18", "insecure"),
+        ("dnssec_unsupported_ds_19", "insecure"),
+        ("dnssec_mixed_ds_16", "secure"),
+        ("dnssec_mixed_ds_17", "secure"),
+        ("dnssec_mixed_ds_18", "secure"),
+        ("dnssec_mixed_ds_19", "secure"),
+        ("dnssec_unsupported_rrsig_16", "bogus"),
+        ("dnssec_unsupported_rrsig_17", "bogus"),
+        ("dnssec_unsupported_rrsig_18", "bogus"),
+        ("dnssec_unsupported_rrsig_19", "bogus"),
+    ];
+    let mut summaries = Vec::new();
+    for (index, (workload, disposition)) in cases.into_iter().enumerate() {
+        let case_dir = run.join(workload);
+        fs::create_dir(&case_dir).unwrap();
+        let peer_trace = case_dir.join("peer.jsonl");
+        let mut peer = Process(
+            Command::new(&peer_binary)
+                .args(["--daemon-peer", "validation", workload])
+                .arg(&case_dir)
+                .stdout(Stdio::from(File::create(&peer_trace).unwrap()))
+                .stderr(Stdio::from(
+                    File::create(case_dir.join("peer.stderr")).unwrap(),
+                ))
+                .spawn()
+                .unwrap(),
+        );
+        let key = wait_for_key(&case_dir.join("key"), &mut peer);
+        let config = case_dir.join("resolver.json");
+        fs::write(
+            &config,
+            json!({
+                "views": [{"clients":"127.0.0.0/8", "default":{
+                    "mode":"udp", "address":"127.0.0.12:8854", "source":"127.0.0.22",
+                    "validate":true, "fixture_key":key
+                }}]
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let (mut daemon, listener) = start_daemon(&config, &case_dir);
+        let socket = UdpSocket::bind("127.0.0.31:0").unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        let mut observations = Vec::new();
+        for (offset, cd) in [(0u16, false), (1, true)] {
+            let mut query = Message::new(
+                0x4400 + index as u16 * 2 + offset,
+                MessageType::Query,
+                OpCode::Query,
+            );
+            query.metadata.recursion_desired = true;
+            query.metadata.checking_disabled = cd;
+            query.add_query(hickory_proto::op::Query::query(
+                hickory_proto::rr::Name::from_ascii(NAME).unwrap(),
+                RecordType::A,
+            ));
+            let mut edns = hickory_proto::op::Edns::new();
+            edns.set_max_payload(1232);
+            edns.set_dnssec_ok(true);
+            query.set_edns(edns);
+            socket.send_to(&query.to_vec().unwrap(), listener).unwrap();
+            let mut bytes = [0; 4096];
+            let (size, from) = socket.recv_from(&mut bytes).unwrap();
+            assert_eq!(from, listener);
+            let reply = Message::from_vec(&bytes[..size]).unwrap();
+            assert_eq!(reply.metadata.id, query.metadata.id, "{workload} CD={cd}");
+            assert_eq!(reply.queries, query.queries, "{workload} CD={cd}");
+            assert_eq!(reply.metadata.checking_disabled, cd, "{workload}");
+            let answer_types: Vec<_> = reply
+                .answers
+                .iter()
+                .map(|record| u16::from(record.record_type()))
+                .collect();
+            let rcode = u16::from(reply.metadata.response_code);
+            let ad = reply.metadata.authentic_data;
+            match (disposition, cd) {
+                ("secure", false) => {
+                    assert_eq!(rcode, 0, "{workload}");
+                    assert!(ad, "{workload} supported algorithm did not validate");
+                    assert!(answer_types.contains(&1) && answer_types.contains(&46));
+                }
+                ("insecure", false) => {
+                    assert_eq!(rcode, 0, "{workload}");
+                    assert!(!ad, "{workload} unsupported-only DS became secure");
+                    assert!(answer_types.contains(&1));
+                }
+                ("bogus", false) => {
+                    assert_eq!(rcode, u16::from(ResponseCode::ServFail), "{workload}");
+                    assert!(!ad, "{workload} unsupported RRSIG became secure");
+                }
+                (_, true) => {
+                    assert!(!ad, "CD query asserted AD for {workload}");
+                    assert_ne!(rcode, u16::from(ResponseCode::ServFail), "{workload} CD");
+                }
+                _ => unreachable!(),
+            }
+            thread::sleep(Duration::from_millis(20));
+            let peer_queries = trace(&peer_trace);
+            assert!(
+                peer_queries
+                    .iter()
+                    .all(|entry| entry["source"] == "127.0.0.22" && entry["do"] == true),
+                "{workload} peer source/DO mismatch: {peer_queries:?}"
+            );
+            observations.push(json!({
+                "cd":cd, "rcode":rcode, "ad":ad, "answer_types":answer_types,
+                "peer_queries":peer_queries.len()
+            }));
+        }
+        assert!(
+            peer.0.try_wait().unwrap().is_none(),
+            "{workload} peer exited"
+        );
+        daemon.0.kill().unwrap();
+        daemon.0.wait().unwrap();
+        summaries
+            .push(json!({"workload":workload,"expected":disposition,"observations":observations}));
+    }
+    assert_eq!(committed_source(&root), commit);
+    assert_eq!(isolated_loopback(&root, &outer_ns), namespace);
+    fs::write(
+        run.join("summary.json"),
+        json!({
+            "case":"S05-PQ-DNSSEC-001", "source_commit":commit,
+            "test_binary_sha256":digest(&std::env::current_exe().unwrap()),
+            "daemon_binary_sha256":digest(Path::new(DAEMON)),
+            "peer_binary_sha256":digest(&peer_binary),
+            "cases":summaries
+        })
+        .to_string(),
+    )
+    .unwrap();
+    println!("S05-PQ-DNSSEC-001 observations: {}", run.display());
 }
