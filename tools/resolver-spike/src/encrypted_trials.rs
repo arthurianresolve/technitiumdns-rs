@@ -32,7 +32,6 @@ use crate::{
     SECOND_ANSWER, require,
 };
 
-const PORT: u16 = 8853;
 const WRONG_HOST: &str = "unrelated.lab.example.com";
 const HICKORY_RETRIES: usize = 1;
 
@@ -119,7 +118,8 @@ pub(crate) struct Fixture {
 impl Fixture {
     pub(crate) async fn new() -> io::Result<Self> {
         let route = ROUTES[1];
-        let address = SocketAddr::new(route.peer.into(), PORT);
+        let tcp = TcpListener::bind(SocketAddr::new(route.peer.into(), 0)).await?;
+        let address = tcp.local_addr()?;
         let cert =
             rcgen::generate_simple_self_signed(vec![HOST.to_owned()]).map_err(io::Error::other)?;
         let certificate = cert.cert.der().clone();
@@ -132,7 +132,7 @@ impl Fixture {
             .with_single_cert(vec![certificate.clone()], key)
             .map_err(io::Error::other)?;
         Ok(Self {
-            tcp: TcpListener::bind(address).await?,
+            tcp,
             udp: UdpSocket::bind(address).await?,
             certificate,
             server_tls,

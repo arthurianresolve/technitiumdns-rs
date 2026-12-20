@@ -2,10 +2,54 @@ use super::*;
 
 #[derive(Clone, Copy, Debug)]
 enum Case {
-    UnsupportedAlgorithm,
+    UnsupportedAlgorithm16,
+    UnsupportedAlgorithm17,
+    UnsupportedAlgorithm18,
+    UnsupportedAlgorithm19,
     UnsupportedDigest,
-    MixedDs,
-    UnsupportedSignature,
+    MixedDs16,
+    MixedDs17,
+    MixedDs18,
+    MixedDs19,
+    UnsupportedSignature16,
+    UnsupportedSignature17,
+    UnsupportedSignature18,
+    UnsupportedSignature19,
+}
+
+impl Case {
+    fn unsupported_algorithm(self) -> u8 {
+        match self {
+            Self::UnsupportedAlgorithm16 | Self::MixedDs16 | Self::UnsupportedSignature16 => 16,
+            Self::UnsupportedAlgorithm17 | Self::MixedDs17 | Self::UnsupportedSignature17 => 17,
+            Self::UnsupportedAlgorithm19 | Self::MixedDs19 | Self::UnsupportedSignature19 => 19,
+            _ => 18,
+        }
+    }
+
+    fn has_supported_ds(self) -> bool {
+        matches!(
+            self,
+            Self::MixedDs16
+                | Self::MixedDs17
+                | Self::MixedDs18
+                | Self::MixedDs19
+                | Self::UnsupportedSignature16
+                | Self::UnsupportedSignature17
+                | Self::UnsupportedSignature18
+                | Self::UnsupportedSignature19
+        )
+    }
+
+    fn has_unsupported_signature(self) -> bool {
+        matches!(
+            self,
+            Self::UnsupportedSignature16
+                | Self::UnsupportedSignature17
+                | Self::UnsupportedSignature18
+                | Self::UnsupportedSignature19
+        )
+    }
 }
 
 fn ds_records(parent: &DnssecSigner, child: &DnssecSigner, case: Case) -> Vec<Record> {
@@ -17,7 +61,7 @@ fn ds_records(parent: &DnssecSigner, child: &DnssecSigner, case: Case) -> Vec<Re
         if matches!(case, Case::UnsupportedDigest) {
             valid.algorithm()
         } else {
-            hickory_resolver::proto::dnssec::Algorithm::Unknown(18)
+            hickory_resolver::proto::dnssec::Algorithm::Unknown(case.unsupported_algorithm())
         },
         if matches!(case, Case::UnsupportedDigest) {
             DigestType::Unknown(250)
@@ -26,9 +70,9 @@ fn ds_records(parent: &DnssecSigner, child: &DnssecSigner, case: Case) -> Vec<Re
         },
         valid.digest().to_vec(),
     );
-    let records = if matches!(case, Case::MixedDs) {
+    let records = if case.has_supported_ds() {
         vec![valid, unsupported]
-    } else if matches!(case, Case::UnsupportedSignature) {
+    } else if case.has_unsupported_signature() {
         vec![valid]
     } else {
         vec![unsupported]
@@ -56,17 +100,26 @@ fn ds_records(parent: &DnssecSigner, child: &DnssecSigner, case: Case) -> Vec<Re
 }
 
 #[tokio::test]
-async fn s05_pq_dnssec_001_unsupported_algorithms_follow_authenticated_ds_policy() {
+async fn s05_pq_dnssec_001_algorithms_16_through_19_follow_unsupported_ds_policy_separately() {
     let fixture = Fixture::new().await.unwrap();
     let parent = zone_signer(PARENT).unwrap();
     let child = zone_signer(QUESTION).unwrap();
     let zone = Arc::new(SignedZone::with_keys(&parent, &child, FIRST_ANSWER).unwrap());
 
     for case in [
-        Case::UnsupportedAlgorithm,
+        Case::UnsupportedAlgorithm16,
+        Case::UnsupportedAlgorithm17,
+        Case::UnsupportedAlgorithm18,
+        Case::UnsupportedAlgorithm19,
         Case::UnsupportedDigest,
-        Case::MixedDs,
-        Case::UnsupportedSignature,
+        Case::MixedDs16,
+        Case::MixedDs17,
+        Case::MixedDs18,
+        Case::MixedDs19,
+        Case::UnsupportedSignature16,
+        Case::UnsupportedSignature17,
+        Case::UnsupportedSignature18,
+        Case::UnsupportedSignature19,
     ] {
         let ds = ds_records(&parent, &child, case);
         let anchor = Arc::clone(&zone.anchor);
@@ -76,7 +129,7 @@ async fn s05_pq_dnssec_001_unsupported_algorithms_follow_authenticated_ds_policy
             if question.name().to_ascii() == QUESTION && question.query_type() == RecordType::DS {
                 reply.answers = ds.clone();
             }
-            if matches!(case, Case::UnsupportedSignature)
+            if case.has_unsupported_signature()
                 && question.name().to_ascii() == QUESTION
                 && question.query_type() == RecordType::A
             {
@@ -89,7 +142,9 @@ async fn s05_pq_dnssec_001_unsupported_algorithms_follow_authenticated_ds_policy
                 });
                 if let Some(signature) = signature {
                     let mut input = signature.input().clone();
-                    input.algorithm = hickory_resolver::proto::dnssec::Algorithm::Unknown(18);
+                    input.algorithm = hickory_resolver::proto::dnssec::Algorithm::Unknown(
+                        case.unsupported_algorithm(),
+                    );
                     *signature = RRSIG::from_sig(input, signature.sig().to_vec());
                 }
             }
@@ -131,19 +186,26 @@ async fn s05_pq_dnssec_001_unsupported_algorithms_follow_authenticated_ds_policy
             .unwrap();
         eprintln!("{case:?}: {result:?}; peer queries={}", trace.queries.len());
         match case {
-            Case::UnsupportedAlgorithm | Case::UnsupportedDigest => {
+            Case::UnsupportedAlgorithm16
+            | Case::UnsupportedAlgorithm17
+            | Case::UnsupportedAlgorithm18
+            | Case::UnsupportedAlgorithm19
+            | Case::UnsupportedDigest => {
                 assert_eq!(result.proof, Some("insecure"));
                 assert_eq!(result.rcode, Some(0));
                 assert_eq!(result.ad, Some(false));
                 assert_eq!(result.ede, Some(0));
             }
-            Case::MixedDs => {
+            Case::MixedDs16 | Case::MixedDs17 | Case::MixedDs18 | Case::MixedDs19 => {
                 assert_eq!(result.proof, Some("secure"));
                 assert_eq!(result.rcode, Some(0));
                 assert_eq!(result.ad, Some(false));
                 assert_eq!(result.ede, Some(0));
             }
-            Case::UnsupportedSignature => {
+            Case::UnsupportedSignature16
+            | Case::UnsupportedSignature17
+            | Case::UnsupportedSignature18
+            | Case::UnsupportedSignature19 => {
                 assert_eq!(result.validation_error, Some("dnssec_bogus"));
             }
         }
@@ -153,5 +215,67 @@ async fn s05_pq_dnssec_001_unsupported_algorithms_follow_authenticated_ds_policy
                 .iter()
                 .any(|row| row.query_type == RecordType::DS)
         );
+    }
+}
+
+#[tokio::test]
+async fn s05_dnssec_alg_001_supported_algorithms_14_and_15_validate_and_reject_bogus_signatures() {
+    let fixture = Fixture::new().await.unwrap();
+    for algorithm in [
+        hickory_resolver::proto::dnssec::Algorithm::ECDSAP384SHA384,
+        hickory_resolver::proto::dnssec::Algorithm::ED25519,
+    ] {
+        let parent = zone_signer_with_algorithm(PARENT, algorithm).unwrap();
+        let child = zone_signer_with_algorithm(QUESTION, algorithm).unwrap();
+        let zone = Arc::new(SignedZone::with_keys(&parent, &child, FIRST_ANSWER).unwrap());
+
+        for scenario in [Scenario::Signed, Scenario::AlteredSignature] {
+            let validator = fixture
+                .forwarder(Transport::Dot, HOST, true)
+                .unwrap()
+                .with_trust_anchor(Arc::clone(&zone.anchor))
+                .build()
+                .unwrap();
+            let adapter = Adapter::HickoryForward(Box::new(validator));
+            let responder = zone.responder(scenario);
+            let (result, _) = fixture
+                .observe_with(Transport::Dot, responder, async {
+                    match adapter.lookup_message(query()).await {
+                        Ok(reply) => read_reply(reply),
+                        Err(error)
+                            if matches!(
+                                error
+                                    .get_ref()
+                                    .and_then(|inner| inner.downcast_ref::<NetError>()),
+                                Some(NetError::Dns(DnsError::DnssecBogus))
+                            ) =>
+                        {
+                            Ok(Outcome {
+                                address: None,
+                                proof: None,
+                                rcode: None,
+                                ad: None,
+                                ede: None,
+                                signatures: 0,
+                                validation_error: Some("dnssec_bogus"),
+                            })
+                        }
+                        Err(error) => Err(error),
+                    }
+                })
+                .await
+                .unwrap();
+            match scenario {
+                Scenario::Signed => {
+                    assert_eq!(result.address, Some(FIRST_ANSWER));
+                    assert_eq!(result.proof, Some("secure"));
+                    assert_eq!(result.validation_error, None);
+                }
+                Scenario::AlteredSignature => {
+                    assert_eq!(result.validation_error, Some("dnssec_bogus"));
+                }
+                _ => unreachable!(),
+            }
+        }
     }
 }

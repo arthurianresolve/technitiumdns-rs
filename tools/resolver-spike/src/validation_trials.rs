@@ -6,8 +6,8 @@ use std::time::Duration;
 use hickory_resolver::net::{DnsError, NetError};
 use hickory_resolver::proto::{
     dnssec::{
-        DigestType, DnssecSigner, Proof, SigningKey, TrustAnchors,
-        crypto::Ed25519SigningKey,
+        Algorithm, DigestType, DnssecSigner, Proof, SigningKey, TrustAnchors,
+        crypto::{EcdsaSigningKey, Ed25519SigningKey},
         rdata::{DNSKEY, DNSSECRData, DS, NSEC, RRSIG},
     },
     op::{Edns, Message, Query, ResponseCode},
@@ -186,12 +186,33 @@ impl SignedZone {
 }
 
 fn zone_signer(name: &str) -> io::Result<DnssecSigner> {
-    let key = Ed25519SigningKey::generate_pkcs8().map_err(io::Error::other)?;
-    let key = Ed25519SigningKey::from_pkcs8(&key).map_err(io::Error::other)?;
-    let public = key.to_public_key().map_err(io::Error::other)?;
+    zone_signer_with_algorithm(name, Algorithm::ED25519)
+}
+
+fn zone_signer_with_algorithm(name: &str, algorithm: Algorithm) -> io::Result<DnssecSigner> {
+    let (key, public): (Box<dyn SigningKey>, _) = match algorithm {
+        Algorithm::ED25519 => {
+            let der = Ed25519SigningKey::generate_pkcs8().map_err(io::Error::other)?;
+            let key = Ed25519SigningKey::from_pkcs8(&der).map_err(io::Error::other)?;
+            let public = key.to_public_key().map_err(io::Error::other)?;
+            (Box::new(key), public)
+        }
+        Algorithm::ECDSAP384SHA384 => {
+            let der = EcdsaSigningKey::generate_pkcs8(algorithm).map_err(io::Error::other)?;
+            let key = EcdsaSigningKey::from_pkcs8(&der, algorithm).map_err(io::Error::other)?;
+            let public = key.to_public_key().map_err(io::Error::other)?;
+            (Box::new(key), public)
+        }
+        _ => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "unsupported test signer",
+            ));
+        }
+    };
     Ok(DnssecSigner::new(
         DNSKEY::from_key(&public),
-        Box::new(key),
+        key,
         Name::from_ascii(name).unwrap(),
         Duration::from_secs(3600),
     ))
