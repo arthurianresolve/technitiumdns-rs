@@ -1,19 +1,19 @@
 {
   "case": "S05-WAITER-CAP",
-  "source_commit": "c0f66dfd6dca8a2be1fc4642aefad979ccf29622",
-  "daemon_executable_sha256": "13cbae61df8633f1984032854fbf1f2012f20e639212b26b38356210c3ca829d",
+  "source_commit": "1dae11ec89aac33a529b089a7f8918dfb4a4b1a0",
+  "daemon_executable_sha256": "56cb6e550dc1ddeddd524bfff11fb6c135f1849a5ec799c20a04ba4550c7cda0",
   "original_peer_query_body_sha256": "50bf32fd93ea0a831487b384a528dd2fd57b74e52c49bcc624deba64d1b063c0",
   "rust_peer_query_body_sha256": "40f09b89d6b8b870899a1a37fd5a79d998bae607c50e13139f614305b19ebc23",
   "daemon_process_ids": [
-    2033058,
-    2033168
+    2308720,
+    2308918
   ],
   "runner_process_ids": [
-    2033042,
-    2033152
+    2308705,
+    2308874
   ],
-  "first_sha256": "bd40722e916733f4c45a48f57abeee7196b639ce0179589181adfa12c54c9033",
-  "second_sha256": "d0713242b8085420f165a7072a2a9a5ff08a04d74b6ceb0e572dcf261268f83d",
+  "first_sha256": "ff36cb933af638c2390b064ee52aa2ef97a1cf4fc683123f46477a182d1eb608",
+  "second_sha256": "b3742aa775e44127908c4377ce26f5978f4d445f03f5dd9424d9dcbaebccccb4",
   "controls_rejected": [
     "held caller outcome changed",
     "peer work changed",

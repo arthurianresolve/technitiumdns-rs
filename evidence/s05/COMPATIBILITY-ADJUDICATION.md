@@ -50,6 +50,8 @@ Separate lower-only IPv4 and IPv6 captures establish
 `S05-ECS-COVERING-SHORT-SOURCE`; the focused Rust regressions are included in
 the current local integrated rerun.
 
+The [source refresh at `1dae11e`](NATIVE-TLS-AND-S05-REFRESH-1DAE11E.md) updates the current candidate report links below and retains their prior outcomes. Earlier source references in historical explanations remain historical; all individual approvals stay pending.
+
 | ID | Engineering disposition | Remaining evidence or decision |
 | --- | --- | --- |
 | S05-NATIVE-ECS-PRIVATE-WARM | Withhold ordinary private client ECS upstream but return a consistent source /24 scope /0 option on cold and warm replies. The [paired pinned capture](RESOLVER-ECS-PRIVATE.md) instead omitted ECS on the warm reply after one unscoped peer answer. This normal-answer policy trades RFC 7871 §7.5's recommended REFUSED for availability without forwarding the private subnet. | The [refreshed source-bound first report](resolver-ecs-private-daemon-candidate-a.json) and [independent repeat](resolver-ecs-private-daemon-candidate-b.json), six fresh daemon processes at `c0f66df` (with the `d6f6b90`, `e3db628`, `4d936cb` and `0fef354` pairs historical), confirmed scope-zero ECS on both Rust replies with peer requests `[1, 0]`. The prior [single report](resolver-ecs-private-daemon-candidate.json) and paired `3849830` reports agree. The [historical publication observer](RESOLVER-ECS-PRIVATE-CACHE-OBSERVATION.md) at `27c2296` observed an exact unscoped entry and zero scoped entries in each of these three UDP scenarios. It does not expose the refreshed clean daemon's internal state. Independently decide the warm response and RFC policy before approval. |

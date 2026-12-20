@@ -431,17 +431,30 @@ verify_group(ROOT, zero_denial_native_12561e6_paths,
 verify_native_zero_denial_export(zero_denial_native_12561e6_dir,
                                  zero_denial_spec, zero_denial_reference,
                                  require_current=False)
-zero_denial_native_current_dir = s05 / 'resolver-ecs-zero-denial-native-current-c0f66df'
+zero_denial_native_c0f66df_dir = s05 / 'resolver-ecs-zero-denial-native-current-c0f66df'
+zero_denial_native_c0f66df_paths = [zero_denial_native_c0f66df_dir / name for name in
+                                    ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
+verify_group(ROOT, zero_denial_native_c0f66df_paths,
+             '7d3f61a8413b962d0de6c86633538eb7620e57e9abdb64ca5421a700db0919d3',
+             'S05 archived c0f66df native TTL-zero scoped denial pair')
+verify_native_zero_denial_export(zero_denial_native_c0f66df_dir,
+                                 zero_denial_spec, zero_denial_reference,
+                                 require_current=False)
+cache_record = zero_denial_native_c0f66df_dir / 'cache.json'
+if hashlib.sha256(cache_record.read_bytes()).hexdigest() != '43f73e5b00d49f5ecda2f092ddd869ff04a8b8f1e7af6824e25c4b509481283e':
+    raise ValueError('S05 instrumented cache record changed')
+verify_cache_pair(cache_record, zero_denial_spec, zero_denial_native_c0f66df_paths[:2])
+zero_denial_native_current_dir = s05 / 'resolver-ecs-zero-denial-native-current-1dae11e'
 zero_denial_native_current_paths = [zero_denial_native_current_dir / name for name in
                                     ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
 verify_group(ROOT, zero_denial_native_current_paths,
-             '7d3f61a8413b962d0de6c86633538eb7620e57e9abdb64ca5421a700db0919d3',
+             '3fa6caeb9b021f399ae898926a5e84056ca804046ceb036823a216f4a8db6e1a',
              'S05 current source-bound native TTL-zero scoped denial pair')
 verify_native_zero_denial_export(zero_denial_native_current_dir,
                                  zero_denial_spec, zero_denial_reference,
                                  require_current=True)
 cache_record = zero_denial_native_current_dir / 'cache.json'
-if hashlib.sha256(cache_record.read_bytes()).hexdigest() != '43f73e5b00d49f5ecda2f092ddd869ff04a8b8f1e7af6824e25c4b509481283e':
+if hashlib.sha256(cache_record.read_bytes()).hexdigest() != '3796a8b4c54d193cfb9580cff84c5b8a64238661ce8923606767c955d6fe242a':
     raise ValueError('S05 instrumented cache record changed')
 verify_cache_pair(cache_record, zero_denial_spec, zero_denial_native_current_paths[:2])
 print('S05 TTL-zero denial pairs match current source and both instrumented publication sequences.')
@@ -500,7 +513,7 @@ negative_native_current = [
 ]
 compare_native_negative_malformed(*negative_native_current)
 verify_group(ROOT, negative_native_current,
-             '89fda304a5e68f665a72742b0574ad4fdafc989aba0f7f0e1e67b449074cc4a8',
+             'd49b1c35a9cd008234428eb523bcbddf81cdc5f00f800c35ede1e7a73a9cda9e',
              'S05 current native negative admission pair')
 negative_native_pre_positive = [
     s05 / 'resolver-negative-malformed-daemon-current-pre-positive-ede-a.json',
@@ -537,7 +550,7 @@ positive_ede_native = [
 ]
 compare_native_positive_ede(*positive_ede_native)
 verify_group(ROOT, [s05 / 'resolver-positive-ede-native-inputs.json', *positive_ede_native],
-             'ee1eee695d7ee74a0c966c23a5dc8b70c1d6378f4e7ceb1c44c0e0114b53801f',
+             '93706bff1f17b0df666d6cf5ba27f56f133d3b0c5c8924bf1a66e5b47c15d856',
              'S05 current native positive EDE admission pair')
 print('S05 positive EDE original and Rust daemon pairs preserve valid EDE A answers; one-byte EDE original SERVFAIL and Rust A remain a pending deviation.')
 
@@ -626,7 +639,7 @@ for report in broad_current:
     if report['result']['rows'][2]['client']['ttl'] != 0:
         raise ValueError('S05 corrected broad fallback TTL-zero deviation changed')
 verify_group(ROOT, broad_current_paths,
-             '55f973300f91ac277b8f4136d84c2135e9ed45d6795f7abda9e5953dff521f11',
+             'bc987626f4a085db4e303f7a6b147aa1c53c458d0218c29b1a59b060ba66bcbc',
              'S05 corrected native broad ECS fallback pair')
 print('S05 broad ECS fallback refetched the covered narrow name after TTL-zero refresh; original direct state and Rust direct state remain distinct/unobserved.')
 historical_negative_candidate_path = s05 / 'resolver-negative-daemon-candidate-5ea47fb.json'
@@ -669,7 +682,7 @@ if any((negative_candidate['trials'] != prior['trials']
                      pre_scope_negative_candidate)):
     raise ValueError('S05 signed-negative current-source outcomes differ from historical replay')
 verify_group(ROOT, [negative_candidate_path],
-             'a561ebf2a7285a0527cbb65a2123590aef97bbe2b2388cbb4d4e667f4385436f',
+             'f9ece5f84c8c169b3410f97a39d595597d96cc542886a262b834665b41ae13ac',
              'S05 current signed-negative Rust daemon candidate replay')
 print('S05 current-source signed-negative Rust daemon matched both historical ordinary and semantic outcomes; extra cold peer work and Q040 review remain open.')
 iterative_ecs_input_path = s05 / 'resolver-iterative-unsolicited-ecs-inputs.json'
@@ -777,7 +790,7 @@ native_ecs_zero_boundary_paths = [
 ]
 compare_native_ecs_zero_boundaries(*native_ecs_zero_boundary_paths)
 verify_group(ROOT, native_ecs_zero_boundary_paths,
-'d16073a968d8d24207a6fb97609054160078da0f03aa22feff270b95f4941ccf',
+'2a1f85955fa08549866611d228fdc320df65120daefd04437c01dcf241c49f26',
              'S05 current native ECS zero-boundary daemon replay')
 print('S05 native ECS withheld explicit 0NET ECS from its peer and rejected an ECS-enabled zero cap before readiness in four independent daemon processes; cache metadata remains unobserved.')
 native_ecs_private_path = s05 / 'resolver-ecs-private-daemon-candidate.json'
@@ -879,7 +892,7 @@ if (current_native_ecs_private['results'] != historical_native_ecs_private['resu
         != historical_native_ecs_private['reference_comparison']):
     raise ValueError('S05 current native ECS private-source outcomes differ from historical replay')
 verify_group(ROOT, native_ecs_private_paths,
-             'cb1f8d6d92bb0a824696da1631f9665caca52e7c7add04da081208b02e910078',
+             '423ff4e7bb7e30fbc42e5c57a4da44e8feba554622c344f6cb6b712cbb0966a6',
              'S05 current native ECS private-source Rust daemon replay')
 cache_observation_path = s05 / 'resolver-ecs-private-cache-observation.json'
 cache_observation = json.loads(cache_observation_path.read_bytes())
@@ -1024,7 +1037,7 @@ native_benchmark_paths = [
 ]
 compare_native_ecs_benchmark_source(*native_benchmark_paths)
 verify_group(ROOT, native_benchmark_paths,
-             '3f582423f77127ac1c2c6840e33f02cf3c3b6c84dbb182b99fd9d0d26f659c1f',
+             'cc9cf79aa7d9388ffcc2b4d35b686ecf99900ab808f7a81f264881c2c4b88f03',
              'S05 current native disjoint Benchmarking source pair')
 print('S05 original Benchmarking source capture partitioned two /24 ranges, while current Rust withheld inferred ECS and shared one unscoped answer across them; direct Rust cache metadata is unobserved.')
 benchmark_distinct_original_paths = [
@@ -1045,7 +1058,7 @@ benchmark_distinct_pair = compare_native_ecs_benchmark_distinct(*benchmark_disti
 if benchmark_distinct_pair != json.loads(benchmark_distinct_pair_path.read_bytes()):
     raise ValueError('S05 source-dependent Benchmarking ECS pair result changed')
 verify_group(ROOT, [*benchmark_distinct_native_paths, benchmark_distinct_pair_path],
-             '274a007c3dc94f2bff5b89b1343f1ceba0660f3d7f3de47bb941065e238a2f43',
+             '8eab7e0d80fafeed46493a8f3f6aeb187e23be9c4e6fc09fc9fa24729666ef66',
              'S05 source-dependent native Benchmarking ECS answer pair')
 print('S05 source-dependent Benchmarking peer returned A85 to the original disjoint client and A84 to Rust after inferred ECS was withheld; privacy policy approval remains open.')
 stale_cname_scope_original_paths = [
@@ -1072,7 +1085,7 @@ stale_cname_scope_post_paths = [
 ]
 compare_native_stale_cname_scope(*stale_cname_scope_post_paths)
 verify_group(ROOT, stale_cname_scope_post_paths,
-             'd674e6e77e077cd69a18e469168f30072f4ba7971f70fcc39f0558edac955d55',
+             '85125f1a05d0467843e11269642d45c628cddce0c84105b1c60a7fb24dd921bd',
              'S05 corrected native changed CNAME scope pair')
 print('S05 changed CNAME scope: original and pre-fix Rust served old broad stale A before held peer reply; corrected Rust waited for the new scoped A. Direct Rust daemon cache metadata remains unobserved.')
 cname_negative_input_path = s05 / 'resolver-cname-negative-inputs.json'
@@ -1133,7 +1146,7 @@ if any(json.loads(current.read_bytes())['results'] !=
        for current, prior in zip(cname_negative_current, cname_negative_pre_udp[:2])):
     raise ValueError('S05 CNAME denial current-source outcomes differ from pre-UDP replay')
 verify_group(ROOT, [*cname_negative_current, cname_negative_pair],
-             'b9836717ef44a72209b273d7632866929bd1af4e7a23190bac5d6311c91ba9d8',
+             '8466e3252fef1317ccf0581d59024ff307e4742ca3a5ab3b97a9351a647db124',
              'S05 current CNAME terminal denial Rust daemon replay')
 print('S05 CNAME terminal denials retain alias TTL 60; Rust caps negative SOA to 45, uses one extra cold alias query, and makes zero warm peer requests.')
 tc_incomplete_input_path = s05 / 'resolver-tc-incomplete-inputs.json'
@@ -1188,7 +1201,7 @@ if any(json.loads(current.read_bytes())['result'] !=
                                  tc_incomplete_pre_ede_paths[:2])):
     raise ValueError('S05 incomplete-TC current-source outcomes differ from pre-EDE replay')
 verify_group(ROOT, [*tc_incomplete_native_paths, tc_incomplete_native_pair],
-             '536f0a259d1eae5a8a789449b7f9be5041697bfca94e0e5ba731c57d8dfabc16',
+             'f5f1726d14931bfa15c8aeb530e5d73150c171d9f13984ccd92a509e893d74c6',
              'S05 current native incomplete-TC daemon replay')
 print('S05 current native UDP forwarder retried incomplete correlated TC over TCP; two isolated daemons matched observable original fields, with Rust cache metadata unobserved.')
 udp_late_paths = [
@@ -1212,7 +1225,7 @@ if (compare_native_udp_late(*(path.relative_to(ROOT) for path in udp_late_native
         != json.loads(udp_late_native_pair.read_bytes())):
     raise ValueError('S05 native late-UDP paired comparison changed')
 verify_group(ROOT, [*udp_late_native_paths, udp_late_native_pair],
-             'd584076402417d771a042abc9d8d8b672a91c071bbe072ceb1d2abee20ae55d4',
+             'd063c29eac830fb493ab34772dade8b401e737eb312be7b8e3fff673bdbea9db',
              'S05 exact-input native late-UDP daemon replay')
 print('S05 native late-UDP pair ignored the complete preceding-ID reply and short malformed packets, then returned the correlated A with no warm peer work; six controls rejected.')
 iterative_ecs_candidate_path = s05 / 'resolver-iterative-unsolicited-ecs-candidate.json'
@@ -1298,7 +1311,7 @@ historical_iterative_profiles[0]['normal_reply']['answers'] = [1, 46]
 if current_iterative_ecs_candidate['profiles'] != historical_iterative_profiles:
     raise ValueError('S05 current iterative ECS daemon outcomes differ from historical replay')
 verify_group(ROOT, iterative_ecs_candidate_paths,
-             'a114f292056c733d88b271bdb66dfe8b74a70499ea0f2a5601883e32edcb4bec',
+             '636af61c97379fd8393b8ce69fe3f4b83609cf0a9686bbe16ed25e9dd725f472',
              'S05 current native iterative unsolicited ECS replay')
 print('S05 current iterative resolver rejected the unsolicited ECS leaf before cache admission in both validation modes; DO1 plain signed control now returns A and RRSIG.')
 cache_admission_input_path = s05 / 'resolver-cache-admission-inputs.json'
@@ -1365,7 +1378,7 @@ if any((report['result'] != current_stale_zero_ttl['result']
        for report in historical_stale_zero_ttl):
     raise ValueError('S05 current TTL-zero outcomes differ from historical replay')
 verify_group(ROOT, stale_zero_ttl_current_paths,
-             '96fd8a6454f793705b4be2c7079ccc12d27267794785dec158c53d853604118d',
+             '240cf862b2f1c95732054b0a85d859a640d67511f4ac64c4177ce2b9770bd802',
              'S05 current native TTL-zero stale Rust daemon replay')
 verify_pre_positive_pair([
     s05 / 'resolver-stale-zero-ttl-daemon-current-pre-positive-ede-a.json',
@@ -1389,7 +1402,7 @@ ecs_stale_zero_candidate_paths = [
 ]
 compare_native_ecs_stale_zero_ttl(*ecs_stale_zero_candidate_paths)
 verify_group(ROOT, ecs_stale_zero_candidate_paths,
-             '9f0a0f5df8ea799542d9faff51666806ae1e57a236a0e7e0c53066d484f3067b',
+             'ed23dae1fb2bf3d1dba00c075114666faa48522cff2f7e916909a575b2a96104',
              'S05 native disjoint ECS TTL-zero Rust daemon replay')
 verify_pre_positive_pair([
     s05 / 'resolver-ecs-stale-zero-ttl-daemon-candidate-pre-positive-ede-a.json',
@@ -1473,7 +1486,7 @@ if (compare_native_waiter_cap(*waiter_cap_native_paths)
         != json.loads(waiter_cap_native_pair.read_bytes())):
     raise ValueError('S05 bounded native waiter paired comparison changed')
 verify_group(ROOT, [*waiter_cap_native_paths, waiter_cap_native_pair],
-             'c8a1583da491c1776f06e6f6e5ab995a74bda088b206ca1bb3a9886292313468',
+             '8d744e500d8afbbe48321eedfe967a76dfe8d280ce2b2ada7266efff298f342e',
              'S05 exact-input bounded native three-caller waiter replay')
 print('S05 native three-caller replay matched the bounded original client and peer outcome with seven controls; candidate client timeout is 2900 ms versus 3000 ms original, and saturation remains unobserved.')
 
@@ -1741,7 +1754,7 @@ if any((report['result'] != current_stale_referral['result']
        for report in historical_stale_referral):
     raise ValueError('S05 current stale-referral outcomes differ from historical replay')
 verify_group(ROOT, stale_referral_current_paths,
-             '38c22930d1cd67fe74f59cbf6f7dbc740ed15702cfb5c98101f85019b56e9f48',
+             '692d88650629708937596808f7e3c6f6b77a4d950beba194a7081a78101a55e9',
              'S05 current native stale-referral Rust daemon replay')
 verify_pre_positive_pair([
     s05 / 'resolver-stale-referral-daemon-current-pre-positive-ede-a.json',
@@ -1849,7 +1862,7 @@ if json.loads(timeout_fallback_pair.read_bytes()) != compare_native_timeout_fall
 verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
                     s05 / 'resolver-timeout-fallback-reference.json',
                     *timeout_fallback_native, timeout_fallback_pair],
-             'b66c2486de3d6348a6a3a0fa9ec73a610a444a7209746b159d049766a1b3b9ff',
+             'f3e4539100b8f4226c03f2b3c8b33f9e7f0ed2304a45d3ab55d24763e4d7d077',
              'S05 native EDNS timeout-fallback source-bound pair')
 print('S05 native EDNS timeout-fallback pair kept the original A but refetched on the warm query; nine controls rejected.')
 if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),
@@ -2244,7 +2257,7 @@ native_view_paths = [
 ]
 compare_native_view_independent(*native_view_paths)
 verify_group(ROOT, native_view_paths,
-             '8e70cebc1c7bcff50a92d1fc8beb2ee398384e71b326b663474ef3c99fca7ea4',
+             '33e1de01c28513bdaab06cd9e82caa18633549e2729621857ed36dae3c9fd207',
              'S05 native view atomicity Rust daemon replay')
 print('S05 native view replay retained separate cold work and warm hits across two independent process sets; Q010 review remains open.')
 
@@ -2730,7 +2743,7 @@ if any((report['result'] != current_native_ecs_v6_cap['result']
        for report in historical_native_ecs_v6_cap):
     raise ValueError('S05 current IPv6 ECS source-cap outcomes differ from historical replay')
 verify_group(ROOT, native_ecs_v6_cap_paths,
-             'b1838b58d2aa99331526be4f3aea537a1a5bce590ff8eca581419cd1691333ab',
+             '4c24ffedfabbc38d558289fbee851f8888a5ebc210e8d633488dc0983897a429',
              'S05 current native IPv6 ECS source-cap Rust daemon replay')
 print('S05 current native IPv6 ECS source-cap daemon replay matched historical outcomes in two independent processes; direct cache metadata remains unobserved.')
 ecs_zero_input_path = s05 / 'resolver-ecs-zero-wire-inputs.json'
@@ -2846,7 +2859,7 @@ for path in multi_ede_native:
             or newest_ede not in client['ede'] or oldest_ede in client['ede']):
         raise ValueError('S05 native oversized EDE result or retained tail differs')
 verify_group(ROOT, [*multi_ede_native, multi_ede_pair],
-             'f3322338bd731e0b8f7e2fa5485f7ecad978d9807553c3202be0515798a93d6e',
+             '2e926ba1ce646a51ef97d96e1ad190a5436e893b18e74fb36cff49f1a35caa5d',
              'S05 exact-input native oversized EDE daemon replay')
 print('S05 pinned original oversized EDE timed out after TCP serialization overflow; two Rust daemons returned bounded 41,136-byte SERVFAIL with newest peer EDE and no older peer EDE.')
 

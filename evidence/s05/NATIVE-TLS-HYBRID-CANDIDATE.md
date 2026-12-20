@@ -98,3 +98,6 @@ complete entries, all still subject to their own review status. Cargo.lock
 SHA-256 is `5d1387d1752b339496add7d342f458390e0faa3bf2633956cdc6c3f1d730e539`.
 The global evidence verifier correctly rejected uncommitted crate sources;
 its source-bound S05 replays require a committed candidate before refresh.
+
+Current committed verification and refreshed S05 replays are recorded in
+[NATIVE-TLS-AND-S05-REFRESH-1DAE11E.md](NATIVE-TLS-AND-S05-REFRESH-1DAE11E.md).

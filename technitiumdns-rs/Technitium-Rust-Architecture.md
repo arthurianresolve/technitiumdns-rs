@@ -213,6 +213,8 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 ### S05 verification and S06 handoff
 
+The [native TLS and S05 source refresh at `1dae11e`](../evidence/s05/NATIVE-TLS-AND-S05-REFRESH-1DAE11E.md) records 19 native replay pairs, signed-negative and iterative ECS pairs, two zero-denial/cache observation runs, signed ECS, and two algorithm-14–19 daemon runs. The global evidence verifier passes 226 comparator tests and 63 pending register/adjudication rows. This refresh adds no acceptance or independent approvals.
+
 The [current zero-denial candidate at `c0f66df`](../evidence/s05/RESOLVER-STALE-ZERO-DENIAL.md#current-candidate-at-c0f66df) passed focused typed-pair, per-process raw-binding and disposable cache-publication checks. Two unsigned native UDP schedules now have direct publication-state observations; the broader source-fresh S05 evidence rerun and independent deviation decisions remain pending. Raw export files stay outside Git under the [capture procedure](../tools/reference/README.md#q027-ttl-zero-ecs-denial-replay).
 
 The [broader integration rerun at `ab72674`](../evidence/s05/INTEGRATION-2026-12-19-AB72674.md) recorded passing workspace checks, route and authority replays, child binding, two independent 33-case DNSSEC matrix runs, and paired signed-negative and iterative unsolicited-ECS checks. The [earlier failed matrix at `8e0773d`](../evidence/s05/INTEGRATION-2026-12-18-8E0773D.md) remains historical evidence.

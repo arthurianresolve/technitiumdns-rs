@@ -45,3 +45,9 @@ DNSKEY/RRSIG cases, signed denial proofs, dual-chain controls, and a separately
 reviewed authenticated-DS downgrade policy remain open. Keep algorithm 19
 separate and unsupported. This replay does not establish DNSSEC signing,
 rollover, release capability, production readiness, or S05 acceptance.
+
+## Refresh after native TLS policy integration
+
+The same 16-workload replay passed twice at `1dae11e`, with identical summaries.
+See [current source and binary provenance](NATIVE-TLS-AND-S05-REFRESH-1DAE11E.md#signed-ecs-and-algorithm-checks).
+The earlier `3b8fdcc` observations above remain historical.

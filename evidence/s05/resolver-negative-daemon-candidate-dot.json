@@ -1,11 +1,11 @@
 {
   "case": "S05-VALIDATION-002",
   "provenance": {
-    "source_commit": "c0f66dfd6dca8a2be1fc4642aefad979ccf29622",
+    "source_commit": "1dae11ec89aac33a529b089a7f8918dfb4a4b1a0",
     "source_sha256": {
-      "Cargo.toml": "e697736b7cb91cd7e29ceb69cf6e50911f9d8fb2954aa3694cc1a4635479b253",
-      "Cargo.lock": "0fd122a877ec800b41f1e1f3f94768c6bf01e26cc14e0a1e01334ff14b9a92db",
-      "tools/resolver-spike/Cargo.toml": "ce7d675d86e1e9b6a38e892573e62544018661b366c64cc5970e1119101578fe",
+      "Cargo.toml": "9cebf5dcb5f46e1a4dda8d2a0c1e814c34848c4ad2dd15fcc9826e6cf33d2bcf",
+      "Cargo.lock": "5d1387d1752b339496add7d342f458390e0faa3bf2633956cdc6c3f1d730e539",
+      "tools/resolver-spike/Cargo.toml": "5460b14e9c94a5b0caddba6c23a28ccee42dab4c24e4659ef9428438cb4bd6c7",
       "tools/reference/capture_daemon_negative_proof.sh": "7db9d51cece4ecf68d412f1526bbba8679f72122fd1e77d18a9c627428a0c030",
       "tools/reference/compare_resolver_negative_candidate.py": "04e18d38ff4e42799dc1fe72583c4836f64d56e6dcc39f5c35076c1d70c97eec",
       "tools/reference/compare_resolver_negative_semantic.py": "8a813fd53581c510d3ff13232138228f6fa6da6a00a275a8a076a0feb2879e0a",
@@ -16,12 +16,12 @@
       "tools/reference/check_resolver_negative_proof_reference.py": "1fe3795e2df4ed8adf2e112b3e116aeb76a4c9307a3fc74427c1ea5d5dbd662c",
       "tools/reference/replay_daemon_dnssec.py": "e854580235fbf36e5814df08cb5f8f34ce068f8b91dc5d5a7af8a75c0b945b82",
       "tools/reference/replay_resolver_service.py": "eaec9526796e7249bcd5d17977717746a0f8851cce1a46113906faffaaff70db",
-      "tools/resolver-spike/src/validation_trials/reference_peer.rs": "b97dfd236ba88f0b0004ac8637c2f2f0f9f474f28491611200258db7113a2f3c",
-      "crates/tdns-resolver/src/backend.rs": "8083111648b0bf39502d3d5c3d3cd38072f754158f873b25c592f14fdc0cf669",
+      "tools/resolver-spike/src/validation_trials/reference_peer.rs": "f7136dfe9fe2bb5f4813a84c0afc09b5f403661a6ab766e171e1a51f39674711",
+      "crates/tdns-resolver/src/backend.rs": "d991bf77c866ed3e4fe188a52a8823edffebff2c271ed9ae647ac510ac5f6cb6",
       "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
       "crates/tdns-resolver/src/backend/child.rs": "485a254df12abe22d373d830dbede140a90e78db7f27ee982afe95f77f86b64e",
       "crates/tdns-resolver/src/backend/diagnostics.rs": "dc4bd9541f55a4b905af4b7dbdba9943a996b0ae8f3f1dccdc39c8c8210b5232",
-      "crates/tdns-resolver/src/config.rs": "5b3f76b45ecf47505768f980fd520bf925022a4df18e72694356f93b1a2334ce",
+      "crates/tdns-resolver/src/config.rs": "41df9c418513bdb79867a8da8dc7c30e3bf46a045cde2121e42c8101140059b3",
       "crates/tdns-resolver/src/lib.rs": "058ba117241abd279ec9839dbde24193f832b0337157ce1c1fd7992c918201a8",
       "crates/tdns-resolver/src/native.rs": "a7d9fc9596aa1a48f048be782f3fcf4a7e1dd703db7792d8605ce386a64f0708",
       "crates/tdns-resolver/src/pool.rs": "a63f2a78d3a8d89ca9055af54072fdf11d3cc1ca3ffd3f508d305d7c97d89080",
@@ -29,20 +29,20 @@
       "crates/tdns-wire/src/datagram.rs": "8c1b1ad332b06fa8eaaa0328768c948dd2196eae4eb6c40626657d3e6b440997",
       "crates/tdns-wire/src/datagram/policy.rs": "4e72f3fd1d592ce9557d9076bc5bef1b84dd8dbea321c39459cd79e983079c27",
       "crates/tdnsd/src/dns.rs": "b38391babdafef4fb21de778ccaf171fd6c1273866c4a005889e5bdc01c90363",
-      "crates/tdnsd/src/main.rs": "eca9773165f56e7dd44ff8bd6deda127dd46a9a6a7a8323a4384dd438aeb949e"
+      "crates/tdnsd/src/main.rs": "580f31bcc0420ee2a77ea7302f8a66d04d36f062e50819940c94d542760b41d5"
     },
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-    "cargo_lock_sha256": "0fd122a877ec800b41f1e1f3f94768c6bf01e26cc14e0a1e01334ff14b9a92db",
-    "daemon_sha256": "13cbae61df8633f1984032854fbf1f2012f20e639212b26b38356210c3ca829d",
-    "peer_sha256": "4d0da1b3337e11b9d5e39130a42934729e9ee344d61731050b8f00f641417ae1",
+    "cargo_lock_sha256": "5d1387d1752b339496add7d342f458390e0faa3bf2633956cdc6c3f1d730e539",
+    "daemon_sha256": "bb8409e5f20ef4ead8aede11e96a8eea72fdf2d4a1c307d9a6c307152de5dcb1",
+    "peer_sha256": "75174958b2296c470a61bc60b830188f296e62e153b0d9d35c03e6e6cd28d0af",
     "ordinary_input_sha256": "7ba732bffeb4fc2f2100bea1d65cdf13e9a9299ea9bda81d300c50e4ca2a2773",
     "ordinary_reference_sha256": "e528cd1ec29726413cab6066f75c1d84df3c252122b9705cf4638a874cd8985b",
     "semantic_input_sha256": "95ac2c1a7bde5e9b00b6f9547d44dd70bee21f517d6c998770645511a5560892",
     "semantic_reference_sha256": "653f97702cd1e6fffa97be0b4c05214b92a7daece1fa8198d6036c7fbf05828e"
   },
   "process_ids": [
-    2046050,
-    2046161
+    2316550,
+    2318718
   ],
   "trials": {
     "ordinary": [

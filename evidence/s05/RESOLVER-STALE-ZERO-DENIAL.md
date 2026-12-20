@@ -191,3 +191,7 @@ for separately recorded DO/signature and iterative authority/OPT differences.
 It does not accept this deviation or S05. Independently adjudicate the client
 TTL, ECS source, DO-bit and retained-state differences before approving Q027
 or the deviation.
+
+## Current candidate at 1dae11e
+
+The [new source-bound pair](resolver-ecs-zero-denial-native-current-1dae11e/comparison.json) and [cache observations](resolver-ecs-zero-denial-native-current-1dae11e/cache.json) supersede the earlier current-candidate replay for source freshness. Both clean and instrumented process pairs passed; see the [refresh record](NATIVE-TLS-AND-S05-REFRESH-1DAE11E.md). This adds no behavioral approval or wider cache-state coverage.

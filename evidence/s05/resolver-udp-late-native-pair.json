@@ -1,18 +1,18 @@
 {
   "case": "S05-SHARING-002",
-  "source_commit": "c0f66dfd6dca8a2be1fc4642aefad979ccf29622",
-  "daemon_executable_sha256": "13cbae61df8633f1984032854fbf1f2012f20e639212b26b38356210c3ca829d",
+  "source_commit": "1dae11ec89aac33a529b089a7f8918dfb4a4b1a0",
+  "daemon_executable_sha256": "56cb6e550dc1ddeddd524bfff11fb6c135f1849a5ec799c20a04ba4550c7cda0",
   "reports": [
     "evidence/s05/resolver-udp-late-native-a.json",
     "evidence/s05/resolver-udp-late-native-b.json"
   ],
   "sha256": [
-    "ab5a5e7578e891418c65be0cc240f756b315379e35f6431c938d02e1a4c63d84",
-    "33273cc2dfa87db8ea77e9dbe05842ee7f1c29717ff01b450a20bf7fe92b39ff"
+    "71dbdd64fd5d2274d9370b8fc23c2173f0c1b5415fa11db5bd26ff975d6c046a",
+    "27a20a29ac294867d94458d450f418f6be999dc8ed3fa26ffc02b8123b88800e"
   ],
   "process_ids": [
-    2032155,
-    2032266
+    2307653,
+    2307763
   ],
   "controls_rejected": [
     "client answer changed",
