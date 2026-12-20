@@ -17,21 +17,17 @@ publish_report() {
 isolated() {
     local name=$1
     shift
-    timeout 110 sudo unshare --net -- sh -ec '
+    timeout 110 unshare --user --map-root-user --net -- sh -ec '
       ip link set lo up
-      sysctl -qw net.ipv4.ip_unprivileged_port_start=0
       case "$1" in
         ecs_benchmark_*)
           for addr in 198.18.0.31 198.18.0.32 198.19.0.33; do
             ip address add "$addr/32" dev lo
           done ;;
       esac
-      uid=$2 gid=$3 home=$4 path=$5
-      shift 5
-      exec setpriv --reuid="$uid" --regid="$gid" --clear-groups --no-new-privs \
-        --bounding-set=-all,+net_admin --inh-caps=+net_admin --ambient-caps=+net_admin \
-        env HOME="$home" PATH="$path" "$@"
-    ' sh "$name" "$(id -u)" "$(id -g)" "$HOME" "$PATH" "$@"
+      shift
+      exec env "$@"
+    ' sh "$name" "$@"
 }
 native() {
     local name=$1 prefix=$2 namespace=$3 pair=$4

@@ -34,7 +34,7 @@ For S09, use the [API scenarios](Technitium-Rust-API-Checks.md#mandatory-scenari
 ### Project-owned vendored changes
 
 The historical C# source pointers in the scope table do not exclude local Rust
-dependency modifications. For candidate `fc8a9ac`, `S05-VALIDATION` also covers
+dependency modifications. For candidate `63f278f`, `S05-VALIDATION` also covers
 these project-owned patch sites; retain unchanged upstream internals outside
 the project denominator.
 
@@ -42,10 +42,11 @@ the project denominator.
 |---|---|---|
 | [`hickory-proto` algorithm selection](../vendor/hickory-proto/src/dnssec/algorithm.rs), [supported algorithms](../vendor/hickory-proto/src/dnssec/supported_algorithm.rs) and [public-key verification](../vendor/hickory-proto/src/dnssec/public_key.rs) | `S05-PQ-DNSSEC-001`: supported 14/15/18, valid and corrupted signatures, unsupported and mixed DS/RRSIG cases | Inventory the actual local match arms, guards, length/error checks and compiled feature paths. Leave unsupported constructs and missing independence observations visible. |
 | [`hickory-net::verify_dnskey_rrset`](../vendor/hickory-net/src/dnssec/mod.rs) | `S05-PQ-DNSSEC-001`: DNSKEY signature expiry for 14/15/18 and algorithm-18 missing/corrupted signatures, leaf expiry and denial controls | Map the local trust-anchor fallback and its closure/iterator conditions to compiled decisions. No independence pair is credited by the daemon outcomes. |
+| [`tdns-resolver` reply admission](../crates/tdns-resolver/src/reply.rs) | `S05-PQ-DNSSEC-001`: dual Ed25519/ML-DSA-44 RRsets, one valid signature, both invalid, proving-signature expiry and unused-signature lifetime | Inventory secure-data admission, signature association and lifetime selection at compiled condition sites. The dual-chain replay gives functional outcomes, not MC/DC independence pairs. |
 
 These are scope obligations, not a completed decision inventory or coverage
 measurement. The [patch provenance](Technitium-Rust-Source-Audit.md#runtime-patch-supplement--20-december-2026)
-and [candidate replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md)
+and [candidate replay](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md)
 identify the tested sources. Independent mapping and skipped-input review,
 the release denominator and release MC/DC remain open.
 
@@ -97,7 +98,7 @@ For [Q034–Q042](Technitium-Rust-Authority-Checks.md), the [source links](Techn
 | Q038 · `S07-UPDATE` and `S07-XFR` | Distinguish authenticated identity, zone permission, prerequisite, transfer continuity and permission to retry. |
 | Q039 · `S07-REFRESH` and `S10-ROLLOVER` | Review validity deadlines and bounds separately from the statistical distribution of due times. |
 | Q040 · `S05-VALIDATION` | Vary the proof verdict at the adapter with checking intent fixed. Check cache selection, AD and failure classification independently. |
-| Q044 · `S05-VALIDATION` | In the patched `hickory-net::dnssec::verify_dnskey_rrset`, hold DS authentication fixed and vary whether every DNSKEY was already an explicit trust anchor, then vary DNSKEY RRSIG validity. The 26-workload daemon replay is functional evidence only; compiled condition occurrences and independent MC/DC pairs remain unmeasured. |
+| Q044 · `S05-VALIDATION` | In the patched `hickory-net::dnssec::verify_dnskey_rrset`, hold DS authentication fixed and vary whether every DNSKEY was already an explicit trust anchor, then vary DNSKEY RRSIG validity. In `tdns-resolver` reply admission, hold checked data fixed while varying alternate and proving RRSIG status. The 32-workload daemon replay is functional evidence only; compiled condition occurrences and independent MC/DC pairs remain unmeasured. |
 | Q041 · `S10-RECOVERY` | Separate permission to restore from permission to activate. Test expiry, compromise and remaining references to the key. |
 | Q042 · `S15-IO` | Review admission, backend selection, readiness and fallback in each supported build. Preserve existing critical policy and identity decisions on every path. |
 

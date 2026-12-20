@@ -3,7 +3,7 @@
   "scenario": "correlated_incomplete_tc_udp",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "fc8a9ac3758c33ec20b2a34483f25c8d15ce72a1",
+    "source_commit": "63f278fdaea3a10b371564a17facf620a2fff121",
     "source_committed": true,
     "source_sha256": {
       "tools/reference/capture_native_tc_incomplete.sh": "ebe960e5acc9d3359cb08a4153d7dcdb132a07b98a5fa2f295c9c069c5fd24c0",
@@ -20,7 +20,7 @@
       "crates/tdns-resolver/src/pool.rs": "a63f2a78d3a8d89ca9055af54072fdf11d3cc1ca3ffd3f508d305d7c97d89080",
       "crates/tdns-resolver/src/backend.rs": "d991bf77c866ed3e4fe188a52a8823edffebff2c271ed9ae647ac510ac5f6cb6",
       "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
-      "crates/tdns-resolver/src/reply.rs": "ce6f453134c73bed93937da3f25a31adcdb1370c38a87bb383a2733722c82462",
+      "crates/tdns-resolver/src/reply.rs": "f1feedc7a490758b2248c13b2f28c09ecd8238e07a37945ad9369c4c35ab97cd",
       "crates/tdns-resolver/src/config.rs": "41df9c418513bdb79867a8da8dc7c30e3bf46a045cde2121e42c8101140059b3",
       "crates/tdns-cache/src/lib.rs": "900413503005e0e64fa095258d42dd085efcd575bc21dd1f48d07f69a2243123",
       "crates/tdnsd/src/dns.rs": "b38391babdafef4fb21de778ccaf171fd6c1273866c4a005889e5bdc01c90363",
@@ -29,12 +29,12 @@
       "Cargo.toml": "2cba75a9ad2698b596a2a91d3dc99b421777027699f9b54f7f3cb3f2d0e25a64",
       "Cargo.lock": "cd3277e90a543a50283061e3cda867e3532da5d5315282f66e2fe3deae85e736"
     },
-    "daemon_executable_sha256": "aafa06f607f1ff60aa285c4308660e64f6d77c4ddef1fa4fa42fbd125eddb529",
+    "daemon_executable_sha256": "0fb93aa9d60b42e98c410666c0df0fa5d9e5db9d83986ac3c808f205aee96252",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "input_sha256": "4a10d7bf90b7948a66f09a6bad107f64c5e21baf3875d06be032d38463790bdf",
     "original_reference_sha256": "d73b315ad365690eb8de3c9913e8030178d207b74bddf2c70a886230dfd0d18d"
   },
-  "process_id": 2430433,
+  "process_id": 2558973,
   "result": {
     "case": "S05-FORWARD-002",
     "scenario": "correlated_incomplete_tc_udp",

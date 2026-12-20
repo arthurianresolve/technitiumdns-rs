@@ -2,7 +2,7 @@
   "case": "S05-ECS-001",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "fc8a9ac3758c33ec20b2a34483f25c8d15ce72a1",
+    "source_commit": "63f278fdaea3a10b371564a17facf620a2fff121",
     "source_committed": true,
     "source_sha256": {
       "tools/reference/capture_native_cname_negative.sh": "15883d233ff49b2b6bc01def168301d5765b398a01a891a9a9677c0b80340a3d",
@@ -22,7 +22,7 @@
       "crates/tdns-resolver/src/backend/diagnostics.rs": "dc4bd9541f55a4b905af4b7dbdba9943a996b0ae8f3f1dccdc39c8c8210b5232",
       "crates/tdns-resolver/src/config.rs": "41df9c418513bdb79867a8da8dc7c30e3bf46a045cde2121e42c8101140059b3",
       "crates/tdns-resolver/src/lib.rs": "058ba117241abd279ec9839dbde24193f832b0337157ce1c1fd7992c918201a8",
-      "crates/tdns-resolver/src/reply.rs": "ce6f453134c73bed93937da3f25a31adcdb1370c38a87bb383a2733722c82462",
+      "crates/tdns-resolver/src/reply.rs": "f1feedc7a490758b2248c13b2f28c09ecd8238e07a37945ad9369c4c35ab97cd",
       "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
       "crates/tdns-cache/src/lib.rs": "900413503005e0e64fa095258d42dd085efcd575bc21dd1f48d07f69a2243123",
       "crates/tdnsd/src/dns.rs": "b38391babdafef4fb21de778ccaf171fd6c1273866c4a005889e5bdc01c90363",
@@ -32,14 +32,14 @@
       "Cargo.toml": "2cba75a9ad2698b596a2a91d3dc99b421777027699f9b54f7f3cb3f2d0e25a64",
       "Cargo.lock": "cd3277e90a543a50283061e3cda867e3532da5d5315282f66e2fe3deae85e736"
     },
-    "daemon_executable_sha256": "aafa06f607f1ff60aa285c4308660e64f6d77c4ddef1fa4fa42fbd125eddb529",
+    "daemon_executable_sha256": "0fb93aa9d60b42e98c410666c0df0fa5d9e5db9d83986ac3c808f205aee96252",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "input_sha256": "e7a3d3593e9373ec01edba49cfe069a6b8f0639c46c3dee026b9abfbdcbffa6f",
     "original_reference_sha256": "f40b92967f65f4b3e3dd2501ee1e5de1090711041f7964b4b7ff4c9138216bac"
   },
   "process_ids": [
-    2429929,
-    2429930
+    2558625,
+    2558626
   ],
   "results": [
     {
