@@ -732,6 +732,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                 .iter()
                 .map(|record| u16::from(record.record_type()))
                 .collect();
+            let errors = ede(&reply);
             let rcode = u16::from(reply.metadata.response_code);
             let ad = reply.metadata.authentic_data;
             match (disposition, cd) {
@@ -739,15 +740,21 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                     assert_eq!(rcode, 0, "{workload}");
                     assert!(ad, "{workload} supported algorithm did not validate");
                     assert!(answer_types.contains(&1) && answer_types.contains(&46));
+                    assert!(errors.iter().all(|error| error["code"] != 6));
                 }
                 ("insecure", false) => {
                     assert_eq!(rcode, 0, "{workload}");
                     assert!(!ad, "{workload} unsupported-only DS became secure");
                     assert!(answer_types.contains(&1));
+                    assert!(errors.iter().all(|error| error["code"] != 6));
                 }
                 ("bogus", false) => {
                     assert_eq!(rcode, u16::from(ResponseCode::ServFail), "{workload}");
                     assert!(!ad, "{workload} unsupported RRSIG became secure");
+                    assert!(
+                        errors.iter().any(|error| error["code"] == 6),
+                        "{workload} EDE"
+                    );
                 }
                 (_, true) => {
                     assert_eq!(
@@ -756,6 +763,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                         "CD query authentication state for {workload}"
                     );
                     assert_ne!(rcode, u16::from(ResponseCode::ServFail), "{workload} CD");
+                    assert!(errors.iter().all(|error| error["code"] != 6));
                 }
                 _ => unreachable!(),
             }
@@ -770,7 +778,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             );
             observations.push(json!({
                 "cd":cd, "rcode":rcode, "ad":ad, "answer_types":answer_types,
-                "peer_queries":peer_queries.len()
+                "ede":errors, "peer_queries":peer_queries.len()
             }));
         }
         assert!(
