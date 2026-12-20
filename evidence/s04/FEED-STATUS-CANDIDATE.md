@@ -19,8 +19,8 @@ cargo +1.99.1 check --locked -p tdnsd
 
 After rebasing onto `227693e`, the S05 native zero-denial replay ran twice in fresh isolated namespaces on source `f689781`. It compared ten client queries and eight peer reply hashes and rejected all nine mutation controls. It reproduced the established client TTL, ECS source, and outbound DO differences. The daemon SHA-256 was `e6f52e4cd748c392b31229740bd43c25abbf4a0bf75780d9a878ffc8b8e228f9`.
 
-The exported reports and raw bundle are in the ignored `.reference/native-ecs-zero-denial-runs/export.feedstatus-227693e` directory. Export and `--verify-export` passed. These candidate results have not been independently reviewed or added to the versioned S05 evidence.
+The exported reports and raw bundle are in the ignored `.reference/native-ecs-zero-denial-runs/export.feedstatus-227693e` directory in the feed-status worktree. Export and `--verify-export` passed. The typed reports and comparison are now versioned in `evidence/s05/resolver-ecs-zero-denial-native-current-f689781/` for the verifier refresh; the raw traces remain outside Git.
 
-The repository evidence verifier still stops at the historical `63f278f` current-source pin with `native zero-denial source digest differs: crates/tdns-engine/src/feeds.rs`. The source-audit thread updated `dev` through `227693e`; updating the shared S05 evidence and verifier belongs in that coordinated review. This candidate does not inherit S05 acceptance.
+The S05 verifier keeps `63f278f` as historical evidence and uses `f689781` for the current source-bound wire pair. This refresh checks provenance, typed outcomes, packet bindings, and comparator controls. It does not approve any deviation or extend S05 acceptance; independent review and integrated gates remain open.
 
 Candidate review status: pending independent review and any later S09 concurrent feed-edit replay. S04 acceptance remains unchanged. Recheck if the source audit changes the feed source interpretation or direct original per-feed clock evidence becomes available.

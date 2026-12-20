@@ -72,6 +72,7 @@ def check_adjudication(root: Path) -> int:
     register = root / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
     with register.open(newline='') as source:
         ids = {row['id'] for row in csv.DictReader(source, delimiter='\t')}
+    s05_ids = {identifier for identifier in ids if identifier.startswith('S05-')}
     review = (root / 'evidence/s05/COMPATIBILITY-ADJUDICATION.md').read_text()
     table = re.search(
         r'^\| ID \| Engineering disposition \| Remaining evidence or decision \|\n'
@@ -80,8 +81,11 @@ def check_adjudication(root: Path) -> int:
         raise ValueError('compatibility adjudication table missing')
     rows = re.findall(r'^\| (S05-[A-Z0-9-]+) \| ([^|]+) \| ([^|]+) \|$', table[1], re.M)
     seen = [identifier for identifier, _, _ in rows]
-    if len(seen) != len(set(seen)) or set(seen) != ids:
-        raise ValueError(f'compatibility adjudication IDs differ: missing={ids - set(seen)}, extra={set(seen) - ids}')
+    if len(seen) != len(set(seen)) or set(seen) != s05_ids:
+        raise ValueError(
+            'S05 compatibility adjudication IDs differ: '
+            f'missing={s05_ids - set(seen)}, extra={set(seen) - s05_ids}'
+        )
     if any(not decision.strip() or not remaining.strip() for _, decision, remaining in rows):
         raise ValueError('compatibility adjudication has an empty decision or remaining gate')
     return len(rows)

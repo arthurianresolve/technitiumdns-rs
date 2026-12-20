@@ -202,3 +202,21 @@ are now the current-source checks after the DNSKEY verifier correction. See
 the [refresh record](PQ-DNSSEC-AND-S05-REFRESH-FC8A9AC.md). The previous
 pair remains historical evidence; individual review and broader cache-state
 coverage remain open.
+
+## Current source-bound wire pair at `f689781`
+
+The [source-current candidate pair](resolver-ecs-zero-denial-native-current-f689781/comparison.json)
+binds to `f6897816d3a06a0ceb04c12195670e1df2a0b302`, which is an ancestor of
+the current `dev` tip and has matching crate and helper digests. Two fresh
+isolated daemon processes (PIDs 2790654 and 2790870) each replayed ten client
+queries and eight peer reply templates. The comparison rejected all nine
+mutation controls. It records the same 18 field differences as the previous
+pair: client ECS source `/24` versus `/25`, outbound peer DO clear versus set,
+and the client denial SOA TTL 30 versus 0. The daemon executable SHA-256 is
+`e6f52e4cd748c392b31229740bd43c25abbf4a0bf75780d9a878ffc8b8e228f9`.
+
+`tools/reference/verify_evidence.py` now retains the `63f278f` reports as an
+archived pair and verifies this `f689781` pair as the current source-bound
+wire run. The pair does not observe direct cache metadata, approve any
+compatibility deviation, or extend S05 acceptance. The independent review and
+the broader cache-state and integrated S05/S06 gates remain open.

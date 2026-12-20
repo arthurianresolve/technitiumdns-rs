@@ -215,6 +215,19 @@ warm answer; that changed-peer result was not part of the matched capture.
 Keep `S05-EDNS-PLAIN-UNCACHED` pending individual review and integrated S05
 acceptance.
 
+### Current source pair at `b646746`
+
+The [current-source pair](resolver-timeout-fallback-native-current-b646746/comparison.json)
+repeats the two frozen client phases at source
+`b6467465afc5976727063d789da86dd8ec15ec1d`. Processes 2811142 and 2811226
+used the same disposable child namespace inode after sequential namespace
+recycling; each namespace was distinct from the host parent. Both retained the
+original client A and repeated the EDNS DO=1 request plus plain retry on both
+cold and warm client queries. The Rust peer counts remain `[2, 2]` versus the
+original `[2, 0]`. All nine comparator controls passed. Direct cache state was
+not observed, and this replay does not approve `S05-EDNS-PLAIN-UNCACHED` or
+extend integrated S05 acceptance.
+
 ```sh
 bash tools/reference/capture_resolver_reply.sh --timeout-fallback
 python3 -B tools/reference/compare_resolver_timeout_fallback.py \

@@ -475,11 +475,20 @@ zero_denial_native_current_paths = [zero_denial_native_current_dir / name for na
                                     ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
 verify_group(ROOT, zero_denial_native_current_paths,
              '217665503ce1c32259cf2fcb22a783c950368b00212acb86ba07015ec1b30b13',
+             'S05 archived 63f278f native TTL-zero scoped denial pair')
+verify_native_zero_denial_export(zero_denial_native_current_dir,
+                                 zero_denial_spec, zero_denial_reference,
+                                 require_current=False)
+zero_denial_native_current_dir = s05 / 'resolver-ecs-zero-denial-native-current-f689781'
+zero_denial_native_current_paths = [zero_denial_native_current_dir / name for name in
+                                    ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
+verify_group(ROOT, zero_denial_native_current_paths,
+             '4212933bb17f1eee1bed15297a0432e0758df7eef904852b719d20044276faa0',
              'S05 current source-bound native TTL-zero scoped denial pair')
 verify_native_zero_denial_export(zero_denial_native_current_dir,
                                  zero_denial_spec, zero_denial_reference,
                                  require_current=True)
-print('S05 TTL-zero denial pair matches current source; earlier instrumented publication sequences remain historical.')
+print('S05 TTL-zero denial pair matches current source; 63f278f pair and earlier instrumented publication sequences remain historical.')
 signed_ecs_paths = [s05 / name for name in (
     'resolver-validation-ecs-inputs.json',
     'resolver-validation-ecs-reference.json',
@@ -1873,20 +1882,29 @@ if (fallback['input_sha256'] != hashlib.sha256(fallback_inputs).hexdigest()
     raise ValueError('S05 timeout-fallback provenance or controls changed')
 validate_timeout_fallback_report(fallback, json.loads(fallback_inputs))
 print('S05 original EDNS timeout recovered through a plain retry, then served a warm cached A with zero peer queries.')
-timeout_fallback_native = [
+timeout_fallback_historical = [
     s05 / 'resolver-timeout-fallback-native-candidate-a.json',
     s05 / 'resolver-timeout-fallback-native-candidate-b.json',
 ]
 timeout_fallback_pair = s05 / 'resolver-timeout-fallback-native-comparison.json'
-if json.loads(timeout_fallback_pair.read_bytes()) != compare_native_timeout_fallback(
-        *timeout_fallback_native):
-    raise ValueError('S05 native timeout-fallback pair comparison changed')
 verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
                     s05 / 'resolver-timeout-fallback-reference.json',
-                    *timeout_fallback_native, timeout_fallback_pair],
+                    *timeout_fallback_historical, timeout_fallback_pair],
              'fa07aafe5986e03eea6d6f5ede40086a12dd64bd2de3c4fb3de068e506218191',
-             'S05 native EDNS timeout-fallback source-bound pair')
-print('S05 native EDNS timeout-fallback pair kept the original A but refetched on the warm query; nine controls rejected.')
+             'S05 archived native EDNS timeout-fallback source-bound pair')
+timeout_fallback_native_dir = s05 / 'resolver-timeout-fallback-native-current-b646746'
+timeout_fallback_native = [timeout_fallback_native_dir / name for name in
+                           ('candidate-a.json', 'candidate-b.json')]
+timeout_fallback_current_pair = timeout_fallback_native_dir / 'comparison.json'
+if json.loads(timeout_fallback_current_pair.read_bytes()) != compare_native_timeout_fallback(
+        *timeout_fallback_native):
+    raise ValueError('S05 current native timeout-fallback pair comparison changed')
+verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
+                    s05 / 'resolver-timeout-fallback-reference.json',
+                    *timeout_fallback_native, timeout_fallback_current_pair],
+             'ef3cefd58133a575e52a7c679da2527d80430fb4d387215c4244f8fde4cfddae',
+             'S05 current native EDNS timeout-fallback source-bound pair')
+print('S05 current native EDNS timeout-fallback pair kept the original A but refetched on the warm query; nine controls rejected. Earlier source-bound pair remains historical.')
 if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),
                    compare_forwarded_validation()):
     raise ValueError('S05 forwarded validation comparison changed')
