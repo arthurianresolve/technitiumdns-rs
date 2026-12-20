@@ -636,10 +636,10 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         // expired, or invalid. Only an explicit trust anchor can bypass it.
         let all_dnskeys_trust_anchors = dnskey_proofs.iter().all(|p| p.0.is_secure());
 
-        // If not all DNSKEYs are trust anchors, and this isn't the root DNSKEY RRset, then we
-        // should look for DS records to possibly verify more keys.
+        // A trusted key can verify the DNSKEY RRset's RRSIG and thereby
+        // authenticate its other keys. Fetch DS only when no key is anchored.
         let ds_records =
-            if !dnskey_proofs.iter().all(|p| p.0.is_secure()) && !rrset.name().is_root() {
+            if dnskey_proofs.iter().all(|p| !p.0.is_secure()) && !rrset.name().is_root() {
                 // Need to get DS records for each DNSKEY.
                 // Every DNSKEY other than the root zone's keys may have a corresponding DS record.
                 self.fetch_ds_records(rrset.name().clone(), *options)

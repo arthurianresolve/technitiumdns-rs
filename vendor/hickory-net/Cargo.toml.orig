@@ -96,7 +96,7 @@ jni = { workspace = true }
 
 [dev-dependencies]
 futures-executor = { workspace = true, default-features = false, features = ["std"] }
-test-support.workspace = true
+test-support = { path = "test-support" }
 tokio = { workspace = true, features = ["rt", "time", "macros", "test-util"] }
 
 [package.metadata.docs.rs]

@@ -19,20 +19,159 @@ use crate::{
     error::NetError,
     proto::{
         dnssec::{
-            DigestType, DnssecSigner, Proof, PublicKeyBuf, SigningKey, TrustAnchors,
             crypto::Ed25519SigningKey,
-            rdata::{DNSKEY, DNSSECRData, DS, NSEC, RRSIG},
+            rdata::{DNSSECRData, DNSKEY, DS, NSEC, RRSIG},
+            DigestType, DnssecSigner, Proof, PublicKeyBuf, SigningKey, TrustAnchors,
         },
         op::{DnsRequest, DnsRequestOptions, DnsResponse, Message, Query, ResponseCode},
         rr::{
-            DNSClass, LowerName, Name, RData, Record, RecordSet, RecordType,
             rdata::{A, CNAME, NS, SOA},
+            DNSClass, LowerName, Name, RData, Record, RecordSet, RecordType,
         },
     },
     runtime::TokioRuntimeProvider,
     xfer::{DnsHandle, FirstAnswer},
 };
 use test_support::subscribe;
+
+/// A configured child-zone KSK authenticates the whole DNSKEY RRset, including
+/// an unanchored ZSK. No parent DS response is needed for this trust anchor.
+#[tokio::test]
+async fn anchored_ksk_authenticates_unanchored_dnskey_without_ds() {
+    let (handle, queries, zone) = anchored_child_dnskeys(true);
+    let response = lookup_dnskeys(&handle, &zone).await.unwrap();
+    assert_eq!(response.answers.len(), 3); // two DNSKEYs and their RRSIG
+    let keys = response
+        .answers
+        .iter()
+        .filter(|r| r.record_type() == RecordType::DNSKEY)
+        .collect::<Vec<_>>();
+    assert_eq!(keys.len(), 2);
+    assert!(keys.iter().all(|r| r.proof == Proof::Secure));
+    assert_eq!(queries.count(&zone, RecordType::DS), 0);
+}
+
+/// Merely including an anchored key in the RRset must not authenticate a
+/// signature made by an unrelated key.
+#[tokio::test]
+async fn anchored_ksk_rejects_unanchored_dnskey_signature() {
+    let (handle, queries, zone) = anchored_child_dnskeys(false);
+    let response = lookup_dnskeys(&handle, &zone).await.unwrap();
+    assert!(response.answers.iter().all(|r| r.proof != Proof::Secure));
+    assert_eq!(queries.count(&zone, RecordType::DS), 0);
+}
+
+/// The ordinary authenticated parent-DS path remains available when the
+/// child's DNSKEY has no matching trust anchor.
+#[tokio::test]
+async fn unanchored_dnskey_authenticates_through_parent_ds() {
+    let root = signer(Name::root());
+    let child = signer(Name::from_ascii("child.").unwrap());
+    let zone = child.signer_name().clone();
+    let mut responses = HashMap::new();
+    canned_response(
+        &mut responses,
+        &Name::root(),
+        RecordType::DNSKEY,
+        sign([dnskey(&root)], &root),
+    );
+    canned_response(
+        &mut responses,
+        &zone,
+        RecordType::DS,
+        sign([ds(&child, &child.key().to_public_key().unwrap())], &root),
+    );
+    canned_response(
+        &mut responses,
+        &zone,
+        RecordType::DNSKEY,
+        sign([dnskey(&child)], &child),
+    );
+    let (handle, queries) = test_handle(responses, &root);
+
+    let response = lookup_dnskeys(&handle, &zone).await.unwrap();
+    assert!(response.answers.iter().any(|r| r.proof == Proof::Secure));
+    assert_eq!(queries.count(&zone, RecordType::DS), 1);
+}
+
+fn anchored_child_dnskeys(valid_signature: bool) -> (DnssecDnsHandle<MockHandle>, QueryLog, Name) {
+    let ksk = signer(Name::from_ascii("child.").unwrap());
+    let zsk = zsk_signer(ksk.signer_name().clone());
+    let zone = ksk.signer_name().clone();
+    let records = [dnskey(&ksk), dnskey(&zsk)];
+    let signed = sign(records, if valid_signature { &ksk } else { &zsk });
+    let mut responses = HashMap::new();
+    canned_response(&mut responses, &zone, RecordType::DNSKEY, signed);
+    let (handle, queries) = test_handle(responses, &ksk);
+    (handle, queries, zone)
+}
+
+fn signer(name: Name) -> DnssecSigner {
+    let key = Ed25519SigningKey::from_pkcs8(&Ed25519SigningKey::generate_pkcs8().unwrap()).unwrap();
+    let public_key = key.to_public_key().unwrap();
+    DnssecSigner::new(
+        DNSKEY::from_key(&public_key),
+        Box::new(key),
+        name,
+        Duration::from_secs(86400),
+    )
+}
+
+fn zsk_signer(name: Name) -> DnssecSigner {
+    let key = Ed25519SigningKey::from_pkcs8(&Ed25519SigningKey::generate_pkcs8().unwrap()).unwrap();
+    let public_key = key.to_public_key().unwrap();
+    DnssecSigner::new(
+        DNSKEY::new(true, false, false, public_key),
+        Box::new(key),
+        name,
+        Duration::from_secs(86400),
+    )
+}
+
+fn canned_response(
+    responses: &mut HashMap<(LowerName, RecordType), Message>,
+    name: &Name,
+    record_type: RecordType,
+    answers: Vec<Record>,
+) {
+    let mut message = Message::query();
+    message.metadata.response_code = ResponseCode::NoError;
+    message.add_answers(answers);
+    responses.insert((LowerName::from(name), record_type), message);
+}
+
+fn test_handle(
+    responses: HashMap<(LowerName, RecordType), Message>,
+    anchor: &DnssecSigner,
+) -> (DnssecDnsHandle<MockHandle>, QueryLog) {
+    let queries = QueryLog::default();
+    let upstream = MockHandle {
+        responses: Arc::new(responses),
+        queries: queries.clone(),
+    };
+    let mut anchors = TrustAnchors::empty();
+    anchors.insert_with_name(
+        &anchor.key().to_public_key().unwrap(),
+        LowerName::from(anchor.signer_name()),
+    );
+    (
+        DnssecDnsHandle::with_trust_anchor(upstream, Arc::new(anchors)),
+        queries,
+    )
+}
+
+async fn lookup_dnskeys(
+    handle: &DnssecDnsHandle<MockHandle>,
+    zone: &Name,
+) -> Result<DnsResponse, NetError> {
+    handle
+        .lookup(
+            Query::query(zone.clone(), RecordType::DNSKEY),
+            DnsRequestOptions::default(),
+        )
+        .first_answer()
+        .await
+}
 
 /// A server answering a DS query for an insecure zone with the child zone's own SOA record
 /// (instead of the parent's) must not cause a validation loop, and the zone must be recognized

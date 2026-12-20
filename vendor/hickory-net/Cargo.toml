@@ -345,6 +345,9 @@ version = "0.3.5"
 features = ["std"]
 default-features = false
 
+[dev-dependencies.test-support]
+path = "test-support"
+
 [dev-dependencies.tokio]
 version = "1.36"
 features = [

@@ -25,10 +25,12 @@ its PQ DS authenticates the child. These are candidate functional results.
 The [external vector check](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md)
 verifies a PowerDNS draft signature and matches BIND's DNSKEY key tag and DS.
 The [BIND authoritative-wire check](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md)
-verifies independently signed DNSKEY and A RRsets. End-to-end resolver-route
-interoperability, dual-chain disposition,
-authenticated-DS policy, original comparison and independent review remain
-open before Q044 can close.
+verifies independently signed DNSKEY and A RRsets. One [BIND-to-Rust KSK-anchored resolver route](../evidence/s05/PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md) also passes:
+the corrected resolver returns an authenticated algorithm-18 A answer after
+UDP truncation and TCP retry. Parent-DS chain interoperability,
+mixed-algorithm rollover, a PowerDNS served-zone check, dual-chain
+disposition, authenticated-DS policy, original comparison and independent
+review remain open before Q044 can close.
 
 ## External implementation and deployment evidence
 
@@ -157,12 +159,11 @@ budgeting before broad migration.
    data against independent BIND and PowerDNS fixtures. The [PowerDNS signature
    and BIND DS vector check](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md)
    passes; the [BIND authoritative-wire check](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md)
-   verifies independently signed DNSKEY and A RRsets. Extend both to full
-   resolver-route interoperability and a PowerDNS served zone. Retain the completed
+   verifies independently signed DNSKEY and A RRsets. The [KSK-anchored BIND resolver route](../evidence/s05/PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md) now passes. Add parent-DS and mixed-algorithm BIND routes and a PowerDNS served zone. Retain the completed
    candidate expiry and signed-denial cases in the historical [26-workload replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md).
    Retain the six implemented mixed classical/PQ and PQ-only DS controls in
    the [32-workload candidate record](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md).
-   Review their ordinary any-valid path behavior independently. Independent
+   Review their ordinary any-valid path behavior independently. Broader
    resolver-route interoperability and a separately designed require-PQ policy remain open.
 
 4. Preserve ordinary DNSSEC downgrade and unsupported-algorithm behavior as
@@ -183,7 +184,7 @@ S05 case `S05-PQ-DNSSEC-001` tracks algorithm-18 validation and mixed-DS
 behavior; algorithm 19 remains unsupported. Two source-bound 32-workload
 runs at `63f278f` include the earlier expiry/denial cases, six dual-chain
 workloads and large-answer TCP fallback. Q044
-remains open for end-to-end resolver-route interoperability, authenticated-DS policy
+remains open for broader resolver-route interoperability, authenticated-DS policy
 and independent disposition of the dual-chain behavior. The completed candidate
 expiry and signed-denial checks do not close those gates. This record does not claim production PQ readiness
 or slice acceptance.

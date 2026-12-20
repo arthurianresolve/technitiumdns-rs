@@ -15,6 +15,16 @@ its keys matched DS records. The regression is the isolated daemon replay
 `crates/tdnsd/tests/resolver_ecs_validation.rs`, using the project-owned
 validation peer in `tools/resolver-spike/src/validation_trials/reference_peer.rs`.
 
+A second correction skips parent DS lookup when a DNSKEY in a non-root RRset
+matches a configured named trust anchor. The anchored key must still verify
+the DNSKEY RRset's RRSIG before its unanchored ZSK can sign data. A zone with
+no matching anchor retains the signed parent-DS path. The focused red/green,
+invalid-signature and parent-DS controls are in `src/dnssec/handle_tests.rs`;
+the [BIND resolver-route candidate](../../evidence/s05/PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md)
+records algorithm-18 interoperability and UDP-to-TCP retry. The small local
+`test-support` crate with a `critical-section` std implementation restores
+standalone vendored unit tests; neither is a daemon runtime dependency.
+
 This changes DNSSEC validation for all algorithms, not only ML-DSA-44. Keep
 the patch until the same behavior is fixed and verified in a pinned upstream
 release. See RFC 4035 section 5.3.1 for DNSKEY authentication and RRSIG

@@ -3,7 +3,7 @@
 20 December 2026. Candidate references below reflect the `c0f66df` replay refresh
 verified in `049ffb3`; earlier observations remain in their linked reports and Git history.
 This is a row-by-row evidence-sufficiency review of the
-[64 registered differences or potential differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+[66 registered differences or potential differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 The register retains the exact original observation, intended Rust value,
 source rationale, implementation, regressions and links. Every linked evidence
 path exists. The dispositions below decide which proposed differences remain
@@ -119,6 +119,7 @@ The [source refresh at `1dae11e`](NATIVE-TLS-AND-S05-REFRESH-1DAE11E.md) updates
 | S05-NATIVE-TLS-HYBRID | Extend the opt-in policy to native DoT/DoH default, conditional and named routes and DoT ECS variants; local peers verify group/version, certificate rejection, source binding and fallback. See [candidate evidence](NATIVE-TLS-HYBRID-CANDIDATE.md). | The prior Rust startup rejection was reproduced. Pinned-original hybrid evidence, independent review, platform qualification and structural coverage remain open. |
 | S05-DNSKEY-RRSIG-TRUST | Require a valid DNSKEY RRset RRSIG after DS authentication. The [candidate replay](PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md) reproduced the pre-fix expired-signature acceptance and passed 26 workloads twice after the shared Hickory correction, including classical 14/15 and ML-DSA-44 controls. | No pinned C# ML-DSA-44 observation exists. Independently review the cross-algorithm correction, external vectors, dual chains and integrated S05 acceptance. |
 | S05-DUAL-RRSIG-ADMISSION | Admit a dual-signature RRset when its data is secure and one signature verifies. The [source-bound 32-workload replay](PQ-DNSSEC-DUAL-CHAIN-63F278F.md) reproduced the earlier false SERVFAIL and passed mixed Ed25519/ML-DSA-44 positive and bogus controls twice after correction. | No pinned C# ML-DSA-44 observation exists. Review the any-valid-signature rule, external vectors, authenticated-DS downgrade policy and current integrated S05 acceptance independently. |
+| S05-ANCHOR-DNSKEY-RRSET | Use the configured named KSK to authenticate the DNSKEY RRset before seeking a parent DS for its ZSK. The [BIND resolver-route candidate](PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md) records the pre-fix SERVFAIL, focused red/green test, invalid-signature and parent-DS controls, and a live authenticated answer with UDP/TCP retry. | No pinned C# ML-DSA-44 observation exists. Review the named-anchor rule, parent-DS and mixed-algorithm interoperability, PowerDNS served-zone behavior and integrated S05 acceptance independently. |
 
 Before a row can be approved, record a reviewer, reviewed candidate commit,
 exact original and Rust observations (or the explicit original evidence gap),
