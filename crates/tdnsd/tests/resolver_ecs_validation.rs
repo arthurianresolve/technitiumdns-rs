@@ -744,7 +744,10 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                 ("secure", false) => {
                     assert_eq!(rcode, 0, "{workload}: reply {reply:?}; EDE {errors:?}");
                     assert!(ad, "{workload} supported algorithm did not validate");
-                    assert!(answer_types.contains(&1) && answer_types.contains(&46));
+                    assert!(
+                        answer_types.contains(&1) && answer_types.contains(&46),
+                        "{workload}: answer types {answer_types:?}; reply {reply:?}"
+                    );
                     assert!(errors.iter().all(|error| error["code"] != 6));
                 }
                 ("insecure", false) => {
