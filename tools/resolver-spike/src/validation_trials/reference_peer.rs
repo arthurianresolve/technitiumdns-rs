@@ -7,9 +7,10 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    DNSClass, DNSSECRData, DS, DigestType, DnssecSigner, Message, NS, Name, OffsetDateTime, PARENT,
-    RData, RRSIG, Record, RecordSet, RecordType, Scenario, SignedZone, alter_signature, delegation,
-    encrypted_peer, signed, signed_with_ttl, zone_signer,
+    Algorithm, DNSClass, DNSSECRData, DS, DigestType, DnssecSigner, Message, NS, Name,
+    OffsetDateTime, PARENT, RData, RRSIG, Record, RecordSet, RecordType, Scenario, SignedZone,
+    alter_signature, corrupt_signature, delegation, encrypted_peer, signed, signed_rrset,
+    signed_with_ttl, zone_signer,
 };
 use crate::QUESTION;
 use hickory_resolver::proto::dnssec::Verifier;
@@ -373,6 +374,11 @@ pub(crate) async fn serve_at(
         | "dnssec_algorithm_18_bad_denial"
         | "dnssec_algorithm_18_nxdomain"
         | "dnssec_algorithm_18_bad_nxdomain"
+        | "dnssec_dual_valid"
+        | "dnssec_dual_classical_leaf_bad"
+        | "dnssec_dual_pq_leaf_bad"
+        | "dnssec_dual_both_leaf_bad"
+        | "dnssec_dual_pq_only_bad_dnskey"
         | "dnssec_unsupported_ds_16"
         | "dnssec_unsupported_ds_17"
         | "dnssec_unsupported_ds_18"
@@ -407,7 +413,10 @@ pub(crate) async fn serve_at(
             Name::from_ascii(QUESTION).map_err(io::Error::other)?,
             Duration::from_secs(3600),
         )
-    } else if matches!(workload, "dnssec_algorithm_14" | "dnssec_algorithm_14_expired_dnskey") {
+    } else if matches!(
+        workload,
+        "dnssec_algorithm_14" | "dnssec_algorithm_14_expired_dnskey"
+    ) {
         super::zone_signer_with_algorithm(
             QUESTION,
             hickory_resolver::proto::dnssec::Algorithm::ECDSAP384SHA384,
@@ -444,7 +453,59 @@ pub(crate) async fn serve_at(
     };
     let inception = OffsetDateTime::now_utc() - Duration::from_secs(60);
     let mut zone = SignedZone::with_keys(&parent, &child, answer_address)?;
-    let expired_inception = OffsetDateTime::now_utc() - child.sig_duration() - Duration::from_secs(60);
+    if workload.starts_with("dnssec_dual_") {
+        let pq = super::zone_signer_with_algorithm(QUESTION, Algorithm::MLDSA44)?;
+        let owner = child.signer_name();
+        let ds_keys: &[&DnssecSigner] = if workload == "dnssec_dual_pq_only_bad_dnskey" {
+            &[&pq]
+        } else {
+            &[&child, &pq]
+        };
+        zone.ds = signed_rrset(
+            owner,
+            RecordType::DS,
+            ds_keys
+                .iter()
+                .map(|signer| {
+                    let public = signer.key().to_public_key().map_err(io::Error::other)?;
+                    DS::from_key(&public, owner, DigestType::SHA256)
+                        .map(|ds| RData::DNSSEC(DNSSECRData::DS(ds)))
+                        .map_err(io::Error::other)
+                })
+                .collect::<io::Result<Vec<_>>>()?,
+            &[&parent],
+        )?;
+        zone.child_key = signed_rrset(
+            owner,
+            RecordType::DNSKEY,
+            [&child, &pq].map(|signer| RData::DNSSEC(DNSSECRData::DNSKEY(signer.to_dnskey()))),
+            &[&child, &pq],
+        )?;
+        zone.leaf = signed_rrset(
+            owner,
+            RecordType::A,
+            [RData::A(A(answer_address))],
+            &[&child, &pq],
+        )?;
+        match workload {
+            "dnssec_dual_classical_leaf_bad" => {
+                corrupt_signature(&mut zone.leaf, Algorithm::ED25519)?;
+            }
+            "dnssec_dual_pq_leaf_bad" => {
+                corrupt_signature(&mut zone.leaf, Algorithm::MLDSA44)?;
+            }
+            "dnssec_dual_both_leaf_bad" => {
+                corrupt_signature(&mut zone.leaf, Algorithm::ED25519)?;
+                corrupt_signature(&mut zone.leaf, Algorithm::MLDSA44)?;
+            }
+            "dnssec_dual_pq_only_bad_dnskey" => {
+                corrupt_signature(&mut zone.child_key, Algorithm::MLDSA44)?;
+            }
+            _ => {}
+        }
+    }
+    let expired_inception =
+        OffsetDateTime::now_utc() - child.sig_duration() - Duration::from_secs(60);
     if workload == "dnssec_algorithm_18_expired_rrsig" {
         zone.leaf = signed(
             &child,
@@ -675,7 +736,8 @@ pub(crate) async fn serve_at(
                 }
             }
         } else {
-            let (socket, size, from) = receive(&root_socket, children.as_ref(), &mut buffer).await?;
+            let (socket, size, from) =
+                receive(&root_socket, children.as_ref(), &mut buffer).await?;
             (socket, buffer[..size].to_vec(), from, None)
         };
         let listener = socket.local_addr()?;
@@ -812,7 +874,14 @@ pub(crate) async fn serve_at(
             reply
         } else if name == QUESTION
             && kind == RecordType::A
-            && matches!(workload, "nodata" | "bad_denial" | "wrong_nodata_bitmap" | "dnssec_algorithm_18_nodata" | "dnssec_algorithm_18_bad_denial")
+            && matches!(
+                workload,
+                "nodata"
+                    | "bad_denial"
+                    | "wrong_nodata_bitmap"
+                    | "dnssec_algorithm_18_nodata"
+                    | "dnssec_algorithm_18_bad_denial"
+            )
         {
             use super::{NSEC, SOA};
             let apex = child.signer_name();
@@ -843,7 +912,11 @@ pub(crate) async fn serve_at(
             && matches!(kind, RecordType::A | RecordType::NS)
             && matches!(
                 workload,
-                "nxdomain" | "bad_nxdomain" | "wrong_nxdomain_interval" | "dnssec_algorithm_18_nxdomain" | "dnssec_algorithm_18_bad_nxdomain"
+                "nxdomain"
+                    | "bad_nxdomain"
+                    | "wrong_nxdomain_interval"
+                    | "dnssec_algorithm_18_nxdomain"
+                    | "dnssec_algorithm_18_bad_nxdomain"
             )
         {
             use super::{NSEC, SOA};
@@ -869,7 +942,10 @@ pub(crate) async fn serve_at(
                 ],
             )));
             let mut denial = signed(&child, apex, proof, inception)?;
-            if matches!(workload, "bad_nxdomain" | "dnssec_algorithm_18_bad_nxdomain") {
+            if matches!(
+                workload,
+                "bad_nxdomain" | "dnssec_algorithm_18_bad_nxdomain"
+            ) {
                 alter_signature(&mut denial)?;
             }
             let mut reply = encrypted_peer::response(&message, question);
@@ -938,9 +1014,10 @@ pub(crate) async fn serve_at(
         }
         let mut reply_wire = reply.to_vec().map_err(io::Error::other)?;
         if tcp_stream.is_none() {
-            let udp_limit = message.edns.as_ref().map_or(512, |edns| {
-                usize::from(edns.max_payload().max(512))
-            });
+            let udp_limit = message
+                .edns
+                .as_ref()
+                .map_or(512, |edns| usize::from(edns.max_payload().max(512)));
             if reply_wire.len() > udp_limit {
                 reply.metadata.truncation = true;
                 reply.answers.clear();

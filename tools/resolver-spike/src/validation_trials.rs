@@ -301,6 +301,50 @@ fn signed_with_ttl(
     ])
 }
 
+fn signed_rrset(
+    owner: &Name,
+    kind: RecordType,
+    data: impl IntoIterator<Item = RData>,
+    signers: &[&DnssecSigner],
+) -> io::Result<Vec<Record>> {
+    let mut rrset = RecordSet::with_ttl(owner.clone(), kind, TTL);
+    let mut records = Vec::new();
+    for data in data {
+        let record = Record::from_rdata(owner.clone(), TTL, data);
+        if record.record_type() != kind {
+            return Err(io::Error::other("mixed RRset types in signed fixture"));
+        }
+        rrset.insert(record.clone(), 0);
+        records.push(record);
+    }
+    let inception = OffsetDateTime::now_utc() - Duration::from_secs(60);
+    for signer in signers {
+        let signature =
+            RRSIG::from_rrset(&rrset, DNSClass::IN, inception, signer).map_err(io::Error::other)?;
+        records.push(Record::from_rdata(
+            owner.clone(),
+            TTL,
+            RData::DNSSEC(DNSSECRData::RRSIG(signature)),
+        ));
+    }
+    Ok(records)
+}
+
+fn corrupt_signature(records: &mut [Record], algorithm: Algorithm) -> io::Result<()> {
+    let signature = records
+        .iter_mut()
+        .filter_map(|record| match &mut record.data {
+            RData::DNSSEC(DNSSECRData::RRSIG(signature)) => Some(signature),
+            _ => None,
+        })
+        .find(|signature| signature.input().algorithm == algorithm)
+        .ok_or_else(|| io::Error::other("dual RRset signature missing"))?;
+    let mut bytes = signature.sig().to_vec();
+    bytes[0] ^= 1;
+    *signature = RRSIG::from_sig(signature.input().clone(), bytes);
+    Ok(())
+}
+
 fn alter_signature(records: &mut [Record]) -> io::Result<()> {
     let Some(Record {
         data: RData::DNSSEC(DNSSECRData::RRSIG(signature)),

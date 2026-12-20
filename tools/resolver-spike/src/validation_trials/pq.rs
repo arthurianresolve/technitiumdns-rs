@@ -126,9 +126,9 @@ async fn s05_pq_dnssec_001_algorithms_16_through_19_follow_unsupported_ds_policy
     ] {
         let ds = ds_records(&parent, &child, case);
         let anchor = Arc::clone(&zone.anchor);
-        let zone = Arc::clone(&zone);
+        let responder_zone = Arc::clone(&zone);
         let responder: Responder = Arc::new(move |wire, question| {
-            let mut reply = zone.respond(Scenario::Signed, wire, question)?;
+            let mut reply = responder_zone.respond(Scenario::Signed, wire, question)?;
             if question.name().to_ascii() == QUESTION && question.query_type() == RecordType::DS {
                 reply.answers = ds.clone();
             }
@@ -284,5 +284,170 @@ async fn s05_dnssec_alg_001_supported_algorithms_14_15_and_18_validate_and_rejec
                 _ => unreachable!(),
             }
         }
+    }
+}
+
+#[tokio::test]
+async fn s05_pq_dnssec_001_dual_classical_and_ml_dsa_44_chains() {
+    let fixture = Fixture::new().await.unwrap();
+    let parent = zone_signer(PARENT).unwrap();
+    let classical = zone_signer(QUESTION).unwrap();
+    let pq = zone_signer_with_algorithm(QUESTION, Algorithm::MLDSA44).unwrap();
+    let zone = Arc::new(SignedZone::with_keys(&parent, &classical, FIRST_ANSWER).unwrap());
+    let owner = classical.signer_name();
+    let ds = signed_rrset(
+        owner,
+        RecordType::DS,
+        [&classical, &pq].map(|signer| {
+            let public = signer.key().to_public_key().unwrap();
+            RData::DNSSEC(DNSSECRData::DS(
+                DS::from_key(&public, owner, DigestType::SHA256).unwrap(),
+            ))
+        }),
+        &[&parent],
+    )
+    .unwrap();
+    let dnskeys = signed_rrset(
+        owner,
+        RecordType::DNSKEY,
+        [&classical, &pq].map(|signer| RData::DNSSEC(DNSSECRData::DNSKEY(signer.to_dnskey()))),
+        &[&classical, &pq],
+    )
+    .unwrap();
+    let leaf = signed_rrset(
+        owner,
+        RecordType::A,
+        [RData::A(A(FIRST_ANSWER))],
+        &[&classical, &pq],
+    )
+    .unwrap();
+    for (name, bad_key, bad_leaf, pq_only_ds, secure) in [
+        ("both_valid", None, None, false, true),
+        (
+            "classical_dnskey_bad",
+            Some(Algorithm::ED25519),
+            None,
+            false,
+            true,
+        ),
+        ("pq_dnskey_bad", Some(Algorithm::MLDSA44), None, false, true),
+        ("both_dnskey_bad", None, None, false, false),
+        (
+            "classical_leaf_bad",
+            None,
+            Some(Algorithm::ED25519),
+            false,
+            true,
+        ),
+        ("pq_leaf_bad", None, Some(Algorithm::MLDSA44), false, true),
+        ("both_leaf_bad", None, None, false, false),
+        ("pq_only_ds", None, None, true, true),
+        (
+            "pq_only_ds_bad_pq_dnskey",
+            Some(Algorithm::MLDSA44),
+            None,
+            true,
+            false,
+        ),
+    ] {
+        let mut keys = dnskeys.clone();
+        let mut answer = leaf.clone();
+        if let Some(algorithm) = bad_key {
+            corrupt_signature(&mut keys, algorithm).unwrap();
+        }
+        if let Some(algorithm) = bad_leaf {
+            corrupt_signature(&mut answer, algorithm).unwrap();
+        }
+        if name == "both_dnskey_bad" {
+            corrupt_signature(&mut keys, Algorithm::ED25519).unwrap();
+            corrupt_signature(&mut keys, Algorithm::MLDSA44).unwrap();
+        }
+        if name == "both_leaf_bad" {
+            corrupt_signature(&mut answer, Algorithm::ED25519).unwrap();
+            corrupt_signature(&mut answer, Algorithm::MLDSA44).unwrap();
+        }
+        let ds = if pq_only_ds {
+            signed_rrset(
+                owner,
+                RecordType::DS,
+                [RData::DNSSEC(DNSSECRData::DS(
+                    DS::from_key(
+                        &pq.key().to_public_key().unwrap(),
+                        owner,
+                        DigestType::SHA256,
+                    )
+                    .unwrap(),
+                ))],
+                &[&parent],
+            )
+            .unwrap()
+        } else {
+            ds.clone()
+        };
+        let responder_zone = Arc::clone(&zone);
+        let responder: Responder = Arc::new(move |wire, question| {
+            let mut reply = responder_zone.respond(Scenario::Signed, wire, question)?;
+            if question.name().to_ascii() == QUESTION {
+                reply.answers = match question.query_type() {
+                    RecordType::DS => ds.clone(),
+                    RecordType::DNSKEY => keys.clone(),
+                    RecordType::A => answer.clone(),
+                    _ => reply.answers,
+                };
+            }
+            Ok(reply)
+        });
+        let validator = fixture
+            .forwarder(Transport::Dot, HOST, true)
+            .unwrap()
+            .with_trust_anchor(Arc::clone(&zone.anchor))
+            .build()
+            .unwrap();
+        let adapter = Adapter::HickoryForward(Box::new(validator));
+        let (result, trace) = fixture
+            .observe_with(Transport::Dot, responder, async {
+                match adapter.lookup_message(query()).await {
+                    Ok(reply) => read_reply(reply),
+                    Err(error)
+                        if matches!(
+                            error
+                                .get_ref()
+                                .and_then(|inner| inner.downcast_ref::<NetError>()),
+                            Some(NetError::Dns(DnsError::DnssecBogus))
+                        ) =>
+                    {
+                        Ok(Outcome {
+                            address: None,
+                            proof: None,
+                            rcode: None,
+                            ad: None,
+                            ede: None,
+                            signatures: 0,
+                            validation_error: Some("dnssec_bogus"),
+                        })
+                    }
+                    Err(error) => Err(error),
+                }
+            })
+            .await
+            .unwrap();
+        assert_eq!(result.proof == Some("secure"), secure, "{name}: {result:?}");
+        assert_eq!(
+            result.validation_error.is_some(),
+            !secure,
+            "{name}: {result:?}"
+        );
+        assert!(
+            trace
+                .queries
+                .iter()
+                .any(|row| row.query_type == RecordType::DS)
+        );
+        assert!(
+            trace
+                .queries
+                .iter()
+                .any(|row| row.query_type == RecordType::DNSKEY)
+        );
     }
 }

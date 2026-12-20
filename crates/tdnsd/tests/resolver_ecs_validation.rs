@@ -660,6 +660,11 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
         ("dnssec_algorithm_18_bad_denial", "bogus_denial"),
         ("dnssec_algorithm_18_nxdomain", "nxdomain"),
         ("dnssec_algorithm_18_bad_nxdomain", "bogus_denial"),
+        ("dnssec_dual_valid", "secure"),
+        ("dnssec_dual_classical_leaf_bad", "secure"),
+        ("dnssec_dual_pq_leaf_bad", "secure"),
+        ("dnssec_dual_both_leaf_bad", "bogus"),
+        ("dnssec_dual_pq_only_bad_dnskey", "bogus"),
         ("dnssec_unsupported_ds_16", "insecure"),
         ("dnssec_unsupported_ds_17", "insecure"),
         ("dnssec_unsupported_ds_18", "bogus"),
@@ -778,6 +783,12 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                 .iter()
                 .map(|record| u16::from(record.record_type()))
                 .collect();
+            let answer_algorithms: Vec<_> = reply
+                .answers
+                .iter()
+                .filter_map(|record| record.try_borrow::<RRSIG>())
+                .map(|signature| u8::from(signature.data().input().algorithm))
+                .collect();
             let denial_algorithms: Vec<_> = reply
                 .authorities
                 .iter()
@@ -787,6 +798,11 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             let errors = ede(&reply);
             let rcode = u16::from(reply.metadata.response_code);
             let ad = reply.metadata.authentic_data;
+            if workload.starts_with("dnssec_dual_") {
+                eprintln!(
+                    "{workload} CD={cd} rcode={rcode} AD={ad} TC={tcp_fallback} answer algorithms={answer_algorithms:?} EDE={errors:?}"
+                );
+            }
             match (disposition, cd) {
                 ("secure", false) => {
                     assert_eq!(rcode, 0, "{workload}: reply {reply:?}; EDE {errors:?}");
@@ -796,6 +812,10 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                         "{workload}: answer types {answer_types:?}; reply {reply:?}"
                     );
                     assert!(errors.iter().all(|error| error["code"] != 6));
+                    if workload.starts_with("dnssec_dual_") {
+                        assert!(answer_algorithms.contains(&15), "{workload} lost Ed25519");
+                        assert!(answer_algorithms.contains(&18), "{workload} lost ML-DSA-44");
+                    }
                 }
                 ("insecure", false) => {
                     assert_eq!(rcode, 0, "{workload}");
@@ -880,6 +900,11 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                 | "dnssec_algorithm_18_expired_dnskey"
                 | "dnssec_algorithm_18_bad_dnskey_rrsig"
                 | "dnssec_algorithm_18_missing_dnskey_rrsig" => 10,
+                "dnssec_dual_valid"
+                | "dnssec_dual_classical_leaf_bad"
+                | "dnssec_dual_pq_leaf_bad"
+                | "dnssec_dual_both_leaf_bad"
+                | "dnssec_dual_pq_only_bad_dnskey" => 10,
                 _ => 8,
             };
             assert_eq!(
