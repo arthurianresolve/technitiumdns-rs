@@ -14,6 +14,7 @@ if not __debug__:
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path("crates/tdns-dnscrypt/src")
+VENDORED = ("hickory-proto", "hickory-net")
 S05_FIXTURES = tuple(sorted(set(re.findall(
     r'include_str!\(\s*"\.\./\.\./\.\./evidence/s05/([^"]+)"\s*\)',
     (ROOT / "crates/tdnsd/src/dns.rs").read_text(),
@@ -356,11 +357,24 @@ DC-EVENT test 99 T
         raise AssertionError("invalid observer control accepted")
 
 
+def vendored_inputs():
+    files = []
+    for package in VENDORED:
+        folder = ROOT / "vendor" / package
+        manifest = folder / "Cargo.toml"
+        if not manifest.is_file():
+            raise SystemExit(f"DNSCrypt decision copy lacks vendored manifest: {manifest}")
+        files.append(manifest)
+        files.extend(sorted(folder.rglob("*.rs")))
+    return files
+
+
 def workspace_inputs():
     files = [ROOT / "Cargo.lock", ROOT / "Cargo.toml"]
     files.extend(sorted((ROOT / "crates").glob("*/Cargo.toml")))
     files.extend(sorted((ROOT / "crates").glob("*/src/**/*.*")))
     files.extend(ROOT / "evidence/s05" / name for name in S05_FIXTURES)
+    files.extend(vendored_inputs())
     manifest = {str(path.relative_to(ROOT)): sha(path) for path in files}
     return hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
 
@@ -370,6 +384,7 @@ def source_inputs(src):
         "dnscrypt_cases.rs" if src == SRC else "dnscrypt_admin.rs"
     )
     files = [ROOT / "Cargo.lock", ROOT / "Cargo.toml", Path(__file__).resolve(), supplement]
+    files.extend(vendored_inputs())
     if src == SRC:
         files.extend(Path(__file__).with_name(name) for name in
                      ("dnscrypt_client.rs", "dnscrypt_server.rs"))
@@ -411,6 +426,9 @@ def capture(src, rules, package, case, options, trace=True):
         for file in ("Cargo.toml", "Cargo.lock"):
             shutil.copy(ROOT / file, root)
         shutil.copytree(ROOT / "crates", root / "crates")
+        for vendored_package in VENDORED:
+            shutil.copytree(ROOT / "vendor" / vendored_package, root / "vendor" / vendored_package,
+                            ignore=shutil.ignore_patterns("target", "__pycache__"))
         fixtures = root / "evidence/s05"
         fixtures.mkdir(parents=True)
         for name in S05_FIXTURES:

@@ -146,9 +146,10 @@ budgeting before broad migration.
    signing and validation require separate work.
 3. Retain the valid/bogus 14/15/18 adapter controls and algorithm-18 daemon
    replay with UDP truncation and TCP retry. Cross-check algorithm-18 wire
-   data against independent BIND and PowerDNS fixtures. Add expired DNSKEY
-   and leaf signatures, signed denial, and both classical-valid/PQ-invalid
-   and PQ-valid/classical-invalid dual-chain cases.
+   data against independent BIND and PowerDNS fixtures. Retain the completed
+   candidate expiry and signed-denial cases in the [26-workload replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md).
+   Add both classical-valid/PQ-invalid and PQ-valid/classical-invalid dual-chain
+   cases; these and independent vector interoperability remain open.
 
 4. Preserve ordinary DNSSEC downgrade and unsupported-algorithm behavior as
    the default. Consider an explicit per-view `require-pq-dnssec` policy only
@@ -167,6 +168,7 @@ budgeting before broad migration.
 S05 case `S05-PQ-DNSSEC-001` tracks algorithm-18 validation and mixed-DS
 behavior; algorithm 19 remains unsupported. The current verifier passed two
 isolated daemon-route replays, including large-answer TCP fallback. Q044
-remains open for independent interoperability, authenticated-DS policy, expiry
-and signed-denial evidence. This record does not claim production PQ readiness
+remains open for independent interoperability, dual classical/PQ chains,
+authenticated-DS policy and independent disposition. The completed candidate
+expiry and signed-denial checks do not close those gates. This record does not claim production PQ readiness
 or slice acceptance.

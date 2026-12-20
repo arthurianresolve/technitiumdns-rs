@@ -7,6 +7,8 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'crates/**'
+      - 'vendor/hickory-proto/**'
+      - 'vendor/hickory-net/**'
       - 'tools/decision-coverage/dnscrypt*'
       - 'tools/transport/dnscrypt/paired.py'
       - 'evidence/dnscrypt/**'

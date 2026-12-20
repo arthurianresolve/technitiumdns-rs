@@ -204,3 +204,18 @@ working task changed the shared manifest. New work uses an isolated checkout.
 This refresh supplies no additional MC/DC credit, skipped-input proof,
 independent compatibility approval or release acceptance. CI on the corrected
 branch remains to be observed.
+
+
+### Vendored-runtime source refresh at `fc8a9ac`
+
+The [new source record](SOURCE-REFRESH-FC8A9AC.md) supersedes the earlier freshness
+status for the `049ffb3` record. The collector now copies both vendored Hickory
+packages into its disposable builds, hashes their Rust sources and manifests,
+and runs two added vendor-change controls. A full Rust 1.99.1 release-profile
+capture and a separate independent replay retained the same 57 protocol and
+18 administration site maps, event digests, compiler, profile and rule. Only
+source-input, workspace and executable digests changed. Both freshness checks
+and all seven input-boundary controls pass. CI watches both vendored trees.
+The retained missing-manifest failure describes the old copy setup. This
+refresh adds no MC/DC credit, independent mapping review, release approval or
+compatibility acceptance. Relevant later source changes require fresh evidence.

@@ -62,6 +62,25 @@ Core 6.7 supplies concrete list-publication ideas for the S09 rerun of Q022. FTL
 
 The FTL DNSSEC selector has no algorithm 18 or 19 implementation. Ed448 (16) is present behind the Nettle 3.6 build gate; package capability and independent valid/invalid signature results remain unmeasured. Persistent query history is distinct from a persistent DNS answer cache. Keep web TLS, DNS transport and DNSSEC verdicts separate.
 
+### Runtime patch supplement — 20 December 2026
+
+The original Hickory ledger above remains an audit of its pinned development
+snapshot. The runtime candidate `fc8a9ac` instead uses release `0.26.4` with
+two project-maintained patch sets, both based on upstream
+[`12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa`](https://github.com/hickory-dns/hickory-dns/tree/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa).
+The workspace manifests and lockfile identify their consumers.
+
+| Local source | Change and retained provenance | Verification boundary |
+|---|---|---|
+| [`vendor/hickory-proto`](../vendor/hickory-proto/PATCHES.md) | Algorithm-18 parsing, advertisement, DNSKEY decoding and ML-DSA-44 verification using locked RustCrypto `ml-dsa` 0.1.3; upstream MIT/Apache-2.0 notices retained | Candidate adapter and daemon checks; independent vector interoperability, algorithm 19, signing and release qualification remain open |
+| [`vendor/hickory-net`](../vendor/hickory-net/PATCHES.md) | Shared DNSKEY RRset validation correction, affecting classical and algorithm-18 chains; upstream MIT/Apache-2.0 notices retained | The [26-workload candidate replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md) covers DNSKEY/leaf expiry and denial outcomes; independent review and compatibility disposition remain open |
+
+This supplement records current dependency provenance, not a byte audit of the
+vendored trees or a revision of the historical 1,115-file ledger. Do not count
+these forks as unmodified crates.io packages. Project-owned changes remain in
+[critical decision scope](Technitium-Rust-Decision-Coverage.md#project-owned-vendored-changes);
+unchanged upstream implementation stays outside the project-owned denominator.
+
 ## 2. Source-to-port findings
 
 The links below point to immutable revisions. Findings describe inspected code, while the recommendations and impact statements are design proposals.
