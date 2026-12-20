@@ -1,0 +1,72 @@
+; File written on Sun Dec 20 22:51:41 2026
+; dnssec-signzone version 9.21.30-dev
+test.			60	IN SOA	ns.test. hostmaster.test. (
+					1          ; serial
+					60         ; refresh (1 minute)
+					60         ; retry (1 minute)
+					600        ; expire (10 minutes)
+					60         ; minimum (1 minute)
+					)
+			60	RRSIG	SOA 15 1 60 (
+					20350101000000 20200101000000 32857 test.
+					061HBvyAL/mGD6s1eHOskqsdV+x4AFvQDIIw
+					2izE7bl7sXKhi5gtxB2SXNc/Oif/PArVTc6r
+					/EF8A+kcfI1oBQ== )
+			60	NS	ns.test.
+			60	RRSIG	NS 15 1 60 (
+					20350101000000 20200101000000 32857 test.
+					PBO/vFiOsTzmWgOJLqtg7vTE+U9kT/Zq4qWN
+					4Zi/0Ca/7gMgoVRPFPm5NhIijBDiKa8R4g80
+					oKMDNH7lbVrzCA== )
+			60	NSEC	example.test. NS SOA RRSIG NSEC DNSKEY
+			60	RRSIG	NSEC 15 1 60 (
+					20350101000000 20200101000000 32857 test.
+					P03w4E7S0Vam1EvsAuMms8z2h1Z0A20OjKhV
+					6VdfKjel4nR2v//O+mk9nh2Xv87SnYby1uJW
+					NmjoL99N43OOAw== )
+			60	DNSKEY	256 3 15 (
+					31HbgFhB87W8e21LV3t5XTtyW0QDnY6kukTX
+					0d0U4rw=
+					) ; ZSK; alg = ED25519 ; key id = 32857
+			60	DNSKEY	257 3 15 (
+					0TNuyVKWd9q4D5lh1Lt0IxTy6mB7MU9d65Xj
+					1K6q3J8=
+					) ; KSK; alg = ED25519 ; key id = 52581
+			60	RRSIG	DNSKEY 15 1 60 (
+					20350101000000 20200101000000 32857 test.
+					wf1xTfUABO9ytgdnB21LKfejSygOv8SURECA
+					959973nRO7RgR7eOcqr5UwAPIbSqA4PDgftT
+					fy5lXMC2+M7oCQ== )
+			60	RRSIG	DNSKEY 15 1 60 (
+					20350101000000 20200101000000 52581 test.
+					/HujEosA0k74CrTpjYy0M7LWgNMkZCvLEEEO
+					gVCsi/z/MGkR9S4Z3brLRYJCNLK68mP8J+YJ
+					lXYoUG5DB7YlBw== )
+example.test.		60	IN NS	ns.example.test.
+			60	DS	44831 18 2 (
+					02066215EC42D0B041BB6B3F1A5C6D672B0C
+					BDD85AE3FA40D594E2C9F8032FFE )
+			60	RRSIG	DS 15 2 60 (
+					20350101000000 20200101000000 32857 test.
+					1m2gqervBd0+T+BkM6m169cFvpp4FdrFMjag
+					RAhQLz7DcdWnMQnqG44xWOXsXwnHx+jqCx2c
+					y6DAsbHLBqzOAA== )
+			60	NSEC	ns.test. NS DS RRSIG NSEC
+			60	RRSIG	NSEC 15 2 60 (
+					20350101000000 20200101000000 32857 test.
+					RTb4MzO8CoK36MMsmfTko52EfczPjlcUpUp+
+					NUCouBiyQtYqoQEpu9mvBx7SfJyAwgrYVDrj
+					Abze6xjoLtpnDg== )
+ns.example.test.	60	IN A	127.0.0.14
+ns.test.		60	IN A	127.0.0.13
+			60	RRSIG	A 15 2 60 (
+					20350101000000 20200101000000 32857 test.
+					sxT5lClExgdX5+OP6wq7dslWvifwyj6zq75x
+					SO1ofGgBl6tX7xltSmyvvQFUb592R3/xUBQP
+					yu2SHy0Bu1qGAQ== )
+			60	NSEC	test. A RRSIG NSEC
+			60	RRSIG	NSEC 15 2 60 (
+					20350101000000 20200101000000 32857 test.
+					EBIU+kmFmlQWYofXpb8FMQFlTMfn5t18+OQH
+					BUQUVWnnAGyLEtUSdqaNFgzCYO0w1qJzzw8/
+					t6LBVsR5R9mhCA== )

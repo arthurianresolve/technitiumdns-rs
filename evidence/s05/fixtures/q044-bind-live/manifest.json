@@ -1,0 +1,51 @@
+{
+  "case": "S05-PQ-DNSSEC-001",
+  "root_anchor_base64": "itXQ/GPkeZZg5j8yzbPnhiwYntOeMkACtfKYUFKc9o8=",
+  "zones": {
+    "root": "root.zone",
+    "test": "test.zone",
+    "test-bad": "test-bad.zone",
+    "test-mixed": "test-mixed.zone",
+    "child": "child.zone",
+    "child-bad": "child-bad.zone",
+    "child-mixed": "child-mixed.zone",
+    "child-mixed-bad-pq": "child-mixed-bad-pq.zone"
+  },
+  "scenarios": {
+    "valid": [
+      "root",
+      "test",
+      "child"
+    ],
+    "bad_ds": [
+      "root",
+      "test-bad",
+      "child"
+    ],
+    "bad_leaf": [
+      "root",
+      "test",
+      "child-bad"
+    ],
+    "mixed": [
+      "root",
+      "test-mixed",
+      "child-mixed"
+    ],
+    "mixed_bad_pq": [
+      "root",
+      "test-mixed",
+      "child-mixed-bad-pq"
+    ],
+    "pqonly_valid": [
+      "root",
+      "test",
+      "child-mixed"
+    ],
+    "pqonly_bad_pq": [
+      "root",
+      "test",
+      "child-mixed-bad-pq"
+    ]
+  }
+}

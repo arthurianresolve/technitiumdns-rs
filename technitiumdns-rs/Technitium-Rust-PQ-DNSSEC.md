@@ -29,10 +29,14 @@ verifies independently signed DNSKEY and A RRsets. One [BIND-to-Rust KSK-anchore
 the corrected resolver returns an authenticated algorithm-18 A answer after
 UDP truncation and TCP retry. A [BIND wire plus signed parent-DS adapter
 check](../evidence/s05/PQ-DNSSEC-BIND-DS-CHAIN-CANDIDATE.md) also passes valid
-and bogus controls. Live parent-DS daemon interoperability, mixed-algorithm
-rollover, a PowerDNS served-zone check, dual-chain disposition,
-authenticated-DS policy, original comparison and independent review remain
-open before Q044 can close.
+and bogus controls. The [live BIND parent-DS route](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md)
+passes seven scenarios twice, including mixed signatures and bogus controls.
+With a PQ-only parent DS, the validator still accepts a valid Ed25519 A
+signature when the PQ A signature is corrupted. This confirms current
+any-valid-signature behavior; it does not implement a require-PQ policy.
+Pinned BIND provenance, rollover transitions, a PowerDNS served-zone check,
+authenticated-DS policy design, original comparison and independent review
+remain open before Q044 can close.
 
 ## External implementation and deployment evidence
 
@@ -162,16 +166,16 @@ budgeting before broad migration.
    and BIND DS vector check](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md)
    passes; the [BIND authoritative-wire check](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md)
    verifies independently signed DNSKEY and A RRsets. The [KSK-anchored BIND
-   resolver route](../evidence/s05/PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md) and
-   [signed parent-DS adapter check](../evidence/s05/PQ-DNSSEC-BIND-DS-CHAIN-CANDIDATE.md)
-   now pass. Add a live parent-DS daemon route, mixed-algorithm BIND cases
-   and a PowerDNS served zone. Retain the completed
-   candidate expiry and signed-denial cases in the historical [26-workload replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md).
-   Retain the six implemented mixed classical/PQ and PQ-only DS controls in
-   the [32-workload candidate record](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md).
-   Review their ordinary any-valid path behavior independently. Broader
-   resolver-route interoperability and a separately designed require-PQ policy remain open.
-
+   resolver route](../evidence/s05/PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md),
+   [signed parent-DS adapter check](../evidence/s05/PQ-DNSSEC-BIND-DS-CHAIN-CANDIDATE.md),
+   and [live parent-DS route](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md)
+   pass. Retain expiry and signed-denial controls in the historical
+   [26-workload replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md)
+   and six mixed classical/PQ and PQ-only DS controls in the
+   [32-workload candidate](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md).
+   Pin the BIND build, add rollover transitions and a PowerDNS served zone,
+   and review the observed any-valid leaf result independently. Broader
+   interoperability and a separately designed require-PQ policy remain open.
 4. Preserve ordinary DNSSEC downgrade and unsupported-algorithm behavior as
    the default. Consider an explicit per-view `require-pq-dnssec` policy only
    after independent algorithm-18 interoperability and authenticated DS-based
@@ -189,8 +193,9 @@ budgeting before broad migration.
 S05 case `S05-PQ-DNSSEC-001` tracks algorithm-18 validation and mixed-DS
 behavior; algorithm 19 remains unsupported. Two source-bound 32-workload
 runs at `63f278f` include the earlier expiry/denial cases, six dual-chain
-workloads and large-answer TCP fallback. Q044
-remains open for broader resolver-route interoperability, authenticated-DS policy
-and independent disposition of the dual-chain behavior. The completed candidate
-expiry and signed-denial checks do not close those gates. This record does not claim production PQ readiness
-or slice acceptance.
+workloads and large-answer TCP fallback. The seven-scenario live parent-DS
+route records current any-valid-signature behavior. Q044 remains open for
+broader interoperability, authenticated-DS policy, rollover transitions and
+independent review. Candidate expiry and signed-denial checks do not close
+the gate. This record does not claim production PQ readiness or slice
+acceptance.

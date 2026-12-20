@@ -1,0 +1,72 @@
+; File written on Sun Dec 20 22:48:43 2026
+; dnssec-signzone version 9.21.30-dev
+.			60	IN SOA	a.root. hostmaster.root. (
+					1          ; serial
+					60         ; refresh (1 minute)
+					60         ; retry (1 minute)
+					600        ; expire (10 minutes)
+					60         ; minimum (1 minute)
+					)
+			60	RRSIG	SOA 15 0 60 (
+					20350101000000 20200101000000 64472 .
+					nrde9w26EWzsR6gE/o8IIWfJpDU8VDPXXC0J
+					lPSO4va+49BA/ws2gYRufLZZ06MwUJDFLK4Z
+					QCclW4O6Aot1Bw== )
+			60	NS	a.root.
+			60	RRSIG	NS 15 0 60 (
+					20350101000000 20200101000000 64472 .
+					Z9+Fjn+b9WTAfxu4yT6oPh6THzSyGUwQkHsd
+					E95h/jKy406LPlKG4bW+5wx811PsJ5RwlDRx
+					2VEs+ycNdiZ3AA== )
+			60	NSEC	a.root. NS SOA RRSIG NSEC DNSKEY
+			60	RRSIG	NSEC 15 0 60 (
+					20350101000000 20200101000000 64472 .
+					DBDGiyiEURmm43Lf+iDQVAHnXn3tQ0jGGTHP
+					sGNVHODPKpxjY+90j/UmIRUtBvTcYWk6XoAB
+					xPdXzu7/T7FKDA== )
+			60	DNSKEY	256 3 15 (
+					ACRPCCLCjhmRBPTRLSygzaTpWgl8c+7NJghi
+					4QBfsHQ=
+					) ; ZSK; alg = ED25519 ; key id = 64472
+			60	DNSKEY	257 3 15 (
+					itXQ/GPkeZZg5j8yzbPnhiwYntOeMkACtfKY
+					UFKc9o8=
+					) ; KSK; alg = ED25519 ; key id = 54080
+			60	RRSIG	DNSKEY 15 0 60 (
+					20350101000000 20200101000000 54080 .
+					TFgtnOGc7LoQiJAoNow9VTJXUiLca8q+M18L
+					kegNBhOACosCQJHM58mlN3AgHwr3plvOLd/t
+					QxfQJr/bu95RBQ== )
+			60	RRSIG	DNSKEY 15 0 60 (
+					20350101000000 20200101000000 64472 .
+					5Nub4Cs3eM0jwtfnbl5PhklcALuy7xXbBXiN
+					TlF2m18h/wBytmUmSPZIu2zPlU3lOU3iglgJ
+					gtuNodD3zpaMBw== )
+a.root.			60	IN A	127.0.0.1
+			60	RRSIG	A 15 2 60 (
+					20350101000000 20200101000000 64472 .
+					5MYI+YT4WOjBkwfayacE2uQJxiudhRAFNQ5C
+					arCmmw18ki0vvyHviZsMK6EyGQfqoHEDEOKD
+					/UXAe0XsIew+AQ== )
+			60	NSEC	test. A RRSIG NSEC
+			60	RRSIG	NSEC 15 2 60 (
+					20350101000000 20200101000000 64472 .
+					X4TsjVXDd6yGdcH4oLIW8fV7KldgsMetuYPJ
+					teVbGDZqndOJVUl8U00W2aYicANAxW5sxBwX
+					yOrV9NjpC9u4Aw== )
+test.			60	IN NS	ns.test.
+			60	DS	52581 15 2 (
+					60190631FA0478135A90F67B1911FF6A2665
+					461B1A426460582CE014A17025B8 )
+			60	RRSIG	DS 15 1 60 (
+					20350101000000 20200101000000 64472 .
+					NYi1ct4XGOGe8W0r4IlPX9QkM1Sec8eXdZE0
+					04Hm0eZ28wVn0USRasmQfqCzyCI4qF1BiThe
+					eLvs6o7IxiDcDQ== )
+			60	NSEC	. NS DS RRSIG NSEC
+			60	RRSIG	NSEC 15 1 60 (
+					20350101000000 20200101000000 64472 .
+					U+EsWf/aE0gyyJAY62zKuWQds4719ZIO+P7O
+					lcCOYMqbXjsqspTF28/2SDP0G9dXBGXkSbRs
+					ZHqz9K9eRfUUDQ== )
+ns.test.		60	IN A	127.0.0.13
