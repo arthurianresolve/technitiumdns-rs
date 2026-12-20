@@ -726,7 +726,11 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                     assert!(!ad, "{workload} unsupported RRSIG became secure");
                 }
                 (_, true) => {
-                    assert!(!ad, "CD query asserted AD for {workload}");
+                    assert_eq!(
+                        ad,
+                        disposition == "secure",
+                        "CD query authentication state for {workload}"
+                    );
                     assert_ne!(rcode, u16::from(ResponseCode::ServFail), "{workload} CD");
                 }
                 _ => unreachable!(),
