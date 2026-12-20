@@ -27,7 +27,7 @@ tokio-rustls.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]
-rcgen = { version = "0.14.12", default-features = false, features = ["ring"] }
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs"] }
 hickory-proto.workspace = true
 tdns-wire = { path = "../tdns-wire" }
 tdns-testkit = { path = "../tdns-testkit" }

@@ -11,6 +11,8 @@ use tokio::net::TcpListener;
 use tokio::time::timeout;
 use tokio_rustls::TlsAcceptor;
 
+use crate::TlsKeyExchangePolicy;
+use crate::crypto::aws_lc_provider;
 use crate::ingress::{
     ClientRequest, IngressLimits, ListenerName, Transport, serve_connections, serve_stream,
 };
@@ -19,10 +21,19 @@ use crate::ingress::{
 pub struct TlsIdentity {
     provider: Arc<CryptoProvider>,
     certificate: Arc<SingleCertAndKey>,
+    policy: TlsKeyExchangePolicy,
 }
 
 impl TlsIdentity {
     pub fn from_pem(certificates: &[u8], key: &[u8]) -> io::Result<Self> {
+        Self::from_pem_with_policy(certificates, key, TlsKeyExchangePolicy::ProviderDefault)
+    }
+
+    pub fn from_pem_with_policy(
+        certificates: &[u8],
+        key: &[u8],
+        policy: TlsKeyExchangePolicy,
+    ) -> io::Result<Self> {
         let certificates = CertificateDer::pem_slice_iter(certificates)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| {
@@ -37,24 +48,33 @@ impl TlsIdentity {
         let key = PrivateKeyDer::from_pem_slice(key).map_err(|_| {
             io::Error::new(io::ErrorKind::InvalidInput, "invalid TLS private key PEM")
         })?;
-        Self::from_der(certificates, key)
+        Self::from_der_with_policy(certificates, key, policy)
     }
 
     pub fn from_der(
         certificates: Vec<CertificateDer<'static>>,
         key: PrivateKeyDer<'static>,
     ) -> io::Result<Self> {
-        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        Self::from_der_with_policy(certificates, key, TlsKeyExchangePolicy::ProviderDefault)
+    }
+
+    pub fn from_der_with_policy(
+        certificates: Vec<CertificateDer<'static>>,
+        key: PrivateKeyDer<'static>,
+        policy: TlsKeyExchangePolicy,
+    ) -> io::Result<Self> {
+        let provider = Arc::new(aws_lc_provider(policy)?);
         let certificate = CertifiedKey::from_der(certificates, key, &provider)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
         Ok(Self {
             provider,
             certificate: Arc::new(SingleCertAndKey::from(certificate)),
+            policy,
         })
     }
 
     pub(crate) fn server_config(&self, alpn: &[u8], quic: bool) -> io::Result<ServerConfig> {
-        let versions: &[_] = if quic {
+        let versions: &[_] = if quic || self.policy == TlsKeyExchangePolicy::RequireHybrid {
             &[&rustls::version::TLS13]
         } else {
             rustls::DEFAULT_VERSIONS
@@ -162,6 +182,130 @@ mod tests {
         config.enable_early_data = true;
         config.alpn_protocols = vec![b"dot".to_vec()];
         (identity, Arc::new(config))
+    }
+
+    #[test]
+    fn s03_pq_tls_002_default_tls13_handshake_negotiates_hybrid_with_classical_fallback() {
+        let (identity, client_config) = dot_configs();
+        let default_server = identity.server_config(b"dot", false).unwrap();
+        let mut classical_provider = rustls::crypto::aws_lc_rs::default_provider();
+        classical_provider.kx_groups = vec![rustls::crypto::aws_lc_rs::kx_group::X25519];
+        let classical_server = ServerConfig::builder_with_provider(Arc::new(classical_provider))
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .unwrap()
+            .with_no_client_auth()
+            .with_cert_resolver(identity.certificate.clone());
+
+        for (server_config, expected_group) in [
+            (default_server, rustls::NamedGroup::X25519MLKEM768),
+            (classical_server, rustls::NamedGroup::X25519),
+        ] {
+            let host = ServerName::try_from("localhost").unwrap();
+            let mut client = ClientConnection::new(Arc::clone(&client_config), host).unwrap();
+            let mut server = ServerConnection::new(Arc::new(server_config)).unwrap();
+            for _ in 0..5 {
+                transfer(&mut client, &mut server);
+                transfer(&mut server, &mut client);
+                if !client.is_handshaking() && !server.is_handshaking() {
+                    break;
+                }
+            }
+            assert!(!client.is_handshaking() && !server.is_handshaking());
+            assert_eq!(
+                client.protocol_version(),
+                Some(rustls::ProtocolVersion::TLSv1_3)
+            );
+            assert_eq!(
+                client.negotiated_key_exchange_group().unwrap().name(),
+                expected_group
+            );
+            assert_eq!(
+                server.negotiated_key_exchange_group().unwrap().name(),
+                expected_group
+            );
+        }
+    }
+
+    #[test]
+    fn s03_pq_tls_003_required_hybrid_rejects_classical_only_peer() {
+        let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+        let cert = pair.cert.der().clone();
+        let key = PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap();
+        let identity = TlsIdentity::from_der(vec![cert.clone()], key).unwrap();
+        let provider = Arc::new(aws_lc_provider(TlsKeyExchangePolicy::RequireHybrid).unwrap());
+        let server_config = ServerConfig::builder_with_provider(provider)
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .unwrap()
+            .with_no_client_auth()
+            .with_cert_resolver(identity.certificate.clone());
+
+        let mut classical_provider = rustls::crypto::aws_lc_rs::default_provider();
+        classical_provider.kx_groups = vec![rustls::crypto::aws_lc_rs::kx_group::X25519];
+        let mut roots = RootCertStore::empty();
+        roots.add(cert).unwrap();
+        let client_config = ClientConfig::builder_with_provider(Arc::new(classical_provider))
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .unwrap()
+            .with_root_certificates(roots)
+            .with_no_client_auth();
+        let host = ServerName::try_from("localhost").unwrap();
+        let mut client = ClientConnection::new(Arc::new(client_config), host).unwrap();
+        let mut server = ServerConnection::new(Arc::new(server_config)).unwrap();
+        let mut wire = Vec::new();
+        while client.wants_write() {
+            client.write_tls(&mut wire).unwrap();
+        }
+        let mut input = wire.as_slice();
+        while !input.is_empty() {
+            server.read_tls(&mut input).unwrap();
+            if matches!(
+                server.process_new_packets(),
+                Err(rustls::Error::PeerIncompatible(
+                    rustls::PeerIncompatible::NoKxGroupsInCommon
+                ))
+            ) {
+                return;
+            }
+        }
+        panic!("required hybrid policy accepted a classical-only client");
+    }
+
+    #[test]
+    fn s03_pq_tls_001_ml_dsa_44_identity_completes_hybrid_handshake() {
+        let key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ML_DSA_44).unwrap();
+        let certificate = rcgen::CertificateParams::new(vec!["localhost".to_owned()])
+            .unwrap()
+            .self_signed(&key)
+            .unwrap();
+        let cert_der = certificate.der().clone();
+        let identity = TlsIdentity::from_der(
+            vec![cert_der.clone()],
+            PrivateKeyDer::try_from(key.serialize_der()).unwrap(),
+        )
+        .unwrap();
+        let server_config = identity.server_config(b"dot", false).unwrap();
+        let mut roots = RootCertStore::empty();
+        roots.add(cert_der).unwrap();
+        let client_config = ClientConfig::builder_with_provider(identity.provider.clone())
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .unwrap()
+            .with_root_certificates(roots)
+            .with_no_client_auth();
+        let host = ServerName::try_from("localhost").unwrap();
+        let mut client = ClientConnection::new(Arc::new(client_config), host).unwrap();
+        let mut server = ServerConnection::new(Arc::new(server_config)).unwrap();
+        for _ in 0..5 {
+            transfer(&mut client, &mut server);
+            transfer(&mut server, &mut client);
+            if !client.is_handshaking() && !server.is_handshaking() {
+                break;
+            }
+        }
+        assert!(!client.is_handshaking() && !server.is_handshaking());
+        assert_eq!(
+            client.negotiated_key_exchange_group().unwrap().name(),
+            rustls::NamedGroup::X25519MLKEM768
+        );
     }
 
     #[test]

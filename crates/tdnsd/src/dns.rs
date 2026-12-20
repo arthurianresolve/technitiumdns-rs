@@ -48,6 +48,7 @@ pub(crate) struct Config {
     pub(crate) proxy_rules: Vec<ProxyRule>,
     pub(crate) certificate: Option<PathBuf>,
     pub(crate) private_key: Option<PathBuf>,
+    pub(crate) require_hybrid: bool,
     pub(crate) upstream_udp: Option<SocketAddr>,
 }
 
@@ -130,7 +131,15 @@ impl Config {
         if let (Some(cert), Some(key)) = (self.certificate, self.private_key) {
             let cert = read_pem(cert, "certificate")?;
             let key = read_pem(key, "private key")?;
-            let identity = Arc::new(TlsIdentity::from_pem(&cert, &key)?);
+            let identity = Arc::new(if self.require_hybrid {
+                TlsIdentity::from_pem_with_policy(
+                    &cert,
+                    &key,
+                    tdns_transport::TlsKeyExchangePolicy::RequireHybrid,
+                )?
+            } else {
+                TlsIdentity::from_pem(&cert, &key)?
+            });
             if let Some(addr) = self.dot {
                 listeners.push(Listener::Dot(
                     TcpListener::bind(addr).await?,

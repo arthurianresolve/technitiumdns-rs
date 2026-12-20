@@ -23,7 +23,7 @@ use lifecycle::{Config, serve};
 
 const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-listen IP:PORT]\n\
     [--dot-listen IP:PORT] [--doh2-listen IP:PORT] [--doh3-listen IP:PORT] [--doq-listen IP:PORT]\n\
-    [--tls-cert PEM_PATH --tls-key PEM_PATH]\n\
+    [--tls-cert PEM_PATH --tls-key PEM_PATH] [--tls-require-hybrid]\n\
     [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust RULE]...\n\
     [--blocking-config JSON_PATH] [--forwarding-config JSON_PATH] [--forwarding-ca PEM_PATH] [--upstream-udp IP:PORT]\n\
     [--serve-stale-seconds 10..604800] [--outbound-v4 IPV4] [--outbound-v6 IPV6]\n\
@@ -44,6 +44,7 @@ struct Args {
     forwarding_ca: Option<PathBuf>,
     health: bool,
     proxy_waiters: Option<NonZeroUsize>,
+    require_hybrid: bool,
     stale_window: Option<u64>,
     outbound_sources: OutboundSources,
     ecs_max_v4: u8,
@@ -69,6 +70,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut forwarding_ca = None;
     let mut health = false;
     let mut proxy_waiters = None;
+    let mut require_hybrid = false;
     let mut stale_window = None;
     let mut outbound_v4 = None;
     let mut outbound_v6 = None;
@@ -142,6 +144,10 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             }
             "--tls-key" if dns.private_key.is_none() => {
                 dns.private_key = Some(args.next().ok_or(USAGE)?.into());
+            }
+            "--tls-require-hybrid" if !require_hybrid => {
+                require_hybrid = true;
+                dns.require_hybrid = true;
             }
             "--authority-config" if authority.is_none() => {
                 authority = Some(args.next().ok_or(USAGE)?.into());
@@ -262,6 +268,11 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         return Err("--forwarding-ca requires --forwarding-config".into());
     }
     let native_mode = resolver.is_some() || authority.is_some() || state.is_some();
+    if native_mode && require_hybrid {
+        return Err(
+            "--tls-require-hybrid is unavailable with native resolver configuration".into(),
+        );
+    }
     if native_mode
         && (forwarding.is_some()
             || dns.upstream_udp.is_some()
@@ -324,6 +335,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         forwarding_ca,
         health,
         proxy_waiters,
+        require_hybrid,
         stale_window,
         outbound_sources,
         ecs_max_v4: ecs_max_v4.unwrap_or(24),
@@ -368,10 +380,34 @@ fn dns_address_arg(args: &mut impl Iterator<Item = String>) -> Result<SocketAddr
     Ok(addr)
 }
 
-#[cfg(all(test, feature = "dnscrypt"))]
+#[cfg(test)]
 mod tests {
     use super::*;
 
+    #[test]
+    fn s03_pq_tls_004_require_hybrid_cli_policy_is_explicit() {
+        let args = [
+            "--tls-require-hybrid".to_owned(),
+            "--dot-listen".to_owned(),
+            "127.0.0.1:853".to_owned(),
+            "--tls-cert".to_owned(),
+            "fixture-cert.pem".to_owned(),
+            "--tls-key".to_owned(),
+            "fixture-key.pem".to_owned(),
+        ];
+        let config = arguments(args.into_iter()).unwrap().unwrap();
+        assert!(config.require_hybrid);
+        assert!(config.dns.require_hybrid);
+
+        let args = [
+            "--tls-require-hybrid".to_owned(),
+            "--resolver-config".to_owned(),
+            "resolver.json".to_owned(),
+        ];
+        assert!(arguments(args.into_iter()).is_err());
+    }
+
+    #[cfg(feature = "dnscrypt")]
     #[test]
     fn s05_dc_002_dnscrypt_only_listener_accepts_ingress_limits() {
         let mut key = [0x66; 32];
@@ -479,7 +515,11 @@ async fn run(config: Args) -> io::Result<()> {
                     "forwarding configuration requires a DNS listener",
                 ));
             }
-            forwarding::Prepared::load(&path, config.forwarding_ca.as_deref())
+            forwarding::Prepared::load(
+                &path,
+                config.forwarding_ca.as_deref(),
+                config.require_hybrid,
+            )
         })
         .transpose()?;
     let mut readiness = Vec::new();

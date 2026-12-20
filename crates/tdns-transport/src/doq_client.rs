@@ -9,10 +9,11 @@ use quinn::{ClientConfig, Endpoint, ReadToEndError, VarInt};
 use rustls::pki_types::CertificateDer;
 use rustls::pki_types::pem::PemObject;
 use rustls::{RootCertStore, version};
-use sha2::{Digest, Sha256};
 use tokio::time::{Instant, sleep_until};
 
 use crate::OutboundSources;
+use crate::TlsKeyExchangePolicy;
+use crate::crypto::{aws_lc_provider, trust_digest};
 
 const MAX_DNS_MESSAGE: usize = u16::MAX as usize;
 
@@ -25,6 +26,14 @@ pub struct DoqTrust {
 
 impl DoqTrust {
     pub fn from_pem(pem: &[u8]) -> io::Result<Self> {
+        Self::from_pem_with_policy(pem, TlsKeyExchangePolicy::ProviderDefault)
+    }
+
+    pub fn from_pem_requiring_hybrid(pem: &[u8]) -> io::Result<Self> {
+        Self::from_pem_with_policy(pem, TlsKeyExchangePolicy::RequireHybrid)
+    }
+
+    fn from_pem_with_policy(pem: &[u8], policy: TlsKeyExchangePolicy) -> io::Result<Self> {
         let certificates = CertificateDer::pem_slice_iter(pem)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| invalid("invalid upstream DoQ CA PEM"))?;
@@ -37,13 +46,12 @@ impl DoqTrust {
                 .add(certificate)
                 .map_err(|_| invalid("invalid upstream DoQ CA certificate"))?;
         }
-        let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
-            rustls::crypto::aws_lc_rs::default_provider(),
-        ))
-        .with_protocol_versions(&[&version::TLS13])
-        .map_err(io::Error::other)?
-        .with_root_certificates(roots)
-        .with_no_client_auth();
+        let mut tls =
+            rustls::ClientConfig::builder_with_provider(Arc::new(aws_lc_provider(policy)?))
+                .with_protocol_versions(&[&version::TLS13])
+                .map_err(io::Error::other)?
+                .with_root_certificates(roots)
+                .with_no_client_auth();
         tls.alpn_protocols = vec![b"doq".to_vec()];
         let crypto = QuicClientConfig::try_from(tls).map_err(io::Error::other)?;
         let mut client = ClientConfig::new(Arc::new(crypto));
@@ -52,7 +60,7 @@ impl DoqTrust {
         client.transport_config(Arc::new(transport));
         Ok(Self {
             client,
-            digest: Sha256::digest(pem).into(),
+            digest: trust_digest(pem, policy),
         })
     }
 

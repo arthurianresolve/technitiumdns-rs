@@ -30,6 +30,8 @@ use crate::{FIRST_ANSWER, QUESTION, require};
 pub mod client;
 pub mod forwarded;
 pub mod iterative;
+#[cfg(test)]
+mod pq;
 pub mod reference_peer;
 pub mod sharing;
 

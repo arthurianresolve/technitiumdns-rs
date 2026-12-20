@@ -1,5 +1,6 @@
 //! Bounded socket ingress for DNS transports.
 
+mod crypto;
 mod doh;
 mod doh3;
 mod doh_client;
@@ -15,6 +16,7 @@ mod proxy;
 mod quic;
 mod tls;
 
+pub use crypto::TlsKeyExchangePolicy;
 pub use doh::serve_doh2;
 pub use doh_client::exchange_doh;
 pub use doq_client::{DoqTrust, exchange_doq};

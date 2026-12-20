@@ -45,7 +45,7 @@ pub(crate) struct Prepared {
 }
 
 impl Prepared {
-    pub(crate) fn load(path: &Path, ca: Option<&Path>) -> io::Result<Self> {
+    pub(crate) fn load(path: &Path, ca: Option<&Path>, require_hybrid: bool) -> io::Result<Self> {
         let config = ForwardingConfig::read(File::open(path)?)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
         let mut peers = HashMap::new();
@@ -91,21 +91,36 @@ impl Prepared {
                             let (address, tls_name, doh_uri) = match protocol {
                                 PeerProtocol::Tls => {
                                     if trust.is_none() {
-                                        trust = Some(TlsTrust::from_pem(&read_ca(ca)?)?);
+                                        let pem = read_ca(ca)?;
+                                        trust = Some(if require_hybrid {
+                                            TlsTrust::from_pem_requiring_hybrid(&pem)?
+                                        } else {
+                                            TlsTrust::from_pem(&pem)?
+                                        });
                                     }
                                     let (address, name) = parse_tls_peer(endpoint)?;
                                     (address, Some(name), None)
                                 }
                                 PeerProtocol::Https => {
                                     if doh_trust.is_none() {
-                                        doh_trust = Some(TlsTrust::from_doh_pem(&read_ca(ca)?)?);
+                                        let pem = read_ca(ca)?;
+                                        doh_trust = Some(if require_hybrid {
+                                            TlsTrust::from_doh_pem_requiring_hybrid(&pem)?
+                                        } else {
+                                            TlsTrust::from_doh_pem(&pem)?
+                                        });
                                     }
                                     let (address, name, uri) = parse_https_peer(endpoint)?;
                                     (address, Some(name), Some(uri))
                                 }
                                 PeerProtocol::Quic => {
                                     if quic_trust.is_none() {
-                                        quic_trust = Some(DoqTrust::from_pem(&read_ca(ca)?)?);
+                                        let pem = read_ca(ca)?;
+                                        quic_trust = Some(if require_hybrid {
+                                            DoqTrust::from_pem_requiring_hybrid(&pem)?
+                                        } else {
+                                            DoqTrust::from_pem(&pem)?
+                                        });
                                     }
                                     let (address, name) = parse_quic_peer(endpoint)?;
                                     (address, Some(name), None)

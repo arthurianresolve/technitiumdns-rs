@@ -6,11 +6,13 @@ use std::sync::Arc;
 use rustls::pki_types::CertificateDer;
 use rustls::pki_types::ServerName;
 use rustls::pki_types::pem::PemObject;
-use rustls::{ClientConfig, RootCertStore};
-use sha2::{Digest, Sha256};
+use rustls::{ClientConfig, RootCertStore, version};
 use tokio::net::{TcpSocket, TcpStream, UdpSocket};
 use tokio::time::{Instant, sleep_until};
 use tokio_rustls::{TlsConnector, client::TlsStream};
+
+use crate::TlsKeyExchangePolicy;
+use crate::crypto::{aws_lc_provider, trust_digest};
 
 /// Distinguish a verified TLS certificate rejection from unrelated socket or
 /// HTTP failures without matching implementation-specific error text.
@@ -38,14 +40,26 @@ impl TlsTrust {
     }
 
     pub fn from_pem(pem: &[u8]) -> io::Result<Self> {
-        Self::from_pem_with_alpn(pem, b"dot")
+        Self::from_pem_with_alpn(pem, b"dot", TlsKeyExchangePolicy::ProviderDefault)
     }
 
     pub fn from_doh_pem(pem: &[u8]) -> io::Result<Self> {
-        Self::from_pem_with_alpn(pem, b"h2")
+        Self::from_pem_with_alpn(pem, b"h2", TlsKeyExchangePolicy::ProviderDefault)
     }
 
-    fn from_pem_with_alpn(pem: &[u8], alpn: &'static [u8]) -> io::Result<Self> {
+    pub fn from_pem_requiring_hybrid(pem: &[u8]) -> io::Result<Self> {
+        Self::from_pem_with_alpn(pem, b"dot", TlsKeyExchangePolicy::RequireHybrid)
+    }
+
+    pub fn from_doh_pem_requiring_hybrid(pem: &[u8]) -> io::Result<Self> {
+        Self::from_pem_with_alpn(pem, b"h2", TlsKeyExchangePolicy::RequireHybrid)
+    }
+
+    fn from_pem_with_alpn(
+        pem: &[u8],
+        alpn: &'static [u8],
+        policy: TlsKeyExchangePolicy,
+    ) -> io::Result<Self> {
         let certificates = CertificateDer::pem_slice_iter(pem)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid upstream CA PEM"))?;
@@ -64,13 +78,20 @@ impl TlsTrust {
                 )
             })?;
         }
-        let mut config = ClientConfig::builder_with_provider(Arc::new(
-            rustls::crypto::aws_lc_rs::default_provider(),
-        ))
-        .with_safe_default_protocol_versions()
-        .map_err(io::Error::other)?
-        .with_root_certificates(roots)
-        .with_no_client_auth();
+        let provider = Arc::new(aws_lc_provider(policy)?);
+        let mut config = if policy == TlsKeyExchangePolicy::RequireHybrid {
+            ClientConfig::builder_with_provider(provider)
+                .with_protocol_versions(&[&version::TLS13])
+                .map_err(io::Error::other)?
+                .with_root_certificates(roots)
+                .with_no_client_auth()
+        } else {
+            ClientConfig::builder_with_provider(provider)
+                .with_safe_default_protocol_versions()
+                .map_err(io::Error::other)?
+                .with_root_certificates(roots)
+                .with_no_client_auth()
+        };
         config.alpn_protocols = if alpn == b"h2" {
             vec![b"h2".to_vec(), b"http/1.1".to_vec()]
         } else {
@@ -78,7 +99,7 @@ impl TlsTrust {
         };
         Ok(Self {
             connector: TlsConnector::from(Arc::new(config)),
-            digest: Sha256::digest(pem).into(),
+            digest: trust_digest(pem, policy),
             alpn,
         })
     }
