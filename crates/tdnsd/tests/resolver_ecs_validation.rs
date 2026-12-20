@@ -805,9 +805,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                     assert_eq!(rcode, u16::from(ResponseCode::ServFail), "{workload}");
                     assert!(!ad, "{workload} unsupported RRSIG became secure");
                     assert!(
-                        errors
-                            .iter()
-                            .any(|error| matches!(error["code"].as_u64(), Some(6 | 7))),
+                        errors.iter().any(|error| error["code"] == 6),
                         "{workload} EDE"
                     );
                 }
@@ -831,6 +829,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                         denial_algorithms.contains(&18),
                         "{workload} omitted ML-DSA-44 proof"
                     );
+                    assert!(errors.iter().all(|error| error["code"] != 6));
                 }
                 ("bogus_denial", false) => {
                     assert_eq!(rcode, u16::from(ResponseCode::ServFail), "{workload}");
@@ -847,6 +846,15 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                         "CD query authentication state for {workload}"
                     );
                     assert_ne!(rcode, u16::from(ResponseCode::ServFail), "{workload} CD");
+                    assert_eq!(
+                        rcode,
+                        u16::from(if workload.ends_with("nxdomain") {
+                            ResponseCode::NXDomain
+                        } else {
+                            ResponseCode::NoError
+                        }),
+                        "{workload} CD response code"
+                    );
                     if matches!(disposition, "nodata" | "nxdomain" | "bogus_denial") {
                         assert!(authority_types.contains(&47), "{workload} CD omitted NSEC");
                         assert!(
@@ -859,25 +867,24 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             }
             thread::sleep(Duration::from_millis(20));
             let peer_queries = trace(&peer_trace);
-            let expected_peer_queries = if matches!(
-                workload,
-                "dnssec_algorithm_18" | "dnssec_algorithm_18_invalid"
-            ) {
-                10
-            } else {
-                8
+            let expected_peer_queries = match workload {
+                "dnssec_algorithm_18_expired_rrsig" if cd => 14,
+                "dnssec_algorithm_18_nodata" | "dnssec_algorithm_18_nxdomain" => 12,
+                "dnssec_algorithm_18_bad_denial" => 14,
+                "dnssec_algorithm_18_bad_nxdomain" => 16,
+                "dnssec_algorithm_18"
+                | "dnssec_algorithm_18_invalid"
+                | "dnssec_algorithm_18_expired_rrsig"
+                | "dnssec_algorithm_18_expired_dnskey"
+                | "dnssec_algorithm_18_bad_dnskey_rrsig"
+                | "dnssec_algorithm_18_missing_dnskey_rrsig" => 10,
+                _ => 8,
             };
-            if workload.starts_with("dnssec_algorithm_18_")
-                && !matches!(workload, "dnssec_algorithm_18_invalid")
-            {
-                assert!(peer_queries.len() >= 8, "{workload} CD={cd} peer work");
-            } else {
-                assert_eq!(
-                    peer_queries.len(),
-                    expected_peer_queries,
-                    "{workload} CD={cd} peer work"
-                );
-            }
+            assert_eq!(
+                peer_queries.len(),
+                expected_peer_queries,
+                "{workload} CD={cd} peer work"
+            );
             assert!(
                 peer_queries
                     .iter()
