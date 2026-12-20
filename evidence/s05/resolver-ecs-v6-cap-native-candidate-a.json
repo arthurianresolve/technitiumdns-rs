@@ -2,7 +2,7 @@
   "case": "S05-ECS-001",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "496e7d4b45172c2c6e24eeb6cecc929f10de1716",
+    "source_commit": "c0f66dfd6dca8a2be1fc4642aefad979ccf29622",
     "source_committed": true,
     "source_sha256": {
       "tools/reference/capture_native_ecs_v6_cap.sh": "93aa1a285992e450cca16f93f64e4c85cb9dc7f44daf0f59004c81b9b1a3dc89",
@@ -16,9 +16,9 @@
       "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
       "crates/tdns-resolver/src/native.rs": "a7d9fc9596aa1a48f048be782f3fcf4a7e1dd703db7792d8605ce386a64f0708",
       "crates/tdns-resolver/src/pool.rs": "a63f2a78d3a8d89ca9055af54072fdf11d3cc1ca3ffd3f508d305d7c97d89080",
-      "crates/tdns-resolver/src/backend.rs": "d2e4147601b6c1c195c0ce533ea84f0b6898715a5c7b2e6e09f77e7e2bd2ad18",
+      "crates/tdns-resolver/src/backend.rs": "8083111648b0bf39502d3d5c3d3cd38072f754158f873b25c592f14fdc0cf669",
       "crates/tdns-resolver/src/backend/diagnostics.rs": "dc4bd9541f55a4b905af4b7dbdba9943a996b0ae8f3f1dccdc39c8c8210b5232",
-      "crates/tdns-resolver/src/config.rs": "901dc4ec34ec57e2574b4c5bcff24b70c216adcebc082d14305d449a904b8f5c",
+      "crates/tdns-resolver/src/config.rs": "5b3f76b45ecf47505768f980fd520bf925022a4df18e72694356f93b1a2334ce",
       "crates/tdns-resolver/src/lib.rs": "058ba117241abd279ec9839dbde24193f832b0337157ce1c1fd7992c918201a8",
       "crates/tdns-resolver/src/reply.rs": "ce6f453134c73bed93937da3f25a31adcdb1370c38a87bb383a2733722c82462",
       "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
@@ -37,13 +37,13 @@
       "crates/tdns-wire/Cargo.toml": "fa0e054a9f6b564ffd5183ad8b814e32d699934c2fa9b21551c0adb775a8d3da",
       "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c"
     },
-    "daemon_executable_sha256": "0f2d2e1442a104d2c74a38f91c3447d4737b06c3a62a92f2b51191f5e31ff390",
+    "daemon_executable_sha256": "13cbae61df8633f1984032854fbf1f2012f20e639212b26b38356210c3ca829d",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "input_sha256": "90bf51c332f89f4232ad431ae87a560ce88e89548c25457427955230cbd76379",
     "original_reference_sha256": "7d06a5a08e72c53616bfca88eb2b998132aa147b3d89d5c740ae6724a0b184bd"
   },
   "process_ids": [
-    1839704
+    2034262
   ],
   "result": {
     "cold": {

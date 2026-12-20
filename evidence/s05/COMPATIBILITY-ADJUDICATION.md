@@ -120,6 +120,8 @@ historical observations and unresolved requirements cannot be erased by a
 blanket status change.
 
 
+| S05-NATIVE-DOT-ECS | Keep native DoT ECS enabled in the Rust candidate; the generated-certificate loopback regression verifies the capped request, TLS name, scoped cold reply, warm reuse and per-client ECS rendering. | Pinned-original DoT ECS comparison and independent review remain open; do not claim compatibility or S05 acceptance. |
+
 ## Added candidate route evidence
 
 The pending `S05-NATIVE-DOT-ECS` row enables native DoT ECS after an end-to-end generated-certificate candidate test. It still needs a pinned-original DoT ECS capture and independent review. DoH remains gated.
