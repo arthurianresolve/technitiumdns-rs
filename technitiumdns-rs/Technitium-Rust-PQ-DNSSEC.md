@@ -10,17 +10,20 @@ remain unsupported. This is resolver verification support only; the Rust
 DNSSEC signer does not produce ML-DSA keys or signatures.
 
 The [adapter tests](../tools/resolver-spike/src/validation_trials/pq.rs) cover
-valid and corrupted 14/15/18 chains, unsupported-only and mixed DS and RRSIG
-behavior for 16–19, and dual Ed25519/ML-DSA-44 chains. The [historical route
-probe](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md) predates the patch. A
-[26-workload replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md)
-covers expired signatures, signed denial and the shared DNSKEY RRset verifier
-correction. The later [32-workload source-bound replay](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md)
-passed twice, including six dual-chain cases, a PQ-only DS control and
-large-answer UDP truncation followed by TCP retry. The reply admission fix
-accepts an authenticated RRset with an additional unverified signature.
-Independent BIND/PowerDNS vectors, authenticated-DS policy, original
-comparison and independent review remain open under Q044.
+valid and corrupted 14/15/18 chains, plus unsupported-only and mixed DS and
+unsupported RRSIG behavior for 16–19. The
+[historical integrated route evidence](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md)
+predates the patch. The [earlier source-bound replay](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
+verified valid/bogus algorithm-18 routes, DS controls and large-answer
+UDP-to-TCP retry. The [26-workload replay at `fc8a9ac`](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md)
+adds DNSKEY/leaf expiry and signed-denial checks and remains historical.
+The [32-workload dual-chain replay at `63f278f`](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md)
+extends that scope with six mixed classical/PQ and PQ-only DS workloads.
+It preserves both signature algorithms on successful answers and rejects
+both invalid leaf signatures or an invalid PQ DNSKEY signature when only
+its PQ DS authenticates the child. These are candidate functional results.
+Independent BIND/PowerDNS vector interoperability, dual-chain disposition,
+authenticated-DS policy and independent review remain open before Q044 can close.
 
 ## External implementation and deployment evidence
 
@@ -144,11 +147,14 @@ budgeting before broad migration.
 2. Keep DNSSEC signing explicitly unsupported until key lifecycle, denial
    proofs, rollover and zone interoperability satisfy S10. Algorithm-19
    signing and validation require separate work.
-3. Retain the valid/bogus 14/15/18 adapter controls, expiry and signed-denial
-   cases, both one-valid-signature dual-chain cases and the PQ-only DS control
-   from the [32-workload replay](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md).
-   Cross-check algorithm-18 wire data against independent BIND and PowerDNS
-   fixtures, including large-answer UDP truncation and TCP retry.
+3. Retain the valid/bogus 14/15/18 adapter controls and algorithm-18 daemon
+   replay with UDP truncation and TCP retry. Cross-check algorithm-18 wire
+   data against independent BIND and PowerDNS fixtures. Retain the completed
+   candidate expiry and signed-denial cases in the historical [26-workload replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md).
+   Retain the six implemented mixed classical/PQ and PQ-only DS controls in
+   the [32-workload candidate record](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md).
+   Review their ordinary any-valid path behavior independently. Independent
+   vector interoperability and a separately designed require-PQ policy remain open.
 
 4. Preserve ordinary DNSSEC downgrade and unsupported-algorithm behavior as
    the default. Consider an explicit per-view `require-pq-dnssec` policy only
@@ -165,8 +171,10 @@ budgeting before broad migration.
    decision. S15 must keep algorithm 18 and 19 claims separate.
 
 S05 case `S05-PQ-DNSSEC-001` tracks algorithm-18 validation and mixed-DS
-behavior; algorithm 19 remains unsupported. Two isolated 32-workload daemon
-runs passed, including large-answer TCP fallback and dual classical/PQ chains.
-Q044 remains open for independent interoperability, authenticated-DS policy,
-original comparison and independent disposition. These candidate results do
-not establish production PQ readiness or slice acceptance.
+behavior; algorithm 19 remains unsupported. Two source-bound 32-workload
+runs at `63f278f` include the earlier expiry/denial cases, six dual-chain
+workloads and large-answer TCP fallback. Q044
+remains open for independent interoperability, dual-chain disposition,
+authenticated-DS policy and independent disposition. The completed candidate
+expiry and signed-denial checks do not close those gates. This record does not claim production PQ readiness
+or slice acceptance.

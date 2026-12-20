@@ -68,7 +68,13 @@ The original Hickory ledger above remains an audit of its pinned development
 snapshot. The runtime candidate `fc8a9ac` instead uses release `0.26.4` with
 two project-maintained patch sets, both based on upstream
 [`12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa`](https://github.com/hickory-dns/hickory-dns/tree/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa).
-The workspace manifests and lockfile identify their consumers.
+The workspace manifests and lockfile identify their consumers. Candidate
+`63f278f` retains these same vendored patch sets; the later dual-signature
+reply-admission correction is project-owned code in
+[`crates/tdns-resolver/src/reply.rs`](../crates/tdns-resolver/src/reply.rs).
+Its [candidate record](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md) and
+[decision scope](Technitium-Rust-Decision-Coverage.md#reply-admission-and-dual-signature-scope)
+remain separate from the historical upstream audit.
 
 | Local source | Change and retained provenance | Verification boundary |
 |---|---|---|

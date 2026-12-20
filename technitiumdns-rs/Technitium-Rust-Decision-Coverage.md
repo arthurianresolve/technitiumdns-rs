@@ -50,6 +50,23 @@ and [candidate replay](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md)
 identify the tested sources. Independent mapping and skipped-input review,
 the release denominator and release MC/DC remain open.
 
+### Reply admission and dual-signature scope
+
+At candidate `63f278f`, `S05-VALIDATION` also covers project-owned
+[`Reply::new_with_terminal`, `signature_limit` and `signature_render_limit`](../crates/tdns-resolver/src/reply.rs).
+The [focused regression](../crates/tdns-resolver/src/reply.rs) and
+[daemon cases](../crates/tdnsd/tests/resolver_ecs_validation.rs) exercise a secure
+RRset with an additional unverified signature, valid selected proof lifetime,
+failed proof and ordinary classical/PQ alternatives. This is separate from the
+vendored DNSKEY fallback obligation above.
+
+Inventory the actual admission, selected-signature and lifetime condition
+occurrences for each compiled configuration. Vary RRset proof, selected RRSIG
+proof, additional RRSIG state and validity times independently where feasible;
+retain unsupported iterator/closure paths and missing observations explicitly.
+Functional pass counts do not supply MC/DC pairs, and no structural coverage
+credit is added by the dual-chain replay.
+
 ### DNS policy and resolver decisions
 
 Use the [Q021–Q028 and Q043 cases](Technitium-Rust-DNS-Checks.md) to locate decisions. Split each variant used for a pair into separately identified test inputs before capture. The two parent cases per question organise the work. They do not imply a valid independence pair.
@@ -98,7 +115,7 @@ For [Q034–Q042](Technitium-Rust-Authority-Checks.md), the [source links](Techn
 | Q038 · `S07-UPDATE` and `S07-XFR` | Distinguish authenticated identity, zone permission, prerequisite, transfer continuity and permission to retry. |
 | Q039 · `S07-REFRESH` and `S10-ROLLOVER` | Review validity deadlines and bounds separately from the statistical distribution of due times. |
 | Q040 · `S05-VALIDATION` | Vary the proof verdict at the adapter with checking intent fixed. Check cache selection, AD and failure classification independently. |
-| Q044 · `S05-VALIDATION` | In the patched `hickory-net::dnssec::verify_dnskey_rrset`, hold DS authentication fixed and vary whether every DNSKEY was already an explicit trust anchor, then vary DNSKEY RRSIG validity. In `tdns-resolver` reply admission, hold checked data fixed while varying alternate and proving RRSIG status. The 32-workload daemon replay is functional evidence only; compiled condition occurrences and independent MC/DC pairs remain unmeasured. |
+| Q044 · `S05-VALIDATION` | In the patched `hickory-net::dnssec::verify_dnskey_rrset`, hold DS authentication fixed and vary whether every DNSKEY was already an explicit trust anchor, then vary DNSKEY RRSIG validity. In `tdns-resolver` reply admission, hold checked data fixed while varying alternate and proving RRSIG status. The historical 26-workload replay and current 32-workload daemon replay are functional evidence only; compiled condition occurrences and independent MC/DC pairs remain unmeasured. |
 | Q041 · `S10-RECOVERY` | Separate permission to restore from permission to activate. Test expiry, compromise and remaining references to the key. |
 | Q042 · `S15-IO` | Review admission, backend selection, readiness and fallback in each supported build. Preserve existing critical policy and identity decisions on every path. |
 
