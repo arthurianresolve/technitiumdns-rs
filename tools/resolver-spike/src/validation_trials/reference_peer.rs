@@ -871,7 +871,19 @@ pub(crate) async fn serve_at(
             reply.metadata.recursion_available = false;
             reply.metadata.recursion_desired = client_tree && message.metadata.recursion_desired;
         }
-        let reply_wire = reply.to_vec().map_err(io::Error::other)?;
+        let mut reply_wire = reply.to_vec().map_err(io::Error::other)?;
+        if tcp_stream.is_none() {
+            let udp_limit = message.edns.as_ref().map_or(512, |edns| {
+                usize::from(edns.max_payload().max(512))
+            });
+            if reply_wire.len() > udp_limit {
+                reply.metadata.truncation = true;
+                reply.answers.clear();
+                reply.authorities.clear();
+                reply.additionals.clear();
+                reply_wire = reply.to_vec().map_err(io::Error::other)?;
+            }
+        }
         let response_hex = (ecs_workload
             || workload == "unsolicited_ecs"
                 && client_tree
