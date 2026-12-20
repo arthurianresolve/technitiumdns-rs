@@ -380,63 +380,6 @@ fn dns_address_arg(args: &mut impl Iterator<Item = String>) -> Result<SocketAddr
     Ok(addr)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn s03_pq_tls_004_require_hybrid_cli_policy_is_explicit() {
-        let args = [
-            "--tls-require-hybrid".to_owned(),
-            "--dot-listen".to_owned(),
-            "127.0.0.1:853".to_owned(),
-            "--tls-cert".to_owned(),
-            "fixture-cert.pem".to_owned(),
-            "--tls-key".to_owned(),
-            "fixture-key.pem".to_owned(),
-        ];
-        let config = arguments(args.into_iter()).unwrap().unwrap();
-        assert!(config.require_hybrid);
-        assert!(config.dns.require_hybrid);
-
-        let args = [
-            "--tls-require-hybrid".to_owned(),
-            "--resolver-config".to_owned(),
-            "resolver.json".to_owned(),
-        ];
-        assert!(arguments(args.into_iter()).is_err());
-    }
-
-    #[cfg(feature = "dnscrypt")]
-    #[test]
-    fn s05_dc_002_dnscrypt_only_listener_accepts_ingress_limits() {
-        let mut key = [0x66; 32];
-        key[0] = 0x58;
-        let stamp = tdns_dnscrypt::Stamp::new(
-            "127.0.0.1:5443".parse().unwrap(),
-            key,
-            "2.dnscrypt-cert.example",
-        )
-        .unwrap()
-        .encode();
-        let args = [
-            "--dnscrypt-listen".to_owned(),
-            "127.0.0.1:5443".to_owned(),
-            "--dnscrypt-stamp".to_owned(),
-            stamp,
-            "--dnscrypt-bundle".to_owned(),
-            "unused-fixture-bundle".to_owned(),
-            "--dns-request-timeout-ms".to_owned(),
-            "1000".to_owned(),
-            "--dns-slots-per-peer".to_owned(),
-            "2".to_owned(),
-        ];
-        let config = arguments(args.into_iter()).unwrap().unwrap();
-        assert_eq!(config.dns_request_timeout, Duration::from_secs(1));
-        assert_eq!(config.dns_slots_per_peer.get(), 2);
-    }
-}
-
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     let config = match arguments(std::env::args().skip(1)) {
@@ -602,4 +545,61 @@ async fn run(config: Args) -> io::Result<()> {
         result = result.and(exit.map_err(io::Error::other).and_then(|exit| exit));
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn s03_pq_tls_004_require_hybrid_cli_policy_is_explicit() {
+        let args = [
+            "--tls-require-hybrid".to_owned(),
+            "--dot-listen".to_owned(),
+            "127.0.0.1:853".to_owned(),
+            "--tls-cert".to_owned(),
+            "fixture-cert.pem".to_owned(),
+            "--tls-key".to_owned(),
+            "fixture-key.pem".to_owned(),
+        ];
+        let config = arguments(args.into_iter()).unwrap().unwrap();
+        assert!(config.require_hybrid);
+        assert!(config.dns.require_hybrid);
+
+        let args = [
+            "--tls-require-hybrid".to_owned(),
+            "--resolver-config".to_owned(),
+            "resolver.json".to_owned(),
+        ];
+        assert!(arguments(args.into_iter()).is_err());
+    }
+
+    #[cfg(feature = "dnscrypt")]
+    #[test]
+    fn s05_dc_002_dnscrypt_only_listener_accepts_ingress_limits() {
+        let mut key = [0x66; 32];
+        key[0] = 0x58;
+        let stamp = tdns_dnscrypt::Stamp::new(
+            "127.0.0.1:5443".parse().unwrap(),
+            key,
+            "2.dnscrypt-cert.example",
+        )
+        .unwrap()
+        .encode();
+        let args = [
+            "--dnscrypt-listen".to_owned(),
+            "127.0.0.1:5443".to_owned(),
+            "--dnscrypt-stamp".to_owned(),
+            stamp,
+            "--dnscrypt-bundle".to_owned(),
+            "unused-fixture-bundle".to_owned(),
+            "--dns-request-timeout-ms".to_owned(),
+            "1000".to_owned(),
+            "--dns-slots-per-peer".to_owned(),
+            "2".to_owned(),
+        ];
+        let config = arguments(args.into_iter()).unwrap().unwrap();
+        assert_eq!(config.dns_request_timeout, Duration::from_secs(1));
+        assert_eq!(config.dns_slots_per_peer.get(), 2);
+    }
 }
