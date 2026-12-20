@@ -5,7 +5,7 @@ remains open.** This evidence checks current resolver route behavior with
 independently generated synthetic signed zones. It does not claim support for
 ML-DSA-44 or MTL-ML-DSA-44.
 
-The probe ran at source `9079e1e133077b28b95b8e68a3f053078ffa5013` using Rust
+The probe was rerun on source `15357834144864e67ee82e2f7196b5303aadc191` using Rust
 `1.99.1`, workspace lockfile SHA-256
 `0fd122a877ec800b41f1e1f3f94768c6bf01e26cc14e0a1e01334ff14b9a92db`, fixture
 daemon SHA-256
@@ -18,7 +18,7 @@ Each run asserted a distinct outer and inner network namespace, loopback-only
 connectivity, per-case peer and daemon process identities, exact source and
 DO behavior, and eight controlled upstream queries for each workload. The
 two typed summaries are byte-identical at SHA-256
-`d54c29a716fa39b77d3dd37a48aba20703b6fdebb32b25ca63a0f1d521fed7ec`.
+`0d0c140804e784d765e2be53e5e4b463d36ec41ee2631ddd208f17024ffd3990`.
 
 | Workload | Checked result | CD result |
 | --- | --- | --- |
@@ -50,7 +50,11 @@ The ignored run directories, including per-process provenance and full
 synthetic peer traces, remain outside Git at
 `.reference/q044-dnssec-algorithm-runs/run-1680435-1797784045427892281/` and
 `.reference/q044-dnssec-algorithm-runs/run-1680545-1797784056152606312/`.
-Both recorded source `9079e1e` and the same binary digests.
+The refreshed source-`1535783` runs are
+`.reference/q044-dnssec-algorithm-runs/run-1993845-1797790406930240566/` and
+`.reference/q044-dnssec-algorithm-runs/run-1994007-1797790415547946397/`. Both
+recorded source `1535783` and the same binary digests. The prior run identities
+above are historical.
 
 Remaining work: Hickory 0.26.4 has no algorithm-18 or algorithm-19 verifier,
 so this test cannot create known-valid or known-invalid ML-DSA signatures or

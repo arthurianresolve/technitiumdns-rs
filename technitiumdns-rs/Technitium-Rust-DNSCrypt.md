@@ -105,27 +105,13 @@ Before compiling the observer, run `python3 -B tools/decision-coverage/dnscrypt.
 
 ### Local branch integration
 
-The local `dev` merges of remote `f2cea2a`, `60fcb21` and `08524f4` with the
-resolver and authority work retain DNSCrypt as an optional feature. Both the
-default and DNSCrypt-enabled Rust 1.99.1 workspace suites passed after
-integration. Feature-enabled Clippy denied warnings; the evidence verifier
-passed 132 tests, and the API checker and local admin script test passed. The
-merged daemon initially omitted a DNSCrypt-only listener from two validation
-checks: legacy UDP upstream and custom ingress limits. The two S05-DC-002
-regressions above pass after the checks include the optional listener.
-Unbound, dnsdist, dnscrypt-proxy and Go peers were unavailable locally, so the
-new independent interoperability, signed-view and performance records in the
-[remote review](../evidence/dnscrypt/REVIEW.md) are retained as remote
-observations, not new local integration replays. The release gates in that
-review remain open. The decision collector initially failed on a stale
-management fixture after the daemon's `Config::bind` signature changed. The
-fixture now uses default ingress limits, and the [refreshed trace](../evidence/dnscrypt/decisions.json)
-binds the integrated manifests, crate sources and observer. Its site maps and
-event paths match the remote record. The recorded candidate pairs still need
-decision mapping, skipped-input proofs and independent review before any
-MC/DC coverage claim for the integrated build.
-DNSCrypt and S05/S06 acceptance remain scoped to their separately reviewed
-evidence.
+The recorded local `dev` merges of remote `f2cea2a`, `60fcb21` and `08524f4` with the resolver and authority work retained DNSCrypt as an optional feature. Both the default and DNSCrypt-enabled Rust 1.99.1 workspace suites passed after that integration. Feature-enabled Clippy denied warnings; the evidence verifier passed 132 tests, and the API checker and local admin script test passed. The merged daemon initially omitted a DNSCrypt-only listener from two validation checks: legacy UDP upstream and custom ingress limits. The two S05-DC-002 regressions passed after the checks included the optional listener.
+
+Unbound, dnsdist, dnscrypt-proxy and Go peers were unavailable locally, so the independent interoperability, signed-view and performance records in the [remote review](../evidence/dnscrypt/REVIEW.md) remain observations of their recorded builds. The release gates in that review remain open. The decision collector initially failed on a stale management fixture after the daemon's `Config::bind` signature changed. The fixture was updated to use default ingress limits, and the [decision trace](../evidence/dnscrypt/decisions.json) recorded the manifests, crate sources and observer for that integration.
+
+**Current trace freshness:** `python3 -B tools/decision-coverage/dnscrypt.py --freshness` fails for both protocol and admin source inputs at the committed `1535783` baseline. Treat the trace as historical. Refresh it with a full release-profile capture and an independent `python3 tools/decision-coverage/dnscrypt.py --release --check` replay before relying on it for current source. Decision mapping, skipped-input proofs and independent review remain required before assigning MC/DC credit. The [decision coverage plan](Technitium-Rust-Decision-Coverage.md#scope-before-measurement) and [gap register](../evidence/dnscrypt/DECISIONS.md) retain those obligations.
+
+DNSCrypt and S05/S06 acceptance remain scoped to their separately reviewed evidence.
 
 ### Reproduce
 

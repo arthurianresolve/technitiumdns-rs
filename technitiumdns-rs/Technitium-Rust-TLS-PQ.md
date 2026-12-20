@@ -21,20 +21,11 @@ needed before relying on ML-DSA identity certificates in deployments.
 
 ## DNSSEC boundary
 
-The locked Hickory `0.26.4` DNSSEC implementation represents algorithm 18 as
-`Unknown(18)` and cannot verify ML-DSA DNSKEYs or RRSIGs. A securely proven DS
-set containing only unsupported algorithms or digest types is treated as an
-insecure delegation, consistent with RFC 6840 §5.2. A mixed DS set can validate
-through a supported entry. A supported DS with only unsupported RRSIGs fails
-validation. These outcomes are covered by candidate diagnostic case
-`S05-PQ-DNSSEC-001`; they do not establish daemon integration or pinned
-Technitium parity.
+Locked Hickory `0.26.4` has no algorithm-18 or algorithm-19 verifier. An authenticated DS set containing only unsupported algorithms or digest types is treated as an insecure delegation, consistent with RFC 6840 §5.2. A mixed DS set can validate through a supported entry. A supported DS path with only unsupported RRSIGs fails validation.
 
-Do not describe the current resolver as ML-DSA capable. Add that capability
-only after the DNSSEC dependency can parse, validate and sign algorithm 18
-records, and after independent chain, rollover, denial, size, truncation and
-interop checks. Keep ML-DSA signing experimental until S10 and S15 evidence is
-reviewed.
+Case `S05-PQ-DNSSEC-001` now has [adapter diagnostics](../tools/resolver-spike/src/validation_trials/pq.rs) and [two integrated daemon runs](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md). The integrated runs cover valid algorithms 14/15 and unsupported-only DS, mixed DS and unsupported RRSIG paths for 16–19, with checked/CD clients, AD, EDE and peer-work assertions. Pinned Technitium parity remains unestablished.
+
+Algorithms 18 and 19 remain unsupported. Known-valid and invalid ML-DSA signatures, authenticated-DS downgrade policy and algorithm-18/19 large-answer UDP-to-TCP behavior remain Q044 gaps. Add capability claims only after the DNSSEC dependency and independent chain, rollover, denial, size and interoperability checks support them. Keep ML-DSA signing experimental until S10 and S15 evidence is reviewed.
 
 ## TLS checks
 
