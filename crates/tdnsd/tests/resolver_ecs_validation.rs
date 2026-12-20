@@ -3,8 +3,8 @@
 
 use std::fmt::Write as _;
 use std::fs::{self, File, OpenOptions};
-use std::io::{BufRead, BufReader, Write as _};
-use std::net::{SocketAddr, UdpSocket};
+use std::io::{BufRead, BufReader, Read as _, Write as _};
+use std::net::{SocketAddr, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
@@ -724,11 +724,29 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             edns.set_max_payload(1232);
             edns.set_dnssec_ok(true);
             query.set_edns(edns);
-            socket.send_to(&query.to_vec().unwrap(), listener).unwrap();
+            let query_wire = query.to_vec().unwrap();
+            socket.send_to(&query_wire, listener).unwrap();
             let mut bytes = [0; 4096];
             let (size, from) = socket.recv_from(&mut bytes).unwrap();
             assert_eq!(from, listener);
-            let reply = Message::from_vec(&bytes[..size]).unwrap();
+            let udp_reply = Message::from_vec(&bytes[..size]).unwrap();
+            let tcp_fallback = udp_reply.metadata.truncation;
+            let reply = if tcp_fallback {
+                let mut stream = TcpStream::connect(listener).unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .unwrap();
+                let length = u16::try_from(query_wire.len()).unwrap();
+                stream.write_all(&length.to_be_bytes()).unwrap();
+                stream.write_all(&query_wire).unwrap();
+                let mut length = [0; 2];
+                stream.read_exact(&mut length).unwrap();
+                let mut response = vec![0; usize::from(u16::from_be_bytes(length))];
+                stream.read_exact(&mut response).unwrap();
+                Message::from_vec(&response).unwrap()
+            } else {
+                udp_reply
+            };
             assert_eq!(reply.metadata.id, query.metadata.id, "{workload} CD={cd}");
             assert_eq!(reply.queries, query.queries, "{workload} CD={cd}");
             assert_eq!(reply.metadata.checking_disabled, cd, "{workload}");
@@ -785,7 +803,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             );
             observations.push(json!({
                 "cd":cd, "rcode":rcode, "ad":ad, "answer_types":answer_types,
-                "ede":errors, "peer_queries":peer_queries.len()
+                "ede":errors, "peer_queries":peer_queries.len(), "tcp_fallback":tcp_fallback
             }));
         }
         assert!(
