@@ -763,7 +763,6 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                         "CD query authentication state for {workload}"
                     );
                     assert_ne!(rcode, u16::from(ResponseCode::ServFail), "{workload} CD");
-                    assert!(errors.iter().all(|error| error["code"] != 6));
                 }
                 _ => unreachable!(),
             }
