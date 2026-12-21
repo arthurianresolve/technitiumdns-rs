@@ -429,7 +429,7 @@ and DO=0 reads both receive A31 without another peer query. At `04d7bbb`
 with only this test applied, the warm DO=1 read failed after the late plain
 reply evicted the complete entry. On the corrected source it passed three
 runs, including the full nine-test resolver failure file. This is a
-candidate-only daemon regression; the pinned-original concurrency result,
+candidate-only daemon regression; the pinned-original comparison,
 direct cache metadata and independent adjudication remain open.
 
 At `e2b7d5e`, the [current timeout-fallback pair](resolver-timeout-fallback-native-current-e2b7d5e/comparison.json)
@@ -438,3 +438,38 @@ denial pair](resolver-ecs-zero-denial-native-current-e2b7d5e/comparison.json)
 retained the prior typed client and peer outcomes. Both source-bound pairs
 passed their nine mutation controls. The late-ordering test above supplies
 the distinct daemon race check; these pairs remain sequential.
+
+## Pinned-original concurrent DO callers
+
+The [source-bound concurrent capture](resolver-timeout-fallback-concurrent-reference.json)
+uses case `S05-FAILURE-001` with the same question and view. In two isolated
+original-server processes, a DO=0 caller triggered one silent EDNS request
+and a plain retry. A DO=1 caller arrived while that retry was held. No
+second peer request appeared in the 150 ms held window. Releasing plain A32
+returned A32 at TTL 60 to both callers; subsequent DO=1 and DO=0 reads also
+returned A32 without peer work. The direct original cache query found A at
+TTL 60. Eight mutation controls rejected altered query DO, answer, peer
+work, cache state, assembly identity and process identity. The capture
+records both process IDs, raw-run digests and the pinned runner source; raw
+traces remain ignored under `.reference/`.
+
+The [pinned resolver task key](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5937)
+includes question and ECS, with no DO bit; this is consistent with the
+observed coalescing. The Rust candidate creates separate DO=0 and DO=1
+flights. Its daemon regression conditionally supplies A31 to the second
+EDNS lookup, completes it first, then supplies plain A32; the waiting DO=0
+caller receives A32 while both warm paths reuse A31. The original schedule
+cannot exercise a late plain response after a distinct complete answer
+under this same task key. The Rust ordering rule is a candidate-only
+proof-preservation policy. Its different peer work and DO=1 answer still
+require individual compatibility review; direct Rust daemon cache metadata
+and integrated S05 acceptance remain open. Rerunning the older
+timeout-fallback capture with the extended runner produced an identical
+normalized trial, control list and loaded assembly identities.
+
+| Observation | Pinned original | Rust daemon regression |
+| --- | --- | --- |
+| Peer work before release | EDNS then plain retry; no second request | EDNS then plain retry, plus separate DO=1 EDNS request |
+| Waiting DO=0 / DO=1 replies | A32 / A32 | A32 / A31 |
+| Warm DO=0 / DO=1 replies | A32 / A32; no peer work | A31 / A31; no peer work |
+| Cache state | Direct original query found A32 at TTL 60 | Inferred from warm answers; direct daemon state unobserved |

@@ -163,6 +163,10 @@ from compare_resolver_timeout_fallback import (
     CONTROLS as TIMEOUT_FALLBACK_CONTROLS,
     validate_report as validate_timeout_fallback_report,
 )
+from compare_resolver_timeout_fallback_concurrent import (
+    CONTROLS as TIMEOUT_FALLBACK_CONCURRENT_CONTROLS,
+    validate_source as validate_timeout_fallback_concurrent_source,
+)
 from compare_resolver_views import validate_candidate as validate_view_candidate, validate_report as validate_view_report
 from compare_resolver_view_admission import validate_report as validate_view_admission_report
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
@@ -1962,6 +1966,40 @@ if (fallback['input_sha256'] != hashlib.sha256(fallback_inputs).hexdigest()
     raise ValueError('S05 timeout-fallback provenance or controls changed')
 validate_timeout_fallback_report(fallback, json.loads(fallback_inputs))
 print('S05 original EDNS timeout recovered through a plain retry, then served a warm cached A with zero peer queries.')
+concurrent_input_path = s05 / 'resolver-timeout-fallback-concurrent-inputs.json'
+concurrent_reference_path = s05 / 'resolver-timeout-fallback-concurrent-reference.json'
+verify_group(ROOT, [concurrent_input_path, concurrent_reference_path],
+             '15636ceab3cba67d92aeeded0de3e39207c82877c5ea2663efb5bc54ad3b340e',
+             'S05 original concurrent plain-fallback source-bound pair')
+concurrent = json.loads(concurrent_reference_path.read_bytes())
+validate_timeout_fallback_concurrent_source(concurrent['source'], require_current=True)
+concurrent_replies = {
+    phase: {'id': 54340 + index, 'rcode': 0, 'address': '192.0.2.32',
+            'ttl': 60, 'response_do': False}
+    for index, phase in enumerate(('first', 'second', 'warm_do', 'warm_plain'))
+}
+if (concurrent['source']['source_commit'] !=
+        '5e5c6f943d8de0da1749177d4f7f18fc8cfa3967'
+        or concurrent['input_sha256'] != hashlib.sha256(
+            concurrent_input_path.read_bytes()).hexdigest()
+        or concurrent['controls_rejected'] != list(TIMEOUT_FALLBACK_CONCURRENT_CONTROLS)
+        or concurrent['provenance']['assemblies'] != fallback_provenance['assemblies']
+        or concurrent['provenance']['runtime'] != fallback_provenance['runtime']
+        or concurrent['provenance']['culture'] != fallback_provenance['culture']
+        or concurrent['provenance']['concurrent'] is not True
+        or len(set(concurrent['process_ids'])) != 2
+        or any(type(pid) is not int or pid <= 0 for pid in concurrent['process_ids'])
+        or set(concurrent['raw_sha256']) != {'a', 'b'}
+        or any(len(value) != 64 for value in concurrent['raw_sha256'].values())
+        or concurrent['trial'] != {
+            'replies': concurrent_replies,
+            'published': {'rcode': 0, 'records': [{'type': 1, 'ttl': 60}], 'ede': []},
+            'first_peer': [{'edns': True}, {'edns': False}],
+            'while_held_peer_queries': 0,
+            'warm_peer_queries': 0,
+        }):
+    raise ValueError('S05 original concurrent plain-fallback observation changed')
+print('S05 pinned original shared the DO=0 and DO=1 lookup during a held plain retry; both received A32 and served warm without a second peer request. Eight controls rejected.')
 timeout_fallback_historical = [
     s05 / 'resolver-timeout-fallback-native-candidate-a.json',
     s05 / 'resolver-timeout-fallback-native-candidate-b.json',

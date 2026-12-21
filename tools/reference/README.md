@@ -41,6 +41,18 @@ Review changed cases, inputs, provenance and outcomes before updating a
 pin. Keep prior records identifiable by commit. Rechecking a saved summary
 does not measure a new binary or confer release MC/DC credit.
 
+## Concurrent EDNS fallback reference
+
+Run `bash tools/reference/capture_resolver_reply.sh --timeout-fallback-concurrent`
+after committing the runner and comparator. It starts two isolated pinned
+C# server processes, holds the plain retry while a DO=1 caller joins, and
+checks both warm reads. The comparator rejects eight altered observations
+and records the runner source, assembly identity, process IDs and ignored
+raw-run digests in the reviewed
+[summary](../../evidence/s05/resolver-timeout-fallback-concurrent-reference.json).
+Keep the `reference-a.jsonl`, `reference-b.jsonl` and build output under
+`.reference/`; only the normalized summary belongs in Git.
+
 ## Offline regression checks
 
 At the reviewed commit the offline verifier accepted missing DNSSEC
