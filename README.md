@@ -104,6 +104,9 @@ view has an independent default route. Add `rules` to a view as a list of
 objects with `domains` and `target`. The latter has the same fields as a
 forwarding default. Exact names, suffixes and wildcards follow the existing
 forwarding policy. Each route and validation mode has its own cache identity.
+When a view validates by default and a conditional target sets `"validate": false`,
+its EDNS clients receive EDE 33 (`NegativeTrustAnchor`), including on cached
+replies. Disabling validation for the entire view generates no such diagnostic.
 
 Use `udp`, `tcp`, `tls` or `https` with a literal socket address. Encrypted
 targets also require `tls_name` for platform certificate verification. HTTPS

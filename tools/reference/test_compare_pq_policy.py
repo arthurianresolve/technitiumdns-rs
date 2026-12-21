@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class PqPolicyTests(unittest.TestCase):
     def setUp(self):
-        self.report = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-4dfe4c3.json').read_bytes())
+        self.report = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-baad7c8.json').read_bytes())
         self.summary = self.report['summary']
 
     def row(self, workload):

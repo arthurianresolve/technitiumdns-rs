@@ -64,7 +64,7 @@ test. It does not simulate power loss.
 failed because the signed driver installed a service observer with an
 incompatible argument list. The signed driver now uses the native fallback
 observer. [Job 155668315990](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50450820509/job/155668315990)
-then exposed a second mismatch. EDE 33 describes disabled validation even
-for an unsigned leaf. Only RRSIG presence depends on the leaf being signed.
+then exposed a second mismatch. At that checkpoint Rust emitted EDE 33 even
+for an unsigned leaf on a globally nonvalidating route. The [later correction](FAILURE-CACHE-REVIEW.md#negative-trust-anchor-disclosure) limits local EDE 33 to a conditional validation exception. Only RRSIG presence depends on the leaf being signed.
 The [corrected trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50451350327/job/155669985671)
 ran 33 routes twice and retained 64 additional-signature observations.

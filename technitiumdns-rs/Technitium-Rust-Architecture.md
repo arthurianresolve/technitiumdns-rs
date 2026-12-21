@@ -231,6 +231,9 @@ The [Q027 publication and recovery replay](../evidence/s05/FAILURE-CACHE-REVIEW.
 at `4dfe4c3` covers an exact stale entry expiring during a failed refresh.
 The [pinned original pair](../evidence/s05/resolver-expired-stale-failure-reference.json)
 confirmed failure reuse and recovery with the same two-second lifetime.
+The [EDE 33 correction](../evidence/s05/FAILURE-CACHE-REVIEW.md#negative-trust-anchor-disclosure)
+at `baad7c8` distinguishes a conditional validation exception from a
+globally nonvalidating view.
 The [paired cache observations](../evidence/s05/resolver-stale-referral-cache-4dfe4c3.json)
 cover the complementary case where the retained entry is still eligible.
 

@@ -198,6 +198,10 @@ and instrumented binaries recovered when either the retry deadline or the
 stale deadline expired first. The separate [late-failure replay](FAILURE-CACHE-REVIEW.md#failure-after-stale-expiry-during-refresh)
 covers eligibility expiring *before* failure publication.
 
+At `baad7c8` the [stock and instrumented repeats](resolver-stale-referral-cache-baad7c8.json)
+again retained one 1,134-byte eligible A with active retry and zero failures
+or flights. The capture also exercised recovery under both deadline orders.
+
 ## Reproduce
 
 Run from the repository root with the pinned isolated reference build present:

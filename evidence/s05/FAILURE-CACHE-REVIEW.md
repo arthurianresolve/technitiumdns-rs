@@ -542,14 +542,47 @@ The [Rust replay](../../tools/reference/replay_expired_stale_failure.py) now
 uses the [same settings](resolver-expired-stale-failure-inputs.json) and
 checks the five client answers against the frozen original. Both preserve
 the failed peer's diagnostics across the repeat. The original cleared DO
-on upstream requests and client replies. Rust set DO on both. Only Rust
+on upstream requests and client replies. Rust set DO on both. Rust at `40bd4cc`
 added EDE 33 to the three positive client replies. The pinned original
 calls 33 `NegativeTrustAnchor` and emits it for a conditional forwarding
 exception to enabled validation. This trial disabled validation globally.
-That diagnostic difference needs correction or explicit adjudication. Direct
+The diagnostic correction is described below. Direct
 Rust daemon failure-cache enumeration and compiled decision coverage remain open.
 
 Reproduce the original with `bash tools/reference/capture_expired_stale_failure.sh`.
 Raw packets and disposable configs stay under `.reference/`. The existing
 eight stale schedules and cold-failure schedule reproduced their frozen
 reports byte for byte after the shared C# harness change.
+
+
+### Negative trust anchor disclosure
+
+At `40bd4cc` the first positive reply in the expired-stale failure replay
+carried EDE 33. Comparing it with the original's empty EDE list failed at
+the prime. At `baad7c8` the same replay passes the prime, both failures and
+both recovery reads. The resolver still echoes client DO and fetches with DO.
+
+The pinned server attaches EDE 33 (`NegativeTrustAnchor`) after forwarding
+through a zone that disables an otherwise enabled validation policy.
+The Rust resolver now applies the diagnostic when a selected conditional
+forwarder disables its view's default validation. It appends it to the
+client's EDNS response after lookup, preserving the existing failure
+diagnostics and keeping the exception out of cached data. A globally
+nonvalidating forwarder or iterator supplies no local EDE 33.
+[Original selection condition](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3889-L3900)
+
+The [route regression](../../crates/tdns-resolver/src/native/do_tests.rs)
+selects the same nonvalidating named forwarder in two configurations.
+For DO-clear EDNS requests the validating view returned EDE 22, 13 and 33
+on both the cold SERVFAIL and the cached repeat. With default validation
+off, both replies carried only 22 and 13. Each configuration contacted the
+peer once. The [signed-route matrix](../../tools/reference/replay_signed_routes.py)
+checks default iteration and conditional forwarding over UDP, DoT and DoH,
+including warm, CD and no-EDNS reads. Both isolated passes completed 33
+route comparisons each, followed by signed stale and denial checks. The
+[42 DNSSEC workloads](pq-dnssec-algorithms-baad7c8.json) and
+[55 validation policy scenarios](pq-dnssec-policy-baad7c8.json) also passed
+twice with the same outcomes as at `4dfe4c3`. The locked Rust 1.99.1
+workspace suite passed 957 tests with 14 ignored. The offline evidence
+verifier passed 255 tests. Independent review of signature visibility,
+upstream DO and compiled decision coverage remains open.

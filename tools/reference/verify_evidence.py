@@ -1936,31 +1936,28 @@ verify_stale_referral_cache_record(stale_referral_cache, require_current=False,
                                    observer_commit='0438c84d67497afbd896f894a9d33f807e7d791d')
 print('S05 e61150d disposable stale-referral observer confirms retained cache and retry state; instrumented wire outcomes match the stock daemon pair. This observer is historical at the current candidate.')
 
-previous_cache_path = s05 / 'resolver-stale-referral-cache-356b477.json'
-verify_group(ROOT, [previous_cache_path],
-             '979d84fb9065bfec7d974783f73e93d0287a4b5814b5d8bfc2ea8563f99ac563',
-             'S05 historical 356b477 stale-referral stock and cache publication observation')
-previous_cache = json.loads(previous_cache_path.read_bytes())
-verify_stale_referral_cache_record(previous_cache, require_current=False)
-
-stale_referral_cache_current_path = s05 / 'resolver-stale-referral-cache-4dfe4c3.json'
-stale_referral_cache_current = json.loads(stale_referral_cache_current_path.read_bytes())
-verify_group(ROOT, [stale_referral_cache_current_path],
-             '394766683a95e535323173027b3b293e51a0ef0273dc8dbbcb3fec647f8965e2',
-             'S05 current stale-referral stock and cache publication observation')
-verify_stale_referral_cache_record(stale_referral_cache_current)
-current_stock = [json.loads((s05 / f'resolver-stale-referral-daemon-current-4dfe4c3-{run}.json').read_bytes())
-                 for run in ('a', 'b')]
-if any(report['result'] != current_stale_referral['result']
-       for report in current_stock):
-    raise ValueError('S05 current stale-referral client or peer outcome changed')
 def stale_cache_state(record):
     return [{key: value for key, value in snapshot.items() if key != 'pid'}
             for snapshot in record['runs'][0]['snapshots']]
-if any(stale_cache_state(prior) != stale_cache_state(stale_referral_cache_current)
-       for prior in (stale_referral_cache, previous_cache)):
-    raise ValueError('S05 current stale-referral cache publication state changed')
-print('S05 current 4dfe4c3 stale-referral stock and observer pairs retain the historical client, peer and cache publication outcomes; independent deviation review remains open.')
+
+
+current_s05_runtime = 'baad7c87a603b45c7318b3439f49068271b13645'
+current_s05_short = current_s05_runtime[:7]
+for revision, expected_digest in [
+        ('356b477', '979d84fb9065bfec7d974783f73e93d0287a4b5814b5d8bfc2ea8563f99ac563'),
+        ('4dfe4c3', '394766683a95e535323173027b3b293e51a0ef0273dc8dbbcb3fec647f8965e2'),
+        (current_s05_short, '2ddd7c5b6a4fe94d67f40264c36a16315db3743e1d518b9068c30cb1108d4180')]:
+    path = s05 / f'resolver-stale-referral-cache-{revision}.json'
+    verify_group(ROOT, [path], expected_digest, f'S05 {revision} stale-referral cache publication')
+    record = json.loads(path.read_bytes())
+    verify_stale_referral_cache_record(record, require_current=revision == current_s05_short)
+    if stale_cache_state(record) != stale_cache_state(stale_referral_cache):
+        raise ValueError(f'S05 {revision} stale-referral cache publication state changed')
+    for run in ('a', 'b'):
+        stock_path = s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
+        if json.loads(stock_path.read_bytes())['result'] != current_stale_referral['result']:
+            raise ValueError(f'S05 {revision} stale-referral client or peer outcome changed')
+print(f'S05 current {current_s05_short} stale-referral stock and observer pairs retain historical client, peer and cache publication outcomes; independent review remains open.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)
@@ -3478,12 +3475,14 @@ pq_mtl_policy_source = verify_pq_mtl_record(s05 / 'pq-dnssec-mtl-497990e.json',
 pq_mtl_previous_runtime = verify_pq_mtl_record(s05 / 'pq-dnssec-algorithms-a869b00.json',
     '8fe558c06649fda1835c75b7bb631da941f568c68dbb8989c7f6b37dc6746752',
     'a869b00c22282860b25243a932e0fb28a54dc47a', require_current=False)
-pq_mtl_current = verify_pq_mtl_record(s05 / 'pq-dnssec-algorithms-4dfe4c3.json',
+pq_mtl_retry = verify_pq_mtl_record(s05 / 'pq-dnssec-algorithms-4dfe4c3.json',
     '84c0b9b72f5be7db74e0bbb85e71e830f0dc4f990419ab7befc94d1599bead04',
-    '4dfe4c3c3658d93c29a9956b66d0af8d518e782b', require_current=True)
-if not (pq_mtl_current['cases'] == pq_mtl_previous_runtime['cases']
-        == pq_mtl_policy_source['cases']
-        == pq_mtl_previous['cases'] == pq_mtl_summary['cases']):
+    '4dfe4c3c3658d93c29a9956b66d0af8d518e782b', require_current=False)
+pq_mtl_current = verify_pq_mtl_record(s05 / f'pq-dnssec-algorithms-{current_s05_short}.json',
+    'd0200cd881760732ce01639400bc51dab6a2afaa4ca8972dc77a396e263dd00d',
+    current_s05_runtime, require_current=True)
+if not (pq_mtl_current['cases'] == pq_mtl_retry['cases'] == pq_mtl_previous_runtime['cases']
+        == pq_mtl_policy_source['cases'] == pq_mtl_previous['cases'] == pq_mtl_summary['cases']):
     raise ValueError('S05 MTL DNSSEC current outcomes differ from the earlier 42-workload record')
 pq_old_rows = {row['workload']: row for row in pq_current['cases']}
 pq_mtl_rows = {row['workload']: row for row in pq_mtl_summary['cases']}
@@ -3507,7 +3506,7 @@ for name in pq_mtl_new:
                                             for algorithm in observation['denial_algorithms']]
     if normalized != pq_old_rows[normalized['workload']]:
         raise ValueError(f'S05 MTL DNSSEC validation or peer-work disposition changed: {name}')
-print('S05 current DNSSEC algorithm evidence at 4dfe4c3 retains 42 workloads from two isolated runs across algorithms 14–19; earlier source-bound records remain historical.')
+print(f'S05 current DNSSEC algorithm evidence at {current_s05_short} retains 42 workloads from two isolated runs across algorithms 14–19; earlier source-bound records remain historical.')
 
 def checked_policy(filename, expected_digest, *, require_current):
     data = (s05 / filename).read_bytes()
@@ -3518,11 +3517,13 @@ def checked_policy(filename, expected_digest, *, require_current):
 
 previous_policy = checked_policy('pq-dnssec-policy-a869b00.json',
     'c1a00d19ae91042ffb933da938bcc6cd647fa1dd908c495ea52f6e18977dd512', require_current=False)
-current_policy = checked_policy('pq-dnssec-policy-4dfe4c3.json',
-    'a86fb785e5aba51a16aafc8e1a0962a381e4b4470f282185fbd0c8c9af34b245', require_current=True)
-if current_policy['cases'] != previous_policy['cases']:
+retry_policy = checked_policy('pq-dnssec-policy-4dfe4c3.json',
+    'a86fb785e5aba51a16aafc8e1a0962a381e4b4470f282185fbd0c8c9af34b245', require_current=False)
+current_policy = checked_policy(f'pq-dnssec-policy-{current_s05_short}.json',
+    '56166cecae51897f9106ec8c700ca05774541e4c537637429c446f6b98e45018', require_current=True)
+if not (current_policy['cases'] == retry_policy['cases'] == previous_policy['cases']):
     raise ValueError('S05 advertised-PQ policy outcomes differ from the earlier 55-scenario record')
-print('S05 advertised-PQ policy at 4dfe4c3 retains 55 scenarios from two isolated runs across five routes, with ordinary/strict, cold/warm, CD, hybrid TLS and ECS controls.')
+print(f'S05 advertised-PQ policy at {current_s05_short} retains 55 scenarios from two isolated runs across five routes, with ordinary/strict, cold/warm, CD, hybrid TLS and ECS controls.')
 
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
