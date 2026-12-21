@@ -9,7 +9,9 @@ using System.Text.Json.Nodes;
 using DnsServerCore;
 using DnsServerCore.Dns;
 using Org.BouncyCastle.Crypto.Signers;
+using TechnitiumLibrary.Net;
 using TechnitiumLibrary.Net.Dns;
+using TechnitiumLibrary.Net.Dns.ClientConnection;
 using TechnitiumLibrary.Net.Dns.EDnsOptions;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
@@ -23,6 +25,8 @@ using var manifest = JsonDocument.Parse(File.ReadAllText(args[1]));
 using var commonReference = JsonDocument.Parse(File.ReadAllText(args[2]));
 using var inputs = JsonDocument.Parse(File.ReadAllText(args[3]));
 var spec = inputs.RootElement;
+int? scopeView = spec.TryGetProperty("signed_scope_view", out var selectedScopeView)
+    ? selectedScopeView.GetInt32() : null;
 bool iterative = spec.TryGetProperty("iterative", out var iteration) && iteration.GetBoolean();
 var trial = spec.GetProperty("trials")[int.Parse(args[4], CultureInfo.InvariantCulture)];
 string scenario = trial.GetProperty("scenario").GetString()!;
@@ -74,8 +78,14 @@ if (spec.TryGetProperty("wait_before_refresh_ms", out var waitBeforeRefresh))
         throw new InvalidDataException("Signed stale pre-refresh wait is outside the isolated capture limit");
     plannedDelayMs = checked(plannedDelayMs + milliseconds);
 }
-using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(8000 + plannedDelayMs));
-var endpoint = new IPEndPoint(IPAddress.Loopback, 54058);
+using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(
+    scopeView.HasValue ? 20000 : 8000 + plannedDelayMs));
+var endpoint = new IPEndPoint(scopeView switch {
+    0 => IPAddress.Parse("127.0.0.51"),
+    1 => IPAddress.Parse("127.0.0.52"),
+    null => IPAddress.Loopback,
+    _ => throw new InvalidDataException("Unknown signed-scope fixture view"),
+}, 54058);
 await using var log = new LogManager(true, config);
 await using var server = new DnsServer(config, config, endpoint, log, "fixture.example");
 server.Recursion = DnsServerRecursion.Allow;
@@ -93,6 +103,14 @@ if (ecsTrial)
         server.EDnsClientSubnetIPv6PrefixLength = cap;
     else
         server.EDnsClientSubnetIPv4PrefixLength = cap;
+}
+if (scopeView is int view)
+{
+    if (!ecsTrial || !validation || iterative)
+        throw new InvalidDataException("Signed-scope capture requires validated ECS forwarding");
+    server.CacheZoneManager.MinimumRecordTtl = 0;
+    DnsClientConnection.IPv6SourceAddresses =
+        [NetworkAddress.Parse(view == 0 ? "2001:db8::22/128" : "2001:db8::23/128")];
 }
 bool stale = trial.TryGetProperty("release", out _);
 if (stale)
@@ -120,7 +138,9 @@ int recordType = spec.TryGetProperty("record_type", out var requestedType) ? req
 if (recordType is not (1 or 28))
     throw new InvalidDataException("Signed stale fixture requires an A or AAAA question");
 var question = new DnsQuestionRecord(questionName, (DnsResourceRecordType)recordType, DnsClass.IN);
-if (stale)
+if (scopeView.HasValue)
+    await ResolverSignedEcsScopes.ObserveAsync(server, questionName, timeout.Token);
+else if (stale)
 {
     var signedStale = await ResolverSignedStale.CaptureAsync(spec, trial, server, question, client, endpoint,
         config, peerTrace, timeout.Token);

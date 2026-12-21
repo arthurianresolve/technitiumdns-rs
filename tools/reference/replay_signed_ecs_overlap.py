@@ -49,7 +49,8 @@ class Peer:
         require(query.flags & dns.flags.RD and query.flags & dns.flags.CD
                 and query.ednsflags & dns.flags.DO, 'unexpected validation flags on encrypted peer')
         row = dict(source=source, name=item.name.to_text(), type=to_text(item.rdtype),
-                   ecs=None, transport=transport)
+                   ecs=None, transport=transport, rd=bool(query.flags & dns.flags.RD),
+                   cd=bool(query.flags & dns.flags.CD), do=bool(query.ednsflags & dns.flags.DO))
         self.queries.append(row)
         if item.rdtype == A:
             ecs, = subnet
@@ -143,16 +144,22 @@ async def send(client, destination, address, source=None):
     return message
 
 
-async def read(client, destination, query, peer, phase, view, started):
+async def receive_signed(client, destination, query, peer):
     wire, source = await asyncio.wait_for(asyncio.get_running_loop().sock_recvfrom(client, 4096), 4)
     reply = dns.message.from_wire(wire)
-    require(source == destination and query.is_response(reply)
-            and reply.flags & dns.flags.AD and not reply.authority and not reply.additional,
-            'signed overlap reply source, authentication or sections differ')
+    require(source == destination and query.is_response(reply) and not reply.authority
+            and not reply.additional, 'signed ECS reply source or sections differ')
+    require(len(reply.answer) == 2, f'unexpected signed ECS reply: {reply}; peer: {peer.errors}')
     rrset, signature = reply.answer
     require(rrset.name == signature.name == LEAF and rrset.rdtype == A and signature.rdtype == RRSIG
             and len(rrset) == len(signature) == 1, 'signed overlap reply records differ')
     verify_signature((rrset, signature), LEAF, peer.records['signed'], int(time.time()))
+    return reply, rrset
+
+
+async def read(client, destination, query, peer, phase, view, started):
+    reply, rrset = await receive_signed(client, destination, query, peer)
+    require(reply.flags & dns.flags.AD, 'signed overlap reply lacks AD')
     ecs, = reply.options
     request_ecs, = query.options
     require(ecs.otype == dns.edns.ECS and ecs.address == request_ecs.address
