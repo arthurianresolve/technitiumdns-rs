@@ -200,7 +200,11 @@ def check_trial(trial, before):
                          ('test', 'DS'), ('.', 'DNSKEY')} <= {(q[2], q[3]) for q in work},
                     'missing TCP fallback or trust chain')
         elif label.endswith('warm'):
-            require(not work, 'warm lookup reached authority')
+            if actor == 'recursor' and scenario == 'online-nsec3' and name in (auth.ABSENT, MISSING_ALIAS):
+                require(work == [[transport, '127.0.0.23', auth.ABSENT[:-1], 'A']
+                                 for transport in ('udp', 'tcp')], 'NSEC3 negative repeat differs')
+            else:
+                require(not work, f'{actor} {scenario} {label}: warm lookup reached authority')
     require(pos == len(trial['queries']), 'unattributed peer work')
 
 
