@@ -6,6 +6,12 @@
 - **Candidate-only change.** Use the frozen reviewed baseline and rerun the affected cases and slice suite. Keep expected data outside the candidate's write path. Record candidate commit, dirty state, toolchain, lockfile digest, target, features and input digests.
 - **Initial capture or changed baseline.** Use the pinned C# source in a separate development environment. When an upstream, fixture, setup or comparator changes, compare old and new reference runs on common inputs before Rust replay. Version replacements, explain retired cases and reopen affected conclusions. Never regenerate expected values from candidate output.
 
+## Review freshness and decisions
+
+- Validate an archived report against its recorded source, build, fixtures, observer and comparison rules. Preserve the report and its original scope. For a claim about the current candidate, compare those inputs with the current source, build and test setup, including vendored runtime code when it affects the case. Identify the changed input, the assertions it affects and the replay required. A newer branch tip alone does not prove that the tested runtime changed.
+- Record the status of each assertion, intentional deviation and slice acceptance independently. A passing scoped replay supports the assertions it exercised. A pending candidate deviation leaves an earlier acceptance record valid within its recorded scope unless the change invalidates that evidence. Reopen affected gates and track the applicable integrated reruns.
+- Use `technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv` for deviation status and the slice's adjudication table for engineering disposition, remaining evidence and reviewer decision. When changing the S05 table schema, update `tools/reference/compat_deviations.py` and its tests together. The checker verifies structure and ID agreement. Approval requires the linked candidate comparison and independent review.
+
 ## Build the reference only when needed
 
 For S00 read Q001–Q007 and the project build instructions. Resolve the DnsServer and TechnitiumLibrary pins from the same file ledger. Verify the source blobs needed for the behaviour. Build the matching .NET 10 projects in sibling directories. Confirm all five referenced DLLs and distinguish built outputs from loaded assemblies. Record the SDK, runtime, paths, hashes, culture, checked arithmetic, licence inventory and SBOM. Change one expected assembly digest in a disposable manifest and require rejection before capture.
