@@ -130,7 +130,7 @@ def check_reply(row, scenario, actor, name, udp, cd, label, before):
     tc = udp and not error
     rcode = 2 if error else 3 if nxdomain else 0
     ede = [9 if actor == 'recursor' and bad_ds else 6] if bogus else []
-    if actor == 'recursor' and label == 'absent-warm':
+    if actor == 'recursor' and label == 'absent-warm' and scenario != 'online-nsec3':
         ede = [29]  # PowerDNS labels cached negative answers with RFC 8914/IANA EDE 29.
     require(type(row['rcode']) is int and row['rcode'] == rcode and row['ad'] is (not bogus)
             and row['tc'] is tc and row['cd'] is cd and row['aa'] is False
