@@ -30,7 +30,7 @@ class ObserverProvenanceTests(unittest.TestCase):
         path = ROOT / 'evidence/s05/resolver-stale-referral-cache-356b477.json'
         snapshots = json.loads(path.read_bytes())['runs'][0]['snapshots']
         snapshots[1]['entries'][0]['charge'] += 1
-        with self.assertRaisesRegex(ValueError, 'retained stale entry or charge changed'):
+        with self.assertRaisesRegex(ValueError, 'retained stale entry or charge differs'):
             verify_rows(snapshots)
 
     def test_publication_requires_integer_cache_counters(self):
@@ -54,6 +54,17 @@ class ObserverProvenanceTests(unittest.TestCase):
                 for row in changed:
                     row['entries'][0][field] = value
                 with self.assertRaisesRegex(ValueError, 'unscoped cache entry differs'):
+                    verify_rows(changed)
+
+    def test_referral_cache_key_requires_boolean_fields(self):
+        path = ROOT / 'evidence/s05/resolver-stale-referral-cache-356b477.json'
+        snapshots = json.loads(path.read_bytes())['runs'][0]['snapshots']
+        for field, value in [('need_signatures', 1), ('signatures_requested', 1),
+                             ('validating', 0)]:
+            with self.subTest(field=field):
+                changed = copy.deepcopy(snapshots)
+                changed[1]['entries'][0][field] = value
+                with self.assertRaisesRegex(ValueError, 'retained stale entry or charge differs'):
                     verify_rows(changed)
 
     def test_stock_executable_cannot_supply_instrumented_reports(self):

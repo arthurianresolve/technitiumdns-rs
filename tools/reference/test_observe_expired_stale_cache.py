@@ -24,7 +24,9 @@ class ExpiredStaleCacheTests(unittest.TestCase):
             ((2, 'snapshots', 1, 'failure', 'remaining_ms'), 0, 'typed caller failure'),
             ((2, 'snapshots', 2, 'entry', 'retry_active'), True, 'fresh cache entry'),
             ((2, 'snapshots', 2, 'pid'), runs[0]['pid'], 'publication process'),
-            ((0, 'replies', 'recovered', 'ttl'), 1, 'wire outcomes'),
+            ((0, 'replies', 'recovered', 'ttl'), 1, 'wire outcome'),
+            ((0, 'replies', 'recovered', 'ttl'), float(expected['recovered']['ttl']), 'wire outcome'),
+            ((0, 'replies', 'warm', 'rcode'), False, 'wire outcome'),
         ]:
             with self.subTest(keys=keys):
                 changed = copy.deepcopy(runs)

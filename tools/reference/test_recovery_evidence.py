@@ -29,6 +29,15 @@ class RecoveryTests(unittest.TestCase):
         self.record['stock'][1]['retry_secs'] = 0
         self.rejects('schedule differs')
 
+    def test_deadlines_require_integer_seconds(self):
+        for field in ('stale_secs', 'retry_secs'):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(self.record)
+                trial = changed['stock'][0]
+                trial[field] = float(trial[field])
+                with self.assertRaisesRegex(ValueError, 'integer deadline'):
+                    verify_recovery(changed, self.publication, self.stock_sha)
+
     def test_stale_warm_reply(self):
         self.record['stock'][0]['phases'][-1]['reply']['address'] = '192.0.2.1'
         self.rejects('warm recovery reply differs')
@@ -55,6 +64,7 @@ class RecoveryTests(unittest.TestCase):
     def test_replacement_retains_unscoped_signature_capable_key(self):
         for field, value in [('ecs', '192.0.2.0/24'), ('need_signatures', False),
                              ('signatures_requested', False), ('validating', True),
+                             ('validating', 0), ('signatures_requested', 1),
                              ('stale_allowed', False)]:
             with self.subTest(field=field):
                 changed = copy.deepcopy(self.record)

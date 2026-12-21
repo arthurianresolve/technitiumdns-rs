@@ -10,6 +10,7 @@ import re
 import subprocess
 
 from compare_policy_lists import require
+from compare_resolver_stale import check_record
 from replay_native_stale_referral import compare_independent, validate_report
 from runtime_source import capture_runtime_source, validate_runtime_source
 
@@ -97,10 +98,10 @@ def verify_rows(rows):
             and entry['eligible'] is True and entry['stale_allowed'] is True
             and entry['retry_set'] is True and entry['retry_active'] is True,
             'stale retry state changed')
-    require(type(entry['charge']) is int and type(prime_entry['charge']) is int
-            and entry['charge'] == prime['bytes']
-            and {**entry, 'fresh': True, 'retry_set': False, 'retry_active': False} == prime_entry,
-            'retained stale entry or charge changed')
+    require(type(prime_entry['charge']) is int and prime_entry['charge'] == prime['bytes'],
+            'prime cache entry charge differs')
+    expected = dict(prime_entry, fresh=False, retry_set=True, retry_active=True)
+    check_record(entry, expected, 'retained stale entry or charge')
     require(prime['bytes'] == referral['bytes'], 'cache accounting changed')
 
 

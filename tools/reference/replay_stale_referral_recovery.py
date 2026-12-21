@@ -8,6 +8,7 @@ import sys
 import time
 
 from compare_policy_lists import require
+from compare_resolver_stale import check_record
 from replay_native_stale_referral import (
     channel, daemon, original, receive, receive_peer, release_original_peer,
     require_isolated_namespace, send, wire_packets,
@@ -36,6 +37,8 @@ def check_trials(trials, spec):
             and all(type(row['pid']) is int and row['pid'] > 0 for row in trials)
             and len({row['pid'] for row in trials}) == 2, 'missing recovery trial')
     for row in trials:
+        require(type(row['stale_secs']) is int and type(row['retry_secs']) is int,
+                'recovery requires integer deadline intervals')
         require(row['case'] == spec['case'] and row['retry_secs'] == spec['expiry_reset_ttl']
                 and tuple(item['phase'] for item in row['phases']) == PHASES,
                 'recovery schedule differs')
@@ -131,7 +134,7 @@ def check_publications(trials, observed):
                 'replacement retained stale retry state')
         # Both peer answers are A records for the same unscoped question.
         # Only the address and TTL change, so the cache reservation is identical.
-        require(entry == dict(rows[0]['entries'][0], ttl=60), 'replacement cache entry differs')
+        check_record(entry, dict(rows[0]['entries'][0], ttl=60), 'replacement cache entry')
 
 
 def verify_recovery(record, publication, stock_sha):

@@ -10,6 +10,7 @@ import sys
 import tempfile
 
 from compare_policy_lists import require
+from compare_resolver_stale import check_record as check_typed_record
 from runtime_source import capture_runtime_source, validate_runtime_source
 
 
@@ -54,7 +55,7 @@ def check_runs(runs, spec, expected):
             binaries[0] == binaries[1] != binaries[2] == binaries[3],
             'stock and observer binary identities differ from the build pair')
     for run in runs:
-        require(run['replies'] == expected, 'wire outcomes differ from the original')
+        check_typed_record(run['replies'], expected, 'wire outcome from the original')
         rows = run['snapshots']
         if run['variant'] == 'stock':
             require(rows == [], 'stock daemon emitted observer output')

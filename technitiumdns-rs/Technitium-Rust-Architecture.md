@@ -242,6 +242,10 @@ It observed expired-entry removal, caller-key failure backoff and fresh
 recovery. The stale-referral observer measured active retry, then confirmed
 replacement cleared it under both deadline orders. The DO difference in
 the failure schedule and independent deviation review remain open.
+The [observer and S06 replay at `4d00381`](../evidence/s05/Q027-S06-REPLAY-4D00381.md)
+confirmed expired-entry removal and retry clearance under both deadline
+orders. The offline checks now reject noninteger deadline intervals and
+type substitutions in reply and cache-entry fields.
 
 For Q043, `32ebddc` crossed IPv4 and IPv6 upstream DoH sockets with /24 and
 /56 client ECS caps. The pinned server and Rust retained their observed
