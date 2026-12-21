@@ -747,7 +747,7 @@ pub(crate) async fn serve_at(
     }
 
     let root_socket = tokio::net::UdpSocket::bind(address).await?;
-    let tcp_listener = if matches!(mode, PeerMode::Forwarded) {
+    let tcp_listener = if iterative || matches!(mode, PeerMode::Forwarded) {
         Some(tokio::net::TcpListener::bind(address).await?)
     } else {
         None
@@ -761,24 +761,38 @@ pub(crate) async fn serve_at(
     } else {
         None
     };
+    let child_tcp = if children.is_some() {
+        Some([
+            tokio::net::TcpListener::bind((child_peers[0], 53)).await?,
+            tokio::net::TcpListener::bind((child_peers[1], 53)).await?,
+            tokio::net::TcpListener::bind((child_peers[2], 53)).await?,
+        ])
+    } else {
+        None
+    };
     ready(&root)?;
     let mut buffer = [0; 4096];
     loop {
         let (socket, packet, from, tcp_stream) = if let Some(listener) = &tcp_listener {
             tokio::select! {
                 incoming = receive(&root_socket, children.as_ref(), &mut buffer) => {
-                    let (_, size, from) = incoming?;
-                    (&root_socket, buffer[..size].to_vec(), from, None)
+                    let (socket, size, from) = incoming?;
+                    (socket, buffer[..size].to_vec(), from, None)
                 }
-                accepted = listener.accept() => {
+                accepted = accept_peer(listener, child_tcp.as_ref()) => {
                     use tokio::io::AsyncReadExt as _;
 
-                    let (mut stream, from) = accepted?;
+                    let (index, mut stream, from) = accepted?;
+                    let socket = if index == 0 {
+                        &root_socket
+                    } else {
+                        &children.as_ref().expect("TCP child has a UDP counterpart")[index - 1]
+                    };
                     let mut length = [0; 2];
                     stream.read_exact(&mut length).await?;
                     let mut packet = vec![0; usize::from(u16::from_be_bytes(length))];
                     stream.read_exact(&mut packet).await?;
-                    (&root_socket, packet, from, Some(stream))
+                    (socket, packet, from, Some(stream))
                 }
             }
         } else {
@@ -1153,6 +1167,21 @@ pub(crate) async fn serve_at(
         } else {
             socket.send_to(&reply_wire, from).await?;
         }
+    }
+}
+
+async fn accept_peer(
+    root: &tokio::net::TcpListener,
+    children: Option<&[tokio::net::TcpListener; 3]>,
+) -> io::Result<(usize, tokio::net::TcpStream, SocketAddr)> {
+    let Some(children) = children else {
+        return root.accept().await.map(|(stream, peer)| (0, stream, peer));
+    };
+    tokio::select! {
+        result = root.accept() => result.map(|(stream, peer)| (0, stream, peer)),
+        result = children[0].accept() => result.map(|(stream, peer)| (1, stream, peer)),
+        result = children[1].accept() => result.map(|(stream, peer)| (2, stream, peer)),
+        result = children[2].accept() => result.map(|(stream, peer)| (3, stream, peer)),
     }
 }
 

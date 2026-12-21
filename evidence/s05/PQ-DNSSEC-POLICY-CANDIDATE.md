@@ -66,3 +66,20 @@ Independent review, mixed-zone CNAME and denial policy transitions, live
 external strict-policy interoperability, parent-DS rollover, resource costs,
 compiled MC/DC mapping and integrated acceptance remain open. No signing,
 production PQ readiness or S05/S06 acceptance is claimed by this candidate.
+
+## Iterative peer transport correction
+
+The first daemon run at `1d1e804` reached the algorithm-18 iterative case and
+returned SERVFAIL under the ordinary policy. The controlled authority sent
+a truncated PQ answer but its iterative mode listened only on UDP. The
+forwarded mode already offered TCP. The failed run and peer trace remain
+under `.reference/q044-pq-policy-runs/run-3653566-1797824865782281395` and
+`.reference/q044-pq-policy-native-fixture-before.log`.
+
+The synthetic peer now accepts TCP at the root and all three child
+authorities, preserving the selected listener for UDP and TCP observations.
+No daemon runtime behavior or frozen original result changes in this harness
+correction. The source-bound policy replay will cover default, conditional
+and iterative routes. Storage exhaustion interrupted two builds separately;
+their logs remain in `.reference/*-no-space.log`. Only rebuildable incremental
+compiler caches were removed, retaining raw observations and fixtures.
