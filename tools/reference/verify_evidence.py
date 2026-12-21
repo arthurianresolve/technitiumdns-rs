@@ -18,6 +18,7 @@ from signed_doh_ecs_record import verify as verify_signed_doh_ecs
 from check_bind_ipv6_forwarding import verify as verify_bind_ipv6, verify_ecs_matrix
 from observe_bind_ecs_views import verify as verify_bind_ecs_cache
 from check_signed_ecs_overlap import verify as verify_signed_ecs_overlap
+from check_original_signed_ecs import verify as verify_original_signed_ecs
 from check_mtl_forks import verify as verify_mtl_forks
 from check_mtl_dot import verify as verify_mtl_dot
 from check_mtl_ksk import verify as verify_mtl_ksk
@@ -3727,6 +3728,12 @@ for profile, digest in [
     verify_group(ROOT, [path], digest, f'S05 signed ECS {profile}')
     verify_signed_ecs_overlap(json.loads(path.read_bytes()), require_current=False)
 print('S05 signed DoH overlap and encrypted exact-source selection passed 288 reads and 144 cache observations.')
+
+original_signed_ecs_path = s05 / 'resolver-original-signed-ecs-5de1604.json'
+verify_group(ROOT, [original_signed_ecs_path], '05b8b72f26e4e04d9e1f13a8b9452e265dc3a2d372498318d5ac625f8de83dec',
+             'S05 pinned Technitium signed encrypted ECS comparison')
+verify_original_signed_ecs(json.loads(original_signed_ecs_path.read_bytes()))
+print('S05 pinned Technitium signed DoT and DoH verified 208 replies and cache observations in 48 processes.')
 
 pq_short = CURRENT_PQ_REPLAY[:7]
 named_anchor_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-023c40b.json',

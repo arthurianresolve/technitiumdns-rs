@@ -245,10 +245,8 @@ All 288 replies carried AD and passed an independent signature check. None
 of the 128 warm and post-expiry reads sent an upstream query. The two
 source-length controls in each view were /23 and a client host capped at
 /25 for IPv4, and /55 and a client host capped at /57 for IPv6. The
-original source lengths were /24 and /56. The [pinned Technitium overlap
-and exact-source observations](ECS-CACHE-REVIEW.md) use the earlier
-unsigned scenarios. Independent compatibility and decision-coverage
-review remain open.
+original source lengths were /24 and /56. The [pinned Technitium comparison](#pinned-technitium-signed-scope-comparison)
+repeats these schedules with DNSSEC validation.
 
 To repeat the live DoH run, install `h2==4.3.0` in the same disposable
 environment as dnspython and use the commands below. The DoT schedule
@@ -260,6 +258,51 @@ python3 -B tools/reference/replay_signed_ecs_overlap.py --transport doh --schedu
 python3 -B tools/reference/replay_signed_ecs_overlap.py --transport doh --schedule exact
 python3 -B tools/reference/replay_signed_ecs_overlap.py --transport dot --schedule exact
 ```
+
+### Pinned Technitium signed scope comparison
+
+The [pinned Technitium capture](resolver-original-signed-ecs-5de1604.json)
+ran 24 trials, with two repetitions per transport, ECS family and insertion
+order where applicable. It checked 208 signed replies in 48 original processes. Each
+schedule used a separate validating Technitium process for each source
+partition and a generated Ed25519 chain shared by the two processes. The
+Rust schedule used two policy views on one daemon. The pinned capture
+configured the case's minimum cache TTL to zero and recorded cache state
+after each client read.
+
+| Schedule | Pinned Technitium | Rust candidate |
+|---|---|---|
+| Cold overlap priming | Installed both scopes on each source partition and echoed the capped ECS source. | Installed both scopes on each route and echoed the client host source. |
+| Both scopes live | Selected the broader authenticated answer in both insertion orders. | Selected the narrower authenticated answer in both insertion orders. |
+| Narrow TTL expired | Served the broader answer without peer work. The observer still listed the narrow record as expired with a stale TTL of 30 seconds. | Served the broader answer without peer work. The observer saw removal of the expired narrow entry. |
+| Equal and shorter exact source | Reused the same-source answer and echoed its storage prefix as the warm scope. The shorter query reached the peer. | Reused the same-source answer and preserved its reported upstream scope. The shorter query reached the peer. |
+| Longer source after the shorter prime | Reused the shorter source's retained exact entry without peer work. The covering entry was never fetched. | Sent the capped query to the peer, installed the covering entry and preferred it on the subsequent equal-source read. |
+
+Both resolvers returned AD on the matched client schedules. The pinned
+peer used a synthetic IPv6 address assigned to the isolated loopback
+interface so the server applied its configured source binding. The
+trace verifies DoT or HTTP/2 POST, upstream RD, CD and DO, the source
+partition, and the absence of ECS on the trust-chain queries. The pinned
+observations confirm the signed scope differences behind the existing
+longest-prefix, exact-source and cold ECS echo deviations. Individual
+compatibility approval and compiled decision coverage remain open.
+
+```sh
+REFERENCE_PYTHON="$VENV/bin/python" bash tools/reference/capture_original_signed_ecs.sh "$CAPTURE_DIRECTORY"
+python3 -B tools/reference/verify_evidence.py
+```
+
+Use the pinned reference binaries from the S00 build and the same
+dnspython and HTTP/2 fixture environment as the Rust replay. The live
+wrapper builds its control runner with .NET SDK 10.0.405. The runner checks
+the four loaded assembly digests before each pinned resolver starts.
+
+On the shared overlap schedule, each pinned process used nine cold peer
+queries: two A and seven DS or DNSKEY requests. Rust used 16 in the ordinary
+view and 32 in the strict view, with two A queries in each. The independent
+pinned processes and the Rust views performed separate validation work.
+These counts give a baseline for comparing the cost of trust-chain lookup
+and reuse while preserving the recorded scope and DNSSEC outcomes.
 
 ## Reproduction
 
