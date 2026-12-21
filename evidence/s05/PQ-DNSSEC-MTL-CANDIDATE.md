@@ -251,7 +251,7 @@ Two isolated trials held the named child resolver, MTL-Unbound stub and MTL-NSD 
 
 The earlier child route returned SERVFAIL and EDE 6 on the valid dual-signed denial at activation and retirement. Hickory marked the selected SOA signature secure. The child route also required the unused signature to carry that mark. Runtime `23bea84` keeps the verified signature and discards an unverified alternative only when the same section has a secure signature for its owner, class and covered type. Unverified data and a sole unverified signature still fail. [Before](pq-dnssec-mtl-rollover-7e1a6c7.json) · [After](pq-dnssec-mtl-rollover-23bea84.json)
 
-The MTL-Unbound denial contained a matching SOA and NSEC proof under a published key. At retirement, all four baseline and corrected trials also returned a supplemental old-key SOA with different ladder bytes from MTL-Unbound. The replay checks that additional path and SID against the fixture and records its full digest. The current-key proofs establish the expected denial. No pinned C# rollover observation is available. KSK rollover, authoritative signing and independent review remain open.
+The MTL-Unbound denial contained a matching SOA and NSEC proof under a published key. At retirement, all four baseline and corrected trials also returned a supplemental old-key SOA with different ladder bytes from MTL-Unbound. The replay checks that additional path and SID against the fixture and records its full digest. The current-key proofs establish the expected denial. No pinned C# rollover observation is available. Authoritative signing and independent review remain open.
 
 ## Native DoT with a signed parent and ECS
 
@@ -314,10 +314,41 @@ Each warm/cold pair used the same host ECS. The resolver that primed the cache
 also handled both post-expiry reads. The verifier bounds these reads with
 monotonic timestamps and checks client fields and signature paths against the
 fixed-DS controls. The daemon and authority binaries matched those controls byte for byte. The experiment measures client behavior through a DS
-change with a fixed KSK. Replacement KSK overlap, retirement, upstream query
-counts during this schedule and independent policy review remain open.
+change with a fixed KSK. Upstream query counts during this schedule and independent policy review remain open.
 
 ```sh
 python3 -B tools/reference/mtl_dot_parent_change.py --nsd "$STOCK_BUILD/src/nsd"
+python3 -B tools/reference/verify_evidence.py
+```
+
+## Live KSK rollover
+
+VeriSign MTL-NSD served six successive parent/child configurations over
+hybrid IPv6 DoT. One fixture-enabled Rust resolver ran throughout. A second
+resolver stopped and restarted with the same configuration while both DS
+records were published. Both trusted only the synthetic Ed25519 root and
+required a valid advertised-PQ path. The ZSK stayed fixed. [Public zones and independent MTL-LDNS checks](fixtures/q044-mtl-ksk/README.md)
+
+| Child and parent state | A and DNSKEY lookups | Absent name |
+|---|---|---|
+| Original KSK 27243 and matching DS | Authenticated | NXDOMAIN with AD |
+| Both KSKs and signatures, old DS only | Authenticated | NXDOMAIN with AD |
+| Both DS records, including after restart | Authenticated | NXDOMAIN with AD |
+| Replacement DS 11117 only, both signatures | Authenticated | NXDOMAIN with AD |
+| Replacement DS only, both keys present, only retired key signs DNSKEY | SERVFAIL, EDE 6, AD clear | SERVFAIL, EDE 6, AD clear |
+| Replacement KSK and its signature, matching DS | Authenticated | NXDOMAIN with AD |
+
+Two trials per ECS family produced 144 replies at `3851edd`. All 24 reads in the retired-signature phase returned SERVFAIL and EDE 6. The binaries matched the earlier fixed-KSK DS-change run. [Source-bound results](pq-dnssec-mtl-ksk-3851edd.json)
+
+The replay waits beyond the two-second record and failure-cache lifetimes
+before reading each new configuration. Direct authority reads confirm both
+SOA serials, the DS set, DNSKEY bytes and DNSKEY signatures. The offline check
+recomputes each DS, compares returned signature paths and ladders with the
+public zones, and checks restart identity and monotonic phase times.
+These trials cover resolver validation. Authoritative signing, key publication
+automation and independent policy review remain open.
+
+```sh
+python3 -B tools/reference/check_mtl_ksk.py --nsd "$STOCK_BUILD/src/nsd"
 python3 -B tools/reference/verify_evidence.py
 ```

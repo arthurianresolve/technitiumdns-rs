@@ -20,6 +20,7 @@ from check_mtl_forks import ABSENT, FIXTURE, LEAF, ZONE, exchange, wire_name
 from check_mtl_rollover import key_id, keys_from_zone, signature_observations, zone_signatures
 from compare_policy_lists import require
 from compare_resolver_ecs_wire import ecs_option
+from compare_resolver_validation import same_record
 from mtl_dot_parent_change import (
     COLD, SECOND, capture_schedule, replace_zonefile, resolver_service, short_ttl, verify_schedule,
 )
@@ -165,7 +166,7 @@ def check_client(rows, bogus, authority, signatures, ecs):
     for kind, row in zip(('leaf', 'keys', 'denial'), rows, strict=True):
         keys = authority['keys'] if kind == 'keys' and not bogus else []
         rcode = 2 if bogus else 3 if kind == 'denial' else 0
-        require(row['rcode'] == rcode and row['ad'] is (not bogus) and row['aa'] is row['tc'] is False
+        require(type(row['rcode']) is int and row['rcode'] == rcode and row['ad'] is (not bogus) and row['aa'] is row['tc'] is False
                 and row['keys'] == keys and row['ede'] == ([6] if bogus else [])
                 and row['addresses'] == (['192.0.2.19'] if kind == 'leaf' and not bogus else [])
                 and row['ecs'] == ecs, f'{kind}: incorrect client validation result')
@@ -188,7 +189,7 @@ def check_client(rows, bogus, authority, signatures, ecs):
         if kind == 'keys':
             # DNSKEY RRsets can return both signatures in either order.
             sigs = sorted(sigs, key=lambda s: s['tag'])
-        require(sigs == expected, f'{kind}: returned signature differs from fixture')
+        require(same_record(sigs, expected), f'{kind}: returned signature differs from fixture')
 
 
 def verify_trial(result):
@@ -199,7 +200,7 @@ def verify_trial(result):
         control, sigs = expected_publication(parent, child)
         actual = dict(row['authority'])
         actual['sigs'] = sorted(actual['sigs'], key=lambda sig: sig['tag'])
-        require(row['phase'] == phase and actual == control, 'served parent DS, child keys or signature differs')
+        require(row['phase'] == phase and same_record(actual, control), 'served parent DS, child keys or signature differs')
         require(row['pids'] == [result['pids'][1], result['pids'][2 if index < 2 else 3]]
                 and len(row['clients']) == 2, 'overlap restart or client count differs')
         start, end = row['start_ns'], row['finish_ns']

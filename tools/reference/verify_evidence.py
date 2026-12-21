@@ -17,6 +17,7 @@ from signed_doh_ecs_record import verify as verify_signed_doh_ecs
 from check_bind_ipv6_forwarding import verify as verify_bind_ipv6, verify_ecs_matrix
 from check_mtl_forks import verify as verify_mtl_forks
 from check_mtl_dot import verify as verify_mtl_dot
+from check_mtl_ksk import verify as verify_mtl_ksk
 from mtl_dot_parent_change import verify as verify_parent_change
 from check_mtl_rollover import verify as verify_rollover
 from check_bind_parent_ds import check_trial as verify_bind_iterative_trial
@@ -3635,6 +3636,14 @@ if (parent_change['daemon_sha256'] != mtl_dot['binary_sha256']['daemon']
         or parent_change['nsd_sha256'] != mtl_dot['binary_sha256']['stock']):
     raise ValueError('archived fixed and changing DS trials used different executables')
 print('S05 algorithm-19 parent DS change matched 28 warm, cold and post-expiry replies through three publications.')
+
+ksk_path = s05 / 'pq-dnssec-mtl-ksk-3851edd.json'
+verify_group(ROOT, [ksk_path], 'c38503471217df4b459455e79fda02d15eb5260a21d828018de22308ad4c34c4', 'S05 algorithm-19 KSK rollover with overlap restart')
+ksk = json.loads(ksk_path.read_bytes())
+verify_mtl_ksk(ksk)
+if any(ksk[k] != parent_change[k] for k in ('daemon_sha256', 'nsd_sha256', 'runtime_source')):
+    raise ValueError('archived KSK rollover and DS transition builds differ')
+print('S05 algorithm-19 KSK rollover verified 144 replies across six publications, including four overlap restarts.')
 
 for revision, expected_digest in [
         ('4b36462', '206aaabf71f6d4580f4f397d376de3343894640d77df3f0b59a7297b2320cf3c'),
