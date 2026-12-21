@@ -105,10 +105,7 @@ jobs:
       - name: Smoke test Linux package
         run: |
           archive=$(python3 packaging/linux/package.py)
-          bundle=${archive##*/}
-          unpacked=$(mktemp -d)
-          tar -xzf "$archive" -C "$unpacked"
-          "$unpacked/${bundle%.tar.gz}/bin/tdnsd" --version
+          timeout 35 python3 -B packaging/linux/smoke.py "$archive"
       - name: Verify daemon source removal, connection reuse and restoration
         run: |
           for pass in 1 2; do

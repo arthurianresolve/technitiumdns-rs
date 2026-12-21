@@ -7,3 +7,15 @@ Build from the revision that produced the archive using
 `cargo +1.99.1 build --release --locked -p tdnsd`. The notices directory records
 the packages compiled by the release build, including build tools, and ships
 their upstream licence files.
+
+From the source checkout, run `python3 packaging/linux/smoke.py ARCHIVE` to
+exercise the package as an unprivileged user in a disposable install root
+with loopback access. `S14-PACKAGE-001` checks `/healthz`, authoritative UDP
+and TCP answers, persisted authority state, failed activation on an occupied
+port, rollback and removal of the activation link. It checks resolver and
+system trust configuration before and after the rehearsal.
+
+Pass `--baseline PREVIOUS_ARCHIVE` to compare two independently produced
+versions. Verify CI rehearses the lifecycle using the same archive twice.
+System service manager integration and installed management API rollback
+remain separate S14 checks.
