@@ -39,6 +39,25 @@ def check_trials(trials, spec):
         require(row['case'] == spec['case'] and row['retry_secs'] == spec['expiry_reset_ttl']
                 and tuple(item['phase'] for item in row['phases']) == PHASES,
                 'recovery schedule differs')
+        times = [(item['start_ns'], item['finish_ns']) for item in row['phases']]
+        require(all(type(t) is int and t >= 0 for pair in times for t in pair)
+                and all(start < finish for start, finish in times)
+                and all(previous[1] <= following[0] for previous, following in zip(times, times[1:])),
+                'recovery phase timing differs')
+        prime, referral, backoff, recovery, _ = times
+        second = 1_000_000_000
+        stale = (spec['prime_ttl'] + row['stale_secs']) * second
+        retry = row['retry_secs'] * second
+        # The daemon publishes between the client send and receive. Use the
+        # least favorable endpoint so a scheduling pause cannot prove expiry.
+        require(backoff[1] < min(prime[0] + stale, referral[0] + retry),
+                'backoff lookup missed an active deadline')
+        if row['stale_secs'] == spec['stale_window']:
+            require(referral[1] + retry <= recovery[0] and recovery[1] < prime[0] + stale,
+                    'recovery did not isolate retry expiry')
+        else:
+            require(prime[1] + stale <= recovery[0] and recovery[1] < referral[0] + retry,
+                    'recovery did not isolate stale expiry')
         for index, item in enumerate(row['phases']):
             check_reply(spec, item['phase'], spec['first_id'] + index, item['reply'],
                         spec['old_address'] if index < 3 else '192.0.2.9', index in (1, 2))
@@ -58,8 +77,11 @@ def trial(spec, stale_window, wait):
         with Path(f'/proc/{processes[0].pid}/exe').open('rb') as binary:
             binary_sha = hashlib.file_digest(binary, 'sha256').hexdigest()
 
+        origin = time.monotonic_ns()
+
         def query(phase, expected_address, stale):
             ident = spec['first_id'] + len(phases)
+            start_ns = time.monotonic_ns() - origin
             started = time.monotonic()
             packet = send(client, name, ident)
             if phase in ('prime', 'referral'):
@@ -68,9 +90,10 @@ def trial(spec, stale_window, wait):
                 request, source = receive_peer(peer, spec)
                 peer.sendto(replacement['prime'](struct.unpack_from('!H', request)[0]), source)
             reply, _, _ = receive(client, packet, spec, ident, started)
+            finish_ns = time.monotonic_ns() - origin
             check_reply(spec, phase, ident, reply, expected_address, stale)
             quiet(peer)
-            phases.append({'phase': phase, 'reply': reply})
+            phases.append(dict(phase=phase, reply=reply, start_ns=start_ns, finish_ns=finish_ns))
 
         query('prime', spec['old_address'], False)
         time.sleep(spec['prime_ttl'] + 0.1)
