@@ -153,6 +153,18 @@ fn s05_pq_dnssec_002_native_views_require_advertised_pq_paths() {
                     if !secure {
                         assert!(ede(&reply).iter().any(|entry| entry["code"] == 6));
                     }
+                    let returned_subnet = ecs(&reply);
+                    if dot {
+                        let subnet = returned_subnet.expect("DoT reply omitted ECS");
+                        assert_eq!(
+                            subnet.addr(),
+                            IpAddr::V4(Ipv4Addr::new(198, 51, 100, client))
+                        );
+                        assert_eq!(subnet.source_prefix(), 32);
+                        assert_eq!(subnet.scope_prefix(), if secure { 24 } else { 0 });
+                    } else {
+                        assert!(returned_subnet.is_none(), "plain DNS reply included ECS");
+                    }
                     observations.push(
                         json!({"client":client, "require_pq":require_pq, "warm":warm,
                         "rcode":u16::from(reply.metadata.response_code),
@@ -187,6 +199,15 @@ fn s05_pq_dnssec_002_native_views_require_advertised_pq_paths() {
                         .iter()
                         .any(|r| r.record_type() == RecordType::A)
                 );
+                let returned_subnet = ecs(&reply);
+                if dot {
+                    let subnet = returned_subnet.expect("DoT CD reply omitted ECS");
+                    assert_eq!(subnet.addr(), IpAddr::V4(Ipv4Addr::new(198, 51, 100, 32)));
+                    assert_eq!(subnet.source_prefix(), 32);
+                    assert_eq!(subnet.scope_prefix(), 24);
+                } else {
+                    assert!(returned_subnet.is_none(), "plain DNS CD reply included ECS");
+                }
                 observations.push(json!({"cd":true, "client":32, "rcode":0,
                 "ad":false, "ede":ede(&reply),
                 "ecs":ecs(&reply).map(|subnet| json!({
@@ -207,6 +228,23 @@ fn s05_pq_dnssec_002_native_views_require_advertised_pq_paths() {
                 .filter(|value| !value.is_null())
                 .cloned()
                 .collect::<Vec<_>>();
+            if dot {
+                assert!(!upstream_ecs.is_empty(), "DoT peer received no ECS");
+                assert!(
+                    upstream_ecs
+                        .iter()
+                        .all(|subnet| subnet["source"] == 24 && subnet["scope"] == 0)
+                );
+                assert!(!returned_ecs.is_empty(), "DoT peer returned no ECS");
+                assert!(
+                    returned_ecs
+                        .iter()
+                        .all(|subnet| subnet["source"] == 24 && subnet["scope"] == 24)
+                );
+            } else {
+                assert!(upstream_ecs.is_empty(), "plain DNS peer received ECS");
+                assert!(returned_ecs.is_empty(), "plain DNS peer returned ECS");
+            }
             assert!(peer.0.try_wait().unwrap().is_none());
             daemon.0.kill().unwrap();
             daemon.0.wait().unwrap();

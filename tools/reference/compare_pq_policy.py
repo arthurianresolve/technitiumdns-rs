@@ -24,7 +24,8 @@ EXPECTED = {
     'dnssec_mixed_ds_18': (True, False),
     'dnssec_mixed_ds_19': (True, False),
 }
-ROUTES = ('forward', 'conditional', 'iterative')
+ROUTES = ('forward', 'conditional', 'iterative', 'dot', 'conditional_dot')
+ENCRYPTED_ROUTES = {'dot', 'conditional_dot'}
 BINARY_DIGESTS = ('test_binary_sha256', 'daemon_binary_sha256', 'peer_binary_sha256')
 
 
@@ -37,8 +38,11 @@ def validate_summary(summary):
             'PQ policy workload/route matrix is incomplete or duplicated')
     for row in cases:
         ordinary, strict = EXPECTED[row['workload']]
+        encrypted = row['route'] in ENCRYPTED_ROUTES
         require(row['ordinary_secure'] is ordinary and row['strict_secure'] is strict,
                 'PQ policy declared expectation differs from the independent expectation')
+        require(row['hybrid_required'] is encrypted,
+                'PQ policy encrypted route must enforce hybrid TLS')
         observations = row['observations']
         require(len(observations) == (4 if strict else 5),
                 'PQ policy cold/warm or CD observation missing')
@@ -51,19 +55,44 @@ def validate_summary(summary):
             require(observed['rcode'] == (0 if secure else 2)
                     and observed['ad'] is secure and (6 in codes) == (not secure),
                     'PQ policy default/strict validation outcome changed')
+            validate_client_ecs(observed, encrypted, secure)
         if not strict:
             unchecked = observations[4]
             require(unchecked['cd'] is True and unchecked['rcode'] == 0
                     and unchecked['ad'] is False,
                     'PQ policy CD must allow unchecked data without AD')
+            validate_client_ecs(unchecked, encrypted, True)
         require(type(row['cold_peer_queries']) is int and row['cold_peer_queries'] > 0,
                 'PQ policy positive peer observer is missing')
+        upstream = row['upstream_ecs']
+        returned = row['returned_ecs']
+        if encrypted:
+            require(upstream and all(subnet['source'] == 24 and subnet['scope'] == 0
+                                     for subnet in upstream),
+                    'hybrid DoT upstream ECS must be capped to /24')
+            require(returned and all(subnet['source'] == 24 and subnet['scope'] == 24
+                                     for subnet in returned),
+                    'hybrid DoT peer ECS scope was not observed')
+        else:
+            require(not upstream and not returned,
+                    'plain DNS policy routes unexpectedly used ECS')
     # The source-bound daemon regression asserts zero additional warm peer work.
     # Its summary records only cold counts; do not invent warm-count observations.
 
 
+def validate_client_ecs(observed, encrypted, secure):
+    subnet = observed['ecs']
+    if not encrypted:
+        require(subnet is None, 'plain DNS policy route returned ECS')
+        return
+    client = observed['client']
+    scope = 24 if secure else 0
+    require(subnet == {'address': f'198.51.100.{client}', 'source': 32, 'scope': scope},
+            'hybrid DoT policy route lost client ECS address or response scope')
+
+
 def verify_record(report, root, *, require_current=True):
-    require(report['schema'] == 1, 'PQ policy report schema changed')
+    require(report['schema'] == 2, 'PQ policy report schema changed')
     summary = report['summary']
     validate_summary(summary)
     commit = summary['source_commit']

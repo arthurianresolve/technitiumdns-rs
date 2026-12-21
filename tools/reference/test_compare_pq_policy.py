@@ -46,6 +46,35 @@ class PqPolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'workload/route matrix'):
             validate_summary(self.summary)
 
+    def test_missing_encrypted_route_is_rejected(self):
+        self.summary['cases'] = [row for row in self.summary['cases'] if row['route'] != 'dot']
+        with self.assertRaisesRegex(ValueError, 'workload/route matrix'):
+            validate_summary(self.summary)
+
+    def test_hybrid_route_must_match_hybrid_policy(self):
+        row = self.row('dnssec_algorithm_18')
+        row['route'] = 'dot'
+        with self.assertRaisesRegex(ValueError, 'workload/route matrix'):
+            validate_summary(self.summary)
+
+    def test_hybrid_route_requires_hybrid_tls_and_ecs_evidence(self):
+        row = next(row for row in self.summary['cases']
+                   if row['workload'] == 'dnssec_algorithm_18' and row['route'] == 'dot')
+        row['hybrid_required'] = False
+        with self.assertRaisesRegex(ValueError, 'enforce hybrid TLS'):
+            validate_summary(self.summary)
+        row['hybrid_required'] = True
+        row['upstream_ecs'] = []
+        with self.assertRaisesRegex(ValueError, 'upstream ECS'):
+            validate_summary(self.summary)
+
+    def test_client_ecs_response_scope_is_checked(self):
+        row = next(row for row in self.summary['cases']
+                   if row['workload'] == 'dnssec_algorithm_18' and row['route'] == 'dot')
+        row['observations'][0]['ecs']['scope'] = 0
+        with self.assertRaisesRegex(ValueError, 'lost client ECS'):
+            validate_summary(self.summary)
+
     def test_warm_proof_cannot_cross_policy(self):
         self.row('dnssec_mixed_ds_18')['observations'][3]['ad'] = True
         with self.assertRaisesRegex(ValueError, 'validation outcome'):

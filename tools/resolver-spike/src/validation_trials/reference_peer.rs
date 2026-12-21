@@ -716,29 +716,65 @@ pub(crate) async fn serve_at(
         let trace = Arc::new(Mutex::new(encrypted_peer::Trace::default()));
         let log = trace.clone();
         let respond: encrypted_peer::Responder = Arc::new(move |message, question| {
-            let state = log.lock().unwrap();
-            let event = state
-                .queries
-                .last()
-                .ok_or_else(|| io::Error::other("missing TLS request"))?;
-            let mut output = io::stdout().lock();
+            let (source, sni, connection, dnssec_ok, listener, alpn) = {
+                let state = log.lock().unwrap();
+                let event = state
+                    .queries
+                    .last()
+                    .ok_or_else(|| io::Error::other("missing TLS request"))?;
+                (
+                    event.source,
+                    event.sni.clone(),
+                    event.connection,
+                    event.dnssec_ok,
+                    event.listener,
+                    event.alpn.clone(),
+                )
+            };
+            let records = match (question.name().to_ascii().as_str(), question.query_type()) {
+                (".", RecordType::DNSKEY) => Some(&root_key),
+                ("com.", RecordType::DNSKEY) => Some(&com_key),
+                ("com.", RecordType::DS) => Some(&com_ds),
+                (PARENT, RecordType::DS) => Some(&parent_ds),
+                _ => None,
+            };
+            let mut reply = if let Some(records) = records {
+                let mut reply = encrypted_peer::response(message, question);
+                reply.add_answers(records.iter().cloned());
+                reply
+            } else {
+                zone.respond(scenario, message, question)?
+            };
+            if question.name().to_ascii() == QUESTION
+                && question.query_type() == RecordType::A
+                && let Some(subnet) = one_ecs(message)?
+            {
+                if !matches!(subnet.addr(), IpAddr::V4(_)) || subnet.source_prefix() < 24 {
+                    return Err(io::Error::other(
+                        "signed DoT peer leaf source is outside fixture",
+                    ));
+                }
+                reply
+                    .edns
+                    .get_or_insert_with(Edns::new)
+                    .options_mut()
+                    .insert(EdnsOption::Subnet(ClientSubnet::new(
+                        subnet.addr(),
+                        subnet.source_prefix(),
+                        24,
+                    )));
+            }
             let record = serde_json::json!({
-                "transport":event.transport, "source":event.source, "sni":event.sni,
-                "connection":event.connection, "type":u16::from(question.query_type()),
-                "cd":message.metadata.checking_disabled, "do":event.dnssec_ok,
-                "listener":event.listener, "alpn":event.alpn
+                "transport":transport, "source":source, "sni":sni,
+                "connection":connection, "type":u16::from(question.query_type()),
+                "cd":message.metadata.checking_disabled, "do":dnssec_ok,
+                "listener":listener, "alpn":alpn,
+                "ecs_request":one_ecs(message)?.map(EcsFields::from),
+                "ecs_response":one_ecs(&reply)?.map(EcsFields::from),
             });
+            let mut output = io::stdout().lock();
             writeln!(output, "{record}")?;
             output.flush()?;
-            let records = match (question.name().to_ascii().as_str(), question.query_type()) {
-                (".", RecordType::DNSKEY) => &root_key,
-                ("com.", RecordType::DNSKEY) => &com_key,
-                ("com.", RecordType::DS) => &com_ds,
-                (PARENT, RecordType::DS) => &parent_ds,
-                _ => return zone.respond(scenario, message, question),
-            };
-            let mut reply = encrypted_peer::response(message, question);
-            reply.add_answers(records.iter().cloned());
             Ok(reply)
         });
         ready(&root)?;
