@@ -1,0 +1,164 @@
+{
+  "case": "S05-STALE-002",
+  "controls_rejected": [
+    "publication count changed",
+    "prime cache state changed",
+    "stale retry state changed",
+    "flight accounting changed",
+    "wire result changed",
+    "process identity reused"
+  ],
+  "instrumented_daemon_sha256": "fb0bbd651e8bf2acfb47d6d4a6311254d970f9270c07a4007e6ac15e964266c1",
+  "instrumented_pool_sha256": "ae279833c0e708c527356d73939cb9eb6dc61158e3194e429be5abd83e1c76f8",
+  "observer_sources_sha256": {
+    "crates/tdns-resolver/src/pool.rs": "5c0fe242d9a60c7fab6459bd94f4f0a612a78767d7a9fe7ba626c6d436e18ea1",
+    "tools/reference/capture_stale_referral_cache.sh": "a5b129ff2614d932603f39b1015c81f681a1d2f595b4cb1b121735562c5835a4",
+    "tools/reference/observe_stale_referral_cache.py": "6bbec106877ac9dc1df219055e32fe6cebbc78b7f99a1a9e6c856e58a61a7c87",
+    "tools/reference/replay_native_stale_referral.py": "ed6e40290eeffcce18cd5e5567a55759e9d97172e2406dd5d67a3ce1aa9899c8",
+    "tools/reference/stale_referral_cache_observer.rs": "93e8f2ee0ad01a869d9a892bd471fac30a3fe60e685a4bc1532ebf2996dd7c5c"
+  },
+  "probe": "post-publication State cache snapshot in a disposable source overlay",
+  "reports": [
+    {
+      "path": "resolver-stale-referral-cache-4dfe4c3-a.json",
+      "sha256": "e46cadaea15a9b86dd44552796194942b85e6d6d4f77dcc1e72adac0a7b45747"
+    },
+    {
+      "path": "resolver-stale-referral-cache-4dfe4c3-b.json",
+      "sha256": "4e18d052d55aa425d4c73fc32957c6955faf2be3f107d152a73d0966a19a5ddd"
+    },
+    {
+      "path": "resolver-stale-referral-daemon-current-4dfe4c3-a.json",
+      "sha256": "5e99238bda1107f31f798a496c79b99bbae3db8894072504ed05fc276dc26476"
+    },
+    {
+      "path": "resolver-stale-referral-daemon-current-4dfe4c3-b.json",
+      "sha256": "970d913aa92162d30612d6b7b45167a36d43dbecfcaadcbd5f81739166e0488f"
+    }
+  ],
+  "runs": [
+    {
+      "log_sha256": "e2f4bb31da22bd14ebf37f6719ff7d86adec1f334af491d0beb4440b01c9bdf5",
+      "process_id": 54166,
+      "snapshots": [
+        {
+          "bytes": 1134,
+          "entries": [
+            {
+              "bytes": 58,
+              "charge": 1134,
+              "ecs": null,
+              "eligible": true,
+              "fresh": true,
+              "need_signatures": true,
+              "retry_active": false,
+              "retry_set": false,
+              "signatures_requested": true,
+              "stale_allowed": true,
+              "ttl": 1,
+              "validating": false
+            }
+          ],
+          "entry_count": 1,
+          "failure_count": 0,
+          "flight_count": 0,
+          "order": 1,
+          "pid": 54166
+        },
+        {
+          "bytes": 1134,
+          "entries": [
+            {
+              "bytes": 58,
+              "charge": 1134,
+              "ecs": null,
+              "eligible": true,
+              "fresh": false,
+              "need_signatures": true,
+              "retry_active": true,
+              "retry_set": true,
+              "signatures_requested": true,
+              "stale_allowed": true,
+              "ttl": 1,
+              "validating": false
+            }
+          ],
+          "entry_count": 1,
+          "failure_count": 0,
+          "flight_count": 0,
+          "order": 1,
+          "pid": 54166
+        }
+      ]
+    },
+    {
+      "log_sha256": "fcf775381ef4808a438ca09146ba78e51bbfefc03c2e02f2e40834cd8195f427",
+      "process_id": 54280,
+      "snapshots": [
+        {
+          "bytes": 1134,
+          "entries": [
+            {
+              "bytes": 58,
+              "charge": 1134,
+              "ecs": null,
+              "eligible": true,
+              "fresh": true,
+              "need_signatures": true,
+              "retry_active": false,
+              "retry_set": false,
+              "signatures_requested": true,
+              "stale_allowed": true,
+              "ttl": 1,
+              "validating": false
+            }
+          ],
+          "entry_count": 1,
+          "failure_count": 0,
+          "flight_count": 0,
+          "order": 1,
+          "pid": 54280
+        },
+        {
+          "bytes": 1134,
+          "entries": [
+            {
+              "bytes": 58,
+              "charge": 1134,
+              "ecs": null,
+              "eligible": true,
+              "fresh": false,
+              "need_signatures": true,
+              "retry_active": true,
+              "retry_set": true,
+              "signatures_requested": true,
+              "stale_allowed": true,
+              "ttl": 1,
+              "validating": false
+            }
+          ],
+          "entry_count": 1,
+          "failure_count": 0,
+          "flight_count": 0,
+          "order": 1,
+          "pid": 54280
+        }
+      ]
+    }
+  ],
+  "runtime_source": {
+    "objects": {
+      ".cargo": null,
+      "Cargo.lock": "76d411a2e2a12304481678b5febf31161e5cf377",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "crates": "8e7e0508679cef336a5b8f8acd691d279ce613a6",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885",
+      "vendor": "047b72fd1aa6e39fa5baa07e7ea243f4ae02f119"
+    },
+    "schema": 1
+  },
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "schema": 1,
+  "source_commit": "4dfe4c3c3658d93c29a9956b66d0af8d518e782b"
+}

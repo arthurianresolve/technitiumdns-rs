@@ -496,3 +496,29 @@ at the recorded source. The stock daemon regression independently establishes
 the client answers and absence of warm peer work. Broader cache sizes and
 completion orders, the pinned original's coalesced versus Rust's split-flight
 behavior, MC/DC, individual review and integrated S05 acceptance remain open.
+
+## Failure after stale expiry during refresh
+
+For Q027 (`S05-STALE-002` and `S05-FAILURE-001`), a synthetic UDP peer
+primed an A record with TTL 1. The daemon allowed one further second of
+stale service. A DO=1 lookup started a refresh inside that window and the
+peer held its SERVFAIL until the window closed. At `155d0a7` the next
+lookup immediately reached the peer despite the configured two-second
+failure cache. On that same source the scoped state regression observed
+no cached failure when it expected `PeerTimeout`.
+
+At `4dfe4c3`, failure publication checks whether the selected answer is
+still eligible. An eligible stale entry keeps its retry deadline. When
+eligibility has expired, publication removes the entry and its indexes,
+releases its byte charge and caches the failure under the caller’s key.
+The [scoped state regression](../../crates/tdns-resolver/src/pool/tests.rs)
+checks the typed failure, empty entry and index maps, and zero cache bytes.
+Existing regressions cover eligible stale answers and disjoint ECS scopes.
+
+In two isolated [daemon replays](../../tools/reference/replay_expired_stale_failure.py),
+the prime, late failure, immediate repeat, recovery and warm read returned
+RCODEs `[0,2,2,0,0]` with peer counts `[1,1,0,1,0]`. Both failure replies
+carried EDE 22 and 13. After the failure interval expired, the peer returned
+`192.0.2.9` and the warm lookup reused it. The exact delayed-failure schedule
+has no pinned C# observation. The two-second interval exercises Rust
+configuration. Q027, independent review and compiled decision coverage remain open.

@@ -227,7 +227,12 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 ### S05 verification and S06 handoff
 
-The [PQ policy source-bound refresh at `cd5aa23`](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md) adds two 55-scenario policy runs across five routes, including hybrid DoT and capped ECS. The current-source TTL-zero denial and timeout-fallback pairs at `cd5aa23` pass, as does the disposable late-plain cache observer at that source; the earlier cache-publication captures remain historical. Current-source verification now includes the vendored runtime patches and build settings. Earlier records below remain tied to their measured revisions. This refresh adds no acceptance or independent deviation approvals.
+The [Q027 publication and recovery replay](../evidence/s05/FAILURE-CACHE-REVIEW.md#failure-after-stale-expiry-during-refresh)
+at `4dfe4c3` covers an exact stale entry expiring during a failed refresh.
+The [paired cache observations](../evidence/s05/resolver-stale-referral-cache-4dfe4c3.json)
+cover the complementary case where the retained entry is still eligible.
+
+The [PQ policy source-bound refresh at `cd5aa23`](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md) adds two 55-scenario policy runs across five routes, including hybrid DoT and capped ECS. The TTL-zero denial and timeout-fallback pairs at `cd5aa23` passed, as did the disposable late-plain cache observer at that source; the earlier cache-publication captures remain historical. Current-source verification now includes the vendored runtime patches and build settings. Earlier records below remain tied to their measured revisions. This refresh adds no acceptance or independent deviation approvals.
 
 The [native TLS and S05 source refresh at `1dae11e`](../evidence/s05/NATIVE-TLS-AND-S05-REFRESH-1DAE11E.md) records 19 native replay pairs, signed-negative and iterative ECS pairs, two zero-denial/cache observation runs, signed ECS, and two algorithm-14–19 daemon runs. At that historical checkpoint, the global evidence verifier passed 226 comparator tests and 63 pending register/adjudication rows. This refresh adds no acceptance or independent approvals.
 

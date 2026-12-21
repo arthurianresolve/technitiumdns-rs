@@ -163,7 +163,7 @@ recorded one fresh, stale-eligible A at prime publication, then the same
 one-entry stale cache with an active retry after the NS-only referral; bytes
 remained 1,134 and failures and flights stayed zero. The normalized snapshots
 equal the historical `e61150d` observations. This confirms the publication
-state for the unscoped UDP schedule at current runtime source. Post-read state,
+state for the unscoped UDP schedule at that runtime source. Post-read state,
 other routes and independent adjudication remain open.
 
 The original observer measured daemon `e61150d` and committed its capture tools
@@ -188,6 +188,16 @@ one fresh TTL-60 entry with no retry deadline, failure or active lookup.
 These are candidate recovery checks. The pinned original capture ends before
 either deadline expires.
 
+## Stock and cache publication at `4dfe4c3`
+
+Two [stock daemon runs](resolver-stale-referral-daemon-current-4dfe4c3-a.json)
+and two [instrumented runs](resolver-stale-referral-cache-4dfe4c3.json)
+repeated the unscoped referral schedule. Both observers recorded the same
+1,134-byte stale A with active retry and zero failures or flights. Both stock
+and instrumented binaries recovered when either the retry deadline or the
+stale deadline expired first. The separate [late-failure replay](FAILURE-CACHE-REVIEW.md#failure-after-stale-expiry-during-refresh)
+covers eligibility expiring *before* failure publication.
+
 ## Reproduce
 
 Run from the repository root with the pinned isolated reference build present:
@@ -206,17 +216,14 @@ rerun after adding this mode: its eight trials matched, its four controls
 were rejected, and its normalized report still matched the committed
 `resolver-stale-reference.json` byte for byte.
 
-For a fresh Rust daemon build and two isolated candidate processes, run:
+For a fresh Rust stock-daemon comparison, run the capture wrapper. It builds
+the current source, compares its two runs and prints the ignored run directory.
 
 ```sh
 bash tools/reference/capture_native_stale_referral.sh
-python3 -B tools/reference/replay_native_stale_referral.py --compare \
-  evidence/s05/resolver-stale-referral-daemon-current-356b477-a.json \
-  evidence/s05/resolver-stale-referral-daemon-current-356b477-b.json
-python3 -B tools/reference/verify_evidence.py
 ```
 
-The capture wrapper fetches `origin`, checks source-commit ancestry and
-committed replay sources, builds in a new ignored Cargo target directory, then
-checks the binary digest around the two runs. The offline comparison requires
-no .NET runtime or DNS daemon.
+To verify the published stock and instrumented records offline, run
+`python3 -B tools/reference/verify_evidence.py`. A new source-bound capture
+with cache snapshots and both deadline orders uses
+`bash tools/reference/capture_stale_referral_cache.sh` at a clean source revision.
