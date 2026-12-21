@@ -187,7 +187,9 @@ The wrapper builds a stock daemon and then an instrumented daemon from the
 same detached commit. Each binary replays the frozen input in two fresh
 loopback-only network namespaces. The wrapper checks the source overlay,
 cache contents, retry state, process independence and stock-versus-instrumented
-wire outcomes. Typed reports and normalized snapshots are written to
+wire outcomes. It also exercises recovery after retry expiry and after stale
+eligibility expires during backoff, checking the replacement entry and peer work.
+Typed reports and normalized snapshots are written to
 `evidence/s05`; build output and logs remain under the
 ignored `.reference/` directory. This is a narrow state observation for the
 unscoped UDP NS-only schedule, not S05 acceptance.

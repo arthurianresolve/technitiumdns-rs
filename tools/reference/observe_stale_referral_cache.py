@@ -87,6 +87,9 @@ def verify_rows(rows):
             and entry['eligible'] is True and entry['stale_allowed'] is True
             and entry['retry_set'] is True and entry['retry_active'] is True,
             'stale retry state changed')
+    require(entry['charge'] == prime['bytes'] and
+            {**entry, 'fresh': True, 'retry_set': False, 'retry_active': False}
+            == prime['entries'][0], 'retained stale entry or charge changed')
     require(type(prime['bytes']) is int and prime['bytes'] > 0
             and prime['bytes'] == referral['bytes']
             and prime['order'] == referral['order'] == 1,
@@ -142,7 +145,7 @@ def verify(first_report, second_report, first_log, second_log, stock_first, stoc
     return first, second, first_rows, second_rows
 
 
-def verify_record(record, *, require_current=True):
+def verify_record(record, *, require_current=True, observer_commit=None, report_dir=None):
     commit = record.get('source_commit', '')
     require(record.get('schema') == 1
             and record.get('case') == 'S05-STALE-002'
@@ -163,17 +166,21 @@ def verify_record(record, *, require_current=True):
         raise ValueError('stale-referral observer digest is not hexadecimal') from error
     validate_runtime_source(record.get('runtime_source'), ROOT, commit,
                             require_current=require_current)
-    for source, digest in record['observer_sources_sha256'].items():
-        require(type(digest) is str and len(digest) == 64 and sha(ROOT / source) == digest,
-                f'stale-referral cache observer source changed: {source}')
-        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
-                              capture_output=True, check=False)
-        if blob.returncode == 0:
-            require(hashlib.sha256(blob.stdout).hexdigest() == digest,
-                    f'stale-referral committed observer source changed: {source}')
-
-    stock_pool = subprocess.check_output(['git', 'show', f'{commit}:{POOL}'], cwd=ROOT)
-    probe = (ROOT / PROBE).read_bytes()
+    # The first capture committed its observer separately from the daemon.
+    # Check the capture tools from their recorded revision on offline replay.
+    observer_commit = observer_commit or commit
+    sources = {}
+    for path in SOURCES:
+        revision = commit if path == POOL else observer_commit
+        sources[path] = subprocess.check_output(
+            ['git', 'show', f'{revision}:{path}'], cwd=ROOT)
+        digest = record['observer_sources_sha256'][str(path)]
+        require(hashlib.sha256(sources[path]).hexdigest() == digest,
+                f'stale-referral committed observer source changed: {path}')
+    if require_current:
+        require((ROOT / PROBE).read_bytes() == sources[PROBE],
+                'stale-referral cache probe differs from current source')
+    stock_pool, probe = sources[POOL], sources[PROBE]
     require(record['instrumented_pool_sha256'] == hashlib.sha256(
         instrumented_source(stock_pool, probe)).hexdigest(),
         'stale-referral instrumented source overlay differs')
@@ -186,7 +193,8 @@ def verify_record(record, *, require_current=True):
     ]
     require([row.get('path') for row in record.get('reports', [])] == expected_names,
             'stale-referral observer report paths differ')
-    report_paths = [ROOT / 'evidence/s05' / name for name in expected_names]
+    report_dir = report_dir or ROOT / 'evidence/s05'
+    report_paths = [report_dir / name for name in expected_names]
     for metadata, path in zip(record['reports'], report_paths, strict=True):
         require(sha(path) == metadata.get('sha256'),
                 f'stale-referral observer report digest differs: {path.name}')
@@ -197,7 +205,7 @@ def verify_record(record, *, require_current=True):
     for report in cache_reports:
         validate_report(report, require_current=require_current)
     require([report['provenance']['source_commit'] for report in cache_reports]
-            == [report['provenance']['source_commit'] for report in stock]
+            == [report['provenance']['source_commit'] for report in stock] == [commit] * 2
             and [report['provenance']['daemon_executable_sha256'] for report in cache_reports]
             == [record['instrumented_daemon_sha256']] * 2,
             'stale-referral instrumented daemon provenance differs')
@@ -268,7 +276,7 @@ def main():
             ],
             'controls_rejected': list(CONTROLS),
         }
-        verify_record(record)
+        verify_record(record, report_dir=Path(args.verify[0]).parent)
         print(json.dumps(record, indent=2, sort_keys=True))
         return
     parser.error('select --instrument or --verify')

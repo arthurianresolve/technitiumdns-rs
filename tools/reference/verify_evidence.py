@@ -1931,9 +1931,28 @@ stale_referral_cache_path = s05 / 'resolver-stale-referral-cache-e61150d.json'
 stale_referral_cache = json.loads(stale_referral_cache_path.read_bytes())
 verify_group(ROOT, [stale_referral_cache_path],
              '3fc3dc32fdf112fe01f0e7bab4e3bb9f688f4b9bf5e8f10b295176a067ba1e28',
-             'S05 current stale-referral cache publication observation')
-verify_stale_referral_cache_record(stale_referral_cache, require_current=False)
+             'S05 historical stale-referral cache publication observation')
+verify_stale_referral_cache_record(stale_referral_cache, require_current=False,
+                                   observer_commit='0438c84d67497afbd896f894a9d33f807e7d791d')
 print('S05 e61150d disposable stale-referral observer confirms retained cache and retry state; instrumented wire outcomes match the stock daemon pair. This observer is historical at the current candidate.')
+
+stale_referral_cache_current_path = s05 / 'resolver-stale-referral-cache-356b477.json'
+stale_referral_cache_current = json.loads(stale_referral_cache_current_path.read_bytes())
+verify_group(ROOT, [stale_referral_cache_current_path],
+             '979d84fb9065bfec7d974783f73e93d0287a4b5814b5d8bfc2ea8563f99ac563',
+             'S05 current stale-referral stock and cache publication observation')
+verify_stale_referral_cache_record(stale_referral_cache_current)
+current_stock = [json.loads((s05 / f'resolver-stale-referral-daemon-current-356b477-{run}.json').read_bytes())
+                 for run in ('a', 'b')]
+if any(report['result'] != current_stale_referral['result']
+       for report in current_stock):
+    raise ValueError('S05 current stale-referral client or peer outcome changed')
+def stale_cache_state(record):
+    return [{key: value for key, value in snapshot.items() if key != 'pid'}
+            for snapshot in record['runs'][0]['snapshots']]
+if stale_cache_state(stale_referral_cache_current) != stale_cache_state(stale_referral_cache):
+    raise ValueError('S05 current stale-referral cache publication state changed')
+print('S05 current 356b477 stale-referral stock and observer pairs retain the historical client, peer and cache publication outcomes; independent deviation review remains open.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)

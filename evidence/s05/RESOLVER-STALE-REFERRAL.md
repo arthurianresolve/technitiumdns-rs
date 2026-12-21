@@ -114,7 +114,7 @@ at `0124c25` also agree.
 The earlier [pre-UDP pair](resolver-stale-referral-daemon-pre-udp-a.json)
 and [repeat](resolver-stale-referral-daemon-pre-udp-b.json) also remain.
 
-At `e61150dc453e47297a1c69d4e19dc266496de7fa`, the [current source-bound report](resolver-stale-referral-daemon-current-e61150d-a.json)
+At `e61150dc453e47297a1c69d4e19dc266496de7fa`, the [historical source-bound report](resolver-stale-referral-daemon-current-e61150d-a.json)
 and [independent repeat](resolver-stale-referral-daemon-current-e61150d-b.json)
 again returned the stale A with EDE 3 at TTL 10 and 9. Both fresh isolated
 processes made two peer requests and none after the first client. The daemon
@@ -140,6 +140,54 @@ digests, process IDs and observer-source hashes are in the committed report.
 `verify_evidence.py` checks the report offline, including the exact instrumented
 source overlay and equality of the instrumented and stock wire outcomes.
 
+## Current stock and cache publication at `356b477`
+
+The earlier observer wrapper at `15e598a` built two instrumented processes
+but paired them with stock reports hardcoded to `e61150d`. Both new snapshots
+matched, then verification failed with `stale-referral observer report paths differ`.
+The failed run and build logs remain under ignored
+`.reference/stale-referral-cache-observer/capture.v6aDvT/`.
+
+The corrected wrapper builds stock and instrumented daemons from the same
+committed source, `356b477be49343d5bd2ba6062142427b013a3546`. The
+[stock pair](resolver-stale-referral-daemon-current-356b477-a.json) and
+[repeat](resolver-stale-referral-daemon-current-356b477-b.json) used PIDs
+4188685 and 4188775. The [observer pair](resolver-stale-referral-cache-356b477-a.json)
+and [repeat](resolver-stale-referral-cache-356b477-b.json) used distinct PIDs
+4189043 and 4189133. The [source-bound cache record](resolver-stale-referral-cache-356b477.json)
+contains six rejected controls and the stock and instrumented binary digests.
+
+Both stock and instrumented runs returned the old A with EDE 3 at TTL 10 and
+9, made two peer requests total and none after the first client. Each observer
+recorded one fresh, stale-eligible A at prime publication, then the same
+one-entry stale cache with an active retry after the NS-only referral; bytes
+remained 1,134 and failures and flights stayed zero. The normalized snapshots
+equal the historical `e61150d` observations. This confirms the publication
+state for the unscoped UDP schedule at current runtime source. Post-read state,
+other routes and independent adjudication remain open.
+
+The original observer measured daemon `e61150d` and committed its capture tools
+at `0438c84`. The offline verifier checks those tool blobs and reconstructs the
+instrumented daemon source using the recorded probe. The `356b477` run has
+both daemon and capture tools at one revision.
+
+### Retry expiry and recovery
+
+A [Rust daemon regression](../../tools/reference/replay_stale_referral_recovery.py)
+extends the frozen schedule with a peer that recovers and returns
+`192.0.2.9`, TTL 60. The stock and instrumented `356b477` binaries each passed
+both deadline orders. With a 20-second stale window and a 10-second retry
+interval, the first lookup after retry expiry reached the peer. With a
+3-second stale window the resolver fetched a replacement while the original
+10-second retry interval was still running. In both cases the client received
+the old A and EDE 3 during backoff, then the new A without EDE on recovery
+and on the following warm lookup. The warm lookup caused no peer query.
+
+Each instrumented process recorded three publications. The replacement left
+one fresh TTL-60 entry with no retry deadline, failure or active lookup.
+These are candidate recovery checks. The pinned original capture ends before
+either deadline expires.
+
 ## Reproduce
 
 Run from the repository root with the pinned isolated reference build present:
@@ -163,8 +211,8 @@ For a fresh Rust daemon build and two isolated candidate processes, run:
 ```sh
 bash tools/reference/capture_native_stale_referral.sh
 python3 -B tools/reference/replay_native_stale_referral.py --compare \
-  evidence/s05/resolver-stale-referral-daemon-current-e61150d-a.json \
-  evidence/s05/resolver-stale-referral-daemon-current-e61150d-b.json
+  evidence/s05/resolver-stale-referral-daemon-current-356b477-a.json \
+  evidence/s05/resolver-stale-referral-daemon-current-356b477-b.json
 python3 -B tools/reference/verify_evidence.py
 ```
 
