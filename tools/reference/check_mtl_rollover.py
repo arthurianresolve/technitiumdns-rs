@@ -46,17 +46,22 @@ def keys_from_zone(text):
     return sorted(keys)
 
 
-def query(endpoint, owner, ident, kind=1):
-    wire, row = exchange(endpoint, owner, ident, kind=kind)
-    answers, auth, _ = record_sections(wire)
+def signature_observations(wire, records):
     signatures = []
-    for rr in answers + auth:
+    for rr in records:
         if rr.kind == 46:
             raw, path_len = path_bytes(wire, rr)
             signatures.append(dict(owner=rr.owner + '.', covered=int.from_bytes(rr.data[:2]), tag=int.from_bytes(rr.data[16:18]),
                                    sid=raw[2:34].hex(), full=len(raw) > path_len,
                                    path_sha256=hashlib.sha256(raw[:path_len]).hexdigest(),
                                    sha256=hashlib.sha256(raw).hexdigest()))
+    return signatures
+
+
+def query(endpoint, owner, ident, kind=1):
+    wire, row = exchange(endpoint, owner, ident, kind=kind)
+    answers, auth, _ = record_sections(wire)
+    signatures = signature_observations(wire, answers + auth)
     return dict(rcode=row['rcode'], ad=row['ad'], aa=row['aa'], tc=row['tc'], ede=row['ede'],
                 addresses=row['addresses'], keys=sorted(key_id(rr.data) for rr in answers if rr.kind == 48),
                 signatures=signatures, repeated=row['repeated_ladder_bytes'])
@@ -122,7 +127,7 @@ def trial(binaries):
                             namespace=os.readlink('/proc/self/ns/net'), outer=os.environ['TDNS_STALE_PARENT_NETNS'])
 
 
-def zone_signatures(text):
+def zone_signatures(text, *, ttl=3):
     """Expand fixture paths using only the signed ladder for their key and SID."""
     kinds = {'A': 1, 'NS': 2, 'SOA': 6, 'NSEC': 47, 'DNSKEY': 48}
     paths, ladders = {}, {}
@@ -130,7 +135,7 @@ def zone_signatures(text):
         fields = line.partition(';')[0].split()
         if fields[3] != 'RRSIG':
             continue
-        require(fields[1:3] == ['3', 'IN'] and fields[5] == '19' and fields[11] == ZONE,
+        require(fields[1:3] == [str(ttl), 'IN'] and fields[5] == '19' and fields[11] == ZONE,
                 'fixture signature TTL, algorithm or signer differs')
         raw = base64.b64decode(fields[12], validate=True)
         end = 76 + 16 * int.from_bytes(raw[74:76])

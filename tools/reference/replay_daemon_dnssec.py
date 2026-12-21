@@ -29,7 +29,8 @@ def certificates(root):
         subprocess.run(['openssl', *args], cwd=root, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     (root / 'ext').write_text('subjectAltName=DNS:peer.lab.example.com\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n')
     openssl('req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1',
-            '-nodes', '-days', '1', '-subj', '/CN=Lab CA', '-keyout', 'ca.key', '-out', 'ca.crt')
+            '-nodes', '-days', '1', '-subj', '/CN=Lab CA', '-addext', 'keyUsage=critical,keyCertSign,cRLSign',
+            '-keyout', 'ca.key', '-out', 'ca.crt')
     openssl('req', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes',
             '-subj', '/CN=peer.lab.example.com', '-keyout', 'leaf.key', '-out', 'leaf.csr')
     openssl('x509', '-req', '-in', 'leaf.csr', '-CA', 'ca.crt', '-CAkey', 'ca.key', '-CAcreateserial',

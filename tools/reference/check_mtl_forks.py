@@ -39,8 +39,8 @@ def wire_name(name):
     return b''.join(bytes([len(label)]) + label.encode('ascii') for label in name.rstrip('.').split('.')) + b'\0'
 
 
-def exchange(endpoint, name, ident, *, kind=1, tag=None, udp=False):
-    option = b'' if tag is None else struct.pack('!HH', SIGTAG, len(tag)) + tag
+def exchange(endpoint, name, ident, *, kind=1, tag=None, udp=False, options=b''):
+    option = options if tag is None else options + struct.pack('!HH', SIGTAG, len(tag)) + tag
     query = (struct.pack('!6H', ident, 0x0100, 1, 0, 0, 1) + wire_name(name) + struct.pack('!HH', kind, 1)
              + struct.pack('!BHHIH', 0, 41, 1232, 0x8000, len(option)) + option)
     if udp:
