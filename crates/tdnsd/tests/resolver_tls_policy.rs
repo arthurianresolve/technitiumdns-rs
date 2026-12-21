@@ -2,7 +2,7 @@
 #![cfg(target_os = "linux")]
 
 use std::io::{BufRead, BufReader};
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, mpsc};
@@ -11,7 +11,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use hickory_proto::op::{Edns, Message, OpCode, Query, ResponseCode};
 use hickory_proto::rr::rdata::A;
-use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsOption};
+use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use rustls::pki_types::PrivateKeyDer;
 use serde_json::json;
@@ -22,6 +22,7 @@ use tokio::time::timeout;
 
 const WAIT: Duration = Duration::from_secs(5);
 const NAME: &str = "a.hybrid.example.";
+const ECS_NAME: &str = "ecs-dot.lab.example.";
 
 struct Daemon(Child);
 
@@ -119,19 +120,17 @@ fn start(scratch: &Scratch, require_hybrid: bool, named: bool) -> (Daemon, Socke
     (daemon, address)
 }
 
-async fn query(client: &UdpSocket, server: SocketAddr, id: u16, ecs: bool) -> Message {
+async fn query(client: &UdpSocket, server: SocketAddr, id: u16, ecs: Option<Ipv4Addr>) -> Message {
     let mut query = Message::query();
     query.metadata.id = id;
     query.metadata.recursion_desired = true;
-    query.add_query(Query::query(Name::from_ascii(NAME).unwrap(), RecordType::A));
-    if ecs {
+    let name = if ecs.is_some() { ECS_NAME } else { NAME };
+    query.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
+    if let Some(address) = ecs {
         let mut edns = Edns::new();
+        edns.set_max_payload(1232);
         edns.options_mut()
-            .insert(EdnsOption::Subnet(ClientSubnet::new(
-                "198.51.100.77".parse().unwrap(),
-                32,
-                0,
-            )));
+            .insert(EdnsOption::Subnet(ClientSubnet::new(address.into(), 32, 0)));
         query.set_edns(edns);
     }
     client
@@ -152,7 +151,10 @@ async fn query(client: &UdpSocket, server: SocketAddr, id: u16, ecs: bool) -> Me
 
 fn answer(bytes: &[u8], ecs: bool) -> Vec<u8> {
     let query = Message::from_vec(bytes).unwrap();
-    assert_eq!(query.queries[0].name().to_ascii(), NAME);
+    assert_eq!(
+        query.queries[0].name().to_ascii(),
+        if ecs { ECS_NAME } else { NAME }
+    );
     assert_eq!(query.queries[0].query_type(), RecordType::A);
     let mut response = Message::response(query.metadata.id, OpCode::Query);
     response.queries.clone_from(&query.queries);
@@ -160,10 +162,9 @@ fn answer(bytes: &[u8], ecs: bool) -> Vec<u8> {
     response.add_answer(Record::from_rdata(
         query.queries[0].name().clone(),
         60,
-        RData::A(A([192, 0, 2, 55].into())),
+        RData::A(A([192, 0, 2, if ecs { 41 } else { 55 }].into())),
     ));
     if ecs {
-        use hickory_proto::rr::rdata::opt::EdnsCode;
         let Some(EdnsOption::Subnet(subnet)) = query
             .edns
             .as_ref()
@@ -171,8 +172,9 @@ fn answer(bytes: &[u8], ecs: bool) -> Vec<u8> {
         else {
             panic!("native hybrid ECS variant omitted the prefix");
         };
+        assert!(query.edns.as_ref().unwrap().flags().dnssec_ok);
         assert_eq!(subnet.addr().to_string(), "198.51.100.0");
-        assert_eq!(subnet.source_prefix(), 24);
+        assert_eq!((subnet.source_prefix(), subnet.scope_prefix()), (24, 0));
         let mut edns = Edns::new();
         edns.options_mut()
             .insert(EdnsOption::Subnet(ClientSubnet::new(subnet.addr(), 24, 24)));
@@ -231,12 +233,17 @@ async fn trial(mode: &str, route: Route, require_hybrid: bool, peer_policy: Peer
     let (listener, plain_guard) = tdns_transport::bind_dns("127.0.0.1:0".parse().unwrap())
         .await
         .unwrap();
+    let listener = Arc::new(listener);
+    let cold_listener = listener.clone();
     let address = listener.local_addr().unwrap();
     let ecs = matches!(route, Route::Ecs);
     let (observed, observation) = oneshot::channel();
     let https = mode == "https";
     let peer = tokio::spawn(async move {
-        let (stream, from) = timeout(WAIT, listener.accept()).await.unwrap().unwrap();
+        let (stream, from) = timeout(WAIT, cold_listener.accept())
+            .await
+            .unwrap()
+            .unwrap();
         assert_eq!(from.ip().to_string(), "127.0.0.22");
         let mut stream = match timeout(WAIT, acceptor.accept(stream)).await.unwrap() {
             Ok(stream) => stream,
@@ -262,6 +269,9 @@ async fn trial(mode: &str, route: Route, require_hybrid: bool, peer_policy: Peer
             let (request, mut respond) = connection.accept().await.unwrap().unwrap();
             assert_eq!(request.uri().path(), "/dns-query");
             assert_eq!(request.method(), http::Method::POST);
+            assert_eq!(request.uri().host(), Some("localhost"));
+            assert_eq!(request.headers()["content-type"], "application/dns-message");
+            assert_eq!(request.headers()["accept"], "application/dns-message");
             let mut body = request.into_body();
             let mut bytes = Vec::new();
             while let Some(chunk) = body.data().await {
@@ -279,7 +289,10 @@ async fn trial(mode: &str, route: Route, require_hybrid: bool, peer_policy: Peer
             observed
                 .send(Observation::Query { group, version })
                 .unwrap();
-            while connection.accept().await.is_some() {}
+            assert!(
+                !matches!(connection.accept().await, Some(Ok(_))),
+                "warm answer opened another HTTP/2 stream"
+            );
         } else {
             let length = stream.read_u16().await.unwrap();
             let mut bytes = vec![0; usize::from(length)];
@@ -328,15 +341,36 @@ async fn trial(mode: &str, route: Route, require_hybrid: bool, peer_policy: Peer
     let (daemon, dns) = start(&scratch, require_hybrid, named);
     let client = UdpSocket::bind("127.0.0.31:0").await.unwrap();
     let success = !(require_hybrid && classical || bad_name || untrusted);
-    for id in [0x5510, 0x5511] {
-        let reply = query(&client, dns, id, ecs).await;
+    for (id, host) in [(0x5101, 77), (0x5102, 99)] {
+        let client_ecs = ecs.then_some(Ipv4Addr::new(198, 51, 100, host));
+        let reply = query(&client, dns, id, client_ecs).await;
         if success {
             assert_eq!(
                 reply.metadata.response_code,
                 ResponseCode::NoError,
                 "{mode} {route:?}"
             );
-            assert_eq!(reply.answers[0].data, RData::A(A([192, 0, 2, 55].into())));
+            assert_eq!(
+                reply.answers[0].data,
+                RData::A(A([192, 0, 2, if ecs { 41 } else { 55 }].into()))
+            );
+            if let Some(address) = client_ecs {
+                let options = reply
+                    .edns
+                    .as_ref()
+                    .unwrap()
+                    .options()
+                    .get_all(EdnsCode::Subnet);
+                assert_eq!(
+                    options,
+                    [&EdnsOption::Subnet(ClientSubnet::new(
+                        address.into(),
+                        32,
+                        24
+                    ))]
+                );
+                assert_eq!(reply.answers[0].ttl, 60);
+            }
         } else {
             assert_eq!(
                 reply.metadata.response_code,
@@ -369,6 +403,14 @@ async fn trial(mode: &str, route: Route, require_hybrid: bool, peer_policy: Peer
         }
         Observation::Rejected => assert!(!success, "valid peer handshake failed"),
     }
+    if ecs && success {
+        assert!(
+            timeout(Duration::from_millis(100), listener.accept())
+                .await
+                .is_err(),
+            "warm ECS read opened another encrypted connection"
+        );
+    }
     for socket in [&plain_guard, &unused_peer] {
         assert!(
             matches!(socket.try_recv_from(&mut [0; 4096]), Err(error) if error.kind() == std::io::ErrorKind::WouldBlock),
@@ -398,10 +440,13 @@ async fn s03_pq_tls_005_native_dot_enforces_hybrid_across_routes_and_ecs() {
 
 #[tokio::test]
 async fn s03_pq_tls_005_native_doh_enforces_hybrid_across_routes() {
-    for route in [Route::Default, Route::Conditional, Route::Named] {
+    for route in [Route::Default, Route::Conditional, Route::Named, Route::Ecs] {
         trial("https", route, true, PeerPolicy::Hybrid).await;
         trial("https", route, true, PeerPolicy::Classical).await;
     }
+    trial("https", Route::Ecs, false, PeerPolicy::Classical).await;
+    trial("https", Route::Ecs, true, PeerPolicy::WrongName).await;
+    trial("https", Route::Ecs, true, PeerPolicy::Untrusted).await;
     trial("https", Route::Default, false, PeerPolicy::Classical).await;
     trial("https", Route::Default, false, PeerPolicy::Tls12Only).await;
     trial("https", Route::Default, true, PeerPolicy::Tls12Only).await;
@@ -435,7 +480,7 @@ async fn s03_pq_tls_005_native_udp_keeps_plain_route_with_hybrid_flag() {
     let (daemon, dns) = start(&scratch, true, false);
     let client = UdpSocket::bind("127.0.0.31:0").await.unwrap();
     for id in [0x5520, 0x5521] {
-        let reply = query(&client, dns, id, false).await;
+        let reply = query(&client, dns, id, None).await;
         assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
         assert_eq!(reply.answers[0].data, RData::A(A([192, 0, 2, 55].into())));
     }
