@@ -360,3 +360,25 @@ configuration. On the corrected candidate, all nine native pool tests and the
 daemon test passed; workspace all-targets Clippy with `-D warnings`, formatting
 and `git diff --check` passed. The separate matched cold-timeout capture above
 was added later and retains its own independent observations.
+
+## Proof-aware plain-retry cache candidate
+
+Case `S05-FAILURE-001`, deviation `S05-EDNS-PLAIN-UNCACHED`. The frozen
+original DO=0 client received A `192.0.2.29` at TTL 60 on cold and warm
+queries, with peer counts `[2,0]`. Earlier Rust pairs at `458cf4d` and
+`b646746` returned the same answer but made `[2,2]` peer requests: each
+client query sent EDNS DO=1, timed out, then retried without OPT. The
+original's DO=1 behavior was not captured.
+
+The focused `s05_validation_003_no_edns_fallback_does_not_seed_shared_do_cache`
+regression first failed on the warm DO=0 request (`peer_do` was `Some(true)`
+instead of `None`). The candidate partitions a cache entry by the upstream
+proof request: a successful plain retry is reusable by DO=0 clients, while a
+DO=1 client still makes a signature-capable peer request. A later successful
+EDNS DO=1 answer replaces the plain entry. The result uses the existing
+bounded answer cache and its TTL, failure, stale and eviction rules; no
+second cache was introduced. The focused regression, resolver library suite
+and daemon failure tests pass on Rust 1.99.1 with `--locked --offline`. The
+full workspace test and targeted strict Clippy checks also pass. A matched
+source-bound daemon replay, direct cache-state observation, individual
+deviation review and integrated S05 acceptance remain open.

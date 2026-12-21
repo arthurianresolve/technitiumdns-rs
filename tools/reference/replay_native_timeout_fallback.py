@@ -47,7 +47,7 @@ SOURCES = (
 CONTROLS = (
     'cold client result changed',
     'warm client result changed',
-    'warm plain retry removed',
+    'warm peer packet added',
     'peer DO bit changed',
     'source digest changed',
     'daemon executable digest changed',
@@ -308,9 +308,10 @@ def validate_report(report):
                 f'timeout-fallback source digest differs: {path}')
     for index, row in enumerate(report['rows']):
         expected = typed_client_from_original(original, spec, index)
+        peer = ([{'edns': True, 'do': True}, {'edns': False, 'do': False}]
+                if index == 0 else [])
         require(row == {'phase': ('first', 'next')[index], 'client': expected,
-                        'peer': [{'edns': True, 'do': True},
-                                 {'edns': False, 'do': False}],
+                        'peer': peer,
                         'within_client_budget': True,
                         'late_peer_request': False,
                         'direct_cache_state_observed': False},
@@ -347,7 +348,8 @@ def compare_independent(first_path, second_path):
     for label, change in (
         (CONTROLS[0], lambda row: row['rows'][0]['client'].__setitem__('rcode', 2)),
         (CONTROLS[1], lambda row: row['rows'][1]['client'].__setitem__('answer', '192.0.2.30')),
-        (CONTROLS[2], lambda row: row['rows'][1]['peer'].pop()),
+        (CONTROLS[2], lambda row: row['rows'][1]['peer'].append(
+            {'edns': True, 'do': True})),
         (CONTROLS[3], lambda row: row['rows'][0]['peer'][0].__setitem__('do', False)),
     ):
         changed = copy.deepcopy(second)

@@ -27,6 +27,9 @@ struct Key {
     generation: u64,
     query: Query,
     unchecked: bool,
+    // A DO=0 caller may use a plain fallback answer; DO=1 requires a
+    // signature-capable upstream response for a reusable cache hit.
+    need_signatures: bool,
     // This is the outbound, privacy-capped source, not a private policy view.
     ecs: Option<IpNet>,
     client_source: Option<u8>,
@@ -251,6 +254,8 @@ impl Service {
             query: question.clone(),
             unchecked: incoming.metadata.checking_disabled
                 && self.pool.validates(index) == Some(true),
+            need_signatures: !self.pool.has_plain_fallback(index)
+                || incoming.edns.as_ref().is_some_and(|e| e.flags().dnssec_ok),
             ecs,
             client_source: if ecs.is_some() { client_source } else { None },
         };

@@ -448,7 +448,7 @@ pub(super) struct Backend {
 pub(super) struct BackendResult {
     pub message: Message,
     pub terminal_negative: Option<Query>,
-    pub cacheable: bool,
+    pub signatures_requested: bool,
 }
 
 #[derive(Default)]
@@ -470,6 +470,9 @@ fn usable(ip: IpAddr) -> bool {
 }
 
 impl Backend {
+    pub(super) fn has_plain_fallback(&self) -> bool {
+        self.plain_fallback.is_some()
+    }
     pub fn build(
         target: Target,
         limits: Limits,
@@ -743,7 +746,7 @@ impl Backend {
             &self.normal
         };
         let mut terminal_negative = None;
-        let mut cacheable = true;
+        let mut signatures_requested = true;
         let reply = match client {
             Client::Child(authority) => authority.query(key).await?,
             Client::Iterate(rec) => {
@@ -817,9 +820,9 @@ impl Backend {
                     if !key.unchecked
                         && let Some(Client::Forward(plain)) = &self.plain_fallback =>
                 {
-                    // This retry has no OPT, so it cannot establish a
-                    // signature-complete answer for the shared DO cache.
-                    cacheable = false;
+                    // This retry has no OPT. Its answer can be reused by
+                    // DO=0 clients only, while DO=1 still needs a peer fetch.
+                    signatures_requested = false;
                     match plain
                         .lookup(key.query.name().clone(), key.query.query_type())
                         .await
@@ -847,7 +850,7 @@ impl Backend {
         Ok(BackendResult {
             message,
             terminal_negative,
-            cacheable,
+            signatures_requested,
         })
     }
 }
@@ -918,7 +921,7 @@ async fn forward_error(
         _ => translate(key, error, peer, preserve_proof).map(|message| BackendResult {
             message,
             terminal_negative: None,
-            cacheable: true,
+            signatures_requested: true,
         }),
     }
 }
@@ -1004,7 +1007,7 @@ async fn recover_negative_chain(
     Ok(BackendResult {
         message: denial,
         terminal_negative: Some((*info.query).clone()),
-        cacheable: true,
+        signatures_requested: true,
     })
 }
 

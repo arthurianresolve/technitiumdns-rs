@@ -361,12 +361,19 @@ async fn s05_validation_003_no_edns_fallback_does_not_seed_shared_do_cache() {
     assert_eq!(wire.answers.len(), 1);
     assert!(!wire.edns.as_ref().unwrap().flags().dnssec_ok);
 
-    // The first reply can serve this caller, but it does not prove a signed
-    // answer for later DO clients. The next request must reach the peer.
-    let second = observe(&service, socket, 904, true).await;
+    // A DO=0 client can reuse the plain answer without another peer query.
+    // The same entry cannot prove a signed answer for a DO=1 client.
+    let warm = observe(&service, Arc::clone(&socket), 904, false).await;
+    assert_eq!(warm.peer_do, None);
+    assert_eq!(warm.signatures, 0);
+    assert!(!warm.ad);
+    let second = observe(&service, Arc::clone(&socket), 905, true).await;
     assert_eq!(second.peer_do, Some(true));
     assert_eq!(second.signatures, 1);
     assert!(!second.ad);
+    let reused = observe(&service, Arc::clone(&socket), 906, false).await;
+    assert_eq!(reused.peer_do, None);
+    assert_eq!(reused.signatures, 0);
 }
 
 #[tokio::test]
@@ -658,6 +665,7 @@ fn s05_validation_003_iterative_render_echoes_do_and_supplied_signature() {
         generation: 0,
         query: query.queries[0].clone(),
         unchecked: false,
+        need_signatures: true,
         ecs: None,
         client_source: None,
     };

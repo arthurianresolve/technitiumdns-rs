@@ -21,6 +21,7 @@ fn key(name: &str) -> Key {
         generation: 0,
         query: Query::query(Name::from_ascii(name).unwrap(), RecordType::A),
         unchecked: false,
+        need_signatures: true,
         ecs: None,
         client_source: None,
     }

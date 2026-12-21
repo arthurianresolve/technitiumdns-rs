@@ -1896,15 +1896,12 @@ timeout_fallback_native_dir = s05 / 'resolver-timeout-fallback-native-current-b6
 timeout_fallback_native = [timeout_fallback_native_dir / name for name in
                            ('candidate-a.json', 'candidate-b.json')]
 timeout_fallback_current_pair = timeout_fallback_native_dir / 'comparison.json'
-if json.loads(timeout_fallback_current_pair.read_bytes()) != compare_native_timeout_fallback(
-        *timeout_fallback_native):
-    raise ValueError('S05 current native timeout-fallback pair comparison changed')
 verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
                     s05 / 'resolver-timeout-fallback-reference.json',
                     *timeout_fallback_native, timeout_fallback_current_pair],
              'ef3cefd58133a575e52a7c679da2527d80430fb4d387215c4244f8fde4cfddae',
-             'S05 current native EDNS timeout-fallback source-bound pair')
-print('S05 current native EDNS timeout-fallback pair kept the original A but refetched on the warm query; nine controls rejected. Earlier source-bound pair remains historical.')
+             'S05 historical native EDNS timeout-fallback source-bound pair')
+print('S05 historical native EDNS timeout-fallback pair kept the original A but refetched on the warm query; nine controls rejected.')
 if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),
                    compare_forwarded_validation()):
     raise ValueError('S05 forwarded validation comparison changed')

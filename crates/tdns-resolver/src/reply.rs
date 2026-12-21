@@ -51,6 +51,7 @@ pub(super) struct Answer {
     pub diagnostic: Option<Diagnostic>,
     pub errors: Vec<EdnsOption>,
     pub validating: bool,
+    pub signatures_requested: bool,
     pub ecs_scope: Option<UpstreamEcsScope>,
 }
 
@@ -396,6 +397,7 @@ impl Answer {
             diagnostic: None,
             errors: Vec::new(),
             validating: checked,
+            signatures_requested: true,
             ecs_scope: None,
         })
     }
@@ -697,6 +699,7 @@ mod tests {
             generation: 0,
             query: query.clone(),
             unchecked: false,
+            need_signatures: true,
             ecs: None,
             client_source: None,
         };
@@ -794,6 +797,7 @@ mod tests {
                 generation: 0,
                 query: query.clone(),
                 unchecked: false,
+                need_signatures: true,
                 ecs: None,
                 client_source: None,
             };
@@ -897,6 +901,7 @@ mod tests {
             generation: 0,
             query: query.clone(),
             unchecked: false,
+            need_signatures: true,
             ecs: None,
             client_source: None,
         };
@@ -1078,6 +1083,7 @@ mod tests {
                 generation: 0,
                 query: query.clone(),
                 unchecked: false,
+                need_signatures: true,
                 ecs: None,
                 client_source: None,
             };
@@ -1190,6 +1196,7 @@ mod tests {
             generation: 0,
             query: query.clone(),
             unchecked: false,
+            need_signatures: true,
             ecs: None,
             client_source: None,
         };
@@ -1278,6 +1285,7 @@ mod tests {
             generation: 0,
             query: query.clone(),
             unchecked: true,
+            need_signatures: true,
             ecs: None,
             client_source: None,
         };
@@ -1397,6 +1405,7 @@ mod tests {
             generation: 0,
             query,
             unchecked: false,
+            need_signatures: true,
             ecs: None,
             client_source: None,
         };
@@ -1445,6 +1454,7 @@ mod tests {
             generation: 0,
             query: query.clone(),
             unchecked: false,
+            need_signatures: true,
             ecs: None,
             client_source: None,
         };
@@ -1494,6 +1504,7 @@ mod tests {
             generation: 0,
             query: query.clone(),
             unchecked: false,
+            need_signatures: true,
             ecs: None,
             client_source: None,
         };

@@ -85,6 +85,17 @@ Use the [Q021–Q028 and Q043 cases](Technitium-Rust-DNS-Checks.md) to locate de
 | `S05-STALE` | Stale entry eligible, wait expired, validation status and late cache update |
 | `S08-ORIGIN` | Review upstream classification, cached status, local CNAME handling and disclosure decisions. Include per-client counting through shared work and duplicated queries. |
 
+The proof-aware plain-retry cache candidate adds three project-owned S05
+decision sites. `S05-EDNS-PROOF-01` is
+`Service::lookup`'s `!has_plain_fallback(index) || client DO`: vary the
+fallback route with DO=0 and DO=1, then hold DO=0 while disabling the
+fallback route. `S05-EDNS-PROOF-02` is `State::selected_key`'s
+`!key.need_signatures`; compare complete and plain entries under each caller
+requirement. `S05-EDNS-PROOF-03` is `State::publish`'s
+`answer.signatures_requested`; compare the plain retry and EDNS success for
+the same question. The focused service and daemon tests show functional
+outcomes, but no instrumented condition-occurrence mapping or MC/DC credit
+is claimed for these sites.
 For example, hold an eligible miss at a peer and keep the view, name, deadline and waiter count constant. Change only the available worker capacity. Check the actual Rust branch before crediting a pair. A joined request may skip the capacity check entirely. If two timings changed or worker identity cannot be recovered, leave that occurrence open.
 
 ### Operational decisions added in revision 0.7

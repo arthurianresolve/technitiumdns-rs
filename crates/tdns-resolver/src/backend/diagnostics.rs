@@ -438,10 +438,7 @@ pub(super) async fn lookup(backend: &Backend, key: &Key) -> Result<Answer, Failu
                 checked,
                 result.terminal_negative.as_ref(),
             )?;
-            if !result.cacheable {
-                answer.ttl = 0;
-                answer.stale_allowed = false;
-            }
+            answer.signatures_requested = result.signatures_requested;
             answer
         }
         Err(Failure::Bogus) if checked => {
@@ -543,6 +540,7 @@ mod tests {
             generation: 0,
             query: query.clone(),
             unchecked: true,
+            need_signatures: true,
             ecs: None,
             client_source: None,
         };

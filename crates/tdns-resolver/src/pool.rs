@@ -115,6 +115,23 @@ impl State {
         limits: Limits,
         fresh_only: bool,
     ) -> Option<Key> {
+        if !key.need_signatures {
+            let mut complete = key.clone();
+            complete.need_signatures = true;
+            if let Some(selected) = self.selected_exact(&complete, address, limits, fresh_only) {
+                return Some(selected);
+            }
+        }
+        self.selected_exact(key, address, limits, fresh_only)
+    }
+
+    fn selected_exact(
+        &self,
+        key: &Key,
+        address: Option<std::net::IpAddr>,
+        limits: Limits,
+        fresh_only: bool,
+    ) -> Option<Key> {
         let Some(source) = key.ecs else {
             return self
                 .cache
@@ -259,17 +276,28 @@ impl State {
     fn publish(&mut self, key: &Key, result: &ResultRow, limits: Limits) {
         match result {
             Ok(answer) => {
-                self.remove_failure(key);
-                self.remove(key);
+                let mut stored = key.clone();
+                stored.need_signatures = answer.signatures_requested;
+                self.remove_failure(&stored);
+                self.remove(&stored);
+                // A response to an EDNS DO request can replace an older
+                // plain answer. A plain response must never replace a
+                // signature-capable entry used by DO=1 clients.
+                if answer.signatures_requested {
+                    let mut plain = stored.clone();
+                    plain.need_signatures = false;
+                    self.remove_failure(&plain);
+                    self.remove(&plain);
+                }
                 // CD clients can inspect a fresh raw signature whose time
                 // window fails local validation, but it must not occupy the
                 // reusable cache or suppress a later peer fetch.
                 if key.unchecked && !answer.live() {
                     return;
                 }
-                let charge = Self::charge(key, answer);
-                let scope = if key.ecs.is_some() {
-                    Self::scoped_entry(key, answer, limits)
+                let charge = Self::charge(&stored, answer);
+                let scope = if stored.ecs.is_some() {
+                    Self::scoped_entry(&stored, answer, limits)
                 } else {
                     None
                 };
@@ -281,26 +309,26 @@ impl State {
                         && let Some(scope) = &scope
                         && scope.use_as == ScopeUse::Covering
                     {
-                        self.remove_overlapping_covering(key, scope.network);
+                        self.remove_overlapping_covering(&stored, scope.network);
                     }
                     return;
                 }
-                if charge > limits.cache_bytes || (key.ecs.is_some() && scope.is_none()) {
+                if charge > limits.cache_bytes || (stored.ecs.is_some() && scope.is_none()) {
                     return;
                 }
                 // Keep scope selection bounded even when the global entry
                 // limit is configured much higher. The cold answer is still
                 // returned; excess distinct prefixes are simply not cached.
-                if key.ecs.is_some()
+                if stored.ecs.is_some()
                     && self
                         .scoped
-                        .get(&Self::base(key))
+                        .get(&Self::base(&stored))
                         .is_some_and(|entries| entries.len() >= 64)
                 {
-                    self.prune_expired_scope(key, limits);
+                    self.prune_expired_scope(&stored, limits);
                     if self
                         .scoped
-                        .get(&Self::base(key))
+                        .get(&Self::base(&stored))
                         .is_some_and(|entries| entries.len() >= 64)
                     {
                         return;
@@ -314,12 +342,15 @@ impl State {
                     self.remove_cached(&old);
                 }
                 self.bytes += charge;
-                self.order.push_back(key.clone());
+                self.order.push_back(stored.clone());
                 if let Some(scope) = scope {
-                    self.scoped.entry(Self::base(key)).or_default().push(scope);
+                    self.scoped
+                        .entry(Self::base(&stored))
+                        .or_default()
+                        .push(scope);
                 }
                 self.cache.insert(
-                    key.clone(),
+                    stored,
                     Cached {
                         answer: answer.clone(),
                         retry: None,
@@ -410,6 +441,11 @@ impl Pool {
     }
     pub fn ecs_enabled(&self, route: usize) -> bool {
         self.backends.get(route).is_some_and(|b| b.ecs)
+    }
+    pub fn has_plain_fallback(&self, route: usize) -> bool {
+        self.backends
+            .get(route)
+            .is_some_and(|b| b.has_plain_fallback())
     }
     pub fn ecs_maximum(&self, address: std::net::IpAddr) -> u8 {
         if address.is_ipv4() {
