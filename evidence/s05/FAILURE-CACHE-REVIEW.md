@@ -405,8 +405,8 @@ previously replaced the complete entry. The focused
 regression failed before the correction because the complete entry was gone.
 The candidate returns the late plain response to its waiting caller while
 keeping the complete answer available to both DO=0 and DO=1 cache reads.
-The pinned original has no concurrent completion-order observation; daemon
-race replay, direct cache-state evidence and independent review remain open.
+The pinned original has no concurrent completion-order observation; direct
+cache-state evidence and independent review remain open.
 The `8dd1782` source-bound pairs above predate this change. The offline
 verifier checks them against their captured commits and does not claim that
 they establish behavior on this candidate.
@@ -420,3 +420,14 @@ These sequential schedules do not exercise late plain versus complete reply
 ordering. The ignored `.reference/` captures retain raw traces; only the
 synthetic reports are committed. Direct daemon cache-state observation,
 individual deviation review and integrated S05 acceptance remain open.
+
+The full-daemon
+[`s05_failure_001_late_plain_reply_keeps_complete_cache_entry`](../../crates/tdnsd/tests/resolver_failure.rs)
+regression holds the plain retry, completes a separate DO=1 lookup with A31,
+then releases the plain A32. The waiting DO=0 caller receives A32; later DO=1
+and DO=0 reads both receive A31 without another peer query. At `04d7bbb`
+with only this test applied, the warm DO=1 read failed after the late plain
+reply evicted the complete entry. On the corrected source it passed three
+runs, including the full nine-test resolver failure file. This is a
+candidate-only daemon regression; the pinned-original concurrency result,
+direct cache metadata and independent adjudication remain open.

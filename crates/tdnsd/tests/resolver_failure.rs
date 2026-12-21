@@ -663,6 +663,93 @@ fn s05_failure_001_edns_timeout_plain_retry_is_warm_for_do_zero() {
 }
 
 #[test]
+fn s05_failure_001_late_plain_reply_keeps_complete_cache_entry() {
+    const NAME: &str = "late-plain.lab.example.com.";
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let (_daemon, listener) = start(
+        peer.local_addr().unwrap(),
+        json!({"workers":2,"queue":0,"waiters":4,"entries":1,
+               "worker_ms":4000,"client_ms":2900}),
+    );
+    let plain_client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let do_client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    for client in [&plain_client, &do_client] {
+        client
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+    }
+    let mut do_query = query(54303, NAME);
+    do_query.edns.as_mut().unwrap().set_dnssec_ok(true);
+    plain_client
+        .send_to(&query(54302, NAME).to_vec().unwrap(), listener)
+        .unwrap();
+
+    let mut bytes = [0; 4096];
+    let (size, _) = peer.recv_from(&mut bytes).unwrap();
+    let first = Message::from_vec(&bytes[..size]).unwrap();
+    assert_eq!(first.queries, do_query.queries);
+    assert!(
+        first
+            .edns
+            .as_ref()
+            .is_some_and(|edns| edns.flags().dnssec_ok)
+    );
+
+    // Let the first EDNS exchange time out, then hold its plain retry while
+    // a separate DO=1 flight obtains the complete answer.
+    let (size, plain_source) = peer.recv_from(&mut bytes).unwrap();
+    let plain = Message::from_vec(&bytes[..size]).unwrap();
+    assert_eq!(plain.queries, first.queries);
+    assert!(plain.edns.is_none());
+    do_client
+        .send_to(&do_query.to_vec().unwrap(), listener)
+        .unwrap();
+    let (size, complete_source) = peer.recv_from(&mut bytes).unwrap();
+    let complete = Message::from_vec(&bytes[..size]).unwrap();
+    assert_eq!(complete.queries, first.queries);
+    assert!(
+        complete
+            .edns
+            .as_ref()
+            .is_some_and(|edns| edns.flags().dnssec_ok)
+    );
+    answer(&peer, &complete, complete_source, A::new(192, 0, 2, 31));
+    let complete_reply = receive(&do_client, listener);
+    assert_eq!(complete_reply.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(complete_reply.answers.len(), 1);
+    assert_eq!(
+        complete_reply.answers[0].data,
+        RData::A(A::new(192, 0, 2, 31))
+    );
+
+    answer(&peer, &plain, plain_source, A::new(192, 0, 2, 32));
+    let plain_reply = receive(&plain_client, listener);
+    assert_eq!(plain_reply.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(plain_reply.answers.len(), 1);
+    assert_eq!(plain_reply.answers[0].data, RData::A(A::new(192, 0, 2, 32)));
+
+    do_query.metadata.id = 54304;
+    do_client
+        .send_to(&do_query.to_vec().unwrap(), listener)
+        .unwrap();
+    let warm_do = receive(&do_client, listener);
+    assert_eq!(warm_do.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(warm_do.answers.len(), 1);
+    assert_eq!(warm_do.answers[0].data, complete_reply.answers[0].data);
+    plain_client
+        .send_to(&query(54305, NAME).to_vec().unwrap(), listener)
+        .unwrap();
+    let warm_plain = receive(&plain_client, listener);
+    assert_eq!(warm_plain.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(warm_plain.answers.len(), 1);
+    assert_eq!(warm_plain.answers[0].data, complete_reply.answers[0].data);
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    no_peer_packet(&peer);
+}
+
+#[test]
 fn s05_failure_001_edns_and_plain_timeout_are_bounded_and_cached() {
     const NAME: &str = "both-time-out.lab.example.com.";
     let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
