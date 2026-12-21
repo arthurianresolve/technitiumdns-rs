@@ -9,6 +9,7 @@ import unittest
 from compare import compare, ROOT
 from observe_cache import verify_pair as verify_cache_pair
 from observe_plain_cache import verify_record as verify_plain_cache_record
+from observe_stale_referral_cache import verify_record as verify_stale_referral_cache_record
 from runtime_source import validate_runtime_source
 from compare_pq_policy import verify_record as verify_pq_policy_record
 from compare_authority import verify as verify_authority
@@ -1889,31 +1890,49 @@ for report in historical_stale_referral:
             raise ValueError(f'S05 historical stale-referral source blob changed: {source}')
 if historical_stale_referral[0]['process_id'] == historical_stale_referral[1]['process_id']:
     raise ValueError('S05 historical stale-referral process identity reused')
-stale_referral_current_paths = [
+stale_referral_historical_current_paths = [
     s05 / 'resolver-stale-referral-daemon-current-a.json',
     s05 / 'resolver-stale-referral-daemon-current-b.json',
 ]
-compare_native_stale_referral(*stale_referral_current_paths, require_current=False)
+compare_native_stale_referral(*stale_referral_historical_current_paths,
+                              require_current=False)
+stale_referral_historical_reports = [json.loads(path.read_bytes())
+                                     for path in stale_referral_historical_current_paths]
+for report in stale_referral_historical_reports:
+    verify_historical_source(report, 'S05 historical native stale-referral replay')
+if stale_referral_historical_reports[0]['process_id'] == stale_referral_historical_reports[1]['process_id']:
+    raise ValueError('S05 historical native stale-referral process identity reused')
+verify_group(ROOT, stale_referral_historical_current_paths,
+             '5049379844a48697a7646c5e9c55d862f277954c4d5bf9bba8fdfcf1874ad2c5',
+             'S05 historical native stale-referral Rust daemon replay')
+stale_referral_current_paths = [
+    s05 / 'resolver-stale-referral-daemon-current-e61150d-a.json',
+    s05 / 'resolver-stale-referral-daemon-current-e61150d-b.json',
+]
+compare_native_stale_referral(*stale_referral_current_paths, require_current=True)
 stale_referral_reports = [json.loads(path.read_bytes())
                           for path in stale_referral_current_paths]
-for report in stale_referral_reports:
-    verify_historical_source(report, 'S05 historical native stale-referral replay')
 if stale_referral_reports[0]['process_id'] == stale_referral_reports[1]['process_id']:
-    raise ValueError('S05 historical native stale-referral process identity reused')
+    raise ValueError('S05 current native stale-referral process identity reused')
 current_stale_referral = stale_referral_reports[0]
 if any((report['result'] != current_stale_referral['result']
         or report['reference_comparison'] != current_stale_referral['reference_comparison'])
-       for report in historical_stale_referral):
-    raise ValueError('S05 historical stale-referral outcomes differ from earlier replay')
-verify_group(ROOT, stale_referral_current_paths,
-             '5049379844a48697a7646c5e9c55d862f277954c4d5bf9bba8fdfcf1874ad2c5',
-             'S05 historical native stale-referral Rust daemon replay')
+       for report in [*historical_stale_referral,
+                      *stale_referral_historical_reports]):
+    raise ValueError('S05 current stale-referral outcomes differ from earlier replay')
 verify_pre_positive_pair([
     s05 / 'resolver-stale-referral-daemon-current-pre-positive-ede-a.json',
     s05 / 'resolver-stale-referral-daemon-current-pre-positive-ede-b.json',
 ], '8c69bf8f8e4e1e262eec55a1adf8e0029d8856f587097d76cb22b2abcf9eef5c',
     'S05 pre-positive-EDE stale-referral pair', current_stale_referral, 'result')
-print('S05 historical native stale-referral daemon retained the A with EDE 3 in two source-bound processes; six controls rejected. Original empty NOERROR remains a pending deviation.')
+print('S05 current e61150d native stale-referral daemon retained the A with EDE 3 in two source-bound processes; six controls rejected. Original empty NOERROR remains a pending deviation.')
+stale_referral_cache_path = s05 / 'resolver-stale-referral-cache-e61150d.json'
+stale_referral_cache = json.loads(stale_referral_cache_path.read_bytes())
+verify_group(ROOT, [stale_referral_cache_path],
+             '3fc3dc32fdf112fe01f0e7bab4e3bb9f688f4b9bf5e8f10b295176a067ba1e28',
+             'S05 current stale-referral cache publication observation')
+verify_stale_referral_cache_record(stale_referral_cache)
+print('S05 e61150d disposable stale-referral observer confirms retained cache and retry state; instrumented wire outcomes match the stock daemon pair.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)

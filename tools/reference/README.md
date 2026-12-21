@@ -157,6 +157,26 @@ untracked runtime source, including vendor patches. Earlier reports without
 this snapshot can be checked only as historical evidence; they cannot satisfy
 the current-source gate.
 
+## Q027 NS-only stale-referral cache observation
+
+The [stale-referral record](../../evidence/s05/RESOLVER-STALE-REFERRAL.md)
+includes a disposable source-overlay observer for the daemon cache at the prime
+and NS-only refresh publication points. Run it from the repository root after
+the source-bound stock pair named in that record exists:
+
+```sh
+bash tools/reference/capture_stale_referral_cache.sh
+python3 -B tools/reference/verify_evidence.py
+```
+
+The wrapper builds a detached worktree with one observer inserted after cache
+publication, then replays the frozen input in two fresh loopback-only network
+namespaces. It checks the source overlay, cache contents, retry state, process
+independence and stock-versus-instrumented wire outcomes. Only normalized
+snapshots are written to `evidence/s05`; build output and logs remain under the
+ignored `.reference/` directory. This is a narrow state observation for the
+unscoped UDP NS-only schedule, not S05 acceptance.
+
 ## S00 reference capture
 
 The [S00 review](../../evidence/s00/review-2026-12-15/ACCEPTANCE.md) accepted

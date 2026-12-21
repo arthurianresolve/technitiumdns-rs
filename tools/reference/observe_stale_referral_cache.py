@@ -1,0 +1,278 @@
+#!/usr/bin/env python3
+"""Instrument a disposable daemon build to observe stale-referral cache state."""
+
+import argparse
+import copy
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+from compare_policy_lists import require
+from replay_native_stale_referral import compare_independent, validate_report
+from runtime_source import capture_runtime_source, validate_runtime_source
+
+
+ROOT = Path(__file__).resolve().parents[2]
+POOL = Path('crates/tdns-resolver/src/pool.rs')
+PROBE = Path('tools/reference/stale_referral_cache_observer.rs')
+CAPTURE = Path('tools/reference/capture_stale_referral_cache.sh')
+REPLAY = Path('tools/reference/replay_native_stale_referral.py')
+OBSERVER = Path('tools/reference/observe_stale_referral_cache.py')
+MARKER = 'synthetic-stale-referral-cache '
+ANCHOR = '            state.flights.remove(&self.key);\n            sender.send_replace(Some(result));'
+REPLACEMENT = '''            state.flights.remove(&self.key);
+            let observation = observe_stale_referral_cache(&state, &self.key, self.limits);
+            sender.send_replace(Some(result));
+            drop(state);
+            if let Some(observation) = observation {
+                eprintln!("synthetic-stale-referral-cache {observation}");
+            }'''
+SOURCES = (POOL, PROBE, CAPTURE, REPLAY, OBSERVER)
+CONTROLS = (
+    'publication count changed',
+    'prime cache state changed',
+    'stale retry state changed',
+    'flight accounting changed',
+    'wire result changed',
+    'process identity reused',
+)
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def instrumented_source(stock, probe):
+    source = stock.decode()
+    require(source.count(ANCHOR) == 1, 'stale-referral publication point changed')
+    return (source.replace(ANCHOR, REPLACEMENT) + '\n' + probe.decode()).encode()
+
+
+def instrument(worktree):
+    root = Path(worktree).resolve()
+    require(root != ROOT and (root / '.git').exists(),
+            'cache observer must instrument a separate Git worktree')
+    pool = root / POOL
+    pool.write_bytes(instrumented_source(pool.read_bytes(), (ROOT / PROBE).read_bytes()))
+    print(sha(pool))
+
+
+def snapshots(log):
+    rows = []
+    for line in Path(log).read_text().splitlines():
+        offset = line.find(MARKER)
+        if offset >= 0:
+            rows.append(json.loads(line[offset + len(MARKER):]))
+    return rows
+
+
+def verify_rows(rows):
+    require(len(rows) == 2, f'{CONTROLS[0]}: got {len(rows)}')
+    prime, referral = rows
+    require(prime['pid'] == referral['pid'] and prime['entry_count'] == 1
+            and prime['failure_count'] == prime['flight_count'] == 0
+            and len(prime['entries']) == 1,
+            'prime cache state changed')
+    entry = prime['entries'][0]
+    require(entry['ttl'] == 1 and entry['fresh'] is True
+            and entry['eligible'] is True and entry['stale_allowed'] is True
+            and entry['retry_set'] is False and entry['retry_active'] is False,
+            'prime cache state changed')
+    require(referral['entry_count'] == 1 and referral['failure_count'] == 0
+            and referral['flight_count'] == 0 and len(referral['entries']) == 1,
+            'flight accounting changed')
+    entry = referral['entries'][0]
+    require(entry['ttl'] == 1 and entry['fresh'] is False
+            and entry['eligible'] is True and entry['stale_allowed'] is True
+            and entry['retry_set'] is True and entry['retry_active'] is True,
+            'stale retry state changed')
+    require(type(prime['bytes']) is int and prime['bytes'] > 0
+            and prime['bytes'] == referral['bytes']
+            and prime['order'] == referral['order'] == 1,
+            'cache accounting changed')
+
+
+def reject_controls(first, second, first_rows, second_rows):
+    mutations = []
+    missing = copy.deepcopy(first_rows)
+    missing.pop()
+    mutations.append((CONTROLS[0], lambda: verify_rows(missing)))
+    changed_prime = copy.deepcopy(first_rows)
+    changed_prime[0]['entries'][0]['fresh'] = False
+    mutations.append((CONTROLS[1], lambda: verify_rows(changed_prime)))
+    changed_retry = copy.deepcopy(first_rows)
+    changed_retry[1]['entries'][0]['retry_active'] = False
+    mutations.append((CONTROLS[2], lambda: verify_rows(changed_retry)))
+    changed_flight = copy.deepcopy(first_rows)
+    changed_flight[1]['flight_count'] = 1
+    mutations.append((CONTROLS[3], lambda: verify_rows(changed_flight)))
+    changed_wire = copy.deepcopy(second)
+    changed_wire['result']['first']['address'] = '192.0.2.99'
+    mutations.append((CONTROLS[4], lambda: validate_report(changed_wire, require_current=False)))
+    changed_pid = copy.deepcopy(second)
+    changed_pid['process_id'] = first['process_id']
+    mutations.append((CONTROLS[5], lambda: require(first['process_id'] != changed_pid['process_id'],
+                                                    'process identity reused')))
+    for label, check in mutations:
+        try:
+            check()
+        except ValueError:
+            continue
+        raise ValueError(f'stale-referral cache control accepted: {label}')
+
+
+def verify(first_report, second_report, first_log, second_log, stock_first, stock_second):
+    first = json.loads(Path(first_report).read_bytes())
+    second = json.loads(Path(second_report).read_bytes())
+    validate_report(first, require_current=True)
+    validate_report(second, require_current=True)
+    stock = [json.loads(Path(path).read_bytes()) for path in (stock_first, stock_second)]
+    require([first['result'], second['result']] == [row['result'] for row in stock],
+            'wire result changed')
+    require(first['process_id'] != second['process_id'], 'process identity reused')
+    first_rows, second_rows = snapshots(first_log), snapshots(second_log)
+    verify_rows(first_rows)
+    verify_rows(second_rows)
+    projection = lambda rows: [{key: value for key, value in row.items() if key != 'pid'}
+                               for row in rows]
+    require(projection(first_rows) == projection(second_rows),
+            'instrumented cache observations differ across processes')
+    reject_controls(first, second, first_rows, second_rows)
+    return first, second, first_rows, second_rows
+
+
+def verify_record(record, *, require_current=True):
+    commit = record.get('source_commit', '')
+    require(record.get('schema') == 1
+            and record.get('case') == 'S05-STALE-002'
+            and type(commit) is str
+            and len(commit) == 40
+            and subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                               cwd=ROOT, check=False, capture_output=True).returncode == 0
+            and record.get('controls_rejected') == list(CONTROLS)
+            and set(record.get('observer_sources_sha256', {})) == {str(path) for path in SOURCES}
+            and len(record.get('instrumented_pool_sha256', '')) == 64
+            and len(record.get('instrumented_daemon_sha256', '')) == 64
+            and record.get('rustc_version', '').startswith('rustc 1.99.1 '),
+            'stale-referral cache observer identity or provenance differs')
+    try:
+        bytes.fromhex(record['instrumented_pool_sha256'])
+        bytes.fromhex(record['instrumented_daemon_sha256'])
+    except ValueError as error:
+        raise ValueError('stale-referral observer digest is not hexadecimal') from error
+    validate_runtime_source(record.get('runtime_source'), ROOT, commit,
+                            require_current=require_current)
+    for source, digest in record['observer_sources_sha256'].items():
+        require(type(digest) is str and len(digest) == 64 and sha(ROOT / source) == digest,
+                f'stale-referral cache observer source changed: {source}')
+        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
+                              capture_output=True, check=False)
+        if blob.returncode == 0:
+            require(hashlib.sha256(blob.stdout).hexdigest() == digest,
+                    f'stale-referral committed observer source changed: {source}')
+
+    stock_pool = subprocess.check_output(['git', 'show', f'{commit}:{POOL}'], cwd=ROOT)
+    probe = (ROOT / PROBE).read_bytes()
+    require(record['instrumented_pool_sha256'] == hashlib.sha256(
+        instrumented_source(stock_pool, probe)).hexdigest(),
+        'stale-referral instrumented source overlay differs')
+
+    expected_names = [
+        f'resolver-stale-referral-cache-{commit[:7]}-a.json',
+        f'resolver-stale-referral-cache-{commit[:7]}-b.json',
+        f'resolver-stale-referral-daemon-current-{commit[:7]}-a.json',
+        f'resolver-stale-referral-daemon-current-{commit[:7]}-b.json',
+    ]
+    require([row.get('path') for row in record.get('reports', [])] == expected_names,
+            'stale-referral observer report paths differ')
+    report_paths = [ROOT / 'evidence/s05' / name for name in expected_names]
+    for metadata, path in zip(record['reports'], report_paths, strict=True):
+        require(sha(path) == metadata.get('sha256'),
+                f'stale-referral observer report digest differs: {path.name}')
+    stock_paths = report_paths[2:]
+    compare_independent(*stock_paths, require_current=require_current)
+    cache_reports = [json.loads(path.read_bytes()) for path in report_paths[:2]]
+    stock = [json.loads(path.read_bytes()) for path in stock_paths]
+    for report in cache_reports:
+        validate_report(report, require_current=require_current)
+    require([report['provenance']['source_commit'] for report in cache_reports]
+            == [report['provenance']['source_commit'] for report in stock]
+            and [report['provenance']['daemon_executable_sha256'] for report in cache_reports]
+            == [record['instrumented_daemon_sha256']] * 2,
+            'stale-referral instrumented daemon provenance differs')
+    runs = record.get('runs', [])
+    require(len(runs) == 2 and [row.get('process_id') for row in runs]
+            == [report['process_id'] for report in cache_reports]
+            and len({row.get('process_id') for row in runs}) == 2
+            and len({report['process_id'] for report in stock}) == 2
+            and not ({row['process_id'] for row in runs}
+                     & {report['process_id'] for report in stock}),
+            'stale-referral observer process identity differs')
+    snapshots_by_run = [row.get('snapshots') for row in runs]
+    verify_rows(snapshots_by_run[0])
+    verify_rows(snapshots_by_run[1])
+    require(all(all(snapshot['pid'] == row['process_id'] for snapshot in row['snapshots'])
+                for row in runs),
+            'stale-referral cache snapshot process identity differs')
+    projection = lambda rows: [{key: value for key, value in row.items() if key != 'pid'}
+                               for row in rows]
+    require(projection(snapshots_by_run[0]) == projection(snapshots_by_run[1]),
+            'stale-referral cache observations differ across processes')
+    require([report['result'] for report in stock]
+            == [report['result'] for report in cache_reports],
+            'instrumented cache observer changed wire results')
+    for row in runs:
+        require(len(row.get('log_sha256', '')) == 64,
+                'stale-referral observer log digest missing')
+    reject_controls(stock[0], stock[1], snapshots_by_run[0], snapshots_by_run[1])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--instrument', metavar='WORKTREE')
+    parser.add_argument('--verify', nargs=7,
+                        metavar=('REPORT_A', 'REPORT_B', 'LOG_A', 'LOG_B',
+                                 'STOCK_A', 'STOCK_B', 'BINARY_SHA256'))
+    args = parser.parse_args()
+    if args.instrument:
+        require(args.verify is None, 'instrument mode cannot verify a report')
+        instrument(args.instrument)
+        return
+    if args.verify:
+        first, second, first_rows, second_rows = verify(*args.verify[:6])
+        commit = first['provenance']['source_commit']
+        binary_sha256 = Path(args.verify[6]).read_text().strip()
+        require(len(binary_sha256) == 64 and bytes.fromhex(binary_sha256),
+                'instrumented daemon binary digest missing')
+        record = {
+            'schema': 1,
+            'case': 'S05-STALE-002',
+            'probe': 'post-publication State cache snapshot in a disposable source overlay',
+            'source_commit': commit,
+            'runtime_source': capture_runtime_source(ROOT, commit),
+            'instrumented_pool_sha256': sha(Path(args.verify[2]).parent / 'instrumented-pool.rs'),
+            'instrumented_daemon_sha256': binary_sha256,
+            'rustc_version': subprocess.check_output(
+                ['rustc', '+1.99.1', '--version'], text=True).strip(),
+            'observer_sources_sha256': {str(path): sha(ROOT / path) for path in SOURCES},
+            'reports': [
+                {'path': str(Path(path).name), 'sha256': sha(Path(path))}
+                for path in (*args.verify[:2], *args.verify[4:6])
+            ],
+            'runs': [
+                {'process_id': report['process_id'], 'snapshots': rows,
+                 'log_sha256': sha(Path(log))}
+                for report, rows, log in zip((first, second), (first_rows, second_rows),
+                                             args.verify[2:4], strict=True)
+            ],
+            'controls_rejected': list(CONTROLS),
+        }
+        verify_record(record)
+        print(json.dumps(record, indent=2, sort_keys=True))
+        return
+    parser.error('select --instrument or --verify')
+
+
+if __name__ == '__main__':
+    main()

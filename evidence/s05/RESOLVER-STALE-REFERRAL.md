@@ -114,6 +114,32 @@ at `0124c25` also agree.
 The earlier [pre-UDP pair](resolver-stale-referral-daemon-pre-udp-a.json)
 and [repeat](resolver-stale-referral-daemon-pre-udp-b.json) also remain.
 
+At `e61150dc453e47297a1c69d4e19dc266496de7fa`, the [current source-bound report](resolver-stale-referral-daemon-current-e61150d-a.json)
+and [independent repeat](resolver-stale-referral-daemon-current-e61150d-b.json)
+again returned the stale A with EDE 3 at TTL 10 and 9. Both fresh isolated
+processes made two peer requests and none after the first client. The daemon
+binary digest is `75c0fba7d6c274f0b0a053634a6afeac2d491d45b697f280b93f05adc8d3e417`;
+the six comparator controls, including process reuse, were rejected. These
+reports refresh client and peer observations. The separate [disposable cache
+observer pair](resolver-stale-referral-cache-e61150d.json) instrumented only a
+detached source worktree at the same commit. In both fresh daemon processes,
+the prime publication contained one fresh, stale-eligible A entry, no failure
+or active flight, and 1,134 accounted bytes. After the NS-only referral, the
+same one-entry cache remained stale-eligible with retry set and active; failure
+and flight counts stayed zero, and cache accounting was unchanged. The two
+instrumented wire results exactly match the stock daemon reports. Six observer
+controls, including changed wire data and process reuse, were rejected. This
+directly observes the unscoped UDP case at publication; other transport, ECS,
+and post-read cache-state coverage remains open. Independent adjudication and
+integrated S05/S06 acceptance remain pending.
+
+The observer uses [capture_stale_referral_cache.sh](../../tools/reference/capture_stale_referral_cache.sh)
+to build a detached source overlay and retain only normalized snapshots. Its
+source overlay digest, Rust 1.99.1 runtime snapshot, daemon digest, stock report
+digests, process IDs and observer-source hashes are in the committed report.
+`verify_evidence.py` checks the report offline, including the exact instrumented
+source overlay and equality of the instrumented and stock wire outcomes.
+
 ## Reproduce
 
 Run from the repository root with the pinned isolated reference build present:
@@ -137,8 +163,8 @@ For a fresh Rust daemon build and two isolated candidate processes, run:
 ```sh
 bash tools/reference/capture_native_stale_referral.sh
 python3 -B tools/reference/replay_native_stale_referral.py --compare \
-  evidence/s05/resolver-stale-referral-daemon-current-a.json \
-  evidence/s05/resolver-stale-referral-daemon-current-b.json
+  evidence/s05/resolver-stale-referral-daemon-current-e61150d-a.json \
+  evidence/s05/resolver-stale-referral-daemon-current-e61150d-b.json
 python3 -B tools/reference/verify_evidence.py
 ```
 
