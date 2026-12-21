@@ -227,9 +227,10 @@ mod tests {
     }
 
     #[test]
-    fn s03_pq_tls_006_default_tls13_classical_handshake_flights() {
-        use rustls::NamedGroup;
+    fn s03_pq_tls_006_default_classical_handshake_flights() {
         use rustls::crypto::aws_lc_rs::{default_provider, kx_group};
+        use rustls::version::{TLS12, TLS13};
+        use rustls::{NamedGroup, ProtocolVersion};
 
         let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
         let cert = pair.cert.der().clone();
@@ -238,19 +239,28 @@ mod tests {
         roots.add(cert.clone()).unwrap();
         let identity = TlsIdentity::from_der(vec![cert], key).unwrap();
 
-        // A fresh classical client sends a share for its first group.
+        // A fresh TLS 1.3 classical client sends a share for its first group.
         let cases = [
             (
+                &TLS13,
                 &[kx_group::X25519, kx_group::SECP256R1, kx_group::SECP384R1][..],
                 NamedGroup::secp384r1,
                 HandshakeKind::FullWithHelloRetryRequest,
             ),
             (
+                &TLS13,
                 &[kx_group::X25519][..],
                 NamedGroup::X25519,
                 HandshakeKind::Full,
             ),
             (
+                &TLS13,
+                &[kx_group::SECP384R1][..],
+                NamedGroup::secp384r1,
+                HandshakeKind::Full,
+            ),
+            (
+                &TLS12,
                 &[kx_group::SECP384R1][..],
                 NamedGroup::secp384r1,
                 HandshakeKind::Full,
@@ -258,11 +268,11 @@ mod tests {
         ];
         for alpn in [b"dot".as_slice(), b"h2".as_slice()] {
             let server_config = Arc::new(identity.server_config(alpn, false).unwrap());
-            for (groups, expected_group, expected_kind) in cases {
+            for (version, groups, expected_group, expected_kind) in cases {
                 let mut provider = default_provider();
                 provider.kx_groups = groups.to_vec();
                 let mut config = ClientConfig::builder_with_provider(Arc::new(provider))
-                    .with_protocol_versions(&[&rustls::version::TLS13])
+                    .with_protocol_versions(&[version])
                     .unwrap()
                     .with_root_certificates(roots.clone())
                     .with_no_client_auth();
@@ -273,7 +283,9 @@ mod tests {
 
                 transfer(&mut client, &mut server);
                 transfer(&mut server, &mut client);
-                assert_eq!(client.handshake_kind(), Some(expected_kind));
+                if version.version == ProtocolVersion::TLSv1_3 {
+                    assert_eq!(client.handshake_kind(), Some(expected_kind));
+                }
 
                 for _ in 0..4 {
                     transfer(&mut client, &mut server);
@@ -283,6 +295,8 @@ mod tests {
                     }
                 }
                 assert!(!client.is_handshaking() && !server.is_handshaking());
+                assert_eq!(client.protocol_version(), Some(version.version));
+                assert_eq!(client.handshake_kind(), Some(expected_kind));
                 assert_eq!(client.alpn_protocol(), Some(alpn));
                 assert_eq!(
                     client.negotiated_key_exchange_group().unwrap().name(),

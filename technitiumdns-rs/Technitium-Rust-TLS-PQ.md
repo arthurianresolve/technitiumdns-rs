@@ -40,7 +40,7 @@ records the earlier startup rejection and current daemon checks. Cases:
   version across default, conditional and named routes, plus DoT ECS variants.
   Controls reject classical-only, TLS 1.2-only, wrong-name and untrusted peers;
   default-policy fallback and ordinary UDP forwarding also pass.
-- `S03-PQ-TLS-006` exercises the default DoT and HTTP/2 DoH listener configurations in memory with locked rustls 0.23.49. A classical client that sends an X25519 share and advertises P-384 receives `HelloRetryRequest` and negotiates P-384. X25519-only and P-384-only clients complete without a retry. [Rust regression](../crates/tdns-transport/src/tls.rs) · [Numa experiment](https://github.com/razvandimescu/numa/blob/b3d2e3c1d38fcff844bc2660e037a5752fa1ab5a/src/tls.rs#L358-L381)
+- `S03-PQ-TLS-006` checks TLS 1.3 handshake flights and successful P-384-only TLS 1.2 negotiation through the default DoT and HTTP/2 DoH listener configurations. [Rust regression](../crates/tdns-transport/src/tls.rs)
 
 Required hybrid TLS also passed the capped DoH ECS forwarding trial.
 Separate signed paired replays covered IPv4 and IPv6 client subnets over
@@ -53,6 +53,35 @@ transport remains open for Q043.
 These are local candidate checks. Historical S03 acceptance and integrated
 S05/S06 acceptance remain separate. The compatibility deviation is pending
 independent review; release MC/DC coverage remains unmeasured.
+
+### P-384 listener compatibility
+
+Keep P-384 in the default key-exchange groups. Two loopback runs using OpenSSL
+3.5.10 exercised 36 handshakes each over DoT and HTTP/2 DoH on Linux x86-64.
+The original used the [S00-pinned assemblies](../evidence/s00/review-2026-12-15/reproduction.json)
+and .NET 10.0.16. The Rust daemon was built at
+[`b89e258`](https://github.com/arthurianresolve/technitiumdns-rs/commit/b89e258e7ead0ce611c9c87b1ba2ef31367d5ed4)
+with Rust 1.99.1 and locked rustls 0.23.49. A second Rust build used
+[Numa's group list](https://github.com/razvandimescu/numa/blob/b3d2e3c1d38fcff844bc2660e037a5752fa1ab5a/src/tls.rs#L58-L64).
+The runs verified the test certificate and hostname and agreed across both listeners.
+
+| Client offer | Pinned C# original | Rust provider default | Rust with Numa groups |
+| --- | --- | --- | --- |
+| TLS 1.3, X25519 share and P-384 advertised | X25519 on the first flight | P-384 after `HelloRetryRequest` | X25519 on the first flight |
+| TLS 1.2, X25519 and P-384 advertised | X25519 | P-384 | X25519 |
+| P-384 only, TLS 1.2 or 1.3 | P-384 | P-384 | Handshake failure |
+| X25519 only, TLS 1.2 or 1.3 | X25519 | X25519 | X25519 |
+
+The TLS 1.3 retry adds one round trip. Network latency and client prevalence
+remain unmeasured. P-384-only is an explicit requirement in some TLS profiles,
+including [RFC 9151 §5.1](https://www.rfc-editor.org/rfc/rfc9151.html#section-5.1).
+[rustls 0.23.49](https://github.com/rustls/rustls/releases/tag/v/0.23.49)
+ranks P-384 ahead of X25519 at server selection, independently of provider
+list order. Revisit the default when an upstream server policy can negotiate
+X25519 from the first flight for the observed mixed classical offer while
+retaining P-384-only TLS 1.2 and 1.3 support. Repeat the pinned listener
+comparison and the default and required-hybrid controls in `S03-PQ-TLS-002/003`
+before adopting a policy change.
 
 ## DNSSEC boundary
 
