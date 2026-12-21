@@ -17,7 +17,7 @@ from replay_stale_referral_recovery import verify_recovery
 from signed_doh_ecs_record import verify as verify_signed_doh_ecs
 from check_bind_ipv6_forwarding import verify as verify_bind_ipv6, verify_ecs_matrix
 from observe_bind_ecs_views import verify as verify_bind_ecs_cache
-from check_signed_ecs_overlap import verify as verify_signed_ecs_overlap
+from check_signed_ecs_overlap import SOURCES as SIGNED_ECS_SOURCES, verify as verify_signed_ecs_overlap
 from check_original_signed_ecs import verify as verify_original_signed_ecs
 from check_mtl_forks import verify as verify_mtl_forks
 from check_mtl_dot import verify as verify_mtl_dot
@@ -3676,7 +3676,11 @@ recursor_paths = [s05 / f'pq-dnssec-powerdns-recursor-{rev}.json' for rev in ('b
 verify_group(ROOT, recursor_paths, 'c08bedac96365318c51c031aec750f8ad9cf5b4a56c0c6cf17484f84fa4e33ff',
              'PowerDNS Recursor alias regression and resolver comparison')
 verify_powerdns_recursor(json.loads(recursor_paths[0].read_bytes()), before=True)
-verify_powerdns_recursor(json.loads(recursor_paths[1].read_bytes()), require_current=True)
+verify_powerdns_recursor(json.loads(recursor_paths[1].read_bytes()))
+recursor_current = s05 / 'pq-dnssec-powerdns-recursor-999407e.json'
+verify_group(ROOT, [recursor_current], '91a633341f2ae97c9051bd2a8d2846eed23f663d765b87c0820b5ef280f4c3c5',
+             'PowerDNS Recursor alias regression after DS signal reuse')
+verify_powerdns_recursor(json.loads(recursor_current.read_bytes()), require_current=True)
 print('PowerDNS Recursor and Rust authenticated signed terminal NXDOMAIN and NODATA on the corrected build.')
 
 for revision, expected_digest in [
@@ -3729,6 +3733,20 @@ for profile, digest in [
     verify_signed_ecs_overlap(json.loads(path.read_bytes()), require_current=False)
 print('S05 signed DoH overlap and encrypted exact-source selection passed 288 reads and 144 cache observations.')
 
+for transport, digest in [
+        ('dot', '1934edad23d7b7ca0062664d0c00ea779e416bf7310e670dc408f2a94ae026d2'),
+        ('doh', '5ee12c0c75a15bd8ed272262c37e86b1d8f2f464c0b97082c55e49df73549c26')]:
+    path = s05 / f'resolver-signed-ecs-overlap-{transport}-999407e.json'
+    verify_group(ROOT, [path], digest, f'S05 signed {transport} ECS overlap after DS signal reuse')
+    replay = json.loads(path.read_bytes())
+    verify_signed_ecs_overlap(replay)
+    for role in ('stock', 'observer'):
+        for trial in replay[role]['trials']:
+            counts = [sum(row['source'] == source for row in trial['queries']) for source in SIGNED_ECS_SOURCES]
+            if counts != [16, 16]:
+                raise ValueError(f'S05 signed {transport} ECS peer work differs after DS signal reuse')
+print('S05 signed encrypted overlap retained both views and reduced the strict view to 16 cold peer queries.')
+
 original_signed_ecs_path = s05 / 'resolver-original-signed-ecs-5de1604.json'
 verify_group(ROOT, [original_signed_ecs_path], '05b8b72f26e4e04d9e1f13a8b9452e265dc3a2d372498318d5ac625f8de83dec',
              'S05 pinned Technitium signed encrypted ECS comparison')
@@ -3748,11 +3766,14 @@ rollover_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-23bea8
 prior_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-32ebddc.json',
     '20f85f93c4069c1fe92a32c724248d6788ce477f117660a6fb942721ae482877',
     '32ebddce9b707354c0ad2e0b26066ac4e6278a1e', require_current=False)
-pq_mtl_current = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+alias_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-6b4d61c.json',
     '1648436bfe7aecf518e2e8aeb8a3ebd522769e008f28b9591870396ebbb8b790',
+    '6b4d61c07872c420b2bf6675efeb245d521f8210', require_current=False)
+pq_mtl_current = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+    '5c58e1df850dbe91877e49f6c617f762697d240b1e72f381bd73cee830b0116c',
     CURRENT_PQ_REPLAY, require_current=True)
 if any(previous['cases'] != pq_mtl_current['cases'] for previous in (
-        prior_algorithms, rollover_algorithms, compact_algorithms, named_anchor_algorithms, pq_ipv6_peer, pq_previous_peer, pq_mtl_ede, pq_mtl_retry, pq_mtl_previous_runtime,
+        alias_algorithms, prior_algorithms, rollover_algorithms, compact_algorithms, named_anchor_algorithms, pq_ipv6_peer, pq_previous_peer, pq_mtl_ede, pq_mtl_retry, pq_mtl_previous_runtime,
         pq_mtl_policy_source, pq_mtl_previous, pq_mtl_summary)):
     raise ValueError('S05 MTL DNSSEC current outcomes differ from the earlier 42-workload record')
 pq_old_rows = {row['workload']: row for row in pq_current['cases']}
@@ -3804,12 +3825,20 @@ rollover_policy = checked_policy('pq-dnssec-policy-23bea84.json',
     'c4d022b3971a1f109613eb43e2337a7833f73d4a04623aeb5cb7ac534a335e3c', require_current=False)
 prior_policy = checked_policy('pq-dnssec-policy-32ebddc.json',
     '955874280c5f57252cb3639f6307c0a87f6c4387ca50038e720c806cbd30afde', require_current=False)
+alias_policy = checked_policy('pq-dnssec-policy-6b4d61c.json',
+    'b24140dd7f455a4ae0638638c5d126fe68a45d626c62f044512d4caf775a50f3', require_current=False)
 current_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
-    'b24140dd7f455a4ae0638638c5d126fe68a45d626c62f044512d4caf775a50f3', require_current=True)
-if any(previous['cases'] != current_policy['cases'] for previous in (
+    'eb91cfe417b4f3afcf1b73c71efd5be490dbcae3ad54c2a41e517d32950fbc14', require_current=True)
+if any(previous['cases'] != alias_policy['cases'] for previous in (
         prior_policy, rollover_policy, compact_policy, named_anchor_policy, ipv6_policy, previous_peer_policy, ede_policy, retry_policy, previous_policy)):
-    raise ValueError('S05 advertised-PQ policy outcomes differ from the earlier 55-scenario record')
-print(f'S05 advertised-PQ policy at {pq_short} retains 55 scenarios from two isolated runs across five routes, with ordinary/strict, cold/warm, CD, hybrid TLS and ECS controls.')
+    raise ValueError('S05 archived advertised-PQ policy outcomes differ from the earlier 55-scenario record')
+cold_queries = 'cold_peer_queries'
+for before, after in zip(alias_policy['cases'], current_policy['cases'], strict=True):
+    if ({key: value for key, value in before.items() if key != cold_queries}
+            != {key: value for key, value in after.items() if key != cold_queries}
+            or not 0 < after[cold_queries] < before[cold_queries]):
+        raise ValueError('S05 advertised-PQ replay changed a non-count outcome or did not reduce cold peer work')
+print(f'S05 advertised-PQ policy at {pq_short} retains the recorded outcomes for 55 scenarios and reduces cold peer work in every scenario.')
 
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
