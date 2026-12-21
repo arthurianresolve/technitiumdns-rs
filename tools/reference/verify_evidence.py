@@ -12,6 +12,7 @@ from observe_plain_cache import verify_record as verify_plain_cache_record
 from observe_stale_referral_cache import verify_record as verify_stale_referral_cache_record
 from runtime_source import validate_runtime_source
 from compare_pq_policy import verify_record as verify_pq_policy_record
+from export_pq_dnssec_replays import verify_summary_digest as verify_pq_replay_summary_digest
 from compare_authority import verify as verify_authority
 from compare_decode import verify as verify_decode
 from compare_native_admission import verify as verify_native_admission
@@ -3376,6 +3377,10 @@ def verify_pq_mtl_record(path, digest, commit, *, require_current):
         raise ValueError('S05 MTL DNSSEC candidate summary changed')
     report = json.loads(raw)
     summary = report['summary']
+    if report.get('replay_summary_sha256') is not None:
+        verify_pq_replay_summary_digest(report)
+    elif require_current:
+        raise ValueError('S05 current MTL DNSSEC replay summary digest is missing')
     if (summary['case'] != 'S05-PQ-DNSSEC-001'
             or summary['source_commit'] != commit
             or subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
@@ -3386,6 +3391,20 @@ def verify_pq_mtl_record(path, digest, commit, *, require_current):
         raise ValueError('S05 MTL DNSSEC source, independent runs or case count changed')
     validate_runtime_source(report['runtime_source'], ROOT, commit,
                             require_current=require_current)
+    if require_current:
+        probe_tree = subprocess.check_output(
+            ['git', 'rev-parse', f'{commit}:tools/resolver-spike'],
+            cwd=ROOT, text=True).strip()
+        probe_lock = subprocess.check_output(
+            ['git', 'show', f'{commit}:tools/resolver-spike/Cargo.lock'], cwd=ROOT)
+        dirty_probe = subprocess.check_output(
+            ['git', 'status', '--porcelain', '--untracked-files=all', '--',
+             'tools/resolver-spike'], cwd=ROOT, text=True).strip()
+        if (report.get('probe_source') != {
+                'tree': probe_tree,
+                'cargo_lock_sha256': hashlib.sha256(probe_lock).hexdigest(),
+        } or dirty_probe):
+            raise ValueError('S05 current MTL DNSSEC synthetic peer source changed')
     lock_digest = hashlib.sha256(subprocess.check_output(
         ['git', 'show', f'{commit}:Cargo.lock'], cwd=ROOT)).hexdigest()
     for run in report['runs']:
@@ -3412,9 +3431,9 @@ pq_mtl_previous = verify_pq_mtl_record(s05 / 'pq-dnssec-mtl-edd819d.json',
 pq_mtl_policy_source = verify_pq_mtl_record(s05 / 'pq-dnssec-mtl-497990e.json',
     'cf6384ab694d136cce542cafc98d2fef1f01369d485022f7c475829c31ab6262',
     '497990e9132e636b27b4ada4f81919611168bb76', require_current=False)
-pq_mtl_current = verify_pq_mtl_record(s05 / 'pq-dnssec-algorithms-57748d1.json',
-    'd39e2826be6b03ef160fafc246e3d7c9001dac0427f2e841cd2538ef7a23f643',
-    '57748d1e36f4259b6569e4e77ac87b010529382f', require_current=True)
+pq_mtl_current = verify_pq_mtl_record(s05 / 'pq-dnssec-algorithms-a869b00.json',
+    '8fe558c06649fda1835c75b7bb631da941f568c68dbb8989c7f6b37dc6746752',
+    'a869b00c22282860b25243a932e0fb28a54dc47a', require_current=True)
 if not (pq_mtl_current['cases'] == pq_mtl_policy_source['cases']
         == pq_mtl_previous['cases'] == pq_mtl_summary['cases']):
     raise ValueError('S05 MTL DNSSEC current outcomes differ from the earlier 42-workload record')
@@ -3440,14 +3459,14 @@ for name in pq_mtl_new:
                                             for algorithm in observation['denial_algorithms']]
     if normalized != pq_old_rows[normalized['workload']]:
         raise ValueError(f'S05 MTL DNSSEC validation or peer-work disposition changed: {name}')
-print('S05 current DNSSEC algorithm evidence at 57748d1 retains 42 workloads from two isolated runs across algorithms 14–19; earlier source-bound records remain historical.')
+print('S05 current DNSSEC algorithm evidence at a869b00 retains 42 workloads from two isolated runs across algorithms 14–19; earlier source-bound records remain historical.')
 
-pq_policy_path = s05 / 'pq-dnssec-policy-57748d1.json'
+pq_policy_path = s05 / 'pq-dnssec-policy-a869b00.json'
 pq_policy_bytes = pq_policy_path.read_bytes()
-if hashlib.sha256(pq_policy_bytes).hexdigest() != 'febf36bc5860acf1bb5327ef6e2d80a7c3c16238583cc3d9e19826471d09f27d':
+if hashlib.sha256(pq_policy_bytes).hexdigest() != 'c1a00d19ae91042ffb933da938bcc6cd647fa1dd908c495ea52f6e18977dd512':
     raise ValueError('S05 advertised-PQ policy evidence changed')
 verify_pq_policy_record(json.loads(pq_policy_bytes), ROOT)
-print('S05 advertised-PQ policy at 57748d1 retains 55 scenarios from two isolated runs across five routes, with ordinary/strict, cold/warm, CD, hybrid TLS and ECS controls.')
+print('S05 advertised-PQ policy at a869b00 retains 55 scenarios from two isolated runs across five routes, with ordinary/strict, cold/warm, CD, hybrid TLS and ECS controls.')
 
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')

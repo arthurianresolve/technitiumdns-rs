@@ -1,0 +1,5134 @@
+{
+  "probe_source": {
+    "cargo_lock_sha256": "9224007ca0360fb363ff47e5f8bcadd9aaa122a2a19fb543a6e130112b248b90",
+    "tree": "093d568ad38deb2a3c76a0ad74dad925363b4105"
+  },
+  "replay_summary_sha256": "fbe272dde154b73c23f11d08f984df52f691301114fc934afb1245997697eb02",
+  "runs": [
+    {
+      "cargo_lock_sha256": "adfc6d8a61f08a527ac8ed3987072e6af514ce0b24ca9663c0430d014681da31",
+      "case": "S05-PQ-DNSSEC-002",
+      "daemon_binary_sha256": "7b05ec66fe01acb5bc2d30d3c4f39aff800253b3733ca29f6b62be8b2c2c9ed2",
+      "network_namespace": {
+        "inner_namespace": "net:[4026532641]",
+        "interfaces": [
+          {
+            "address": "00:00:00:00:00:00",
+            "broadcast": "00:00:00:00:00:00",
+            "flags": [
+              "LOOPBACK",
+              "UP",
+              "LOWER_UP"
+            ],
+            "group": "default",
+            "ifindex": 1,
+            "ifname": "lo",
+            "link_type": "loopback",
+            "linkmode": "DEFAULT",
+            "mtu": 65536,
+            "operstate": "UNKNOWN",
+            "qdisc": "noqueue",
+            "txqlen": 1000
+          }
+        ],
+        "outer_namespace": "net:[4026531840]",
+        "routes": {
+          "ipv4": [
+            {
+              "dev": "lo",
+              "dst": "127.0.0.0/8",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "host",
+              "table": "local",
+              "type": "local"
+            },
+            {
+              "dev": "lo",
+              "dst": "127.0.0.1",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "host",
+              "table": "local",
+              "type": "local"
+            },
+            {
+              "dev": "lo",
+              "dst": "127.255.255.255",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "link",
+              "table": "local",
+              "type": "broadcast"
+            }
+          ],
+          "ipv6": [
+            {
+              "dev": "lo",
+              "dst": "::1",
+              "flags": [],
+              "metric": 0,
+              "pref": "medium",
+              "protocol": "kernel",
+              "table": "local",
+              "type": "local"
+            }
+          ]
+        }
+      },
+      "peer_binary_sha256": "67f12360d2c768de4373e9d96027cd79b02c5b4d029a805779d83d23e7ff96b2",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "source_commit": "a869b00c22282860b25243a932e0fb28a54dc47a",
+      "test_binary_sha256": "4d5108417923993c78992391cb6c88bcceb2556e2df18cbcc2f7dccb90c5f24d",
+      "test_process": 4128585
+    },
+    {
+      "cargo_lock_sha256": "adfc6d8a61f08a527ac8ed3987072e6af514ce0b24ca9663c0430d014681da31",
+      "case": "S05-PQ-DNSSEC-002",
+      "daemon_binary_sha256": "7b05ec66fe01acb5bc2d30d3c4f39aff800253b3733ca29f6b62be8b2c2c9ed2",
+      "network_namespace": {
+        "inner_namespace": "net:[4026532641]",
+        "interfaces": [
+          {
+            "address": "00:00:00:00:00:00",
+            "broadcast": "00:00:00:00:00:00",
+            "flags": [
+              "LOOPBACK",
+              "UP",
+              "LOWER_UP"
+            ],
+            "group": "default",
+            "ifindex": 1,
+            "ifname": "lo",
+            "link_type": "loopback",
+            "linkmode": "DEFAULT",
+            "mtu": 65536,
+            "operstate": "UNKNOWN",
+            "qdisc": "noqueue",
+            "txqlen": 1000
+          }
+        ],
+        "outer_namespace": "net:[4026531840]",
+        "routes": {
+          "ipv4": [
+            {
+              "dev": "lo",
+              "dst": "127.0.0.0/8",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "host",
+              "table": "local",
+              "type": "local"
+            },
+            {
+              "dev": "lo",
+              "dst": "127.0.0.1",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "host",
+              "table": "local",
+              "type": "local"
+            },
+            {
+              "dev": "lo",
+              "dst": "127.255.255.255",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "link",
+              "table": "local",
+              "type": "broadcast"
+            }
+          ],
+          "ipv6": [
+            {
+              "dev": "lo",
+              "dst": "::1",
+              "flags": [],
+              "metric": 0,
+              "pref": "medium",
+              "protocol": "kernel",
+              "table": "local",
+              "type": "local"
+            }
+          ]
+        }
+      },
+      "peer_binary_sha256": "67f12360d2c768de4373e9d96027cd79b02c5b4d029a805779d83d23e7ff96b2",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "source_commit": "a869b00c22282860b25243a932e0fb28a54dc47a",
+      "test_binary_sha256": "4d5108417923993c78992391cb6c88bcceb2556e2df18cbcc2f7dccb90c5f24d",
+      "test_process": 4128984
+    }
+  ],
+  "runtime_source": {
+    "objects": {
+      ".cargo": null,
+      "Cargo.lock": "76d411a2e2a12304481678b5febf31161e5cf377",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "crates": "c08ab44d265265d1db7312b76bc32efcd972a182",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885",
+      "vendor": "047b72fd1aa6e39fa5baa07e7ea243f4ae02f119"
+    },
+    "schema": 1
+  },
+  "schema": 2,
+  "summary": {
+    "case": "S05-PQ-DNSSEC-002",
+    "cases": [
+      {
+        "cold_peer_queries": 24,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "forward",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_algorithm_15"
+      },
+      {
+        "cold_peer_queries": 24,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "conditional",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_algorithm_15"
+      },
+      {
+        "cold_peer_queries": 30,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "iterative",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_algorithm_15"
+      },
+      {
+        "cold_peer_queries": 24,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "dot",
+        "strict_secure": true,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_algorithm_15"
+      },
+      {
+        "cold_peer_queries": 24,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "conditional_dot",
+        "strict_secure": true,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_algorithm_15"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "forward",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_algorithm_18"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "conditional",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_algorithm_18"
+      },
+      {
+        "cold_peer_queries": 31,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "iterative",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_algorithm_18"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "dot",
+        "strict_secure": true,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_algorithm_18"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "conditional_dot",
+        "strict_secure": true,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_algorithm_18"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "forward",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_algorithm_19"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "conditional",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_algorithm_19"
+      },
+      {
+        "cold_peer_queries": 31,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "iterative",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_algorithm_19"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "dot",
+        "strict_secure": true,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_algorithm_19"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "conditional_dot",
+        "strict_secure": true,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_algorithm_19"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "forward",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_valid"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "conditional",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_valid"
+      },
+      {
+        "cold_peer_queries": 31,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "iterative",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_valid"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "dot",
+        "strict_secure": true,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_dual_valid"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "conditional_dot",
+        "strict_secure": true,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_dual_valid"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "forward",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_classical_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "conditional",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_classical_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 31,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "iterative",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_classical_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "dot",
+        "strict_secure": true,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_dual_classical_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "conditional_dot",
+        "strict_secure": true,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_dual_classical_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 28,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "forward",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_pq_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 28,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "conditional",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_pq_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 34,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "iterative",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_pq_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 24,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "dot",
+        "strict_secure": false,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_dual_pq_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 24,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "conditional_dot",
+        "strict_secure": false,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_dual_pq_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "returned_ecs": [],
+        "route": "forward",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_both_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "returned_ecs": [],
+        "route": "conditional",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_both_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 31,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "returned_ecs": [],
+        "route": "iterative",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_both_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "dot",
+        "strict_secure": false,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_dual_both_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "conditional_dot",
+        "strict_secure": false,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_dual_both_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "forward",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_pq_only_valid"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "conditional",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_pq_only_valid"
+      },
+      {
+        "cold_peer_queries": 31,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "iterative",
+        "strict_secure": true,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_pq_only_valid"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "dot",
+        "strict_secure": true,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_dual_pq_only_valid"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "conditional_dot",
+        "strict_secure": true,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_dual_pq_only_valid"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "returned_ecs": [],
+        "route": "forward",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_pq_only_bad_dnskey"
+      },
+      {
+        "cold_peer_queries": 25,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "returned_ecs": [],
+        "route": "conditional",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_pq_only_bad_dnskey"
+      },
+      {
+        "cold_peer_queries": 31,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "returned_ecs": [],
+        "route": "iterative",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_dual_pq_only_bad_dnskey"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "dot",
+        "strict_secure": false,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_dual_pq_only_bad_dnskey"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "conditional_dot",
+        "strict_secure": false,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_dual_pq_only_bad_dnskey"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "forward",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_mixed_ds_18"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "conditional",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_mixed_ds_18"
+      },
+      {
+        "cold_peer_queries": 27,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "iterative",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_mixed_ds_18"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "dot",
+        "strict_secure": false,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_mixed_ds_18"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "conditional_dot",
+        "strict_secure": false,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_mixed_ds_18"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "forward",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_mixed_ds_19"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "conditional",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_mixed_ds_19"
+      },
+      {
+        "cold_peer_queries": 27,
+        "hybrid_required": false,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": null,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": null,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [],
+        "route": "iterative",
+        "strict_secure": false,
+        "upstream_ecs": [],
+        "workload": "dnssec_mixed_ds_19"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "dot",
+        "strict_secure": false,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_mixed_ds_19"
+      },
+      {
+        "cold_peer_queries": 21,
+        "hybrid_required": true,
+        "observations": [
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "client": 31,
+            "ecs": {
+              "address": "198.51.100.31",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "client": 32,
+            "ecs": {
+              "address": "198.51.100.32",
+              "scope": 24,
+              "source": 32
+            },
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "returned_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 24,
+            "source": 24
+          }
+        ],
+        "route": "conditional_dot",
+        "strict_secure": false,
+        "upstream_ecs": [
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          },
+          {
+            "address": "198.51.100.0",
+            "scope": 0,
+            "source": 24
+          }
+        ],
+        "workload": "dnssec_mixed_ds_19"
+      }
+    ],
+    "source_commit": "a869b00c22282860b25243a932e0fb28a54dc47a"
+  }
+}

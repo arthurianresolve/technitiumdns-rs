@@ -149,16 +149,16 @@ independent review, live external interoperability, S10 signing or S15
 production qualification. The policy remains a candidate and Q044 remains
 open.
 
-## Current-source algorithms 14–19 replay
+## Source-bound algorithms 14–19 replay at `57748d1`
 
 At `57748d1e36f4259b6569e4e77ac87b010529382f`, two isolated daemon runs
 passed **42 DNSSEC workloads** with byte-identical typed summaries. The cases
 cover algorithms 14 through 19, valid and invalid signatures, DNSKEY and
 RRSIG expiry, denial, mixed chains, DS handling, CD and large-answer TCP
-fallback. The [current-source record](pq-dnssec-algorithms-57748d1.json) binds
+fallback. The [historical source-bound record](pq-dnssec-algorithms-57748d1.json) binds
 both run manifests, binary digests, toolchain and committed runtime source.
 
-## Current-source hybrid DoT and ECS replay
+## Source-bound hybrid DoT and ECS replay at `57748d1`
 
 At `57748d1e36f4259b6569e4e77ac87b010529382f`, two fresh source-bound runs
 passed **55 scenarios each** across eleven workloads and five routes: forwarding,
@@ -169,7 +169,7 @@ certificate and name, and exercise capped ECS. The test also checks ordinary
 and strict views, cold and warm cache separation, CD behavior, and no new warm
 peer work. This replay includes the ancestor-boundary follow-up.
 
-The [current-source record](pq-dnssec-policy-57748d1.json) binds both run
+The [historical source-bound record](pq-dnssec-policy-57748d1.json) binds both run
 manifests, the typed summary, executable digests, Rust 1.99.1, the committed
 runtime source and the synthetic peer source. The older `cd5aa23` run remains
 historical. Mixed-zone alias and denial transitions, DS rollover, live
@@ -178,7 +178,7 @@ policy evidence and independent review remain open; Q044 is not accepted.
 
 ## Ancestor-signature boundary follow-up
 
-At `57748d1`, the Hickory adapter checks authenticated DS RRsets at each
+At `57748d1`, the Hickory adapter checked authenticated DS RRsets at each
 suffix between an RRset owner and an ancestor RRSIG signer. These DS lookups
 use ordinary DNSSEC validation, avoiding recursive strict-policy checks. This
 finds a PQ delegation even when a valid classical ancestor signature appears
@@ -202,7 +202,7 @@ Locked Rust 1.99.1 workspace build and tests pass: **955 passed, 0 failed,
 warnings denied. The ignored PQ daemon tests were executed separately as
 described above. The full isolated service replay passes, including all eight
 original stale scenarios, encrypted routing and iterative source binding.
-The offline verifier passes **246 comparator tests** and retains **71 pending
+The offline verifier passes **253 comparator tests** and retains **71 pending
 deviations / 70 engineering dispositions**. DNSCrypt has a separate
 [release source refresh](../dnscrypt/SOURCE-REFRESH-1D1E804.md).
 
@@ -214,3 +214,16 @@ available without a password on this host. Raw captures, synthetic private
 keys and build logs stay under `.reference/`. These candidate results do not supply the missing pinned
 C# policy observation, independent approval, MC/DC, live fork interoperability,
 S10 signing or S15 production qualification.
+
+## Current-source evidence refresh at `a869b00`
+
+Two isolated daemon runs passed the 42-workload algorithms 14–19 replay and
+the 55-scenario advertised-PQ policy replay at `a869b00`, with byte-identical
+typed summaries. The [algorithm record](pq-dnssec-algorithms-a869b00.json)
+and [policy record](pq-dnssec-policy-a869b00.json) bind both process manifests,
+binary identities, Rust 1.99.1, the committed runtime tree and the synthetic
+peer source tree and lockfile. The offline checks verify the canonical summary
+digest and reject incomplete loopback isolation. Q044 remains open for
+mixed-zone transitions, rollover, pinned-original policy evidence, live
+external interoperability, independent review, MC/DC and integrated S05
+acceptance.

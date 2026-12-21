@@ -24,6 +24,20 @@ coverage runs remain separate.
 | S04 | Policy, forwarding, CNAME, report and selector replay, recorded decision summaries and [HTTP activity windows](../../evidence/s04/CHECK-TIME.md). Per-feed internal clocks remain unverified. |
 | S05 | Original reply records, [resolver admission capacity](../../evidence/s05/RESOLVER-ADMISSION.md), [cross-view admission](../../evidence/s05/RESOLVER-VIEW-ADMISSION.md), [caller timeout and TCP disconnect](../../evidence/s05/RESOLVER-SHARING.md), [UDP forwarding validation comparison](../../evidence/s05/RESOLVER-VALIDATION.md#matched-udp-forwarding-adapter-trial), DNSSEC verdicts per phase, worker, encrypted transport, [cancellation and same-client recovery](../../evidence/s05/RESOLVER-SPIKE.md#encrypted-caller-cancellation), [isolated source binding](../../evidence/s05/RESOLVER-SPIKE.md#resolver-source-binding-on-isolated-interfaces) and [iterative validation](../../evidence/s05/RESOLVER-SPIKE.md#iterative-dnssec-validation), signed and unsigned stale trials and concurrent forwarding views. |
 
+## PQ DNSSEC daemon evidence
+
+The ignored algorithm-14–19 and advertised-PQ policy daemon tests each emit a
+run directory containing `run.json` and `summary.json`. After capturing two
+fresh processes for each case at the same clean runtime commit, publish records
+with `tools/reference/export_pq_dnssec_replays.py`, using the corresponding
+`--policy-run-a` / `--policy-run-b` and `--algorithm-run-a` /
+`--algorithm-run-b` directory options. By default, the exporter writes records
+named for the measured commit under `evidence/s05/`. It checks identical typed
+summaries, distinct processes, binary and lockfile identities, Rust 1.99.1,
+loopback-only network state, runtime source and synthetic peer source. The
+offline verifier checks the published digest and current source bindings; it
+does not infer independent execution or review approval from a saved record.
+
 The [integrity checks](reviewed_evidence.py) bind the S00 index and grouped
 summaries (apart from the later iterative trial) to the files reviewed at [388bdde](https://github.com/arthurianresolve/technitiumdns-rs/commit/388bdde49b9ec67f9b5f7372e5472381879dbcf4).
 The [iterative report](../../evidence/s05/resolver-spike-iterative-validation.json)
