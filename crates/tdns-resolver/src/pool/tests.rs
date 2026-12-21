@@ -660,6 +660,33 @@ fn stale_refresh_retry_is_independent_of_cold_failure_interval() {
     }
 }
 
+#[test]
+fn s05_failure_001_failed_refresh_after_stale_expiry_caches_the_failure() {
+    let limits = Limits {
+        stale_secs: 1,
+        failure_secs: 2,
+        ..Limits::default()
+    };
+    let key = ecs_key("192.0.2.0/24");
+    let mut state = State::default();
+    // At publication the 60-second answer is already outside its stale window.
+    state.publish(
+        &key,
+        &Ok(scoped_answer(&key, [192, 0, 2, 1], 24, 62)),
+        limits,
+    );
+    state.publish(&key, &Err(Failure::PeerTimeout), limits);
+
+    assert_eq!(
+        state.failure(&key, Instant::now()),
+        Some(Failure::PeerTimeout)
+    );
+    assert!(state.cache.is_empty());
+    assert!(state.order.is_empty());
+    assert!(state.scoped.is_empty());
+    assert_eq!(state.bytes, 0);
+}
+
 #[tokio::test]
 async fn s05_stale_002_plain_client_refresh_sets_retry_on_complete_cache_entry() {
     let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();

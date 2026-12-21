@@ -5,6 +5,7 @@ import sys
 
 import replay_resolver_service as service
 from replay_authority_forwarding import encrypted_forwarder, hold
+from replay_expired_stale_failure import expired_stale_failure
 
 
 @contextmanager
@@ -24,6 +25,7 @@ def main():
     interfaces = Path('/proc/net/dev').read_text().splitlines()[2:]
     service.require([line.split(':', 1)[0].strip() for line in interfaces] == ['lo'],
                     'use a disposable Linux network namespace containing only lo')
+    expired_stale_failure()
     with recursive_observer():
         service.admission()
         service.pressure()

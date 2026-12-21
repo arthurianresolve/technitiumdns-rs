@@ -396,11 +396,18 @@ impl State {
                 } else {
                     key
                 };
-                if let Some(entry) = self.cache.get_mut(retry_key) {
+                if let Some(entry) = self
+                    .cache
+                    .get_mut(retry_key)
+                    .filter(|entry| entry.eligible(limits))
+                {
                     entry.retry = Some(
                         Instant::now() + Duration::from_secs(u64::from(limits.stale_retry_secs)),
                     );
                 } else {
+                    // Eligibility may expire while the refresh is in flight.
+                    // A retry on an unusable answer would be lost on the next lookup.
+                    self.remove(retry_key);
                     self.remember_failure(key, *reason, limits);
                 }
             }
