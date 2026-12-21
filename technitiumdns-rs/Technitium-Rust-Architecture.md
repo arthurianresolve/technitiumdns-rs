@@ -234,7 +234,9 @@ confirmed failure reuse and recovery with the same two-second lifetime.
 The [EDE 33 correction](../evidence/s05/FAILURE-CACHE-REVIEW.md#negative-trust-anchor-disclosure)
 at `baad7c8` distinguishes a conditional validation exception from a
 globally nonvalidating view.
-The [paired cache observations](../evidence/s05/resolver-stale-referral-cache-4dfe4c3.json)
+The [expired-entry observer](../evidence/s05/FAILURE-CACHE-REVIEW.md#rust-cache-publication-after-stale-expiry)
+confirms removal of the expired answer, one live caller-key failure and a fresh replacement.
+The [paired cache observations](../evidence/s05/resolver-stale-referral-cache-baad7c8.json)
 cover the complementary case where the retained entry is still eligible.
 
 The [PQ policy source-bound refresh at `cd5aa23`](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md) adds two 55-scenario policy runs across five routes, including hybrid DoT and capped ECS. The TTL-zero denial and timeout-fallback pairs at `cd5aa23` passed, as did the disposable late-plain cache observer at that source; the earlier cache-publication captures remain historical. Current-source verification now includes the vendored runtime patches and build settings. Earlier records below remain tied to their measured revisions. This refresh adds no acceptance or independent deviation approvals.

@@ -209,6 +209,8 @@ def verify_record(record, *, require_current=True, observer_commit=None, report_
             and [report['provenance']['daemon_executable_sha256'] for report in cache_reports]
             == [record['instrumented_daemon_sha256']] * 2,
             'stale-referral instrumented daemon provenance differs')
+    require(stock[0]['provenance']['daemon_executable_sha256'] != record['instrumented_daemon_sha256'],
+            'stock executable identified as observer')
     runs = record.get('runs', [])
     require(len(runs) == 2 and [row.get('process_id') for row in runs]
             == [report['process_id'] for report in cache_reports]

@@ -546,8 +546,9 @@ on upstream requests and client replies. Rust set DO on both. Rust at `40bd4cc`
 added EDE 33 to the three positive client replies. The pinned original
 calls 33 `NegativeTrustAnchor` and emits it for a conditional forwarding
 exception to enabled validation. This trial disabled validation globally.
-The diagnostic correction is described below. Direct
-Rust daemon failure-cache enumeration and compiled decision coverage remain open.
+The [EDE correction](#negative-trust-anchor-disclosure) addresses those positive replies.
+The [Rust publication capture](#rust-cache-publication-after-stale-expiry) subsequently
+covered daemon enumeration for this schedule.
 
 Reproduce the original with `bash tools/reference/capture_expired_stale_failure.sh`.
 Raw packets and disposable configs stay under `.reference/`. The existing
@@ -586,3 +587,35 @@ twice with the same outcomes as at `4dfe4c3`. The locked Rust 1.99.1
 workspace suite passed 957 tests with 14 ignored. The offline evidence
 verifier passed 255 tests. Independent review of signature visibility,
 upstream DO and compiled decision coverage remains open.
+
+### Rust cache publication after stale expiry
+
+At `fc3cce9`, two stock and two instrumented Rust daemons matched the
+original RCODEs, addresses, TTLs and EDE codes on all five queries to
+the unscoped UDP forwarder. The peer saw
+one request at prime, one during the failed refresh and one at recovery.
+The cached SERVFAIL and the warm A read produced no peer request during
+their observation windows. [Four daemon runs](resolver-expired-stale-cache-fc3cce9.json)
+
+| Publication | Positive cache | Failure cache | In-flight work |
+| --- | --- | --- | --- |
+| Prime | One fresh TTL 1 entry, 1,204 charged bytes, no retry | Empty | 0 |
+| Refresh failed after stale expiry | No entries, order keys or charged bytes | One caller-key `PeerServFail` for the controlled peer, 1,999 ms remaining of 2 s | 0 |
+| Recovery | One fresh TTL 60 entry, 1,204 charged bytes, no retry | Empty, including its order index | 0 |
+
+The offline controls reject a missing publication, a retained byte charge, a
+missing failure-order key, an incorrect peer or expired deadline, an active
+retry on the replacement, a snapshot from another PID and a changed wire TTL.
+The stale-referral verifier also rejects a stock executable digest substituted
+for the instrumented build in both reports and their summary.
+
+Both observer processes reported exactly these three publications. The
+complementary [eligible stale referral runs](resolver-stale-referral-cache-baad7c8.json)
+retained one stale entry and an active retry. The upstream and response DO
+difference, independent review and compiled decision coverage remain open.
+
+Reproduce with `python3 -B tools/reference/observe_expired_stale_cache.py --capture`
+from a clean tool and runtime revision. The capture uses Rust 1.99.1 and
+loopback-only namespaces. It verifies the four live executable identities
+and the original replies before publishing the summary. Replay the committed
+record with `python3 -B tools/reference/verify_evidence.py`.

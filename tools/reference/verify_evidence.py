@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from compare import compare, ROOT
 from observe_cache import verify_pair as verify_cache_pair
+from observe_expired_stale_cache import check_record as verify_expired_stale_cache
 from observe_plain_cache import verify_record as verify_plain_cache_record
 from observe_stale_referral_cache import verify_record as verify_stale_referral_cache_record
 from runtime_source import validate_runtime_source
@@ -2022,6 +2023,12 @@ if (subprocess.run(['git', 'merge-base', '--is-ancestor', expired_commit, 'HEAD'
         or len({run['raw_sha256'] for run in expired['runs']}) != 2):
     raise ValueError('S05 expired-stale failure reference provenance changed')
 print('S05 paired original runs observed stale expiry before SERVFAIL, a two-second FailureCache, warm reuse and positive recovery.')
+expired_observer = s05 / 'resolver-expired-stale-cache-fc3cce9.json'
+verify_group(ROOT, [expired_observer],
+             'cdfc6a90fdd533a1d2cc91df56a817d3b0660a57dc143802b6190ef22fb1af32',
+             'S05 expired-stale failure daemon publications')
+verify_expired_stale_cache(json.loads(expired_observer.read_bytes()))
+print('S05 stock and instrumented daemon pairs matched five replies. Both observers recorded expired-entry removal, caller-key failure backoff and fresh recovery.')
 
 print('S05 original cold SERVFAIL was cached until expiry with matching peer and client observations.')
 cold_timeout_inputs = (s05 / 'resolver-timeout-inputs.json').read_bytes()

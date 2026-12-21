@@ -91,17 +91,20 @@ def check_runs(runs, spec, expected):
                 'fresh entry differs across independent daemons')
 
 
-def check_record(record):
+def check_record(record, *, require_current=True):
     commit = record['source_commit']
     require(record['case'] == 'S05-FAILURE-001' and record['schema'] == 1
             and record['rustc_version'].startswith('rustc 1.99.1 '), 'capture identity differs')
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT, check=True)
-    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
     require(record['reference_tools_tree'] == git('rev-parse', f'{commit}:{TOOLS}'),
             'capture tools tree differs')
     def committed(path):
         return subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
-    instrumented = overlay(committed(POOL).decode(), committed(PROBE).decode())
+    probe = committed(PROBE)
+    if require_current:
+        require(probe == (ROOT / PROBE).read_bytes(), 'publication probe differs from current source')
+    instrumented = overlay(committed(POOL).decode(), probe.decode())
     require(hashlib.sha256(instrumented.encode()).hexdigest() == record['overlay_sha256'],
             'instrumented resolver source differs')
     for path in (INPUT, REFERENCE):
