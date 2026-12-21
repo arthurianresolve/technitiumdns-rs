@@ -743,6 +743,115 @@ async fn s05_stale_002_plain_client_refresh_sets_retry_on_complete_cache_entry()
     assert!(!state.failures.contains_key(&plain));
 }
 
+#[tokio::test]
+async fn s05_stale_002_bogus_plain_refresh_preserves_checked_stale_entry() {
+    let limits = Limits {
+        stale_secs: 120,
+        stale_retry_secs: 15,
+        ..Limits::default()
+    };
+    let pool = Pool::new(Vec::new(), limits);
+    let complete = key("bogus-retry.example.");
+    let mut plain = complete.clone();
+    plain.need_signatures = false;
+    let mut old = scoped_answer(&complete, [192, 0, 2, 1], 0, 61);
+    let old_mut = Arc::get_mut(&mut old).unwrap();
+    old_mut.validating = true;
+    old_mut.stale_allowed = true;
+    pool.state
+        .lock()
+        .unwrap()
+        .publish(&complete, &Ok(old.clone()), limits);
+
+    let (sender, mut receiver) = tokio::sync::watch::channel(None);
+    Owner {
+        key: plain.clone(),
+        state: pool.state.clone(),
+        sender: Some(sender),
+        limits,
+    }
+    .finish(Err(Failure::Bogus));
+
+    assert!(matches!(
+        receiver.borrow_and_update().as_ref(),
+        Some(Err(Failure::Upstream))
+    ));
+    let hit = pool
+        .lookup(plain, Instant::now() + Duration::from_secs(1))
+        .await
+        .unwrap();
+    assert!(Arc::ptr_eq(&hit.answer, &old));
+    assert_eq!(hit.stale_ttl, Some(15));
+}
+
+#[tokio::test]
+async fn s05_stale_002_diagnostic_plain_refresh_preserves_checked_stale_entry() {
+    let limits = Limits {
+        stale_secs: 120,
+        stale_retry_secs: 15,
+        ..Limits::default()
+    };
+    let pool = Pool::new(Vec::new(), limits);
+    let complete = key("diagnostic-retry.example.");
+    let mut plain = complete.clone();
+    plain.need_signatures = false;
+    let mut old = scoped_answer(&complete, [192, 0, 2, 1], 0, 61);
+    let old_mut = Arc::get_mut(&mut old).unwrap();
+    old_mut.validating = true;
+    old_mut.stale_allowed = true;
+    pool.state
+        .lock()
+        .unwrap()
+        .publish(&complete, &Ok(old.clone()), limits);
+    let mut diagnostic = scoped_answer(&plain, [192, 0, 2, 2], 0, 0);
+    Arc::get_mut(&mut diagnostic).unwrap().diagnostic = Some(Diagnostic::Answer(24));
+
+    let (sender, mut receiver) = tokio::sync::watch::channel(None);
+    Owner {
+        key: plain.clone(),
+        state: pool.state.clone(),
+        sender: Some(sender),
+        limits,
+    }
+    .finish(Ok(diagnostic));
+
+    assert!(matches!(
+        receiver.borrow_and_update().as_ref(),
+        Some(Err(Failure::Upstream))
+    ));
+    let hit = pool
+        .lookup(plain, Instant::now() + Duration::from_secs(1))
+        .await
+        .unwrap();
+    assert!(Arc::ptr_eq(&hit.answer, &old));
+    assert_eq!(hit.stale_ttl, Some(15));
+}
+
+#[tokio::test]
+async fn s05_stale_002_bogus_refresh_without_stale_entry_remains_bogus() {
+    let limits = Limits::default();
+    let pool = Pool::new(Vec::new(), limits);
+    let request = key("cold-bogus.example.");
+    let (sender, mut receiver) = tokio::sync::watch::channel(None);
+    Owner {
+        key: request.clone(),
+        state: pool.state.clone(),
+        sender: Some(sender),
+        limits,
+    }
+    .finish(Err(Failure::Bogus));
+
+    assert!(matches!(
+        receiver.borrow_and_update().as_ref(),
+        Some(Err(Failure::Bogus))
+    ));
+    let mut state = pool.state.lock().unwrap();
+    assert_eq!(
+        state.failure(&request, Instant::now()),
+        Some(Failure::Bogus)
+    );
+}
+
 #[test]
 fn s05_stale_002_failed_prefetch_preserves_fresh_plain_entry_priority() {
     let limits = Limits {

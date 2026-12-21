@@ -428,13 +428,52 @@ impl Owner {
         if let Some(sender) = self.sender.take() {
             let mut state = self.state.lock().unwrap();
             // A rejected refresh cannot displace a still-authenticated stale
-            // generation or return the rejected RRset to waiting clients.
-            if (matches!(result, Err(Failure::Bogus))
-                || result.as_ref().is_ok_and(|a| a.diagnostic.is_some()))
-                && let Some(entry) = state.cache.get(&self.key)
-                && entry.answer.validating
-                && entry.answer.stale_allowed
-                && entry.eligible(self.limits)
+            // generation or return the rejected RRset to waiting clients. A
+            // DO=0 refresh can reuse a checked entry stored under its DO=1 key.
+            // Match lookup's fresh-first exact-key order without guessing an
+            // ECS client address from the subnet stored in the work key.
+            let mut complete_key = self.key.clone();
+            complete_key.need_signatures = true;
+            let cached_key = if !self.key.need_signatures
+                && state
+                    .cache
+                    .get(&complete_key)
+                    .is_some_and(|entry| entry.fresh() && entry.eligible(self.limits))
+            {
+                Some(complete_key.clone())
+            } else if state
+                .cache
+                .get(&self.key)
+                .is_some_and(|entry| entry.fresh() && entry.eligible(self.limits))
+            {
+                Some(self.key.clone())
+            } else if !self.key.need_signatures
+                && state
+                    .cache
+                    .get(&complete_key)
+                    .is_some_and(|entry| entry.eligible(self.limits))
+            {
+                Some(complete_key)
+            } else if state
+                .cache
+                .get(&self.key)
+                .is_some_and(|entry| entry.eligible(self.limits))
+            {
+                Some(self.key.clone())
+            } else {
+                None
+            };
+            let has_authenticated_stale = cached_key
+                .as_ref()
+                .and_then(|key| state.cache.get(key))
+                .is_some_and(|entry| {
+                    entry.answer.validating
+                        && entry.answer.stale_allowed
+                        && entry.eligible(self.limits)
+                });
+            if has_authenticated_stale
+                && (matches!(result, Err(Failure::Bogus))
+                    || result.as_ref().is_ok_and(|a| a.diagnostic.is_some()))
             {
                 result = Err(Failure::Upstream);
             }

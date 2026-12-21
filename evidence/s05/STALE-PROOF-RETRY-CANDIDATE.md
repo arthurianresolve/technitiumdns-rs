@@ -45,3 +45,35 @@ captured. The new warm-read controls are Rust functional evidence. The
 passes two 42-workload DNSSEC runs, paired TTL-zero denial and timeout-fallback
 captures, and two disposable cache-observer runs. Independent integrated
 acceptance and mapping of the new condition occurrences to MC/DC remain open.
+
+## Bogus refresh through the plain cache key
+
+The focused S05 regression also exercises a checked stale entry reused by a
+DO=0 request. Before correction, `Owner::finish` inspected only the request's
+plain cache key, missed the checked entry, and published `Failure::Bogus`.
+That failure then took precedence over the still-eligible authenticated stale
+answer on the next read. The regression failed against that code.
+
+`Owner::finish` now follows lookup's fresh-first order across the exact plain
+and checked cache keys before handling a bogus or diagnostic refresh. It maps
+that rejected refresh to the existing retry path, preserving the cached
+generation and exposing the configured stale retry TTL. It does not infer a
+client address from an ECS subnet when selecting scoped entries. The tests
+`s05_stale_002_bogus_plain_refresh_preserves_checked_stale_entry` and
+`s05_stale_002_diagnostic_plain_refresh_preserves_checked_stale_entry` verify
+the retained answer identity, active 15-second retry and subsequent stale hit
+for both rejected refresh forms. The
+`s05_stale_002_bogus_refresh_without_stale_entry_remains_bogus` control checks
+that a cold validation failure stays bogus. These are Rust state-level
+regressions using synthetic answer state; they do not replace a signed DNSSEC
+daemon replay.
+
+Focused locked offline run:
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdns-resolver \
+  s05_stale_002_
+```
+
+The focused test passes after correction. Current-source signed replay,
+independent review and integrated S05 acceptance remain open.
