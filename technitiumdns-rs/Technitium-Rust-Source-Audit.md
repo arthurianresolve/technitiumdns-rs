@@ -96,6 +96,8 @@ these forks as unmodified crates.io packages. Project-owned changes remain in
 [critical decision scope](Technitium-Rust-Decision-Coverage.md#project-owned-vendored-changes);
 unchanged upstream implementation stays outside the project-owned denominator.
 
+The subsequent network patch at `b1b459e` uses the authenticated CNAME target for signed denial. The [PowerDNS Recursor comparison](../evidence/s05/PQ-DNSSEC-POWERDNS-RECURSOR.md) records the pre-fix failure and the corrected NSEC and NSEC3 outcomes.
+
 ### MTL runtime supplement — 21 December 2026
 
 Runtime `e55fb8f` adds algorithm-19 draft-07 verification in the project-owned

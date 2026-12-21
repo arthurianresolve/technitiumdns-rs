@@ -20,6 +20,7 @@ from check_mtl_forks import verify as verify_mtl_forks
 from check_mtl_dot import verify as verify_mtl_dot
 from check_mtl_ksk import verify as verify_mtl_ksk
 from check_powerdns_authority import verify as verify_powerdns_authority
+from check_powerdns_recursor import verify as verify_powerdns_recursor
 from mtl_dot_parent_change import verify as verify_parent_change
 from check_mtl_rollover import verify as verify_rollover
 from check_bind_parent_ds import check_trial as verify_bind_iterative_trial
@@ -37,7 +38,7 @@ from compare_update_permission import verify as verify_update_permission
 from compare_zone_transfer import check_report as verify_zone_transfer_report, controls as zone_transfer_controls
 from verify_encrypted import verify as verify_encrypted
 from compare_zones import verify as verify_zones
-from reviewed_evidence import CURRENT_PQ_REPLAY, CURRENT_S05_RUNTIME, CURRENT_SIGNED_DOH, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
+from reviewed_evidence import CURRENT_PQ_REPLAY, ARCHIVED_S05_RUNTIME, ARCHIVED_SIGNED_DOH, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
@@ -1970,7 +1971,7 @@ def stale_cache_state(record):
             for snapshot in record['runs'][0]['snapshots']]
 
 
-current_s05_short = CURRENT_S05_RUNTIME[:7]
+archived_s05_short = ARCHIVED_S05_RUNTIME[:7]
 for revision, expected_digest in [
         ('356b477', '979d84fb9065bfec7d974783f73e93d0287a4b5814b5d8bfc2ea8563f99ac563'),
         ('4dfe4c3', '394766683a95e535323173027b3b293e51a0ef0273dc8dbbcb3fec647f8965e2'),
@@ -1978,24 +1979,24 @@ for revision, expected_digest in [
         ('9f3b9e2', '7ef42d58bfb1c01162ef1a4b429f8d742ee6d639886149366048579023d0865a'),
         ('023c40b', '1d90d4252e8f4e01357d131cc386cdd07c34136a63867e238ac4b63a5440436a'),
         ('72ac421', '1da28102c01657bb7f5a58a59a6decaee64d6498a5e0ca617ce7f15448439990'),
-        (current_s05_short, '23284de53c95af3ced30d0b8bcd6ad699b284bcefaa43a46fc766865dce44c20')]:
+        (archived_s05_short, '23284de53c95af3ced30d0b8bcd6ad699b284bcefaa43a46fc766865dce44c20')]:
     path = s05 / f'resolver-stale-referral-cache-{revision}.json'
     verify_group(ROOT, [path], expected_digest, f'S05 {revision} stale-referral cache publication')
     record = json.loads(path.read_bytes())
-    verify_stale_referral_cache_record(record, require_current=revision == current_s05_short)
+    verify_stale_referral_cache_record(record, require_current=False)
     if stale_cache_state(record) != stale_cache_state(stale_referral_cache):
         raise ValueError(f'S05 {revision} stale-referral cache publication state changed')
     for run in ('a', 'b'):
         stock_path = s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
         if json.loads(stock_path.read_bytes())['result'] != current_stale_referral['result']:
             raise ValueError(f'S05 {revision} stale-referral client or peer outcome changed')
-print(f'S05 current {current_s05_short} stale-referral stock and observer pairs retain historical client, peer and cache publication outcomes; independent review remains open.')
+print(f'S05 archived {archived_s05_short} stale-referral stock and observer pairs retain historical client, peer and cache publication outcomes; independent review remains open.')
 
 for revision, expected_digest in [
         ('9f3b9e2', 'ed057002db918bdfd2684fdd8b523c9d99e6a7c6703b32c59f16269b4022d1a5'),
         ('023c40b', '8b040552f6280544037d52f22816f6bd4883f9a2fa793856ed8b27e6159ccb76'),
         ('72ac421', 'a4acf5878b7bf655bac487f770b1cda36be0a7d7f784376a54d02dd98c70e10b'),
-        (current_s05_short, 'da48905ffb06fcafe85b688e59d468d14feaba05feea60725e8e284c26aef1ef')]:
+        (archived_s05_short, 'da48905ffb06fcafe85b688e59d468d14feaba05feea60725e8e284c26aef1ef')]:
     recovery_path = s05 / f'resolver-stale-referral-recovery-{revision}.json'
     verify_group(ROOT, [recovery_path], expected_digest, 'S05 stale-referral deadline recovery')
     publication = json.loads((s05 / f'resolver-stale-referral-cache-{revision}.json').read_bytes())
@@ -2075,10 +2076,10 @@ for revision, expected_digest in [
         ('9f3b9e2', '52829330b76115586aac1178382a37c9a64662496e64c931214755c8d15cd0ea'),
         ('023c40b', 'f8d145c3a3a92485c3d58192c56cb2537415cd833eb412483a5bd81fa3f70216'),
         ('72ac421', '32103831cd05a32d6bff16e11c350e8c41e31233eaa0c73ae90c88e986589a9e'),
-        (current_s05_short, '04ff9cbfa2f99b2cb4354752e9b4041ec31f6f16a12b528d8f827b561659f2f9')]:
+        (archived_s05_short, '04ff9cbfa2f99b2cb4354752e9b4041ec31f6f16a12b528d8f827b561659f2f9')]:
     expired_path = s05 / f'resolver-expired-stale-cache-{revision}.json'
     verify_group(ROOT, [expired_path], expected_digest, 'S05 expired-stale failure daemon publications')
-    verify_expired_stale_cache(json.loads(expired_path.read_bytes()), require_current=revision == current_s05_short)
+    verify_expired_stale_cache(json.loads(expired_path.read_bytes()), require_current=False)
 print('S05 stock and instrumented daemon pairs matched five replies. Both observers recorded expired-entry removal, caller-key failure backoff and fresh recovery.')
 
 print('S05 original cold SERVFAIL was cached until expiry with matching peer and client observations.')
@@ -2999,13 +3000,13 @@ for commit, expected_digest in [
         ('9f3b9e2c08d2d25170bf9dabfc80b93dece90994', '827e8fb0110f689a0cfee459be6cb8ddfd5cbbd96db70e53506e904fa8cc8217'),
         ('023c40b98fc71eb84ece13aa4c55ee61815a7937', '516a3b90b94ccd5b61d2200741588317ebe9c7cf977babd266dfb7c63ea5454e'),
         ('72ac421cc4d83fc9fe751c2326ca7c82b382ebd6', 'bbe60b865e31b812c3cb5308a20d7918a3eafa9ca224242d47195fa48d674b57'),
-        (CURRENT_S05_RUNTIME, 'ab710955fd0b83c8029f6ea7c72675dde0858604a24d6df1913282e1e82597f1')]:
+        (ARCHIVED_S05_RUNTIME, 'ab710955fd0b83c8029f6ea7c72675dde0858604a24d6df1913282e1e82597f1')]:
     path = s05 / f'resolver-ecs-capped-dot-rust-{commit[:7]}.json'
     verify_group(ROOT, [path], expected_digest, 'S05 capped DoT ECS candidate')
     new_dot = json.loads(path.read_bytes())
     if new_dot['reference_sha256'] != capped_rust['reference_sha256'] or new_dot['source_commit'] != commit:
         raise ValueError('S05 refreshed DoT ECS run or original oracle differs')
-    verify_capped_dot_pair(new_dot, capped_original, require_current=commit == CURRENT_S05_RUNTIME)
+    verify_capped_dot_pair(new_dot, capped_original, require_current=False)
 print('S05 capped DoT ECS matched one cold request and warm reuse. Cold source prefix and upstream DO differ.')
 
 capped_doh_path = s05 / 'resolver-ecs-capped-doh2-reference.json'
@@ -3065,16 +3066,16 @@ stock_binaries = None
 for transport_family in (4, 6):
     for ecs_family in (4, 6):
         stock_path, cache_path = [
-            s05 / f'resolver-validation-ecs-doh2-ip{transport_family}-ecs{ecs_family}-{role}-{CURRENT_SIGNED_DOH[:7]}.json'
+            s05 / f'resolver-validation-ecs-doh2-ip{transport_family}-ecs{ecs_family}-{role}-{ARCHIVED_SIGNED_DOH[:7]}.json'
             for role in ('stock', 'cache')]
         signed_paths.extend((stock_path, cache_path))
         stock = json.loads(stock_path.read_bytes())
         cache = json.loads(cache_path.read_bytes())
         if (stock['transport_family'] != transport_family or stock['ecs_family'] != ecs_family
-                or stock['source_commit'] != CURRENT_SIGNED_DOH or cache['replay']['source_commit'] != CURRENT_SIGNED_DOH
+                or stock['source_commit'] != ARCHIVED_SIGNED_DOH or cache['replay']['source_commit'] != ARCHIVED_SIGNED_DOH
                 or stock_binaries is not None and stock['binary_sha256'] != stock_binaries):
             raise ValueError('signed DoH socket family, ECS family, build or source differs')
-        verify_signed_doh_cache(cache, stock)
+        verify_signed_doh_cache(cache, stock, require_current=False)
         stock_binaries = stock['binary_sha256']
 verify_group(ROOT, signed_paths, 'a79edb380e2d81441ca1f32d5684aaf58bdc3d3dfca0d6eceb49448fb5431656',
              'S05 signed DoH transport and ECS address family matrix')
@@ -3615,18 +3616,18 @@ verify_group(ROOT, [mtl_forks], '3895fb0815fe701f847cd0e41a16c0a6b8f254be0c52472
 verify_mtl_forks(json.loads(mtl_forks.read_bytes()), require_current=False)
 for revision, expected_digest in [
         ('72ac421', 'ce556e1929db42751210dd8f1f74d49e4aa0dc3e63c044227dd149d43cdaa783'),
-        (current_s05_short, 'af8b44ec1d6dccfe78e9091f4c399bfbdbe626cfdcc57fbb95c63bc41327cdc7')]:
+        (archived_s05_short, 'af8b44ec1d6dccfe78e9091f4c399bfbdbe626cfdcc57fbb95c63bc41327cdc7')]:
     path = s05 / f'pq-dnssec-mtl-forks-{revision}.json'
     verify_group(ROOT, [path], expected_digest, 'S05 algorithm-19 downstream responses')
-    verify_mtl_forks(json.loads(path.read_bytes()), compact=True, require_current=revision == current_s05_short)
+    verify_mtl_forks(json.loads(path.read_bytes()), compact=True, require_current=False)
 
 rollover_paths = [s05 / 'pq-dnssec-mtl-rollover-7e1a6c7.json',
-                  s05 / f'pq-dnssec-mtl-rollover-{current_s05_short}.json']
+                  s05 / f'pq-dnssec-mtl-rollover-{archived_s05_short}.json']
 verify_group(ROOT, rollover_paths, 'd9f4852dd4067b9ac37d3304d4796cb5fef73508f25be62ddba1e1bd73fa2a52',
              'S05 algorithm-19 ZSK rollover before and after the signed-child fix')
 before, after = [json.loads(path.read_bytes()) for path in rollover_paths]
 verify_rollover(before, baseline=True)
-verify_rollover(after)
+verify_rollover(after, require_current=False)
 if (before['fixtures'] != after['fixtures'] or before['forks'] != after['forks']
         or before['tools_tree'] != after['tools_tree']
         or any(before['binaries'][role] != after['binaries'][role] for role in ('nsd', 'unbound'))
@@ -3639,14 +3640,14 @@ mtl_dot_path = s05 / 'pq-dnssec-mtl-dot-50d220c.json'
 verify_group(ROOT, [mtl_dot_path], '9d15c33e0ddb4e329cde44b0ef7d8c6ab01cd2fd2e293e549616f5c78e801e3e',
              'S05 native MTL-NSD DoT with ECS and parent DS controls')
 mtl_dot = json.loads(mtl_dot_path.read_bytes())
-verify_mtl_dot(mtl_dot)
+verify_mtl_dot(mtl_dot, require_current=False)
 print('S05 algorithm-19 DoT matched 96 client replies across stock and instrumented authorities, with 24 silent warm intervals.')
 
 parent_change_path = s05 / 'pq-dnssec-mtl-parent-change-a1dd2c7.json'
 verify_group(ROOT, [parent_change_path], '16baff6771b91f5ea1e9cb4893439c8d469276b1774edaf65b2ec684a254b5ba',
              'S05 live parent DS mismatch and recovery')
 parent_change = json.loads(parent_change_path.read_bytes())
-verify_parent_change(parent_change)
+verify_parent_change(parent_change, require_current=False)
 if (parent_change['daemon_sha256'] != mtl_dot['binary_sha256']['daemon']
         or parent_change['nsd_sha256'] != mtl_dot['binary_sha256']['stock']):
     raise ValueError('archived fixed and changing DS trials used different executables')
@@ -3655,25 +3656,32 @@ print('S05 algorithm-19 parent DS change matched 28 warm, cold and post-expiry r
 ksk_path = s05 / 'pq-dnssec-mtl-ksk-3851edd.json'
 verify_group(ROOT, [ksk_path], 'c38503471217df4b459455e79fda02d15eb5260a21d828018de22308ad4c34c4', 'S05 algorithm-19 KSK rollover with overlap restart')
 ksk = json.loads(ksk_path.read_bytes())
-verify_mtl_ksk(ksk)
+verify_mtl_ksk(ksk, require_current=False)
 if any(ksk[k] != parent_change[k] for k in ('daemon_sha256', 'nsd_sha256', 'runtime_source')):
     raise ValueError('archived KSK rollover and DS transition builds differ')
 print('S05 algorithm-19 KSK rollover verified 144 replies across six publications, including four overlap restarts.')
 
 pdns_path = s05 / 'pq-dnssec-powerdns-authority-efa2883.json'
 verify_group(ROOT, [pdns_path], 'b2122264b7d83a8ea2958d19f50ae9c6cab8b8b93f8644b1992b34e91d63036d', 'S05 PowerDNS algorithm-18 authority interoperability')
-verify_powerdns_authority(json.loads(pdns_path.read_bytes()))
+verify_powerdns_authority(json.loads(pdns_path.read_bytes()), require_current=False)
 print('S05 PowerDNS signed and presigned zone service verified 90 authority and 180 resolver replies over UDP/TCP.')
+
+recursor_paths = [s05 / f'pq-dnssec-powerdns-recursor-{rev}.json' for rev in ('bbbc4b1', '244aff0')]
+verify_group(ROOT, recursor_paths, 'c08bedac96365318c51c031aec750f8ad9cf5b4a56c0c6cf17484f84fa4e33ff',
+             'PowerDNS Recursor alias regression and resolver comparison')
+verify_powerdns_recursor(json.loads(recursor_paths[0].read_bytes()), before=True)
+verify_powerdns_recursor(json.loads(recursor_paths[1].read_bytes()), require_current=True)
+print('PowerDNS Recursor and Rust authenticated signed terminal NXDOMAIN and NODATA on the corrected build.')
 
 for revision, expected_digest in [
         ('4b36462', '206aaabf71f6d4580f4f397d376de3343894640d77df3f0b59a7297b2320cf3c'),
         ('72ac421', 'd7acd8cb7edbde5612a806540eeb079106d7987b1ea66e74b6604f4cdc8245cd'),
-        (current_s05_short, '3709e111b3d0d46f340f1d8c4d3c4578eb52b4068a7366cccc364584f3f6da98')]:
+        (archived_s05_short, '3709e111b3d0d46f340f1d8c4d3c4578eb52b4068a7366cccc364584f3f6da98')]:
     bind_paths = [s05 / f'pq-dnssec-bind-{route}-{revision}.json' for route in ('ipv6', 'iterative')]
     verify_group(ROOT, bind_paths, expected_digest,
                  'S05 BIND encrypted IPv6 and iterative reruns')
     bind_ipv6, bind_iterative = [json.loads(p.read_bytes()) for p in bind_paths]
-    verify_bind_ipv6(bind_ipv6, require_current=revision == current_s05_short)
+    verify_bind_ipv6(bind_ipv6, require_current=False)
     bind_previous = json.loads((s05 / bind_iterative['matching_trials_from']).read_bytes())
     if (any(bind_iterative[k] != bind_ipv6[k] for k in ('daemon_sha256', 'named_sha256', 'source_commit'))
             or bind_iterative['fixture_sha256'] != bind_previous['fixture_sha256']
@@ -3691,7 +3699,7 @@ bind_ecs_paths += [s05 / f'pq-dnssec-bind-views-{family}-415bd15.json' for famil
 verify_group(ROOT, bind_ecs_paths, 'bbb5498818cc0cde4b892297ba5be78e718e20af63fb420c8045bcbba66714f8',
              'S05 BIND signed ECS and shared policy views')
 bind_ecs = [json.loads(path.read_bytes()) for path in bind_ecs_paths]
-verify_ecs_matrix(bind_ecs[0], bind_ecs[1:3], bind_ecs[3:], json.loads((s05 / 'pq-dnssec-bind-ipv6-23bea84.json').read_bytes()))
+verify_ecs_matrix(bind_ecs[0], bind_ecs[1:3], bind_ecs[3:], json.loads((s05 / 'pq-dnssec-bind-ipv6-23bea84.json').read_bytes()), require_current=False)
 print('S05 BIND matched 384 single-view replies and 192 shared-view reads for algorithm 18 over IPv6 DoT and DoH.')
 
 pq_short = CURRENT_PQ_REPLAY[:7]
@@ -3704,11 +3712,14 @@ compact_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-72ac421
 rollover_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-23bea84.json',
     '863e2f9c8e7de1492c696667dde2ea1c0ab39686f4711fdfd799ae9629abb8f3',
     '23bea8491506a89e0a2f135f2fae78118318fb2b', require_current=False)
-pq_mtl_current = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+prior_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-32ebddc.json',
     '20f85f93c4069c1fe92a32c724248d6788ce477f117660a6fb942721ae482877',
+    '32ebddce9b707354c0ad2e0b26066ac4e6278a1e', require_current=False)
+pq_mtl_current = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+    '1648436bfe7aecf518e2e8aeb8a3ebd522769e008f28b9591870396ebbb8b790',
     CURRENT_PQ_REPLAY, require_current=True)
 if any(previous['cases'] != pq_mtl_current['cases'] for previous in (
-        rollover_algorithms, compact_algorithms, named_anchor_algorithms, pq_ipv6_peer, pq_previous_peer, pq_mtl_ede, pq_mtl_retry, pq_mtl_previous_runtime,
+        prior_algorithms, rollover_algorithms, compact_algorithms, named_anchor_algorithms, pq_ipv6_peer, pq_previous_peer, pq_mtl_ede, pq_mtl_retry, pq_mtl_previous_runtime,
         pq_mtl_policy_source, pq_mtl_previous, pq_mtl_summary)):
     raise ValueError('S05 MTL DNSSEC current outcomes differ from the earlier 42-workload record')
 pq_old_rows = {row['workload']: row for row in pq_current['cases']}
@@ -3758,10 +3769,12 @@ compact_policy = checked_policy('pq-dnssec-policy-72ac421.json',
     'f3a68467982f948b5619ffa51de2cc01f31972085f086ef6a2927389e383dab0', require_current=False)
 rollover_policy = checked_policy('pq-dnssec-policy-23bea84.json',
     'c4d022b3971a1f109613eb43e2337a7833f73d4a04623aeb5cb7ac534a335e3c', require_current=False)
+prior_policy = checked_policy('pq-dnssec-policy-32ebddc.json',
+    '955874280c5f57252cb3639f6307c0a87f6c4387ca50038e720c806cbd30afde', require_current=False)
 current_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
-    '955874280c5f57252cb3639f6307c0a87f6c4387ca50038e720c806cbd30afde', require_current=True)
+    'b24140dd7f455a4ae0638638c5d126fe68a45d626c62f044512d4caf775a50f3', require_current=True)
 if any(previous['cases'] != current_policy['cases'] for previous in (
-        rollover_policy, compact_policy, named_anchor_policy, ipv6_policy, previous_peer_policy, ede_policy, retry_policy, previous_policy)):
+        prior_policy, rollover_policy, compact_policy, named_anchor_policy, ipv6_policy, previous_peer_policy, ede_policy, retry_policy, previous_policy)):
     raise ValueError('S05 advertised-PQ policy outcomes differ from the earlier 55-scenario record')
 print(f'S05 advertised-PQ policy at {pq_short} retains 55 scenarios from two isolated runs across five routes, with ordinary/strict, cold/warm, CD, hybrid TLS and ECS controls.')
 

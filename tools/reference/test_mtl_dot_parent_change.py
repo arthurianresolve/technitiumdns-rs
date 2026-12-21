@@ -45,4 +45,4 @@ class ParentChangeTests(unittest.TestCase):
         pids = self.trial['pids']
         with patch.dict(self.trial, pids=[pids[0], pids[1], pids[1], pids[3]]):
             with self.assertRaisesRegex(ValueError, 'process identity'):
-                verify(self.record)
+                verify(self.record, require_current=False)

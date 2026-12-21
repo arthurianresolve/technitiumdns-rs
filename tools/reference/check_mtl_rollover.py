@@ -228,12 +228,12 @@ def check_run(run, *, baseline):
                             'standalone signature or signing key differs')
 
 
-def verify(record, *, baseline=False):
+def verify(record, *, baseline=False, require_current=True):
     commit = record['source_commit']
     require(record['case'] == 'S05-PQ-DNSSEC-002' and re.fullmatch(r'[0-9a-f]{40}', commit),
             'rollover source or case differs')
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT, check=True)
-    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=not baseline)
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current and not baseline)
     tree = subprocess.check_output(['git', 'rev-parse', f'{commit}:tools/reference'], cwd=ROOT, text=True).strip()
     require(record['tools_tree'] == tree and record['forks'] == PINS
             and set(record['binaries']) == {'daemon', 'nsd', 'unbound'}

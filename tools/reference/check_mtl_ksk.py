@@ -211,9 +211,9 @@ def verify_trial(result):
         last_end = end
 
 
-def verify(record):
+def verify(record, *, require_current=True):
     check_root_ds()
-    verify_schedule(record, fixture_digests(), verify_trial, 4)
+    verify_schedule(record, fixture_digests(), verify_trial, 4, require_current=require_current)
 
 
 if __name__ == '__main__':

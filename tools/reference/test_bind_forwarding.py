@@ -94,4 +94,4 @@ class BindEcsEvidenceTests(unittest.TestCase):
             queries = trial['reads'][1]['queries']
             queries[1], queries[2] = queries[2], queries[1]
         with self.assertRaisesRegex(ValueError, 'differs from its isolated control'):
-            verify_ecs_matrix(self.control, self.single, self.paired, self.previous)
+            verify_ecs_matrix(self.control, self.single, self.paired, self.previous, require_current=False)

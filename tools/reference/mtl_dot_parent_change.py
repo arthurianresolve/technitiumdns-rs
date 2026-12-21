@@ -206,11 +206,11 @@ def fixture_digests():
     return {**fixture_hashes(), **{str(p.relative_to(ROOT)): sha256(p) for p in [FIXED_CONTROLS, *PARENTS_BY_SERIAL[1:]]}}
 
 
-def verify_schedule(record, fixtures, check_trial, process_count):
+def verify_schedule(record, fixtures, check_trial, process_count, *, require_current=True):
     commit = record['source_commit']
     require(re.fullmatch(r'[0-9a-f]{40}', commit), 'invalid measured revision')
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT, check=True)
-    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
     tools_tree = subprocess.check_output(['git', 'rev-parse', f'{commit}:tools/reference'], cwd=ROOT, text=True).strip()
     require(record['case'] == 'S05-PQ-DNSSEC-002' and record['nsd_commit'] == PINS['nsd']
             and record['tools_tree'] == tools_tree and record['fixtures'] == fixtures
@@ -230,9 +230,9 @@ def verify_schedule(record, fixtures, check_trial, process_count):
         check_trial(result)
 
 
-def verify(record):
+def verify(record, *, require_current=True):
     check_fixtures()
-    verify_schedule(record, fixture_digests(), verify_trial, 4)
+    verify_schedule(record, fixture_digests(), verify_trial, 4, require_current=require_current)
 
 
 def capture_schedule(script, description, fixtures, run_trial, check_trial, check_record):

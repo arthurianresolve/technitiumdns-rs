@@ -63,4 +63,4 @@ class PowerDnsAuthorityTests(unittest.TestCase):
         first, repeat = self.record['pairs'][0]
         with patch.dict(repeat, public=first['public'], direct=first['direct'], clients=first['clients']):
             with self.assertRaisesRegex(ValueError, 'reused a trial key'):
-                verify(self.record)
+                verify(self.record, require_current=False)

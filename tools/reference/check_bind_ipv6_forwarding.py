@@ -309,10 +309,10 @@ def verify(record, *, require_current=True):
     check_trials(record['trials'], record.get('ecs_family'), paired=paired)
 
 
-def verify_ecs_matrix(control, families, paired_views, previous):
+def verify_ecs_matrix(control, families, paired_views, previous, *, require_current=True):
     """Match each shared-daemon view to its independently measured single-view chain."""
     require(control.get('ecs_family') is None and not control.get('paired_views'), 'invalid unscoped control')
-    verify(control)
+    verify(control, require_current=require_current)
     inputs = ('runtime_source', 'fixtures', 'named_sha256', 'daemon_sha256', 'named_version', 'named_build')
     require(all(control[k] == previous[k] for k in inputs), 'BIND controls differ in build or zones')
     for old, new in zip(previous['trials'], control['trials'], strict=True):
@@ -323,7 +323,7 @@ def verify_ecs_matrix(control, families, paired_views, previous):
         for record, shared in ((single, False), (paired, True)):
             require(record.get('ecs_family') == family and record.get('paired_views', False) is shared
                     and all(record[k] == control[k] for k in inputs), 'different BIND matrix inputs')
-            verify(record)
+            verify(record, require_current=require_current)
         profiles = {}
         for bare, row in zip(control['trials'], single['trials'], strict=True):
             for phase in ('cold', 'warm'):

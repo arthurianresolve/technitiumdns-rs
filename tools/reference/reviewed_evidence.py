@@ -7,9 +7,9 @@ from compare_resolver_validation import same_record
 from compare_transport import EXPECTED as TRANSPORT_EXCHANGES
 
 
-CURRENT_S05_RUNTIME = '23bea8491506a89e0a2f135f2fae78118318fb2b'
-CURRENT_PQ_REPLAY = '32ebddce9b707354c0ad2e0b26066ac4e6278a1e'
-CURRENT_SIGNED_DOH = '32ebddce9b707354c0ad2e0b26066ac4e6278a1e'
+ARCHIVED_S05_RUNTIME = '23bea8491506a89e0a2f135f2fae78118318fb2b'
+CURRENT_PQ_REPLAY = '6b4d61c07872c420b2bf6675efeb245d521f8210'
+ARCHIVED_SIGNED_DOH = '32ebddce9b707354c0ad2e0b26066ac4e6278a1e'
 
 
 def verify_s00(folder):

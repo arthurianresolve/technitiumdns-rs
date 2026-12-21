@@ -3,12 +3,12 @@ import unittest
 from unittest.mock import patch
 
 from check_mtl_rollover import ROOT, check_run, verify
-from reviewed_evidence import CURRENT_S05_RUNTIME
+from reviewed_evidence import ARCHIVED_S05_RUNTIME
 
 
 class MtlRolloverEvidenceTests(unittest.TestCase):
     def setUp(self):
-        path = ROOT / f'evidence/s05/pq-dnssec-mtl-rollover-{CURRENT_S05_RUNTIME[:7]}.json'
+        path = ROOT / f'evidence/s05/pq-dnssec-mtl-rollover-{ARCHIVED_S05_RUNTIME[:7]}.json'
         self.record = json.loads(path.read_bytes())
         self.run = self.record['runs'][0]
 
@@ -55,4 +55,4 @@ class MtlRolloverEvidenceTests(unittest.TestCase):
         other = self.record['runs'][1]['pids']
         with patch.dict(other, daemon=self.run['pids']['daemon']):
             with self.assertRaisesRegex(ValueError, 'process reused'):
-                verify(self.record)
+                verify(self.record, require_current=False)

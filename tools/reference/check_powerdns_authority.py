@@ -382,11 +382,11 @@ def fixtures():
     return {p.name: sha256(p) for p in (manifest, *(FIXTURES / v for v in json.loads(manifest.read_bytes())['zones'].values()))}
 
 
-def verify(record):
+def verify(record, *, require_current=True):
     commit = record['source_commit']
     require(re.fullmatch(r'[0-9a-f]{40}', commit), 'invalid capture revision')
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT, check=True)
-    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
     tree = subprocess.check_output(['git', 'rev-parse', f'{commit}:tools/reference'], cwd=ROOT, text=True).strip()
     require(record['openssl'].startswith('OpenSSL 3.') and record['case'] == 'S05-PQ-DNSSEC-001' and record['source_tree'] == tree
             and record['pdns_commit'] == PIN and record['version'] == VERSION and record['algorithm'] == '18 - MLDSA44 using OpenSSL MLDSA'
@@ -423,7 +423,7 @@ def main():
     args = parser.parse_args()
     if args.verify_signatures:
         report = json.loads(args.verify_signatures.read_bytes())
-        verify(report)
+        verify(report, require_current=False)
         with tempfile.TemporaryDirectory() as tmp:
             for pair in report['pairs']:
                 for row in pair:
