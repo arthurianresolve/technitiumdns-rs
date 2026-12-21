@@ -379,21 +379,35 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         // Both NSEC and NSEC3 records cannot coexist during
         // transition periods, as per RFC 5515 10.4.3 and
         // 10.5.2
+        // RFC 2308 §2.1: a CNAME owner exists even when its target does not.
+        // Validate the denial for the last target only after authenticating
+        // every explicit alias. Wildcard aliases need their own denial proofs.
+        let terminal = if !must_validate_nsec && (!nsecs.is_empty() || !nsec3s.is_empty()) {
+            negative_alias_target(&query, &message)
+        } else {
+            None
+        };
+        let denial_query = terminal.as_ref().unwrap_or(&query);
+        let denial_answers = if terminal.is_some() {
+            &[][..]
+        } else {
+            &message.answers
+        };
         let nsec_proof = match (!nsec3s.is_empty(), !nsecs.is_empty(), must_validate_nsec) {
             (true, false, _) => verify_nsec3(
-                &query,
+                denial_query,
                 find_soa_name(&message),
                 message.response_code,
-                &message.answers,
+                denial_answers,
                 &nsec3s,
                 self.nsec3_soft_iteration_limit,
                 self.nsec3_hard_iteration_limit,
             ),
             (false, true, _) => verify_nsec(
-                &query,
+                denial_query,
                 find_soa_name(&message),
                 message.response_code,
-                &message.answers,
+                denial_answers,
                 &nsecs,
             ),
             (true, true, _) => {
@@ -2049,6 +2063,53 @@ impl Hash for ValidationCacheKey {
     }
 }
 
+/// Return the terminal question for a bounded, fully authenticated CNAME-only
+/// chain with an authoritative negative response. Leave positive answers and
+/// other response shapes to their normal validation paths.
+fn negative_alias_target(query: &Query, message: &DnsResponse) -> Option<Query> {
+    if matches!(
+        query.query_type(),
+        RecordType::CNAME | RecordType::ANY | RecordType::DS | RecordType::DNSKEY
+    ) || !matches!(
+        message.response_code,
+        ResponseCode::NXDomain | ResponseCode::NoError
+    ) || message.answers.is_empty()
+        || message.answers.len() > 32
+        || find_soa_name(message).is_none()
+    {
+        return None;
+    }
+    let mut aliases = Vec::new();
+    for record in &message.answers {
+        match &record.data {
+            RData::CNAME(target) if record.proof == Proof::Secure && aliases.len() < 8 => {
+                aliases.push((&record.name, &target.0));
+            }
+            RData::DNSSEC(DNSSECRData::RRSIG(sig))
+                if sig.input().type_covered == RecordType::CNAME => {}
+            _ => return None,
+        }
+    }
+    if aliases.is_empty() {
+        return None;
+    }
+    let mut name = query.name();
+    for _ in 0..aliases.len() {
+        let mut next = aliases.iter().filter(|(owner, _)| *owner == name);
+        let target = next.next()?.1;
+        if next.next().is_some() {
+            return None;
+        }
+        name = target;
+    }
+    if aliases.iter().any(|(owner, _)| *owner == name) {
+        return None;
+    }
+    let mut terminal = query.clone();
+    terminal.set_name(name.clone());
+    Some(terminal)
+}
+
 /// Verifies NSEC records
 ///
 /// ```text
@@ -2448,6 +2509,68 @@ mod test {
     };
 
     use test_support::subscribe;
+
+    #[test]
+    fn authenticated_alias_denial_uses_only_a_complete_unambiguous_chain() {
+        use crate::proto::op::{DnsResponse, Message, OpCode};
+        let name = |s: &str| Name::from_ascii(s).unwrap();
+        let start = name("alias.test.");
+        let middle = name("next.test.");
+        let end = name("absent.test.");
+        let query = Query::query(start.clone(), A);
+        let cname = |owner: &Name, target: &Name| {
+            let mut r = Record::from_rdata(
+                owner.clone(),
+                60,
+                RData::CNAME(rdata::CNAME(target.clone())),
+            );
+            r.proof = Proof::Secure;
+            r
+        };
+        let zone = name("test.");
+        let mut soa = Record::from_rdata(
+            zone.clone(),
+            60,
+            RData::SOA(rdata::SOA::new(
+                zone.clone(),
+                zone.clone(),
+                1,
+                60,
+                60,
+                600,
+                60,
+            )),
+        );
+        soa.proof = Proof::Secure;
+        let target = |answers: Vec<Record>, question: &Query, soa: &Record| {
+            let mut message = Message::response(1, OpCode::Query);
+            message.metadata.response_code = ResponseCode::NXDomain;
+            message.add_query(question.clone());
+            message.add_answers(answers);
+            message.add_authority(soa.clone());
+            super::negative_alias_target(question, &DnsResponse::from_message(message).unwrap())
+        };
+        let first = cname(&start, &middle);
+        let last = cname(&middle, &end);
+        assert_eq!(
+            target(vec![last.clone(), first.clone()], &query, &soa),
+            Some(Query::query(end.clone(), A))
+        );
+        for chain in [
+            vec![first.clone(), first.clone()],
+            vec![first.clone(), cname(&middle, &start)],
+            vec![first.clone(), cname(&end, &middle)],
+            vec![first.clone(), cname(&start, &end)],
+        ] {
+            assert!(target(chain, &query, &soa).is_none());
+        }
+        let mut unverified = last;
+        unverified.proof = Proof::Indeterminate;
+        assert!(target(vec![first.clone(), unverified], &query, &soa).is_none());
+        assert!(target(vec![first.clone()], &Query::query(start.clone(), DS), &soa).is_none());
+        soa.proof = Proof::Insecure;
+        assert!(target(vec![first], &query, &soa).is_none());
+    }
 
     #[test]
     fn test_no_closer_matches() -> Result<(), ProtoError> {

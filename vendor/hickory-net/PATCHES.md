@@ -58,3 +58,10 @@ keys include relevant response ladders so a missing-ladder failure does not
 mask a later complete response. These changes do not bypass DNSKEY trust or
 RRSIG time checks. See [the MTL candidate](../../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
 for test provenance and remaining gates.
+
+For a bundled signed CNAME and terminal denial, the DNSSEC handle checks the
+NSEC or NSEC3 against the last target of the authenticated explicit alias
+chain (RFC 2308 §2.1). Each CNAME must already be secure, the chain must be
+unambiguous and bounded, and the SOA must be secure. Wildcard expansion and
+DS/DNSKEY lookups retain their existing proof paths. The PowerDNS Recursor
+comparison exercises the public daemon path for algorithm-18 NSEC responses.

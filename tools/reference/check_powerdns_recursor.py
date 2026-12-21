@@ -21,6 +21,9 @@ REC_SHA = '439f51df8ae7e647ac76c58ecd5c1ffa7248091008727436ef36049299a4dbf8'
 REC_ADDR = ('127.0.0.1', 15355)
 ALIAS = 'alias.' + auth.ZONE
 MISSING_ALIAS = 'missing-alias.' + auth.ZONE
+NODATA_ALIAS = 'nodata-alias.' + auth.ZONE
+V6_ONLY = 'v6-only.' + auth.ZONE
+CASES = (*auth.CASES, 'online-nsec3')
 ACTORS = ('recursor', 'ordinary', 'strict')
 
 
@@ -63,6 +66,8 @@ def schedule(scenario):
     if scenario.startswith('online'):
         for label, name in [('alias', ALIAS), ('missing-alias', MISSING_ALIAS)]:
             rows.extend((label + suffix, name, False, False) for suffix in ('', '-warm'))
+    if scenario == 'online-nsec3':
+        rows.extend((label, NODATA_ALIAS, False, False) for label in ('nodata-alias', 'nodata-alias-warm'))
     return rows
 
 
@@ -80,11 +85,16 @@ def trial(prefix, binary, daemon, scenario, root):
     authority = root / 'auth'
     authority.mkdir()
     auth.setup_database(authority, files)
-    key = base64.b64decode(auth.setup_zones(authority, files, scenario), validate=True)
+    key = base64.b64decode(auth.setup_zones(authority, files, 'online' if scenario == 'online-nsec3' else scenario), validate=True)
     require(len(key) == 32, 'unexpected synthetic root DNSKEY')
     if scenario.startswith('online'):
         with (authority / 'zone2').open('a') as zone:
             zone.write(f'{ALIAS} 60 IN CNAME {auth.LEAF}\n{MISSING_ALIAS} 60 IN CNAME {auth.ABSENT}\n')
+    if scenario == 'online-nsec3':
+        with (authority / 'zone2').open('a') as zone:
+            zone.write(f'{NODATA_ALIAS} 60 IN CNAME {V6_ONLY}\n{V6_ONLY} 60 IN AAAA 2001:db8::18\n')
+        subprocess.run([files['util'], f'--config-dir={authority}', 'zone', 'set-nsec3', auth.ZONE, '1 0 0 -'],
+                       capture_output=True, check=True, timeout=8)
     configure(root, key)
     rust = [daemon, '--resolver-config', 'resolver.json', '--admin-listen', '127.0.0.1:0',
             '--dns-listen', f'{auth.RESOLVER[0]}:{auth.RESOLVER[1]}']
@@ -111,13 +121,14 @@ def trial(prefix, binary, daemon, scenario, root):
 def check_reply(row, scenario, actor, name, udp, cd, label, before):
     bad_ds = scenario in ('online-bad-ds', 'bad_ds')
     mixed = scenario in ('mixed', 'mixed_bad_pq', 'pqonly_valid', 'pqonly_bad_pq')
-    denial = name in (auth.ABSENT, MISSING_ALIAS)
+    nxdomain = name in (auth.ABSENT, MISSING_ALIAS)
+    denial = nxdomain or name == NODATA_ALIAS
     broken_alias = before and actor != 'recursor' and name == MISSING_ALIAS
     bad_leaf = scenario == 'bad_leaf' or (actor == 'strict' and scenario in ('mixed_bad_pq', 'pqonly_bad_pq'))
     bogus = bad_ds or (bad_leaf and not denial) or broken_alias
     error = bogus and not cd
     tc = udp and not error
-    rcode = 2 if error else 3 if denial else 0
+    rcode = 2 if error else 3 if nxdomain else 0
     ede = [9 if actor == 'recursor' and bad_ds else 6] if bogus else []
     if actor == 'recursor' and label == 'absent-warm':
         ede = [29]  # PowerDNS labels cached negative answers with RFC 8914/IANA EDE 29.
@@ -135,12 +146,22 @@ def check_reply(row, scenario, actor, name, udp, cd, label, before):
             answers.append(1)
             addresses.append('192.0.2.18' if scenario.startswith('online') else '192.0.2.81')
             proofs.extend([auth.LEAF[:-1], 1, alg] for alg in algorithms)
-        if name in (ALIAS, MISSING_ALIAS):
+        if name in (ALIAS, MISSING_ALIAS, NODATA_ALIAS):
             answers.append(5)
-            aliases.append([name[:-1], (auth.ABSENT if denial else auth.LEAF)[:-1]])
+            target = {ALIAS: auth.LEAF, MISSING_ALIAS: auth.ABSENT, NODATA_ALIAS: V6_ONLY}[name]
+            aliases.append([name[:-1], target[:-1]])
             proofs.append([name[:-1], 5, 18])
         answers.extend([46] * len(proofs))
-        if denial:
+        if denial and scenario == 'online-nsec3':
+            # Unsalted, zero-iteration hashes of the existing fixture owners
+            # covering the absent name/wildcard or matching the AAAA-only name.
+            owners = [auth.ZONE, ALIAS] if nxdomain else [V6_ONLY]
+            authority = sorted([6, 46] + [46, 50] * len(owners))
+            proofs.append([auth.ZONE[:-1], 6, 18])
+            for owner in owners:
+                label_hash = base64.b32hexencode(hashlib.sha1(auth.wire_name(owner)).digest()).decode().lower()
+                proofs.append([label_hash + '.' + auth.ZONE[:-1], 50, 18])
+        elif denial:
             authority = [6] + [46] * (2 * len(algorithms)) + [47]
             proofs.extend([auth.ZONE[:-1], kind, alg] for kind in (6, 47) for alg in algorithms)
     require(row['addresses'] == addresses and row['cnames'] == aliases
@@ -197,7 +218,7 @@ def verify(record, *, before=False, require_current=False):
     require((git('rev-parse', f'{revision}:vendor/hickory-net/src/dnssec/mod.rs') == old_source) is before,
             'alias denial expectation differs from measured runtime')
     pids = set()
-    for scenario, pair in zip(('online',) if before else auth.CASES, record['pairs'], strict=True):
+    for scenario, pair in zip(('online',) if before else CASES, record['pairs'], strict=True):
         require(len(pair) == 2, 'missing independent repetition')
         for trial in pair:
             ids = trial['pids']
@@ -228,7 +249,7 @@ def capture(prefix, binary, before):
     daemon_digest = auth.sha256(daemon)
     env = dict(os.environ, TDNS_STALE_PARENT_NETNS=os.readlink('/proc/self/ns/net'))
     pairs = []
-    for scenario in (('online',) if before else auth.CASES):
+    for scenario in (('online',) if before else CASES):
         cmd = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable, '-B', __file__,
                '--child', scenario, '--authority-prefix', prefix, '--recursor', binary, '--daemon', daemon]
         pair = [json.loads(subprocess.check_output(cmd, timeout=40, env=env)) for _ in range(2)]
@@ -249,7 +270,7 @@ def main():
     parser.add_argument('--authority-prefix', type=Path, required=True)
     parser.add_argument('--recursor', type=Path, required=True)
     parser.add_argument('--before', action='store_true', help='reproduce the pre-correction alias failure')
-    parser.add_argument('--child', choices=auth.CASES, help=argparse.SUPPRESS)
+    parser.add_argument('--child', choices=CASES, help=argparse.SUPPRESS)
     parser.add_argument('--daemon', type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
     prefix, binary = args.authority_prefix.resolve(), args.recursor.resolve()
