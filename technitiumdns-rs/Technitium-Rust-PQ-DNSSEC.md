@@ -10,13 +10,12 @@ algorithm 18. The [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDA
 implements draft-07 verification with bounded, resolver-owned ladder caches
 and response-wide ladder selection.
 
-The [current-source 42-workload daemon record](../evidence/s05/pq-dnssec-algorithms-baad7c8.json)
-passed twice at `baad7c8` with byte-identical typed outcomes. It covers
+The [current-source 42-workload daemon record](../evidence/s05/pq-dnssec-algorithms-023c40b.json)
+passed twice at `023c40b` with byte-identical typed outcomes. It covers
 algorithms 14–19, valid and bogus chains, DNSKEY and leaf expiry, signed
 denial, mixed classical/PQ signatures and large-answer TCP fallback.
-The `57748d1`, `cd5aa23` and `497990e` records remain historical. This is resolver
-validation support; the Rust authoritative signer does not produce PQ keys
-or signatures, and production acceptance remains open.
+Earlier results remain tied to their tested commits. Authoritative PQ signing
+and production acceptance remain open.
 
 Independent evidence includes VeriSign full/condensed MTL vectors,
 OpenSSL/PyCryptodome DNS wire fixtures, the [PowerDNS signature and BIND DS
@@ -38,13 +37,15 @@ ordinary behavior. The policy does not assert PQ protection above the
 triggering delegation. Default any-valid validation remains unchanged;
 explicit CD permits unchecked data without AD for failed validation.
 
-The [current-source 55-scenario policy record](../evidence/s05/pq-dnssec-policy-baad7c8.json)
-at `baad7c8` passed twice across forwarding, conditional forwarding,
+The [current-source 55-scenario policy record](../evidence/s05/pq-dnssec-policy-023c40b.json)
+at `023c40b` passed twice across forwarding, conditional forwarding,
 iteration, DoT and conditional DoT. It includes ordinary and strict cold/warm
 views, CD, hybrid TLS and capped ECS. Both typed summaries are byte-identical.
 The adapter tests cover algorithms 18 and 19 below authenticated DS suffixes
-and named PQ anchors, while retaining parent-side NS/DS validation and
-classical-only behavior. Mixed-zone alias and denial route replay, DS rollover,
+and named PQ anchors, plus parent-side NS/DS validation and classical-only
+behavior. An isolated named anchor validates locally. A trusted enclosing
+parent keeps the authenticated DS lookup and advertised PQ requirement in
+scope. [Named-anchor evidence](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors) Mixed-zone alias and denial route replay, DS rollover,
 live PowerDNS and MTL-fork interoperability, resource qualification,
 pinned-original policy evidence and independent review remain open.
 
@@ -168,9 +169,10 @@ budgeting before broad migration.
 1. Keep algorithms 18 and 19 independently represented in tests, capability
    reporting and future configuration. Do not infer support for one from the
    other.
-2. Keep DNSSEC signing explicitly unsupported until key lifecycle, denial
-   proofs, rollover and zone interoperability satisfy S10. Algorithm-19
-   signing and validation require separate work.
+2. Keep authoritative PQ signing in S10 for key lifecycle, denial proofs,
+   rollover and zone interoperability. For the existing algorithm-19
+   verifier, complete live fork interoperability, resource qualification
+   and independent review.
 3. Retain the valid/bogus 14/15/18 adapter controls and algorithm-18 daemon
    replay with UDP truncation and TCP retry. Cross-check algorithm-18 wire
    data against independent BIND and PowerDNS fixtures. The [PowerDNS signature
@@ -195,7 +197,7 @@ budgeting before broad migration.
 4. Keep ordinary DNSSEC behavior as the default. The native resolver now has
    an opt-in per-view `require_pq_dnssec` policy, activated by authenticated
    algorithm-18/19 DS data or an explicit PQ trust anchor. Its
-   [current-source 55-scenario replay](../evidence/s05/pq-dnssec-policy-baad7c8.json)
+   [current-source 55-scenario replay](../evidence/s05/pq-dnssec-policy-023c40b.json)
    passes across five routes. Add mixed-zone and rollover cases before
    acceptance, and keep DNSSEC policy separate from TLS hybrid enforcement.
 5. Add operational telemetry for configured hybrid policy and the negotiated
@@ -209,9 +211,9 @@ budgeting before broad migration.
 
 S05 case `S05-PQ-DNSSEC-001` tracks algorithm validation and mixed-chain
 behavior; `S05-PQ-DNSSEC-002` tracks the optional advertised-PQ policy.
-The [current policy replay](../evidence/s05/pq-dnssec-policy-baad7c8.json)
-and [current algorithms 14–19 replay](../evidence/s05/pq-dnssec-algorithms-baad7c8.json)
-both bind two daemon runs to `baad7c8`. Q044 remains open for broader
+The [current policy replay](../evidence/s05/pq-dnssec-policy-023c40b.json)
+and [current algorithms 14–19 replay](../evidence/s05/pq-dnssec-algorithms-023c40b.json)
+both bind two daemon runs to `023c40b`. Q044 remains open for broader
 interoperability, policy transitions, rollover, original comparison and
 independent review. These observations do not establish production PQ
 readiness or integrated slice acceptance.
