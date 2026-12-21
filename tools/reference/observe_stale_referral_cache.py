@@ -6,6 +6,7 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 
 from compare_policy_lists import require
@@ -236,8 +237,8 @@ def verify_record(record, *, require_current=True, observer_commit=None, report_
             == [report['result'] for report in cache_reports],
             'instrumented cache observer changed wire results')
     for row in runs:
-        require(len(row.get('log_sha256', '')) == 64,
-                'stale-referral observer log digest missing')
+        require(re.fullmatch(r'[0-9a-f]{64}', row.get('log_sha256', '')),
+                'invalid stale-referral observer log digest')
     reject_controls(stock[0], stock[1], snapshots_by_run[0], snapshots_by_run[1])
 
 

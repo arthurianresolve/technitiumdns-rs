@@ -69,6 +69,12 @@ class RecoveryTests(unittest.TestCase):
         referral['start_ns'] = prime['finish_ns']
         self.rejects('referral lookup preceded prime expiry')
 
+    def test_stock_executable_in_both_roles(self):
+        self.publication['instrumented_daemon_sha256'] = self.stock_sha
+        for trial in self.record['observer']:
+            trial['daemon_sha256'] = self.stock_sha
+        self.rejects('stock executable identified as recovery observer')
+
     def test_observer_binary_substitution(self):
         self.record['observer'][0]['daemon_sha256'] = self.stock_sha
         self.rejects('executable differs')

@@ -12,7 +12,7 @@ from replay_native_stale_referral import (
     channel, daemon, original, receive, receive_peer, release_original_peer,
     require_isolated_namespace, send, wire_packets,
 )
-from observe_stale_referral_cache import snapshots, verify_rows
+from observe_stale_referral_cache import snapshots, verify_record, verify_rows
 from replay_resolver_service import quiet
 
 
@@ -139,6 +139,7 @@ def verify_recovery(record, publication, stock_sha):
     spec, _ = original()
     require(record['source_commit'] == publication['source_commit']
             and record['case'] == spec['case'], 'recovery provenance differs')
+    require(stock_sha != publication['instrumented_daemon_sha256'], 'stock executable identified as recovery observer')
     for key, digest in [('stock', stock_sha), ('observer', publication['instrumented_daemon_sha256'])]:
         check_trials(record[key], spec)
         require(all(trial['daemon_sha256'] == digest for trial in record[key]),
@@ -156,6 +157,7 @@ def verify_recovery(record, publication, stock_sha):
 def recovery_record(stock, observer, log, publication_path):
     publication_path = Path(publication_path)
     publication = json.loads(publication_path.read_bytes())
+    verify_record(publication, report_dir=publication_path.parent)
     stock_report = publication_path.with_name(publication['reports'][2]['path'])
     stock_sha = json.loads(stock_report.read_bytes())['provenance']['daemon_executable_sha256']
     def read_trials(path):

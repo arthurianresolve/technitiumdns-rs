@@ -250,6 +250,19 @@ active retry after the referral and cleared it on fresh replacement under both
 deadline orders. The late-failure pair removed the expired entry and cleared
 the cached failure on recovery. [Deadline-order rerun](resolver-stale-referral-recovery-72ac421.json) · [Failure publications](resolver-expired-stale-cache-72ac421.json)
 
+The standalone recovery checker accepted a substituted stock executable in
+both roles when both input records named it as the observer. The publication
+checker also accepted a nonhexadecimal observer log digest of the right
+length. Both substitutions now fail regression checks. Recovery capture
+validates its publication and linked stock reports before using their digests.
+
+A repeat with the recorded `23bea84` stock and instrumented executables ran
+both deadline orders. In each observer trial the referral retained one
+1,134-byte eligible stale entry with active retry. Fresh replacement published
+one TTL-60 entry, cleared retry, and left zero failures and zero flights. The
+five client replies per trial matched the existing recovery checks.
+[Source-bound recovery record](resolver-stale-referral-recovery-23bea84.json)
+
 ## Reproduce
 
 Run from the repository root with the pinned isolated reference build present:

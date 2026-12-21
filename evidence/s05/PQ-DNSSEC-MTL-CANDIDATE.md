@@ -252,3 +252,43 @@ Two isolated trials held the named child resolver, MTL-Unbound stub and MTL-NSD 
 The earlier child route returned SERVFAIL and EDE 6 on the valid dual-signed denial at activation and retirement. Hickory marked the selected SOA signature secure. The child route also required the unused signature to carry that mark. Runtime `23bea84` keeps the verified signature and discards an unverified alternative only when the same section has a secure signature for its owner, class and covered type. Unverified data and a sole unverified signature still fail. [Before](pq-dnssec-mtl-rollover-7e1a6c7.json) · [After](pq-dnssec-mtl-rollover-23bea84.json)
 
 The MTL-Unbound denial contained a matching SOA and NSEC proof under a published key. At retirement, all four baseline and corrected trials also returned a supplemental old-key SOA with different ladder bytes from MTL-Unbound. The replay checks that additional path and SID against the fixture and records its full digest. The current-key proofs establish the expected denial. No pinned C# rollover observation is available. Parent DS changes, KSK rollover, authoritative signing and independent review remain open.
+
+## Native DoT with a signed parent and ECS
+
+At `50d220c`, Rust forwarded to VeriSign MTL-NSD 4.15.4 over IPv6 DoT with
+`--tls-require-hybrid` and strict advertised-PQ validation. A synthetic
+Ed25519 root authenticated the parent DS chain to the algorithm-19 child.
+The fixture-enabled resolver trusted only that root. An OpenSSL control
+verified the peer certificate, TLS 1.3, X25519MLKEM768 and ALPN `dot`.
+[Public parent zones](fixtures/q044-mtl-dot/README.md) · [24 measured trials](pq-dnssec-mtl-dot-50d220c.json)
+
+| Authority data | A lookup | Absent name |
+|---|---|---|
+| Signed child and matching DS | 192.0.2.19, AD set | NXDOMAIN, AD set |
+| Altered A with original signature | SERVFAIL, EDE 6, AD clear | NXDOMAIN, AD set |
+| Validly signed parent with mismatched child DS | SERVFAIL, EDE 6, AD clear | SERVFAIL, EDE 6, AD clear |
+
+Two stock and two dnstap-enabled trials per scenario and ECS family produced
+96 client replies. The full and condensed proofs matched the signed zone.
+In all 12 dnstap traces, leaf queries carried /24 or /56 and DS and DNSKEY
+queries omitted ECS. A second host in the same capped subnet received its own
+ECS echo with global scope. Five direct SOA markers bracketed the four client
+reads in each trace. All 24 warm intervals had zero resolver queries.
+The mismatched-DS denial also triggered two NS lookups with capped ECS and
+another DS lookup without ECS. Their peer-work comparison remains open in Q040.
+
+For capture, build the [MTL-NSD fork](https://github.com/verisign/mtl-mode-nsd/tree/a1b7e6262d8e4cfd6062aa5919e9c34b12ddc427)
+twice with OpenSSL 3.5.10, `--enable-draft-mtl --with-libevent=no`, and
+respectively `--disable-dnstap` and `--enable-dnstap`. The observer used
+fstrm_capture 0.6.1, protoc 3.21.12 and Python protobuf. Run from the Rust
+repository root with user/network namespaces available.
+
+```sh
+python3 -B tools/reference/check_mtl_dot.py \
+  --stock "$STOCK_BUILD/src/nsd" --observer "$DNSTAP_BUILD/src/nsd" \
+  --collector "$(command -v fstrm_capture)" --protoc "$(command -v protoc)"
+python3 -B tools/reference/verify_evidence.py
+```
+
+These trials cover one strict view, fixed DS data per process and native DoT.
+Algorithm-19 DoH, warm parent DS changes and independent policy review remain open.

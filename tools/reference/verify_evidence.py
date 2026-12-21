@@ -16,6 +16,7 @@ from replay_stale_referral_recovery import verify_recovery
 from signed_doh_ecs_record import verify as verify_signed_doh_ecs
 from check_bind_ipv6_forwarding import verify as verify_bind_ipv6, verify_ecs_matrix
 from check_mtl_forks import verify as verify_mtl_forks
+from check_mtl_dot import verify as verify_mtl_dot
 from check_mtl_rollover import verify as verify_rollover
 from check_bind_parent_ds import check_trial as verify_bind_iterative_trial
 from observe_signed_doh_cache import check_cache as verify_signed_doh_cache
@@ -3616,6 +3617,12 @@ if (before['fixtures'] != after['fixtures'] or before['forks'] != after['forks']
     raise ValueError('rollover comparison did not isolate the Rust runtime change')
 print('S05 ZSK rollover reproduced the signed-child denial failure and verified the corrected five phases twice.')
 print('S05 MTL-NSD and resolver comparison passed 12 trials, 60 direct and 24 downstream client outcomes.')
+
+mtl_dot_path = s05 / 'pq-dnssec-mtl-dot-50d220c.json'
+verify_group(ROOT, [mtl_dot_path], '9d15c33e0ddb4e329cde44b0ef7d8c6ab01cd2fd2e293e549616f5c78e801e3e',
+             'S05 native MTL-NSD DoT with ECS and parent DS controls')
+verify_mtl_dot(json.loads(mtl_dot_path.read_bytes()))
+print('S05 algorithm-19 DoT matched 96 client replies across stock and instrumented authorities, with 24 silent warm intervals.')
 
 for revision, expected_digest in [
         ('4b36462', '206aaabf71f6d4580f4f397d376de3343894640d77df3f0b59a7297b2320cf3c'),

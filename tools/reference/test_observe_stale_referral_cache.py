@@ -20,6 +20,12 @@ class ObserverProvenanceTests(unittest.TestCase):
             verify_record(archived, require_current=False,
                           observer_commit='0438c84d67497afbd896f894a9d33f807e7d791d')
 
+    def test_nonhex_observer_log_digest(self):
+        record = json.loads((ROOT / 'evidence/s05/resolver-stale-referral-cache-23bea84.json').read_bytes())
+        record['runs'][0]['log_sha256'] = '-' * 64
+        with self.assertRaisesRegex(ValueError, 'observer log digest'):
+            verify_record(record, require_current=False)
+
     def test_referral_cannot_change_retained_entry_while_total_bytes_match(self):
         path = ROOT / 'evidence/s05/resolver-stale-referral-cache-356b477.json'
         snapshots = json.loads(path.read_bytes())['runs'][0]['snapshots']
