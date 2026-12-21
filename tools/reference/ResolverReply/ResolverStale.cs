@@ -44,6 +44,8 @@ internal static class ResolverStale
         server.Forwarders = [new NameServerAddress(peerEndpoint)];
         var cache = server.CacheZoneManager;
         cache.MinimumRecordTtl = 0;
+        if (spec.TryGetProperty("failure_ttl", out var failureTtl))
+            cache.FailureRecordTtl = failureTtl.GetUInt32();
         cache.ServeStaleAnswerTtl = spec.GetProperty("stale_answer_ttl").GetUInt32();
         cache.ServeStaleResetTtl = spec.GetProperty("expiry_reset_ttl").GetUInt32();
         await server.StartAsync(true);
@@ -96,8 +98,19 @@ internal static class ResolverStale
             if (refresh.IsCompleted)
                 throw new InvalidDataException("Client reply completed before the peer refresh was observed");
             Exchange? stale = null;
+            CacheSnapshot? atHold = null;
+            CacheSnapshot? atRelease = null;
             if (release == "after_stale")
                 stale = await refresh;
+            else if (release == "after_stale_expiry")
+            {
+                atHold = Observe(cacheQuery, true);
+                if (atHold is null)
+                    throw new InvalidDataException("Stale answer was unavailable at refresh start");
+                await WaitUntilAsync(() => (atRelease = Observe(cacheQuery, true)) is null);
+                if (refresh.IsCompleted)
+                    throw new InvalidDataException("Client completed before eligibility expired");
+            }
             else if (release == "after_wait")
             {
                 if (await Task.WhenAny(refresh, Task.Delay(waitMs + 100, timeout.Token)) == refresh)
@@ -110,6 +123,33 @@ internal static class ResolverStale
             bool replyBeforeRelease = refresh.IsCompleted;
             await RespondAsync(held, refreshKind, newAddress, refreshTtl, 2, peer);
             var first = stale ?? await refresh;
+            if (release == "after_stale_expiry")
+            {
+                var after = Observe(cacheQuery, false);
+                var afterStale = Observe(cacheQuery, true);
+                var records = new List<DnsResourceRecord>();
+                cache.ListAllRecords(name, records);
+                var entries = records.Select(record => new {
+                    kind = (record.RDATA as DnsCache.DnsSpecialCacheRecordData)?.Type.ToString(),
+                    original_ttl = record.OriginalTtlValue, reset = record.WasExpiryReset,
+                }).ToArray();
+                var repeat = await QueryAsync();
+                await AssertQuietAsync();
+                await WaitUntilAsync(() => Observe(cacheQuery, false) is null);
+                var recovering = QueryAsync();
+                await RespondAsync(await upstream.ReceiveAsync(timeout.Token), "positive",
+                    newAddress, refreshTtl, 3, peer);
+                var recovered = await recovering;
+                var warm = await QueryAsync();
+                await AssertQuietAsync();
+                Console.WriteLine(JsonSerializer.Serialize(new {
+                    @case = scenario.GetProperty("case").GetString(), prime, primed, before,
+                    at_hold = atHold, at_release = atRelease, reply_before_release = replyBeforeRelease,
+                    first, after, after_stale = afterStale, entries, repeat, recovered, warm, peer,
+                    peer_port = peerEndpoint.Port, failure_ttl = cache.FailureRecordTtl,
+                }));
+                continue;
+            }
             if (zeroTtl)
             {
                 var publishedZero = Observe(cacheQuery, false);
@@ -171,7 +211,9 @@ internal static class ResolverStale
             throw new InvalidOperationException("Excluded advisory dependency loaded");
 
         DnsDatagram Request(ushort id) => new(id, false, DnsOpcode.StandardQuery, false, false, true, false,
-            false, false, DnsResponseCode.NoError, [question], udpPayloadSize: limit);
+            false, false, DnsResponseCode.NoError, [question], udpPayloadSize: limit,
+            ednsFlags: spec.TryGetProperty("dnssec_ok", out var flag) && flag.GetBoolean()
+                ? EDnsHeaderFlags.DNSSEC_OK : EDnsHeaderFlags.None);
 
         async Task<Exchange> QueryAsync()
         {

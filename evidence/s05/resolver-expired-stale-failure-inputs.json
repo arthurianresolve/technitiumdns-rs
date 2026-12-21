@@ -1,0 +1,22 @@
+{
+  "name": "expires-during-refresh.lab.example.com",
+  "negative_zone": "lab.example.com",
+  "old_address": "192.0.2.1",
+  "new_address": "192.0.2.9",
+  "prime_ttl": 1,
+  "refresh_ttl": 60,
+  "stale_window": 1,
+  "stale_answer_ttl": 30,
+  "expiry_reset_ttl": 10,
+  "failure_ttl": 2,
+  "refresh_wait_ms": 1800,
+  "client_timeout_ms": 2800,
+  "forwarder_timeout_ms": 3000,
+  "quiet_window_ms": 100,
+  "udp_limit": 1232,
+  "first_id": 1,
+  "dnssec_ok": true,
+  "scenarios": [
+    {"case":"S05-FAILURE-001","name":"expired_stale_failure","prime":"positive","refresh":"servfail","release":"after_stale_expiry"}
+  ]
+}
