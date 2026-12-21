@@ -625,3 +625,12 @@ from a clean tool and runtime revision. The capture uses Rust 1.99.1 and
 loopback-only namespaces. It verifies the four live executable identities
 and the original replies before publishing the summary. Replay the committed
 record with `python3 -B tools/reference/verify_evidence.py`.
+
+At runtime `23bea84`, a failed refresh during stale eligibility retained the
+entry and its active retry. Fresh replacement cleared retry under both deadline
+orders. When the failure arrived after stale expiry, the observer saw the
+expired positive entry removed, a caller-key failure cached and fresh data
+restored after expiry. Stock and instrumented daemon replies agreed in these
+schedules. [Stale publication](resolver-stale-referral-cache-23bea84.json) ·
+[Deadline ordering](resolver-stale-referral-recovery-23bea84.json) ·
+[Expired entry](resolver-expired-stale-cache-23bea84.json)

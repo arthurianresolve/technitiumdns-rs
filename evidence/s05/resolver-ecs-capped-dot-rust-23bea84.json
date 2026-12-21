@@ -1,0 +1,82 @@
+{
+  "case": "S05-ECS-001",
+  "source_commit": "23bea8491506a89e0a2f135f2fae78118318fb2b",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "e37d4d482585267f588f9ec943bad94c50d421ae",
+      "vendor": "94997acfa01cae11ff04525678ed9eff174e28ca",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "76d411a2e2a12304481678b5febf31161e5cf377",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "input_sha256": "73607ce9cadfa06b0b6acff8f1d1313be8f98a5978bcbe88f7186cc8d2a94808",
+  "reference_sha256": "74e09d86e642254bd706b3f9c348e824a9d871dc3f4c51ef36cefe5dd172cd46",
+  "runs": [
+    {
+      "process": 851351,
+      "daemon_sha256": "4dd4f8ea887c6ab69d0055bb2d5bcb6fbcda50a76959e23a6ed914a864a2bab8",
+      "clients": [
+        {
+          "id": 20737,
+          "answer": "192.0.2.41",
+          "ttl": 60,
+          "source": 32,
+          "scope": 24
+        },
+        {
+          "id": 20738,
+          "answer": "192.0.2.41",
+          "ttl": 60,
+          "source": 32,
+          "scope": 24
+        }
+      ],
+      "tls_names": [
+        "localhost"
+      ],
+      "peer_requests": [
+        1,
+        0
+      ],
+      "upstream_source": 24,
+      "upstream_address": "198.51.100.0",
+      "upstream_opt_flags": 32768,
+      "upstream_udp_payload": 1232
+    },
+    {
+      "process": 851374,
+      "daemon_sha256": "4dd4f8ea887c6ab69d0055bb2d5bcb6fbcda50a76959e23a6ed914a864a2bab8",
+      "clients": [
+        {
+          "id": 20737,
+          "answer": "192.0.2.41",
+          "ttl": 60,
+          "source": 32,
+          "scope": 24
+        },
+        {
+          "id": 20738,
+          "answer": "192.0.2.41",
+          "ttl": 60,
+          "source": 32,
+          "scope": 24
+        }
+      ],
+      "tls_names": [
+        "localhost"
+      ],
+      "peer_requests": [
+        1,
+        0
+      ],
+      "upstream_source": 24,
+      "upstream_address": "198.51.100.0",
+      "upstream_opt_flags": 32768,
+      "upstream_udp_payload": 1232
+    }
+  ]
+}

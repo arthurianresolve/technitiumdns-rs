@@ -209,6 +209,9 @@ def check_run(run, *, baseline):
                     require(sig['full'] or ladder in emitted, 'condensed path preceded its signed ladder')
                     emitted.add(ladder)
                 if denial:
+                    if role == 'rust':
+                        require(all(sig['tag'] in published for sig in sigs),
+                                'denial retained an unverified alternative')
                     kinds = {sig['covered'] for sig in sigs}
                     require(kinds == {6, 47} and any(s['covered'] == 47 and s['tag'] == primary for s in sigs)
                             and any(s['covered'] == 6 and s['tag'] in published for s in sigs),

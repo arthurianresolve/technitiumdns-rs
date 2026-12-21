@@ -236,3 +236,19 @@ passed, 14 ignored) and with `tdnsd/dnscrypt` (964 passed, 14 ignored).
 Strict all-target workspace Clippy passed for both builds. The explicit PQ
 replays above ran separately from the ordinary workspace suites. The offline
 evidence verifier passed 290 tests.
+
+## Live ZSK rollover
+
+Two isolated trials held the named child resolver, MTL-Unbound stub and MTL-NSD authority running across five SOA serials. Only the ZSK changed. Every phase used the same KSK trust anchor and DS, with a three-second RR TTL. Each resolver read the changing A record, the apex DNSKEY set, a second A record and an absent name in that order. The final phase allowed the independent resolver's 60-second bogus-cache lifetime to elapse. [Public zones and MTL-LDNS controls](fixtures/q044-mtl-rollover/README.md)
+
+| Phase | Published ZSKs | Rust result for the second A record | Rust denial |
+|---|---|---|---|
+| Old | 8124 | AD, old key | NXDOMAIN with AD |
+| Prepublish | 8124, 53749 | AD, old key | NXDOMAIN with AD |
+| Activate | 8124, 53749 | AD, old key while the first A uses the new key | NXDOMAIN with AD |
+| Retire | 53749 | SERVFAIL, EDE 6, AD clear for the old signature | NXDOMAIN with AD |
+| Repair | 53749 | AD, new key | NXDOMAIN with AD |
+
+The earlier child route returned SERVFAIL and EDE 6 on the valid dual-signed denial at activation and retirement. Hickory marked the selected SOA signature secure. The child route also required the unused signature to carry that mark. Runtime `23bea84` keeps the verified signature and discards an unverified alternative only when the same section has a secure signature for its owner, class and covered type. Unverified data and a sole unverified signature still fail. [Before](pq-dnssec-mtl-rollover-7e1a6c7.json) · [After](pq-dnssec-mtl-rollover-23bea84.json)
+
+The MTL-Unbound denial contained a matching SOA and NSEC proof under a published key. At retirement, all four baseline and corrected trials also returned a supplemental old-key SOA with different ladder bytes from MTL-Unbound. The replay checks that additional path and SID against the fixture and records its full digest. The current-key proofs establish the expected denial. No pinned C# rollover observation is available. Parent DS changes, KSK rollover, authoritative signing and independent review remain open.

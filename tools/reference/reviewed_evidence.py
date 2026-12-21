@@ -7,7 +7,7 @@ from compare_resolver_validation import same_record
 from compare_transport import EXPECTED as TRANSPORT_EXCHANGES
 
 
-CURRENT_S05_RUNTIME = '72ac421cc4d83fc9fe751c2326ca7c82b382ebd6'
+CURRENT_S05_RUNTIME = '23bea8491506a89e0a2f135f2fae78118318fb2b'
 CURRENT_PQ_REPLAY = CURRENT_S05_RUNTIME
 
 

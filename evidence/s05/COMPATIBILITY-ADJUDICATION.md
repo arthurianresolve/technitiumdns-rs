@@ -3,7 +3,7 @@
 20 December 2026. Candidate references below reflect the `c0f66df` replay refresh
 verified in `049ffb3`; earlier observations remain in their linked reports and Git history.
 This is a row-by-row evidence-sufficiency review of the
-[66 registered differences or potential differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+[registered differences or potential differences](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 The register retains the exact original observation, intended Rust value,
 source rationale, implementation, regressions and links. Every linked evidence
 path exists. The dispositions below decide which proposed differences remain
@@ -124,6 +124,7 @@ The [source refresh at `1dae11e`](NATIVE-TLS-AND-S05-REFRESH-1DAE11E.md) updates
 | S05-ANCHOR-DNSKEY-RRSET | Use the configured named KSK to authenticate the DNSKEY RRset before seeking a parent DS for its ZSK. The [BIND resolver-route candidate](PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md) records the pre-fix SERVFAIL, focused red/green test, invalid-signature and parent-DS controls, and a live authenticated answer with UDP/TCP retry. | No pinned C# ML-DSA-44 observation exists. Review the named-anchor rule, parent-DS and mixed-algorithm interoperability, PowerDNS served-zone behavior and integrated S05 acceptance independently. |
 | S05-MTL-ALGORITHM-19 | Implement draft-07 validation independently of algorithm 18. Retain the historical unsupported-19 report and classify the now-supported mismatched DS as Bogus. See the [MTL candidate](PQ-DNSSEC-MTL-CANDIDATE.md). | Two 42-workload daemon runs pass at e55fb8f. The [live fork comparison](PQ-DNSSEC-MTL-CANDIDATE.md#live-verisign-fork-comparison) passed 12 trials. Rollover, pinned-original comparison or explicit gap review, MC/DC and independent approval remain open. |
 | S05-MTL-LADDER-CONTEXT | Keep ladder reuse within a validating context and resolve response ladders before RRset grouping. Independent wire reproduces the former false Bogus result and passes after correction. | Review lifecycle/load bounds, integrated S05 replay and structural evidence; no compatibility approval is implied. |
+| S05-CHILD-ROLLOVER-SIG | Retain secure data and matching verified signatures during a ZSK overlap. [Five-phase replay](PQ-DNSSEC-MTL-CANDIDATE.md#live-zsk-rollover) | The retired-key-only record failed and recovered after repair. Original evidence, MC/DC and independent review remain open. |
 | S05-MTL-LADDER-RENDER | Keep full cached proofs. Emit an identical authenticated ladder once per response in wire order. [Fork and downstream results](PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication) | The same denial response shrank by 2,524 bytes. Keep rollover, pinned-original comparison, MC/DC and independent review open. |
 | S05-PQ-REQUIRE-ADVERTISED | Candidate opt-in stricter validation; preserve ordinary any-valid behavior by default. | The [named-anchor controls](PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors) and two [55-scenario daemon replays](pq-dnssec-policy-023c40b.json) passed at `023c40b`, including hybrid DoT and ECS. Rollover, mixed-zone denial/alias transitions, original evidence gap, MC/DC and independent approval remain open. |
 
