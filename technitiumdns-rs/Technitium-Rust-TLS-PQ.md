@@ -83,9 +83,7 @@ wire check](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md), [KSK-anchored BIND
 resolver route](../evidence/s05/PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md), [signed
 parent-DS adapter check](../evidence/s05/PQ-DNSSEC-BIND-DS-CHAIN-CANDIDATE.md)
 and [seven-scenario live parent-DS route](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md).
-Each result remains attributed to its recorded source. Q044 still requires
-pinned BIND provenance, PowerDNS served-zone checks, additional independent
-vectors, rollover transitions, original comparison and independent review.
+The [pinned BIND reproduction](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#ipv6-encrypted-forwarding-and-pinned-bind-reproduction) covers encrypted forwarding. The [PowerDNS Authoritative comparison](../evidence/s05/PQ-DNSSEC-POWERDNS-AUTHORITY.md) covers signed UDP/TCP service. Mixed-zone and algorithm-18 rollover transitions, original comparison and independent review remain open.
 Review the observed any-valid-signature dual-chain behavior separately from
 the opt-in authenticated-DS require-PQ policy and its remaining transition tests. Broader current-source
 integration and independent S05/S06 acceptance remain open.

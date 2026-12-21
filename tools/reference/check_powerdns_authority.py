@@ -336,7 +336,9 @@ def check_clients(result):
 def check_observer(result):
     queries = result['queries']
     start = result['initial_counts']
-    require(start == {'udp-queries': 0, 'tcp-queries': 0} and len(result['counts']) == 11,
+    require(set(start) == {'udp-queries', 'tcp-queries'}
+            and all(type(value) is int and value == 0 for value in start.values())
+            and len(result['counts']) == 11,
             'missing observer baseline or sample')
     pos = 0
     for i, end in enumerate(result['counts']):

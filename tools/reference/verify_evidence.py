@@ -18,6 +18,7 @@ from check_bind_ipv6_forwarding import verify as verify_bind_ipv6, verify_ecs_ma
 from check_mtl_forks import verify as verify_mtl_forks
 from check_mtl_dot import verify as verify_mtl_dot
 from check_mtl_ksk import verify as verify_mtl_ksk
+from check_powerdns_authority import verify as verify_powerdns_authority
 from mtl_dot_parent_change import verify as verify_parent_change
 from check_mtl_rollover import verify as verify_rollover
 from check_bind_parent_ds import check_trial as verify_bind_iterative_trial
@@ -3644,6 +3645,11 @@ verify_mtl_ksk(ksk)
 if any(ksk[k] != parent_change[k] for k in ('daemon_sha256', 'nsd_sha256', 'runtime_source')):
     raise ValueError('archived KSK rollover and DS transition builds differ')
 print('S05 algorithm-19 KSK rollover verified 144 replies across six publications, including four overlap restarts.')
+
+pdns_path = s05 / 'pq-dnssec-powerdns-authority-efa2883.json'
+verify_group(ROOT, [pdns_path], 'b2122264b7d83a8ea2958d19f50ae9c6cab8b8b93f8644b1992b34e91d63036d', 'S05 PowerDNS algorithm-18 authority interoperability')
+verify_powerdns_authority(json.loads(pdns_path.read_bytes()))
+print('S05 PowerDNS signed and presigned zone service verified 90 authority and 180 resolver replies over UDP/TCP.')
 
 for revision, expected_digest in [
         ('4b36462', '206aaabf71f6d4580f4f397d376de3343894640d77df3f0b59a7297b2320cf3c'),

@@ -46,7 +46,7 @@ and named PQ anchors, plus parent-side NS/DS validation and classical-only
 behavior. An isolated named anchor validates locally. A trusted enclosing
 parent keeps the authenticated DS lookup and advertised PQ requirement in
 scope. [Named-anchor evidence](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors) The [algorithm-19 KSK rollover](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-ksk-rollover) covers dual DS, cutover, restart during overlap and retirement. Mixed-zone alias and denial route replay, algorithm-18 rollover,
-live PowerDNS interoperability, resource qualification,
+live PowerDNS Recursor comparison, resource qualification,
 pinned-original policy evidence and independent review remain open.
 
 ## External implementation and deployment evidence
@@ -191,7 +191,7 @@ budgeting before broad migration.
    after the later resolver and cache changes. Keep both records attributed
    to their measured sources.
 
-   Reuse the [pinned BIND build](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#ipv6-encrypted-forwarding-and-pinned-bind-reproduction), add rollover transitions and a PowerDNS served zone,
+   Reuse the [pinned BIND build](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#ipv6-encrypted-forwarding-and-pinned-bind-reproduction), add rollover transitions to the [PowerDNS Authoritative served-zone comparison](../evidence/s05/PQ-DNSSEC-POWERDNS-AUTHORITY.md),
    and review the observed any-valid leaf result independently. Broader
    interoperability and independent advertised-PQ policy review remain open.
 4. Keep ordinary DNSSEC behavior as the default. The native resolver now has
