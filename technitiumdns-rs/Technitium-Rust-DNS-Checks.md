@@ -100,7 +100,7 @@ For the optional transport, run the [separate DNSCrypt cases](Technitium-Rust-DN
 
 ## Q043 · ECS cache scope selection
 
-The [signed DoH family matrix](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signed-ecs-across-upstream-address-families) checks cold and warm cache selection for each pairing of IPv4/IPv6 ECS with IPv4/IPv6 upstream sockets. Both resolvers use one view in this schedule.
+The [signed DoH family matrix](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signed-ecs-across-upstream-address-families) checks cold and warm cache selection for each pairing of IPv4/IPv6 ECS with IPv4/IPv6 upstream sockets. Both resolvers use one view in this schedule. The [algorithm-18 BIND comparison](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#algorithm-18-with-ecs-and-two-policy-views) repeats the same ECS query in ordinary and strict Rust views, in both population orders, and compares each response and ordered peer work with an isolated control.
 
 **S05.** The pinned [CacheZone.QueryRecords](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/CacheZone.cs#L390-L430) chooses the shortest eligible ECS prefix. [RFC 7871 §7.3.2](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3.2) requires the longest matching prefix for an eligible cached RRset. Keep the compatibility observation and the standards expectation separate; see the [source review](../evidence/s05/ECS-CACHE-REVIEW.md).
 

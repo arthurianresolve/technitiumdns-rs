@@ -14,7 +14,7 @@ from observe_expired_stale_cache import check_record as verify_expired_stale_cac
 from observe_plain_cache import verify_record as verify_plain_cache_record
 from replay_stale_referral_recovery import verify_recovery
 from signed_doh_ecs_record import verify as verify_signed_doh_ecs
-from check_bind_ipv6_forwarding import verify as verify_bind_ipv6
+from check_bind_ipv6_forwarding import verify as verify_bind_ipv6, verify_ecs_matrix
 from check_mtl_forks import verify as verify_mtl_forks
 from check_mtl_rollover import verify as verify_rollover
 from check_bind_parent_ds import check_trial as verify_bind_iterative_trial
@@ -3637,6 +3637,14 @@ for revision, expected_digest in [
         for run in ('first', 'repeat'):
             verify_bind_iterative_trial(row[run])
 print('S05 BIND IPv6 DoT and DoH passed 64 trials. The 14 iterative trials reproduced the earlier outcomes.')
+
+bind_ecs_paths = [s05 / f'pq-dnssec-bind-family-{family}-09e2f5f.json' for family in (0, 4, 6)]
+bind_ecs_paths += [s05 / f'pq-dnssec-bind-views-{family}-415bd15.json' for family in (4, 6)]
+verify_group(ROOT, bind_ecs_paths, 'bbb5498818cc0cde4b892297ba5be78e718e20af63fb420c8045bcbba66714f8',
+             'S05 BIND signed ECS and shared policy views')
+bind_ecs = [json.loads(path.read_bytes()) for path in bind_ecs_paths]
+verify_ecs_matrix(bind_ecs[0], bind_ecs[1:3], bind_ecs[3:], json.loads((s05 / 'pq-dnssec-bind-ipv6-23bea84.json').read_bytes()))
+print('S05 BIND matched 384 single-view replies and 192 shared-view reads for algorithm 18 over IPv6 DoT and DoH.')
 
 pq_short = CURRENT_PQ_REPLAY[:7]
 named_anchor_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-023c40b.json',

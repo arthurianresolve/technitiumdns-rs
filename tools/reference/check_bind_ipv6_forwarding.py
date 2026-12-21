@@ -309,6 +309,36 @@ def verify(record, *, require_current=True):
     check_trials(record['trials'], record.get('ecs_family'), paired=paired)
 
 
+def verify_ecs_matrix(control, families, paired_views, previous):
+    """Match each shared-daemon view to its independently measured single-view chain."""
+    require(control.get('ecs_family') is None and not control.get('paired_views'), 'invalid unscoped control')
+    verify(control)
+    inputs = ('runtime_source', 'fixtures', 'named_sha256', 'daemon_sha256', 'named_version', 'named_build')
+    require(all(control[k] == previous[k] for k in inputs), 'BIND controls differ in build or zones')
+    for old, new in zip(previous['trials'], control['trials'], strict=True):
+        require(all(old[k] == new[k] for k in ('mode', 'scenario', 'strict', 'peer_group', 'require_hybrid',
+                                                'cold', 'warm', 'cold_queries', 'warm_queries')),
+                'unscoped BIND control differs from the earlier replay')
+    for family, single, paired in zip((4, 6), families, paired_views, strict=True):
+        for record, shared in ((single, False), (paired, True)):
+            require(record.get('ecs_family') == family and record.get('paired_views', False) is shared
+                    and all(record[k] == control[k] for k in inputs), 'different BIND matrix inputs')
+            verify(record)
+        profiles = {}
+        for bare, row in zip(control['trials'], single['trials'], strict=True):
+            for phase in ('cold', 'warm'):
+                require(bare[phase] == {k: v for k, v in row[phase].items() if k != 'ecs'}
+                        and bare[phase + '_queries'] == [q[:2] for q in row[phase + '_queries']],
+                        'BIND ECS changed the validation result or ordered peer work')
+            profiles[row['mode'], row['scenario'], row['strict'], row['peer_group'], row['require_hybrid']] = row
+        for row in paired['trials']:
+            for read in row['reads']:
+                isolated = profiles[row['mode'], row['scenario'], read['strict'], row['peer_group'], row['require_hybrid']]
+                phase = read['phase']
+                require(read['reply'] == isolated[phase] and read['queries'] == isolated[phase + '_queries'],
+                        'shared policy view differs from its isolated control')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--named', required=True, type=Path)

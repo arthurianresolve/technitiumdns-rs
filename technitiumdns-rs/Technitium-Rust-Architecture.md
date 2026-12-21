@@ -251,13 +251,12 @@ For Q043, `32ebddc` crossed IPv4 and IPv6 upstream DoH sockets with /24 and
 /56 client ECS caps. The pinned server and Rust retained their observed
 DNSSEC and cache behavior in all 192 stock replies. An instrumented Rust
 build matched the stock replies and identified the entries returned by 96
-lookups. The client-to-resolver leg used IPv4. Multi-view and route coverage,
-signed ECS with PQ algorithms, and independent deviation review remain open.
+lookups. The client-to-resolver leg used IPv4. A separate [BIND algorithm-18 replay](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#algorithm-18-with-ecs-and-two-policy-views) exercised both ECS families over IPv6 DoT and DoH with two policy views on one daemon. Algorithm-19 encrypted-authority ECS interoperability, broader route coverage and independent deviation review remain open.
 [Signed DoH family matrix](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signed-ecs-across-upstream-address-families)
 
 For Q044, the isolated named-anchor and trusted enclosing-parent controls
 passed. The two daemon matrices retain the prior typed outcomes. Live PowerDNS
-interoperability, mixed-zone, KSK and parent DS transitions, and independent policy review
+interoperability, mixed-zone transitions, KSK and parent DS rollover, and independent policy review
 remain open. Integrated S05/S06 acceptance remains open across these cases.
 [Algorithm suite](../evidence/s05/pq-dnssec-algorithms-23bea84.json)
 · [Policy suite](../evidence/s05/pq-dnssec-policy-23bea84.json)

@@ -1,9 +1,10 @@
+from copy import deepcopy
 import json
 import socket
 import unittest
 from unittest.mock import patch
 
-from check_bind_ipv6_forwarding import NAME, check_trials
+from check_bind_ipv6_forwarding import NAME, check_trials, verify_ecs_matrix
 from check_bind_parent_ds import ROOT, tcp_exchange
 
 
@@ -53,3 +54,44 @@ class BindIpv6EvidenceTests(unittest.TestCase):
         with patch.dict(rejected, cold=dict(rejected['cold'], ede=[6])):
             with self.assertRaisesRegex(ValueError, 'client outcome'):
                 check_trials(self.trials)
+
+class BindEcsEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        def read(name):
+            return json.loads((ROOT / 'evidence/s05' / name).read_bytes())
+        self.control, *self.single = [read(f'pq-dnssec-bind-family-{family}-09e2f5f.json') for family in (0, 4, 6)]
+        self.paired = [read(f'pq-dnssec-bind-views-{family}-415bd15.json') for family in (4, 6)]
+        self.previous = read('pq-dnssec-bind-ipv6-23bea84.json')
+
+    def test_upstream_subnet_on_validation_query_or_uncapped_leaf(self):
+        trials = self.single[1]['trials']
+        for index, value in ((0, '2001:db8:1:101::17/128/0'), (1, '2001:db8:1:100::/56/0')):
+            queries = deepcopy(trials[0]['cold_queries'])
+            queries[index][2] = value
+            with self.subTest(index=index), patch.dict(trials[0], cold_queries=queries):
+                with self.assertRaisesRegex(ValueError, 'upstream ECS'):
+                    check_trials(trials, 6)
+
+    def test_cross_view_diagnostic_and_warm_client_echo(self):
+        trials = self.paired[0]['trials']
+        row = next(r for r in trials if r['scenario'] == 'mixed_bad_pq' and not r['strict'])
+        ordinary, strict, warm, _ = row['reads']
+        for target, change, reason in [
+            (strict, dict(reply=ordinary['reply']), 'client outcome'),
+            (warm, dict(reply=ordinary['reply']), 'client outcome'),
+            (strict, dict(source=ordinary['source']), 'view schedule'),
+            (strict, dict(queries=[]), 'cold chain'),
+            (warm, dict(queries=ordinary['queries']), 'warm peer work'),
+        ]:
+            with self.subTest(reason=reason), patch.dict(target, change):
+                with self.assertRaisesRegex(ValueError, reason):
+                    check_trials(trials, 4, paired=True)
+
+    def test_shared_view_must_reproduce_ordered_single_view_chain(self):
+        # Both repeated runs retain all required query types. Compare the order
+        # with the independently captured strict-view control.
+        for trial in self.paired[0]['trials'][:2]:
+            queries = trial['reads'][1]['queries']
+            queries[1], queries[2] = queries[2], queries[1]
+        with self.assertRaisesRegex(ValueError, 'differs from its isolated control'):
+            verify_ecs_matrix(self.control, self.single, self.paired, self.previous)

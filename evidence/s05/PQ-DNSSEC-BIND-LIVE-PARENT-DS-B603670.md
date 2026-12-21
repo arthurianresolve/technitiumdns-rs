@@ -74,8 +74,8 @@ A separate X25519-only listener served the valid chain under ordinary TLS
 policy. Required-hybrid clients returned SERVFAIL and BIND logged zero DNS
 queries. These controls distinguish handshake refusal from a DNSSEC validation
 failure. In total the capture contains 64 Rust/BIND trials and 128 client
-replies. Algorithm 19, rollover, ECS on this IPv6 route, and comparison with
-the pinned C# server remain open.
+replies. The following replay adds ECS on this IPv6 route. Algorithm 19, rollover and
+a comparison with the pinned C# server remain open for this BIND fixture.
 
 Run the commands below from the repository root with the BIND checkout at the
 revision above. The BIND build needs OpenSSL 3.5 with ML-DSA-44, libnghttp2
@@ -91,3 +91,19 @@ python3 -B tools/reference/check_bind_ipv6_forwarding.py --named .reference/bind
 python3 -B tools/reference/check_bind_parent_ds.py --named .reference/bind-ipv6-build/named --daemon target/debug/tdnsd
 python3 -B tools/reference/verify_evidence.py
 ```
+
+## Algorithm 18 with ECS and two policy views
+
+The pinned BIND server served the same signed zones over IPv6 DoT and DoH/2. With ECS enabled, Rust sent a capped /24 or /56 on the leaf A query. BIND logged no ECS on any DS or DNSKEY query. A second client host inside the same capped subnet received its own /32 or /128 in the warm reply, with scope zero. The pinned BIND source initializes ECS scope to zero and includes that scope in the response option. [BIND ECS encoding](https://github.com/isc-projects/bind9/blob/015acf8cbde8a87148ad0e9674db115841425904/lib/ns/client.c#L1098-L1141)
+
+| Client ECS | Isolated ordinary and strict views at `09e2f5f` | Both views on one daemon at `415bd15` |
+| --- | --- | --- |
+| None | [64 control trials](pq-dnssec-bind-family-0-09e2f5f.json) | — |
+| IPv4 | [64 trials](pq-dnssec-bind-family-4-09e2f5f.json) | [24 trials](pq-dnssec-bind-views-4-415bd15.json) |
+| IPv6 | [64 trials](pq-dnssec-bind-family-6-09e2f5f.json) | [24 trials](pq-dnssec-bind-views-6-415bd15.json) |
+
+Across 384 single-view replies, the DNSSEC outcomes and ordered peer queries matched the no-ECS control. X25519MLKEM768-only peers served the seven DNSSEC scenarios. When the peer offered only X25519 and the daemon required hybrid TLS, the daemon returned SERVFAIL and BIND logged zero DNS queries. The optional-hybrid control reached the same X25519-only peer and validated the signed answer.
+
+The shared-daemon runs used separate IPv6 client source addresses to select ordinary and strict policy. Both views received identical client ECS options. Trials exercised a valid ML-DSA-44 leaf and a mixed-signature leaf with a corrupted PQ signature under mixed or PQ-only parent DS. For both mixed-leaf cases the ordinary view returned AD and the strict view returned SERVFAIL with EDE 6. Reversing which view populated its cache first preserved both results. All 192 reads matched the corresponding isolated-view reply and ordered peer work. Each view fetched its own cold chain. Every warm read added zero queries. These are client and peer observations. The separate Ed25519 replay measures internal cache entries.
+
+To reproduce the ECS rows, run the IPv6 forwarding runner above with `--ecs-family 4` or `--ecs-family 6`. Add `--paired-views` for the shared-daemon schedule. The offline verifier checks the two repetitions, peer binary, signed zones, source revisions, client echo, validation queries, and agreement between isolated and shared views. Independent algorithm-19 encrypted-authority ECS and pinned-original PQ-policy comparisons remain open.
