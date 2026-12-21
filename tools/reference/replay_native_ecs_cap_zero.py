@@ -87,6 +87,13 @@ def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def report_path(path):
+    path = Path(path)
+    if path.is_absolute():
+        path = path.resolve().relative_to(ROOT)
+    return path.as_posix()
+
+
 def load_inputs():
     no_client = json.loads(NO_CLIENT_INPUT.read_bytes())
     explicit = json.loads(EXPLICIT_INPUT.read_bytes())
@@ -368,9 +375,9 @@ def compare_independent(first_path, second_path, *, require_current=True, expect
         'case': first['case'],
         'source_commit': first['provenance']['source_commit'],
         'daemon_executable_sha256': first['provenance']['daemon_executable_sha256'],
-        'first_report': str(first_path),
+        'first_report': report_path(first_path),
         'first_sha256': sha(first_path),
-        'second_report': str(second_path),
+        'second_report': report_path(second_path),
         'second_sha256': sha(second_path),
         'process_ids': first['process_ids'] + second['process_ids'],
         'controls_rejected': first['controls_rejected'],
