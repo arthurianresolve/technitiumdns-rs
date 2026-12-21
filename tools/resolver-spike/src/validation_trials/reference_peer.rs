@@ -742,7 +742,7 @@ pub(crate) async fn serve_at(
             Ok(reply)
         });
         ready(&root)?;
-        return encrypted_peer::serve_with_gate(&listener, tls, transport, &trace, respond, None)
+        return encrypted_peer::serve_with_gate(&listener, tls, transport, &trace, respond, true, None)
             .await;
     }
 

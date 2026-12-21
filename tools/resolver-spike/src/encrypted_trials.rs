@@ -247,7 +247,7 @@ impl Fixture {
                 packet?;
                 return Err(io::Error::other("encrypted forwarder sent plain DNS"));
             }
-            result = encrypted_peer::serve_with_gate(&self.tcp, tls, transport, &trace, respond, gate) => {
+            result = encrypted_peer::serve_with_gate(&self.tcp, tls, transport, &trace, respond, false, gate) => {
                 result?;
                 return Err(io::Error::other("encrypted peer ended before the probe"));
             }

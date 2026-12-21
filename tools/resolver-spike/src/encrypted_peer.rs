@@ -111,6 +111,7 @@ pub type Responder = Arc<dyn Fn(&Message, &Query) -> io::Result<Message> + Send 
 
 struct Session {
     transport: Transport,
+    allow_ecs: bool,
     source: SocketAddr,
     listener: SocketAddr,
     alpn: Option<String>,
@@ -120,15 +121,23 @@ struct Session {
     gate: Option<Arc<ReplyGate>>,
 }
 
+#[derive(Clone)]
+struct SessionOptions {
+    allow_ecs: bool,
+    gate: Option<Arc<ReplyGate>>,
+}
+
 pub async fn serve_with_gate(
     listener: &TcpListener,
     config: ServerConfig,
     transport: Transport,
     trace: &Arc<Mutex<Trace>>,
     respond: Responder,
+    allow_ecs: bool,
     gate: Option<Arc<ReplyGate>>,
 ) -> io::Result<()> {
     let acceptor = TlsAcceptor::from(Arc::new(config));
+    let options = SessionOptions { allow_ecs, gate };
     let mut connections = JoinSet::new();
     loop {
         tokio::select! {
@@ -136,7 +145,15 @@ pub async fn serve_with_gate(
                 let (stream, source) = connection?;
                 let trace = Arc::clone(trace);
                 trace.lock().unwrap().accepted.push(source);
-                connections.spawn(serve_tls(stream, source, acceptor.clone(), transport, trace, Arc::clone(&respond), gate.clone()));
+                connections.spawn(serve_tls(
+                    stream,
+                    source,
+                    acceptor.clone(),
+                    transport,
+                    trace,
+                    Arc::clone(&respond),
+                    options.clone(),
+                ));
             }
             finished = connections.join_next(), if !connections.is_empty() => {
                 finished.expect("nonempty TLS tasks").map_err(io::Error::other)??;
@@ -152,7 +169,7 @@ async fn serve_tls(
     transport: Transport,
     trace: Arc<Mutex<Trace>>,
     respond: Responder,
-    gate: Option<Arc<ReplyGate>>,
+    options: SessionOptions,
 ) -> io::Result<()> {
     let listener = stream.local_addr()?;
     let mut tls = match acceptor.accept(stream).await {
@@ -187,13 +204,14 @@ async fn serve_tls(
     )?;
     let session = Arc::new(Session {
         transport,
+        allow_ecs: options.allow_ecs,
         source,
         listener,
         alpn,
         sni: state.server_name().map(str::to_owned),
         trace,
         respond,
-        gate,
+        gate: options.gate,
     });
     match transport {
         Transport::Dot => loop {
@@ -322,7 +340,9 @@ impl Session {
                 && !query
                     .edns
                     .as_ref()
-                    .is_some_and(|edns| edns.options().get(EdnsCode::Subnet).is_some()),
+                    .is_some_and(|edns| {
+                        !self.allow_ecs && edns.options().get(EdnsCode::Subnet).is_some()
+                    }),
             "encrypted peer received wrong flags or public ECS",
         )?;
         self.trace.lock().unwrap().queries.push(Observation {
