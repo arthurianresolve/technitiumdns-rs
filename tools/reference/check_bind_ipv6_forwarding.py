@@ -15,8 +15,10 @@ import tempfile
 
 from check_bind_parent_ds import FIXTURES, ROOT, SCENARIOS, query_wire, sha256, tcp_exchange, wait_port
 from compare_policy_lists import require
+from compare_resolver_ecs_wire import ecs_option
 from policy_report_wire import read_name, record_sections, report_text
 from replay_daemon_dnssec import certificates
+from replay_native_ecs_private import parse_ecs_option
 from replay_native_stale_referral import require_isolated_namespace
 from runtime_source import capture_runtime_source, validate_runtime_source
 
@@ -28,7 +30,10 @@ MODES = ('tls', 'https')
 HYBRID = 'X25519MLKEM768'
 PROFILES = [(scenario, strict, HYBRID, True) for scenario in SCENARIOS for strict in (False, True)]
 PROFILES += [('valid', False, 'X25519', False), ('valid', False, 'X25519', True)]
-QUERY_LINE = re.compile(r'client (?:@\S+ )?(\S+)#(\d+) \(.*?\): query: (\S+) IN (\S+) \S+ \(([^)]+)\)')
+# A second host in the same capped subnet must receive its own ECS echo.
+CLIENT_ECS = {4: ('198.51.100.17', '198.51.100.91'), 6: ('2001:db8:1:101::17', '2001:db8:1:1fa::91')}
+CAPPED_ECS = {4: '198.51.100.0/24/0', 6: '2001:db8:1:100::/56/0'}
+QUERY_LINE = re.compile(r'client (?:@\S+ )?(\S+)#(\d+) \(.*?\): query: (\S+) IN (\S+) \S+ \(([^)]+)\)(?: \[ECS ([^\]]+)\])?$')
 BASE_CHAIN = {(NAME, 'A'), ('example.test', 'DNSKEY'), ('example.test', 'DS'),
               ('test', 'DNSKEY'), ('test', 'DS'), ('.', 'DNSKEY')}
 
@@ -52,15 +57,17 @@ def service(command, folder, log, env):
                 process.wait()
 
 
-def peer_queries(path):
+def peer_queries(path, ecs_family=None):
     lines = [line for line in path.read_text().splitlines() if ': query: ' in line]
     rows = []
     for line in lines:
         match = QUERY_LINE.search(line)
         require(match is not None, f'unrecognized BIND query log: {line}')
-        source, port, name, kind, listener = match.groups()
+        source, port, name, kind, listener, subnet = match.groups()
         require(source == SOURCE and listener == PEER + '#8854', f'unexpected BIND socket: {line}')
-        rows.append((source, port, listener, name, kind))
+        require(ecs_family is not None or subnet is None, 'unexpected BIND ECS option')
+        query = (source, port, listener, name, kind)
+        rows.append(query if ecs_family is None else (*query, subnet))
     return rows
 
 
@@ -80,8 +87,12 @@ def tls_control(root, mode, group):
                 alpn=fields['ALPN protocol'], verification=fields['Verify return code'])
 
 
-def client_lookup(identifier):
-    packet = query_wire(identifier, False)
+def client_lookup(identifier, client_ecs=None):
+    options = b''
+    if client_ecs is not None:
+        address = ipaddress.ip_address(client_ecs)
+        options = ecs_option(address, address.max_prefixlen, 0)
+    packet = query_wire(identifier, False, options=options)
     wire = tcp_exchange(('::1', 15354), packet)
     ident, flags, questions = struct.unpack_from('!HHH', wire)
     owner, end = read_name(wire, 12)
@@ -101,11 +112,17 @@ def client_lookup(identifier):
         else:
             require(rr.kind == 46 and rr.data[:2] == b'\x00\x01', 'unexpected answer record')
             signatures.append(rr.data[2])
-    return dict(rcode=flags & 15, ad=bool(flags & 32), addresses=addresses,
-                signatures=sorted(signatures), ede=[item['code'] for item in errors])
+    result = dict(rcode=flags & 15, ad=bool(flags & 32), addresses=addresses,
+                  signatures=sorted(signatures), ede=[item['code'] for item in errors])
+    subnet = parse_ecs_option(extra[0].data)
+    if client_ecs is not None:
+        result['ecs'] = subnet
+    else:
+        require(subnet is None, 'unexpected client ECS echo')
+    return result
 
 
-def trial(named, daemon, mode, scenario, strict, group, require_hybrid):
+def trial(named, daemon, mode, scenario, strict, group, require_hybrid, ecs_family=None):
     require_isolated_namespace()
     subprocess.run(['ip', '-6', 'addr', 'add', SOURCE + '/128', 'dev', 'lo', 'nodad'], check=True)
     spec = json.loads((FIXTURES / 'manifest.json').read_bytes())
@@ -134,6 +151,7 @@ controls {{}};
 ''' + '\n'.join(zones))
         route = dict(mode=mode, address=f'[{PEER}]:8854', source=SOURCE, tls_name=HOST,
                      validate=True, fixture_key=list(base64.b64decode(spec['root_anchor_base64'])))
+        route['ecs'] = ecs_family is not None
         (root / 'resolver.json').write_text(json.dumps(dict(views=[
             dict(clients='::1/128', default=route, require_pq_dnssec=strict)])))
         named_log = root / 'named.log'
@@ -150,10 +168,11 @@ controls {{}};
                 require(Path(f'/proc/{server.pid}/exe').samefile(named)
                         and Path(f'/proc/{resolver.pid}/exe').samefile(daemon),
                         'running executables differ from build')
-                cold = client_lookup(0x4410)
-                queries = peer_queries(named_log)
-                warm = client_lookup(0x4411)
-                repeat = peer_queries(named_log)
+                cold_client, warm_client = CLIENT_ECS[ecs_family] if ecs_family else (None, None)
+                cold = client_lookup(0x4410, cold_client)
+                queries = peer_queries(named_log, ecs_family)
+                warm = client_lookup(0x4411, warm_client)
+                repeat = peer_queries(named_log, ecs_family)
                 require(repeat[:len(queries)] == queries, 'BIND query log changed between reads')
             return dict(mode=mode, scenario=scenario, strict=strict, peer_group=group,
                         require_hybrid=require_hybrid, named_pid=server.pid,
@@ -164,7 +183,8 @@ controls {{}};
                         cold_queries=[r[3:] for r in queries], warm_queries=[r[3:] for r in repeat[len(queries):]])
 
 
-def check_trials(trials):
+def check_trials(trials, ecs_family=None):
+    require(ecs_family in (None, 4, 6), 'unexpected client ECS family')
     expected = [(mode, scenario, strict, group, hybrid) for mode in MODES
                 for scenario, strict, group, hybrid in PROFILES for _ in range(2)]
     pids = set()
@@ -187,7 +207,11 @@ def check_trials(trials):
         else:
             signatures = [18] if scenario == 'valid' else [15, 18]
             reply = dict(rcode=0, ad=True, addresses=['192.0.2.81'], signatures=signatures, ede=[])
-        for phase in ('cold', 'warm'):
+        for i, phase in enumerate(('cold', 'warm')):
+            if ecs_family is not None:
+                addr = ipaddress.ip_address(CLIENT_ECS[ecs_family][i])
+                reply['ecs'] = dict(address=str(addr), family=1 if ecs_family == 4 else 2,
+                                    source=addr.max_prefixlen, scope=0)
             require(json.dumps(trial[phase], sort_keys=True) == json.dumps(reply, sort_keys=True),
                     f'{mode}/{scenario}/{phase}: client outcome differs')
         require(trial['sources'] == ([] if transport_failure else [SOURCE])
@@ -195,6 +219,11 @@ def check_trials(trials):
                 and type(trial['connections']) is int and trial['connections'] == int(not transport_failure),
                 'BIND source, listener or connection reuse differs')
         queries = trial['cold_queries']
+        if ecs_family is not None:
+            for name, kind, subnet in queries:
+                require(subnet == (CAPPED_ECS[ecs_family] if (name, kind) == (NAME, 'A') else None),
+                        'BIND upstream ECS prefix or validation query differs')
+            queries = [q[:2] for q in queries]
         require({tuple(q) for q in queries} == (set() if transport_failure else BASE_CHAIN)
                 and trial['warm_queries'] == [], 'cold chain or warm peer work differs')
     for first, repeat in zip(trials[::2], trials[1::2], strict=True):
@@ -219,7 +248,7 @@ def verify(record, *, require_current=True):
             and record['named_version'].startswith('BIND ')
             and any('MLDSA44' in line for line in record['named_build']),
             'BIND build, tools or signed fixture identity differs')
-    check_trials(record['trials'])
+    check_trials(record['trials'], record.get('ecs_family'))
 
 
 def main():
@@ -228,6 +257,7 @@ def main():
     parser.add_argument('--daemon', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--child', choices=MODES)
     parser.add_argument('--scenario', choices=SCENARIOS)
+    parser.add_argument('--ecs-family', choices=(4, 6), type=int)
     parser.add_argument('--strict', action='store_true')
     parser.add_argument('--classical-peer', action='store_true')
     parser.add_argument('--require-hybrid', action='store_true')
@@ -237,7 +267,7 @@ def main():
         require(args.daemon is not None and args.scenario in SCENARIOS, 'child needs binary and zone')
         daemon = args.daemon.resolve()
         print(json.dumps(trial(named, daemon, args.child, args.scenario, args.strict,
-                               'X25519' if args.classical_peer else HYBRID, args.require_hybrid)))
+                               'X25519' if args.classical_peer else HYBRID, args.require_hybrid, args.ecs_family)))
         return
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     require(not args.daemon, 'parent capture builds the daemon from its measured source')
@@ -261,12 +291,16 @@ def main():
                       ['git', 'rev-parse', f'{commit}:tools/reference'], cwd=ROOT, text=True).strip(),
                   fixtures=fixture_hashes(),
                   trials=[])
+    if args.ecs_family:
+        record['ecs_family'] = args.ecs_family
     for mode in MODES:
         for scenario, strict, peer_group, require_hybrid in PROFILES:
             for _ in range(2):
                 cmd = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable,
                        '-B', __file__, '--named', named, '--daemon', daemon, '--child', mode,
                        '--scenario', scenario]
+                if args.ecs_family:
+                    cmd.extend(['--ecs-family', str(args.ecs_family)])
                 if strict:
                     cmd.append('--strict')
                 if peer_group == 'X25519':

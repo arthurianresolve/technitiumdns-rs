@@ -52,12 +52,12 @@ def wait_port(address, process):
     raise TimeoutError(f"no listener at {address}")
 
 
-def query_wire(identifier, cd):
+def query_wire(identifier, cd, *, options=b""):
     name = b"\x03www\x07example\x04test\x00"
     flags = 0x0100 | (0x0010 if cd else 0)
     return (struct.pack("!HHHHHH", identifier, flags, 1, 0, 0, 1) + name
             + struct.pack("!HH", 1, 1) + b"\x00"
-            + struct.pack("!HHIH", 41, 1232, 0x8000, 0))
+            + struct.pack("!HHIH", 41, 1232, 0x8000, len(options)) + options)
 
 
 def response(wire):
