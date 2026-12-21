@@ -2,6 +2,7 @@
 
 import importlib.util
 from pathlib import Path
+import tempfile
 
 
 def main():
@@ -20,6 +21,12 @@ def main():
 
     original = collector.sha
     baseline = digests()
+    target = collector.ROOT / 'vendor/hickory-net/target'
+    target.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='decision-boundary.', dir=target) as work:
+        (Path(work) / 'generated.rs').write_text('// synthetic build output\n')
+        if digests() != baseline:
+            raise SystemExit('DNSCrypt source-input boundary included a build artifact')
 
     def changed(path):
         target = collector.ROOT / path

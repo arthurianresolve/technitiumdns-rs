@@ -365,7 +365,9 @@ def vendored_inputs():
         if not manifest.is_file():
             raise SystemExit(f"DNSCrypt decision copy lacks vendored manifest: {manifest}")
         files.append(manifest)
-        files.extend(sorted(folder.rglob("*.rs")))
+        # Match the disposable source copy, which excludes Cargo build output.
+        files.extend(sorted(path for path in folder.rglob("*.rs")
+                            if "target" not in path.relative_to(folder).parts))
     return files
 
 
