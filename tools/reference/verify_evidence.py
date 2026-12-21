@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 from compare import compare, ROOT
+from replay_capped_dot_ecs import verify_pair as verify_capped_dot_pair
 from observe_cache import verify_pair as verify_cache_pair
 from observe_expired_stale_cache import check_record as verify_expired_stale_cache
 from observe_plain_cache import verify_record as verify_plain_cache_record
@@ -97,7 +98,8 @@ from compare_resolver_waiter_cap import validate_reference as validate_waiter_ca
 from replay_native_waiter_cap import compare_independent as compare_native_waiter_cap
 from compare_resolver_disconnect import (CONTROLS as RESOLVER_DISCONNECT_CONTROLS,
                                          SHARED_CONTROLS, validate_trial as validate_resolver_disconnect)
-from compare_resolver_ecs import validate_reference as validate_resolver_ecs_reference
+from compare_resolver_ecs import (validate_provenance as verify_ecs_provenance,
+                                  validate_reference as validate_resolver_ecs_reference)
 from compare_resolver_ecs_zero_coexist import validate_reference as validate_resolver_ecs_zero_coexist_reference
 from compare_resolver_ecs_zero_coexist_wire import validate_reference as validate_resolver_ecs_zero_coexist_wire_reference
 from compare_resolver_ecs_chronological import validate_reference as validate_resolver_ecs_chronological_reference
@@ -2076,34 +2078,41 @@ concurrent_reference_path = s05 / 'resolver-timeout-fallback-concurrent-referenc
 verify_group(ROOT, [concurrent_input_path, concurrent_reference_path],
              '15636ceab3cba67d92aeeded0de3e39207c82877c5ea2663efb5bc54ad3b340e',
              'S05 original concurrent plain-fallback source-bound pair')
-concurrent = json.loads(concurrent_reference_path.read_bytes())
-validate_timeout_fallback_concurrent_source(concurrent['source'], require_current=True)
+concurrent_current_path = s05 / 'resolver-timeout-fallback-concurrent-e432bb2.json'
+verify_group(ROOT, [concurrent_current_path],
+             'f8574c85128a5f9ba9603c1632f83029d6f5822a3c46ab6f16a8ab1d1ffa3818',
+             'S05 refreshed original concurrent plain-fallback source-bound pair')
 concurrent_replies = {
     phase: {'id': 54340 + index, 'rcode': 0, 'address': '192.0.2.32',
             'ttl': 60, 'response_do': False}
     for index, phase in enumerate(('first', 'second', 'warm_do', 'warm_plain'))
 }
-if (concurrent['source']['source_commit'] !=
-        '5e5c6f943d8de0da1749177d4f7f18fc8cfa3967'
-        or concurrent['input_sha256'] != hashlib.sha256(
-            concurrent_input_path.read_bytes()).hexdigest()
-        or concurrent['controls_rejected'] != list(TIMEOUT_FALLBACK_CONCURRENT_CONTROLS)
-        or concurrent['provenance']['assemblies'] != fallback_provenance['assemblies']
-        or concurrent['provenance']['runtime'] != fallback_provenance['runtime']
-        or concurrent['provenance']['culture'] != fallback_provenance['culture']
-        or concurrent['provenance']['concurrent'] is not True
-        or len(set(concurrent['process_ids'])) != 2
-        or any(type(pid) is not int or pid <= 0 for pid in concurrent['process_ids'])
-        or set(concurrent['raw_sha256']) != {'a', 'b'}
-        or any(len(value) != 64 for value in concurrent['raw_sha256'].values())
-        or concurrent['trial'] != {
-            'replies': concurrent_replies,
-            'published': {'rcode': 0, 'records': [{'type': 1, 'ttl': 60}], 'ede': []},
-            'first_peer': [{'edns': True}, {'edns': False}],
-            'while_held_peer_queries': 0,
-            'warm_peer_queries': 0,
-        }):
-    raise ValueError('S05 original concurrent plain-fallback observation changed')
+for path, revision in (
+        (concurrent_reference_path, '5e5c6f943d8de0da1749177d4f7f18fc8cfa3967'),
+        (concurrent_current_path, 'e432bb2cb424c8f986ed2411fdcf2d960c78e66c')):
+    concurrent = json.loads(path.read_bytes())
+    validate_timeout_fallback_concurrent_source(concurrent['source'], require_current=path == concurrent_current_path)
+    if (concurrent['source']['source_commit'] !=
+            revision
+            or concurrent['input_sha256'] != hashlib.sha256(
+                concurrent_input_path.read_bytes()).hexdigest()
+            or concurrent['controls_rejected'] != list(TIMEOUT_FALLBACK_CONCURRENT_CONTROLS)
+            or concurrent['provenance']['assemblies'] != fallback_provenance['assemblies']
+            or concurrent['provenance']['runtime'] != fallback_provenance['runtime']
+            or concurrent['provenance']['culture'] != fallback_provenance['culture']
+            or concurrent['provenance']['concurrent'] is not True
+            or len(concurrent['process_ids']) != 2 or len(set(concurrent['process_ids'])) != 2
+            or any(type(pid) is not int or pid <= 0 for pid in concurrent['process_ids'])
+            or set(concurrent['raw_sha256']) != {'a', 'b'}
+            or any(len(value) != 64 for value in concurrent['raw_sha256'].values())
+            or concurrent['trial'] != {
+                'replies': concurrent_replies,
+                'published': {'rcode': 0, 'records': [{'type': 1, 'ttl': 60}], 'ede': []},
+                'first_peer': [{'edns': True}, {'edns': False}],
+                'while_held_peer_queries': 0,
+                'warm_peer_queries': 0,
+            }):
+        raise ValueError('S05 original concurrent plain-fallback observation changed')
 print('S05 pinned original shared the DO=0 and DO=1 lookup during a held plain retry; both received A32 and served warm without a second peer request. Eight controls rejected.')
 timeout_fallback_historical = [
     s05 / 'resolver-timeout-fallback-native-candidate-a.json',
@@ -2914,6 +2923,26 @@ verify_group(ROOT, [ecs_unsolicited_tcp_input_path, ecs_unsolicited_tcp_report_p
              '43566fde998ca2428ad377ed19983a2051b919edead7ed1d8b646d0f89bff4e8',
              'S05 original TCP unsolicited ECS reference')
 print('S05 original TCP forwarder also served an unsolicited scoped A warm across clients and retained the A without ECS metadata.')
+capped_dot_inputs, capped_dot_reference, capped_dot_candidate = [
+    s05 / f'resolver-ecs-capped-dot-{suffix}.json' for suffix in ('inputs', 'reference', 'rust')]
+verify_group(ROOT, [capped_dot_inputs, capped_dot_reference, capped_dot_candidate],
+             'eea8d17df6df9f095982a86ca328b2519bd73bff7092a76fffff0354d4d571cb',
+             'S05 paired capped DoT ECS reference and candidate')
+capped_original = json.loads(capped_dot_reference.read_bytes())
+capped_rust = json.loads(capped_dot_candidate.read_bytes())
+capped_spec = json.loads(capped_dot_inputs.read_bytes())
+verify_ecs_provenance(capped_original['provenance'], capped_spec, 'DnsServer UDP/DoT Forwarder')
+if (len(capped_original['process_ids']) != 2 or len(set(capped_original['process_ids'])) != 2
+        or capped_original['input_sha256'] != hashlib.sha256(capped_dot_inputs.read_bytes()).hexdigest()
+        or capped_rust['reference_sha256'] != hashlib.sha256(capped_dot_reference.read_bytes()).hexdigest()
+        or capped_rust['source_commit'] != capped_original['source_commit']
+        or capped_original['runner_tree'] != subprocess.check_output(
+            ['git', 'rev-parse', capped_original['source_commit'] + ':tools/reference/ResolverReply'],
+            cwd=ROOT, text=True).strip()):
+    raise ValueError('S05 capped DoT ECS reference identity changed')
+verify_capped_dot_pair(capped_rust, capped_original)
+print('S05 capped DoT ECS matched one cold request and warm reuse. Cold source prefix and upstream DO differ.')
+
 ecs_unsolicited_dot_input_path = s05 / 'resolver-ecs-unsolicited-dot-inputs.json'
 ecs_unsolicited_dot_report_path = s05 / 'resolver-ecs-unsolicited-dot-reference.json'
 ecs_unsolicited_dot_input_bytes = ecs_unsolicited_dot_input_path.read_bytes()

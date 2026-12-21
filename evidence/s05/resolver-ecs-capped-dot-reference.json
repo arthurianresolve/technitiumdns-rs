@@ -1,0 +1,70 @@
+{
+  "case": "S05-ECS-001",
+  "source_commit": "e432bb2cb424c8f986ed2411fdcf2d960c78e66c",
+  "process_ids": [
+    226712,
+    226777
+  ],
+  "runner_tree": "13230c71d32a56a879e1dc1b79ea1dcf671dedb8",
+  "runner_sha256": "80c4481f71b3ab5474a16b722367ddeb33417001366ecc62356856ae7b907b34",
+  "input_sha256": "73607ce9cadfa06b0b6acff8f1d1313be8f98a5978bcbe88f7186cc8d2a94808",
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "path": "DnsServer UDP/DoT Forwarder",
+    "case_id": "S05-ECS-001",
+    "peer_observer_control": true,
+    "ecs_enabled": true,
+    "forwarder_peer": "127.0.0.11:53011",
+    "observation_ms": 100
+  },
+  "observation": {
+    "clients": [
+      {
+        "id": 20737,
+        "answer": "192.0.2.41",
+        "ttl": 60,
+        "source": 24,
+        "scope": 24
+      },
+      {
+        "id": 20738,
+        "answer": "192.0.2.41",
+        "ttl": 60,
+        "source": 32,
+        "scope": 24
+      }
+    ],
+    "cache": {
+      "address": "192.0.2.41",
+      "ttl": 60,
+      "ecs_source": 32,
+      "ecs_scope": 24
+    },
+    "tls_names": [
+      "localhost"
+    ],
+    "peer_requests": [
+      1,
+      0
+    ],
+    "upstream_source": 24,
+    "upstream_address": "198.51.100.0",
+    "upstream_opt_flags": 0,
+    "upstream_udp_payload": 1232
+  }
+}

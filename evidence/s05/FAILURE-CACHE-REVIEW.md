@@ -453,6 +453,12 @@ work, cache state, assembly identity and process identity. The capture
 records both process IDs, raw-run digests and the pinned runner source; raw
 traces remain ignored under `.reference/`.
 
+After the DoT ECS capture changed the shared runner, two new original
+processes reproduced all four replies, the cache lookup and the two peer
+requests. The offline verifier checks the earlier source at its measured
+revision and the new capture against the current harness.
+[Refreshed concurrent capture](resolver-timeout-fallback-concurrent-e432bb2.json)
+
 The [pinned resolver task key](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5937)
 includes question and ECS, with no DO bit; this is consistent with the
 observed coalescing. The Rust candidate creates separate DO=0 and DO=1
