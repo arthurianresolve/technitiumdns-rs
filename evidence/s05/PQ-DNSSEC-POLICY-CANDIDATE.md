@@ -227,3 +227,22 @@ digest and reject incomplete loopback isolation. Q044 remains open for
 mixed-zone transitions, rollover, pinned-original policy evidence, live
 external interoperability, independent review, MC/DC and integrated S05
 acceptance.
+
+## Isolated named trust anchors
+
+At `b8f2a51`, the validation-profile test failed in the first valid dual-chain
+scenario under strict policy. It requested `example.com. IN DS` from the
+synthetic peer, although the fixture’s only trust anchor was at
+`example.com.` and the peer served no parent zone. The query could not yield
+an authenticated parent-side DS through that anchor. Ordinary validation,
+the two full-daemon matrices and signed ECS with a root anchor passed.
+
+The strict validator now checks the trust-anchor boundary before requesting
+that DS. A DS below the local anchor still uses its parent chain. When a
+classical child anchor and an enclosing parent anchor are both configured,
+the validator still looks up DS and requires an advertised PQ path.
+The resolver-spike suite covers this distinction with algorithms 18 and 19,
+valid and altered signatures, and peer query counts. A trust-store regression
+covers exact, descendant, sibling, enclosing and root anchor configurations.
+The original C# server has no observed counterpart for this opt-in policy.
+Independent compatibility review remains pending under S05-PQ-DNSSEC-002.

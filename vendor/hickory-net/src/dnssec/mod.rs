@@ -1350,6 +1350,16 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         zone: &Name,
         options: DnsRequestOptions,
     ) -> Result<bool, ProofError> {
+        // A parent-side DS at the apex of a locally anchored island cannot
+        // authenticate through that island. Descendant DS queries, and DS
+        // queries with a configured ancestor trust anchor, still use DNSSEC.
+        if self
+            .trust_anchor
+            .is_isolated_named_anchor(&LowerName::from(zone))
+        {
+            return Ok(false);
+        }
+
         // Inspect the authenticated DS signal using ordinary DNSSEC rules.
         // Applying this policy to the lookup itself would recursively ask
         // whether its parent-side DS and denial RRsets need the same signal.

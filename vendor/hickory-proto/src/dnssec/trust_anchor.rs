@@ -112,6 +112,22 @@ impl TrustAnchors {
         }
     }
 
+    /// Whether this name has a local trust anchor and no trust anchor above it.
+    ///
+    /// DS is parent-side data. With this anchor configuration, a DS at the
+    /// named apex has no authentication path through its parent.
+    pub fn is_isolated_named_anchor(&self, name: &LowerName) -> bool {
+        self.root_public_keys.is_empty()
+            && self
+                .other_public_keys
+                .iter()
+                .any(|(owner, _)| owner == name)
+            && !self
+                .other_public_keys
+                .iter()
+                .any(|(owner, _)| owner != name && owner.zone_of(name))
+    }
+
     /// Inserts a trusted public key for a specific name.
     pub fn insert_with_name<P: PublicKey + ?Sized>(
         &mut self,
@@ -209,6 +225,27 @@ mod tests {
         assert_eq!(trust.get(1).unwrap().public_bytes(), ROOT_ANCHOR_2024);
         let pub_key = PublicKeyBuf::new(ROOT_ANCHOR_2024.to_owned(), Algorithm::RSASHA256);
         assert!(trust.contains(&pub_key));
+    }
+
+    #[test]
+    fn named_anchor_boundary_respects_enclosing_anchors() {
+        use crate::rr::{LowerName, Name};
+
+        let name = |s| LowerName::from(Name::from_ascii(s).unwrap());
+        let child = name("child.example.");
+        let parent = name("example.");
+        let key = PublicKeyBuf::new(ROOT_ANCHOR_2024.to_owned(), Algorithm::RSASHA256);
+        let mut trust = TrustAnchors::empty();
+        trust.insert_with_name(&key, name("sibling.example."));
+        assert!(!trust.is_isolated_named_anchor(&child));
+        trust.insert_with_name(&key, child.clone());
+        assert!(trust.is_isolated_named_anchor(&child));
+        assert!(!trust.is_isolated_named_anchor(&name("host.child.example.")));
+        trust.insert_with_name(&key, parent.clone());
+        assert!(!trust.is_isolated_named_anchor(&child));
+        assert!(trust.is_isolated_named_anchor(&parent));
+        trust.insert(&key);
+        assert!(!trust.is_isolated_named_anchor(&parent));
     }
 
     #[test]

@@ -389,6 +389,14 @@ async fn dual_chain_policy(pq_algorithm: Algorithm, require_pq: bool) {
             true,
             true,
         ),
+        (
+            "classical_anchor_with_parent_bad_pq_leaf",
+            None,
+            Some(pq_algorithm),
+            false,
+            true,
+            false,
+        ),
         ("pq_dnskey_missing", None, None, false, true, false),
         ("pq_leaf_missing", None, None, false, true, false),
         (
@@ -487,17 +495,22 @@ async fn dual_chain_policy(pq_algorithm: Algorithm, require_pq: bool) {
             }
             Ok(reply)
         });
-        let anchor = if name.starts_with("pq_anchor_") || name == "classical_anchor_bad_pq_leaf" {
-            let key = if name.starts_with("pq_anchor_") {
-                &pq
-            } else {
-                &classical
-            };
+        let pq_anchor = name.starts_with("pq_anchor_");
+        let parent_and_child = name == "classical_anchor_with_parent_bad_pq_leaf";
+        let child_anchor = pq_anchor || name == "classical_anchor_bad_pq_leaf" || parent_and_child;
+        let anchor = if child_anchor {
+            let key = if pq_anchor { &pq } else { &classical };
             let mut anchors = TrustAnchors::empty();
             anchors.insert_with_name(
                 &key.key().to_public_key().unwrap(),
                 hickory_resolver::proto::rr::LowerName::from(owner),
             );
+            if parent_and_child {
+                anchors.insert_with_name(
+                    &parent.key().to_public_key().unwrap(),
+                    hickory_resolver::proto::rr::LowerName::from(parent.signer_name()),
+                );
+            }
             Arc::new(anchors)
         } else {
             Arc::clone(&zone.anchor)
@@ -540,7 +553,9 @@ async fn dual_chain_policy(pq_algorithm: Algorithm, require_pq: bool) {
                 }
             })
             .await
-            .unwrap();
+            .unwrap_or_else(|error| {
+                panic!("{pq_algorithm:?} require_pq={require_pq} {name}: {error}")
+            });
         assert_eq!(result.proof == Some("secure"), secure, "{name}: {result:?}");
         assert_eq!(
             result.validation_error.is_some(),
@@ -552,8 +567,8 @@ async fn dual_chain_policy(pq_algorithm: Algorithm, require_pq: bool) {
                 .queries
                 .iter()
                 .any(|row| row.query_type == RecordType::DS),
-            !(name.starts_with("pq_anchor_") || name == "classical_anchor_bad_pq_leaf"),
-            "configured anchors must not fetch parent DS: {name}",
+            !child_anchor || (parent_and_child && require_pq),
+            "unexpected parent DS lookup state: {name}",
         );
         assert!(
             trace

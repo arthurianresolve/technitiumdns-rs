@@ -40,6 +40,15 @@ the patch until the same behavior is fixed and verified in a pinned upstream
 release. See RFC 4035 section 5.3.1 for DNSKEY authentication and RRSIG
 validity requirements.
 
+The strict advertised-PQ policy checks parent-side DS data when an enclosing
+trust anchor can authenticate it. At a named anchor with no trusted ancestor,
+it validates from the local key. Before this correction, a valid signed lookup
+under an isolated named anchor failed when the peer had no parent DS response.
+The resolver-spike dual-chain regression also configures a trusted parent and
+a classical child anchor together. In that case strict validation still
+queries DS and rejects a bad advertised PQ leaf signature for algorithms
+18 and 19. [Policy evidence](../../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors)
+
 The algorithm-19 increment adds a per-validator `MtlLadderCache` and gathers
 signed ladders across response sections before RRset validation. An
 independently generated deduplicated response reproduced a false Bogus result
