@@ -499,7 +499,16 @@ zero_denial_native_current_paths = [zero_denial_native_current_dir / name for na
                                     ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
 verify_group(ROOT, zero_denial_native_current_paths,
              '7a08f4df417772a66ea6869cd4a6dbb664426e03b551bca9f52553fe8cd57947',
-             'S05 current 35982ed native TTL-zero scoped denial pair')
+             'S05 archived 35982ed native TTL-zero scoped denial pair')
+verify_native_zero_denial_export(zero_denial_native_current_dir,
+                                 zero_denial_spec, zero_denial_reference,
+                                 require_current=False)
+zero_denial_native_current_dir = s05 / 'resolver-ecs-zero-denial-native-current-e2b7d5e'
+zero_denial_native_current_paths = [zero_denial_native_current_dir / name for name in
+                                    ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
+verify_group(ROOT, zero_denial_native_current_paths,
+             'f3539984edf7c38e77165871f732db5db5b1d0d1469bc865c4a3a8cc7b5d6388',
+             'S05 current e2b7d5e native TTL-zero scoped denial pair')
 verify_native_zero_denial_export(zero_denial_native_current_dir,
                                  zero_denial_spec, zero_denial_reference,
                                  require_current=True)
@@ -1991,12 +2000,24 @@ timeout_fallback_current_runs = [timeout_fallback_current_dir / name for name in
                                  ('candidate-a.json', 'candidate-b.json')]
 timeout_fallback_current_pair = timeout_fallback_current_dir / 'comparison.json'
 if json.loads(timeout_fallback_current_pair.read_bytes()) != compare_native_timeout_fallback(
+        *timeout_fallback_current_runs, require_current=False):
+    raise ValueError('S05 archived 35982ed timeout-fallback pair comparison changed')
+verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
+                    s05 / 'resolver-timeout-fallback-reference.json',
+                    *timeout_fallback_current_runs, timeout_fallback_current_pair],
+             'ba06683e6ce25c92f43ca467b0ad36ccc1afe70964fb194b80c54647bc992282',
+             'S05 archived 35982ed proof-aware native EDNS timeout-fallback pair')
+timeout_fallback_current_dir = s05 / 'resolver-timeout-fallback-native-current-e2b7d5e'
+timeout_fallback_current_runs = [timeout_fallback_current_dir / name for name in
+                                 ('candidate-a.json', 'candidate-b.json')]
+timeout_fallback_current_pair = timeout_fallback_current_dir / 'comparison.json'
+if json.loads(timeout_fallback_current_pair.read_bytes()) != compare_native_timeout_fallback(
         *timeout_fallback_current_runs, require_current=True):
     raise ValueError('S05 current timeout-fallback pair comparison changed')
 verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
                     s05 / 'resolver-timeout-fallback-reference.json',
                     *timeout_fallback_current_runs, timeout_fallback_current_pair],
-             'ba06683e6ce25c92f43ca467b0ad36ccc1afe70964fb194b80c54647bc992282',
+             'a23f1cd8e8dceb380ce67709bca04052400ef5cf7b0b7e0c998863acd737ebe9',
              'S05 current proof-aware native EDNS timeout-fallback source-bound pair')
 print('S05 current proof-aware EDNS timeout-fallback pair matched the original [2,0] peer counts; nine controls rejected.')
 if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),

@@ -411,9 +411,9 @@ The `8dd1782` source-bound pairs above predate this change. The offline
 verifier checks them against their captured commits and does not claim that
 they establish behavior on this candidate.
 
-Two [current-source timeout-fallback daemon runs](resolver-timeout-fallback-native-current-35982ed/comparison.json)
+Two [historical timeout-fallback daemon runs](resolver-timeout-fallback-native-current-35982ed/comparison.json)
 at `35982ed` again returned the original A/TTL and `[2,0]` peer work. Nine
-mutation controls rejected altered reports. A separate [current-source
+mutation controls rejected altered reports. A separate [historical
 TTL-zero denial pair](resolver-ecs-zero-denial-native-current-35982ed/comparison.json)
 kept the prior typed client and peer outcomes and rejected nine controls.
 These sequential schedules do not exercise late plain versus complete reply
@@ -431,3 +431,10 @@ reply evicted the complete entry. On the corrected source it passed three
 runs, including the full nine-test resolver failure file. This is a
 candidate-only daemon regression; the pinned-original concurrency result,
 direct cache metadata and independent adjudication remain open.
+
+At `e2b7d5e`, the [current timeout-fallback pair](resolver-timeout-fallback-native-current-e2b7d5e/comparison.json)
+again matched the original A/TTL and `[2,0]` peer work. The [current TTL-zero
+denial pair](resolver-ecs-zero-denial-native-current-e2b7d5e/comparison.json)
+retained the prior typed client and peer outcomes. Both source-bound pairs
+passed their nine mutation controls. The late-ordering test above supplies
+the distinct daemon race check; these pairs remain sequential.
