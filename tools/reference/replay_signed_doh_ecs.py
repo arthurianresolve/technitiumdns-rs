@@ -1,4 +1,4 @@
-"""Compare S05-ECS-001 over HTTP/2 using fresh peers and the frozen UDP client queries."""
+"""Compare S05-ECS-001 over HTTP/2 with fresh peers and explicit IPv4 or IPv6 ECS."""
 
 import cryptography
 import ipaddress
@@ -15,16 +15,15 @@ import time
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from compare_resolver_validation_ecs import (
-    Ed25519PublicKey, ecs_fields, opt, question_wire, signature_metadata, verify_leaf_signature,
+    Ed25519PublicKey, opt, question_wire, signature_metadata, verify_leaf_signature,
 )
 from policy_report_wire import record_sections, report_text
 from replay_daemon_dnssec import certificates, observations, wait_file
+from replay_native_ecs_private import parse_ecs_option
 from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import ROOT, daemon
 from runtime_source import capture_runtime_source
-
-
-from signed_doh_ecs_record import HOST, INPUT, ORIGINAL, RUST, sha
+from signed_doh_ecs_record import HOST, fixtures, sha
 
 
 PEER = '127.0.0.12'
@@ -62,7 +61,9 @@ def client_result(row, baseline, spec, public, signature, valid):
             and wire[12:12 + len(question)] == question, 'client reply header or question differs')
     options = opt(extra[0], udp_size=spec['udp_limit'], do=True)
     require(all(code in (8, 15) for code, _ in options), 'unexpected client option')
-    subnet, = [ecs_fields(body) for code, body in options if code == 8]
+    subnet = parse_ecs_option(extra[0].data)
+    require(subnet is not None and subnet.pop('family') == (2 if spec.get('ecs_family') == 6 else 1),
+            'client ECS family differs')
     _, ede = report_text((), [(41, extra[0].ttl, extra[0].data)])
     value = dict(id=ident, phase=row['phase'], cd=bool(flags & 16), ad=bool(flags & 32),
                  rcode=flags & 15, answers=[r.kind for r in answers], reply_ecs=subnet,
@@ -121,7 +122,8 @@ def trial(implementation, index, spec, original, candidate, runner, peer_binary,
                                  ecs=True, source='127.0.0.22', fixture_key=list((root / 'key').read_bytes()))
                     processes, rows = [], []
                     with daemon(None, views=[dict(clients='127.0.0.0/8', default=route)],
-                                processes=processes, environment=env, max_ecs_v4=spec['max_source']) as (client, _):
+                                processes=processes, environment=env,
+                                **{f"max_ecs_v{spec.get('ecs_family', 4)}": spec['max_source']}) as (client, _):
                         pid = processes[0].pid
                         require(sha(Path(f'/proc/{pid}/exe')) == sha(Path(sys.argv[1])),
                                 'running daemon executable differs')
@@ -163,13 +165,15 @@ def trial(implementation, index, spec, original, candidate, runner, peer_binary,
 
 def main():
     require_isolated_namespace()
-    _, daemon_path, peer_path, runner_path, outer = sys.argv
+    require(len(sys.argv) in (5, 6), 'expected DAEMON PEER RUNNER_DIR OUTER_NAMESPACE [4|6]')
+    daemon_path, peer_path, runner_path, outer = sys.argv[1:5]
+    family = int(sys.argv[5]) if len(sys.argv) == 6 else 4
     require(cryptography.__version__ == '43.0.0', 'expected cryptography 43.0.0')
-    spec, original, candidate = [json.loads(p.read_bytes()) for p in (INPUT, ORIGINAL, RUST)]
+    spec, original, candidate, inputs = fixtures(family)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     runs = [trial(impl, index, spec, original, candidate, Path(runner_path), peer_path, outer)
             for impl in ('original', 'rust') for index in range(len(spec['trials']))]
-    print(json.dumps(dict(case=spec['case'], source_commit=commit,
+    print(json.dumps(dict(ecs_family=family, case=spec['case'], source_commit=commit,
                           runtime_source=capture_runtime_source(ROOT, commit),
                           namespace=os.readlink('/proc/self/ns/net'), crypto_version=cryptography.__version__,
                           source_trees={path: subprocess.check_output(
@@ -177,7 +181,7 @@ def main():
                               for path in ('tools/reference', 'tools/resolver-spike')},
                           binary_sha256=dict(daemon=sha(Path(daemon_path)), peer=sha(Path(peer_path)),
                                              runner=sha(Path(runner_path) / 'ResolverValidation.dll')),
-                          fixture_sha256={p.name: sha(p) for p in (INPUT, ORIGINAL, RUST)}, runs=runs)))
+                          fixture_sha256={p.name: sha(p) for p in inputs}, runs=runs)))
 
 
 if __name__ == '__main__':

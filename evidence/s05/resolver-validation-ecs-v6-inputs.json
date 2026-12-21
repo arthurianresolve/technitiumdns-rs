@@ -1,0 +1,73 @@
+{
+  "case": "S05-ECS-001",
+  "zone": "",
+  "name": "lab.example.com",
+  "address": "192.0.2.1",
+  "peer": "127.0.0.12:8854",
+  "udp_limit": 1232,
+  "max_source": 56,
+  "first_id": 15300,
+  "observation_ms": 50,
+  "bouncy_castle_sha256": "ef92fc661e8d7ba8ec4d39a7cdfcdba41f14cb327f0d24fe79d0b5bb428899b5",
+  "trials": [
+    {
+      "scenario": "signed_ecs",
+      "validation": true
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "validation": true
+    }
+  ],
+  "queries": [
+    {
+      "phase": "cold_cd_left",
+      "cd": true,
+      "client_ecs": {
+        "address": "2001:db8:1:100::77",
+        "source": 128
+      }
+    },
+    {
+      "phase": "warm_cd_left",
+      "cd": true,
+      "client_ecs": {
+        "address": "2001:db8:1:1fe::88",
+        "source": 128
+      }
+    },
+    {
+      "phase": "cold_cd_right",
+      "cd": true,
+      "client_ecs": {
+        "address": "2001:db8:1:200::77",
+        "source": 128
+      }
+    },
+    {
+      "phase": "warm_cd_right",
+      "cd": true,
+      "client_ecs": {
+        "address": "2001:db8:1:2fe::88",
+        "source": 128
+      }
+    },
+    {
+      "phase": "cold_checked_left",
+      "cd": false,
+      "client_ecs": {
+        "address": "2001:db8:1:1aa::99",
+        "source": 128
+      }
+    },
+    {
+      "phase": "warm_checked_left",
+      "cd": false,
+      "client_ecs": {
+        "address": "2001:db8:1:1bb::111",
+        "source": 128
+      }
+    }
+  ],
+  "ecs_family": 6
+}

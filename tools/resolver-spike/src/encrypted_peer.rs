@@ -337,12 +337,9 @@ impl Session {
         require(
             query.metadata.message_type == MessageType::Query
                 && query.metadata.recursion_desired
-                && !query
-                    .edns
-                    .as_ref()
-                    .is_some_and(|edns| {
-                        !self.allow_ecs && edns.options().get(EdnsCode::Subnet).is_some()
-                    }),
+                && !query.edns.as_ref().is_some_and(|edns| {
+                    !self.allow_ecs && edns.options().get(EdnsCode::Subnet).is_some()
+                }),
             "encrypted peer received wrong flags or public ECS",
         )?;
         self.trace.lock().unwrap().queries.push(Observation {

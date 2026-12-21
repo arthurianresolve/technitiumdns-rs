@@ -749,9 +749,13 @@ pub(crate) async fn serve_at(
                 && question.query_type() == RecordType::A
                 && let Some(subnet) = one_ecs(message)?
             {
-                if !matches!(subnet.addr(), IpAddr::V4(_)) || subnet.source_prefix() < 24 {
+                let scope = match subnet.addr() {
+                    IpAddr::V4(_) => 24,
+                    IpAddr::V6(_) => 56,
+                };
+                if subnet.source_prefix() < scope {
                     return Err(io::Error::other(
-                        "signed DoT peer leaf source is outside fixture",
+                        "signed encrypted peer leaf source is outside fixture",
                     ));
                 }
                 reply
@@ -761,7 +765,7 @@ pub(crate) async fn serve_at(
                     .insert(EdnsOption::Subnet(ClientSubnet::new(
                         subnet.addr(),
                         subnet.source_prefix(),
-                        24,
+                        scope,
                     )));
             }
             let record = serde_json::json!({
@@ -778,8 +782,10 @@ pub(crate) async fn serve_at(
             Ok(reply)
         });
         ready(&root)?;
-        return encrypted_peer::serve_with_gate(&listener, tls, transport, &trace, respond, true, None)
-            .await;
+        return encrypted_peer::serve_with_gate(
+            &listener, tls, transport, &trace, respond, true, None,
+        )
+        .await;
     }
 
     let root_socket = tokio::net::UdpSocket::bind(address).await?;

@@ -88,7 +88,11 @@ bool ecsTrial = spec.GetProperty("case").GetString() == "S05-ECS-001";
 if (ecsTrial)
 {
     server.EDnsClientSubnet = true;
-    server.EDnsClientSubnetIPv4PrefixLength = spec.GetProperty("max_source").GetByte();
+    byte cap = spec.GetProperty("max_source").GetByte();
+    if (spec.TryGetProperty("ecs_family", out var family) && family.GetInt32() == 6)
+        server.EDnsClientSubnetIPv6PrefixLength = cap;
+    else
+        server.EDnsClientSubnetIPv4PrefixLength = cap;
 }
 bool stale = trial.TryGetProperty("release", out _);
 if (stale)
@@ -150,10 +154,12 @@ else
                 throw new InvalidDataException("Invalid validation ECS client fixture");
             IPAddress address = IPAddress.Parse(ecs.GetProperty("address").GetString()!);
             byte[] octets = address.GetAddressBytes();
-            if (octets.Length != 4 || octets[0] != 198 || octets[1] != 51 || octets[2] is not (100 or 101)
-                || ecs.GetProperty("source").GetByte() != 32)
+            bool synthetic = octets is [198, 51, 100 or 101, _]
+                or [0x20, 0x01, 0x0d, 0xb8, ..];
+            byte clientPrefix = ecs.GetProperty("source").GetByte();
+            if (!synthetic || clientPrefix != octets.Length * 8)
                 throw new InvalidDataException("Validation ECS address is outside the synthetic fixture");
-            clientOptions = EDnsClientSubnetOptionData.GetEDnsClientSubnetOption(32, 0, address);
+            clientOptions = EDnsClientSubnetOptionData.GetEDnsClientSubnetOption(clientPrefix, 0, address);
         }
         var request = new DnsDatagram(id++, false, DnsOpcode.StandardQuery, false, false, true, false,
             false, query.GetProperty("cd").GetBoolean(), DnsResponseCode.NoError, [question],
