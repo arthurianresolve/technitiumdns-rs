@@ -139,7 +139,8 @@ def paired_reads(named_log, ecs_family, first_strict):
     return dict(reads=reads), previous
 
 
-def trial(named, daemon, mode, scenario, strict, group, require_hybrid, ecs_family=None, paired=False):
+def trial(named, daemon, mode, scenario, strict, group, require_hybrid, ecs_family=None,
+          paired=False, observe_cache=False):
     require_isolated_namespace()
     subprocess.run(['ip', '-6', 'addr', 'add', SOURCE + '/128', 'dev', 'lo', 'nodad'], check=True)
     if paired:
@@ -201,6 +202,11 @@ controls {{}};
                     require(repeat[:len(queries)] == queries, 'BIND query log changed between reads')
                     result = dict(cold=cold, warm=warm, cold_queries=[r[3:] for r in queries],
                                   warm_queries=[r[3:] for r in repeat[len(queries):]])
+            if observe_cache:
+                marker = 'synthetic-bind-ecs-cache '
+                result['cache'] = [json.loads(line.removeprefix(marker))
+                                   for line in (root / 'daemon.log').read_text().splitlines()
+                                   if line.startswith(marker)]
             return dict(mode=mode, scenario=scenario, strict=strict, peer_group=group,
                         require_hybrid=require_hybrid, named_pid=server.pid,
                         daemon_pid=resolver.pid, namespace=os.readlink('/proc/self/ns/net'),
@@ -339,6 +345,15 @@ def verify_ecs_matrix(control, families, paired_views, previous, *, require_curr
                         'shared policy view differs from its isolated control')
 
 
+def build_daemon(root):
+    build = subprocess.check_output(['cargo', '+1.99.1', 'build', '--locked', '--offline',
+        '-p', 'tdnsd', '--features', 'tdns-resolver/fixture-roots', '--message-format=json'],
+        cwd=root, text=True)
+    daemon, = [Path(row['executable']) for row in map(json.loads, build.splitlines())
+               if row.get('executable') and row['target']['name'] == 'tdnsd']
+    return daemon
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--named', required=True, type=Path)
@@ -350,15 +365,19 @@ def main():
     parser.add_argument('--strict', action='store_true')
     parser.add_argument('--classical-peer', action='store_true')
     parser.add_argument('--require-hybrid', action='store_true')
+    parser.add_argument('--observe-cache', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.paired_views and not args.ecs_family:
         parser.error('--paired-views needs --ecs-family')
+    if args.observe_cache and not (args.child and args.paired_views):
+        parser.error('--observe-cache requires a paired-view child')
     named = args.named.resolve()
     if args.child:
         require(args.daemon is not None and args.scenario in SCENARIOS, 'child needs binary and zone')
         daemon = args.daemon.resolve()
         print(json.dumps(trial(named, daemon, args.child, args.scenario, args.strict,
-                               'X25519' if args.classical_peer else HYBRID, args.require_hybrid, args.ecs_family, args.paired_views)))
+                               'X25519' if args.classical_peer else HYBRID, args.require_hybrid,
+                               args.ecs_family, args.paired_views, args.observe_cache)))
         return
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     require(not args.daemon, 'parent capture builds the daemon from its measured source')
@@ -366,12 +385,7 @@ def main():
     paths = ['tools/reference', str(FIXTURES.relative_to(ROOT))]
     require(not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all', '--', *paths],
                                         cwd=ROOT), 'commit capture tools and signed fixtures before measuring')
-    build = subprocess.check_output(['cargo', '+1.99.1', 'build', '--locked', '--offline',
-        '-p', 'tdnsd', '--features', 'tdns-resolver/fixture-roots', '--message-format=json'], cwd=ROOT, text=True)
-    executables = [row['executable'] for row in map(json.loads, build.splitlines())
-                   if row.get('executable') and row['target']['name'] == 'tdnsd']
-    require(len(executables) == 1, 'expected one tdnsd build artifact')
-    daemon = Path(executables[0])
+    daemon = build_daemon(ROOT)
     version = subprocess.check_output([named, '-V'], text=True).splitlines()
     record = dict(case='S05-PQ-DNSSEC-002', source_commit=commit,
                   runtime_source=snapshot,
