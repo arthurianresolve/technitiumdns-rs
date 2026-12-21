@@ -230,6 +230,20 @@ cleared the retry on replacement. In the [separate late-failure schedule](resolv
 stale eligibility expired before failure publication. The observer saw the
 expired entry removed, the caller’s failure cached, and fresh recovery.
 
+## Offline recovery checks
+
+The verifier previously accepted a scoped key substituted in both the fresh
+and stale snapshots, a fresh replacement with the wrong validation or stale
+policy, and a referral timestamp before prime expiry. It now checks the
+unscoped signature-capable entry, compares the full replacement metadata
+to the prime entry with its updated TTL, and requires the referral request
+to start at least one prime TTL after the prime response. The stock and
+instrumented `023c40b` binaries passed both deadline orders again. Two further
+runs per variant confirmed that a failure published after eligibility expired
+removed the stale entry and that fresh recovery cleared the failure.
+[Recovery controls](../../tools/reference/test_recovery_evidence.py) ·
+[Cache-key controls](../../tools/reference/test_observe_stale_referral_cache.py)
+
 ## Reproduce
 
 Run from the repository root with the pinned isolated reference build present:

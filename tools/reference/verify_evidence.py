@@ -14,6 +14,7 @@ from observe_expired_stale_cache import check_record as verify_expired_stale_cac
 from observe_plain_cache import verify_record as verify_plain_cache_record
 from replay_stale_referral_recovery import verify_recovery
 from signed_doh_ecs_record import verify as verify_signed_doh_ecs
+from observe_signed_doh_cache import check_cache as verify_signed_doh_cache
 from observe_stale_referral_cache import verify_record as verify_stale_referral_cache_record
 from runtime_source import validate_runtime_source
 from compare_pq_policy import verify_record as verify_pq_policy_record
@@ -3014,6 +3015,17 @@ for revision, expected_digest in [
             raise ValueError('S05 signed ECS family or shared binaries differ')
         verify_signed_doh_ecs(report, require_current=revision == current_s05_short)
 print(f'S05 signed DoH replay at {current_s05_short} verified 96 IPv4/IPv6 ECS client replies and ordered peer work.')
+
+signed_cache_paths = [s05 / f'resolver-validation-ecs-doh2-{role}-v{family}-e763487.json'
+                      for family in (4, 6) for role in ('stock', 'cache')]
+verify_group(ROOT, signed_cache_paths, 'a5ab3748588eca8bf37d13b9c9d29723dbc4b2b2cf2b70002b985acbf93eb3bc',
+             'S05 signed DoH stock and cache observer')
+for family, stock_path, cache_path in zip((4, 6), signed_cache_paths[::2], signed_cache_paths[1::2], strict=True):
+    stock = json.loads(stock_path.read_bytes())
+    if stock['ecs_family'] != family:
+        raise ValueError('signed DoH cache control family differs')
+    verify_signed_doh_cache(json.loads(cache_path.read_bytes()), stock)
+print('S05 signed DoH cache observer matched 48 returned entries to their scope, proof and hit state.')
 
 ecs_unsolicited_dot_input_path = s05 / 'resolver-ecs-unsolicited-dot-inputs.json'
 ecs_unsolicited_dot_report_path = s05 / 'resolver-ecs-unsolicited-dot-reference.json'

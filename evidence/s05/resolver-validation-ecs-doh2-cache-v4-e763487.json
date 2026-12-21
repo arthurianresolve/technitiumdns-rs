@@ -1,0 +1,816 @@
+{
+  "replay": {
+    "ecs_family": 4,
+    "case": "S05-ECS-001",
+    "source_commit": "e76348737714e077340968323076d9dbd9793716",
+    "runtime_source": {
+      "schema": 1,
+      "objects": {
+        "crates": "82cea501fe341ce24c1289cf3835a24a8fcba9b5",
+        "vendor": "b9e548b285f6513ecfaab7078c36fe018b6b23b6",
+        "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+        "Cargo.lock": "76d411a2e2a12304481678b5febf31161e5cf377",
+        "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+        ".cargo": null,
+        "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+      }
+    },
+    "crypto_version": "43.0.0",
+    "source_trees": {
+      "tools/reference": "ec358335ebdbfbc0fceaf785f9036cbcbaedf4f8",
+      "tools/resolver-spike": "8547297cd5483149652290c523f30505fe9ec487"
+    },
+    "binary_sha256": {
+      "daemon": "e363e88c8efb97b75c5642f1a49559184cd0a5c9c027e8aa2687229234da55a2",
+      "peer": "77d2d29c09f724a929cedc6f67dacf18d248dc588844cd8ed8d075a8f308e80f",
+      "runner": "e28ed4f54e545ae2e46a7fb1ab2e8a6a0cb246177cefb94cefecbcdc0ecf909d"
+    },
+    "fixture_sha256": {
+      "resolver-validation-ecs-inputs.json": "3108052841d2cd2e8f31925935cfa790ba1bb015a3a2c3f0b840da8e6520ccd6",
+      "resolver-validation-ecs-reference.json": "32014b967be37791973659dd4c36b63e2c63e232ec2a4d0607cbf76884024ddd",
+      "resolver-validation-ecs-native-candidate-a.json": "e93bde7d0b39feb41c430258bc622ebc85540594545aff98a0fed1451f2a13f6"
+    },
+    "captures": [
+      {
+        "namespace": "net:[4026532696]",
+        "runs": [
+          {
+            "implementation": "original",
+            "scenario": "signed_ecs",
+            "pid": 511594,
+            "peer_pid": 511582,
+            "anchor_sha256": "f40cdc48dfef08834859946e8985f727cef52276d0da5ffaa7118c2195e66bd5",
+            "observation_sha256": "2a272ce2ebec051dec68bfb9c4926a4e78e550231ecc6792eb64b15e97d3f67c"
+          },
+          {
+            "implementation": "original",
+            "scenario": "altered_signature_ecs",
+            "pid": 511690,
+            "peer_pid": 511678,
+            "anchor_sha256": "865921de800acae37e7d31da82a703ad0b922daab64d981cf71ace34265b4255",
+            "observation_sha256": "bb1c2851d015358c2959bff670ed4c2463e094198d3e495dc7ae10993d62cfaa"
+          },
+          {
+            "implementation": "rust",
+            "scenario": "signed_ecs",
+            "pid": 511779,
+            "peer_pid": 511777,
+            "anchor_sha256": "bf78dd59d9dab0e607a622cbce3b119c8c5828b39dfb7098ee3be10bdd6ef784",
+            "observation_sha256": "46430e3bb0bb2f761c2afa936051f2cdb85aa4d0b03553b3512cc4a83fef56d7"
+          },
+          {
+            "implementation": "rust",
+            "scenario": "altered_signature_ecs",
+            "pid": 511794,
+            "peer_pid": 511786,
+            "anchor_sha256": "d7e501de52a9fdc72c41bb8dc2c6a9fce7a918c418acc23f7faaf6e73446306b",
+            "observation_sha256": "4ace6ad89a3f2d77d3d6fee8d951f9fd6f5b521e6ef8038362faf04566ebe896"
+          }
+        ]
+      },
+      {
+        "namespace": "net:[4026532808]",
+        "runs": [
+          {
+            "implementation": "original",
+            "scenario": "signed_ecs",
+            "pid": 511831,
+            "peer_pid": 511818,
+            "anchor_sha256": "ade657f06bea028bbeb044827a2384927c5c8047299a00c7f6a30c37f187b3af",
+            "observation_sha256": "2a272ce2ebec051dec68bfb9c4926a4e78e550231ecc6792eb64b15e97d3f67c"
+          },
+          {
+            "implementation": "original",
+            "scenario": "altered_signature_ecs",
+            "pid": 511942,
+            "peer_pid": 511940,
+            "anchor_sha256": "b8fe8f86be4cb2e2a337ad458f9fc576849805ca4507ffd8e90f6a7a3c7f5bf4",
+            "observation_sha256": "bb1c2851d015358c2959bff670ed4c2463e094198d3e495dc7ae10993d62cfaa"
+          },
+          {
+            "implementation": "rust",
+            "scenario": "signed_ecs",
+            "pid": 512053,
+            "peer_pid": 512050,
+            "anchor_sha256": "ef63bcaa2702117435c137c44783ccaa1ca028f4d7108eb6d1886ee5f18f878b",
+            "observation_sha256": "46430e3bb0bb2f761c2afa936051f2cdb85aa4d0b03553b3512cc4a83fef56d7"
+          },
+          {
+            "implementation": "rust",
+            "scenario": "altered_signature_ecs",
+            "pid": 512074,
+            "peer_pid": 512072,
+            "anchor_sha256": "63a9a87acf7557c478269f0af502d1978d47234d22da2cd6c6631652c137a1ba",
+            "observation_sha256": "4ace6ad89a3f2d77d3d6fee8d951f9fd6f5b521e6ef8038362faf04566ebe896"
+          }
+        ]
+      }
+    ]
+  },
+  "snapshots": [
+    [
+      {
+        "client": "198.51.100.77",
+        "entries": 1,
+        "failures": 0,
+        "flights": 0,
+        "pid": 511779,
+        "selected": {
+          "cached_hit": false,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.100.88",
+        "entries": 1,
+        "failures": 0,
+        "flights": 0,
+        "pid": 511779,
+        "selected": {
+          "cached_hit": true,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.101.77",
+        "entries": 2,
+        "failures": 0,
+        "flights": 0,
+        "pid": 511779,
+        "selected": {
+          "cached_hit": false,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.101.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.101.88",
+        "entries": 2,
+        "failures": 0,
+        "flights": 0,
+        "pid": 511779,
+        "selected": {
+          "cached_hit": true,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.101.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.100.99",
+        "entries": 3,
+        "failures": 0,
+        "flights": 0,
+        "pid": 511779,
+        "selected": {
+          "cached_hit": false,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Secure"
+            ],
+            [
+              46,
+              "Secure"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false
+        }
+      },
+      {
+        "client": "198.51.100.111",
+        "entries": 3,
+        "failures": 0,
+        "flights": 0,
+        "pid": 511779,
+        "selected": {
+          "cached_hit": true,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Secure"
+            ],
+            [
+              46,
+              "Secure"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false
+        }
+      },
+      {
+        "client": "198.51.100.77",
+        "entries": 1,
+        "failures": 0,
+        "flights": 0,
+        "pid": 511794,
+        "selected": {
+          "cached_hit": false,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.100.88",
+        "entries": 1,
+        "failures": 0,
+        "flights": 0,
+        "pid": 511794,
+        "selected": {
+          "cached_hit": true,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.101.77",
+        "entries": 2,
+        "failures": 0,
+        "flights": 0,
+        "pid": 511794,
+        "selected": {
+          "cached_hit": false,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.101.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.101.88",
+        "entries": 2,
+        "failures": 0,
+        "flights": 0,
+        "pid": 511794,
+        "selected": {
+          "cached_hit": true,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.101.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.100.99",
+        "entries": 3,
+        "failures": 0,
+        "flights": 0,
+        "pid": 511794,
+        "selected": {
+          "cached_hit": false,
+          "covering": true,
+          "diagnostic": true,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 5,
+          "unchecked": false
+        }
+      },
+      {
+        "client": "198.51.100.111",
+        "entries": 3,
+        "failures": 0,
+        "flights": 0,
+        "pid": 511794,
+        "selected": {
+          "cached_hit": true,
+          "covering": true,
+          "diagnostic": true,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 5,
+          "unchecked": false
+        }
+      }
+    ],
+    [
+      {
+        "client": "198.51.100.77",
+        "entries": 1,
+        "failures": 0,
+        "flights": 0,
+        "pid": 512053,
+        "selected": {
+          "cached_hit": false,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.100.88",
+        "entries": 1,
+        "failures": 0,
+        "flights": 0,
+        "pid": 512053,
+        "selected": {
+          "cached_hit": true,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.101.77",
+        "entries": 2,
+        "failures": 0,
+        "flights": 0,
+        "pid": 512053,
+        "selected": {
+          "cached_hit": false,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.101.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.101.88",
+        "entries": 2,
+        "failures": 0,
+        "flights": 0,
+        "pid": 512053,
+        "selected": {
+          "cached_hit": true,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.101.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.100.99",
+        "entries": 3,
+        "failures": 0,
+        "flights": 0,
+        "pid": 512053,
+        "selected": {
+          "cached_hit": false,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Secure"
+            ],
+            [
+              46,
+              "Secure"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false
+        }
+      },
+      {
+        "client": "198.51.100.111",
+        "entries": 3,
+        "failures": 0,
+        "flights": 0,
+        "pid": 512053,
+        "selected": {
+          "cached_hit": true,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Secure"
+            ],
+            [
+              46,
+              "Secure"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false
+        }
+      },
+      {
+        "client": "198.51.100.77",
+        "entries": 1,
+        "failures": 0,
+        "flights": 0,
+        "pid": 512074,
+        "selected": {
+          "cached_hit": false,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.100.88",
+        "entries": 1,
+        "failures": 0,
+        "flights": 0,
+        "pid": 512074,
+        "selected": {
+          "cached_hit": true,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.101.77",
+        "entries": 2,
+        "failures": 0,
+        "flights": 0,
+        "pid": 512074,
+        "selected": {
+          "cached_hit": false,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.101.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.101.88",
+        "entries": 2,
+        "failures": 0,
+        "flights": 0,
+        "pid": 512074,
+        "selected": {
+          "cached_hit": true,
+          "covering": true,
+          "diagnostic": false,
+          "fresh": true,
+          "network": "198.51.101.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true
+        }
+      },
+      {
+        "client": "198.51.100.99",
+        "entries": 3,
+        "failures": 0,
+        "flights": 0,
+        "pid": 512074,
+        "selected": {
+          "cached_hit": false,
+          "covering": true,
+          "diagnostic": true,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 5,
+          "unchecked": false
+        }
+      },
+      {
+        "client": "198.51.100.111",
+        "entries": 3,
+        "failures": 0,
+        "flights": 0,
+        "pid": 512074,
+        "selected": {
+          "cached_hit": true,
+          "covering": true,
+          "diagnostic": true,
+          "fresh": true,
+          "network": "198.51.100.0/24",
+          "proof": [
+            [
+              1,
+              "Indeterminate"
+            ],
+            [
+              46,
+              "Indeterminate"
+            ]
+          ],
+          "retry_set": false,
+          "scope": 24,
+          "stale_allowed": false,
+          "ttl": 5,
+          "unchecked": false
+        }
+      }
+    ]
+  ],
+  "overlay_sha256": {
+    "crates/tdns-resolver/src/pool.rs": "a1bc79bbc350606060878ff1091d0fa68a29f23bc3eba87d7322e12d80bdfe5c",
+    "crates/tdns-resolver/src/reply.rs": "f7f109e8fd0e466c040074c762fb60416d96890c286db2d545c8ecd20de08c48"
+  }
+}

@@ -116,13 +116,17 @@ def verify_probe_source(probe_source, root, commit, *, require_current):
         'tree': probe_tree, 'cargo_lock_sha256': hashlib.sha256(probe_lock).hexdigest()},
         'PQ DNSSEC synthetic peer source changed')
     if require_current:
-        current_tree = subprocess.check_output(
-            ['git', 'rev-parse', 'HEAD:tools/resolver-spike'], cwd=root, text=True).strip()
-        dirty = subprocess.check_output(
-            ['git', 'status', '--porcelain', '--untracked-files=all', '--',
-             'tools/resolver-spike'], cwd=root, text=True).strip()
-        require(probe_tree == current_tree and not dirty,
-                'PQ DNSSEC synthetic peer differs from current source')
+        verify_current_peer_tree(root, probe_tree)
+
+
+def verify_current_peer_tree(root, probe_tree):
+    current_tree = subprocess.check_output(
+        ['git', 'rev-parse', 'HEAD:tools/resolver-spike'], cwd=root, text=True).strip()
+    dirty = subprocess.check_output(
+        ['git', 'status', '--porcelain', '--untracked-files=all', '--',
+         'tools/resolver-spike'], cwd=root, text=True).strip()
+    require(probe_tree == current_tree and not dirty,
+            'DNSSEC synthetic peer differs from current source')
 
 
 def verify_record(report, root, *, require_current=True):

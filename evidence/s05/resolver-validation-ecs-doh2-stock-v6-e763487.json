@@ -1,0 +1,109 @@
+{
+  "ecs_family": 6,
+  "case": "S05-ECS-001",
+  "source_commit": "e76348737714e077340968323076d9dbd9793716",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "82cea501fe341ce24c1289cf3835a24a8fcba9b5",
+      "vendor": "b9e548b285f6513ecfaab7078c36fe018b6b23b6",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "76d411a2e2a12304481678b5febf31161e5cf377",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "crypto_version": "43.0.0",
+  "source_trees": {
+    "tools/reference": "ec358335ebdbfbc0fceaf785f9036cbcbaedf4f8",
+    "tools/resolver-spike": "8547297cd5483149652290c523f30505fe9ec487"
+  },
+  "binary_sha256": {
+    "daemon": "0e934c39ea4a1440948eaa6af58c6b2e5de23dba03ae57cff4604b1dd88e3e11",
+    "peer": "77d2d29c09f724a929cedc6f67dacf18d248dc588844cd8ed8d075a8f308e80f",
+    "runner": "e28ed4f54e545ae2e46a7fb1ab2e8a6a0cb246177cefb94cefecbcdc0ecf909d"
+  },
+  "fixture_sha256": {
+    "resolver-validation-ecs-inputs.json": "3108052841d2cd2e8f31925935cfa790ba1bb015a3a2c3f0b840da8e6520ccd6",
+    "resolver-validation-ecs-v6-inputs.json": "21fb3d53e2a14350506626bbc2256b06a6beacaad32646d70e5aaa5fe042aa84",
+    "resolver-validation-ecs-reference.json": "32014b967be37791973659dd4c36b63e2c63e232ec2a4d0607cbf76884024ddd",
+    "resolver-validation-ecs-native-candidate-a.json": "e93bde7d0b39feb41c430258bc622ebc85540594545aff98a0fed1451f2a13f6"
+  },
+  "captures": [
+    {
+      "namespace": "net:[4026532641]",
+      "runs": [
+        {
+          "implementation": "original",
+          "scenario": "signed_ecs",
+          "pid": 512259,
+          "peer_pid": 512258,
+          "anchor_sha256": "67cafbcfb9b18b9c29bc5a996b0a919dcba0523b518450e032490b56dbddd4eb",
+          "observation_sha256": "089f07f1dcac580146ba761f1b47751c6d5d72c52299a80c30fc3a5cc8c1e4e4"
+        },
+        {
+          "implementation": "original",
+          "scenario": "altered_signature_ecs",
+          "pid": 512308,
+          "peer_pid": 512307,
+          "anchor_sha256": "016b02b47cb9e633a1860ee71c0d77fe373f203a2b4bd614592888d84adc31d1",
+          "observation_sha256": "6399ec34feaf45d3b4871a7320344ff99764bf871379c80711ea2031eb7bc9a5"
+        },
+        {
+          "implementation": "rust",
+          "scenario": "signed_ecs",
+          "pid": 512354,
+          "peer_pid": 512353,
+          "anchor_sha256": "0c689c3ed5a282810d47c4705462217ca6fa564fc296ec76abfe1f953d6a6277",
+          "observation_sha256": "940adf6c56a813d5d54107e1ff581229ea55aaca2f2fb0796bff9de283d150ea"
+        },
+        {
+          "implementation": "rust",
+          "scenario": "altered_signature_ecs",
+          "pid": 512362,
+          "peer_pid": 512361,
+          "anchor_sha256": "a0cb181b954125079ffbc712aaa33537b51eb1adb11053adea912faf105d0f25",
+          "observation_sha256": "b03653ca364b6a4b25ed51d29ef26cbbefd7577ece222273b306ba0bf899d4b6"
+        }
+      ]
+    },
+    {
+      "namespace": "net:[4026532695]",
+      "runs": [
+        {
+          "implementation": "original",
+          "scenario": "signed_ecs",
+          "pid": 512403,
+          "peer_pid": 512400,
+          "anchor_sha256": "82f30dc1973703a91f2af219322e751a41446fd398abf183db4fddfb7fdfc312",
+          "observation_sha256": "089f07f1dcac580146ba761f1b47751c6d5d72c52299a80c30fc3a5cc8c1e4e4"
+        },
+        {
+          "implementation": "original",
+          "scenario": "altered_signature_ecs",
+          "pid": 512472,
+          "peer_pid": 512471,
+          "anchor_sha256": "803e9f29772c090342974f6ec5856a9241a86f52521575f0929c3ab917a4ddf1",
+          "observation_sha256": "6399ec34feaf45d3b4871a7320344ff99764bf871379c80711ea2031eb7bc9a5"
+        },
+        {
+          "implementation": "rust",
+          "scenario": "signed_ecs",
+          "pid": 512523,
+          "peer_pid": 512522,
+          "anchor_sha256": "bd89c621912f6b67ea001ecffd8e337defbf721d8d0059c3e59c50d2940f11ea",
+          "observation_sha256": "940adf6c56a813d5d54107e1ff581229ea55aaca2f2fb0796bff9de283d150ea"
+        },
+        {
+          "implementation": "rust",
+          "scenario": "altered_signature_ecs",
+          "pid": 512534,
+          "peer_pid": 512533,
+          "anchor_sha256": "18d8c6afd64fb45632436c9b60b93ed90acf054e46216399a2e4e433889567a2",
+          "observation_sha256": "b03653ca364b6a4b25ed51d29ef26cbbefd7577ece222273b306ba0bf899d4b6"
+        }
+      ]
+    }
+  ]
+}

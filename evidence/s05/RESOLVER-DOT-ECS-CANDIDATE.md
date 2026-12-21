@@ -91,9 +91,10 @@ valid fixture and rejection for the altered one. This case covers algorithm 15.
 | A and validation metadata queries | A carried capped /24 ECS, DNSKEY and DS carried no ECS | Same |
 | Client ECS response | Cold CD returned /24, other reads returned the client /32 | All reads returned the client /32 |
 
-The original runner also queried its cache directly. Rust warm reuse is
-inferred from the client reply and unchanged peer count. Direct Rust cache
-enumeration for this schedule and independent compatibility review remain open. Reproduce with `bash tools/reference/capture_signed_doh_ecs.sh`
+The original runner also queried its cache directly. This initial Rust replay
+inferred warm reuse from client replies and unchanged peer counts. The
+[disposable observer](#selected-rust-cache-entries-over-http2) later measured
+the selected entries. Reproduce the wire replay with `bash tools/reference/capture_signed_doh_ecs.sh`
 after reference bootstrap, with curl HTTP/2 and Python cryptography 43.0.0.
 The offline check reconstructs the observation digests from the committed
 fixtures and needs only the Python standard library and Git.
@@ -114,8 +115,7 @@ Both resolvers authenticated checked valid A records and returned SERVFAIL
 for the altered checked signature. The CD behavior and cumulative peer
 counts matched the IPv4 table. Two full captures per family covered 96
 client replies across 16 resolver processes. All trials used Ed25519
-and HTTP/2 over IPv4 loopback. Native IPv6 transport endpoints and direct
-Rust cache inspection remain separate observations.
+and HTTP/2 over IPv4 loopback. Native IPv6 transport endpoints remain open.
 
 Reproduce with `bash tools/reference/capture_signed_doh_ecs.sh --ipv6`.
 Omit `--ipv6` to run the IPv4 control. [IPv6 inputs](resolver-validation-ecs-v6-inputs.json) ·
@@ -127,6 +127,34 @@ their peer counts on [IPv4 ECS](resolver-validation-ecs-doh2-v4-023c40b.json)
 and [IPv6 ECS](resolver-validation-ecs-doh2-v6-023c40b.json). The paired
 [capped DoT replay](resolver-ecs-capped-dot-rust-023c40b.json) also retained
 the original client and upstream differences.
+
+## Selected Rust cache entries over HTTP/2
+
+At `e763487` a disposable Rust build matched each returned answer to the
+same in-memory object in the ECS scope index. Across two runs per family,
+48 lookups selected a covering /24 or /56. Each cold lookup populated
+an entry and each warm lookup returned the stored answer. All replies and
+ordered peer observations matched the corresponding stock runs.
+[IPv4 observer](resolver-validation-ecs-doh2-cache-v4-e763487.json) ·
+[IPv4 stock](resolver-validation-ecs-doh2-stock-v4-e763487.json) ·
+[IPv6 observer](resolver-validation-ecs-doh2-cache-v6-e763487.json) ·
+[IPv6 stock](resolver-validation-ecs-doh2-stock-v6-e763487.json)
+
+| Selected entry | Proof on A and RRSIG | Stored TTL | Stale eligible |
+| --- | --- | ---: | --- |
+| Checking disabled, either signature | Indeterminate | 60 s | No |
+| Checked, valid signature | Secure | 60 s | Yes |
+| Checked, altered signature | Indeterminate, with a diagnostic rendered as SERVFAIL | 5 s | No |
+
+All entries were fresh with no retry set. The altered-signature diagnostic
+occupied a separate checked key. The observer counted zero entries in the
+failure map and zero outstanding flights at each read. These observations
+cover Ed25519 over IPv4 loopback. Independent review remains open.
+
+To reproduce, run `bash tools/reference/capture_signed_doh_ecs.sh`, then pass
+the printed stock report to the same script with `--observe-cache STOCK_RECORD`.
+For IPv6 ECS, put `--ipv6` first on both commands. Use the same checkout for
+both builds so that the reference runner and peer have matching digests.
 
 ## Reproduction
 

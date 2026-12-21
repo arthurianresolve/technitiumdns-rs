@@ -4,11 +4,13 @@ import hashlib
 import ipaddress
 import json
 from pathlib import Path
+import re
 import struct
 import subprocess
 import sys
 
 from compare_policy_lists import require
+from compare_pq_policy import verify_current_peer_tree
 from compare_resolver_ecs_wire import ecs_option, question_wire
 from runtime_source import validate_runtime_source
 
@@ -104,8 +106,12 @@ def verify(record, *, require_current=True):
             and set(record['binary_sha256']) == {'daemon', 'peer', 'runner'}
             and all(len(bytes.fromhex(d)) == 32 for d in record['binary_sha256'].values()),
             'capture provenance differs')
+    if require_current:
+        verify_current_peer_tree(ROOT, record['source_trees']['tools/resolver-spike'])
     pairs = record['captures']
-    require(len(pairs) == 2 and pairs[0]['namespace'] != pairs[1]['namespace'],
+    require(len(pairs) == 2 and all(isinstance(pair.get('namespace'), str)
+            and re.fullmatch(r'net:\[[0-9]+\]', pair['namespace']) for pair in pairs)
+            and pairs[0]['namespace'] != pairs[1]['namespace'],
             'expected two isolated namespaces')
     pids, anchors = set(), set()
     for capture in pairs:

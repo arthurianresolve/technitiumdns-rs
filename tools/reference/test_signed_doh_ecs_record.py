@@ -1,5 +1,8 @@
 import json
 import unittest
+from unittest.mock import patch
+
+from observe_signed_doh_cache import check_cache
 
 from reviewed_evidence import CURRENT_S05_RUNTIME
 from signed_doh_ecs_record import (
@@ -20,6 +23,11 @@ class SignedDohTests(unittest.TestCase):
     def rejects_changed_observations(self):
         self.trial['observation_sha256'] = observation_digest(self.replies, self.peer)
         with self.assertRaisesRegex(ValueError, 'client or peer observations differ'):
+            verify(self.record)
+
+    def test_missing_namespace_identity(self):
+        self.record['captures'][0]['namespace'] = ''
+        with self.assertRaisesRegex(ValueError, 'isolated namespaces'):
             verify(self.record)
 
     def test_wrong_sni(self):
@@ -63,3 +71,29 @@ class SignedDohIpv6Tests(unittest.TestCase):
             record['captures'][0]['runs'][2]['observation_sha256'] = observation_digest(replies, peer)
             with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, 'observations differ'):
                 verify(record)
+
+
+class SignedDohCacheTests(unittest.TestCase):
+    def setUp(self):
+        self.stock = json.loads((BASE / 'resolver-validation-ecs-doh2-stock-v6-e763487.json').read_bytes())
+        self.record = json.loads((BASE / 'resolver-validation-ecs-doh2-cache-v6-e763487.json').read_bytes())
+
+    def test_selected_entry_matches_query_and_proof(self):
+        for index, field, value in [(1, 'cached_hit', False), (2, 'network', '2001:db8::/32'),
+                                    (4, 'proof', [[1, 'Secure'], [46, 'Indeterminate']]),
+                                    (5, 'retry_set', True), (11, 'diagnostic', False),
+                                    (11, 'stale_allowed', True)]:
+            selected = self.record['snapshots'][0][index]['selected']
+            with self.subTest(index=index, field=field), patch.dict(selected, {field: value}):
+                with self.assertRaisesRegex(ValueError, 'selected cache entry differs'):
+                    check_cache(self.record, self.stock)
+
+    def test_one_missing_warm_read(self):
+        self.record['snapshots'][0].pop()
+        with self.assertRaisesRegex(ValueError, 'missing cache snapshots'):
+            check_cache(self.record, self.stock)
+
+    def test_stock_binary_cannot_supply_cache_observations(self):
+        self.record['replay']['binary_sha256']['daemon'] = self.stock['binary_sha256']['daemon']
+        with self.assertRaisesRegex(ValueError, 'stock daemon'):
+            check_cache(self.record, self.stock)
