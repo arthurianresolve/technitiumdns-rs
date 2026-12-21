@@ -137,7 +137,7 @@ def source_commit():
     return commit, committed, digests
 
 
-def validate_sources(commit, digests):
+def validate_sources(commit, digests, *, require_current=True):
     require(len(commit) == 40 and bytes.fromhex(commit)
             and subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                                cwd=ROOT, check=False, capture_output=True).returncode == 0
@@ -147,7 +147,7 @@ def validate_sources(commit, digests):
         blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
                               check=False, capture_output=True)
         require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == digest
-                and sha(ROOT / path) == digest,
+                and (not require_current or sha(ROOT / path) == digest),
                 f'TTL-zero source changed: {path}')
 
 
@@ -285,7 +285,7 @@ def comparison(row, reference):
                                              'rust': 'not observed by daemon probe'}}
 
 
-def validate_report(report):
+def validate_report(report, *, require_current=True):
     spec, reference = original()
     provenance = report['provenance']
     require(report['case'] == 'S05-CACHE-ADMISSION-002'
@@ -297,7 +297,8 @@ def validate_report(report):
             and len(provenance['daemon_executable_sha256']) == 64
             and bytes.fromhex(provenance['daemon_executable_sha256']),
             'TTL-zero report provenance differs')
-    validate_sources(provenance['source_commit'], provenance['source_sha256'])
+    validate_sources(provenance['source_commit'], provenance['source_sha256'],
+                     require_current=require_current)
     require(type(report['process_id']) is int and report['process_id'] > 0,
             'TTL-zero process observer missing')
     validate_candidate(report['result'], spec)
@@ -305,7 +306,8 @@ def validate_report(report):
     altered = copy.deepcopy(provenance['source_sha256'])
     altered[SOURCES[0]] = '0' * 64
     try:
-        validate_sources(provenance['source_commit'], altered)
+        validate_sources(provenance['source_commit'], altered,
+                         require_current=require_current)
     except ValueError as error:
         require('source changed' in str(error),
                 f'{CONTROLS[4]} rejected for wrong reason: {error}')
@@ -316,11 +318,11 @@ def validate_report(report):
             'TTL-zero reference comparison or controls differ')
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, require_current=True):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current)
+    validate_report(second, require_current=require_current)
     compare_pair(first, second)
     reused = copy.deepcopy(second)
     reused['process_id'] = first['process_id']

@@ -446,11 +446,11 @@ def paired_negative_controls(first, second):
         raise ValueError(f'native CNAME negative control accepted: {PAIR_CONTROLS[1]}')
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, require_current=True):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current)
+    validate_report(second, require_current=require_current)
     ids = compare_report_identity(first, second)
     paired_negative_controls(first, second)
     return {'case': first['case'], 'source_commit': first['provenance']['source_commit'],

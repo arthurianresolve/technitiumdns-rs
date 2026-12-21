@@ -359,11 +359,11 @@ def validate_report(report, *, require_current=True):
             'native IPv6 source-cap comparison or controls differ')
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, require_current=True):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current)
+    validate_report(second, require_current=require_current)
     compare_pair(first, second)
     bad = copy.deepcopy(second)
     bad['provenance']['daemon_executable_sha256'] = '0' * 64

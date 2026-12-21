@@ -380,11 +380,11 @@ def validate_report(report, *, require_current=True):
             'native multi-EDE peer observation differs')
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, require_current=True):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current)
+    validate_report(second, require_current=require_current)
     def same(a, b):
         require(a['process_id'] != b['process_id'],
                 'native multi-EDE daemon process reused')

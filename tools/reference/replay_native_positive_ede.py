@@ -269,7 +269,7 @@ def capture(binary, folder, spec, packets, original):
     return canonical(rows), proc.pid
 
 
-def validate_report(report):
+def validate_report(report, *, require_current=True):
     spec, packets, original = fixture()
     source = report['provenance']
     commit = source['source_commit']
@@ -291,7 +291,7 @@ def validate_report(report):
         blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
                               capture_output=True, check=False)
         require(blob.returncode == 0 and digest(blob.stdout) == value
-                and sha(ROOT / path) == value,
+                and (not require_current or sha(ROOT / path) == value),
                 f'positive-EDE daemon source digest differs: {path}')
     for index, row in enumerate(report['rows']):
         scenario = spec['scenarios'][index // 2]
@@ -305,11 +305,11 @@ def validate_report(report):
                 f'positive-EDE daemon row {index} malformed')
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, require_current=True):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current)
+    validate_report(second, require_current=require_current)
 
     def same(a, b):
         require(a['process_id'] != b['process_id'], 'positive-EDE daemon process reused')

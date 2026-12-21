@@ -108,7 +108,7 @@ def require_isolated_namespace():
     subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True, capture_output=True)
 
 
-def validate_sources(commit, digests):
+def validate_sources(commit, digests, *, require_current=True):
     require(len(commit) == 40 and bytes.fromhex(commit)
             and subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                                cwd=ROOT, check=False, capture_output=True).returncode == 0
@@ -118,7 +118,7 @@ def validate_sources(commit, digests):
         blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
                               check=False, capture_output=True)
         require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == digest
-                and sha(ROOT / path) == digest,
+                and (not require_current or sha(ROOT / path) == digest),
                 f'scoped TTL-zero source changed: {path}')
 
 
@@ -384,7 +384,7 @@ def comparison(result, reference):
             'rust_direct_cache_state': 'not observed by daemon probe'}
 
 
-def validate_report(report):
+def validate_report(report, *, require_current=True):
     inputs, reference = fixture()
     build = report['provenance']
     require(report['case'] == inputs['case'] and report['path'] == '--resolver-config/udp'
@@ -396,7 +396,8 @@ def validate_report(report):
             and bytes.fromhex(build['daemon_executable_sha256'])
             and report['normalization'] == NORMALIZATION,
             'scoped TTL-zero report provenance differs')
-    validate_sources(build['source_commit'], build['source_sha256'])
+    validate_sources(build['source_commit'], build['source_sha256'],
+                     require_current=require_current)
     require(type(report['process_id']) is int and report['process_id'] > 0,
             'scoped TTL-zero process observer missing')
     validate_candidate(report['result'], inputs)
@@ -404,7 +405,8 @@ def validate_report(report):
     changed = copy.deepcopy(build['source_sha256'])
     changed[SOURCES[0]] = '0' * 64
     try:
-        validate_sources(build['source_commit'], changed)
+        validate_sources(build['source_commit'], changed,
+                         require_current=require_current)
     except ValueError as error:
         require('source changed' in str(error),
                 f'{CONTROLS[9]} rejected for wrong reason: {error}')
@@ -434,11 +436,11 @@ def compare_pair(first, second):
     require(left == right, 'scoped TTL-zero independent normalized observations differ')
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, require_current=True):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current)
+    validate_report(second, require_current=require_current)
     compare_pair(first, second)
     bad = copy.deepcopy(second)
     bad['provenance']['daemon_executable_sha256'] = '0' * 64

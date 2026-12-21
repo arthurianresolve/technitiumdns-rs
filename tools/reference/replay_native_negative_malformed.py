@@ -314,7 +314,7 @@ def reference_soa_rdata(row):
     return soa_rdata(wire, soa[0]) if soa else None
 
 
-def validate_report(report):
+def validate_report(report, *, require_current=True):
     spec, original = fixture()
     source = report['provenance']
     commit = source['source_commit']
@@ -335,7 +335,7 @@ def validate_report(report):
         blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
                               check=False, capture_output=True)
         require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == digest
-                and sha(ROOT / path) == digest,
+                and (not require_current or sha(ROOT / path) == digest),
                 f'native negative-admission source digest differs: {path}')
     for index, row in enumerate(report['rows']):
         expected = original['rows'][index]
@@ -350,11 +350,11 @@ def validate_report(report):
                 f'native negative-admission row {index} is malformed')
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, require_current=True):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current)
+    validate_report(second, require_current=require_current)
 
     def same(a, b):
         require(a['process_id'] != b['process_id'], 'native negative-admission daemon process reused')

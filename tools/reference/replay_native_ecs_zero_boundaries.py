@@ -331,7 +331,9 @@ def negative_controls(report, explicit, *, expected_do=True):
         raise ValueError(f'native zero-boundary control accepted: {CONTROLS[5]}')
 
 
-def validate_report(report, *, require_current=True):
+def validate_report(report, *, require_current=True, expected_do=None):
+    if expected_do is None:
+        expected_do = require_current
     explicit, _cap = load_inputs()
     require(report['case'] == 'S05-ECS-001'
             and report['path'] == '--resolver-config/udp'
@@ -341,18 +343,18 @@ def validate_report(report, *, require_current=True):
             and report['controls_rejected'] == list(CONTROLS),
             'native zero-boundary process or control identity changed')
     validate_provenance(report['provenance'], require_current=require_current)
-    validate_candidate(report['result'], explicit, expected_do=require_current)
+    validate_candidate(report['result'], explicit, expected_do=expected_do)
     original = json.loads(ORIGINAL_0NET.read_bytes())
     require(report['reference_comparison'] == reference_comparison(report['result'], original),
             'native zero-boundary original comparison changed')
-    negative_controls(report, explicit, expected_do=require_current)
+    negative_controls(report, explicit, expected_do=expected_do)
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, require_current=True, expected_do=None):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current, expected_do=expected_do)
+    validate_report(second, require_current=require_current, expected_do=expected_do)
     compare_pair(first, second)
 
     pair_controls = []

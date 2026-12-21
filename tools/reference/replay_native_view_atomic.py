@@ -343,11 +343,11 @@ def validate_report(report, *, require_current=True):
             'native view comparison or controls differ')
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, require_current=True):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current)
+    validate_report(second, require_current=require_current)
     require(len(set(first['process_ids'] + second['process_ids'])) == 6,
             'native view independent process reused')
     a = {key: value for key, value in first.items() if key != 'process_ids'}

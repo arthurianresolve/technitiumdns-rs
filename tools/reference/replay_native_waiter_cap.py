@@ -270,13 +270,15 @@ def capture(folder, binary, spec, native):
             'direct_cache_state_observed': False}, daemon_pid
 
 
-def validate_result(result, spec, native, *, require_current=True):
+def validate_result(result, spec, native, *, require_current=True, expected_do=None):
+    if expected_do is None:
+        expected_do = require_current
     require(result['peer_observer_control'] is True
             and result['direct_task_map_observed'] is False
             and result['direct_waiter_attachment_observed'] is False
             and result['direct_cache_state_observed'] is False
             and result['peer_query_body_sha256'] == peer_query_body_sha(
-                native, dnssec_ok=require_current)
+                native, dnssec_ok=expected_do)
             and result['peer_response_body_sha256'] == native['peer_reply_body_sha256'],
             'native waiter peer packet or observation boundary changed')
     require(result['held'] == {'client_sockets_without_reply': 3,
@@ -296,7 +298,7 @@ def validate_result(result, spec, native, *, require_current=True):
                 'native waiter client answer changed')
 
 
-def negative_controls(result, spec, native, *, require_current=True):
+def negative_controls(result, spec, native, *, require_current=True, expected_do=None):
     checks = []
     changes = [
         (CONTROLS[0], 'held caller outcome or peer work changed',
@@ -313,7 +315,8 @@ def negative_controls(result, spec, native, *, require_current=True):
         altered = copy.deepcopy(result)
         change(altered)
         try:
-            validate_result(altered, spec, native, require_current=require_current)
+            validate_result(altered, spec, native, require_current=require_current,
+                            expected_do=expected_do)
         except ValueError as error:
             require(reason in str(error), f'{label} rejected for wrong reason: {error}')
             checks.append(label)
@@ -322,7 +325,7 @@ def negative_controls(result, spec, native, *, require_current=True):
     return checks
 
 
-def validate_report(report, *, require_current=True):
+def validate_report(report, *, require_current=True, expected_do=None):
     spec, _, native = fixture()
     build = report['provenance']
     require(report['case'] == spec['case'] and report['path'] == '--resolver-config/udp'
@@ -342,9 +345,11 @@ def validate_report(report, *, require_current=True):
             'native waiter provenance changed')
     validate_sources(build['source_commit'], build['source_sha256'],
                      require_current=require_current)
-    validate_result(report['result'], spec, native, require_current=require_current)
+    validate_result(report['result'], spec, native, require_current=require_current,
+                    expected_do=expected_do)
     require(negative_controls(report['result'], spec, native,
-                              require_current=require_current) == list(CONTROLS[:4])
+                              require_current=require_current,
+                              expected_do=expected_do) == list(CONTROLS[:4])
             and report['controls_rejected'] == list(CONTROLS[:4]),
             'native waiter control list changed')
 
@@ -360,12 +365,12 @@ def pair_identity(first, second):
             'native waiter source provenance changed')
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, require_current=True, expected_do=None):
     first = json.loads(Path(first_path).read_bytes())
     second = json.loads(Path(second_path).read_bytes())
     spec, original, native = fixture()
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current, expected_do=expected_do)
+    validate_report(second, require_current=require_current, expected_do=expected_do)
     pair_identity(first, second)
     left = copy.deepcopy(first['result'])
     right = copy.deepcopy(second['result'])

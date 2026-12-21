@@ -379,6 +379,19 @@ EDNS DO=1 answer replaces the plain entry. The result uses the existing
 bounded answer cache and its TTL, failure, stale and eviction rules; no
 second cache was introduced. The focused regression, resolver library suite
 and daemon failure tests pass on Rust 1.99.1 with `--locked --offline`. The
-full workspace test and targeted strict Clippy checks also pass. A matched
-source-bound daemon replay, direct cache-state observation, individual
-deviation review and integrated S05 acceptance remain open.
+full workspace test and targeted strict Clippy checks also pass.
+
+The [source-bound pair](resolver-timeout-fallback-native-current-8dd1782/comparison.json)
+at `8dd178216562b97d34c88c1b9384135d21b7c407` used fresh daemon
+processes 2925125 and 2925206. Both returned the frozen A and TTL on cold
+and warm queries. Rust peer counts are now `[2,0]`, matching the original,
+while its first upstream query retains DO=1 and the original's did not.
+Nine comparator controls rejected altered answers, warm peer work, DO,
+source and executable digests, process identity, namespace isolation and
+frozen-reference identity. Each run used a new private namespace, though
+the namespace inode was recycled after the first ended. The clean daemon
+cache state was not directly observed. A separate [current-source TTL-zero
+denial pair](resolver-ecs-zero-denial-native-current-8dd1782/comparison.json)
+passed twice with unchanged client and peer outcomes after the shared pool
+change. Individual deviation review, broader current-source S05 integration
+and acceptance remain open.

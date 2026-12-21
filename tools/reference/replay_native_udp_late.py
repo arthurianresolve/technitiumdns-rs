@@ -357,11 +357,11 @@ def validate_report(report, *, current=True):
             'native late-UDP reference comparison changed')
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, current=True):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, current=current)
+    validate_report(second, current=current)
     compare_report_identity(first, second)
     altered = copy.deepcopy(second)
     altered['provenance']['daemon_executable_sha256'] = '0' * 64

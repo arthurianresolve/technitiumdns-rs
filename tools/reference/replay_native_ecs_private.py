@@ -499,11 +499,11 @@ def check_committed_sources():
     return commit
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, require_current=True):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current)
+    validate_report(second, require_current=require_current)
     ids = first['process_ids'] + second['process_ids']
     require(len(ids) == len(set(ids)) == 6, 'native ECS independent process IDs reused')
     one = {key: value for key, value in first.items() if key != 'process_ids'}

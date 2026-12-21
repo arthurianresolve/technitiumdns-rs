@@ -185,11 +185,11 @@ def validate(report, root, *, require_current=True):
         negative_controls(report['profiles'], signature_complete=signature_complete)
 
 
-def compare_independent(first_path, second_path, root):
+def compare_independent(first_path, second_path, root, *, require_current=True):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate(first, root)
-    validate(second, root)
+    validate(first, root, require_current=require_current)
+    validate(second, root, require_current=require_current)
     require(not set(first['process_ids']) & set(second['process_ids']),
             'iterative ECS independent process IDs reused')
     first_normalized = {key: value for key, value in first.items() if key != 'process_ids'}
