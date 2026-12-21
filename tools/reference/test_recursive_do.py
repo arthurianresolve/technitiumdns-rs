@@ -23,27 +23,26 @@ class RecursiveDo(unittest.TestCase):
         self.assertIs(service.hold, prior)
 
     def test_signed_driver_checks_native_fallback_do(self):
-        from unittest.mock import Mock, patch
-        import replay_signed_routes as signed
-        import replay_resolver_service as service
+        import struct
+        from unittest.mock import Mock
+        from replay_daemon_dnssec import check_conditional_fallback
+        from replay_resolver_service import question
 
-        def native_fallback():
-            name = 'outside.example.com'
-            peer = Mock()
-            for bit in (True, False):
-                wire = query(116, name, 1, RD, dnssec_ok=bit)
-                peer.recvfrom.return_value = wire, ('127.0.0.1', 12345)
-                with patch.object(service, 'receive'), patch.object(service, 'packet'):
-                    if bit:
-                        service.check_fallback(Mock(), peer, dnssec_ok=True)
-                    else:
-                        with self.assertRaisesRegex(ValueError, 'unexpected EDNS'):
-                            service.check_fallback(Mock(), peer, dnssec_ok=True)
-            peer.sendto.assert_called_once()
-
-        with patch.object(signed, 'matrix', native_fallback), \
-                patch.object(signed, 'signed_stale'), patch.object(signed, 'extended'):
-            signed.main()
+        name = 'outside.example.com'
+        q = question({'name': name})
+        answer = bytes.fromhex('c00c000100010000003c0004c0000204')
+        client, peer = Mock(), Mock()
+        options = struct.pack('!3H', 15, 2, 33)
+        client.recv.return_value = (struct.pack('!6H', 116, 0x8180, 1, 1, 0, 1) + q + answer
+                                    + struct.pack('!BHHIH', 0, 41, 1232, 0, len(options)) + options)
+        for bit in (True, False):
+            peer.recvfrom.return_value = query(116, name, 1, RD, dnssec_ok=bit), ('127.0.0.1', 12345)
+            if bit:
+                check_conditional_fallback(client, peer)
+            else:
+                with self.assertRaisesRegex(ValueError, 'unexpected EDNS'):
+                    check_conditional_fallback(client, peer)
+        peer.sendto.assert_called_once()
 
     def test_paired_route_review(self):
         report = json.loads((ROOT / 'evidence/s05/resolver-native-route-do-candidate.json').read_bytes())
@@ -106,16 +105,13 @@ class RecursiveDo(unittest.TestCase):
             before = deepcopy(report)
             for row in report['trials']:
                 for index, original in enumerate(row['replies']):
-                    iterative = stem == 'iterative'
-                    candidate = candidate_reply(row, index, iterative=iterative)
+                    candidate = candidate_reply(row, index)
                     expected = deepcopy(original)
                     expected.pop('peer_queries')
                     if not row['validation']:
                         if row['scenario'] != 'insecure_delegation':
                             expected['answers'] = [1, 46]
                             expected['signatures'] = [dict(type_covered=1, algorithm=15)]
-                        if iterative:
-                            expected['ede'].append({'code': 33, 'text': ''})
                         self.assertIs(candidate['ad'], False)
                     self.assertEqual(candidate, expected)
             self.assertEqual(report, before)

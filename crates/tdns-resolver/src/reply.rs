@@ -512,8 +512,6 @@ pub(super) fn render(
                     ),
                 };
                 ede = Some((code, text));
-            } else if dnssec && !answer.validating {
-                ede = Some((33, String::new()));
             }
             let msg = &answer.message;
             let age = u32::try_from(answer.received.elapsed().as_secs()).unwrap_or(u32::MAX);
@@ -691,7 +689,7 @@ mod tests {
     use std::{net::Ipv6Addr, time::Duration};
 
     #[test]
-    fn nonvalidating_iterative_answer_reports_dnssec_indeterminate() {
+    fn s05_failure_001_nonvalidating_answer_does_not_imply_a_negative_trust_anchor() {
         let name = Name::from_ascii("signed.example.").unwrap();
         let query = Query::query(name.clone(), RecordType::A);
         let key = Key {
@@ -731,11 +729,7 @@ mod tests {
             let reply = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
             let edns = reply.edns.unwrap();
             let options = edns.options().get_all(EdnsCode::Unknown(15));
-            assert_eq!(options.len(), 1, "cached={cached}");
-            assert!(matches!(
-                &options[0],
-                EdnsOption::Unknown(15, data) if data.as_slice() == [0, 33]
-            ));
+            assert!(options.is_empty(), "cached={cached}");
         }
     }
 

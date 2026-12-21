@@ -9,7 +9,7 @@ import tempfile
 import time
 
 from compare_resolver_clients import decode, same_record
-from replay_resolver_service import (channel, check_fallback, daemon, fixture, forwarding_zone,
+from replay_resolver_service import (channel, daemon, fixture, forwarding_zone, hold, release, send,
                                      question, quiet, require, target)
 from policy_report_wire import sections, report_text
 from compare_resolver_signed_stale import signed_packet
@@ -38,6 +38,20 @@ def certificates(root):
     return dict(os.environ, SSL_CERT_FILE=str(root / 'ca.crt'), SSL_CERT_DIR=str(root))
 
 
+def check_conditional_fallback(client, peer):
+    """Prove the competing UDP rule is live and reports its validation exception with DO clear."""
+    name = 'outside.example.com'
+    sent = send(client, name, 116)
+    release(peer, hold(peer, name, dnssec_ok=True), '192.0.2.4', 60)
+    reply = client.recv(4096)
+    require(reply.startswith(struct.pack('!6H', 116, 0x8180, 1, 1, 0, 1) + question({'name': name})),
+            'conditional fallback reply header or question changed')
+    answers, _, options = sections(reply, answer_owner=name)
+    require(answers == [(1, 60, bytes([192, 0, 2, 4]))]
+            and options == [(41, 0, struct.pack('!3H', 15, 2, 33))]
+            and sent[:2] == reply[:2], 'conditional fallback answer or EDE changed')
+
+
 @contextlib.contextmanager
 def authority(mode, scenario, validate, *, native=False, clients='127.0.0.1/32', **limits):
     with tempfile.TemporaryDirectory() as folder:
@@ -59,17 +73,21 @@ def authority(mode, scenario, validate, *, native=False, clients='127.0.0.1/32',
                 with channel() as fallback:
                     if encrypted:
                         route.update(mode=mode, tls_name='peer.lab.example.com')
-                        views[0].update(default=target(fallback), rules=[dict(domains=['lab.example.com'], target=route)])
+                    if mode != 'iterative':
+                        # The pinned forwarder is a conditional zone inside a validating server.
+                        views[0].update(default=dict(target(fallback), validate=True, fixture_key=list(key)),
+                                        rules=[dict(domains=['lab.example.com'], target=route)])
                     if native:
                         require(encrypted, 'native matrix needs a TLS or HTTPS target')
                         zone = forwarding_zone('lab.example.com')
                         # An exact application match and the default both lead to
                         # the fallback observer. Neither can answer this fixture.
                         views[0].update(forwarders=[dict(name='blue', target=route)],
-                                        rules=[dict(domains=['lab.example.com'], target=target(fallback))])
+                                        rules=[dict(domains=['lab.example.com', 'outside.example.com'],
+                                                    target=target(fallback))])
                     with daemon(None, views=views, environment=environment, zone=zone, **limits) as (client, _):
                         if native:
-                            check_fallback(client, fallback, dnssec_ok=True)
+                            check_conditional_fallback(client, fallback)
                         yield client, root, peer
                         quiet(fallback)
                         require(peer.poll() is None, 'fixture authority failed')
@@ -151,12 +169,6 @@ def compare_mode(mode, native=False):
                     expected['answers'] = [*expected['answers'], 46]
                     expected['signatures'] = [{'type_covered': spec.get('record_type', 1),
                                                'algorithm': 15}]
-                if mode == 'iterative' and not validate and query.get('dnssec_ok', True):
-                    # The pinned iterative original omits EDE 33 even though it
-                    # serves a DO=1 response without validation. Report that
-                    # useful validation-state difference explicitly in the
-                    # candidate expectation.
-                    expected['ede'] = [*expected['ede'], {'code': 33, 'text': ''}]
                 require(same_record(actual, expected), f'{label} got {actual}, expected {expected}')
             bare = struct.pack('!6H', 45001, 0x100, 1, 0, 0, 0) + question(spec)
             client.send(bare)

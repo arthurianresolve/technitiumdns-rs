@@ -20,7 +20,7 @@ def matrix():
     require(not issues, str(issues))
 
 
-def candidate_reply(row, index, *, iterative=False):
+def candidate_reply(row, index):
     # Keep frozen .NET observations intact. The fixture peer returns an
     # Ed25519 RRSIG for DO queries except at the unsigned delegation.
     expected = dict(row['replies'][index])
@@ -29,11 +29,6 @@ def candidate_reply(row, index, *, iterative=False):
         require(expected['answers'] == [1] and expected['signatures'] == [] and expected['ad'] is False,
                 'pinned nonvalidating signature baseline changed')
         expected.update(answers=[1, 46], signatures=[dict(type_covered=1, algorithm=15)])
-    if iterative and not row['validation']:
-        # EDE describes validation state even for an unsigned delegation.
-        # Only RRSIG presence depends on the fixture having a signed leaf.
-        # The pinned original omitted EDE 33 on both cold and warm replies.
-        expected['ede'] = [*expected['ede'], {'code': 33, 'text': ''}]
     return expected
 
 
@@ -74,7 +69,7 @@ def compare_mode(mode, native=False):
                 exchange = dict(request=sent, response=reply, peer_queries=len(trace))
                 # request() always sets client DO, including on iterative queries.
                 actual = decode(exchange, query, i, spec, reply_do=True)
-                expected = candidate_reply(row, i, iterative=mode == 'iterative')
+                expected = candidate_reply(row, i)
                 actual.pop('peer_queries')
                 if expected['answers'] != row['replies'][i]['answers']:
                     print('Pending RRSIG difference', label, query['phase'], 'original',

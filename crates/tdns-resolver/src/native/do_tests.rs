@@ -210,6 +210,61 @@ fn ingress() -> Ingress {
     }
 }
 
+#[tokio::test]
+async fn s05_failure_001_only_conditional_validation_exceptions_disclose_nta_on_cached_failure() {
+    for default_validates in [false, true] {
+        let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let address = peer.local_addr().unwrap();
+        let config = json!({"views": [{
+            "clients": "127.0.0.0/8",
+            "default": {"mode": "udp", "address": address, "validate": default_validates},
+            "forwarders": [{"name": "local", "target": {
+                "mode": "udp", "address": address, "validate": false
+            }}]
+        }]});
+        let service = Setup::read(config.to_string().as_bytes()).unwrap().service;
+        let observe = async {
+            for id in [901, 902] {
+                let (query, _) = request(id, false);
+                let route = service.zone_route(ingress(), "local").unwrap();
+                let reply = service
+                    .resolve(&query, ingress(), Some(route))
+                    .await
+                    .unwrap();
+                assert_eq!(reply.response_code(), ResponseCode::ServFail);
+                let codes: Vec<_> = reply
+                    .response_ede()
+                    .map(|data| u16::from_be_bytes([data[0], data[1]]))
+                    .collect();
+                let expected: &[u16] = if default_validates {
+                    &[22, 13, 33]
+                } else {
+                    &[22, 13]
+                };
+                assert_eq!(codes, expected);
+            }
+        };
+        let respond_once = async {
+            let mut buf = [0; 2048];
+            let (len, from) = peer.recv_from(&mut buf).await.unwrap();
+            let query = Message::from_vec(&buf[..len]).unwrap();
+            let mut failed = Message::response(query.metadata.id, OpCode::Query);
+            failed.metadata.response_code = ResponseCode::ServFail;
+            failed.add_query(query.queries[0].clone());
+            peer.send_to(&failed.to_vec().unwrap(), from).await.unwrap();
+        };
+        timeout(Duration::from_secs(3), async {
+            tokio::join!(observe, respond_once)
+        })
+        .await
+        .unwrap();
+        assert_eq!(
+            peer.try_recv(&mut [0; 2048]).unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+    }
+}
+
 #[derive(Debug)]
 struct Observation {
     client_do: bool,

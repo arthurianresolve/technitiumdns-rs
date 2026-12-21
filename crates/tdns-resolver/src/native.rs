@@ -164,26 +164,36 @@ impl Resolve for Service {
         let Some(view) = self.view(ingress) else {
             return Ok(None);
         };
-        let index = match route {
-            None => view.default,
-            Some(selection) => {
-                let [target] = selection.targets.as_ref() else {
-                    return Ok(None);
-                };
-                let Ok(index) = target.endpoint.parse::<usize>() else {
-                    return Ok(None);
-                };
-                if selection.network != view.network
-                    || index <= view.default
-                    || index >= view.end
-                    || self.pool.validates(index) != Some(target.validate_dnssec)
-                {
-                    return Ok(None);
-                }
-                index
-            }
+        let Some(selection) = route else {
+            return self.lookup(request, ingress, view.default, 0).await;
         };
-        self.lookup(request, ingress, index, 0).await
+        let [target] = selection.targets.as_ref() else {
+            return Ok(None);
+        };
+        let Ok(index) = target.endpoint.parse::<usize>() else {
+            return Ok(None);
+        };
+        if selection.network != view.network
+            || index <= view.default
+            || index >= view.end
+            || self.pool.validates(index) != Some(target.validate_dnssec)
+        {
+            return Ok(None);
+        }
+        let mut response = self.lookup(request, ingress, index, 0).await?;
+        // Negative Trust Anchor describes a forwarding exception to this
+        // view's validation policy. CD and cache state do not select it.
+        if !target.validate_dnssec
+            && self.pool.validates(view.default) == Some(true)
+            && let Some(reply) = &mut response
+            && reply.has_edns()
+        {
+            reply
+                .append_response_ede(&33u16.to_be_bytes())
+                .and_then(|()| reply.fit_response_ede())
+                .map_err(|_| SilentDrop)?;
+        }
+        Ok(response)
     }
 }
 

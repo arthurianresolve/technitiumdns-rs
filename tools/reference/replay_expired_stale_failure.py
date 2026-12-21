@@ -44,12 +44,12 @@ def expired_stale_failure():
             require([(rr.owner, rr.kind, rr.dns_class, rr.ttl, rr.data) for rr in answers]
                     == ([(name, 1, 1, expected['ttl'], ipaddress.ip_address(address).packed)]
                         if address else []), f'{phase}: answer differs from reference')
-            # Rust echoes DO and reports an unchecked positive answer with EDE 33.
+            # Rust echoes the requested DO bit on this nonvalidating route.
             require([(rr.owner, rr.kind, rr.dns_class, rr.ttl) for rr in options]
                     == [('', 41, spec['udp_limit'], 0x8000)], f'{phase}: response OPT changed')
             _, diagnostics = report_text((), [(rr.kind, rr.ttl, rr.data) for rr in options])
-            codes = expected['ede'] + ([33] if address else [])
-            require([item['code'] for item in diagnostics] == codes, f'{phase}: EDE changed')
+            require([item['code'] for item in diagnostics] == expected['ede'],
+                    f'{phase}: EDE differs from original: {diagnostics}')
             if address is None:
                 detail = f"127.0.0.1:{peer.getsockname()[1]} returned RCODE=ServerFailure for {name}. A IN"
                 require([item['text'] for item in diagnostics] == [detail, f"{name}. A IN"],
