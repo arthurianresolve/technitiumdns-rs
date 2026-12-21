@@ -23,10 +23,9 @@ from replay_native_ecs_private import parse_ecs_option
 from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import ROOT, daemon
 from runtime_source import capture_runtime_source
-from signed_doh_ecs_record import HOST, fixtures, sha
+from signed_doh_ecs_record import HOST, V6_SOURCE, fixtures, sha
 
 
-PEER = '127.0.0.12'
 URL = f'https://{HOST}:8854/dns-query'
 
 
@@ -37,7 +36,7 @@ def direct_answer(root, spec, kind):
             + struct.pack('!BHHIH', 0, 41, spec['udp_limit'], 0x8000, 0))
     reply = subprocess.run(
         ['curl', '--disable', '--silent', '--show-error', '--fail', '--max-time', '4',
-         '--http2', '--noproxy', '*', '--resolve', f'{HOST}:8854:{PEER}',
+         '--http2', '--noproxy', '*', '--resolve', f"{HOST}:8854:{spec['peer'].rsplit(':', 1)[0]}",
          '--cacert', str(root / 'ca.crt'), '-H', 'Content-Type: application/dns-message',
          '-H', 'Accept: application/dns-message', '--data-binary', '@-', URL],
         input=wire, stdout=subprocess.PIPE, check=True).stdout
@@ -81,14 +80,16 @@ def client_result(row, baseline, spec, public, signature, valid):
     return value
 
 
-def trial(implementation, index, spec, original, candidate, runner, peer_binary, outer):
+def trial(implementation, index, spec, original, candidate, runner, peer_binary, outer, transport_family):
     scenario = spec['trials'][index]['scenario']
     expected = (original if implementation == 'original' else candidate)['trials'][index]
     require(expected['scenario'] == scenario, 'unexpected DNSSEC scenario')
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         env = certificates(root)
-        cmd = [peer_binary, outer, '--daemon-peer', 'https', scenario, root]
+        peer_ip = spec['peer'].rsplit(':', 1)[0]
+        mode = 'https6' if transport_family == 6 else 'https'
+        cmd = [peer_binary, outer, '--daemon-peer', mode, scenario, root]
         with (root / 'trace').open('wb') as trace, subprocess.Popen(cmd, stdout=trace) as peer:
             try:
                 wait_file(root / 'key', peer)
@@ -98,7 +99,7 @@ def trial(implementation, index, spec, original, candidate, runner, peer_binary,
                     binary = shutil.copytree(runner, root / 'bin')
                     shutil.copyfile(root / 'root-anchors.xml', binary / 'root-anchors.xml')
                     inputs = root / 'inputs.json'
-                    inputs.write_text(json.dumps(dict(spec, transport='https', peer=f'{URL} ({PEER})')))
+                    inputs.write_text(json.dumps(dict(spec, transport='https', peer=f'{URL} ({peer_ip})')))
                     config = root / 'config'
                     config.mkdir()
                     args = [ROOT / '.reference/dotnet/dotnet', binary / 'ResolverValidation.dll',
@@ -119,7 +120,8 @@ def trial(implementation, index, spec, original, candidate, runner, peer_binary,
                     pid = header['process']
                 else:
                     route = dict(mode='https', address=spec['peer'], tls_name=HOST, validate=True,
-                                 ecs=True, source='127.0.0.22', fixture_key=list((root / 'key').read_bytes()))
+                                 ecs=True, source=V6_SOURCE if transport_family == 6 else '127.0.0.22',
+                                 fixture_key=list((root / 'key').read_bytes()))
                     processes, rows = [], []
                     with daemon(None, views=[dict(clients='127.0.0.0/8', default=route)],
                                 processes=processes, environment=env,
@@ -165,15 +167,18 @@ def trial(implementation, index, spec, original, candidate, runner, peer_binary,
 
 def main():
     require_isolated_namespace()
-    require(len(sys.argv) in (5, 6), 'expected DAEMON PEER RUNNER_DIR OUTER_NAMESPACE [4|6]')
+    require(len(sys.argv) in (5, 6, 7), 'expected DAEMON PEER RUNNER_DIR OUTER_NAMESPACE [ECS_FAMILY [TRANSPORT_FAMILY]]')
     daemon_path, peer_path, runner_path, outer = sys.argv[1:5]
-    family = int(sys.argv[5]) if len(sys.argv) == 6 else 4
+    family = int(sys.argv[5]) if len(sys.argv) >= 6 else 4
     require(cryptography.__version__ == '43.0.0', 'expected cryptography 43.0.0')
-    spec, original, candidate, inputs = fixtures(family)
+    transport_family = int(sys.argv[6]) if len(sys.argv) == 7 else 4
+    spec, original, candidate, inputs = fixtures(family, transport_family)
+    if transport_family == 6:
+        subprocess.run(['ip', '-6', 'addr', 'add', V6_SOURCE + '/128', 'dev', 'lo', 'nodad'], check=True)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    runs = [trial(impl, index, spec, original, candidate, Path(runner_path), peer_path, outer)
+    runs = [trial(impl, index, spec, original, candidate, Path(runner_path), peer_path, outer, transport_family)
             for impl in ('original', 'rust') for index in range(len(spec['trials']))]
-    print(json.dumps(dict(ecs_family=family, case=spec['case'], source_commit=commit,
+    print(json.dumps(dict(ecs_family=family, transport_family=transport_family, case=spec['case'], source_commit=commit,
                           runtime_source=capture_runtime_source(ROOT, commit),
                           namespace=os.readlink('/proc/self/ns/net'), crypto_version=cryptography.__version__,
                           source_trees={path: subprocess.check_output(

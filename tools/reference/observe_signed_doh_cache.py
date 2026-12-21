@@ -40,7 +40,8 @@ def check_cache(record, stock, *, require_current=True):
     verify(stock, require_current=require_current)
     family = replay['ecs_family']
     spec, _, _, _ = fixtures(family)
-    require(family == stock['ecs_family'] and replay['runtime_source'] == stock['runtime_source']
+    require(family == stock['ecs_family'] and replay.get('transport_family', 4) == stock.get('transport_family', 4)
+            and replay['runtime_source'] == stock['runtime_source']
             and replay['binary_sha256']['peer'] == stock['binary_sha256']['peer']
             and replay['binary_sha256']['runner'] == stock['binary_sha256']['runner']
             and replay['binary_sha256']['daemon'] != stock['binary_sha256']['daemon'],

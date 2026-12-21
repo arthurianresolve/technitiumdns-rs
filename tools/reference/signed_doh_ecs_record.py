@@ -47,7 +47,7 @@ def client_query(spec, index):
             + struct.pack('!BHHIH', 0, 41, spec['udp_limit'], 0x8000, len(option)) + option)
 
 
-def fixtures(family):
+def ecs_fixtures(family):
     require(family in (4, 6), 'unexpected ECS family')
     original, candidate = [json.loads(p.read_bytes()) for p in (ORIGINAL, RUST)]
     v4 = json.loads(INPUT.read_bytes())
@@ -92,8 +92,23 @@ def fixtures(family):
     return spec, original, candidate, (INPUT, INPUT6, ORIGINAL, RUST)
 
 
+V6_SOURCE = '2001:db8::22'
+
+
+def fixtures(family, transport_family=4):
+    spec, original, candidate, inputs = ecs_fixtures(family)
+    require(transport_family in (4, 6), 'unexpected upstream socket family')
+    if transport_family == 6:
+        spec['peer'] = '[::1]:8854'
+        for report, source in ((original, '::1'), (candidate, V6_SOURCE)):
+            for trial in report['trials']:
+                for event in trial['peer']:
+                    event['source'] = source
+    return spec, original, candidate, inputs
+
+
 def verify(record, *, require_current=True):
-    spec, original, candidate, inputs = fixtures(record.get('ecs_family', 4))
+    spec, original, candidate, inputs = fixtures(record.get('ecs_family', 4), record.get('transport_family', 4))
     commit = record['source_commit']
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT, check=True)
     validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)

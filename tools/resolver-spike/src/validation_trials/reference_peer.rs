@@ -177,16 +177,32 @@ pub async fn daemon_peer(mode: &str, workload: &str, folder: &str) -> io::Result
     use hickory_resolver::proto::dnssec::PublicKey;
 
     let dir = Path::new(folder);
-    let (port, mode) = match mode {
-        "iterative" => (53, PeerMode::ClientIterative),
-        "validation" => (8854, PeerMode::Forwarded),
-        "tls" => (8854, PeerMode::Encrypted(encrypted_peer::Transport::Dot)),
-        "https" => (8854, PeerMode::Encrypted(encrypted_peer::Transport::Doh2)),
+    let ipv4 = IpAddr::V4(Ipv4Addr::new(127, 0, 0, 12));
+    let (ip, port, mode) = match mode {
+        "iterative" => (ipv4, 53, PeerMode::ClientIterative),
+        "validation" => (ipv4, 8854, PeerMode::Forwarded),
+        "tls" => (
+            ipv4,
+            8854,
+            PeerMode::Encrypted(encrypted_peer::Transport::Dot),
+        ),
+        "https" | "https6" => {
+            let ip = if mode == "https6" {
+                IpAddr::V6(std::net::Ipv6Addr::LOCALHOST)
+            } else {
+                ipv4
+            };
+            (
+                ip,
+                8854,
+                PeerMode::Encrypted(encrypted_peer::Transport::Doh2),
+            )
+        }
         _ => return Err(io::Error::other("unknown peer topology")),
     };
     serve_at(
         workload,
-        SocketAddr::from((Ipv4Addr::new(127, 0, 0, 12), port)),
+        SocketAddr::new(ip, port),
         mode,
         Some(dir),
         |root| {
