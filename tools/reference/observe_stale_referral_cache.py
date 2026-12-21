@@ -75,6 +75,9 @@ def verify_rows(rows):
             and len(prime['entries']) == 1,
             'prime cache state changed')
     entry = prime['entries'][0]
+    require(entry['ecs'] is None and entry['need_signatures'] is True
+            and entry['signatures_requested'] is True and entry['validating'] is False,
+            'unscoped cache entry differs')
     require(entry['ttl'] == 1 and entry['fresh'] is True
             and entry['eligible'] is True and entry['stale_allowed'] is True
             and entry['retry_set'] is False and entry['retry_active'] is False,

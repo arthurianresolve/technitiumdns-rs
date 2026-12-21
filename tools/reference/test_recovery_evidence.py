@@ -1,3 +1,4 @@
+import copy
 import json
 from pathlib import Path
 import unittest
@@ -46,6 +47,21 @@ class RecoveryTests(unittest.TestCase):
     def test_active_retry_after_replacement(self):
         self.record['publications'][-1]['entries'][0]['retry_active'] = True
         self.rejects('replacement retained stale retry state')
+
+    def test_replacement_retains_unscoped_signature_capable_key(self):
+        for field, value in [('ecs', '192.0.2.0/24'), ('need_signatures', False),
+                             ('signatures_requested', False), ('validating', True),
+                             ('stale_allowed', False)]:
+            with self.subTest(field=field):
+                changed = copy.deepcopy(self.record)
+                changed['publications'][2]['entries'][0][field] = value
+                with self.assertRaisesRegex(ValueError, 'replacement cache entry differs'):
+                    verify_recovery(changed, self.publication, self.stock_sha)
+
+    def test_referral_refresh_started_before_prime_expired(self):
+        prime, referral = self.record['stock'][0]['phases'][:2]
+        referral['start_ns'] = prime['finish_ns']
+        self.rejects('referral lookup preceded prime expiry')
 
     def test_observer_binary_substitution(self):
         self.record['observer'][0]['daemon_sha256'] = self.stock_sha

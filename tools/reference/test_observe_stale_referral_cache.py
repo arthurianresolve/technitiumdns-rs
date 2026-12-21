@@ -1,5 +1,6 @@
 """The historical observer was committed after the daemon it measured."""
 
+import copy
 import hashlib
 import json
 from pathlib import Path
@@ -25,6 +26,18 @@ class ObserverProvenanceTests(unittest.TestCase):
         snapshots[1]['entries'][0]['charge'] += 1
         with self.assertRaisesRegex(ValueError, 'retained stale entry or charge changed'):
             verify_rows(snapshots)
+
+    def test_consistently_wrong_cache_key_in_both_publications(self):
+        path = ROOT / 'evidence/s05/resolver-stale-referral-cache-356b477.json'
+        snapshots = json.loads(path.read_bytes())['runs'][0]['snapshots']
+        for field, value in [('ecs', '192.0.2.0/24'), ('need_signatures', False),
+                             ('signatures_requested', False), ('validating', True)]:
+            with self.subTest(field=field):
+                changed = copy.deepcopy(snapshots)
+                for row in changed:
+                    row['entries'][0][field] = value
+                with self.assertRaisesRegex(ValueError, 'unscoped cache entry differs'):
+                    verify_rows(changed)
 
     def test_stock_executable_cannot_supply_instrumented_reports(self):
         evidence = ROOT / 'evidence/s05'

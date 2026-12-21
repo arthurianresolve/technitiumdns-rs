@@ -50,6 +50,8 @@ def check_trials(trials, spec):
         retry = row['retry_secs'] * second
         # The daemon publishes between the client send and receive. Use the
         # least favorable endpoint so a scheduling pause cannot prove expiry.
+        require(prime[1] + spec['prime_ttl'] * second <= referral[0],
+                'referral lookup preceded prime expiry')
         require(backoff[1] < min(prime[0] + stale, referral[0] + retry),
                 'backoff lookup missed an active deadline')
         if row['stale_secs'] == spec['stale_window']:
@@ -126,7 +128,11 @@ def check_publications(trials, observed):
         entry = fresh['entries'][0]
         require(entry['fresh'] is True and entry['eligible'] is True and entry['ttl'] == 60
                 and entry['retry_set'] is False and entry['retry_active'] is False
-                and type(entry['charge']) is int and entry['charge'] == fresh['bytes'] > 0, 'replacement retained stale retry state')
+                and type(entry['charge']) is int and entry['charge'] == fresh['bytes'] > 0,
+                'replacement retained stale retry state')
+        # Both peer answers are A records for the same unscoped question.
+        # Only the address and TTL change, so the cache reservation is identical.
+        require(entry == dict(rows[0]['entries'][0], ttl=60), 'replacement cache entry differs')
 
 
 def verify_recovery(record, publication, stock_sha):
