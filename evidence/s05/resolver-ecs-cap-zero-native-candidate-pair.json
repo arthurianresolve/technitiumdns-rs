@@ -1,0 +1,28 @@
+{
+  "case": "S05-ECS-001",
+  "source_commit": "00d53927e28fa860504295690b0d19832b810a58",
+  "daemon_executable_sha256": "76779417ac242e01486aa5005b83849b0f2f2524031a45e2c22d80a6ffdd5469",
+  "first_report": "evidence/s05/resolver-ecs-cap-zero-native-candidate-a.json",
+  "first_sha256": "15bb82da47498639811b15d6d18b004a12c094fd48ef7b4bb44dc02a73522441",
+  "second_report": "evidence/s05/resolver-ecs-cap-zero-native-candidate-b.json",
+  "second_sha256": "a906e606b039d37aaaa5cf456aac179d7858b61e2904732aaef8e2a1f7b593ec",
+  "process_ids": [
+    2347183,
+    2347184,
+    2347625,
+    2347641
+  ],
+  "controls_rejected": [
+    "changed client answer",
+    "changed cap-zero upstream ECS",
+    "changed cold client ECS echo",
+    "changed warm client ECS scope",
+    "added warm peer work",
+    "changed no-client warm response",
+    "changed committed source digest"
+  ],
+  "pair_controls_rejected": [
+    "reused daemon process",
+    "changed daemon digest"
+  ]
+}

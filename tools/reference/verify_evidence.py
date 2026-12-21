@@ -88,6 +88,7 @@ from replay_native_ecs_zero_boundaries import (
     compare_independent as compare_native_ecs_zero_boundaries,
     validate_report as validate_native_ecs_zero_boundaries_report,
 )
+from replay_native_ecs_cap_zero import compare_independent as compare_native_ecs_cap_zero
 from replay_native_ecs_benchmark_source import (
     compare_independent as compare_native_ecs_benchmark_source,
     validate_report as validate_native_ecs_benchmark_source_report,
@@ -928,6 +929,19 @@ for path in native_ecs_zero_boundary_paths:
     verify_historical_source(json.loads(path.read_bytes()),
                              'S05 historical native ECS zero-boundary daemon replay')
 print('S05 historical native ECS zero-boundary replay withheld explicit 0NET ECS and rejected an ECS-enabled zero cap; current-source matrix remains open.')
+native_ecs_cap_zero_paths = [
+    s05 / 'resolver-ecs-cap-zero-native-candidate-a.json',
+    s05 / 'resolver-ecs-cap-zero-native-candidate-b.json',
+]
+native_ecs_cap_zero_pair_path = s05 / 'resolver-ecs-cap-zero-native-candidate-pair.json'
+native_ecs_cap_zero_pair = compare_native_ecs_cap_zero(
+    *native_ecs_cap_zero_paths, require_current=True, expected_do=True)
+if native_ecs_cap_zero_pair != json.loads(native_ecs_cap_zero_pair_path.read_bytes()):
+    raise ValueError('S05 current native ECS zero-cap pair changed')
+verify_group(ROOT, [*native_ecs_cap_zero_paths, native_ecs_cap_zero_pair_path],
+             'c5b4d42edfeb20031baa8105b196efbe0856bb3a118bdd233947b627ead0d783',
+             'S05 current native ECS zero-cap daemon replay')
+print('S05 current native ECS zero-cap replay accepted both routes, sent explicit source /0 upstream, echoed client /24 with scope /0 and reused warm answers with no second peer work.')
 native_ecs_private_path = s05 / 'resolver-ecs-private-daemon-candidate.json'
 historical_native_ecs_private = json.loads(native_ecs_private_path.read_bytes())
 validate_native_ecs_private_report(historical_native_ecs_private, require_current=False)
