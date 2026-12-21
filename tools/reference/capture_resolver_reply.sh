@@ -56,13 +56,14 @@ case "${1:-}" in
     --ecs-refused) fixture=resolver-ecs-refused; comparator=compare_resolver_ecs_refused; mode=(--ecs-refused) ;;
     --ecs-unsolicited) fixture=resolver-ecs-unsolicited; comparator=compare_resolver_ecs_unsolicited; mode=(--ecs-unsolicited) ;;
     --ecs-unsolicited-tcp) fixture=resolver-ecs-unsolicited-tcp; comparator=compare_resolver_ecs_unsolicited_tcp; mode=(--ecs-unsolicited-tcp) ;;
+    --ecs-capped-doh2) fixture=resolver-ecs-capped-doh2; input_fixture=resolver-ecs-capped-dot; comparator=compare_resolver_ecs_capped_dot; mode=(--ecs-capped-doh2) ;;
     --ecs-capped-dot) fixture=resolver-ecs-capped-dot; comparator=compare_resolver_ecs_capped_dot; mode=(--ecs-capped-dot) ;;
     --ecs-unsolicited-dot) fixture=resolver-ecs-unsolicited-dot; comparator=compare_resolver_ecs_unsolicited_dot; mode=(--ecs-unsolicited-dot) ;;
     --ecs-unsolicited-doh2) fixture=resolver-ecs-unsolicited-doh2; comparator=compare_resolver_ecs_unsolicited_doh2; mode=(--ecs-unsolicited-doh2) ;;
     --ecs-unsolicited-doq) fixture=resolver-ecs-unsolicited-doq; comparator=compare_resolver_ecs_unsolicited_doq; mode=(--ecs-unsolicited-doq) ;;
     --cache-admission) fixture=resolver-cache-admission; comparator=compare_resolver_cache_admission; mode=(--cache-admission) ;;
     --cache-maintenance) fixture=resolver-cache-maintenance; comparator=compare_resolver_cache_maintenance; mode=(--cache-maintenance) ;;
-    *) printf 'Usage: %s [--stale|--stale-referral|--stale-zero-ttl|--failure|--timeout|--timeout-fallback|--timeout-fallback-concurrent|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-stale-zero-ttl|--ecs-overlap-concurrent|--ecs-v6-overlap-concurrent|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-covering-client|--ecs-v6-covering-client|--ecs-covering-lower|--ecs-v6-covering-lower|--ecs-v6-stale-covering|--ecs-refused|--ecs-unsolicited|--ecs-unsolicited-tcp|--ecs-capped-dot|--ecs-unsolicited-dot|--ecs-unsolicited-doh2|--ecs-unsolicited-doq|--cache-admission|--cache-maintenance]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--stale|--stale-referral|--stale-zero-ttl|--failure|--timeout|--timeout-fallback|--timeout-fallback-concurrent|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-stale-zero-ttl|--ecs-overlap-concurrent|--ecs-v6-overlap-concurrent|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-covering-client|--ecs-v6-covering-client|--ecs-covering-lower|--ecs-v6-covering-lower|--ecs-v6-stale-covering|--ecs-refused|--ecs-unsolicited|--ecs-unsolicited-tcp|--ecs-capped-dot|--ecs-capped-doh2|--ecs-unsolicited-dot|--ecs-unsolicited-doh2|--ecs-unsolicited-doq|--cache-admission|--cache-maintenance]\n' "$0" >&2; exit 2 ;;
 esac
 if [[ ${1:-} == --ecs-unsolicited-doq ]]; then
     if [[ $(uname -m) != x86_64 ]] || ! rg --quiet '^VERSION_ID="13"$' /etc/os-release; then
@@ -94,9 +95,9 @@ test "$("$dotnet" --version)" = 10.0.405
 test "$(git -C .reference/TechnitiumLibrary rev-parse HEAD)" = e977ca5c56e0eda080b17fcd6eb4291c108be7db
 test "$(git -C .reference/DnsServer rev-parse HEAD)" = 9c16176002f17d88a255180d2668169411dc39e7
 
-if [[ ${1:-} == --ecs-capped-dot ]]; then
+if [[ ${1:-} == --ecs-capped-dot || ${1:-} == --ecs-capped-doh2 ]]; then
     capture_sources=(tools/reference/ResolverReply tools/reference/capture_resolver_reply.sh
-        tools/reference/compare_resolver_ecs_capped_dot.py "evidence/s05/$fixture-inputs.json")
+        tools/reference/compare_resolver_ecs_capped_dot.py "evidence/s05/${input_fixture:-$fixture}-inputs.json")
     test -z "$(git status --porcelain -- "${capture_sources[@]}")"
     git rev-parse HEAD > "$record/source-commit"
 fi
@@ -151,7 +152,7 @@ fi
 if [[ ${1:-} == --ecs-v6-covering-client || ${1:-} == --ecs-v6-covering-lower || ${1:-} == --ecs-v6-stale-covering ]]; then
     ns_setup+='; ip -6 address add 2001:db8:1:100::8/128 dev lo; ip -6 address add 2001:db8:1:180::8/128 dev lo'
 fi
-if [[ ${1:-} == --sharing-dot || ${1:-} == --sharing-doh2 || ${1:-} == --shared-disconnect-dot || ${1:-} == --ecs-capped-dot || ${1:-} == --ecs-unsolicited-dot || ${1:-} == --ecs-unsolicited-doh2 || ${1:-} == --ecs-unsolicited-doq ]]; then
+if [[ ${1:-} == --sharing-dot || ${1:-} == --sharing-doh2 || ${1:-} == --shared-disconnect-dot || ${1:-} == --ecs-capped-dot || ${1:-} == --ecs-capped-doh2 || ${1:-} == --ecs-unsolicited-dot || ${1:-} == --ecs-unsolicited-doh2 || ${1:-} == --ecs-unsolicited-doq ]]; then
     trap 'rm -f -- "$record/local.key" "$record/config-a/server.pfx" "$record/config-b/server.pfx"' EXIT
     openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj /CN=localhost \
         -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -addext basicConstraints=critical,CA:FALSE \
@@ -181,8 +182,10 @@ for capture in a b; do
         "${runner[@]}" "$record/bin/ResolverReply.dll" "$outer_ns" "$manifest" "$core" "$inputs" "$record/config-$capture" "${mode[@]}" \
         > "$record/reference-$capture.jsonl" 2> "$record/reference-$capture.stderr"
 done
-if [[ ${1:-} == --ecs-capped-dot ]]; then
+if [[ ${1:-} == --ecs-capped-dot || ${1:-} == --ecs-capped-doh2 ]]; then
     test "$(git rev-parse HEAD)" = "$(cat "$record/source-commit")"
     test -z "$(git status --porcelain -- "${capture_sources[@]}")"
 fi
-python3 "tools/reference/$comparator.py" "$record" "$inputs"
+args=("$record" "$inputs")
+if [[ ${1:-} == --ecs-capped-doh2 ]]; then args+=(--doh); fi
+python3 "tools/reference/$comparator.py" "${args[@]}"
