@@ -17,7 +17,7 @@ internal static class ResolverEcsUnsolicitedTcp
 {
     private sealed record PeerRow(string query_hex, string response_hex, string requester, bool scoped);
 
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool tls = false)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool tls = false, bool clientEcs = false)
     {
         string name = spec.GetProperty("name").GetString()!;
         ushort firstId = spec.GetProperty("first_id").GetUInt16();
@@ -27,6 +27,8 @@ internal static class ResolverEcsUnsolicitedTcp
         var ecsAddress = IPAddress.Parse(spec.GetProperty("ecs_address").GetString()!);
         byte ecsSource = spec.GetProperty("ecs_source").GetByte();
         byte ecsScope = spec.GetProperty("ecs_scope").GetByte();
+        var clientAddresses = clientEcs ? spec.GetProperty("client_addresses").EnumerateArray()
+            .Select(item => IPAddress.Parse(item.GetString()!)).ToArray() : [];
         var scopedAnswer = IPAddress.Parse(spec.GetProperty("scoped_answer").GetString()!);
         var plainAnswer = IPAddress.Parse(spec.GetProperty("plain_answer").GetString()!);
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
@@ -68,7 +70,9 @@ internal static class ResolverEcsUnsolicitedTcp
         await using var server = new DnsServer(config, config, endpoint, log, "fixture.example");
         server.Recursion = DnsServerRecursion.Allow;
         server.EnableBlocking = server.EnableCachePrefetch = server.ServeStale = server.DnssecValidation = false;
-        server.EDnsClientSubnet = false;
+        server.EDnsClientSubnet = clientEcs;
+        if (clientEcs)
+            server.EDnsClientSubnetIPv4PrefixLength = ecsSource;
         server.ForwarderRetries = 1;
         server.ForwarderTimeout = server.ClientTimeout = 1000;
         server.UdpPayloadSize = limit;
@@ -87,13 +91,15 @@ internal static class ResolverEcsUnsolicitedTcp
         }));
 
         var rows = new List<object>();
-        UdpClient[] clients = [firstClient, secondClient];
+        UdpClient[] clients = [firstClient, clientEcs ? firstClient : secondClient];
         for (int index = 0; index < clients.Length; index++)
         {
             ushort id = checked((ushort)(firstId + index));
             var request = new DnsDatagram(id, false, DnsOpcode.StandardQuery, false, false,
                 true, false, false, false, DnsResponseCode.NoError, [question],
-                udpPayloadSize: limit);
+                udpPayloadSize: limit, options: clientEcs
+                    ? EDnsClientSubnetOptionData.GetEDnsClientSubnetOption(32, 0, clientAddresses[index])
+                    : null);
             byte[] queryBytes = Wire(request);
             await clients[index].SendAsync(queryBytes, timeout.Token);
             var response = await clients[index].ReceiveAsync(timeout.Token);
@@ -117,7 +123,9 @@ internal static class ResolverEcsUnsolicitedTcp
             throw new InvalidDataException("TCP unsolicited ECS peer request arrived after lookup");
         var cacheQuery = new DnsDatagram(0, false, DnsOpcode.StandardQuery, false,
             false, true, false, false, false, DnsResponseCode.NoError,
-            [question], udpPayloadSize: limit);
+            [question], udpPayloadSize: limit, options: clientEcs
+                ? EDnsClientSubnetOptionData.GetEDnsClientSubnetOption(32, 0, clientAddresses[^1])
+                : null);
         var cached = server.CacheZoneManager.Query(cacheQuery);
         var cachedAnswer = cached?.Answer.SingleOrDefault(record => record.Type == DnsResourceRecordType.A);
         var cachedEcs = cached?.GetEDnsClientSubnetOption();
