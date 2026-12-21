@@ -1,11 +1,12 @@
 """Negative controls for PQ DNSSEC evidence publication."""
 
+import hashlib
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
-from export_pq_dnssec_replays import digest, load_pair, verify_summary_digest
+from export_pq_dnssec_replays import ROOT, digest, load_pair, verify_algorithm_record, verify_summary_digest
 
 
 class PqReplayExportTests(unittest.TestCase):
@@ -85,6 +86,14 @@ class PqReplayExportTests(unittest.TestCase):
         })
         with self.assertRaisesRegex(ValueError, 'isolated to loopback'):
             load_pair(self.paths, self.summary['case'])
+
+    def test_algorithm_record_from_previous_peer_is_historical(self):
+        path = ROOT / 'evidence/s05/pq-dnssec-algorithms-9f3b9e2.json'
+        checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+        commit = json.loads(path.read_bytes())['summary']['source_commit']
+        verify_algorithm_record(path, checksum, commit, require_current=False)
+        with self.assertRaisesRegex(ValueError, 'peer differs from current source'):
+            verify_algorithm_record(path, checksum, commit, require_current=True)
 
     def test_summary_digest_binds_typed_summary(self):
         report = {

@@ -17,7 +17,7 @@ from signed_doh_ecs_record import verify as verify_signed_doh_ecs
 from observe_stale_referral_cache import verify_record as verify_stale_referral_cache_record
 from runtime_source import validate_runtime_source
 from compare_pq_policy import verify_record as verify_pq_policy_record
-from export_pq_dnssec_replays import verify_summary_digest as verify_pq_replay_summary_digest
+from export_pq_dnssec_replays import verify_algorithm_record
 from compare_authority import verify as verify_authority
 from compare_decode import verify as verify_decode
 from compare_native_admission import verify as verify_native_admission
@@ -27,7 +27,7 @@ from compare_update_permission import verify as verify_update_permission
 from compare_zone_transfer import check_report as verify_zone_transfer_report, controls as zone_transfer_controls
 from verify_encrypted import verify as verify_encrypted
 from compare_zones import verify as verify_zones
-from reviewed_evidence import CURRENT_S05_RUNTIME, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
+from reviewed_evidence import CURRENT_PQ_REPLAY, CURRENT_S05_RUNTIME, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
@@ -2996,6 +2996,16 @@ verify_group(ROOT, [signed_doh_path], '6ef505fbb7ff840e4594c8c57c5961cfedef645f2
 verify_signed_doh_ecs(json.loads(signed_doh_path.read_bytes()))
 print('S05 signed HTTP/2 ECS verified 48 client observations and ordered peer traces in two isolated captures.')
 
+signed_family_paths = [s05 / f'resolver-validation-ecs-doh2-v{family}-b8f2a51.json' for family in (4, 6)]
+verify_group(ROOT, signed_family_paths, '8fc28d1a54282659ee63a14bef83796fae9f137715442caad0565ba252ed0d28',
+             'S05 signed IPv4 and IPv6 ECS over HTTP/2')
+signed_families = [json.loads(path.read_bytes()) for path in signed_family_paths]
+for family, report in zip((4, 6), signed_families, strict=True):
+    if report['ecs_family'] != family or report['binary_sha256'] != signed_families[0]['binary_sha256']:
+        raise ValueError('S05 signed ECS family or shared binaries differ')
+    verify_signed_doh_ecs(report)
+print('S05 signed DoH replay verified 96 IPv4/IPv6 ECS client replies and their ordered peer work.')
+
 ecs_unsolicited_dot_input_path = s05 / 'resolver-ecs-unsolicited-dot-inputs.json'
 ecs_unsolicited_dot_report_path = s05 / 'resolver-ecs-unsolicited-dot-reference.json'
 ecs_unsolicited_dot_input_bytes = ecs_unsolicited_dot_input_path.read_bytes()
@@ -3501,79 +3511,32 @@ if (pq_current['case'] != 'S05-PQ-DNSSEC-001'
         or pq_current['cases'] != pq_dual['cases']):
     raise ValueError('S05 current DNSSEC algorithm outcomes or source changed')
 print('S05 historical DNSSEC route rerun retained all 32 earlier typed outcomes, including ML-DSA-44 dual chains.')
-def verify_pq_mtl_record(path, digest, commit, *, require_current):
-    raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != digest:
-        raise ValueError('S05 MTL DNSSEC candidate summary changed')
-    report = json.loads(raw)
-    summary = report['summary']
-    if report.get('replay_summary_sha256') is not None:
-        verify_pq_replay_summary_digest(report)
-    elif require_current:
-        raise ValueError('S05 current MTL DNSSEC replay summary digest is missing')
-    if (summary['case'] != 'S05-PQ-DNSSEC-001'
-            or summary['source_commit'] != commit
-            or subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
-                              cwd=ROOT, check=False).returncode != 0
-            or len(summary['cases']) != 42
-            or len(report['runs']) != 2
-            or report['runs'][0]['test_process'] == report['runs'][1]['test_process']):
-        raise ValueError('S05 MTL DNSSEC source, independent runs or case count changed')
-    validate_runtime_source(report['runtime_source'], ROOT, commit,
-                            require_current=require_current)
-    if require_current:
-        probe_tree = subprocess.check_output(
-            ['git', 'rev-parse', f'{commit}:tools/resolver-spike'],
-            cwd=ROOT, text=True).strip()
-        probe_lock = subprocess.check_output(
-            ['git', 'show', f'{commit}:tools/resolver-spike/Cargo.lock'], cwd=ROOT)
-        dirty_probe = subprocess.check_output(
-            ['git', 'status', '--porcelain', '--untracked-files=all', '--',
-             'tools/resolver-spike'], cwd=ROOT, text=True).strip()
-        if (report.get('probe_source') != {
-                'tree': probe_tree,
-                'cargo_lock_sha256': hashlib.sha256(probe_lock).hexdigest(),
-        } or dirty_probe):
-            raise ValueError('S05 current MTL DNSSEC synthetic peer source changed')
-    lock_digest = hashlib.sha256(subprocess.check_output(
-        ['git', 'show', f'{commit}:Cargo.lock'], cwd=ROOT)).hexdigest()
-    for run in report['runs']:
-        namespace = run['network_namespace']
-        if (run['source_commit'] != commit
-                or not run['rustc'].startswith('rustc 1.99.1 ')
-                or run['cargo_lock_sha256'] != lock_digest
-                or namespace['inner_namespace'] == namespace['outer_namespace']
-                or {link['ifname'] for link in namespace['interfaces']} != {'lo'}
-                or any(route['dev'] != 'lo' for routes in namespace['routes'].values()
-                       for route in routes)
-                or any(run[key] != summary[key] for key in
-                       ('test_binary_sha256', 'daemon_binary_sha256', 'peer_binary_sha256'))):
-            raise ValueError('S05 MTL DNSSEC run identity or isolation changed')
-    return summary
-
-
-pq_mtl_summary = verify_pq_mtl_record(s05 / 'pq-dnssec-mtl-e55fb8f.json',
+pq_mtl_summary = verify_algorithm_record(s05 / 'pq-dnssec-mtl-e55fb8f.json',
     'f27fb16ed352a7105313432397e2635e4fa26ad7177c5ce7708ba53bebc32b99',
     'e55fb8fae8ef9e2f49adfa59f2a50b4f8d065545', require_current=False)
-pq_mtl_previous = verify_pq_mtl_record(s05 / 'pq-dnssec-mtl-edd819d.json',
+pq_mtl_previous = verify_algorithm_record(s05 / 'pq-dnssec-mtl-edd819d.json',
     '694b046604a95ebd707fc7161548f48e1a44c9605a9e175afa4e278f7b08912d',
     'edd819dc716d5d7f496744fa6ce6dd732bf5cac6', require_current=False)
-pq_mtl_policy_source = verify_pq_mtl_record(s05 / 'pq-dnssec-mtl-497990e.json',
+pq_mtl_policy_source = verify_algorithm_record(s05 / 'pq-dnssec-mtl-497990e.json',
     'cf6384ab694d136cce542cafc98d2fef1f01369d485022f7c475829c31ab6262',
     '497990e9132e636b27b4ada4f81919611168bb76', require_current=False)
-pq_mtl_previous_runtime = verify_pq_mtl_record(s05 / 'pq-dnssec-algorithms-a869b00.json',
+pq_mtl_previous_runtime = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-a869b00.json',
     '8fe558c06649fda1835c75b7bb631da941f568c68dbb8989c7f6b37dc6746752',
     'a869b00c22282860b25243a932e0fb28a54dc47a', require_current=False)
-pq_mtl_retry = verify_pq_mtl_record(s05 / 'pq-dnssec-algorithms-4dfe4c3.json',
+pq_mtl_retry = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-4dfe4c3.json',
     '84c0b9b72f5be7db74e0bbb85e71e830f0dc4f990419ab7befc94d1599bead04',
     '4dfe4c3c3658d93c29a9956b66d0af8d518e782b', require_current=False)
-pq_mtl_ede = verify_pq_mtl_record(s05 / 'pq-dnssec-algorithms-baad7c8.json',
+pq_mtl_ede = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-baad7c8.json',
     'd0200cd881760732ce01639400bc51dab6a2afaa4ca8972dc77a396e263dd00d',
     'baad7c87a603b45c7318b3439f49068271b13645', require_current=False)
-pq_mtl_current = verify_pq_mtl_record(s05 / f'pq-dnssec-algorithms-{current_s05_short}.json',
+pq_previous_peer = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-9f3b9e2.json',
     'e74ecd463b8c8f77158aa3b839a5c4c291f45705bbd38d69646ecf695995714b',
-    CURRENT_S05_RUNTIME, require_current=True)
-if not (pq_mtl_current['cases'] == pq_mtl_ede['cases'] == pq_mtl_retry['cases'] == pq_mtl_previous_runtime['cases']
+    '9f3b9e2c08d2d25170bf9dabfc80b93dece90994', require_current=False)
+pq_short = CURRENT_PQ_REPLAY[:7]
+pq_mtl_current = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+    '2c6d9b54bb15d293f4a46aa67a6f3a13721a39413f884cae8e8da6e58da23cfa',
+    CURRENT_PQ_REPLAY, require_current=True)
+if not (pq_previous_peer['cases'] == pq_mtl_current['cases'] == pq_mtl_ede['cases'] == pq_mtl_retry['cases'] == pq_mtl_previous_runtime['cases']
         == pq_mtl_policy_source['cases'] == pq_mtl_previous['cases'] == pq_mtl_summary['cases']):
     raise ValueError('S05 MTL DNSSEC current outcomes differ from the earlier 42-workload record')
 pq_old_rows = {row['workload']: row for row in pq_current['cases']}
@@ -3598,7 +3561,7 @@ for name in pq_mtl_new:
                                             for algorithm in observation['denial_algorithms']]
     if normalized != pq_old_rows[normalized['workload']]:
         raise ValueError(f'S05 MTL DNSSEC validation or peer-work disposition changed: {name}')
-print(f'S05 current DNSSEC algorithm evidence at {current_s05_short} retains 42 workloads from two isolated runs across algorithms 14–19; earlier source-bound records remain historical.')
+print(f'S05 current DNSSEC algorithm evidence at {pq_short} retains 42 workloads from two isolated runs across algorithms 14–19; earlier source-bound records remain historical.')
 
 def checked_policy(filename, expected_digest, *, require_current):
     data = (s05 / filename).read_bytes()
@@ -3613,11 +3576,13 @@ retry_policy = checked_policy('pq-dnssec-policy-4dfe4c3.json',
     'a86fb785e5aba51a16aafc8e1a0962a381e4b4470f282185fbd0c8c9af34b245', require_current=False)
 ede_policy = checked_policy('pq-dnssec-policy-baad7c8.json',
     '56166cecae51897f9106ec8c700ca05774541e4c537637429c446f6b98e45018', require_current=False)
-current_policy = checked_policy(f'pq-dnssec-policy-{current_s05_short}.json',
-    '9e1ad50181929672274fbe2d112aa5483b59e1f13318e690ba9f40bef7fa9822', require_current=True)
-if not (current_policy['cases'] == ede_policy['cases'] == retry_policy['cases'] == previous_policy['cases']):
+previous_peer_policy = checked_policy('pq-dnssec-policy-9f3b9e2.json',
+    '9e1ad50181929672274fbe2d112aa5483b59e1f13318e690ba9f40bef7fa9822', require_current=False)
+current_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
+    '89986e9d0516f7cfaf79ce8e9c3bd450041c046bcaadd4e80f76cefec90ccf8c', require_current=True)
+if not (previous_peer_policy['cases'] == current_policy['cases'] == ede_policy['cases'] == retry_policy['cases'] == previous_policy['cases']):
     raise ValueError('S05 advertised-PQ policy outcomes differ from the earlier 55-scenario record')
-print(f'S05 advertised-PQ policy at {current_s05_short} retains 55 scenarios from two isolated runs across five routes, with ordinary/strict, cold/warm, CD, hybrid TLS and ECS controls.')
+print(f'S05 advertised-PQ policy at {pq_short} retains 55 scenarios from two isolated runs across five routes, with ordinary/strict, cold/warm, CD, hybrid TLS and ECS controls.')
 
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')

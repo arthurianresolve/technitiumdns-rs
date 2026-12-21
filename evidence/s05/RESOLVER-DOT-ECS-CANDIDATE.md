@@ -92,12 +92,35 @@ valid fixture and rejection for the altered one. This case covers algorithm 15.
 | Client ECS response | Cold CD returned /24, other reads returned the client /32 | All reads returned the client /32 |
 
 The original runner also queried its cache directly. Rust warm reuse is
-inferred from the client reply and unchanged peer count. IPv6 DoH ECS,
-direct Rust cache enumeration for this schedule and independent compatibility
-review remain open. Reproduce with `bash tools/reference/capture_signed_doh_ecs.sh`
+inferred from the client reply and unchanged peer count. Direct Rust cache
+enumeration for this schedule and independent compatibility review remain open. Reproduce with `bash tools/reference/capture_signed_doh_ecs.sh`
 after reference bootstrap, with curl HTTP/2 and Python cryptography 43.0.0.
 The offline check reconstructs the observation digests from the committed
 fixtures and needs only the Python standard library and Git.
+
+## Signed IPv6 ECS over HTTP/2
+
+At `b8f2a51`, the pinned server and Rust each received six /128 client
+queries over IPv4 loopback with two disjoint IPv6 /56 subnets in EDNS.
+Within each subnet the cold and warm hosts belonged to different /64s.
+Both peers received only the capped /56 on A requests and no ECS on DS or
+DNSKEY requests. All warm reads stayed within the previous peer count.
+The pinned server echoed the capped /56 to the cold CD client in each
+subnet. Rust returned the original /128 on every client reply. Both
+returned scope 56. Direct original cache lookups reported source 128 and
+scope 56, including warm queries from the second /64.
+
+Both resolvers authenticated checked valid A records and returned SERVFAIL
+for the altered checked signature. The CD behavior and cumulative peer
+counts matched the IPv4 table. Two full captures per family covered 96
+client replies across 16 resolver processes. All trials used Ed25519
+and HTTP/2 over IPv4 loopback. Native IPv6 transport endpoints and direct
+Rust cache inspection remain separate observations.
+
+Reproduce with `bash tools/reference/capture_signed_doh_ecs.sh --ipv6`.
+Omit `--ipv6` to run the IPv4 control. [IPv6 inputs](resolver-validation-ecs-v6-inputs.json) ·
+[IPv6 capture](resolver-validation-ecs-doh2-v6-b8f2a51.json) ·
+[IPv4 control](resolver-validation-ecs-doh2-v4-b8f2a51.json)
 
 ## Reproduction
 

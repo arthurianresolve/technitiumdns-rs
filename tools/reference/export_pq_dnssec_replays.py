@@ -9,9 +9,10 @@ import re
 import subprocess
 import tempfile
 
+from compare_pq_policy import verify_probe_source
 from compare_pq_policy import validate_summary as validate_policy_summary
 from compare_pq_policy import verify_record as verify_policy_record
-from runtime_source import capture_runtime_source
+from runtime_source import capture_runtime_source, validate_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,6 +47,45 @@ def verify_summary_digest(report):
     require(isinstance(summary, dict), 'PQ DNSSEC replay summary is missing')
     require(report.get('replay_summary_sha256') == digest(canonical_summary(summary)),
             'PQ DNSSEC replay summary digest changed')
+
+
+def verify_algorithm_record(path, digest, commit, *, require_current):
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError('S05 MTL DNSSEC candidate summary changed')
+    report = json.loads(raw)
+    summary = report['summary']
+    if report.get('replay_summary_sha256') is not None:
+        verify_summary_digest(report)
+    elif require_current:
+        raise ValueError('S05 current MTL DNSSEC replay summary digest is missing')
+    if (summary['case'] != 'S05-PQ-DNSSEC-001'
+            or summary['source_commit'] != commit
+            or subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                              cwd=ROOT, check=False).returncode != 0
+            or len(summary['cases']) != 42
+            or len(report['runs']) != 2
+            or report['runs'][0]['test_process'] == report['runs'][1]['test_process']):
+        raise ValueError('S05 MTL DNSSEC source, independent runs or case count changed')
+    validate_runtime_source(report['runtime_source'], ROOT, commit,
+                            require_current=require_current)
+    if require_current or 'probe_source' in report:
+        verify_probe_source(report.get('probe_source'), ROOT, commit, require_current=require_current)
+    lock_digest = hashlib.sha256(subprocess.check_output(
+        ['git', 'show', f'{commit}:Cargo.lock'], cwd=ROOT)).hexdigest()
+    for run in report['runs']:
+        namespace = run['network_namespace']
+        if (run['source_commit'] != commit
+                or not run['rustc'].startswith('rustc 1.99.1 ')
+                or run['cargo_lock_sha256'] != lock_digest
+                or namespace['inner_namespace'] == namespace['outer_namespace']
+                or {link['ifname'] for link in namespace['interfaces']} != {'lo'}
+                or any(route['dev'] != 'lo' for routes in namespace['routes'].values()
+                       for route in routes)
+                or any(run[key] != summary[key] for key in
+                       ('test_binary_sha256', 'daemon_binary_sha256', 'peer_binary_sha256'))):
+            raise ValueError('S05 MTL DNSSEC run identity or isolation changed')
+    return summary
 
 
 def load_pair(run_dirs, case):

@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 
 from compare_pq_policy import validate_summary, verify_record
-from reviewed_evidence import CURRENT_S05_RUNTIME
+from reviewed_evidence import CURRENT_PQ_REPLAY
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class PqPolicyTests(unittest.TestCase):
     def setUp(self):
-        self.report = json.loads((ROOT / f'evidence/s05/pq-dnssec-policy-{CURRENT_S05_RUNTIME[:7]}.json').read_bytes())
+        self.report = json.loads((ROOT / f'evidence/s05/pq-dnssec-policy-{CURRENT_PQ_REPLAY[:7]}.json').read_bytes())
         self.summary = self.report['summary']
 
     def row(self, workload):

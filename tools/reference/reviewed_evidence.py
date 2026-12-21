@@ -8,6 +8,7 @@ from compare_transport import EXPECTED as TRANSPORT_EXCHANGES
 
 
 CURRENT_S05_RUNTIME = '9f3b9e2c08d2d25170bf9dabfc80b93dece90994'
+CURRENT_PQ_REPLAY = 'b8f2a51864ac46bcae5afdfa824e31b41ce3e58e'
 
 
 def verify_s00(folder):

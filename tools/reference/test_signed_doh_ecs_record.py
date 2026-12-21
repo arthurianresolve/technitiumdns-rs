@@ -2,7 +2,7 @@ import json
 import unittest
 
 from signed_doh_ecs_record import (
-    BASE, CLIENT_FIELDS, HOST, ORIGINAL, PEER_FIELDS, observation_digest, verify,
+    BASE, CLIENT_FIELDS, HOST, ORIGINAL, PEER_FIELDS, fixtures, observation_digest, verify,
 )
 
 
@@ -46,3 +46,19 @@ class SignedDohTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'process or anchor reused'):
                     verify(self.record)
                 self.trial[field] = before
+
+
+class SignedDohIpv6Tests(unittest.TestCase):
+    def test_dnskey_subnet_and_full_uplink_are_rejected(self):
+        record = json.loads((BASE / 'resolver-validation-ecs-doh2-v6-b8f2a51.json').read_bytes())
+        spec, _, rust, _ = fixtures(6)
+        trial = rust['trials'][0]
+        replies = [{k: row[k] for k in CLIENT_FIELDS} for row in trial['replies']]
+        for kind in (1, 48):
+            peer = [dict({k: row[k] for k in PEER_FIELDS}, transport='doh2', alpn='h2',
+                         sni=HOST, listener=spec['peer']) for row in trial['peer']]
+            index = next(i for i, row in enumerate(peer) if row['type'] == kind)
+            peer[index]['ecs_request'] = dict(address='2001:db8:1:100::77', source=128, scope=0)
+            record['captures'][0]['runs'][2]['observation_sha256'] = observation_digest(replies, peer)
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, 'observations differ'):
+                verify(record)
