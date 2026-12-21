@@ -122,7 +122,14 @@ pub struct MtlLadderCache(Mutex<LadderCache>);
 
 /// Whether this encoding contains a well-formed signed ladder.
 pub fn mtl_has_signed_ladder(signature: &[u8]) -> bool {
-    parse(signature).is_ok_and(|parsed| parsed.ladder.is_some())
+    mtl_signed_ladder(signature).is_some()
+}
+
+/// Split a structurally valid full signature into its condensed path and signed ladder.
+/// The caller is responsible for authenticating the RRSIG before using either part.
+pub fn mtl_signed_ladder(signature: &[u8]) -> Option<(&[u8], &[u8])> {
+    let ladder = parse(signature).ok()?.ladder?.encoded;
+    Some((&signature[..signature.len() - ladder.len()], ladder))
 }
 
 impl MtlLadderCache {

@@ -25,7 +25,9 @@ with OpenSSL/PyCryptodome. `MtlLadderCache` is explicitly owned by a validating
 resolver; raw public-key verification is stateless. The cache binds exact key
 bytes and SID, bounds entries and accounted bytes, and never grants DNSKEY
 trust or extends signature lifetime. The network patch supplies response
-ladders and restores complete verified signatures for downstream serving.
+ladders and restores complete verified signatures before caching. The native
+resolver uses the same parser to split an authenticated full signature when a
+previous RRSIG in the outgoing message already carries its exact signed ladder.
 See the [candidate evidence](../../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md).
 
 DNSSEC signing, key-file loading, authenticated-DS require-PQ policy and

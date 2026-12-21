@@ -2,7 +2,7 @@ use super::Key;
 use hickory_resolver::proto::{
     dnssec::{
         Proof,
-        rdata::{NSEC, RRSIG},
+        rdata::{DNSSECRData, NSEC, RRSIG},
     },
     op::{Edns, Message, Query, ResponseCode},
     rr::{
@@ -439,6 +439,35 @@ fn extended_error(code: u16, text: &str) -> EdnsOption {
     EdnsOption::Unknown(15, raw)
 }
 
+// The set borrows the cached signatures. Only the outgoing record is shortened.
+type EmittedLadders<'a> = std::collections::HashSet<(&'a Name, u16, &'a [u8])>;
+
+fn condensed_mtl_signature<'a>(
+    record: &'a Record,
+    seen: &mut Option<EmittedLadders<'a>>,
+) -> Option<RRSIG> {
+    use hickory_resolver::proto::{
+        dnssec::{Algorithm, mtl_signed_ladder},
+        rr::RData,
+    };
+
+    let RData::DNSSEC(DNSSECRData::RRSIG(sig)) = &record.data else {
+        return None;
+    };
+    let input = sig.input();
+    if record.proof != Proof::Secure || input.algorithm != Algorithm::MTLMLDSA44 {
+        return None;
+    }
+    let (path, ladder) = mtl_signed_ladder(sig.sig())?;
+    if seen
+        .get_or_insert_with(Default::default)
+        .insert((&input.signer_name, input.key_tag, ladder))
+    {
+        return None;
+    }
+    Some(RRSIG::from_sig(input.clone(), path.to_vec()))
+}
+
 pub(super) fn render(
     request: &Message,
     result: Result<Hit, Failure>,
@@ -541,7 +570,10 @@ pub(super) fn render(
             out.metadata.response_code = msg.metadata.response_code;
             out.metadata.authentic_data =
                 answer.secure && (dnssec || request.metadata.authentic_data);
-            let select = |record: &Record, in_answer: bool| {
+            let compact = answer.secure && reply_do && q.query_type() != RecordType::RRSIG;
+            let mut ladders = None;
+            let mut select = |record, in_answer: bool| {
+                let record: &Record = record;
                 let kind = record.record_type();
                 if !reply_do
                     && kind != q.query_type()
@@ -556,7 +588,10 @@ pub(super) fn render(
                 {
                     return None;
                 }
-                let mut record = record.clone();
+                let mut outgoing = record.clone();
+                if compact && let Some(sig) = condensed_mtl_signature(record, &mut ladders) {
+                    outgoing.data = DNSSECRData::RRSIG(sig).into();
+                }
                 // Cache admission uses the shortest lifetime, but a CNAME
                 // keeps its own RRset TTL and a negative SOA uses RFC 2308's
                 // SOA/MINIMUM limit. Checked data also ends at signature expiry.
@@ -575,9 +610,9 @@ pub(super) fn render(
                 } else {
                     authority_signature_limit
                 };
-                record.ttl =
+                outgoing.ttl =
                     stale_ttl.unwrap_or_else(|| ttl.saturating_sub(age).min(signature_limit));
-                Some(record)
+                Some(outgoing)
             };
             if answer.diagnostic.is_some() && !request.metadata.checking_disabled {
                 out.metadata.response_code = ResponseCode::ServFail;
@@ -1177,6 +1212,81 @@ mod tests {
                 )
                 .is_none(),
                 "{kind}"
+            );
+        }
+    }
+
+    #[test]
+    fn s05_pq_dnssec_001_render_mtl_in_wire_order_from_complete_cached_proofs() {
+        let mut full = Message::from_vec(include_bytes!(
+            "../../../vendor/hickory-proto/src/dnssec/testdata/mtl_full.wire"
+        ))
+        .unwrap();
+        let expected = Message::from_vec(include_bytes!(
+            "../../../vendor/hickory-proto/src/dnssec/testdata/mtl_deduplicated.wire"
+        ))
+        .unwrap();
+        for record in &mut full.answers {
+            record.proof = Proof::Secure;
+        }
+        let query = full.queries[0].clone();
+        let key = Key {
+            route: 0,
+            generation: 0,
+            query: query.clone(),
+            unchecked: false,
+            need_signatures: true,
+            ecs: None,
+            client_source: None,
+        };
+        let answer = Arc::new(Answer::new(&key, full.clone(), true).unwrap());
+        let mut request = Message::query();
+        request.add_query(query);
+        request.set_edns(Edns::new().set_dnssec_ok(true).clone());
+        for cached in [false, true] {
+            let reply = render(
+                &request,
+                Ok(Hit {
+                    answer: answer.clone(),
+                    stale_ttl: None,
+                    cached,
+                }),
+                false,
+            )
+            .unwrap();
+            let wire = reply.encode_public().unwrap();
+            let decoded = Message::from_vec(&wire).unwrap();
+            assert!(decoded.metadata.authentic_data);
+            for (record, expected) in decoded.answers.iter().zip(&expected.answers) {
+                assert_eq!(record.data, expected.data);
+            }
+            assert_eq!(decoded.answers.len(), expected.answers.len());
+            assert_eq!(answer.message.answers, full.answers);
+        }
+
+        // A signature emitted first under a different signer/key or from an
+        // unverified RRset cannot supply a ladder for the next secure signature.
+        let second = full.answers.last().unwrap();
+        let first = &full.answers[full.answers.len() - 2];
+        for change in ["signer", "key", "proof", "ladder"] {
+            let mut other = first.clone();
+            let RData::DNSSEC(DNSSECRData::RRSIG(sig)) = &mut other.data else {
+                unreachable!()
+            };
+            let mut input = sig.input().clone();
+            let mut bytes = sig.sig().to_vec();
+            match change {
+                "signer" => input.signer_name = Name::root(),
+                "key" => input.key_tag ^= 1,
+                "proof" => other.proof = Proof::Indeterminate,
+                _ => *bytes.last_mut().unwrap() ^= 1,
+            }
+            *sig = RRSIG::from_sig(input, bytes);
+            let mut seen = None;
+            assert!(condensed_mtl_signature(&other, &mut seen).is_none());
+            assert!(
+                condensed_mtl_signature(second, &mut seen).is_none(),
+                "{change}"
             );
         }
     }

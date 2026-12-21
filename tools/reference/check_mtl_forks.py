@@ -129,9 +129,18 @@ def rust_command(root, daemon, anchor, ds):
                '--resolver-config', 'resolver.json', '--authority-config', 'parent.json']
 
 
-def unbound_command(root, unbound, anchor, tag_enabled):
+def unbound_command(root, unbound, anchor, tag_enabled, *, downstream=False):
+    if downstream:
+        upstream = f"""forward-zone:
+    name: "{ZONE}"
+    forward-addr: 127.0.0.1@18554
+    forward-tcp-upstream: yes"""
+    else:
+        upstream = f"""stub-zone:
+    name: "{ZONE}"
+    stub-addr: {NSD[0]}@{NSD[1]}"""
     (root / 'unbound.conf').write_text(f'''server:
-    interface: 127.0.0.1@18554
+    interface: 127.0.0.1@{18555 if downstream else 18554}
     username: ""
     chroot: ""
     directory: "{root}"
@@ -142,11 +151,24 @@ def unbound_command(root, unbound, anchor, tag_enabled):
     local-zone: "example." nodefault
     trust-anchor: "{ZONE} IN DNSKEY {' '.join(anchor)}"
     enable-edns-sigtag-mtl: {'yes' if tag_enabled else 'no'}
-stub-zone:
-    name: "{ZONE}"
-    stub-addr: {NSD[0]}@{NSD[1]}
+{upstream}
 ''')
     return [unbound, '-d', '-c', 'unbound.conf']
+
+
+def downstream_trial(root, binary, anchor, *, wrong_anchor):
+    if wrong_anchor:
+        key = bytearray(base64.b64decode(anchor[3], validate=True))
+        key[-1] ^= 1
+        anchor = [*anchor[:3], base64.b64encode(key).decode('ascii')]
+    command = unbound_command(root, binary, anchor, False, downstream=True)
+    endpoint = ('127.0.0.1', 18555)
+    with service(command, root, root / 'downstream.log', os.environ) as resolver:
+        wait_port(endpoint, resolver)
+        require(Path(f'/proc/{resolver.pid}/exe').samefile(binary), 'wrong downstream executable')
+        replies = [exchange(endpoint, name, 500 + i)[1]
+                   for i, name in enumerate((ABSENT, ABSENT, SECOND))]
+        return dict(pid=resolver.pid, wrong_anchor=wrong_anchor, replies=replies)
 
 
 def trial(args):
@@ -192,12 +214,37 @@ zone:
                         'running executable differs from configured peer')
                 replies = [exchange(endpoint, name, 400 + i)[1]
                            for i, name in enumerate((LEAF, LEAF, SECOND, ABSENT, ABSENT))]
-            return dict(client=args.child, altered=args.altered, pids=[nsd.pid, resolver.pid],
-                        namespace=os.readlink('/proc/self/ns/net'), outer_namespace=os.environ['TDNS_STALE_PARENT_NETNS'],
-                        authority=authority, replies=replies)
+                result = dict(client=args.child, altered=args.altered, pids=[nsd.pid, resolver.pid],
+                              namespace=os.readlink('/proc/self/ns/net'),
+                              outer_namespace=os.environ['TDNS_STALE_PARENT_NETNS'],
+                              authority=authority, replies=replies)
+                if args.child == 'rust':
+                    _, result['denial_udp'] = exchange(endpoint, ABSENT, 600, udp=True)
+                    result['downstream'] = [downstream_trial(root, args.unbound, anchor, wrong_anchor=wrong)
+                                            for wrong in (False, True)]
+                return result
 
 
-def check_trials(trials):
+def check_downstream(row, pids):
+    udp = row['denial_udp']
+    require(udp['tc'] is True and udp['rcode'] == 3 and 12 <= udp['bytes'] <= 1232
+            and not udp['proofs'] and not udp['authority_kinds'], 'truncated denial retained a proof')
+    for observer, wrong in zip(row['downstream'], (False, True), strict=True):
+        pid = observer['pid']
+        require(type(pid) is int and pid > 0 and pid not in pids and observer['wrong_anchor'] is wrong,
+                'wrong downstream anchor or process identity')
+        pids.add(pid)
+        for reply, denial in zip(observer['replies'], (True, True, False), strict=True):
+            require(reply['ad'] is (not wrong) and reply['aa'] is False and reply['tc'] is False
+                    and reply['rcode'] == (2 if wrong else 3 if denial else 0)
+                    and reply['addresses'] == ([] if wrong or denial else ['192.0.2.20'])
+                    and reply['proofs'] == ([] if wrong else [[47, 'full'], [6, 'condensed']]
+                                            if denial else [[1, 'full']])
+                    and reply['repeated_ladder_bytes'] == 0, 'downstream validation differs')
+        require(observer['replies'][0] == observer['replies'][1], 'downstream repeat differs')
+
+
+def check_trials(trials, *, compact=False):
     pids = set()
     profiles = [(client, altered) for client in CLIENTS for altered in (False, True) for _ in range(2)]
     for row, (client, altered) in zip(trials, profiles, strict=True):
@@ -231,15 +278,18 @@ def check_trials(trials):
                     and reply['answer_kinds'] == ([1, 46] if valid_a else [])
                     and reply['authority_kinds'] == ([6, 46, 46, 47] if denial else []),
                     'client validation or denial differs')
+            duplicate = denial and client == 'rust' and not compact
             if denial:
-                form = 'full' if client == 'rust' else 'condensed'
+                form = 'full' if duplicate else 'condensed'
                 proofs = [[47, 'full'], [6, form]]
             else:
                 proofs = [[1, 'full']] if valid_a else []
             require(reply['proofs'] == proofs and type(reply['bytes']) is int
                     and 12 <= reply['bytes'] <= 65535 and reply['repeated_ladder_bytes'] ==
-                    (full - condensed if denial and client == 'rust' else 0),
+                    (full - condensed if duplicate else 0),
                     'client proof encoding or repeated ladder differs')
+        if compact and client == 'rust':
+            check_downstream(row, pids)
         replies = row['replies']
         require(len(replies) == 5 and replies[0] == replies[1] and replies[3] == replies[4],
                 'warm outcomes or client phase count differs')
@@ -248,12 +298,12 @@ def check_trials(trials):
                 'independent authority or client outcomes differ')
 
 
-def verify(record):
+def verify(record, *, compact=False, require_current=True):
     commit = record['source_commit']
     require(record['case'] == 'S05-PQ-DNSSEC-001' and re.fullmatch(r'[0-9a-f]{40}', commit),
             'fork replay case or commit differs')
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT, check=True)
-    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
     tools_tree = subprocess.check_output(['git', 'rev-parse', f'{commit}:tools/reference'],
                                          cwd=ROOT, text=True).strip()
     require(record['reference_tools_tree'] == tools_tree and record['fixture_sha256'] == sha256(FIXTURE)
@@ -261,7 +311,7 @@ def verify(record):
             and set(record['binary_sha256']) == {'nsd', 'unbound', 'daemon'}
             and all(re.fullmatch(r'[0-9a-f]{64}', digest) for digest in record['binary_sha256'].values()),
             'fork replay build or fixture differs')
-    check_trials(record['trials'])
+    check_trials(record['trials'], compact=compact)
 
 
 def capture(args):
@@ -303,7 +353,7 @@ def capture(args):
                 record['trials'].append(json.loads(output))
     require(clean() == commit and {k: sha256(v) for k, v in binaries.items()} == record['binary_sha256'],
             'capture revision or binaries changed during replay')
-    verify(record)
+    verify(record, compact=True)
     return record
 
 
