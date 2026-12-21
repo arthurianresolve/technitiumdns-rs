@@ -68,36 +68,40 @@ def snapshots(log):
     return rows
 
 
+def verify_publication_counts(row, message):
+    require(all(type(row[key]) is int for key in
+                ('pid', 'entry_count', 'failure_count', 'flight_count', 'order', 'bytes')),
+            'noninteger publication field')
+    require(row['pid'] > 0 and row['bytes'] > 0
+            and row['entry_count'] == row['order'] == len(row['entries']) == 1
+            and row['failure_count'] == row['flight_count'] == 0, message)
+
+
 def verify_rows(rows):
     require(len(rows) == 2, f'{CONTROLS[0]}: got {len(rows)}')
     prime, referral = rows
-    require(prime['pid'] == referral['pid'] and prime['entry_count'] == 1
-            and prime['failure_count'] == prime['flight_count'] == 0
-            and len(prime['entries']) == 1,
-            'prime cache state changed')
-    entry = prime['entries'][0]
-    require(entry['ecs'] is None and entry['need_signatures'] is True
-            and entry['signatures_requested'] is True and entry['validating'] is False,
+    verify_publication_counts(prime, 'prime cache state changed')
+    verify_publication_counts(referral, 'flight accounting changed')
+    require(prime['pid'] == referral['pid'], 'publication process changed')
+    prime_entry = prime['entries'][0]
+    require(prime_entry['ecs'] is None and prime_entry['need_signatures'] is True
+            and prime_entry['signatures_requested'] is True and prime_entry['validating'] is False,
             'unscoped cache entry differs')
-    require(entry['ttl'] == 1 and entry['fresh'] is True
-            and entry['eligible'] is True and entry['stale_allowed'] is True
-            and entry['retry_set'] is False and entry['retry_active'] is False,
+    require(type(prime_entry['ttl']) is int and prime_entry['ttl'] == 1
+            and prime_entry['fresh'] is True and prime_entry['eligible'] is True
+            and prime_entry['stale_allowed'] is True and prime_entry['retry_set'] is False
+            and prime_entry['retry_active'] is False,
             'prime cache state changed')
-    require(referral['entry_count'] == 1 and referral['failure_count'] == 0
-            and referral['flight_count'] == 0 and len(referral['entries']) == 1,
-            'flight accounting changed')
     entry = referral['entries'][0]
-    require(entry['ttl'] == 1 and entry['fresh'] is False
+    require(type(entry['ttl']) is int and entry['ttl'] == 1 and entry['fresh'] is False
             and entry['eligible'] is True and entry['stale_allowed'] is True
             and entry['retry_set'] is True and entry['retry_active'] is True,
             'stale retry state changed')
-    require(entry['charge'] == prime['bytes'] and
-            {**entry, 'fresh': True, 'retry_set': False, 'retry_active': False}
-            == prime['entries'][0], 'retained stale entry or charge changed')
-    require(type(prime['bytes']) is int and prime['bytes'] > 0
-            and prime['bytes'] == referral['bytes']
-            and prime['order'] == referral['order'] == 1,
-            'cache accounting changed')
+    require(type(entry['charge']) is int and type(prime_entry['charge']) is int
+            and entry['charge'] == prime['bytes']
+            and {**entry, 'fresh': True, 'retry_set': False, 'retry_active': False} == prime_entry,
+            'retained stale entry or charge changed')
+    require(prime['bytes'] == referral['bytes'], 'cache accounting changed')
 
 
 def reject_controls(first, second, first_rows, second_rows):

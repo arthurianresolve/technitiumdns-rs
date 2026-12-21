@@ -48,6 +48,10 @@ class RecoveryTests(unittest.TestCase):
         self.record['publications'][-1]['entries'][0]['retry_active'] = True
         self.rejects('replacement retained stale retry state')
 
+    def test_boolean_recovery_failure_count_cannot_read_as_zero(self):
+        self.record['publications'][-1]['failure_count'] = False
+        self.rejects('noninteger publication field')
+
     def test_replacement_retains_unscoped_signature_capable_key(self):
         for field, value in [('ecs', '192.0.2.0/24'), ('need_signatures', False),
                              ('signatures_requested', False), ('validating', True),

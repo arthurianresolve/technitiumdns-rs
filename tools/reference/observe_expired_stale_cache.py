@@ -63,6 +63,9 @@ def check_runs(runs, spec, expected):
         for phase, row in zip(('prime', 'first', 'recovered'), rows, strict=True):
             require(row['pid'] == run['pid'] and row['question'] == spec['name'] + '.'
                     and row['need_signatures'] is True, 'publication process or question differs')
+            require(all(type(row[key]) is int for key in
+                        ('pid', 'flights', 'scopes', 'entries', 'order', 'bytes',
+                         'failures', 'failure_order')), 'noninteger publication field')
             require(row['flights'] == row['scopes'] == 0, 'residual flight or scope index')
             failed = phase == 'first'
             require(row['entries'] == row['order'] == int(not failed)
@@ -75,6 +78,8 @@ def check_runs(runs, spec, expected):
                 failure = row['failure']
                 require(failure is not None
                         and failure['servfail_peer'] == f"127.0.0.1:{run['peer_port']}"
+                        and type(failure['configured_secs']) is int
+                        and type(failure['remaining_ms']) is int
                         and failure['configured_secs'] == spec['failure_ttl']
                         and (spec['failure_ttl'] - 1) * 1000 < failure['remaining_ms']
                         <= spec['failure_ttl'] * 1000, 'typed caller failure or deadline differs')
@@ -82,6 +87,7 @@ def check_runs(runs, spec, expected):
                 entry = row['entry']
                 require(row['failure'] is None and entry is not None
                         and entry['fresh'] is True and entry['eligible'] is True
+                        and type(entry['ttl']) is int and type(entry['charge']) is int
                         and entry['ttl'] == expected[phase]['ttl']
                         and entry['retry_set'] is False and entry['retry_active'] is False
                         and entry['charge'] == row['bytes'] > 0,

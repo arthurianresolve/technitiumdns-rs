@@ -1979,7 +1979,8 @@ for revision, expected_digest in [
         ('9f3b9e2', '7ef42d58bfb1c01162ef1a4b429f8d742ee6d639886149366048579023d0865a'),
         ('023c40b', '1d90d4252e8f4e01357d131cc386cdd07c34136a63867e238ac4b63a5440436a'),
         ('72ac421', '1da28102c01657bb7f5a58a59a6decaee64d6498a5e0ca617ce7f15448439990'),
-        (archived_s05_short, '23284de53c95af3ced30d0b8bcd6ad699b284bcefaa43a46fc766865dce44c20')]:
+        (archived_s05_short, '23284de53c95af3ced30d0b8bcd6ad699b284bcefaa43a46fc766865dce44c20'),
+        ('37ae958', 'a1dd9e487a15629b81b648812ba0565278d5970e9d687086ea1d5533bdd2fd0d')]:
     path = s05 / f'resolver-stale-referral-cache-{revision}.json'
     verify_group(ROOT, [path], expected_digest, f'S05 {revision} stale-referral cache publication')
     record = json.loads(path.read_bytes())
@@ -1990,13 +1991,14 @@ for revision, expected_digest in [
         stock_path = s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
         if json.loads(stock_path.read_bytes())['result'] != current_stale_referral['result']:
             raise ValueError(f'S05 {revision} stale-referral client or peer outcome changed')
-print(f'S05 archived {archived_s05_short} stale-referral stock and observer pairs retain historical client, peer and cache publication outcomes; independent review remains open.')
+print('S05 stale-referral stock and observer pairs through 37ae958 retain earlier client, peer and cache publication outcomes.')
 
 for revision, expected_digest in [
         ('9f3b9e2', 'ed057002db918bdfd2684fdd8b523c9d99e6a7c6703b32c59f16269b4022d1a5'),
         ('023c40b', '8b040552f6280544037d52f22816f6bd4883f9a2fa793856ed8b27e6159ccb76'),
         ('72ac421', 'a4acf5878b7bf655bac487f770b1cda36be0a7d7f784376a54d02dd98c70e10b'),
-        (archived_s05_short, 'da48905ffb06fcafe85b688e59d468d14feaba05feea60725e8e284c26aef1ef')]:
+        (archived_s05_short, 'da48905ffb06fcafe85b688e59d468d14feaba05feea60725e8e284c26aef1ef'),
+        ('37ae958', '29bc0eb869cb24fca2c87e33bb40b970791a0efef2b03509c19c30ecd39d6788')]:
     recovery_path = s05 / f'resolver-stale-referral-recovery-{revision}.json'
     verify_group(ROOT, [recovery_path], expected_digest, 'S05 stale-referral deadline recovery')
     publication = json.loads((s05 / f'resolver-stale-referral-cache-{revision}.json').read_bytes())
@@ -2076,7 +2078,8 @@ for revision, expected_digest in [
         ('9f3b9e2', '52829330b76115586aac1178382a37c9a64662496e64c931214755c8d15cd0ea'),
         ('023c40b', 'f8d145c3a3a92485c3d58192c56cb2537415cd833eb412483a5bd81fa3f70216'),
         ('72ac421', '32103831cd05a32d6bff16e11c350e8c41e31233eaa0c73ae90c88e986589a9e'),
-        (archived_s05_short, '04ff9cbfa2f99b2cb4354752e9b4041ec31f6f16a12b528d8f827b561659f2f9')]:
+        (archived_s05_short, '04ff9cbfa2f99b2cb4354752e9b4041ec31f6f16a12b528d8f827b561659f2f9'),
+        ('37ae958', '91a1b01fd74176c45abc1362c37cd8e4f6cbb14ed6aa1748707571b7ceb58589')]:
     expired_path = s05 / f'resolver-expired-stale-cache-{revision}.json'
     verify_group(ROOT, [expired_path], expected_digest, 'S05 expired-stale failure daemon publications')
     verify_expired_stale_cache(json.loads(expired_path.read_bytes()), require_current=False)

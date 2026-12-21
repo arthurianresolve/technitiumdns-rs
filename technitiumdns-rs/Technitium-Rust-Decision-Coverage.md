@@ -10,7 +10,7 @@ Modified condition/decision coverage (MC/DC) asks whether each condition can ind
 
 ## Scope before measurement
 
-The last DNSCrypt release capture and repeated replay used `63c8e81`. At `be50632`, both the protocol and admin input digests are stale. A fresh release capture and a separate `--release --check` replay are required before reusing the source mapping. Reconcile unmatched conditions, skipped operands, and the compiled release configuration before assigning MC/DC credit. The protocol and admin binaries provide separate observations. [Historical source refresh](../evidence/dnscrypt/SOURCE-REFRESH-63C8E81.md) · [Gap register](../evidence/dnscrypt/DECISIONS.md) · [Freshness check](Technitium-Rust-DNSCrypt.md#local-branch-integration)
+The DNSCrypt release capture at `37ae958` refreshes the protocol and administration evidence after the Hickory signed-alias correction. It preserves all 75 observed sites and both event digests. Reconcile unmatched conditions, skipped operands and the compiled release configuration before assigning MC/DC credit. [Source refresh](../evidence/dnscrypt/SOURCE-REFRESH-37AE958.md) · [Gap register](../evidence/dnscrypt/DECISIONS.md) · [Freshness check](Technitium-Rust-DNSCrypt.md#local-branch-integration)
 
 Use the [scope table](Technitium-Rust-Decision-Scope.tsv) to plan the first cases. Its rows point to audited C# methods. The prefix identifies the slice responsible for the check. Carry earlier cases forward, for example from S09 restore to S14 interrupted migration. One area may map to many Rust decisions. Count each compiled occurrence once even when several areas exercise it.
 

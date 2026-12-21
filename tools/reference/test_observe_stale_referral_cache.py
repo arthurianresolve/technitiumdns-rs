@@ -33,6 +33,17 @@ class ObserverProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'retained stale entry or charge changed'):
             verify_rows(snapshots)
 
+    def test_publication_requires_integer_cache_counters(self):
+        path = ROOT / 'evidence/s05/resolver-stale-referral-cache-356b477.json'
+        snapshots = json.loads(path.read_bytes())['runs'][0]['snapshots']
+        for field, value in [('entry_count', True), ('flight_count', False),
+                             ('bytes', float(snapshots[1]['bytes']))]:
+            with self.subTest(field=field):
+                changed = copy.deepcopy(snapshots)
+                changed[1][field] = value
+                with self.assertRaisesRegex(ValueError, 'noninteger publication field'):
+                    verify_rows(changed)
+
     def test_consistently_wrong_cache_key_in_both_publications(self):
         path = ROOT / 'evidence/s05/resolver-stale-referral-cache-356b477.json'
         snapshots = json.loads(path.read_bytes())['runs'][0]['snapshots']

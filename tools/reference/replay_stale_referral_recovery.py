@@ -12,7 +12,7 @@ from replay_native_stale_referral import (
     channel, daemon, original, receive, receive_peer, release_original_peer,
     require_isolated_namespace, send, wire_packets,
 )
-from observe_stale_referral_cache import snapshots, verify_record, verify_rows
+from observe_stale_referral_cache import snapshots, verify_publication_counts, verify_record, verify_rows
 from replay_resolver_service import quiet
 
 
@@ -122,11 +122,10 @@ def check_publications(trials, observed):
         require(len(rows) == 3, 'missing or unexpected recovery publication')
         verify_rows(rows[:2])
         fresh = rows[2]
-        require(fresh['entry_count'] == fresh['order'] == len(fresh['entries']) == 1
-                and fresh['failure_count'] == fresh['flight_count'] == 0,
-                'recovery left extra entries, failures or flights')
+        verify_publication_counts(fresh, 'recovery left extra entries, failures or flights')
         entry = fresh['entries'][0]
-        require(entry['fresh'] is True and entry['eligible'] is True and entry['ttl'] == 60
+        require(entry['fresh'] is True and entry['eligible'] is True
+                and type(entry['ttl']) is int and entry['ttl'] == 60
                 and entry['retry_set'] is False and entry['retry_active'] is False
                 and type(entry['charge']) is int and entry['charge'] == fresh['bytes'] > 0,
                 'replacement retained stale retry state')
