@@ -251,7 +251,7 @@ Two isolated trials held the named child resolver, MTL-Unbound stub and MTL-NSD 
 
 The earlier child route returned SERVFAIL and EDE 6 on the valid dual-signed denial at activation and retirement. Hickory marked the selected SOA signature secure. The child route also required the unused signature to carry that mark. Runtime `23bea84` keeps the verified signature and discards an unverified alternative only when the same section has a secure signature for its owner, class and covered type. Unverified data and a sole unverified signature still fail. [Before](pq-dnssec-mtl-rollover-7e1a6c7.json) · [After](pq-dnssec-mtl-rollover-23bea84.json)
 
-The MTL-Unbound denial contained a matching SOA and NSEC proof under a published key. At retirement, all four baseline and corrected trials also returned a supplemental old-key SOA with different ladder bytes from MTL-Unbound. The replay checks that additional path and SID against the fixture and records its full digest. The current-key proofs establish the expected denial. No pinned C# rollover observation is available. Parent DS changes, KSK rollover, authoritative signing and independent review remain open.
+The MTL-Unbound denial contained a matching SOA and NSEC proof under a published key. At retirement, all four baseline and corrected trials also returned a supplemental old-key SOA with different ladder bytes from MTL-Unbound. The replay checks that additional path and SID against the fixture and records its full digest. The current-key proofs establish the expected denial. No pinned C# rollover observation is available. KSK rollover, authoritative signing and independent review remain open.
 
 ## Native DoT with a signed parent and ECS
 
@@ -291,4 +291,33 @@ python3 -B tools/reference/verify_evidence.py
 ```
 
 These trials cover one strict view, fixed DS data per process and native DoT.
-Algorithm-19 DoH, warm parent DS changes and independent policy review remain open.
+Algorithm-19 DoH and independent policy review remain open.
+
+## Parent DS changes with a warm resolver
+
+A persistent strict resolver forwarded over hybrid IPv6 DoT while the same
+VeriSign MTL-NSD process reloaded three signed parent publications. The child
+KSK and signed A record stayed fixed. Direct DoT queries confirmed the parent
+SOA serial, DS bytes and two-second DS TTL after each reload. Child records had
+an eight-second TTL. Failure caching used ten seconds, with prefetch and stale
+service disabled. [Public zones](fixtures/q044-mtl-ds-transition/README.md)
+
+| Parent publication | Persistent resolver | Fresh resolver on the same configuration |
+|---|---|---|
+| 1 · Matching DS | Authenticated 192.0.2.19, TTL 8 | Initial cold lookup on the persistent process |
+| 2 · Mismatched DS | After the prior DS TTL elapsed, the cached A still had AD and TTL 6 in all four trials. After the A expired, SERVFAIL, EDE 6, AD clear. | SERVFAIL, EDE 6, AD clear while the persistent resolver still returned the cached A |
+| 3 · Restored DS | During failure backoff, SERVFAIL, EDE 6, AD clear. After backoff, authenticated 192.0.2.19, TTL 8. | Authenticated 192.0.2.19 while the persistent resolver still returned the cached failure |
+
+Two trials per ECS family produced 28 client replies at `a1dd2c7`. [Measured timings and replies](pq-dnssec-mtl-parent-change-a1dd2c7.json)
+
+Each warm/cold pair used the same host ECS. The resolver that primed the cache
+also handled both post-expiry reads. The verifier bounds these reads with
+monotonic timestamps and checks client fields and signature paths against the
+fixed-DS controls. The daemon and authority binaries matched those controls byte for byte. The experiment measures client behavior through a DS
+change with a fixed KSK. Replacement KSK overlap, retirement, upstream query
+counts during this schedule and independent policy review remain open.
+
+```sh
+python3 -B tools/reference/mtl_dot_parent_change.py --nsd "$STOCK_BUILD/src/nsd"
+python3 -B tools/reference/verify_evidence.py
+```

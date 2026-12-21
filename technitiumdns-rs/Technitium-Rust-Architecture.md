@@ -208,7 +208,7 @@ Use [pfSense and OPNsense scenarios](Technitium-Rust-Operational-Resilience.md) 
 The [MTL verifier candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md) extends
 Q044 with independent VeriSign vectors, OpenSSL/PyCryptodome DNS wire fixtures,
 response-wide ladder resolution and per-validator bounded ladder caches.
-The 42-workload daemon suite passed twice at `023c40b`. The [live MTL fork trials](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-verisign-fork-comparison) passed for signed A, altered A and authenticated denial. The [renderer at `72ac421`](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication) deduplicates ladders and passes a downstream validator check. The [five-phase ZSK replay](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-zsk-rollover) covers a fixed KSK and DS. Parent DS and KSK transitions and independent review remain open.
+The 42-workload daemon suite passed twice at `023c40b`. The [live MTL fork trials](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-verisign-fork-comparison) passed for signed A, altered A and authenticated denial. The [renderer at `72ac421`](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication) deduplicates ladders and passes a downstream validator check. The [five-phase ZSK replay](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-zsk-rollover) covers a fixed KSK and DS. KSK rotation and independent review remain open.
 [Algorithm replay](../evidence/s05/pq-dnssec-algorithms-023c40b.json)
 
 Subsequent PQ work includes
@@ -228,7 +228,7 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 ### S05 verification and S06 handoff
 
-Runtime `72ac421` deduplicates signed ladders in outgoing algorithm-19 proofs. The [live fork rerun](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication) includes direct and downstream validation, truncated UDP and standalone TCP answers. The [five-phase ZSK replay](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-zsk-rollover) covers a fixed KSK and DS. Parent DS and KSK transitions and independent review remain open.
+Runtime `72ac421` deduplicates signed ladders in outgoing algorithm-19 proofs. The [live fork rerun](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication) includes direct and downstream validation, truncated UDP and standalone TCP answers. The [five-phase ZSK replay](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-zsk-rollover) covers a fixed KSK and DS. The [parent DS transition](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#parent-ds-changes-with-a-warm-resolver) covers a mismatch and repair on the same live resolver. Replacement KSK overlap and retirement remain open.
 
 For the earlier runtime `023c40b`, evidence commit `be50632` records
 paired Rust runs of the 42-workload algorithm and 55-scenario advertised-PQ
@@ -251,7 +251,7 @@ For Q043, `32ebddc` crossed IPv4 and IPv6 upstream DoH sockets with /24 and
 /56 client ECS caps. The pinned server and Rust retained their observed
 DNSSEC and cache behavior in all 192 stock replies. An instrumented Rust
 build matched the stock replies and identified the entries returned by 96
-lookups. The client-to-resolver leg used IPv4. A separate [BIND algorithm-18 replay](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#algorithm-18-with-ecs-and-two-policy-views) exercised both ECS families over IPv6 DoT and DoH with two policy views on one daemon. The [algorithm-19 MTL-NSD replay](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#native-dot-with-a-signed-parent-and-ecs) measured valid, altered-leaf and mismatched-DS outcomes for both ECS families over native DoT. Warm DS transitions and independent deviation review remain open.
+lookups. The client-to-resolver leg used IPv4. A separate [BIND algorithm-18 replay](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#algorithm-18-with-ecs-and-two-policy-views) exercised both ECS families over IPv6 DoT and DoH with two policy views on one daemon. The [algorithm-19 MTL-NSD replay](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#native-dot-with-a-signed-parent-and-ecs) measured valid, altered-leaf and mismatched-DS outcomes for both ECS families over native DoT. A subsequent parent DS mismatch and repair exercised both ECS families across answer and failure expiry. Independent deviation review remains open.
 [Signed DoH family matrix](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signed-ecs-across-upstream-address-families)
 
 For Q044, the isolated named-anchor and trusted enclosing-parent controls

@@ -23,6 +23,7 @@ from check_mtl_forks import FIXTURE, LEAF, PINS, ZONE, clean_source, exchange
 from check_mtl_rollover import signature_observations
 from compare_policy_lists import require
 from compare_resolver_ecs_wire import ecs_option
+from compare_resolver_validation import same_record
 from policy_report_wire import record_sections
 from replay_native_ecs_private import parse_ecs_option
 from replay_native_stale_referral import require_isolated_namespace
@@ -184,7 +185,7 @@ def verify_trial(result):
         host = int(phase.endswith(('-warm', '-cold')))
         expected = controls['valid' if secure else 'bad_ds'][host]
         actual = {k: v for k, v in row.items() if k not in ('phase', 'ttl', 'start_ns', 'finish_ns')}
-        require(actual == expected, f'{phase}: incorrect DS transition outcome')
+        require(same_record(actual, expected), f'{phase}: incorrect DS transition outcome')
         if phase == 'mismatched-warm':
             # Publication and cache lookup occur within their client request intervals.
             age_min = (row['start_ns'] - rows[0]['finish_ns']) // SECOND
