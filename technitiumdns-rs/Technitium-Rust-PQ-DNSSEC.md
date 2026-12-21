@@ -10,20 +10,18 @@ algorithm 18. The [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDA
 implements draft-07 verification with bounded, resolver-owned ladder caches
 and response-wide ladder selection. Rust deduplicates authenticated ladders in outgoing responses. A downstream MTL-Unbound resolver accepted both denial reads and a standalone A. [Live fork comparison](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication)
 
-The [latest formal 42-workload daemon record](../evidence/s05/pq-dnssec-algorithms-999407e.json)
-passed twice at `999407e` with byte-identical typed outcomes. It is historical
-at the current runtime source. It covers
+The [current-source 42-workload daemon record](../evidence/s05/pq-dnssec-algorithms-fd7d9e3.json)
+passed twice at `fd7d9e3` with byte-identical typed outcomes in separate
+isolated loopback namespaces. It covers
 algorithms 14–19, valid and bogus chains, DNSKEY and leaf expiry, signed
 denial, mixed classical/PQ signatures and large-answer TCP fallback.
 Earlier results remain tied to their tested commits. Authoritative PQ signing
 and production acceptance remain open.
 
-The [Resolver CI replay at `a2f7c6c`](../evidence/s05/PQ-DNSSEC-CI-RERUN-A2F7C6C.md)
-passed the integrated algorithm-14–19 and advertised-PQ daemon tests twice in
-isolated loopback namespaces. The later `ccdb0c6` commit changed only DNSCrypt
-evidence. CI did not retain the run summaries or PQ test binary as artifacts,
-so this verifies current integration behavior but cannot refresh the formal
-42-workload and 55-scenario source-bound records.
+The [current Resolver CI replay](../evidence/s05/PQ-DNSSEC-CI-RERUN-FD7D9E3.md)
+passed the algorithm and advertised-PQ daemon suites twice and uploaded both
+source-bound records. The exporter validated the independent run
+identities and identical typed summaries before publishing them.
 
 Independent evidence includes VeriSign full/condensed MTL vectors,
 OpenSSL/PyCryptodome DNS wire fixtures, the [PowerDNS signature and BIND DS
@@ -45,8 +43,8 @@ ordinary behavior. The policy does not assert PQ protection above the
 triggering delegation. Default any-valid validation remains unchanged;
 explicit CD permits unchecked data without AD for failed validation.
 
-The [latest formal 55-scenario policy record](../evidence/s05/pq-dnssec-policy-999407e.json)
-at `999407e` passed twice across forwarding, conditional forwarding,
+The [current-source 55-scenario policy record](../evidence/s05/pq-dnssec-policy-fd7d9e3.json)
+at `fd7d9e3` passed twice across forwarding, conditional forwarding,
 iteration, DoT and conditional DoT. It includes ordinary and strict cold/warm
 views, CD, hybrid TLS and capped ECS. Both repetitions produced identical typed summaries. The [request-local DS signal reuse](../evidence/s05/PQ-DNSSEC-DS-SIGNAL-999407E.md) preserved earlier client outcomes and reduced cold peer queries in all 55 scenarios.
 The adapter tests cover algorithms 18 and 19 below authenticated DS suffixes
@@ -204,7 +202,7 @@ budgeting before broad migration.
 4. Keep ordinary DNSSEC behavior as the default. The native resolver now has
    an opt-in per-view `require_pq_dnssec` policy, activated by authenticated
    algorithm-18/19 DS data or an explicit PQ trust anchor. Its
-   [current-source 55-scenario replay](../evidence/s05/pq-dnssec-policy-999407e.json)
+   [current-source 55-scenario replay](../evidence/s05/pq-dnssec-policy-fd7d9e3.json)
    passes across five routes. Add mixed-zone and rollover cases before
    acceptance, and keep DNSSEC policy separate from TLS hybrid enforcement.
 5. Add operational telemetry for configured hybrid policy and the negotiated
@@ -218,9 +216,9 @@ budgeting before broad migration.
 
 S05 case `S05-PQ-DNSSEC-001` tracks algorithm validation and mixed-chain
 behavior; `S05-PQ-DNSSEC-002` tracks the optional advertised-PQ policy.
-The [current policy replay](../evidence/s05/pq-dnssec-policy-999407e.json)
-and [current algorithms 14–19 replay](../evidence/s05/pq-dnssec-algorithms-999407e.json)
-both bind two daemon runs to `999407e`. Q044 remains open for broader
+The [current policy replay](../evidence/s05/pq-dnssec-policy-fd7d9e3.json)
+and [current algorithms 14–19 replay](../evidence/s05/pq-dnssec-algorithms-fd7d9e3.json)
+both bind two daemon runs to `fd7d9e3`. Q044 remains open for broader
 interoperability, policy transitions, rollover, original comparison and
 independent review. These observations do not establish production PQ
 readiness or integrated slice acceptance.

@@ -3828,8 +3828,8 @@ alias_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-6b4d61c.j
     '1648436bfe7aecf518e2e8aeb8a3ebd522769e008f28b9591870396ebbb8b790',
     '6b4d61c07872c420b2bf6675efeb245d521f8210', require_current=False)
 pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
-    '5c58e1df850dbe91877e49f6c617f762697d240b1e72f381bd73cee830b0116c',
-    LATEST_PQ_REPLAY, require_current=False)
+    '592531791523fc4e5d3f5968d50c898f505a907f8ddfb107a6fed332911856a0',
+    LATEST_PQ_REPLAY, require_current=True)
 if any(previous['cases'] != pq_mtl_latest['cases'] for previous in (
         alias_algorithms, prior_algorithms, rollover_algorithms, compact_algorithms, named_anchor_algorithms, pq_ipv6_peer, pq_previous_peer, pq_mtl_ede, pq_mtl_retry, pq_mtl_previous_runtime,
         pq_mtl_policy_source, pq_mtl_previous, pq_mtl_summary)):
@@ -3856,7 +3856,7 @@ for name in pq_mtl_new:
                                             for algorithm in observation['denial_algorithms']]
     if normalized != pq_old_rows[normalized['workload']]:
         raise ValueError(f'S05 MTL DNSSEC validation or peer-work disposition changed: {name}')
-print(f'S05 latest retained DNSSEC algorithm evidence at {pq_short} validates 42 historical workloads across algorithms 14–19; current-source replay is required.')
+print(f'S05 current-source DNSSEC algorithm evidence at {pq_short} validates 42 workloads across algorithms 14–19.')
 
 def checked_policy(filename, expected_digest, *, require_current):
     data = (s05 / filename).read_bytes()
@@ -3886,7 +3886,7 @@ prior_policy = checked_policy('pq-dnssec-policy-32ebddc.json',
 alias_policy = checked_policy('pq-dnssec-policy-6b4d61c.json',
     'b24140dd7f455a4ae0638638c5d126fe68a45d626c62f044512d4caf775a50f3', require_current=False)
 latest_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
-    'eb91cfe417b4f3afcf1b73c71efd5be490dbcae3ad54c2a41e517d32950fbc14', require_current=False)
+    '87bc7aa0a0497b7e8d452585a5c7e945e4c8379bea7cd6374a67a8d15ab2e249', require_current=True)
 if any(previous['cases'] != alias_policy['cases'] for previous in (
         prior_policy, rollover_policy, compact_policy, named_anchor_policy, ipv6_policy, previous_peer_policy, ede_policy, retry_policy, previous_policy)):
     raise ValueError('S05 archived advertised-PQ policy outcomes differ from the earlier 55-scenario record')
@@ -3896,7 +3896,7 @@ for before, after in zip(alias_policy['cases'], latest_policy['cases'], strict=T
             != {key: value for key, value in after.items() if key != cold_queries}
             or not 0 < after[cold_queries] < before[cold_queries]):
         raise ValueError('S05 advertised-PQ replay changed a non-count outcome or did not reduce cold peer work')
-print(f'S05 latest retained advertised-PQ policy at {pq_short} validates 55 historical scenarios and their recorded peer-work reductions; current-source replay is required.')
+print(f'S05 current-source advertised-PQ policy at {pq_short} validates 55 scenarios and their recorded peer-work reductions.')
 
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
