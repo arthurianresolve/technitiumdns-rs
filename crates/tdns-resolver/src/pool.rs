@@ -379,7 +379,24 @@ impl State {
                 self.remember_failure(key, Failure::Bogus, limits);
             }
             Err(reason @ (Failure::Upstream | Failure::PeerServFail(_) | Failure::PeerTimeout)) => {
-                if let Some(entry) = self.cache.get_mut(key) {
+                // A DO=0 caller can reuse an entry fetched with DO=1. Apply
+                // retry state to that same exact entry, without widening a
+                // failed ECS request to other prefixes covered by its answer.
+                let mut complete = key.clone();
+                complete.need_signatures = true;
+                let fresh_requested = self
+                    .cache
+                    .get(key)
+                    .is_some_and(|entry| entry.fresh() && entry.eligible(limits));
+                let retry_key = if !key.need_signatures
+                    && self.cache.get(&complete).is_some_and(|entry| {
+                        entry.eligible(limits) && (entry.fresh() || !fresh_requested)
+                    }) {
+                    &complete
+                } else {
+                    key
+                };
+                if let Some(entry) = self.cache.get_mut(retry_key) {
                     entry.retry = Some(
                         Instant::now() + Duration::from_secs(u64::from(limits.stale_retry_secs)),
                     );

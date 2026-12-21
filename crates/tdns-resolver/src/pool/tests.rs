@@ -660,6 +660,89 @@ fn stale_refresh_retry_is_independent_of_cold_failure_interval() {
     }
 }
 
+#[tokio::test]
+async fn s05_stale_002_plain_client_refresh_sets_retry_on_complete_cache_entry() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let config = json!({"views":[{"clients":"127.0.0.1/32","default":{
+        "mode":"udp","address":socket.local_addr().unwrap(),"validate":false}}],
+        "limits":{"stale_secs":120,"stale_wait_ms":600,
+                  "failure_secs":1,"stale_retry_secs":15}});
+    let pool = Arc::new(
+        Setup::read(config.to_string().as_bytes())
+            .unwrap()
+            .service
+            .pool,
+    );
+    let complete = key("retry.example.");
+    let mut plain = complete.clone();
+    plain.need_signatures = false;
+    let old = scoped_answer(&complete, [192, 0, 2, 1], 0, 61);
+    pool.state
+        .lock()
+        .unwrap()
+        .publish(&complete, &Ok(old.clone()), pool.limits);
+    let request = {
+        let pool = pool.clone();
+        let plain = plain.clone();
+        tokio::spawn(async move {
+            pool.lookup(plain, Instant::now() + Duration::from_secs(2))
+                .await
+        })
+    };
+    let (query, peer) = held(&socket).await;
+    assert!(query.edns.as_ref().unwrap().flags().dnssec_ok);
+    let mut failure = Message::response(query.metadata.id, OpCode::Query);
+    failure.add_queries(query.queries);
+    failure.metadata.response_code = ResponseCode::ServFail;
+    socket
+        .send_to(&failure.to_vec().unwrap(), peer)
+        .await
+        .unwrap();
+    let first = request.await.unwrap().unwrap();
+    assert_eq!(first.stale_ttl, Some(15));
+    assert!(Arc::ptr_eq(&first.answer, &old));
+    for query in [&plain, &complete] {
+        let warm = pool
+            .lookup(query.clone(), Instant::now() + Duration::from_secs(1))
+            .await
+            .unwrap();
+        assert_eq!(warm.stale_ttl, Some(15));
+        assert!(Arc::ptr_eq(&warm.answer, &first.answer));
+    }
+    assert!(socket.try_recv_from(&mut [0; 512]).is_err());
+    let state = pool.state.lock().unwrap();
+    assert!(state.cache[&complete].retry.is_some());
+    assert!(!state.cache.contains_key(&plain));
+    assert!(!state.failures.contains_key(&plain));
+}
+
+#[test]
+fn s05_stale_002_failed_prefetch_preserves_fresh_plain_entry_priority() {
+    let limits = Limits {
+        stale_secs: 120,
+        ..Limits::default()
+    };
+    let complete = key("retry.example.");
+    let mut plain = complete.clone();
+    plain.need_signatures = false;
+    let mut state = State::default();
+    state.publish(
+        &complete,
+        &Ok(scoped_answer(&complete, [192, 0, 2, 1], 0, 61)),
+        limits,
+    );
+    let mut fresh = scoped_answer(&plain, [192, 0, 2, 2], 0, 0);
+    Arc::get_mut(&mut fresh).unwrap().signatures_requested = false;
+    state.publish(&plain, &Ok(fresh), limits);
+    assert_eq!(
+        state.selected_key(&plain, None, limits, true),
+        Some(plain.clone())
+    );
+    state.publish(&plain, &Err(Failure::Upstream), limits);
+    assert!(state.cache[&plain].retry.is_some());
+    assert!(state.cache[&complete].retry.is_none());
+}
+
 fn test_pool(socket: &UdpSocket, queue: usize, waiters: usize, worker_ms: u64) -> Arc<Pool> {
     let conf = json!({"views":[{"clients":"127.0.0.1/32","default":{
         "address":socket.local_addr().unwrap(),"mode":"udp","validate":false}}],
