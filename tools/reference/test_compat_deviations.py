@@ -15,10 +15,10 @@ class CompatibilityDeviationTests(unittest.TestCase):
             register.write_text('id\nS05-A\nS05-B\n')
             review = root / 'evidence/s05/COMPATIBILITY-ADJUDICATION.md'
             review.parent.mkdir(parents=True)
-            header = ('| ID | Engineering disposition | Remaining evidence or decision |\n'
-                      '| --- | --- | --- |\n')
-            first = '| S05-A | Retain A | Review pending |\n'
-            second = '| S05-B | Retain B | Review pending |\n'
+            header = ('| ID | Engineering disposition | Remaining evidence | Decision |\n'
+                      '| --- | --- | --- | --- |\n')
+            first = '| S05-A | Retain A | Capture warm reply | Review pending |\n'
+            second = '| S05-B | Retain B | — | Review pending |\n'
             review.write_text(header + first + second)
             self.assertEqual(check_adjudication(root), 2)
             for invalid in (
@@ -26,7 +26,10 @@ class CompatibilityDeviationTests(unittest.TestCase):
                 header + first + '\n' + second,
                 header + first + '\nS05-B is pending.\n',
                 header + first + second + second,
+                header + first + second.replace('Retain B', ''),
+                header + first + second.replace('—', ''),
                 header + first + second.replace('Review pending', ''),
+                header + first + second.replace(' | —', ''),
             ):
                 with self.subTest(review=invalid):
                     review.write_text(invalid)

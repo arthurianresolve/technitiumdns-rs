@@ -78,17 +78,20 @@ def check_adjudication(root: Path) -> int:
     s05_ids = {identifier for identifier in ids if identifier.startswith('S05-')}
     review = (root / 'evidence/s05/COMPATIBILITY-ADJUDICATION.md').read_text()
     table = re.search(
-        r'^\| ID \| Engineering disposition \| Remaining evidence or decision \|\n'
-        r'\| --- \| --- \| --- \|\n((?:\|[^\n]*\n)+)', review, re.M)
+        r'^\| ID \| Engineering disposition \| Remaining evidence \| Decision \|\n'
+        r'\| --- \| --- \| --- \| --- \|\n((?:\|[^\n]*\n)+)', review, re.M)
     if table is None:
         raise ValueError('compatibility adjudication table missing')
-    rows = re.findall(r'^\| (S05-[A-Z0-9-]+) \| ([^|]+) \| ([^|]+) \|$', table[1], re.M)
-    seen = [identifier for identifier, _, _ in rows]
+    rows = re.findall(
+        r'^\| (S05-[A-Z0-9-]+) \| ([^|\n]*) \| ([^|\n]*) \| ([^|\n]*) \|$',
+        table[1], re.M,
+    )
+    seen = [identifier for identifier, *_ in rows]
     if len(seen) != len(set(seen)) or set(seen) != s05_ids:
         raise ValueError(
             'S05 compatibility adjudication IDs differ: '
             f'missing={s05_ids - set(seen)}, extra={set(seen) - s05_ids}'
         )
-    if any(not decision.strip() or not remaining.strip() for _, decision, remaining in rows):
-        raise ValueError('compatibility adjudication has an empty decision or remaining gate')
+    if any(not cell.strip() for _, *cells in rows for cell in cells):
+        raise ValueError('compatibility adjudication has an empty disposition, evidence or decision')
     return len(rows)
