@@ -246,6 +246,11 @@ The [observer and S06 replay at `4d00381`](../evidence/s05/Q027-S06-REPLAY-4D003
 confirmed expired-entry removal and retry clearance under both deadline
 orders. The offline checks now reject noninteger deadline intervals and
 type substitutions in reply and cache-entry fields.
+At `aed7181`, the source-current [stock and instrumented stale-referral
+observer](../evidence/s05/resolver-stale-referral-cache-aed7181.json) repeated
+the retained stale A and active retry state, then confirmed fresh replacement
+and retry clearance under both deadline orders. The original empty-NOERROR
+result still differs, and independent Q027 review remains open.
 
 For Q043, `32ebddc` crossed IPv4 and IPv6 upstream DoH sockets with /24 and
 /56 client ECS caps. The pinned server and Rust retained their observed

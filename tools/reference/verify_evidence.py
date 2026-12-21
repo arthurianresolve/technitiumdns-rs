@@ -2027,13 +2027,13 @@ stale_referral_f516_paths = [
     s05 / 'resolver-stale-referral-daemon-current-f516029-a.json',
     s05 / 'resolver-stale-referral-daemon-current-f516029-b.json',
 ]
-compare_native_stale_referral(*stale_referral_f516_paths, require_current=True)
+compare_native_stale_referral(*stale_referral_f516_paths, require_current=False)
 stale_referral_f516_publication_path = s05 / 'resolver-stale-referral-cache-f516029.json'
 stale_referral_f516_publication = json.loads(stale_referral_f516_publication_path.read_bytes())
 verify_group(ROOT, [stale_referral_f516_publication_path],
              'b14ecb0974e7631cc725ad2b33c5bf7876bfd068341dd0573708df506e8c33d9',
              'S05 current stale-referral cache publication at f516029')
-verify_stale_referral_cache_record(stale_referral_f516_publication, require_current=True)
+verify_stale_referral_cache_record(stale_referral_f516_publication, require_current=False)
 stale_referral_f516_recovery_path = s05 / 'resolver-stale-referral-recovery-f516029.json'
 verify_group(ROOT, [stale_referral_f516_recovery_path],
              'd05fbb13ac12b98008c7d3163c037c7dce9733a61df7c11326b9c38eb41d78cb',
@@ -2043,7 +2043,29 @@ stale_referral_f516_stock = json.loads(
 verify_recovery(json.loads(stale_referral_f516_recovery_path.read_bytes()),
                 stale_referral_f516_publication,
                 stale_referral_f516_stock['provenance']['daemon_executable_sha256'])
-print('S05 f516029 stock and instrumented stale-referral replay is source-current; cache retry publication and both deadline-order recovery states verified.')
+print('S05 f516029 stale-referral replay is verified as historical; cache retry publication and both deadline-order recovery states verified.')
+
+stale_referral_aed_paths = [
+    s05 / 'resolver-stale-referral-daemon-current-aed7181-a.json',
+    s05 / 'resolver-stale-referral-daemon-current-aed7181-b.json',
+]
+compare_native_stale_referral(*stale_referral_aed_paths, require_current=True)
+stale_referral_aed_publication_path = s05 / 'resolver-stale-referral-cache-aed7181.json'
+stale_referral_aed_publication = json.loads(stale_referral_aed_publication_path.read_bytes())
+verify_group(ROOT, [stale_referral_aed_publication_path],
+             'cafa1a173f6cf123825ffc653ce94f24ae11e1df88360685564c9e08d7b2fc6e',
+             'S05 current stale-referral cache publication at aed7181')
+verify_stale_referral_cache_record(stale_referral_aed_publication, require_current=True)
+stale_referral_aed_recovery_path = s05 / 'resolver-stale-referral-recovery-aed7181.json'
+verify_group(ROOT, [stale_referral_aed_recovery_path],
+             'b0e21c1e82a06e17706debfeb94750634c05893da98613175a27c990c949bf17',
+             'S05 current stale-referral deadline recovery at aed7181')
+stale_referral_aed_stock = json.loads(
+    (s05 / 'resolver-stale-referral-daemon-current-aed7181-a.json').read_bytes())
+verify_recovery(json.loads(stale_referral_aed_recovery_path.read_bytes()),
+                stale_referral_aed_publication,
+                stale_referral_aed_stock['provenance']['daemon_executable_sha256'])
+print('S05 aed7181 stock and instrumented stale-referral replay is source-current; cache retry publication and both deadline-order recovery states verified.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)
