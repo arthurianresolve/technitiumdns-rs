@@ -78,6 +78,48 @@ fn zero_scoped_answer(key: &Key, scope: u8, cname: bool) -> Arc<Answer> {
 }
 
 #[test]
+fn s05_failure_001_late_plain_reply_preserves_fresh_signature_capable_cache() {
+    let limits = Limits {
+        entries: 1,
+        ..Limits::default()
+    };
+    let complete = key("late-plain.example.");
+    let mut plain = complete.clone();
+    plain.need_signatures = false;
+    let response = |key: &Key, address: [u8; 4], signatures_requested| {
+        let mut message = Message::response(0, OpCode::Query);
+        message.add_query(key.query.clone());
+        message.add_answer(Record::from_rdata(
+            key.query.name().clone(),
+            60,
+            RData::A(A(address.into())),
+        ));
+        let mut answer = Answer::new(key, message, false).unwrap();
+        answer.signatures_requested = signatures_requested;
+        Arc::new(answer)
+    };
+    let mut state = State::default();
+    state.publish(
+        &complete,
+        &Ok(response(&complete, [192, 0, 2, 1], true)),
+        limits,
+    );
+    state.publish(&plain, &Ok(response(&plain, [192, 0, 2, 2], false)), limits);
+    assert_eq!(
+        state.selected_key(&complete, None, limits, true),
+        Some(complete.clone())
+    );
+    assert_eq!(
+        state.selected_key(&plain, None, limits, true),
+        Some(complete.clone())
+    );
+    assert!(!state.cache.contains_key(&plain));
+    assert_eq!(state.cache.len(), 1);
+    assert_eq!(state.order.len(), 1);
+    assert_eq!(state.bytes, state.cache[&complete].charge);
+}
+
+#[test]
 fn s05_stale_002_positive_zero_ttl_scope_invalidates_only_overlapping_covering_entries() {
     let limits = Limits {
         stale_secs: 120,

@@ -381,7 +381,7 @@ second cache was introduced. The focused regression, resolver library suite
 and daemon failure tests pass on Rust 1.99.1 with `--locked --offline`. The
 full workspace test and targeted strict Clippy checks also pass.
 
-The [source-bound pair](resolver-timeout-fallback-native-current-8dd1782/comparison.json)
+The [source-bound historical pair](resolver-timeout-fallback-native-current-8dd1782/comparison.json)
 at `8dd178216562b97d34c88c1b9384135d21b7c407` used fresh daemon
 processes 2925125 and 2925206. Both returned the frozen A and TTL on cold
 and warm queries. Rust peer counts are now `[2,0]`, matching the original,
@@ -390,8 +390,23 @@ Nine comparator controls rejected altered answers, warm peer work, DO,
 source and executable digests, process identity, namespace isolation and
 frozen-reference identity. Each run used a new private namespace, though
 the namespace inode was recycled after the first ended. The clean daemon
-cache state was not directly observed. A separate [current-source TTL-zero
+cache state was not directly observed. A separate [historical TTL-zero
 denial pair](resolver-ecs-zero-denial-native-current-8dd1782/comparison.json)
 passed twice with unchanged client and peer outcomes after the shared pool
 change. Individual deviation review, broader current-source S05 integration
 and acceptance remain open.
+
+## Late plain retry after a complete answer
+
+Case `S05-FAILURE-001`, pending deviation `S05-EDNS-PLAIN-LATE`. With one
+cache slot, a plain retry arriving after a fresh signature-capable answer
+previously replaced the complete entry. The focused
+`s05_failure_001_late_plain_reply_preserves_fresh_signature_capable_cache`
+regression failed before the correction because the complete entry was gone.
+The candidate returns the late plain response to its waiting caller while
+keeping the complete answer available to both DO=0 and DO=1 cache reads.
+The pinned original has no concurrent completion-order observation; daemon
+race replay, direct cache-state evidence and independent review remain open.
+The `8dd1782` source-bound pairs above predate this change. The offline
+verifier checks them against their captured commits and does not claim that
+they establish behavior on this candidate.

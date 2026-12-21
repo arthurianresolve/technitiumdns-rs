@@ -278,6 +278,22 @@ impl State {
             Ok(answer) => {
                 let mut stored = key.clone();
                 stored.need_signatures = answer.signatures_requested;
+                if !answer.signatures_requested {
+                    let mut complete = stored.clone();
+                    complete.need_signatures = true;
+                    if self
+                        .cache
+                        .get(&complete)
+                        .is_some_and(|entry| entry.fresh() && entry.eligible(limits))
+                    {
+                        // A concurrent EDNS lookup already supplied the
+                        // reusable answer. Retaining a late plain response
+                        // would spend capacity and could evict that answer.
+                        self.remove_failure(&stored);
+                        self.remove(&stored);
+                        return;
+                    }
+                }
                 self.remove_failure(&stored);
                 self.remove(&stored);
                 // A response to an EDNS DO request can replace an older

@@ -490,11 +490,11 @@ zero_denial_native_current_paths = [zero_denial_native_current_dir / name for na
                                     ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
 verify_group(ROOT, zero_denial_native_current_paths,
              '99690808f566b4d36e7f52c0509661d2d23e6ac257d8e85d5e9ae70c23770936',
-             'S05 current source-bound native TTL-zero scoped denial pair')
+             'S05 archived 8dd1782 native TTL-zero scoped denial pair')
 verify_native_zero_denial_export(zero_denial_native_current_dir,
                                  zero_denial_spec, zero_denial_reference,
-                                 require_current=True)
-print('S05 TTL-zero denial pair matches current source; prior pairs and instrumented publication sequences remain historical.')
+                                 require_current=False)
+print('S05 TTL-zero denial pairs match their captured source; current-source replay and cache-state checks remain open.')
 signed_ecs_paths = [s05 / name for name in (
     'resolver-validation-ecs-inputs.json',
     'resolver-validation-ecs-reference.json',
@@ -1969,14 +1969,14 @@ timeout_fallback_proof_runs = [timeout_fallback_proof_dir / name for name in
                                ('candidate-a.json', 'candidate-b.json')]
 timeout_fallback_proof_pair = timeout_fallback_proof_dir / 'comparison.json'
 if json.loads(timeout_fallback_proof_pair.read_bytes()) != compare_native_timeout_fallback(
-        *timeout_fallback_proof_runs):
+        *timeout_fallback_proof_runs, require_current=False):
     raise ValueError('S05 proof-aware timeout-fallback pair comparison changed')
 verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
                     s05 / 'resolver-timeout-fallback-reference.json',
                     *timeout_fallback_proof_runs, timeout_fallback_proof_pair],
              '485d279259f593233a4c2b9d9cdad4fc3cdbe7aa07b21818d7b26cd4f6a426a6',
-             'S05 proof-aware native EDNS timeout-fallback source-bound pair')
-print('S05 proof-aware native EDNS timeout-fallback pair matched the original [2,0] peer counts; nine controls rejected.')
+             'S05 archived proof-aware native EDNS timeout-fallback source-bound pair')
+print('S05 archived proof-aware EDNS timeout-fallback pair matched the original [2,0] peer counts; nine controls rejected; current-source replay remains open.')
 if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),
                    compare_forwarded_validation()):
     raise ValueError('S05 forwarded validation comparison changed')

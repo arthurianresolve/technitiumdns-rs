@@ -273,7 +273,7 @@ def capture(binary, folder, spec, original):
     return rows, proc.pid
 
 
-def validate_report(report):
+def validate_report(report, *, require_current=True):
     spec, original = fixture()
     source = report['provenance']
     commit = source['source_commit']
@@ -296,15 +296,21 @@ def validate_report(report):
             'timeout-fallback source is not an ancestor')
     captured_tree = subprocess.check_output(
         ['git', 'rev-parse', f'{commit}:crates'], cwd=ROOT, text=True).strip()
-    current_tree = subprocess.check_output(
-        ['git', 'rev-parse', 'HEAD:crates'], cwd=ROOT, text=True).strip()
-    require(source['workspace_crates_tree'] == captured_tree == current_tree,
+    require(source['workspace_crates_tree'] == captured_tree,
             'timeout-fallback Rust crates tree digest differs')
+    if require_current:
+        current_tree = subprocess.check_output(
+            ['git', 'rev-parse', 'HEAD:crates'], cwd=ROOT, text=True).strip()
+        dirty = subprocess.check_output(
+            ['git', 'status', '--porcelain', '--untracked-files=all', '--', 'crates'],
+            cwd=ROOT, text=True).strip()
+        require(captured_tree == current_tree and not dirty,
+                'timeout-fallback Rust crates tree differs from current source')
     for path, value in source['source_sha256'].items():
         blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
                               capture_output=True, check=False)
         require(blob.returncode == 0 and digest(blob.stdout) == value
-                and sha(ROOT / path) == value,
+                and (not require_current or sha(ROOT / path) == value),
                 f'timeout-fallback source digest differs: {path}')
     for index, row in enumerate(report['rows']):
         expected = typed_client_from_original(original, spec, index)
@@ -330,11 +336,11 @@ def typed_client_from_original(original, spec, index):
             'edns_present': True, 'ede': []}
 
 
-def compare_independent(first_path, second_path):
+def compare_independent(first_path, second_path, *, require_current=True):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first)
-    validate_report(second)
+    validate_report(first, require_current=require_current)
+    validate_report(second, require_current=require_current)
 
     def same(a, b):
         require(a['process_id'] != b['process_id'], 'timeout-fallback daemon process reused')
@@ -358,7 +364,7 @@ def compare_independent(first_path, second_path):
         # derived field, must reject the mutation.
         changed['reference_comparison'] = comparison(changed['rows'], fixture()[1])
         try:
-            validate_report(changed)
+            validate_report(changed, require_current=require_current)
         except ValueError as error:
             require('native row' in str(error),
                     f'{label} rejected for wrong reason: {error}')
@@ -381,7 +387,7 @@ def compare_independent(first_path, second_path):
     changed = copy.deepcopy(second)
     changed['provenance']['source_sha256'][SOURCES[0]] = '0' * 64
     try:
-        validate_report(changed)
+        validate_report(changed, require_current=require_current)
     except ValueError as error:
         require('source digest differs' in str(error),
                 f'{CONTROLS[4]} rejected for wrong reason: {error}')
@@ -390,7 +396,7 @@ def compare_independent(first_path, second_path):
     changed = copy.deepcopy(second)
     changed['network_namespace'] = changed['provenance']['parent_network_namespace']
     try:
-        validate_report(changed)
+        validate_report(changed, require_current=require_current)
     except ValueError as error:
         require('identity or comparison differs' in str(error),
                 f'{CONTROLS[7]} rejected for wrong reason: {error}')
@@ -399,7 +405,7 @@ def compare_independent(first_path, second_path):
     changed = copy.deepcopy(second)
     changed['provenance']['original_reference_sha256'] = '0' * 64
     try:
-        validate_report(changed)
+        validate_report(changed, require_current=require_current)
     except ValueError as error:
         require('identity or comparison differs' in str(error),
                 f'{CONTROLS[8]} rejected for wrong reason: {error}')
