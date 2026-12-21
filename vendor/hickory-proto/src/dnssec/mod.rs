@@ -23,6 +23,8 @@ use crate::serialize::binary::{BinEncodable, BinEncoder, DecodeError, NameEncodi
 mod algorithm;
 pub use algorithm::Algorithm;
 
+mod mtl;
+
 /// Cryptographic backend implementations of DNSSEC traits.
 pub mod crypto;
 

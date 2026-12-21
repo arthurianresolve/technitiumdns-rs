@@ -136,6 +136,8 @@ pub enum Algorithm {
     ED25519,
     /// [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) ML-DSA-44
     MLDSA44,
+    /// MTL-ML-DSA-44, as specified by draft-kaizer-dnsop-ml-dsa-mtl-dnssec-07.
+    MTLMLDSA44,
     /// An unknown algorithm identifier
     Unknown(u8),
 }
@@ -155,6 +157,7 @@ impl Algorithm {
             14 => Self::ECDSAP384SHA384,
             15 => Self::ED25519,
             18 => Self::MLDSA44,
+            19 => Self::MTLMLDSA44,
             _ => Self::Unknown(value),
         }
     }
@@ -167,6 +170,7 @@ impl Algorithm {
                 | Algorithm::ECDSAP384SHA384
                 | Algorithm::ED25519
                 | Algorithm::MLDSA44
+                | Algorithm::MTLMLDSA44
                 | Algorithm::RSASHA1
                 | Algorithm::RSASHA1NSEC3SHA1
                 | Algorithm::RSASHA256
@@ -181,8 +185,8 @@ impl Algorithm {
             Self::DSA | Self::RSASHA1 | Self::RSASHA1NSEC3SHA1 => Some(20), // 160 bits
             Self::RSASHA256 | Self::ECDSAP256SHA256 | Self::ED25519 => Some(32), // 256 bits
             Self::ECDSAP384SHA384 => Some(48),
-            Self::RSASHA512 => Some(64), // 512 bites
-            Self::MLDSA44 => None,       // ML-DSA hashes internally as specified by FIPS 204.
+            Self::RSASHA512 => Some(64),              // 512 bites
+            Self::MLDSA44 | Self::MTLMLDSA44 => None, // Hashing is internal to the signature scheme.
             Self::Unknown(_) => None,
         }
     }
@@ -206,6 +210,7 @@ impl Algorithm {
             Self::ECDSAP384SHA384 => "ECDSAP384SHA384",
             Self::ED25519 => "ED25519",
             Self::MLDSA44 => "MLDSA44",
+            Self::MTLMLDSA44 => "MTLMLDSA44",
             Self::Unknown(_) => "Unknown",
         }
     }
@@ -245,6 +250,7 @@ impl From<Algorithm> for u8 {
             Algorithm::ECDSAP384SHA384 => 14,
             Algorithm::ED25519 => 15,
             Algorithm::MLDSA44 => 18,
+            Algorithm::MTLMLDSA44 => 19,
             Algorithm::Unknown(v) => v,
         }
     }
@@ -267,8 +273,8 @@ mod tests {
         assert_eq!(u8::from(algorithm), 18);
         assert_eq!(algorithm.as_str(), "MLDSA44");
         assert!(algorithm.is_supported());
-        assert_eq!(Algorithm::from_u8(19), Algorithm::Unknown(19));
-        assert!(!Algorithm::from_u8(19).is_supported());
+        assert_eq!(Algorithm::from_u8(19), Algorithm::MTLMLDSA44);
+        assert!(Algorithm::from_u8(19).is_supported());
     }
 
     #[test]

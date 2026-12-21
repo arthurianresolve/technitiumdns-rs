@@ -50,12 +50,13 @@ pub(super) fn decode_public_key<'a>(
             ECPublicKey::from_public_bytes(public_key, algorithm)?,
         )),
         Algorithm::ED25519 => Ok(Arc::new(Ed25519::from_public_bytes(public_key.into())?)),
-        Algorithm::MLDSA44 => {
+        Algorithm::MLDSA44 | Algorithm::MTLMLDSA44 => {
             let encoded = EncodedVerifyingKey::<MlDsa44>::try_from(public_key)
                 .map_err(|_| ProtoError::from("invalid ML-DSA-44 DNSKEY length"))?;
             Ok(Arc::new(MlDsa44PublicKey {
                 public_bytes: public_key,
                 key: MlDsaVerifyingKey::decode(&encoded),
+                algorithm,
             }))
         }
         Algorithm::RSASHA1
@@ -70,6 +71,7 @@ pub(super) fn decode_public_key<'a>(
 struct MlDsa44PublicKey<'a> {
     public_bytes: &'a [u8],
     key: MlDsaVerifyingKey<MlDsa44>,
+    algorithm: Algorithm,
 }
 
 impl PublicKey for MlDsa44PublicKey<'_> {
@@ -78,6 +80,9 @@ impl PublicKey for MlDsa44PublicKey<'_> {
     }
 
     fn verify(&self, message: &[u8], signature: &[u8]) -> ProtoResult<()> {
+        if self.algorithm == Algorithm::MTLMLDSA44 {
+            return super::mtl::verify(message, signature, self.public_bytes, &self.key);
+        }
         let signature = MlDsaSignature::<MlDsa44>::try_from(signature)
             .map_err(|_| ProtoError::from("invalid ML-DSA-44 signature length or encoding"))?;
         self.key
@@ -86,7 +91,7 @@ impl PublicKey for MlDsa44PublicKey<'_> {
     }
 
     fn algorithm(&self) -> Algorithm {
-        Algorithm::MLDSA44
+        self.algorithm
     }
 }
 

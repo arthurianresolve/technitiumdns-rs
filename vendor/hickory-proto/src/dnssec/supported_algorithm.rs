@@ -32,8 +32,8 @@ use crate::serialize::binary::{BinEncodable, BinEncoder};
 #[cfg_attr(feature = "serde", derive(Deserialize, Serialize))]
 #[derive(Debug, Ord, PartialOrd, PartialEq, Eq, Clone, Copy, Hash)]
 pub struct SupportedAlgorithms {
-    // Keep the advertised algorithm set compact; all supported algorithms fit in one byte.
-    bit_map: u8,
+    // Keep the advertised algorithm set compact; nine supported algorithms fit in two bytes.
+    bit_map: u16,
 }
 
 impl SupportedAlgorithms {
@@ -45,7 +45,7 @@ impl SupportedAlgorithms {
     /// Specify the entire set is supported
     pub fn all() -> Self {
         Self {
-            bit_map: 0b1111_1111,
+            bit_map: 0b1_1111_1111,
         }
     }
 
@@ -60,7 +60,7 @@ impl SupportedAlgorithms {
         supported
     }
 
-    fn pos(algorithm: Algorithm) -> Option<u8> {
+    fn pos(algorithm: Algorithm) -> Option<u16> {
         // not using the values from the RFC's to keep the bit_map space condensed
         #[allow(deprecated)]
         let bit_pos: Option<u8> = match algorithm {
@@ -72,10 +72,11 @@ impl SupportedAlgorithms {
             Algorithm::ECDSAP384SHA384 => Some(5),
             Algorithm::ED25519 => Some(6),
             Algorithm::MLDSA44 => Some(7),
+            Algorithm::MTLMLDSA44 => Some(8),
             Algorithm::RSAMD5 | Algorithm::DSA | Algorithm::Unknown(_) => None,
         };
 
-        bit_pos.map(|b| 1u8 << b)
+        bit_pos.map(|b| 1u16 << b)
     }
 
     fn from_pos(pos: u8) -> Option<Algorithm> {
@@ -90,6 +91,7 @@ impl SupportedAlgorithms {
             5 => Some(Algorithm::ECDSAP384SHA384),
             6 => Some(Algorithm::ED25519),
             7 => Some(Algorithm::MLDSA44),
+            8 => Some(Algorithm::MTLMLDSA44),
             _ => None,
         }
     }
@@ -164,7 +166,7 @@ impl<'a> From<&'a [u8]> for SupportedAlgorithms {
 
 impl<'a> From<&'a SupportedAlgorithms> for Vec<u8> {
     fn from(value: &'a SupportedAlgorithms) -> Self {
-        let mut bytes = Self::with_capacity(8); // today this is less than 8
+        let mut bytes = Self::with_capacity(9);
 
         for a in value.iter() {
             bytes.push(a.into());
@@ -240,7 +242,7 @@ mod tests {
     #[test]
     fn test_iterator() {
         let supported = SupportedAlgorithms::all();
-        assert_eq!(supported.iter().count(), 8);
+        assert_eq!(supported.iter().count(), 9);
 
         // it just so happens that the iterator has a fixed order...
         let supported = SupportedAlgorithms::all();
@@ -253,6 +255,7 @@ mod tests {
         assert_eq!(iter.next(), Some(Algorithm::ECDSAP384SHA384));
         assert_eq!(iter.next(), Some(Algorithm::ED25519));
         assert_eq!(iter.next(), Some(Algorithm::MLDSA44));
+        assert_eq!(iter.next(), Some(Algorithm::MTLMLDSA44));
 
         let mut supported = SupportedAlgorithms::new();
         supported.set(Algorithm::RSASHA256);
@@ -278,6 +281,7 @@ mod tests {
         supported.set(Algorithm::ECDSAP384SHA384);
         supported.set(Algorithm::ED25519);
         supported.set(Algorithm::MLDSA44);
+        supported.set(Algorithm::MTLMLDSA44);
         let array: Vec<u8> = (&supported).into();
         let decoded: SupportedAlgorithms = (&array as &[_]).into();
 
@@ -289,5 +293,6 @@ mod tests {
         assert!(supported.has(Algorithm::ECDSAP384SHA384));
         assert!(supported.has(Algorithm::ED25519));
         assert!(supported.has(Algorithm::MLDSA44));
+        assert!(supported.has(Algorithm::MTLMLDSA44));
     }
 }
