@@ -13,6 +13,7 @@ case "${1:-}" in
     --failure) fixture=resolver-failure; comparator=compare_resolver_failure; mode=(--failure) ;;
     --timeout) fixture=resolver-timeout; comparator=compare_resolver_timeout; mode=(--timeout) ;;
     --timeout-fallback) fixture=resolver-timeout-fallback; comparator=compare_resolver_timeout_fallback; mode=(--timeout-fallback) ;;
+    --timeout-fallback-concurrent) fixture=resolver-timeout-fallback-concurrent; comparator=compare_resolver_timeout_fallback_concurrent; mode=(--timeout-fallback-concurrent) ;;
     --stale-sharing) fixture=resolver-stale-sharing; comparator=compare_resolver_stale_sharing; mode=(--stale-sharing) ;;
     --stale-sharing-ineligible) fixture=resolver-stale-sharing-ineligible; comparator=compare_resolver_stale_sharing; mode=(--stale-sharing-ineligible) ;;
     --sharing) fixture=resolver-sharing; comparator=compare_resolver_sharing; mode=(--sharing) ;;
@@ -60,7 +61,7 @@ case "${1:-}" in
     --ecs-unsolicited-doq) fixture=resolver-ecs-unsolicited-doq; comparator=compare_resolver_ecs_unsolicited_doq; mode=(--ecs-unsolicited-doq) ;;
     --cache-admission) fixture=resolver-cache-admission; comparator=compare_resolver_cache_admission; mode=(--cache-admission) ;;
     --cache-maintenance) fixture=resolver-cache-maintenance; comparator=compare_resolver_cache_maintenance; mode=(--cache-maintenance) ;;
-    *) printf 'Usage: %s [--stale|--stale-referral|--stale-zero-ttl|--failure|--timeout|--timeout-fallback|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-stale-zero-ttl|--ecs-overlap-concurrent|--ecs-v6-overlap-concurrent|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-covering-client|--ecs-v6-covering-client|--ecs-covering-lower|--ecs-v6-covering-lower|--ecs-v6-stale-covering|--ecs-refused|--ecs-unsolicited|--ecs-unsolicited-tcp|--ecs-unsolicited-dot|--ecs-unsolicited-doh2|--ecs-unsolicited-doq|--cache-admission|--cache-maintenance]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--stale|--stale-referral|--stale-zero-ttl|--failure|--timeout|--timeout-fallback|--timeout-fallback-concurrent|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-stale-zero-ttl|--ecs-overlap-concurrent|--ecs-v6-overlap-concurrent|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-covering-client|--ecs-v6-covering-client|--ecs-covering-lower|--ecs-v6-covering-lower|--ecs-v6-stale-covering|--ecs-refused|--ecs-unsolicited|--ecs-unsolicited-tcp|--ecs-unsolicited-dot|--ecs-unsolicited-doh2|--ecs-unsolicited-doq|--cache-admission|--cache-maintenance]\n' "$0" >&2; exit 2 ;;
 esac
 if [[ ${1:-} == --ecs-unsolicited-doq ]]; then
     if [[ $(uname -m) != x86_64 ]] || ! rg --quiet '^VERSION_ID="13"$' /etc/os-release; then
@@ -97,6 +98,11 @@ test "$(git -C .reference/DnsServer rev-parse HEAD)" = 9c16176002f17d88a255180d2
     -p:ReferenceBin="$root/.reference/DnsServer/DnsServerCore/bin/Release" \
     -o "$record/bin" > "$record/build.log" 2>&1
 test ! -e "$record/bin/Microsoft.Bcl.Cryptography.dll"
+if [[ ${1:-} == --timeout-fallback-concurrent ]]; then
+    python3 -B tools/reference/compare_resolver_timeout_fallback_concurrent.py \
+        --source-identity "$record/bin/ResolverReply.dll" \
+        > "$record/source-provenance.json"
+fi
 if [[ ${1:-} == --stale-referral ]]; then
     python3 - "$record" <<'PY'
 import hashlib
@@ -162,7 +168,7 @@ for capture in a b; do
     mkdir -p "$record/config-$capture"
     trial_timeout=24
     if [[ ${1:-} == --stale-referral ]]; then trial_timeout=35; fi
-    if [[ ${1:-} == --failure || ${1:-} == --timeout || ${1:-} == --timeout-fallback ]]; then trial_timeout=35; fi
+    if [[ ${1:-} == --failure || ${1:-} == --timeout || ${1:-} == --timeout-fallback || ${1:-} == --timeout-fallback-concurrent ]]; then trial_timeout=35; fi
     timeout "$trial_timeout" unshare --user --map-root-user --net -- sh -ec "$ns_setup; exec \"\$@\"" resolver-reply \
         "${runner[@]}" "$record/bin/ResolverReply.dll" "$outer_ns" "$manifest" "$core" "$inputs" "$record/config-$capture" "${mode[@]}" \
         > "$record/reference-$capture.jsonl" 2> "$record/reference-$capture.stderr"

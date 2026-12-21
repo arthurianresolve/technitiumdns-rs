@@ -1,0 +1,1 @@
+{"case":"S05-FAILURE-001","name":"late-plain.lab.example.com","negative_zone":"lab.example.com","udp_limit":1232,"first_id":54340,"client_timeout_ms":2900,"forwarder_timeout_ms":1000,"forwarder_retries":1,"quiet_window_ms":150,"new_address":"192.0.2.32","refresh_ttl":60}

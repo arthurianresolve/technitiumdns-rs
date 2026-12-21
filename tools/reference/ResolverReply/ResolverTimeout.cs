@@ -10,7 +10,7 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverTimeout
 {
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool fallback = false)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies, bool fallback = false, bool concurrent = false)
     {
         string name = spec.GetProperty("name").GetString()!;
         var address = IPAddress.Parse(spec.GetProperty("new_address").GetString()!);
@@ -21,9 +21,11 @@ internal static class ResolverTimeout
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         using var upstream = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         using var client = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        using var concurrentClient = concurrent ? new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)) : null;
         var peerEndpoint = (IPEndPoint)upstream.Client.LocalEndPoint!;
         var endpoint = new IPEndPoint(IPAddress.Loopback, 54058);
         client.Connect(endpoint);
+        concurrentClient?.Connect(endpoint);
 
         await using var log = new LogManager(true, config);
         await using var server = new DnsServer(config, config, endpoint, log, "fixture.example");
@@ -37,7 +39,16 @@ internal static class ResolverTimeout
         server.CacheZoneManager.MinimumRecordTtl = 0;
         await server.StartAsync(true);
 
-        if (fallback)
+        if (concurrent)
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                process = Environment.ProcessId, runtime = Environment.Version.ToString(),
+                culture = CultureInfo.CurrentCulture.Name, assemblies,
+                upstream_port = peerEndpoint.Port, quiet_window_ms = quietMs,
+                client_timeout_ms = server.ClientTimeout,
+                forwarder_timeout_ms = server.ForwarderTimeout,
+                forwarder_retries = server.ForwarderRetries, concurrent = true,
+            }));
+        else if (fallback)
             Console.WriteLine(JsonSerializer.Serialize(new {
                 process = Environment.ProcessId, runtime = Environment.Version.ToString(),
                 culture = CultureInfo.CurrentCulture.Name, assemblies,
@@ -55,6 +66,40 @@ internal static class ResolverTimeout
                 forwarder_timeout_ms = server.ForwarderTimeout,
                 forwarder_retries = server.ForwarderRetries,
             }));
+
+        if (concurrent)
+        {
+            var firstLookup = QueryAsync(Request(nextId++));
+            var concurrentFirstPeer = RecordPeer(await upstream.ReceiveAsync(timeout.Token));
+            if (firstLookup.IsCompleted)
+                throw new InvalidDataException("Client replied before concurrent EDNS timeout control");
+            var plainPacket = await upstream.ReceiveAsync(timeout.Token);
+            var plainPeer = RecordPeer(plainPacket);
+            var secondLookup = QueryAsync(Request(nextId++, true), concurrentClient!);
+            var whileHeld = new List<PeerQuery>();
+            await CollectForAsync(whileHeld, quietMs);
+            if (firstLookup.IsCompleted || secondLookup.IsCompleted)
+                throw new InvalidDataException("Concurrent client replied before plain retry release");
+            await SendAnswerAsync(plainPacket);
+            var concurrentFirst = await firstLookup;
+            var second = await secondLookup;
+            var concurrentPublished = Observe();
+            var warmDo = await QueryAsync(Request(nextId++, true), concurrentClient!);
+            var warmPlain = await QueryAsync(Request(nextId++));
+            var concurrentWarmPeer = new List<PeerQuery>();
+            await CollectForAsync(concurrentWarmPeer, quietMs);
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                @case = spec.GetProperty("case").GetString(), first = concurrentFirst,
+                second, published = concurrentPublished,
+                warm_do = warmDo, warm_plain = warmPlain,
+                first_peer = new[] { concurrentFirstPeer, plainPeer },
+                while_held_peer = whileHeld, warm_peer = concurrentWarmPeer,
+            }));
+            await server.StopAsync();
+            if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
+                throw new InvalidOperationException("Excluded advisory dependency loaded");
+            return;
+        }
 
         if (fallback)
         {
@@ -105,15 +150,17 @@ internal static class ResolverTimeout
         if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "Microsoft.Bcl.Cryptography"))
             throw new InvalidOperationException("Excluded advisory dependency loaded");
 
-        DnsDatagram Request(ushort id) => new(id, false, DnsOpcode.StandardQuery, false,
-            false, true, false, false, false, DnsResponseCode.NoError, [question], udpPayloadSize: limit);
+        DnsDatagram Request(ushort id, bool dnssecOk = false) => new(id, false, DnsOpcode.StandardQuery, false,
+            false, true, false, false, false, DnsResponseCode.NoError, [question], udpPayloadSize: limit,
+            ednsFlags: dnssecOk ? EDnsHeaderFlags.DNSSEC_OK : EDnsHeaderFlags.None);
 
-        async Task<Exchange> QueryAsync(DnsDatagram request)
+        async Task<Exchange> QueryAsync(DnsDatagram request, UdpClient? sender = null)
         {
+            sender ??= client;
             var sent = Wire(request);
             long start = Stopwatch.GetTimestamp();
-            await client.SendAsync(sent, timeout.Token);
-            var response = await client.ReceiveAsync(timeout.Token);
+            await sender.SendAsync(sent, timeout.Token);
+            var response = await sender.ReceiveAsync(timeout.Token);
             int elapsed = (int)Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             var reply = Read(response.Buffer);
             if (!response.RemoteEndPoint.Equals(endpoint) || !reply.IsResponse ||
