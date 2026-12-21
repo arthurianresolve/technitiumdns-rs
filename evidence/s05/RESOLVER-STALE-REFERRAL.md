@@ -241,6 +241,7 @@ to start at least one prime TTL after the prime response. The stock and
 instrumented `023c40b` binaries passed both deadline orders again. Two further
 runs per variant confirmed that a failure published after eligibility expired
 removed the stale entry and that fresh recovery cleared the failure.
+The recovery verifier also compares prime and active-retry cache snapshots to the independent publication runs. A regression changes the byte charge consistently through every recovery phase. The old check accepted it, and the corrected check rejects it.
 [Recovery controls](../../tools/reference/test_recovery_evidence.py) ·
 [Cache-key controls](../../tools/reference/test_observe_stale_referral_cache.py)
 

@@ -157,3 +157,41 @@ iteration, DoT and conditional DoT with hybrid TLS and capped ECS. The
 offline verifier keeps earlier records historical and requires the `cd5aa23`
 MTL and policy records to match current runtime sources. Policy review,
 rollover, live fork interoperability and production qualification remain open.
+
+## Live VeriSign fork comparison
+
+At `5dc1b6f`, the native Rust resolver and two configurations of MTL-Unbound
+validated the same LDNS-signed zone served by MTL-NSD. Rust used a named KSK,
+a local parent DS and required-PQ validation. Unbound used the KSK as a stub-zone
+anchor with experimental SigTag disabled or enabled. Each profile ran twice
+with the original zone and twice with one A address changed after signing.
+Each trial started a new authority and resolver in an isolated network namespace.
+[Public signed zone](fixtures/q044-mtl-nsd/signed.zone) · [12 trials and 60 client outcomes](pq-dnssec-mtl-forks-5dc1b6f.json)
+
+| Observation | Result |
+|---|---|
+| Direct authority probes | NSD set TC at a 1,232-byte UDP limit. TCP returned the complete answer. The A signature was 2,648 bytes with an absent, empty or mismatched SigTag. With a matching SID and covered index it was the same 124-byte condensed path. |
+| Positive, altered and recovery controls | All three resolver profiles authenticated the original A and a second valid A. For the altered A both reads returned SERVFAIL with AD clear. Rust included EDE 6. |
+| Authenticated NXDOMAIN | Both denial reads had AD set. Rust returned full NSEC and SOA proofs in 5,513 bytes, including 2,524 repeated ladder bytes. Both Unbound profiles returned a full NSEC proof followed by a condensed SOA proof in 2,992 bytes. |
+
+MTL-LDNS `dab78dd7286e2922ed1ad0fb5141bc5f637438bb` generated the algorithm-19
+KSK and ZSK and signed the synthetic zone for 2020–2035. Its
+`ldns-verify-zone -k` independently verified the public zone against KSK 27243.
+MTL-NSD 4.15.4 `a1b7e6262d8e4cfd6062aa5919e9c34b12ddc427` used
+`--enable-draft-mtl` and OpenSSL 3.5.10. MTL-Unbound 1.26.3
+`c2ba24792aaa93c0f090873a0c856fa4f4666c9f`, LDNS and the MTL library
+`50ad05300c9969a9fc968448eed1971c642bb39f` used OpenSSL 4.0.4
+`17b1bb350226597ba99c8670164dc63576f0d715`.
+
+Run the offline checks with `python3 -B tools/reference/verify_evidence.py`.
+For a fresh capture from a clean commit, supply the two fork build-tree
+executables to `python3 -B tools/reference/check_mtl_forks.py --nsd PATH --unbound PATH`.
+The capture requires Rust 1.99.1, the locked offline Cargo dependencies,
+the fork runtime libraries and Linux user/network namespaces.
+
+Draft-07 permits both denial encodings. Evaluate emitting an identical ladder
+only in the first dependent RRSIG in wire order while retaining complete
+cached proofs. Verify standalone answers, truncation, downstream validation
+and cross-key rollover. The repeated client reads did not measure upstream
+cache work. Pinned-C# comparison, Rust authoritative signing and independent
+review remain open. [Draft-07 §5.4](https://www.ietf.org/archive/id/draft-kaizer-dnsop-ml-dsa-mtl-dnssec-07.html#section-5.4)

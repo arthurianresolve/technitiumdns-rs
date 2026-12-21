@@ -8,7 +8,7 @@ remain unsupported and retain explicit unsupported-algorithm controls. The
 locally patched Hickory `0.26.4` packages use RustCrypto `ml-dsa` 0.1.3 for
 algorithm 18. The [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
 implements draft-07 verification with bounded, resolver-owned ladder caches
-and response-wide ladder selection.
+and response-wide ladder selection. The [live fork comparison](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-verisign-fork-comparison) covers validation against MTL-NSD and measures duplicate ladder bytes in authenticated denial.
 
 The [current-source 42-workload daemon record](../evidence/s05/pq-dnssec-algorithms-023c40b.json)
 passed twice at `023c40b` with byte-identical typed outcomes. It covers
@@ -46,7 +46,7 @@ and named PQ anchors, plus parent-side NS/DS validation and classical-only
 behavior. An isolated named anchor validates locally. A trusted enclosing
 parent keeps the authenticated DS lookup and advertised PQ requirement in
 scope. [Named-anchor evidence](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors) Mixed-zone alias and denial route replay, DS rollover,
-live PowerDNS and MTL-fork interoperability, resource qualification,
+live PowerDNS interoperability, resource qualification,
 pinned-original policy evidence and independent review remain open.
 
 ## External implementation and deployment evidence
@@ -171,8 +171,8 @@ budgeting before broad migration.
    other.
 2. Keep authoritative PQ signing in S10 for key lifecycle, denial proofs,
    rollover and zone interoperability. For the existing algorithm-19
-   verifier, complete live fork interoperability, resource qualification
-   and independent review.
+   verifier, test response-local ladder deduplication with an independent
+   downstream validator and complete resource qualification and review.
 3. Retain the valid/bogus 14/15/18 adapter controls and algorithm-18 daemon
    replay with UDP truncation and TCP retry. Cross-check algorithm-18 wire
    data against independent BIND and PowerDNS fixtures. The [PowerDNS signature
@@ -191,7 +191,7 @@ budgeting before broad migration.
    after the later resolver and cache changes. Keep both records attributed
    to their measured sources.
 
-   Pin the BIND build, add rollover transitions and a PowerDNS served zone,
+   Reuse the [pinned BIND build](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#ipv6-encrypted-forwarding-and-pinned-bind-reproduction), add rollover transitions and a PowerDNS served zone,
    and review the observed any-valid leaf result independently. Broader
    interoperability and independent advertised-PQ policy review remain open.
 4. Keep ordinary DNSSEC behavior as the default. The native resolver now has

@@ -146,6 +146,11 @@ def verify_recovery(record, publication, stock_sha):
     require(len({t['pid'] for key in ('stock', 'observer') for t in record[key]}) == 4,
             'recovery process identity reused')
     check_publications(record['observer'], record['publications'])
+    # Recovery starts with the same prime and referral as the publication-only runs.
+    for trial, baseline in zip(record['observer'], publication['runs'], strict=True):
+        rows = [row for row in record['publications'] if row['pid'] == trial['pid']]
+        expected = [dict(snapshot, pid=trial['pid']) for snapshot in baseline['snapshots']]
+        require(rows[:2] == expected, 'recovery differs from the publication observer')
 
 
 def recovery_record(stock, observer, log, publication_path):

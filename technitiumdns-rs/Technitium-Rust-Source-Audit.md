@@ -108,8 +108,7 @@ the response-order before/after regression and two passing 42-workload daemon
 runs at `cd5aa23`, with unchanged earlier outcomes. The same source has two
 55-scenario advertised-PQ policy runs across five routes, including hybrid
 DoT and ECS. Source-bound operational replays include the full vendored runtime.
-This supplement leaves the historical source ledger unchanged; live fork
-interoperability, signing, MC/DC and independent acceptance remain open.
+The [live fork comparison](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-verisign-fork-comparison) now covers MTL-LDNS signing, NSD serving and independent Rust and Unbound validation. Rust signing, rollover, MC/DC and independent acceptance remain open.
 
 The [advertised-PQ policy candidate](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md) adds explicit view policy separately from trust anchors. It vendors the same Hickory resolver 0.26.4 package to expose policy hooks; package provenance and the narrow source changes are recorded in [PATCHES.md](../vendor/hickory-resolver/PATCHES.md). Two source-bound 55-scenario policy runs pass at `cd5aa23` across five routes, including hybrid DoT and capped ECS; independent review remains open. Historical inventory pins remain unchanged.
 

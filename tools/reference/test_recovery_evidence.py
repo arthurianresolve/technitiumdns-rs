@@ -58,6 +58,12 @@ class RecoveryTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'replacement cache entry differs'):
                     verify_recovery(changed, self.publication, self.stock_sha)
 
+    def test_changed_observer_accounting_across_all_recovery_phases(self):
+        for row in self.record['publications']:
+            row['entries'][0]['charge'] += 1
+            row['bytes'] += 1
+        self.rejects('recovery differs from the publication observer')
+
     def test_referral_refresh_started_before_prime_expired(self):
         prime, referral = self.record['stock'][0]['phases'][:2]
         referral['start_ns'] = prime['finish_ns']

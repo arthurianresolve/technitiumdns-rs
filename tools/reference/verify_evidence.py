@@ -15,6 +15,7 @@ from observe_plain_cache import verify_record as verify_plain_cache_record
 from replay_stale_referral_recovery import verify_recovery
 from signed_doh_ecs_record import verify as verify_signed_doh_ecs
 from check_bind_ipv6_forwarding import verify as verify_bind_ipv6
+from check_mtl_forks import verify as verify_mtl_forks
 from check_bind_parent_ds import check_trial as verify_bind_iterative_trial
 from observe_signed_doh_cache import check_cache as verify_signed_doh_cache
 from observe_stale_referral_cache import verify_record as verify_stale_referral_cache_record
@@ -3558,6 +3559,12 @@ pq_previous_peer = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-9f3b9e2.j
 pq_ipv6_peer = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-b8f2a51.json',
     '2c6d9b54bb15d293f4a46aa67a6f3a13721a39413f884cae8e8da6e58da23cfa',
     'b8f2a51864ac46bcae5afdfa824e31b41ce3e58e', require_current=False)
+mtl_forks = s05 / 'pq-dnssec-mtl-forks-5dc1b6f.json'
+verify_group(ROOT, [mtl_forks], '3895fb0815fe701f847cd0e41a16c0a6b8f254be0c52472b80237b699b264c3f',
+             'S05 live VeriSign algorithm-19 forks')
+verify_mtl_forks(json.loads(mtl_forks.read_bytes()))
+print('S05 MTL-NSD and resolver comparison passed 12 trials and 60 client outcomes.')
+
 bind_paths = [s05 / f'pq-dnssec-bind-{route}-4b36462.json' for route in ('ipv6', 'iterative')]
 verify_group(ROOT, bind_paths, '206aaabf71f6d4580f4f397d376de3343894640d77df3f0b59a7297b2320cf3c',
              'S05 BIND encrypted IPv6 and iterative reruns')
