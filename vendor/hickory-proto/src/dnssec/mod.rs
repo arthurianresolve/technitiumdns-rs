@@ -24,6 +24,7 @@ mod algorithm;
 pub use algorithm::Algorithm;
 
 mod mtl;
+pub use mtl::{mtl_has_signed_ladder, MtlLadderCache};
 
 /// Cryptographic backend implementations of DNSSEC traits.
 pub mod crypto;

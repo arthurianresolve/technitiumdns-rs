@@ -9,15 +9,20 @@ use sha3::{
     digest::{ExtendableOutput, Update, XofReader},
     CShake128, CShake128Core,
 };
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 
-use crate::{error::ProtoResult, ProtoError};
+use crate::{
+    dnssec::{rdata::RRSIG, Algorithm},
+    error::ProtoResult,
+    ProtoError,
+};
 
 const SID_LEN: usize = 32;
 const HASH_LEN: usize = 16;
 const ML_DSA_44_SIGNATURE_LEN: usize = 2420;
 const MAX_TREE_DEPTH: usize = 64;
 const MAX_CACHED_LADDERS: usize = 64;
+const MAX_CACHED_BYTES: usize = 1024 * 1024;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 struct Rung {
@@ -34,6 +39,7 @@ struct Path<'a> {
 }
 
 struct SignedLadder<'a> {
+    encoded: &'a [u8],
     signed_bytes: &'a [u8],
     signature: &'a [u8],
     rungs: Vec<Rung>,
@@ -47,7 +53,21 @@ struct ParsedSignature<'a> {
 struct CacheEntry {
     public_key: Vec<u8>,
     sid: [u8; SID_LEN],
+    ladder: CachedLadder,
+}
+
+#[derive(Clone)]
+struct CachedLadder {
     rungs: Arc<[Rung]>,
+    encoded: Arc<[u8]>,
+}
+
+impl CacheEntry {
+    fn bytes(&self) -> usize {
+        self.public_key.len()
+            + self.ladder.encoded.len()
+            + self.ladder.rungs.len() * size_of::<Rung>()
+    }
 }
 
 #[derive(Default)]
@@ -56,32 +76,104 @@ struct LadderCache {
 }
 
 impl LadderCache {
-    fn matching(&self, public_key: &[u8], sid: &[u8; SID_LEN]) -> Vec<Arc<[Rung]>> {
+    fn matching(&self, public_key: &[u8], sid: &[u8; SID_LEN]) -> Vec<CachedLadder> {
         self.entries
             .iter()
             .filter(|entry| entry.public_key == public_key && &entry.sid == sid)
-            .map(|entry| Arc::clone(&entry.rungs))
+            .map(|entry| entry.ladder.clone())
             .collect()
     }
 
-    fn insert(&mut self, public_key: &[u8], sid: [u8; SID_LEN], rungs: Vec<Rung>) {
+    fn insert(&mut self, public_key: &[u8], sid: [u8; SID_LEN], ladder: SignedLadder<'_>) {
         if let Some(position) = self.entries.iter().position(|entry| {
-            entry.public_key == public_key && entry.sid == sid && entry.rungs.as_ref() == rungs
+            entry.public_key == public_key
+                && entry.sid == sid
+                && entry.ladder.encoded.as_ref() == ladder.encoded
         }) {
             self.entries.remove(position);
         }
-        if self.entries.len() == MAX_CACHED_LADDERS {
-            self.entries.pop_front();
+        let incoming =
+            public_key.len() + ladder.encoded.len() + ladder.rungs.len() * size_of::<Rung>();
+        let mut bytes: usize = self.entries.iter().map(CacheEntry::bytes).sum();
+        while self.entries.len() >= MAX_CACHED_LADDERS || bytes + incoming > MAX_CACHED_BYTES {
+            let Some(entry) = self.entries.pop_front() else {
+                break;
+            };
+            bytes -= entry.bytes();
         }
         self.entries.push_back(CacheEntry {
             public_key: public_key.to_vec(),
             sid,
-            rungs: rungs.into(),
+            ladder: CachedLadder {
+                rungs: ladder.rungs.into(),
+                encoded: ladder.encoded.into(),
+            },
         });
     }
 }
 
-static LADDER_CACHE: OnceLock<Mutex<LadderCache>> = OnceLock::new();
+/// Bounded cryptographic memoization owned by one validating resolver context.
+///
+/// This caches verification under exact public-key bytes. It does not authenticate
+/// a DNSKEY, extend an RRSIG lifetime, or grant a DNSSEC verdict. Callers must still
+/// check the current DNSKEY chain, signature metadata and expiration on every use.
+#[derive(Default)]
+pub struct MtlLadderCache(Mutex<LadderCache>);
+
+/// Whether this encoding contains a well-formed signed ladder.
+pub fn mtl_has_signed_ladder(signature: &[u8]) -> bool {
+    parse(signature).is_ok_and(|parsed| parsed.ladder.is_some())
+}
+
+impl MtlLadderCache {
+    /// Verify a signature, using matching full signatures from this response when
+    /// the signature is condensed. Return a complete signature for downstream
+    /// caching and serving when a condensed proof is successfully authenticated.
+    pub fn verify(
+        &self,
+        message: &[u8],
+        signature: &RRSIG,
+        public_key: &[u8],
+        response_ladders: &[RRSIG],
+    ) -> ProtoResult<Option<Vec<u8>>> {
+        if signature.input().algorithm != Algorithm::MTLMLDSA44 {
+            return Err(invalid_signature());
+        }
+        let key = MlDsaVerifyingKey::<MlDsa44>::decode(
+            public_key.try_into().map_err(|_| invalid_signature())?,
+        );
+        let parsed = parse(signature.sig())?;
+        let cached = verify_with_cache(message, signature.sig(), public_key, &key, &self.0);
+        if parsed.ladder.is_some() || cached.is_ok() {
+            return cached;
+        }
+        // A ladder may appear in a different RRset or section. Its signature is
+        // checked with this authenticated DNSKEY before it enters the cache.
+        for source in response_ladders.iter().take(MAX_CACHED_LADDERS) {
+            if source.input().algorithm != Algorithm::MTLMLDSA44
+                || source.input().signer_name != signature.input().signer_name
+                || source.input().key_tag != signature.input().key_tag
+            {
+                continue;
+            }
+            let Ok(source) = parse(source.sig()) else {
+                continue;
+            };
+            if source.path.sid != parsed.path.sid {
+                continue;
+            }
+            let Some(ladder) = source.ladder else {
+                continue;
+            };
+            let mut complete = signature.sig().to_vec();
+            complete.extend_from_slice(ladder.encoded);
+            if verify_with_cache(message, &complete, public_key, &key, &self.0).is_ok() {
+                return Ok(Some(complete));
+            }
+        }
+        Err(invalid_signature())
+    }
+}
 
 pub(super) fn verify(
     message: &[u8],
@@ -89,8 +181,16 @@ pub(super) fn verify(
     public_key: &[u8],
     key: &MlDsaVerifyingKey<MlDsa44>,
 ) -> ProtoResult<()> {
-    let cache = LADDER_CACHE.get_or_init(|| Mutex::new(LadderCache::default()));
-    verify_with_cache(message, signature, public_key, key, cache)
+    // Raw public-key verification is stateless. Condensed signatures require an
+    // explicit resolver context, never state inherited from an unrelated caller.
+    verify_with_cache(
+        message,
+        signature,
+        public_key,
+        key,
+        &Mutex::new(LadderCache::default()),
+    )
+    .map(|_| ())
 }
 
 fn verify_with_cache(
@@ -99,38 +199,46 @@ fn verify_with_cache(
     public_key: &[u8],
     key: &MlDsaVerifyingKey<MlDsa44>,
     cache: &Mutex<LadderCache>,
-) -> ProtoResult<()> {
+) -> ProtoResult<Option<Vec<u8>>> {
     let parsed = parse(signature)?;
     let hashes = path_hashes(message, &parsed.path)?;
 
     if let Some(ladder) = parsed.ladder {
-        let underlying = MlDsaSignature::<MlDsa44>::try_from(ladder.signature)
-            .map_err(|_| invalid_signature())?;
-        key.verify(ladder.signed_bytes, &underlying)
-            .map_err(|_| invalid_signature())?;
         if !matches_rung(&parsed.path, &hashes, &ladder.rungs) {
             return Err(invalid_signature());
         }
-        cache.lock().map_err(|_| invalid_signature())?.insert(
-            public_key,
-            parsed.path.sid,
-            ladder.rungs,
-        );
-        return Ok(());
+        let already_verified = cache
+            .lock()
+            .map_err(|_| invalid_signature())?
+            .matching(public_key, &parsed.path.sid)
+            .iter()
+            .any(|cached| cached.encoded.as_ref() == ladder.encoded);
+        if !already_verified {
+            let underlying = MlDsaSignature::<MlDsa44>::try_from(ladder.signature)
+                .map_err(|_| invalid_signature())?;
+            key.verify(ladder.signed_bytes, &underlying)
+                .map_err(|_| invalid_signature())?;
+            cache.lock().map_err(|_| invalid_signature())?.insert(
+                public_key,
+                parsed.path.sid,
+                ladder,
+            );
+        }
+        return Ok(None);
     }
 
     let candidates = cache
         .lock()
         .map_err(|_| invalid_signature())?
         .matching(public_key, &parsed.path.sid);
-    if candidates
-        .iter()
-        .any(|rungs| matches_rung(&parsed.path, &hashes, rungs))
-    {
-        Ok(())
-    } else {
-        Err(invalid_signature())
+    for cached in candidates {
+        if matches_rung(&parsed.path, &hashes, &cached.rungs) {
+            let mut complete = signature.to_vec();
+            complete.extend_from_slice(&cached.encoded);
+            return Ok(Some(complete));
+        }
     }
+    Err(invalid_signature())
 }
 
 fn invalid_signature() -> ProtoError {
@@ -167,6 +275,9 @@ fn perfect_tree(left: u64, right: u64) -> bool {
 }
 
 fn parse(signature: &[u8]) -> ProtoResult<ParsedSignature<'_>> {
+    if signature.len() > usize::from(u16::MAX) {
+        return Err(invalid_signature());
+    }
     let mut offset = 0;
     if read_u16(signature, &mut offset)? != 0 {
         return Err(invalid_signature());
@@ -211,7 +322,12 @@ fn parse(signature: &[u8]) -> ProtoResult<ParsedSignature<'_>> {
         return Err(invalid_signature());
     }
     let rung_count = usize::from(read_u16(signature, &mut offset)?);
-    if !(1..=MAX_TREE_DEPTH).contains(&rung_count) {
+    // The draft permits strategies with more rungs than the binary tree depth.
+    // Validate the encoded length before allocating, within DNS's RDATA bound.
+    if rung_count == 0
+        || signature.len().saturating_sub(offset)
+            != rung_count * (16 + HASH_LEN) + 4 + ML_DSA_44_SIGNATURE_LEN
+    {
         return Err(invalid_signature());
     }
     let mut rungs = Vec::with_capacity(rung_count);
@@ -237,6 +353,7 @@ fn parse(signature: &[u8]) -> ProtoResult<ParsedSignature<'_>> {
     Ok(ParsedSignature {
         path,
         ladder: Some(SignedLadder {
+            encoded: &signature[ladder_start..],
             signed_bytes,
             signature: underlying,
             rungs,
@@ -326,7 +443,7 @@ mod tests {
     use crate::{
         dnssec::{
             rdata::{sig::SigInput, DNSKEY, RRSIG},
-            Algorithm, PublicKeyBuf, Verifier, TBS,
+            Algorithm, PublicKey, PublicKeyBuf, Verifier, TBS,
         },
         rr::{DNSClass, Name, RData, Record, RecordType, SerialNumber},
     };
@@ -394,6 +511,152 @@ mod tests {
         };
         assert_eq!(hash_leaf(MESSAGE, &path_one), LEAF_ONE);
         assert_eq!(hash_internal(&SID, 0, 1, &LEAF_ZERO, &LEAF_ONE), ROOT);
+    }
+
+    #[test]
+    fn verisign_draft07_full_and_condensed_vectors() {
+        use data_encoding::HEXLOWER;
+
+        let mut lines = include_str!("testdata/mtl_verisign_draft07.txt")
+            .lines()
+            .filter(|line| !line.starts_with('#'));
+        let public = HEXLOWER.decode(lines.next().unwrap().as_bytes()).unwrap();
+        let message = HEXLOWER.decode(lines.next().unwrap().as_bytes()).unwrap();
+        let full = HEXLOWER.decode(lines.next().unwrap().as_bytes()).unwrap();
+        let condensed = HEXLOWER.decode(lines.next().unwrap().as_bytes()).unwrap();
+        assert!(lines.next().is_none());
+        assert_eq!(public.len(), 1312);
+        assert_eq!(full.len(), 2808);
+        assert_eq!(condensed.len(), 156);
+        let key = MlDsaVerifyingKey::<MlDsa44>::decode(public.as_slice().try_into().unwrap());
+        let cache = Mutex::new(LadderCache::default());
+        assert!(verify_with_cache(&message, &condensed, &public, &key, &cache).is_err());
+        verify_with_cache(&message, &full, &public, &key, &cache).unwrap();
+        verify_with_cache(&message, &condensed, &public, &key, &cache).unwrap();
+        let mut changed = message;
+        changed[0] ^= 1;
+        assert!(verify_with_cache(&changed, &condensed, &public, &key, &cache).is_err());
+    }
+
+    fn signature_input() -> SigInput {
+        SigInput {
+            type_covered: RecordType::A,
+            algorithm: Algorithm::MTLMLDSA44,
+            num_labels: 3,
+            original_ttl: 60,
+            sig_expiration: SerialNumber(4_000_000_000),
+            sig_inception: SerialNumber(1),
+            key_tag: 1234,
+            signer_name: Name::from_ascii("mtl.example.").unwrap(),
+        }
+    }
+
+    #[test]
+    fn response_ladders_are_order_independent_and_contexts_do_not_share_state() {
+        let signing = SigningKey::<MlDsa44>::from_seed(&Seed::from([0x42; 32]));
+        let public = signing.verifying_key().encode();
+        let full = RRSIG::from_sig(signature_input(), full(&signing));
+        let condensed = RRSIG::from_sig(signature_input(), condensed());
+        let cache = MtlLadderCache::default();
+        assert!(cache.verify(MESSAGE, &condensed, &public, &[]).is_err());
+
+        let mut bad_ladder = full.sig().to_vec();
+        *bad_ladder.last_mut().unwrap() ^= 1;
+        let bad = RRSIG::from_sig(signature_input(), bad_ladder);
+        let expanded = cache
+            .verify(MESSAGE, &condensed, &public, &[bad.clone(), full.clone()])
+            .unwrap()
+            .unwrap();
+        assert_eq!(expanded, full.sig());
+        // A corrupt full signature is not excused by an already cached good one.
+        assert!(cache
+            .verify(MESSAGE, &bad, &public, core::slice::from_ref(&full))
+            .is_err());
+        assert_eq!(
+            cache
+                .verify(MESSAGE, &condensed, &public, &[])
+                .unwrap()
+                .unwrap(),
+            full.sig()
+        );
+        assert!(MtlLadderCache::default()
+            .verify(MESSAGE, &condensed, &public, &[])
+            .is_err());
+
+        let mut wrong_signer = full.input().clone();
+        wrong_signer.signer_name = Name::from_ascii("other.example.").unwrap();
+        let wrong_signer = RRSIG::from_sig(wrong_signer, full.sig().to_vec());
+        assert!(MtlLadderCache::default()
+            .verify(MESSAGE, &condensed, &public, &[wrong_signer])
+            .is_err());
+        let key = PublicKeyBuf::new(public.to_vec(), Algorithm::MTLMLDSA44);
+        key.verify(MESSAGE, full.sig()).unwrap();
+        assert!(key.verify(MESSAGE, condensed.sig()).is_err());
+    }
+
+    #[test]
+    fn ladder_cache_eviction_keeps_memory_bounded() {
+        let cache = MtlLadderCache::default();
+        let condensed = RRSIG::from_sig(signature_input(), condensed());
+        let mut public_keys = Vec::new();
+        for seed in 0..=MAX_CACHED_LADDERS {
+            let signing = SigningKey::<MlDsa44>::from_seed(&Seed::from([seed as u8; 32]));
+            let public = signing.verifying_key().encode();
+            let full = RRSIG::from_sig(signature_input(), full(&signing));
+            cache.verify(MESSAGE, &full, &public, &[]).unwrap();
+            public_keys.push(public);
+        }
+        assert_eq!(cache.0.lock().unwrap().entries.len(), MAX_CACHED_LADDERS);
+        assert!(cache
+            .verify(MESSAGE, &condensed, &public_keys[0], &[])
+            .is_err());
+        cache
+            .verify(MESSAGE, &condensed, public_keys.last().unwrap(), &[])
+            .unwrap();
+    }
+
+    #[test]
+    fn large_ladders_obey_byte_budget_without_assuming_binary_rung_count() {
+        // A valid alternate rung strategy has one two-leaf rung and 255 disjoint
+        // singleton rungs. The draft's rung count is not capped at tree depth.
+        let mut ladder = Vec::new();
+        ladder.extend_from_slice(&0u16.to_be_bytes());
+        ladder.extend_from_slice(&SID);
+        ladder.extend_from_slice(&256u16.to_be_bytes());
+        ladder.extend_from_slice(&0u64.to_be_bytes());
+        ladder.extend_from_slice(&1u64.to_be_bytes());
+        ladder.extend_from_slice(&ROOT);
+        for index in 2u64..257 {
+            let path = Path {
+                sid: SID,
+                randomizer: RANDOMIZER,
+                leaf_index: index,
+                siblings: &[],
+            };
+            ladder.extend_from_slice(&index.to_be_bytes());
+            ladder.extend_from_slice(&index.to_be_bytes());
+            ladder.extend_from_slice(&hash_leaf(MESSAGE, &path));
+        }
+        let cache = MtlLadderCache::default();
+        for seed in 0..MAX_CACHED_LADDERS {
+            let signing = SigningKey::<MlDsa44>::from_seed(&Seed::from([seed as u8; 32]));
+            let mut signature = condensed();
+            let underlying = signing.sign(&ladder).encode();
+            signature.extend_from_slice(&ladder);
+            signature.extend_from_slice(&(underlying.len() as u32).to_be_bytes());
+            signature.extend_from_slice(&underlying);
+            cache
+                .verify(
+                    MESSAGE,
+                    &RRSIG::from_sig(signature_input(), signature),
+                    &signing.verifying_key().encode(),
+                    &[],
+                )
+                .unwrap();
+        }
+        let cache = cache.0.lock().unwrap();
+        assert!(cache.entries.len() < MAX_CACHED_LADDERS);
+        assert!(cache.entries.iter().map(CacheEntry::bytes).sum::<usize>() <= MAX_CACHED_BYTES);
     }
 
     #[test]

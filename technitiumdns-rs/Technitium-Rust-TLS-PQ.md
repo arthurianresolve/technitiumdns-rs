@@ -50,7 +50,9 @@ independent review; release MC/DC coverage remains unmeasured.
 ## DNSSEC boundary
 
 The project-owned Hickory `0.26.4` patch verifies candidate ML-DSA-44 DNSSEC
-signatures under algorithm 18. Algorithm 19 remains unsupported.
+signatures under algorithm 18. A separate [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
+adds draft-07 MTL proof verification and independent wire tests; it does not
+add signing or establish production readiness.
 
 The [earlier source-bound route replays](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
 cover valid/bogus algorithm-18 chains and large-answer UDP truncation followed

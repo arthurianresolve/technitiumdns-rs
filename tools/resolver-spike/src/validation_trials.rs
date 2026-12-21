@@ -30,6 +30,7 @@ use crate::{FIRST_ANSWER, QUESTION, require};
 pub mod client;
 pub mod forwarded;
 pub mod iterative;
+mod mtl;
 #[cfg(test)]
 mod pq;
 pub mod reference_peer;
@@ -203,18 +204,15 @@ fn zone_signer_with_algorithm(name: &str, algorithm: Algorithm) -> io::Result<Dn
             let public = key.to_public_key().map_err(io::Error::other)?;
             (Box::new(key), public)
         }
-        Algorithm::MLDSA44 => {
+        Algorithm::MLDSA44 | Algorithm::MTLMLDSA44 => {
             use ml_dsa::{Keypair, MlDsa44, Seed, SigningKey as MlSigningKey};
 
             let seed_byte = name
                 .bytes()
                 .fold(0x5du8, |seed, byte| seed.rotate_left(1) ^ byte);
             let private = MlSigningKey::<MlDsa44>::from_seed(&Seed::from([seed_byte; 32]));
-            let public = PublicKeyBuf::new(
-                private.verifying_key().encode().to_vec(),
-                Algorithm::MLDSA44,
-            );
-            (Box::new(MlDsa44TestKey(private)), public)
+            let public = PublicKeyBuf::new(private.verifying_key().encode().to_vec(), algorithm);
+            (Box::new(MlDsa44TestKey(private, algorithm)), public)
         }
         _ => {
             return Err(io::Error::new(
@@ -231,12 +229,15 @@ fn zone_signer_with_algorithm(name: &str, algorithm: Algorithm) -> io::Result<Dn
     ))
 }
 
-struct MlDsa44TestKey(ml_dsa::SigningKey<ml_dsa::MlDsa44>);
+struct MlDsa44TestKey(ml_dsa::SigningKey<ml_dsa::MlDsa44>, Algorithm);
 
 impl SigningKey for MlDsa44TestKey {
     fn sign(&self, tbs: &TBS) -> hickory_resolver::proto::dnssec::DnsSecResult<Vec<u8>> {
         use ml_dsa::signature::Signer as _;
 
+        if self.1 == Algorithm::MTLMLDSA44 {
+            return Ok(mtl::full_signature(&self.0, tbs.as_ref()));
+        }
         Ok(self.0.sign(tbs.as_ref()).encode().to_vec())
     }
 
@@ -245,12 +246,12 @@ impl SigningKey for MlDsa44TestKey {
 
         Ok(PublicKeyBuf::new(
             self.0.verifying_key().encode().to_vec(),
-            Algorithm::MLDSA44,
+            self.1,
         ))
     }
 
     fn algorithm(&self) -> Algorithm {
-        Algorithm::MLDSA44
+        self.1
     }
 }
 

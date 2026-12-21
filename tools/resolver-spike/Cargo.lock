@@ -1957,6 +1957,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "sha3",
  "tdns-cache",
  "tdns-engine",
  "tdns-policy",

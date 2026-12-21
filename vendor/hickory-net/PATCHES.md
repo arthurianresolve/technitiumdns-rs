@@ -33,3 +33,13 @@ This changes DNSSEC validation for all algorithms, not only ML-DSA-44. Keep
 the patch until the same behavior is fixed and verified in a pinned upstream
 release. See RFC 4035 section 5.3.1 for DNSKEY authentication and RRSIG
 validity requirements.
+
+The algorithm-19 increment adds a per-validator `MtlLadderCache` and gathers
+signed ladders across response sections before RRset validation. An
+independently generated deduplicated response reproduced a false Bogus result
+at `cf26740`; the corrected signed-parent-DS regression passes. Verified
+condensed signatures regain their full ladder for downstream caching. Cache
+keys include relevant response ladders so a missing-ladder failure does not
+mask a later complete response. These changes do not bypass DNSKEY trust or
+RRSIG time checks. See [the MTL candidate](../../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
+for test provenance and remaining gates.

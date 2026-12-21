@@ -17,7 +17,7 @@ use core::{
     time::Duration,
 };
 use std::{
-    collections::{HashMap, hash_map::DefaultHasher},
+    collections::{hash_map::DefaultHasher, HashMap},
     sync::Arc,
     time::Instant,
 };
@@ -34,8 +34,9 @@ use crate::{
     error::{DnsError, NetError, NoRecords},
     proto::{
         dnssec::{
-            Proof, TrustAnchors, Verifier,
-            rdata::{DNSKEY, DNSSECRData, DS, NSEC, RRSIG},
+            mtl_has_signed_ladder,
+            rdata::{DNSSECRData, DNSKEY, DS, NSEC, RRSIG},
+            Algorithm, MtlLadderCache, Proof, TrustAnchors, Verifier, TBS,
         },
         op::{
             DnsRequest, DnsRequestOptions, DnsResponse, Edns, Message, OpCode, Query, ResponseCode,
@@ -46,7 +47,7 @@ use crate::{
         },
     },
     runtime::{RuntimeProvider, Time},
-    xfer::{FirstAnswer, dns_handle::DnsHandle},
+    xfer::{dns_handle::DnsHandle, FirstAnswer},
 };
 
 mod error;
@@ -72,6 +73,7 @@ pub struct DnssecDnsHandle<H> {
     nsec3_soft_iteration_limit: u16,
     nsec3_hard_iteration_limit: u16,
     validation_cache: ValidationCache,
+    mtl_ladder_cache: Arc<MtlLadderCache>,
 }
 
 impl<H: DnsHandle> DnssecDnsHandle<H> {
@@ -102,6 +104,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             nsec3_soft_iteration_limit: 100,
             nsec3_hard_iteration_limit: 500,
             validation_cache: ValidationCache::new(DEFAULT_VALIDATION_CACHE_SIZE),
+            mtl_ladder_cache: Arc::new(MtlLadderCache::default()),
         }
     }
 
@@ -245,6 +248,23 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         // use the same current time value for all rrsig + rrset pairs.
         let current_time = <H::Runtime as RuntimeProvider>::Timer::current_time() as u32;
 
+        // A condensed RRSIG may depend on a ladder attached to another RRset.
+        // Collect before splitting sections or racing signature candidates. These
+        // bytes remain untrusted until checked with an authenticated DNSKEY.
+        let mtl_ladders: Arc<[RRSIG]> = message
+            .answers
+            .iter()
+            .chain(message.authorities.iter())
+            .chain(message.additionals.iter())
+            .filter_map(|record| record.try_borrow::<RRSIG>())
+            .filter(|sig| {
+                sig.data().input().algorithm == Algorithm::MTLMLDSA44
+                    && mtl_has_signed_ladder(sig.data().sig())
+            })
+            .take(64)
+            .map(|sig| sig.data().clone())
+            .collect();
+
         // group the record sets by name and type
         //  each rrset type needs to validated independently
         let answers = mem::take(&mut message.answers);
@@ -252,13 +272,13 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         let additionals = mem::take(&mut message.additionals);
 
         let answers = self
-            .verify_rrsets(&query, answers, options, current_time)
+            .verify_rrsets(&query, answers, options, current_time, &mtl_ladders)
             .await;
         let authorities = self
-            .verify_rrsets(&query, authorities, options, current_time)
+            .verify_rrsets(&query, authorities, options, current_time, &mtl_ladders)
             .await;
         let additionals = self
-            .verify_rrsets(&query, additionals, options, current_time)
+            .verify_rrsets(&query, additionals, options, current_time, &mtl_ladders)
             .await;
 
         // If we have any wildcard records, they must be validated with covering
@@ -413,6 +433,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         records: Vec<Record>,
         options: DnsRequestOptions,
         current_time: u32,
+        mtl_ladders: &Arc<[RRSIG]>,
     ) -> Vec<Record> {
         // In order of first appearance: the records are rebuilt in this order, and a
         // hash order would shuffle a CNAME chain the recursor has already ordered.
@@ -481,6 +502,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 rrset: &rrset,
                 options,
                 current_time,
+                mtl_ladders,
             };
             let key = context.key();
             let proof = match self.validation_cache.get(&key, &context) {
@@ -529,6 +551,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                         proof: err.proof,
                         adjusted_ttl: None,
                         rrsig_index: None,
+                        mtl_signature: None,
                     }
                 }
             };
@@ -537,6 +560,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 proof,
                 adjusted_ttl,
                 rrsig_index: rrsig_idx,
+                mtl_signature,
             } = proof;
 
             let RecordSetParts {
@@ -558,6 +582,13 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             let mut current_rrsigs = current_rrsigs;
             if let Some(rrsig_idx) = rrsig_idx {
                 if let Some(rrsig) = current_rrsigs.get_mut(rrsig_idx) {
+                    // Preserve the authenticated ladder when caching or serving
+                    // this RRset separately from the original response.
+                    if let (Some(complete), RData::DNSSEC(DNSSECRData::RRSIG(sig))) =
+                        (mtl_signature, &mut rrsig.data)
+                    {
+                        *sig = RRSIG::from_sig(sig.input().clone(), complete);
+                    }
                     rrsig.proof = proof;
                     if let (Proof::Secure, Some(ttl)) = (proof, adjusted_ttl) {
                         rrsig.ttl = ttl;
@@ -704,15 +735,21 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                         .map(|r| (r, proof))
                 })
                 .find_map(|(dnskey, proof)| {
-                    verify_rrset_with_dnskey(dnskey, *proof, &rrsig, rrset, *current_time).ok()
+                    verify_rrset_with_dnskey(
+                        dnskey,
+                        *proof,
+                        &rrsig,
+                        rrset,
+                        *current_time,
+                        &self.mtl_ladder_cache,
+                        context.mtl_ladders,
+                    )
+                    .ok()
                 });
 
-            if let Some(rrset_proof) = rrset_proof {
-                return Ok(RrsetProof {
-                    proof: rrset_proof.0,
-                    adjusted_ttl: rrset_proof.1,
-                    rrsig_index: Some(i),
-                });
+            if let Some(mut proof) = rrset_proof {
+                proof.rrsig_index = Some(i);
+                return Ok(proof);
             }
         }
 
@@ -723,6 +760,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 proof: proof.0,
                 adjusted_ttl: proof.1,
                 rrsig_index: proof.2,
+                mtl_signature: None,
             });
         }
 
@@ -1037,6 +1075,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             rrset,
             current_time,
             options,
+            mtl_ladders,
         } = context;
 
         // Ensure that this method is not misused
@@ -1143,13 +1182,18 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                             Ok(message) => {
                                 // Report a failed signature as an error, so that select_ok()
                                 // below tries the remaining RRSIGs.
-                                match verify_rrsig_with_keys(message, &rrsig, rrset, *current_time)
-                                {
-                                    Some((proof, adjusted_ttl)) => Ok(RrsetProof {
-                                        proof,
-                                        adjusted_ttl,
-                                        rrsig_index: Some(i),
-                                    }),
+                                match verify_rrsig_with_keys(
+                                    message,
+                                    &rrsig,
+                                    rrset,
+                                    *current_time,
+                                    &self.mtl_ladder_cache,
+                                    mtl_ladders,
+                                ) {
+                                    Some(mut proof) => {
+                                        proof.rrsig_index = Some(i);
+                                        Ok(proof)
+                                    }
                                     None => Err(ProofError::new(
                                         Proof::Bogus,
                                         ProofErrorKind::RrsigsUnverified {
@@ -1197,6 +1241,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             nsec3_soft_iteration_limit: self.nsec3_soft_iteration_limit,
             nsec3_hard_iteration_limit: self.nsec3_hard_iteration_limit,
             validation_cache: self.validation_cache.clone(),
+            mtl_ladder_cache: Arc::clone(&self.mtl_ladder_cache),
         }
     }
 
@@ -1258,7 +1303,9 @@ fn verify_rrsig_with_keys(
     rrsig: &RecordRef<'_, RRSIG>,
     rrset: &RecordSet,
     current_time: u32,
-) -> Option<(Proof, Option<u32>)> {
+    mtl_cache: &MtlLadderCache,
+    mtl_ladders: &[RRSIG],
+) -> Option<RrsetProof> {
     let mut tag_count = HashMap::<u16, usize>::new();
 
     if (rrset.record_type() == RecordType::NSEC || rrset.record_type() == RecordType::NSEC3)
@@ -1313,10 +1360,16 @@ fn verify_rrsig_with_keys(
         match dnskey.proof() {
             Proof::Secure => {
                 all_insecure = Some(false);
-                if let Ok(proof) =
-                    verify_rrset_with_dnskey(dnskey, dnskey.proof(), rrsig, rrset, current_time)
-                {
-                    return Some((proof.0, proof.1));
+                if let Ok(proof) = verify_rrset_with_dnskey(
+                    dnskey,
+                    dnskey.proof(),
+                    rrsig,
+                    rrset,
+                    current_time,
+                    mtl_cache,
+                    mtl_ladders,
+                ) {
+                    return Some(proof);
                 }
             }
             Proof::Insecure => {
@@ -1328,7 +1381,12 @@ fn verify_rrsig_with_keys(
 
     if all_insecure.unwrap_or(false) {
         // inherit Insecure state
-        Some((Proof::Insecure, None))
+        Some(RrsetProof {
+            proof: Proof::Insecure,
+            adjusted_ttl: None,
+            rrsig_index: None,
+            mtl_signature: None,
+        })
     } else {
         None
     }
@@ -1378,7 +1436,9 @@ fn verify_dnskey(
         if r.data.algorithm() != key_algorithm {
             trace!(
                 "skipping DS record due to algorithm mismatch, expected algorithm {}: ({}, {})",
-                key_algorithm, r.name, r.data,
+                key_algorithm,
+                r.name,
+                r.data,
             );
 
             continue;
@@ -1387,7 +1447,8 @@ fn verify_dnskey(
         if r.data.key_tag() != key_tag {
             trace!(
                 "skipping DS record due to key tag mismatch, expected tag {key_tag}: ({}, {})",
-                r.name, r.data,
+                r.name,
+                r.data,
             );
 
             continue;
@@ -1448,7 +1509,9 @@ fn verify_rrset_with_dnskey(
     rrsig: &RecordRef<'_, RRSIG>,
     rrset: &RecordSet,
     current_time: u32,
-) -> Result<(Proof, Option<u32>), ProofError> {
+    mtl_cache: &MtlLadderCache,
+    mtl_ladders: &[RRSIG],
+) -> Result<RrsetProof, ProofError> {
     match dnskey_proof {
         Proof::Secure => (),
         proof => {
@@ -1502,15 +1565,35 @@ fn verify_rrset_with_dnskey(
         ));
     }
 
-    dnskey
-        .data()
-        .verify_rrsig(
+    let verified = if dnskey.data().algorithm() == Algorithm::MTLMLDSA44 {
+        TBS::from_input(
             rrset.name(),
             rrset.dns_class(),
-            rrsig.data(),
+            rrsig.data().input(),
             rrset.records(false),
         )
-        .map(|_| {
+        .and_then(|message| {
+            let key = dnskey.data().key()?;
+            mtl_cache.verify(
+                message.as_ref(),
+                rrsig.data(),
+                key.public_bytes(),
+                mtl_ladders,
+            )
+        })
+    } else {
+        dnskey
+            .data()
+            .verify_rrsig(
+                rrset.name(),
+                rrset.dns_class(),
+                rrsig.data(),
+                rrset.records(false),
+            )
+            .map(|_| None)
+    };
+    verified
+        .map(|mtl_signature| {
             if let Some(record) = rrset.record() {
                 debug!(
                     rrset_name = ?rrset.name(),
@@ -1519,17 +1602,24 @@ fn verify_rrset_with_dnskey(
                     dnskey_data = ?dnskey.data(),
                     "validated rrset with dnskey",
                 );
-                (
-                    Proof::Secure,
-                    Some(rrsig.data().authenticated_ttl(record, current_time)),
-                )
+                RrsetProof {
+                    proof: Proof::Secure,
+                    adjusted_ttl: Some(rrsig.data().authenticated_ttl(record, current_time)),
+                    rrsig_index: None,
+                    mtl_signature,
+                }
             } else {
                 debug!(
                     rrset_name = ?rrset.name(),
                     rrset_type = ?rrset.record_type(),
                     "unable to validate record: no record in rrset",
                 );
-                (Proof::Bogus, None)
+                RrsetProof {
+                    proof: Proof::Bogus,
+                    adjusted_ttl: None,
+                    rrsig_index: None,
+                    mtl_signature: None,
+                }
             }
         })
         .map_err(|e| {
@@ -1631,6 +1721,7 @@ struct RrsetProof {
     proof: Proof,
     adjusted_ttl: Option<u32>,
     rrsig_index: Option<usize>,
+    mtl_signature: Option<Vec<u8>>,
 }
 
 #[derive(Clone)]
@@ -1725,6 +1816,7 @@ struct RrsetVerificationContext<'a> {
     rrset: &'a RecordSet,
     options: DnsRequestOptions,
     current_time: u32,
+    mtl_ladders: &'a Arc<[RRSIG]>,
 }
 
 impl<'a> RrsetVerificationContext<'a> {
@@ -1746,7 +1838,19 @@ impl<'a> RrsetVerificationContext<'a> {
             rec.data.hash(&mut hasher);
         }
 
+        let mtl_ladders = if self.rrset.rrsigs().iter().any(|record| {
+            record.try_borrow::<RRSIG>().is_some_and(|sig| {
+                sig.data().input().algorithm == Algorithm::MTLMLDSA44
+                    && !mtl_has_signed_ladder(sig.data().sig())
+            })
+        }) {
+            Arc::clone(self.mtl_ladders)
+        } else {
+            Arc::from([])
+        };
+        mtl_ladders.hash(&mut hasher);
         ValidationCacheKey {
+            mtl_ladders,
             hash: hasher.finish(),
             query: self.query.clone(),
             rrset_name: self.rrset.name().clone(),
@@ -1763,6 +1867,7 @@ struct ValidationCacheKey {
     rrset_name: Name,
     rrset_type: RecordType,
     records: Vec<Record>,
+    mtl_ladders: Arc<[RRSIG]>,
 }
 
 impl Hash for ValidationCacheKey {
@@ -2144,27 +2249,27 @@ mod test {
         time::{Duration, Instant},
     };
 
-    use super::{RrsigValidity, find_nsec_covering_record, no_closer_matches, verify_nsec};
+    use super::{find_nsec_covering_record, no_closer_matches, verify_nsec, RrsigValidity};
     use crate::{
         dnssec::{
             DnsRequestOptions, Proof, ProofError, ProofErrorKind, RrsetVerificationContext,
             ValidationCache,
         },
         proto::{
-            ProtoError,
             dnssec::{
-                Algorithm, PublicKeyBuf,
                 rdata::{
-                    DNSKEY as rdataDNSKEY, DNSSECRData, NSEC as rdataNSEC, RRSIG as rdataRRSIG,
-                    SigInput,
+                    DNSSECRData, SigInput, DNSKEY as rdataDNSKEY, NSEC as rdataNSEC,
+                    RRSIG as rdataRRSIG,
                 },
+                Algorithm, PublicKeyBuf,
             },
             op::{Query, ResponseCode},
             rr::{
-                Name, RData, Record, RecordSet,
+                rdata, Name, RData, Record, RecordSet,
                 RecordType::{A, AAAA, DNSKEY, DS, MX, NS, NSEC, RRSIG, SOA, TXT},
-                SerialNumber, rdata,
+                SerialNumber,
             },
+            ProtoError,
         },
     };
 
@@ -3188,6 +3293,7 @@ mod test {
             rrset: &rrset,
             options: DnsRequestOptions::default(),
             current_time: 0,
+            mtl_ladders: &std::sync::Arc::from([]),
         };
 
         let cache = ValidationCache::new(8);

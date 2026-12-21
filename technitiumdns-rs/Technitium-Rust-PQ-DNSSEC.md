@@ -4,14 +4,16 @@
 Candidate tests cover DNSSEC algorithms 14 through 19. Algorithms 14 (ECDSA
 P-384), 15 (Ed25519), and 18 (ML-DSA-44) verify synthetic signed chains and
 reject corrupted signatures. Hickory `0.26.4` is patched locally: algorithm 18
-is parsed and verified with RustCrypto `ml-dsa` 0.1.3, while 19
-(MTL-ML-DSA-44) remains unknown. Algorithms 16 (Ed448) and 17 (SM2/SM3) also
+is parsed and verified with RustCrypto `ml-dsa` 0.1.3. Algorithm 19
+(MTL-ML-DSA-44) now has a [draft-07 verifier candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
+with independent VeriSign vectors, OpenSSL/PyCryptodome DNS wire checks,
+resolver-owned bounded ladder caches and response-wide ladder selection. Algorithms 16 (Ed448) and 17 (SM2/SM3) also
 remain unsupported. This is resolver verification support only; the Rust
 DNSSEC signer does not produce ML-DSA keys or signatures.
 
 The [adapter tests](../tools/resolver-spike/src/validation_trials/pq.rs) cover
-valid and corrupted 14/15/18 chains, plus unsupported-only and mixed DS and
-unsupported RRSIG behavior for 16–19 and dual Ed25519/ML-DSA-44 chains. The
+valid and corrupted 14/15/18/19 chains, plus unsupported-only and mixed DS and
+mismatched RRSIG behavior for 16–19 and dual Ed25519/ML-DSA-44 chains. The
 [historical integrated route evidence](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md)
 predates the patch. The [earlier source-bound replay](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
 verified valid/bogus algorithm-18 routes, DS controls and large-answer
@@ -136,8 +138,9 @@ recommends TCP for MTL-signed zones.
 The [SLH-DSA-MTL draft `-06`](https://www.ietf.org/archive/id/draft-fregly-dnsop-slh-dsa-mtl-dnssec-06.html)
 was dated 30 March 2026 and expired 1 October 2026. Its proposed algorithm
 numbers and `mtl-mode-full` EDNS option remain `TBD`; its implementation list
-is also experimental Verisign forks. Neither draft justifies advertising
-algorithm-19 or SLH-DSA support in the Rust product.
+is also experimental Verisign forks. Draft publication alone does not establish product support. The local
+algorithm-19 candidate has separate functional evidence; SLH-DSA support
+remains unavailable.
 
 FIPS 204 is the primary ML-DSA algorithm specification. The
 [Brandefense FIPS 204 guide](https://brandefense.io/pqc/standards/fips-204-ml-dsa/)
@@ -202,7 +205,8 @@ budgeting before broad migration.
    decision. S15 must keep algorithm 18 and 19 claims separate.
 
 S05 case `S05-PQ-DNSSEC-001` tracks algorithm-18 validation and mixed-DS
-behavior; algorithm 19 remains unsupported. The [source-bound 32-workload
+behavior, now extended with algorithm-19 verification under the
+[MTL candidate record](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md). The [source-bound 32-workload
 rerun at `66f2fb9`](../evidence/s05/PQ-DNSSEC-32-WORKLOAD-66F2FB9.md) passed twice,
 including the expiry/denial cases, six dual-chain workloads and large-answer
 TCP fallback. Its typed case outcomes equal the historical `63f278f` record.

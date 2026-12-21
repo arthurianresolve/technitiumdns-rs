@@ -1,0 +1,16 @@
+{
+  "generator": "tools/reference/generate_mtl_dnssec.py",
+  "draft": "draft-kaizer-dnsop-ml-dsa-mtl-dnssec-07",
+  "openssl": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)",
+  "pycryptodome": "3.23.0",
+  "algorithm": 19,
+  "dnskey_tag": 11162,
+  "rrsig_inception": 1700000000,
+  "rrsig_expiration": 2100000000,
+  "ds_sha256": "107beda12bd6f3f335dd5956c9c3450c2329ef8954c3ac9914ca51e616d5959d",
+  "sha256": {
+    "mtl_dnskey.wire": "1fe345575f4806e1ac896730daca64e6f79e53eb1cae014de2b9ef70eb732ccf",
+    "mtl_deduplicated.wire": "8089905f541fb364234a1950cccf5a7b9e2225b3fac7843aa810377c74adb710",
+    "mtl_full.wire": "b3a8f4f6e71cdace2922357eb0b938618f0d8746e64caab273e740d5ed7fd568"
+  }
+}

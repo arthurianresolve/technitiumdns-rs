@@ -365,15 +365,25 @@ pub(crate) async fn serve_at(
         | "dnssec_algorithm_15"
         | "dnssec_algorithm_15_expired_dnskey"
         | "dnssec_algorithm_18"
+        | "dnssec_algorithm_19"
         | "dnssec_algorithm_18_invalid"
+        | "dnssec_algorithm_19_invalid"
         | "dnssec_algorithm_18_expired_rrsig"
+        | "dnssec_algorithm_19_expired_rrsig"
         | "dnssec_algorithm_18_expired_dnskey"
+        | "dnssec_algorithm_19_expired_dnskey"
         | "dnssec_algorithm_18_bad_dnskey_rrsig"
+        | "dnssec_algorithm_19_bad_dnskey_rrsig"
         | "dnssec_algorithm_18_missing_dnskey_rrsig"
+        | "dnssec_algorithm_19_missing_dnskey_rrsig"
         | "dnssec_algorithm_18_nodata"
+        | "dnssec_algorithm_19_nodata"
         | "dnssec_algorithm_18_bad_denial"
+        | "dnssec_algorithm_19_bad_denial"
         | "dnssec_algorithm_18_nxdomain"
+        | "dnssec_algorithm_19_nxdomain"
         | "dnssec_algorithm_18_bad_nxdomain"
+        | "dnssec_algorithm_19_bad_nxdomain"
         | "dnssec_dual_valid"
         | "dnssec_dual_classical_leaf_bad"
         | "dnssec_dual_pq_leaf_bad"
@@ -425,24 +435,41 @@ pub(crate) async fn serve_at(
     } else if matches!(
         workload,
         "dnssec_algorithm_18"
+            | "dnssec_algorithm_19"
             | "dnssec_algorithm_18_invalid"
+            | "dnssec_algorithm_19_invalid"
             | "dnssec_algorithm_18_expired_rrsig"
+            | "dnssec_algorithm_19_expired_rrsig"
             | "dnssec_algorithm_18_expired_dnskey"
+            | "dnssec_algorithm_19_expired_dnskey"
             | "dnssec_algorithm_18_bad_dnskey_rrsig"
+            | "dnssec_algorithm_19_bad_dnskey_rrsig"
             | "dnssec_algorithm_18_missing_dnskey_rrsig"
+            | "dnssec_algorithm_19_missing_dnskey_rrsig"
             | "dnssec_algorithm_18_nodata"
+            | "dnssec_algorithm_19_nodata"
             | "dnssec_algorithm_18_bad_denial"
+            | "dnssec_algorithm_19_bad_denial"
             | "dnssec_algorithm_18_nxdomain"
+            | "dnssec_algorithm_19_nxdomain"
             | "dnssec_algorithm_18_bad_nxdomain"
+            | "dnssec_algorithm_19_bad_nxdomain"
     ) {
         super::zone_signer_with_algorithm(
             QUESTION,
-            hickory_resolver::proto::dnssec::Algorithm::MLDSA44,
+            if workload.starts_with("dnssec_algorithm_19") {
+                Algorithm::MTLMLDSA44
+            } else {
+                Algorithm::MLDSA44
+            },
         )?
     } else {
         zone_signer(QUESTION)?
     };
-    let scenario = if matches!(workload, "mixed_bogus" | "dnssec_algorithm_18_invalid") {
+    let scenario = if matches!(
+        workload,
+        "mixed_bogus" | "dnssec_algorithm_18_invalid" | "dnssec_algorithm_19_invalid"
+    ) {
         Scenario::AlteredSignature
     } else {
         scenario
@@ -510,7 +537,10 @@ pub(crate) async fn serve_at(
     }
     let expired_inception =
         OffsetDateTime::now_utc() - child.sig_duration() - Duration::from_secs(60);
-    if workload == "dnssec_algorithm_18_expired_rrsig" {
+    if matches!(
+        workload,
+        "dnssec_algorithm_18_expired_rrsig" | "dnssec_algorithm_19_expired_rrsig"
+    ) {
         zone.leaf = signed(
             &child,
             child.signer_name(),
@@ -522,6 +552,7 @@ pub(crate) async fn serve_at(
         "dnssec_algorithm_14_expired_dnskey"
             | "dnssec_algorithm_15_expired_dnskey"
             | "dnssec_algorithm_18_expired_dnskey"
+            | "dnssec_algorithm_19_expired_dnskey"
     ) {
         zone.child_key = signed(
             &child,
@@ -529,9 +560,15 @@ pub(crate) async fn serve_at(
             RData::DNSSEC(DNSSECRData::DNSKEY(child.to_dnskey())),
             expired_inception,
         )?;
-    } else if workload == "dnssec_algorithm_18_bad_dnskey_rrsig" {
+    } else if matches!(
+        workload,
+        "dnssec_algorithm_18_bad_dnskey_rrsig" | "dnssec_algorithm_19_bad_dnskey_rrsig"
+    ) {
         alter_signature(&mut zone.child_key)?;
-    } else if workload == "dnssec_algorithm_18_missing_dnskey_rrsig" {
+    } else if matches!(
+        workload,
+        "dnssec_algorithm_18_missing_dnskey_rrsig" | "dnssec_algorithm_19_missing_dnskey_rrsig"
+    ) {
         zone.child_key.truncate(1);
     }
     if matches!(
@@ -539,9 +576,14 @@ pub(crate) async fn serve_at(
         "dnssec_algorithm_14_expired_dnskey"
             | "dnssec_algorithm_15_expired_dnskey"
             | "dnssec_algorithm_18_expired_rrsig"
+            | "dnssec_algorithm_19_expired_rrsig"
             | "dnssec_algorithm_18_expired_dnskey"
+            | "dnssec_algorithm_19_expired_dnskey"
     ) {
-        let records = if workload == "dnssec_algorithm_18_expired_rrsig" {
+        let records = if matches!(
+            workload,
+            "dnssec_algorithm_18_expired_rrsig" | "dnssec_algorithm_19_expired_rrsig"
+        ) {
             &zone.leaf
         } else {
             &zone.child_key
@@ -884,7 +926,9 @@ pub(crate) async fn serve_at(
                     | "bad_denial"
                     | "wrong_nodata_bitmap"
                     | "dnssec_algorithm_18_nodata"
+                    | "dnssec_algorithm_19_nodata"
                     | "dnssec_algorithm_18_bad_denial"
+                    | "dnssec_algorithm_19_bad_denial"
             )
         {
             use super::{NSEC, SOA};
@@ -904,7 +948,10 @@ pub(crate) async fn serve_at(
             }
             let proof = RData::DNSSEC(DNSSECRData::NSEC(NSEC::new(ns, types)));
             let mut denial = signed(&child, apex, proof, inception)?;
-            if matches!(workload, "bad_denial" | "dnssec_algorithm_18_bad_denial") {
+            if matches!(
+                workload,
+                "bad_denial" | "dnssec_algorithm_18_bad_denial" | "dnssec_algorithm_19_bad_denial"
+            ) {
                 alter_signature(&mut denial)?;
             }
             let mut reply = encrypted_peer::response(&message, question);
@@ -920,7 +967,9 @@ pub(crate) async fn serve_at(
                     | "bad_nxdomain"
                     | "wrong_nxdomain_interval"
                     | "dnssec_algorithm_18_nxdomain"
+                    | "dnssec_algorithm_19_nxdomain"
                     | "dnssec_algorithm_18_bad_nxdomain"
+                    | "dnssec_algorithm_19_bad_nxdomain"
             )
         {
             use super::{NSEC, SOA};
@@ -948,7 +997,9 @@ pub(crate) async fn serve_at(
             let mut denial = signed(&child, apex, proof, inception)?;
             if matches!(
                 workload,
-                "bad_nxdomain" | "dnssec_algorithm_18_bad_nxdomain"
+                "bad_nxdomain"
+                    | "dnssec_algorithm_18_bad_nxdomain"
+                    | "dnssec_algorithm_19_bad_nxdomain"
             ) {
                 alter_signature(&mut denial)?;
             }

@@ -5,7 +5,7 @@ enum Case {
     UnsupportedAlgorithm16,
     UnsupportedAlgorithm17,
     MismatchedSupportedAlgorithm18,
-    UnsupportedAlgorithm19,
+    MismatchedSupportedAlgorithm19,
     UnsupportedDigest,
     MixedDs16,
     MixedDs17,
@@ -22,7 +22,9 @@ impl Case {
         match self {
             Self::UnsupportedAlgorithm16 | Self::MixedDs16 | Self::UnsupportedSignature16 => 16,
             Self::UnsupportedAlgorithm17 | Self::MixedDs17 | Self::UnsupportedSignature17 => 17,
-            Self::UnsupportedAlgorithm19 | Self::MixedDs19 | Self::UnsupportedSignature19 => 19,
+            Self::MismatchedSupportedAlgorithm19
+            | Self::MixedDs19
+            | Self::UnsupportedSignature19 => 19,
             Self::MismatchedSupportedAlgorithm18
             | Self::MixedDs18
             | Self::UnsupportedSignature18
@@ -113,7 +115,7 @@ async fn s05_pq_dnssec_001_algorithms_16_through_19_follow_unsupported_ds_policy
         Case::UnsupportedAlgorithm16,
         Case::UnsupportedAlgorithm17,
         Case::MismatchedSupportedAlgorithm18,
-        Case::UnsupportedAlgorithm19,
+        Case::MismatchedSupportedAlgorithm19,
         Case::UnsupportedDigest,
         Case::MixedDs16,
         Case::MixedDs17,
@@ -191,14 +193,13 @@ async fn s05_pq_dnssec_001_algorithms_16_through_19_follow_unsupported_ds_policy
         match case {
             Case::UnsupportedAlgorithm16
             | Case::UnsupportedAlgorithm17
-            | Case::UnsupportedAlgorithm19
             | Case::UnsupportedDigest => {
                 assert_eq!(result.proof, Some("insecure"));
                 assert_eq!(result.rcode, Some(0));
                 assert_eq!(result.ad, Some(false));
                 assert_eq!(result.ede, Some(0));
             }
-            Case::MismatchedSupportedAlgorithm18 => {
+            Case::MismatchedSupportedAlgorithm18 | Case::MismatchedSupportedAlgorithm19 => {
                 assert_eq!(result.validation_error, Some("dnssec_bogus"));
             }
             Case::MixedDs16 | Case::MixedDs17 | Case::MixedDs18 | Case::MixedDs19 => {
@@ -224,13 +225,14 @@ async fn s05_pq_dnssec_001_algorithms_16_through_19_follow_unsupported_ds_policy
 }
 
 #[tokio::test]
-async fn s05_dnssec_alg_001_supported_algorithms_14_15_and_18_validate_and_reject_bogus_signatures()
+async fn s05_dnssec_alg_001_supported_algorithms_14_15_18_19_validate_and_reject_bogus_signatures()
 {
     let fixture = Fixture::new().await.unwrap();
     for algorithm in [
         hickory_resolver::proto::dnssec::Algorithm::ECDSAP384SHA384,
         hickory_resolver::proto::dnssec::Algorithm::ED25519,
         hickory_resolver::proto::dnssec::Algorithm::MLDSA44,
+        hickory_resolver::proto::dnssec::Algorithm::MTLMLDSA44,
     ] {
         let parent = zone_signer_with_algorithm(PARENT, algorithm).unwrap();
         let child = zone_signer_with_algorithm(QUESTION, algorithm).unwrap();

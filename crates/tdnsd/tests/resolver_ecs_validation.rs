@@ -651,15 +651,25 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
         ("dnssec_algorithm_15", "secure"),
         ("dnssec_algorithm_15_expired_dnskey", "bogus"),
         ("dnssec_algorithm_18", "secure"),
+        ("dnssec_algorithm_19", "secure"),
         ("dnssec_algorithm_18_invalid", "bogus"),
+        ("dnssec_algorithm_19_invalid", "bogus"),
         ("dnssec_algorithm_18_expired_rrsig", "bogus"),
+        ("dnssec_algorithm_19_expired_rrsig", "bogus"),
         ("dnssec_algorithm_18_expired_dnskey", "bogus"),
+        ("dnssec_algorithm_19_expired_dnskey", "bogus"),
         ("dnssec_algorithm_18_bad_dnskey_rrsig", "bogus"),
+        ("dnssec_algorithm_19_bad_dnskey_rrsig", "bogus"),
         ("dnssec_algorithm_18_missing_dnskey_rrsig", "bogus"),
+        ("dnssec_algorithm_19_missing_dnskey_rrsig", "bogus"),
         ("dnssec_algorithm_18_nodata", "nodata"),
+        ("dnssec_algorithm_19_nodata", "nodata"),
         ("dnssec_algorithm_18_bad_denial", "bogus_denial"),
+        ("dnssec_algorithm_19_bad_denial", "bogus_denial"),
         ("dnssec_algorithm_18_nxdomain", "nxdomain"),
+        ("dnssec_algorithm_19_nxdomain", "nxdomain"),
         ("dnssec_algorithm_18_bad_nxdomain", "bogus_denial"),
+        ("dnssec_algorithm_19_bad_nxdomain", "bogus_denial"),
         ("dnssec_dual_valid", "secure"),
         ("dnssec_dual_classical_leaf_bad", "secure"),
         ("dnssec_dual_pq_leaf_bad", "secure"),
@@ -669,7 +679,7 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
         ("dnssec_unsupported_ds_16", "insecure"),
         ("dnssec_unsupported_ds_17", "insecure"),
         ("dnssec_unsupported_ds_18", "bogus"),
-        ("dnssec_unsupported_ds_19", "insecure"),
+        ("dnssec_unsupported_ds_19", "bogus"),
         ("dnssec_mixed_ds_16", "secure"),
         ("dnssec_mixed_ds_17", "secure"),
         ("dnssec_mixed_ds_18", "secure"),
@@ -681,6 +691,11 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
     ];
     let mut summaries = Vec::new();
     for (index, (workload, disposition)) in cases.into_iter().enumerate() {
+        let pq_algorithm = if workload.starts_with("dnssec_algorithm_19") {
+            19
+        } else {
+            18
+        };
         let case_dir = run.join(workload);
         fs::create_dir(&case_dir).unwrap();
         let peer_trace = case_dir.join("peer.jsonl");
@@ -752,7 +767,10 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             assert_eq!(from, listener);
             let udp_reply = Message::from_vec(&bytes[..size]).unwrap();
             let tcp_fallback = udp_reply.metadata.truncation;
-            if matches!(workload, "dnssec_algorithm_18" | "dnssec_dual_valid") {
+            if matches!(
+                workload,
+                "dnssec_algorithm_18" | "dnssec_algorithm_19" | "dnssec_dual_valid"
+            ) {
                 assert!(tcp_fallback, "{workload} large answer lacked TCP fallback");
             }
             let reply = if tcp_fallback {
@@ -849,8 +867,8 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                     );
                     assert!(authority_types.contains(&47), "{workload} omitted NSEC");
                     assert!(
-                        denial_algorithms.contains(&18),
-                        "{workload} omitted ML-DSA-44 proof"
+                        denial_algorithms.contains(&pq_algorithm),
+                        "{workload} omitted algorithm-{pq_algorithm} proof"
                     );
                     assert!(errors.iter().all(|error| error["code"] != 6));
                 }
@@ -881,8 +899,8 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                     if matches!(disposition, "nodata" | "nxdomain" | "bogus_denial") {
                         assert!(authority_types.contains(&47), "{workload} CD omitted NSEC");
                         assert!(
-                            denial_algorithms.contains(&18),
-                            "{workload} CD omitted ML-DSA-44 proof"
+                            denial_algorithms.contains(&pq_algorithm),
+                            "{workload} CD omitted algorithm-{pq_algorithm} proof"
                         );
                     }
                 }
@@ -891,16 +909,27 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
             thread::sleep(Duration::from_millis(20));
             let peer_queries = trace(&peer_trace);
             let expected_peer_queries = match workload {
-                "dnssec_algorithm_18_expired_rrsig" if cd => 14,
-                "dnssec_algorithm_18_nodata" | "dnssec_algorithm_18_nxdomain" => 12,
-                "dnssec_algorithm_18_bad_denial" => 14,
-                "dnssec_algorithm_18_bad_nxdomain" => 16,
+                "dnssec_algorithm_18_expired_rrsig" | "dnssec_algorithm_19_expired_rrsig" if cd => {
+                    14
+                }
+                "dnssec_algorithm_18_nodata"
+                | "dnssec_algorithm_18_nxdomain"
+                | "dnssec_algorithm_19_nodata"
+                | "dnssec_algorithm_19_nxdomain" => 12,
+                "dnssec_algorithm_18_bad_denial" | "dnssec_algorithm_19_bad_denial" => 14,
+                "dnssec_algorithm_18_bad_nxdomain" | "dnssec_algorithm_19_bad_nxdomain" => 16,
                 "dnssec_algorithm_18"
+                | "dnssec_algorithm_19"
                 | "dnssec_algorithm_18_invalid"
+                | "dnssec_algorithm_19_invalid"
                 | "dnssec_algorithm_18_expired_rrsig"
+                | "dnssec_algorithm_19_expired_rrsig"
                 | "dnssec_algorithm_18_expired_dnskey"
+                | "dnssec_algorithm_19_expired_dnskey"
                 | "dnssec_algorithm_18_bad_dnskey_rrsig"
-                | "dnssec_algorithm_18_missing_dnskey_rrsig" => 10,
+                | "dnssec_algorithm_19_bad_dnskey_rrsig"
+                | "dnssec_algorithm_18_missing_dnskey_rrsig"
+                | "dnssec_algorithm_19_missing_dnskey_rrsig" => 10,
                 "dnssec_dual_valid"
                 | "dnssec_dual_classical_leaf_bad"
                 | "dnssec_dual_pq_leaf_bad"

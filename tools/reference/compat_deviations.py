@@ -57,7 +57,9 @@ def check(root: Path, register: Path | None = None, required: frozenset[str] = R
                     raise ValueError(f'missing compatibility deviation {field}: {identifier}: {item}')
                 if field == 'implementation' and (
                     path.suffix != '.rs'
-                    or (path.parts[0] != 'crates' and path.parts[:2] != ('vendor', 'hickory-net'))
+                    or (path.parts[0] != 'crates' and path.parts[:2] not in {
+                        ('vendor', 'hickory-net'), ('vendor', 'hickory-proto'),
+                    })
                 ):
                     raise ValueError(f'non-Rust compatibility deviation implementation: {identifier}: {item}')
             if field == 'regression' and not any(
