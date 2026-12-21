@@ -154,3 +154,72 @@ impl<K: Eq + Send + 'static> DohPool<K> {
         });
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use base64::Engine as _;
+    use tokio::io::duplex;
+    use tokio::sync::oneshot;
+    use tokio::time::timeout_at;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn s05_forward_003_cancelled_exchange_discards_the_reused_session() {
+        let pair = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+        let pem = format!(
+            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+            base64::engine::general_purpose::STANDARD.encode(pair.cert.der().as_ref()),
+        );
+        let trust = TlsTrust::from_doh_pem(pem.as_bytes()).unwrap();
+        let endpoint = DohEndpoint {
+            sources: OutboundSources::default(),
+            peer: "127.0.0.1:443".parse().unwrap(),
+            name: "localhost",
+            uri: &"https://localhost/dns-query".parse().unwrap(),
+            trust: &trust,
+        };
+        let (client, server) = duplex(4096);
+        let (seen, mut request_received) = oneshot::channel();
+        let peer = tokio::spawn(async move {
+            let mut connection = h2::server::handshake(server).await.unwrap();
+            let (request, _respond) = connection.accept().await.unwrap().unwrap();
+            assert_eq!(request.method(), http::Method::POST);
+            assert_eq!(request.uri().path(), "/dns-query");
+            seen.send(()).unwrap();
+            assert!(!matches!(connection.accept().await, Some(Ok(_))));
+        });
+        let opened = Instant::now();
+        let deadline = opened + Duration::from_secs(2);
+        let connection = H2Connection::new(client, deadline).await.unwrap();
+        let pool = Arc::new(DohPool::default());
+        pool.recycle(Idle {
+            key: Key {
+                scope: (),
+                sources: endpoint.sources,
+                peer: endpoint.peer,
+                name: endpoint.name.into(),
+                uri: endpoint.uri.clone(),
+                trust: trust.digest(),
+            },
+            connection,
+            opened,
+            expires: opened + IDLE,
+        });
+
+        let mut exchange =
+            Box::pin(
+                pool.exchange((), endpoint, b"query", deadline, |_, _| -> ((), bool) {
+                    panic!("the peer held the response")
+                }),
+            );
+        tokio::select! {
+            result = &mut exchange => panic!("exchange completed before cancellation: {result:?}"),
+            seen = timeout_at(deadline, &mut request_received) => seen.unwrap().unwrap(),
+        }
+        drop(exchange);
+
+        timeout_at(deadline, peer).await.unwrap().unwrap();
+        assert!(pool.0.lock().unwrap().idle.is_empty());
+    }
+}

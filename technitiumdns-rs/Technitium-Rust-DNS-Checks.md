@@ -27,6 +27,11 @@ For the optional transport, run the [separate DNSCrypt cases](Technitium-Rust-DN
 
 **Control.** Reject a shifted record boundary and a datagram exceeding the negotiated limit by one byte.
 
+The development-only [UDP response budget fuzzer](../fuzz/README.md#public-udp-response-budget)
+mutates the client offer, server cap and response independently. It checks reply
+correlation, negotiated size, TC and preservation of whole answer and authority
+sections. A bounded run supplements the socket cases and the S07 transfer rerun.
+
 ## Q022 · Partial list refresh
 
 **S04.** Exercise the [core refresh](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L606-L678) and [Advanced Blocking refresh](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L1210-L1319) separately. Use the distinctions in [Pi-hole list status](https://docs.pi-hole.net/database/domain-database/) and [AdGuard Home update tests](https://github.com/AdguardTeam/AdGuardHome/blob/16b274dc17dddf2219cfb8bf20f5e2be68cc006e/internal/filtering/filter_internal_test.go#L54-L142).

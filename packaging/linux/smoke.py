@@ -138,6 +138,12 @@ def check_service(admin, dns):
             check_reply(stream.read(size), 102)
 
 
+def expect_bind_failure(command, root, listener):
+    result = subprocess.run(command, cwd=root, capture_output=True, timeout=TIMEOUT)
+    if result.returncode == 0 or result.stdout or b"Address already in use" not in result.stderr:
+        raise RuntimeError(f"occupied {listener} port did not fail before readiness: {result}")
+
+
 def smoke(baseline, candidate, root):
     before_host = host_state()
     previous = install(baseline, root / "previous")
@@ -153,9 +159,9 @@ def smoke(baseline, candidate, root):
         ],
     }]}))
 
-    def command(admin=0):
+    def command(admin=0, dns=0):
         return [current / "bin/tdnsd", "--admin-listen", f"{LOOPBACK}:{admin}",
-                "--dns-listen", f"{LOOPBACK}:0", "--authority-state", state]
+                "--dns-listen", f"{LOOPBACK}:{dns}", "--authority-state", state]
 
     activate(current, previous)
     with run([*command(), "--authority-config", config], root) as listeners:
@@ -169,13 +175,20 @@ def smoke(baseline, candidate, root):
         check_service(*listeners)
     expect(snapshot([config, *state.rglob("*")]), persisted, "state after upgrade")
 
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as blocked:
+        blocked.bind((LOOPBACK, 0))
+        dns_port = blocked.getsockname()[1]
+        expect_bind_failure(command(dns=dns_port), root, "DNS UDP")
+        expect(snapshot([config, *state.rglob("*")]), persisted, "state after DNS bind failure")
+    with run(command(dns=dns_port), root) as listeners:
+        expect(listeners[1], dns_port, "recovered DNS port")
+        check_service(*listeners)
+
     with socket.socket() as blocked:
         blocked.bind((LOOPBACK, 0))
         blocked.listen()
-        result = subprocess.run(command(blocked.getsockname()[1]), cwd=root,
-                                capture_output=True, timeout=TIMEOUT)
-        if result.returncode == 0 or result.stdout or b"Address already in use" not in result.stderr:
-            raise RuntimeError(f"occupied admin port did not fail before readiness: {result}")
+        expect_bind_failure(command(admin=blocked.getsockname()[1]), root, "admin TCP")
+        expect(snapshot([config, *state.rglob("*")]), persisted, "state after admin bind failure")
         # Restore the previous release and its working listener configuration.
         activate(current, previous)
         with run(command(), root) as listeners:

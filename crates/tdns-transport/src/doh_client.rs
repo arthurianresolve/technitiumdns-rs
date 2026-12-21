@@ -6,6 +6,7 @@ use http::{HeaderMap, Method, Request, StatusCode, Uri, header};
 use http_body_util::{BodyExt as _, Full};
 use hyper::client::conn::http1;
 use hyper_util::rt::TokioIo;
+use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpStream;
 use tokio::task::JoinSet;
 use tokio::time::{Instant, timeout_at};
@@ -71,7 +72,10 @@ pub(super) struct H2Connection {
 }
 
 impl H2Connection {
-    pub(super) async fn new(stream: TlsStream<TcpStream>, deadline: Instant) -> io::Result<Self> {
+    pub(super) async fn new(
+        stream: impl AsyncRead + AsyncWrite + Unpin + Send + 'static,
+        deadline: Instant,
+    ) -> io::Result<Self> {
         let (sender, connection) = timeout_at(deadline, h2::client::handshake(stream))
             .await?
             .map_err(io::Error::other)?;

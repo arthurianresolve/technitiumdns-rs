@@ -66,10 +66,17 @@ fuzz_target!(|input: &[u8]| {
     assert_eq!(parsed.metadata.op_code, decoded.metadata.op_code);
     assert_eq!(parsed.queries, decoded.queries);
 
+    // Budgeting either preserves whole answer/authority sections or emits a
+    // truncated reply with both cleared. EDE removal can set TC on its own.
+    let keeps_sections =
+        parsed.answers == decoded.answers && parsed.authorities == decoded.authorities;
+    let clears_with_tc =
+        parsed.metadata.truncation && parsed.answers.is_empty() && parsed.authorities.is_empty();
+    assert!(keeps_sections || clears_with_tc);
+    assert!(!decoded.metadata.truncation || parsed.metadata.truncation);
+
     if full.len() > usize::from(limit) && !parsed.metadata.truncation {
         // Removing glue may fit a service reply without setting TC.
-        assert_eq!(parsed.answers, decoded.answers);
-        assert_eq!(parsed.authorities, decoded.authorities);
         assert!(parsed.additionals.is_empty());
         assert_eq!(parsed.edns, decoded.edns);
     }

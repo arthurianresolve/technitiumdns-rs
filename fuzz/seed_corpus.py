@@ -64,7 +64,8 @@ def budget_seeds():
         yield f"service-{kind}-glue", seed(wire, 512)
     soa = record(6, b"\x02ns\xc0\x0c\x04mail\xc0\x0c" + struct.pack("!5I", 1, 3600, 600, 86400, 60))
     ede = opt(b"\0\x03" + b"cached " * 80)
-    yield "compressed-soa-ede", seed(reply(6, [soa], [ede]), 512)
+    marker = record(1, bytes([192, 0, 2, 1]), target)
+    yield "compressed-soa-ede", seed(reply(6, [soa, marker], [ede]), 512)
     yield "compressed-a", seed(bytes.fromhex(SEEDS["compressed-a-response"]), None)
 
 

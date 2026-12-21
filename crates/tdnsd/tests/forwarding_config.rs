@@ -5863,6 +5863,11 @@ fn s05_forward_003_doh_reuse_daemon_reuses_only_within_the_same_view() {
                 connections.push(connection);
             }
         }
+        let distinct = connections
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len();
+        assert_eq!(distinct, if reuse { 2 } else { 4 });
         let [first, second, other_view, third] = connections.try_into().unwrap();
         assert_ne!(first, other_view);
         assert_eq!(first == second, reuse);

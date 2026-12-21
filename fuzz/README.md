@@ -29,10 +29,11 @@ ignored `fuzz/artifacts/` and add a focused regression before fixing it.
 
 `udp_response_budget` exercises `S03-UDP-002` at the public response encoder.
 Mutations vary the client EDNS offer, server cap and response. The synthetic
-corpus includes budget edges, compressed SOA, EDE, and service records with
-glue. The target checks the negotiated length, response correlation and
-section contents after reparsing. It uses the same vendored Hickory protocol
-crate as the daemon.
+corpus includes budget edges, a compressed SOA followed by a marker record,
+EDE and service records with glue. The target checks negotiated length,
+response correlation, TC and preservation of whole answer and authority
+sections after reparsing. It uses the same vendored Hickory protocol crate
+as the daemon.
 
 ```sh
 FUZZ_CORPUS_DIR=$(mktemp -d)
