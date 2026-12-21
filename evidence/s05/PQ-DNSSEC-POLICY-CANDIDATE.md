@@ -149,6 +149,29 @@ independent review, live external interoperability, S10 signing or S15
 production qualification. The policy remains a candidate and Q044 remains
 open.
 
+## Ancestor-signature boundary follow-up
+
+The working tree based on `0438c84` now checks authenticated DS RRsets at
+each suffix between a data owner and its RRSIG signer. The ancillary DS query
+uses ordinary DNSSEC validation to avoid recursive strict-policy checks.
+This detects a PQ DS even when an ancestor's otherwise valid classical
+signature appears below the delegation, without trusting unsigned NS data as
+a discovery hint. Parent-side DS and delegation NS records remain evaluated
+against the parent signer; a child's PQ DS does not require the parent to sign
+those records with the child's key. Explicit PQ trust anchors apply the same
+boundary rule.
+
+Focused Hickory adapter regressions cover ancestor-signed data below
+authenticated algorithm-18 and algorithm-19 DS records and named PQ anchors,
+the classical no-PQ case, and parent-signed delegation NS/DS records for both
+PQ algorithms. The locked standalone
+Hickory network suite passes **88 tests**, including all 15 DNSSEC handle
+tests; the `tdns-resolver` suite passes **104 unit tests** and its integration
+tests. The 55-scenario daemon replay above is bound to `cd5aa23` and predates
+this working-tree change. The ignored source-bound daemon replay requires a
+committed candidate; route-level mixed-zone replay, rollover, independent
+review and Q044 acceptance therefore remain open.
+
 ## Verification and retained limits
 
 Locked Rust 1.99.1 workspace build and tests pass: **955 passed, 0 failed,

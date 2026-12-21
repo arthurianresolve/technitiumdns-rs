@@ -98,6 +98,20 @@ impl TrustAnchors {
             })
     }
 
+    /// Returns whether any trust anchor for a name uses the specified
+    /// DNSSEC algorithm.
+    pub fn contains_algorithm_with_name(&self, algorithm: Algorithm, name: &LowerName) -> bool {
+        if name.is_root() {
+            self.root_public_keys
+                .iter()
+                .any(|key| key.algorithm() == algorithm)
+        } else {
+            self.other_public_keys
+                .iter()
+                .any(|(anchor_name, key)| anchor_name == name && key.algorithm() == algorithm)
+        }
+    }
+
     /// Inserts a trusted public key for a specific name.
     pub fn insert_with_name<P: PublicKey + ?Sized>(
         &mut self,

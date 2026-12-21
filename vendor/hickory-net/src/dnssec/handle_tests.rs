@@ -21,7 +21,8 @@ use crate::{
         dnssec::{
             crypto::Ed25519SigningKey,
             rdata::{DNSSECRData, DNSKEY, DS, NSEC, RRSIG},
-            Algorithm, DigestType, DnssecSigner, Proof, PublicKeyBuf, SigningKey, TrustAnchors,
+            Algorithm, DigestType, DnssecSigner, Proof, PublicKey, PublicKeyBuf, SigningKey,
+            TrustAnchors,
         },
         op::{DnsRequest, DnsRequestOptions, DnsResponse, Message, Query, ResponseCode},
         rr::{
@@ -116,6 +117,7 @@ async fn bind_mldsa44_rrsets_authenticate_through_parent_ds() {
         .find(|key| key.data().calculate_key_tag().unwrap() == 44831)
         .unwrap()
         .data()
+        .public_key()
         .clone();
 
     for policy in [
@@ -129,6 +131,8 @@ async fn bind_mldsa44_rrsets_authenticate_through_parent_ds() {
         ] {
             let parent = signer(Name::root());
             let mut responses = HashMap::new();
+            let test = Name::from_ascii("test.").unwrap();
+            canned_no_ds_response(&mut responses, &test, &parent, []);
             canned_response(
                 &mut responses,
                 &Name::root(),
@@ -136,7 +140,7 @@ async fn bind_mldsa44_rrsets_authenticate_through_parent_ds() {
                 sign([dnskey(&parent)], &parent),
             );
             let ds_key = if valid_ds {
-                ksk.public_key().clone()
+                ksk.clone()
             } else {
                 signer(zone.clone()).key().to_public_key().unwrap()
             };
@@ -191,10 +195,289 @@ async fn bind_mldsa44_rrsets_authenticate_through_parent_ds() {
                 .unwrap();
             assert_eq!(
                 answer.proof, expected,
-                "DS={valid_ds} signature={valid_signature}"
+                "policy={policy:?} DS={valid_ds} signature={valid_signature}"
             );
             assert_eq!(queries.count(&zone, RecordType::DS), 1);
         }
+    }
+}
+
+/// S05-PQ-DNSSEC-002 (Q044): a classical ancestor signature must not bypass a
+/// delegated zone's authenticated post-quantum DS requirement. Ordinary DNSSEC
+/// still accepts the same cryptographically valid signature; the local strict
+/// policy rejects it because validation did not pass through the delegated PQ
+/// key set.
+#[tokio::test]
+async fn advertised_pq_policy_rejects_ancestor_signature_below_pq_delegation() {
+    let zone = Name::from_ascii("example.test.").unwrap();
+    let leaf = Name::from_ascii("www.example.test.").unwrap();
+    for (algorithm, dnskey_wire) in [
+        (
+            Algorithm::MLDSA44,
+            include_bytes!("../../../hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire")
+                .as_slice(),
+        ),
+        (
+            Algorithm::MTLMLDSA44,
+            include_bytes!("../../../hickory-proto/src/dnssec/testdata/mtl_dnskey.wire").as_slice(),
+        ),
+    ] {
+        let dnskey_reply = Message::from_vec(dnskey_wire).unwrap();
+        let pq_key = dnskey_reply
+            .answers
+            .iter()
+            .filter_map(|record| record.try_borrow::<DNSKEY>())
+            .find(|key| key.data().public_key().algorithm() == algorithm)
+            .unwrap()
+            .data()
+            .public_key()
+            .clone();
+
+        let parent = signer(Name::root());
+        let child = signer(zone.clone());
+        let mut responses = HashMap::new();
+        let test = Name::from_ascii("test.").unwrap();
+        canned_response(
+            &mut responses,
+            &Name::root(),
+            RecordType::DNSKEY,
+            sign([dnskey(&parent)], &parent),
+        );
+        canned_no_ds_response(&mut responses, &test, &parent, []);
+        canned_response(
+            &mut responses,
+            &zone,
+            RecordType::DNSKEY,
+            sign([dnskey(&child)], &child),
+        );
+        canned_no_ds_response(&mut responses, &leaf, &child, [RecordType::A]);
+        canned_response(
+            &mut responses,
+            &zone,
+            RecordType::DS,
+            sign(
+                [
+                    Record::from_rdata(
+                        zone.clone(),
+                        TTL,
+                        RData::DNSSEC(DNSSECRData::DS(
+                            DS::from_key(&pq_key, &zone, DigestType::SHA256).unwrap(),
+                        )),
+                    ),
+                    ds(&child, &child.key().to_public_key().unwrap()),
+                ],
+                &parent,
+            ),
+        );
+        canned_response(
+            &mut responses,
+            &leaf,
+            RecordType::A,
+            sign(
+                [Record::from_rdata(
+                    leaf.clone(),
+                    TTL,
+                    RData::A(A(Ipv4Addr::new(192, 0, 2, 1))),
+                )],
+                &parent,
+            ),
+        );
+
+        for (policy, expected) in [
+            (ValidationPolicy::AnyValid, Proof::Secure),
+            (ValidationPolicy::RequireAdvertisedPostQuantum, Proof::Bogus),
+        ] {
+            let (handle, queries) = test_handle(responses.clone(), &parent);
+            let handle = handle.validation_policy(policy);
+            let reply = handle
+                .lookup(
+                    Query::query(leaf.clone(), RecordType::A),
+                    DnsRequestOptions::default(),
+                )
+                .first_answer()
+                .await
+                .unwrap();
+            let answer = reply
+                .answers
+                .iter()
+                .find(|record| record.record_type() == RecordType::A)
+                .unwrap();
+            assert_eq!(
+                answer.proof, expected,
+                "algorithm={algorithm:?} policy={policy:?}"
+            );
+            if policy == ValidationPolicy::RequireAdvertisedPostQuantum {
+                assert!(queries.count(&leaf, RecordType::DS) >= 1);
+                assert!(queries.count(&zone, RecordType::DS) >= 1);
+                assert_eq!(queries.count(&zone, RecordType::NS), 0);
+            } else {
+                assert_eq!(queries.count(&leaf, RecordType::DS), 0);
+                assert_eq!(queries.count(&zone, RecordType::DS), 0);
+            }
+        }
+    }
+}
+
+/// S05-PQ-DNSSEC-002 (Q044): a delegation's parent-side NS and DS RRsets are
+/// authenticated by the parent. A PQ DS at the child must not make those
+/// parent-side records require the child's PQ key for either PQ algorithm.
+#[tokio::test]
+async fn advertised_pq_policy_preserves_parent_signed_delegation_records() {
+    let zone = Name::from_ascii("example.test.").unwrap();
+    for (algorithm, dnskey_wire) in [
+        (
+            Algorithm::MLDSA44,
+            include_bytes!("../../../hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire")
+                .as_slice(),
+        ),
+        (
+            Algorithm::MTLMLDSA44,
+            include_bytes!("../../../hickory-proto/src/dnssec/testdata/mtl_dnskey.wire").as_slice(),
+        ),
+    ] {
+        let pq_key = pq_public_key(dnskey_wire, algorithm);
+        for (record_type, record) in [
+            (
+                RecordType::NS,
+                Record::from_rdata(
+                    zone.clone(),
+                    TTL,
+                    RData::NS(NS(Name::from_ascii("ns.example.test.").unwrap())),
+                ),
+            ),
+            (
+                RecordType::DS,
+                Record::from_rdata(
+                    zone.clone(),
+                    TTL,
+                    RData::DNSSEC(DNSSECRData::DS(
+                        DS::from_key(&pq_key, &zone, DigestType::SHA256).unwrap(),
+                    )),
+                ),
+            ),
+        ] {
+            let parent = signer(Name::root());
+            let test = Name::from_ascii("test.").unwrap();
+            let mut responses = HashMap::new();
+            canned_response(
+                &mut responses,
+                &Name::root(),
+                RecordType::DNSKEY,
+                sign([dnskey(&parent)], &parent),
+            );
+            canned_no_ds_response(&mut responses, &test, &parent, []);
+            if record_type == RecordType::NS {
+                let ds = Record::from_rdata(
+                    zone.clone(),
+                    TTL,
+                    RData::DNSSEC(DNSSECRData::DS(
+                        DS::from_key(&pq_key, &zone, DigestType::SHA256).unwrap(),
+                    )),
+                );
+                canned_response(&mut responses, &zone, RecordType::DS, sign([ds], &parent));
+            }
+            canned_response(&mut responses, &zone, record_type, sign([record], &parent));
+            let (handle, queries) = test_handle(responses, &parent);
+            let handle = handle.validation_policy(ValidationPolicy::RequireAdvertisedPostQuantum);
+
+            let response = handle
+                .lookup(
+                    Query::query(zone.clone(), record_type),
+                    DnsRequestOptions::default(),
+                )
+                .first_answer()
+                .await
+                .unwrap();
+            let rrset = response
+                .answers
+                .iter()
+                .find(|record| record.record_type() == record_type)
+                .unwrap();
+            assert_eq!(
+                rrset.proof,
+                Proof::Secure,
+                "algorithm={algorithm:?} record_type={record_type}"
+            );
+            assert_eq!(
+                queries.count(&zone, RecordType::DS),
+                usize::from(record_type == RecordType::DS)
+            );
+        }
+    }
+}
+
+/// S05-PQ-DNSSEC-002 (Q044): a configured PQ trust anchor below the RRSIG
+/// signer also prevents a classical ancestor signature from bypassing policy.
+#[tokio::test]
+async fn advertised_pq_anchor_rejects_ancestor_signature_below_anchor() {
+    let zone = Name::from_ascii("example.test.").unwrap();
+    let leaf = Name::from_ascii("www.example.test.").unwrap();
+    for (algorithm, dnskey_wire) in [
+        (
+            Algorithm::MLDSA44,
+            include_bytes!("../../../hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire")
+                .as_slice(),
+        ),
+        (
+            Algorithm::MTLMLDSA44,
+            include_bytes!("../../../hickory-proto/src/dnssec/testdata/mtl_dnskey.wire").as_slice(),
+        ),
+    ] {
+        let pq_key = pq_public_key(dnskey_wire, algorithm);
+        let parent = signer(Name::root());
+        let mut responses = HashMap::new();
+        canned_response(
+            &mut responses,
+            &Name::root(),
+            RecordType::DNSKEY,
+            sign([dnskey(&parent)], &parent),
+        );
+        canned_no_ds_response(&mut responses, &leaf, &parent, [RecordType::A]);
+        canned_response(
+            &mut responses,
+            &leaf,
+            RecordType::A,
+            sign(
+                [Record::from_rdata(
+                    leaf.clone(),
+                    TTL,
+                    RData::A(A(Ipv4Addr::new(192, 0, 2, 1))),
+                )],
+                &parent,
+            ),
+        );
+
+        let mut anchors = TrustAnchors::empty();
+        anchors.insert(&parent.key().to_public_key().unwrap());
+        anchors.insert_with_name(&pq_key, LowerName::from(&zone));
+        let (handle, queries) = test_handle_with_anchors(responses, anchors);
+        let strict = handle
+            .clone()
+            .validation_policy(ValidationPolicy::RequireAdvertisedPostQuantum);
+
+        for (policy_handle, expected) in [
+            (&handle, Proof::Secure),
+            (&strict, Proof::Bogus),
+            (&handle, Proof::Secure),
+            (&strict, Proof::Bogus),
+        ] {
+            let reply = policy_handle
+                .lookup(
+                    Query::query(leaf.clone(), RecordType::A),
+                    DnsRequestOptions::default(),
+                )
+                .first_answer()
+                .await
+                .unwrap();
+            let answer = reply
+                .answers
+                .iter()
+                .find(|record| record.record_type() == RecordType::A)
+                .unwrap();
+            assert_eq!(answer.proof, expected, "algorithm={algorithm:?}");
+        }
+        assert!(queries.count(&leaf, RecordType::DS) >= 1);
+        assert_eq!(queries.count(&zone, RecordType::DS), 0);
     }
 }
 
@@ -232,6 +515,9 @@ async fn advertised_pq_policy_keeps_classical_zones_and_isolates_warm_cache() {
         let parent = signer(Name::root());
         let child = signer(zone.clone());
         let mut responses = HashMap::new();
+        let example = Name::from_ascii("example.").unwrap();
+        canned_no_ds_response(&mut responses, &example, &parent, []);
+        canned_no_ds_response(&mut responses, &leaf, &child, [RecordType::A]);
         canned_response(
             &mut responses,
             &Name::root(),
@@ -364,6 +650,8 @@ async fn mtl_response_ladder_authenticates_condensed_rrset_through_parent_ds() {
         ] {
             let parent = signer(Name::root());
             let mut responses = HashMap::new();
+            let example = Name::from_ascii("example.").unwrap();
+            canned_no_ds_response(&mut responses, &example, &parent, []);
             canned_response(
                 &mut responses,
                 &Name::root(),
@@ -480,6 +768,19 @@ fn zsk_signer(name: Name) -> DnssecSigner {
     )
 }
 
+fn pq_public_key(wire: &[u8], algorithm: Algorithm) -> PublicKeyBuf {
+    Message::from_vec(wire)
+        .unwrap()
+        .answers
+        .iter()
+        .filter_map(|record| record.try_borrow::<DNSKEY>())
+        .find(|key| key.data().public_key().algorithm() == algorithm)
+        .unwrap()
+        .data()
+        .public_key()
+        .clone()
+}
+
 fn canned_response(
     responses: &mut HashMap<(LowerName, RecordType), Message>,
     name: &Name,
@@ -492,20 +793,47 @@ fn canned_response(
     responses.insert((LowerName::from(name), record_type), message);
 }
 
+fn canned_no_ds_response(
+    responses: &mut HashMap<(LowerName, RecordType), Message>,
+    name: &Name,
+    signer: &DnssecSigner,
+    existing_types: impl IntoIterator<Item = RecordType>,
+) {
+    let nsec = Record::from_rdata(
+        name.clone(),
+        TTL,
+        RData::DNSSEC(DNSSECRData::NSEC(NSEC::new_cover_self(
+            signer.signer_name().clone(),
+            existing_types,
+        ))),
+    );
+    let mut message = Message::query();
+    message.metadata.response_code = ResponseCode::NoError;
+    message.add_authorities(sign([nsec], signer));
+    responses.insert((LowerName::from(name), RecordType::DS), message);
+}
+
 fn test_handle(
     responses: HashMap<(LowerName, RecordType), Message>,
     anchor: &DnssecSigner,
+) -> (DnssecDnsHandle<MockHandle>, QueryLog) {
+    let mut anchors = TrustAnchors::empty();
+    anchors.insert_with_name(
+        &anchor.key().to_public_key().unwrap(),
+        LowerName::from(anchor.signer_name()),
+    );
+    test_handle_with_anchors(responses, anchors)
+}
+
+fn test_handle_with_anchors(
+    responses: HashMap<(LowerName, RecordType), Message>,
+    anchors: TrustAnchors,
 ) -> (DnssecDnsHandle<MockHandle>, QueryLog) {
     let queries = QueryLog::default();
     let upstream = MockHandle {
         responses: Arc::new(responses),
         queries: queries.clone(),
     };
-    let mut anchors = TrustAnchors::empty();
-    anchors.insert_with_name(
-        &anchor.key().to_public_key().unwrap(),
-        LowerName::from(anchor.signer_name()),
-    );
     (
         DnssecDnsHandle::with_trust_anchor(upstream, Arc::new(anchors)),
         queries,

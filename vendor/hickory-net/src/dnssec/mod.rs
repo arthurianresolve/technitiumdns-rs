@@ -1221,18 +1221,6 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                         .first_answer()
                         .then(move |result| async move { match result {
                             Ok(message) => {
-                                // An explicit trust anchor establishes the start of
-                                // this chain; a PQ anchor is also a local PQ requirement.
-                                let mut anchored = None;
-                                if self.validation_policy == ValidationPolicy::RequireAdvertisedPostQuantum {
-                                    for key in message.answers.iter().filter_map(|r| r.try_borrow::<DNSKEY>()) {
-                                        if self.is_dnskey_in_root_store(&key,
-                                            &LowerName::from(&rrsig.data().input().signer_name)).is_secure() {
-                                            anchored = Some(anchored.unwrap_or(false)
-                                                || post_quantum_algorithm(key.data().public_key().algorithm()));
-                                        }
-                                    }
-                                }
                                 // Report a failed signature as an error, so that select_ok()
                                 // below tries the remaining RRSIGs.
                                 match verify_rrsig_with_keys(
@@ -1247,12 +1235,13 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                                         if proof.proof.is_secure()
                                             && self.validation_policy == ValidationPolicy::RequireAdvertisedPostQuantum
                                             && !post_quantum_algorithm(rrsig.data().input().algorithm)
-                                            && match anchored {
-                                                Some(required) => required,
-                                                None => self.requires_pq_signature(
-                                                    &rrsig.data().input().signer_name, *options,
-                                                ).await?,
-                                            }
+                                            && self
+                                                .requires_pq_signature(
+                                                    &rrsig.data().input().signer_name,
+                                                    rrset,
+                                                    *options,
+                                                )
+                                                .await?
                                         {
                                             return Err(pq_path_required(rrset));
                                         }
@@ -1307,13 +1296,97 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
     async fn requires_pq_signature(
         &self,
         signer: &Name,
+        rrset: &RecordSet,
         options: DnsRequestOptions,
     ) -> Result<bool, ProofError> {
-        if self.validation_policy == ValidationPolicy::AnyValid || signer.is_root() {
+        let owner = rrset.name();
+        if self.validation_policy == ValidationPolicy::AnyValid || !signer.zone_of(owner) {
             return Ok(false);
         }
-        let records = self.fetch_ds_records(signer.clone(), options).await?;
-        Ok(self.requires_pq_ds(&records))
+
+        if self.has_pq_trust_anchor(signer)
+            || (!signer.is_root() && self.has_authenticated_pq_ds(signer, options).await?)
+        {
+            return Ok(true);
+        }
+
+        // DS and a parent's delegation NS RRset are parent-side data. Their
+        // signatures must not be required to use the child's advertised PQ
+        // key. A signer-zone PQ requirement above still applies to them.
+        let parent_side_delegation = rrset.record_type() == RecordType::DS
+            || (rrset.record_type() == RecordType::NS && owner != signer);
+        let mut candidate = if parent_side_delegation {
+            owner.base_name()
+        } else {
+            owner.clone()
+        };
+        // Check each suffix with an authenticated DS query. NS at a delegation
+        // is not signed by the parent, so using it as a discovery hint would
+        // let a missing NS answer hide a PQ DS signal.
+        while candidate != *signer {
+            if self.has_pq_trust_anchor(&candidate)
+                || self.has_authenticated_pq_ds(&candidate, options).await?
+            {
+                return Ok(true);
+            }
+            candidate = candidate.base_name();
+        }
+
+        Ok(false)
+    }
+
+    fn has_pq_trust_anchor(&self, name: &Name) -> bool {
+        let name = LowerName::from(name);
+        [Algorithm::MLDSA44, Algorithm::MTLMLDSA44]
+            .into_iter()
+            .any(|algorithm| {
+                self.trust_anchor
+                    .contains_algorithm_with_name(algorithm, &name)
+            })
+    }
+
+    async fn has_authenticated_pq_ds(
+        &self,
+        zone: &Name,
+        options: DnsRequestOptions,
+    ) -> Result<bool, ProofError> {
+        // Inspect the authenticated DS signal using ordinary DNSSEC rules.
+        // Applying this policy to the lookup itself would recursively ask
+        // whether its parent-side DS and denial RRsets need the same signal.
+        let query = Query::query(zone.clone(), RecordType::DS);
+        let mut lookup = self.clone_with_context();
+        lookup.validation_policy = ValidationPolicy::AnyValid;
+        let response = lookup.lookup(query.clone(), options).first_answer().await;
+        let response = match response {
+            Ok(response) => response,
+            Err(net) => {
+                return Err(ProofError::new(
+                    Proof::Bogus,
+                    ProofErrorKind::Net { query, net },
+                ));
+            }
+        };
+
+        let mut requires_pq = false;
+        for record in &response.answers {
+            if record.name != *zone {
+                continue;
+            }
+            let Some(ds) = record.try_borrow::<DS>() else {
+                continue;
+            };
+            if record.proof.is_insecure() {
+                continue;
+            }
+            if !record.proof.is_secure() {
+                return Err(ProofError::ds_should_exist(zone.clone()));
+            }
+            requires_pq |= ds.data().algorithm().is_supported()
+                && post_quantum_algorithm(ds.data().algorithm())
+                && ds.data().digest_type().is_supported();
+        }
+
+        Ok(requires_pq)
     }
 
     /// An internal function used to clone the handle, but maintain some information back to the

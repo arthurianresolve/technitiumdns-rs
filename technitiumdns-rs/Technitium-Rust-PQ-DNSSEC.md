@@ -42,9 +42,15 @@ Two source-bound **55-scenario daemon runs** at `cd5aa23` cover eleven
 workloads across forwarding, conditional forwarding, iteration, DoT and
 conditional DoT. They include ordinary/strict cold/warm views, CD, hybrid TLS
 and capped ECS. Focused policy, cache-isolation, independent wire and
-dual-chain tests also pass. Mixed-zone alias/denial transitions, DS rollover,
-live PowerDNS and MTL-fork interoperability, resource qualification, the
-pinned-original policy evidence gap and independent review remain open.
+dual-chain tests also pass. A later adapter follow-up checks each authenticated
+DS suffix between an RRset owner and an ancestor signer, avoiding unsigned NS
+discovery hints. Regressions cover algorithms 18 and 19 for ancestor-signed
+data below PQ DS and named PQ anchors while preserving parent-side delegation
+NS/DS validation. The
+source-bound daemon replay above predates this follow-up. Mixed-zone
+alias/denial route replay, DS rollover, live PowerDNS and MTL-fork
+interoperability, resource qualification, the pinned-original policy evidence
+gap and independent review remain open.
 
 ## External implementation and deployment evidence
 
