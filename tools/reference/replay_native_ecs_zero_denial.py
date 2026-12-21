@@ -24,6 +24,7 @@ from compare_policy_lists import require
 from compare_resolver_ecs_wire import ecs_option, question_wire
 from policy_report_wire import record_sections, read_name
 from replay_resolver_service import daemon, target
+from runtime_source import capture_runtime_source, validate_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -186,6 +187,7 @@ def source_paths(commit=None):
 def source_identity():
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT,
                                      text=True).strip()
+    capture_runtime_source(ROOT, commit)
     paths = source_paths()
     digests = {name: sha(ROOT / name) for name in paths}
     dirty = subprocess.check_output(
@@ -481,6 +483,8 @@ def validate_report(report, folder=None, *, require_current=True):
             'native zero-denial report provenance differs')
     validate_sources(provenance['source_commit'], provenance['source_sha256'],
                      require_current=require_current)
+    validate_runtime_source(provenance.get('runtime_source'), ROOT,
+                            provenance['source_commit'], require_current=require_current)
     result = report.get('result', {})
     require(result.get('observer_control') is True and
             result.get('direct_cache_state_observed') is False and
@@ -832,6 +836,7 @@ def main():
                   'provenance': {
                       'source_commit': commit, 'source_committed': committed,
                       'source_sha256': digests,
+                      'runtime_source': capture_runtime_source(ROOT, commit),
                       'crates_tree_oid': subprocess.check_output(
                           ['git', 'rev-parse', commit + ':crates'], cwd=ROOT,
                           text=True).strip(),

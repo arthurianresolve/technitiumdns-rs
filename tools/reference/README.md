@@ -149,6 +149,14 @@ sources. Raw-packet and retained-binary checks occur before export; retain the
 ignored capture and bundle for an independent reproduction. A successful export
 does not approve a deviation or supply integrated S05 acceptance.
 
+New zero-denial, timeout-fallback and plain-cache observer reports also carry
+a versioned runtime source snapshot. It binds the complete `crates` and
+`vendor` trees, Cargo files, toolchain, `.cargo` settings and snapshot checker
+to the captured commit. Current-source verification rejects changed or
+untracked runtime source, including vendor patches. Earlier reports without
+this snapshot can be checked only as historical evidence; they cannot satisfy
+the current-source gate.
+
 ## S00 reference capture
 
 The [S00 review](../../evidence/s00/review-2026-12-15/ACCEPTANCE.md) accepted

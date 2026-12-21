@@ -18,6 +18,7 @@ import time
 from compare_policy_lists import require
 from compare_resolver_positive_ede import query as typed_query, sections, typed_response
 from compare_resolver_timeout_fallback import validate_report as validate_original
+from runtime_source import capture_runtime_source, validate_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -88,6 +89,7 @@ def fixture():
 def source_commit():
     commit = os.environ.get('TDNS_TIMEOUT_FALLBACK_SOURCE_COMMIT') or subprocess.check_output(
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    capture_runtime_source(ROOT, commit)
     runtime_dirty = subprocess.check_output(
         ['git', 'status', '--porcelain', '--untracked-files=all', '--',
          'crates', 'Cargo.toml', 'Cargo.lock'], cwd=ROOT, text=True).strip()
@@ -312,6 +314,8 @@ def validate_report(report, *, require_current=True):
         require(blob.returncode == 0 and digest(blob.stdout) == value
                 and (not require_current or sha(ROOT / path) == value),
                 f'timeout-fallback source digest differs: {path}')
+    validate_runtime_source(source.get('runtime_source'), ROOT, commit,
+                            require_current=require_current)
     for index, row in enumerate(report['rows']):
         expected = typed_client_from_original(original, spec, index)
         peer = ([{'edns': True, 'do': True}, {'edns': False, 'do': False}]
@@ -451,6 +455,7 @@ def main():
         report = {'case': spec['case'], 'path': '--resolver-config/udp',
                   'process_id': pid, 'network_namespace': namespace,
                   'provenance': {'source_commit': commit, 'source_sha256': digests,
+                                 'runtime_source': capture_runtime_source(ROOT, commit),
                                  'workspace_crates_tree': crates_tree,
                                  'input_sha256': sha(INPUT),
                                  'original_reference_sha256': sha(ORIGINAL),

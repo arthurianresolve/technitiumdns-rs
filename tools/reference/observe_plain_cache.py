@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 
 from compare_policy_lists import require
+from runtime_source import capture_runtime_source, validate_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -65,6 +66,8 @@ def instrument():
     require((Path('.git').is_file() and not subprocess.check_output(
         ['git', 'status', '--porcelain', '--untracked-files=all', '--', 'crates'],
         text=True).strip()), 'plain observer needs a clean disposable worktree')
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+    capture_runtime_source(Path.cwd(), commit)
     pool = Path(POOL)
     pool.write_bytes(instrumented_source(pool.read_bytes(), Path(PROBE).read_bytes()))
 
@@ -131,6 +134,8 @@ def verify_record(record, *, require_current=True):
         require(sha(at_commit(commit, path)) == digest
                 and (not require_current or sha((ROOT / path).read_bytes()) == digest),
                 f'plain observer source digest differs: {path}')
+    validate_runtime_source(record.get('runtime_source'), ROOT, commit,
+                            require_current=require_current)
     stock = at_commit(commit, POOL)
     probe = at_commit(commit, PROBE)
     require(record['instrumented_pool_sha256'] == sha(instrumented_source(stock, probe))
@@ -161,6 +166,7 @@ def report(folder):
     record = {
         'case': 'S05-FAILURE-001', 'test': TEST, 'source_commit': commit,
         'source_sha256': source_sha256,
+        'runtime_source': capture_runtime_source(ROOT, commit),
         'crates_tree': subprocess.check_output(
             ['git', 'rev-parse', f'{commit}:crates'], cwd=ROOT, text=True).strip(),
         'stock_pool_sha256': sha(at_commit(commit, POOL)),
