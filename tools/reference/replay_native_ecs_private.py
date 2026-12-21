@@ -374,7 +374,8 @@ def validate_candidate(results, spec):
         require(row['peer_query_opt_data_hex'] == ''
                 and row['peer_response_opt_data_hex'] == '',
                 f'{name}: peer OPT differs')
-        require(row['peer_requests'] == [1, 0] and not row['late_peer_request'],
+        require(row['peer_requests'] == [1, 0] and all(type(n) is int for n in row['peer_requests'])
+                and row['late_peer_request'] is False,
                 f'{name}: cold/warm peer work differs')
         require(row['answer'] == spec['answer'] and row['client_rcodes'] == [0, 0]
                 and row['client_flags'] == [0x8180, 0x8180]

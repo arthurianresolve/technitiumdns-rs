@@ -15,19 +15,26 @@ PROBE = Path(__file__).with_name('cache_observer.rs')
 MARKER = 'synthetic-cache '
 
 
+def instrumented_source(source, observer, *, identify_process=False):
+    original = '            sender.send_replace(Some(result));'
+    require(source.count('            state.flights.remove(&self.key);\n' + original) == 1
+            and source.count(original) == 1, 'resolver publication point changed')
+    log = ('eprintln!("synthetic-cache {} {snapshot}", std::process::id());' if identify_process
+           else 'eprintln!("synthetic-cache {snapshot}");')
+    probe = '''            let snapshot = observe_cache(&state, &self.key, self.limits);
+            sender.send_replace(Some(result));
+            drop(state);
+            ''' + log
+    return source.replace(original, probe) + '\n' + observer
+
+
 def instrument():
     require((Path('.git').is_file()
              and subprocess.check_output(
                  ['git', 'status', '--porcelain', '--untracked-files=all', '--', 'crates']) == b''),
             'instrument only an explicitly selected clean disposable worktree')
     source = POOL.read_text()
-    original = '            sender.send_replace(Some(result));'
-    require(source.count(original) == 1, 'resolver publication point changed')
-    probe = '''            let snapshot = observe_cache(&state, &self.key, self.limits);
-            sender.send_replace(Some(result));
-            drop(state);
-            eprintln!("synthetic-cache {snapshot}");'''
-    POOL.write_text(source.replace(original, probe) + '\n' + PROBE.read_text())
+    POOL.write_text(instrumented_source(source, PROBE.read_text()))
 
 
 def verify(rows, spec):
