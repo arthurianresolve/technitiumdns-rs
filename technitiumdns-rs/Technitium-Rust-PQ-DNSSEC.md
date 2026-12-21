@@ -17,11 +17,17 @@ predates the patch. The [earlier source-bound replay](../evidence/s05/PQ-DNSSEC-
 verified valid/bogus algorithm-18 routes, DS controls and large-answer
 UDP-to-TCP retry. The [26-workload replay at `fc8a9ac`](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md)
 adds DNSKEY/leaf expiry and signed-denial checks and remains historical.
-The [32-workload dual-chain replay at `63f278f`](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md)
+The [historical 32-workload dual-chain replay at `63f278f`](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md)
 extends that scope with six mixed classical/PQ and PQ-only DS workloads.
 It preserves both signature algorithms on successful answers and rejects
 both invalid leaf signatures or an invalid PQ DNSKEY signature when only
 its PQ DS authenticates the child. These are candidate functional results.
+The [source-bound 32-workload rerun at `66f2fb9`](../evidence/s05/PQ-DNSSEC-32-WORKLOAD-66F2FB9.md)
+passed twice after the later resolver and cache changes. The two typed summaries
+are identical, and all case outcomes equal the earlier `63f278f` report. This
+refreshes those candidate observations; broader integration, live BIND reruns
+and independent acceptance remain separate.
+
 The [external vector check](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md)
 verifies a PowerDNS draft signature and matches BIND's DNSKEY key tag and DS.
 The [BIND authoritative-wire check](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md)
@@ -173,6 +179,11 @@ budgeting before broad migration.
    [26-workload replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md)
    and six mixed classical/PQ and PQ-only DS controls in the
    [32-workload candidate](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md).
+   The [source-bound rerun at `66f2fb9`](../evidence/s05/PQ-DNSSEC-32-WORKLOAD-66F2FB9.md)
+   passed all 32 workloads twice and retained the earlier typed case outcomes
+   after the later resolver and cache changes. Keep both records attributed
+   to their measured sources.
+
    Pin the BIND build, add rollover transitions and a PowerDNS served zone,
    and review the observed any-valid leaf result independently. Broader
    interoperability and a separately designed require-PQ policy remain open.
@@ -191,11 +202,12 @@ budgeting before broad migration.
    decision. S15 must keep algorithm 18 and 19 claims separate.
 
 S05 case `S05-PQ-DNSSEC-001` tracks algorithm-18 validation and mixed-DS
-behavior; algorithm 19 remains unsupported. Two source-bound 32-workload
-runs at `63f278f` include the earlier expiry/denial cases, six dual-chain
-workloads and large-answer TCP fallback. The seven-scenario live parent-DS
-route records current any-valid-signature behavior. Q044 remains open for
-broader interoperability, authenticated-DS policy, rollover transitions and
-independent review. Candidate expiry and signed-denial checks do not close
-the gate. This record does not claim production PQ readiness or slice
-acceptance.
+behavior; algorithm 19 remains unsupported. The [source-bound 32-workload
+rerun at `66f2fb9`](../evidence/s05/PQ-DNSSEC-32-WORKLOAD-66F2FB9.md) passed twice,
+including the expiry/denial cases, six dual-chain workloads and large-answer
+TCP fallback. Its typed case outcomes equal the historical `63f278f` record.
+The earlier seven-scenario live parent-DS route records the observed
+any-valid-signature behavior. Q044 remains open for broader interoperability,
+authenticated-DS policy, rollover transitions, original comparison and
+independent review. These scoped observations do not establish production PQ
+readiness or integrated slice acceptance.

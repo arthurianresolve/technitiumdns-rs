@@ -51,22 +51,32 @@ independent review; release MC/DC coverage remains unmeasured.
 
 The project-owned Hickory `0.26.4` patch verifies candidate ML-DSA-44 DNSSEC
 signatures under algorithm 18. Algorithm 19 remains unsupported.
-[Two source-bound daemon replays](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
-cover valid/bogus algorithm-18 chains and large-answer UDP truncation followed
-by TCP retry. These DNSSEC checks are independent of TLS hybrid enforcement.
 
-The historical [26-workload replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md)
-covers DNSKEY/leaf expiry, signed denial and the shared DNSKEY RRset correction.
-The [32-workload dual-chain replay](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md)
-at `63f278f` adds ordinary classical/PQ alternatives and valid/invalid PQ-only
-DS controls after the project-owned reply-admission correction. These DNSSEC
-results do not extend TLS key-exchange or certificate evidence. The
-[PowerDNS/BIND vector check](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md)
-and [BIND signed-zone wire check](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md)
-pass. Q044 remains open for end-to-end resolver-route interoperability,
-dual-chain disposition, authenticated-DS policy, original comparison and
-independent review. Unsupported-only
-algorithms retain the ordinary insecure-delegation rule; a supported DS with
-no matching valid DNSKEY or signature is bogus. Signing and rollover remain
-gated on S10, and production capability claims on S15. See the
-[PQ DNSSEC assessment](Technitium-Rust-PQ-DNSSEC.md).
+The [earlier source-bound route replays](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
+cover valid/bogus algorithm-18 chains and large-answer UDP truncation followed
+by TCP retry. The historical [26-workload replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md)
+adds DNSKEY/leaf expiry, signed denial and the shared DNSKEY RRset correction.
+The [historical 32-workload dual-chain replay at `63f278f`](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md)
+adds ordinary classical/PQ alternatives and valid/invalid PQ-only DS controls.
+The [source-bound rerun at `66f2fb9`](../evidence/s05/PQ-DNSSEC-32-WORKLOAD-66F2FB9.md)
+passed all 32 workloads twice after the later resolver and cache changes;
+its typed case outcomes equal the earlier dual-chain candidate.
+
+Scoped interoperability evidence already includes the [PowerDNS/BIND vector
+check](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md), [BIND signed-zone
+wire check](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md), [KSK-anchored BIND
+resolver route](../evidence/s05/PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md), [signed
+parent-DS adapter check](../evidence/s05/PQ-DNSSEC-BIND-DS-CHAIN-CANDIDATE.md)
+and [seven-scenario live parent-DS route](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md).
+Each result remains attributed to its recorded source. Q044 still requires
+pinned BIND provenance, PowerDNS served-zone checks, additional independent
+vectors, rollover transitions, original comparison and independent review.
+Review the observed any-valid-signature dual-chain behavior separately from
+a designed authenticated-DS require-PQ policy. Broader current-source
+integration and independent S05/S06 acceptance remain open.
+
+Unsupported-only algorithms retain the ordinary insecure-delegation rule;
+a supported DS with no matching valid DNSKEY or signature is bogus. Signing
+and rollover remain gated on S10, and production capability claims on S15.
+These DNSSEC observations do not extend TLS key-exchange or certificate
+evidence. See the [PQ DNSSEC assessment](Technitium-Rust-PQ-DNSSEC.md).
