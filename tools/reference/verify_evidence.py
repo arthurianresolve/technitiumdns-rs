@@ -2023,6 +2023,28 @@ for revision, expected_digest in [
     verify_recovery(json.loads(recovery_path.read_bytes()), publication, stock['provenance']['daemon_executable_sha256'])
 print('S05 stale-referral recovery verified both deadline orders on the stock and instrumented executables.')
 
+stale_referral_f516_paths = [
+    s05 / 'resolver-stale-referral-daemon-current-f516029-a.json',
+    s05 / 'resolver-stale-referral-daemon-current-f516029-b.json',
+]
+compare_native_stale_referral(*stale_referral_f516_paths, require_current=True)
+stale_referral_f516_publication_path = s05 / 'resolver-stale-referral-cache-f516029.json'
+stale_referral_f516_publication = json.loads(stale_referral_f516_publication_path.read_bytes())
+verify_group(ROOT, [stale_referral_f516_publication_path],
+             'b14ecb0974e7631cc725ad2b33c5bf7876bfd068341dd0573708df506e8c33d9',
+             'S05 current stale-referral cache publication at f516029')
+verify_stale_referral_cache_record(stale_referral_f516_publication, require_current=True)
+stale_referral_f516_recovery_path = s05 / 'resolver-stale-referral-recovery-f516029.json'
+verify_group(ROOT, [stale_referral_f516_recovery_path],
+             'd05fbb13ac12b98008c7d3163c037c7dce9733a61df7c11326b9c38eb41d78cb',
+             'S05 current stale-referral deadline recovery at f516029')
+stale_referral_f516_stock = json.loads(
+    (s05 / 'resolver-stale-referral-daemon-current-f516029-a.json').read_bytes())
+verify_recovery(json.loads(stale_referral_f516_recovery_path.read_bytes()),
+                stale_referral_f516_publication,
+                stale_referral_f516_stock['provenance']['daemon_executable_sha256'])
+print('S05 f516029 stock and instrumented stale-referral replay is source-current; cache retry publication and both deadline-order recovery states verified.')
+
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)
 validation_reference_bytes = (s05 / 'resolver-validation-reference.json').read_bytes()
