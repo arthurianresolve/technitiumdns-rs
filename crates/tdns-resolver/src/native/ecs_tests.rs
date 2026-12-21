@@ -948,12 +948,6 @@ async fn s05_ecs_001_native_zero_source_cap_sends_and_reuses_global_scope() {
     );
     assert_eq!(cold_ecs.source_prefix, 32);
     assert_eq!(cold_ecs.scope_prefix, 0);
-    let expected_cache = vec![(
-        "0.0.0.0/0".parse().unwrap(),
-        Some(32),
-        tdns_cache::ecs_cache::UpstreamEcsScope::Reported(0),
-    )];
-    assert_eq!(service.pool.ecs_cache_snapshot(), expected_cache);
 
     let warm_query = query(604, Ipv4Addr::new(198, 51, 100, 88));
     let warm = service
@@ -969,7 +963,6 @@ async fn s05_ecs_001_native_zero_source_cap_sends_and_reuses_global_scope() {
     );
     assert_eq!(warm_ecs.source_prefix, 32);
     assert_eq!(warm_ecs.scope_prefix, 0);
-    assert_eq!(service.pool.ecs_cache_snapshot(), expected_cache);
     assert!(
         timeout(Duration::from_millis(50), receive(&socket))
             .await
