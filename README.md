@@ -70,7 +70,7 @@ It opts out of DNSSEC validation for this unsigned test peer.
 
 For native DoT/DoH routes, add `--tls-require-hybrid` to require
 X25519MLKEM768 with TLS 1.3. This also covers conditional and named encrypted
-routes and DoT ECS variants; certificate and hostname verification remain
+routes and their DoT/DoH ECS variants; certificate and hostname verification remain
 required. See the [TLS policy](technitiumdns-rs/Technitium-Rust-TLS-PQ.md)
 for scope, fallback and candidate evidence.
 
@@ -236,7 +236,7 @@ serving and prefetch. `--forwarding-config` adds native multi-target routes.
 These paths still need the integrated S05/S06 review; general upstream
 connection reuse remains open. A [loopback DoT profile](evidence/s05/DOT-CONNECTION-PROFILE.md)
 records the current cold-connection cost without claiming release performance.
-The native `--resolver-config` path now has opt-in ECS for UDP/TCP forwarders,
+The native `--resolver-config` path supports opt-in ECS on UDP, TCP, DoT and HTTP/2 DoH forwarders,
 with scoped cache entries, bounded source prefixes and private-source
 suppression. Its [pinned private-source capture](evidence/s05/RESOLVER-ECS-PRIVATE.md)
 and [matched Rust UDP daemon replay](evidence/s05/resolver-ecs-private-daemon-candidate.json)

@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from compare import compare, ROOT
 from replay_capped_dot_ecs import verify_pair as verify_capped_dot_pair
+from compare_resolver_ecs_unsolicited_doh2 import require_doh
 from observe_cache import verify_pair as verify_cache_pair
 from observe_expired_stale_cache import check_record as verify_expired_stale_cache
 from observe_plain_cache import verify_record as verify_plain_cache_record
@@ -24,7 +25,7 @@ from compare_update_permission import verify as verify_update_permission
 from compare_zone_transfer import check_report as verify_zone_transfer_report, controls as zone_transfer_controls
 from verify_encrypted import verify as verify_encrypted
 from compare_zones import verify as verify_zones
-from reviewed_evidence import verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
+from reviewed_evidence import CURRENT_S05_RUNTIME, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
@@ -1944,12 +1945,12 @@ def stale_cache_state(record):
             for snapshot in record['runs'][0]['snapshots']]
 
 
-current_s05_runtime = 'baad7c87a603b45c7318b3439f49068271b13645'
-current_s05_short = current_s05_runtime[:7]
+current_s05_short = CURRENT_S05_RUNTIME[:7]
 for revision, expected_digest in [
         ('356b477', '979d84fb9065bfec7d974783f73e93d0287a4b5814b5d8bfc2ea8563f99ac563'),
         ('4dfe4c3', '394766683a95e535323173027b3b293e51a0ef0273dc8dbbcb3fec647f8965e2'),
-        (current_s05_short, '2ddd7c5b6a4fe94d67f40264c36a16315db3743e1d518b9068c30cb1108d4180')]:
+        ('baad7c8', '2ddd7c5b6a4fe94d67f40264c36a16315db3743e1d518b9068c30cb1108d4180'),
+        (current_s05_short, '7ef42d58bfb1c01162ef1a4b429f8d742ee6d639886149366048579023d0865a')]:
     path = s05 / f'resolver-stale-referral-cache-{revision}.json'
     verify_group(ROOT, [path], expected_digest, f'S05 {revision} stale-referral cache publication')
     record = json.loads(path.read_bytes())
@@ -2029,7 +2030,11 @@ expired_observer = s05 / 'resolver-expired-stale-cache-fc3cce9.json'
 verify_group(ROOT, [expired_observer],
              'cdfc6a90fdd533a1d2cc91df56a817d3b0660a57dc143802b6190ef22fb1af32',
              'S05 expired-stale failure daemon publications')
-verify_expired_stale_cache(json.loads(expired_observer.read_bytes()))
+verify_expired_stale_cache(json.loads(expired_observer.read_bytes()), require_current=False)
+expired_current = s05 / f'resolver-expired-stale-cache-{current_s05_short}.json'
+verify_group(ROOT, [expired_current], '52829330b76115586aac1178382a37c9a64662496e64c931214755c8d15cd0ea',
+             'S05 current expired-stale failure daemon publications')
+verify_expired_stale_cache(json.loads(expired_current.read_bytes()))
 print('S05 stock and instrumented daemon pairs matched five replies. Both observers recorded expired-entry removal, caller-key failure backoff and fresh recovery.')
 
 print('S05 original cold SERVFAIL was cached until expiry with matching peer and client observations.')
@@ -2078,10 +2083,14 @@ concurrent_reference_path = s05 / 'resolver-timeout-fallback-concurrent-referenc
 verify_group(ROOT, [concurrent_input_path, concurrent_reference_path],
              '15636ceab3cba67d92aeeded0de3e39207c82877c5ea2663efb5bc54ad3b340e',
              'S05 original concurrent plain-fallback source-bound pair')
-concurrent_current_path = s05 / 'resolver-timeout-fallback-concurrent-e432bb2.json'
-verify_group(ROOT, [concurrent_current_path],
+concurrent_dot_path = s05 / 'resolver-timeout-fallback-concurrent-e432bb2.json'
+verify_group(ROOT, [concurrent_dot_path],
              'f8574c85128a5f9ba9603c1632f83029d6f5822a3c46ab6f16a8ab1d1ffa3818',
              'S05 refreshed original concurrent plain-fallback source-bound pair')
+concurrent_current_path = s05 / 'resolver-timeout-fallback-concurrent-9f3b9e2.json'
+verify_group(ROOT, [concurrent_current_path],
+             'f0ffa022b7e0978c08b49d8eec87def0a8483b5435f9b802d31a426d1eb22dbb',
+             'S05 concurrent plain-fallback pair with the DoH ECS harness')
 concurrent_replies = {
     phase: {'id': 54340 + index, 'rcode': 0, 'address': '192.0.2.32',
             'ttl': 60, 'response_do': False}
@@ -2089,7 +2098,8 @@ concurrent_replies = {
 }
 for path, revision in (
         (concurrent_reference_path, '5e5c6f943d8de0da1749177d4f7f18fc8cfa3967'),
-        (concurrent_current_path, 'e432bb2cb424c8f986ed2411fdcf2d960c78e66c')):
+        (concurrent_dot_path, 'e432bb2cb424c8f986ed2411fdcf2d960c78e66c'),
+        (concurrent_current_path, '9f3b9e2c08d2d25170bf9dabfc80b93dece90994')):
     concurrent = json.loads(path.read_bytes())
     validate_timeout_fallback_concurrent_source(concurrent['source'], require_current=path == concurrent_current_path)
     if (concurrent['source']['source_commit'] !=
@@ -2940,8 +2950,35 @@ if (len(capped_original['process_ids']) != 2 or len(set(capped_original['process
             ['git', 'rev-parse', capped_original['source_commit'] + ':tools/reference/ResolverReply'],
             cwd=ROOT, text=True).strip()):
     raise ValueError('S05 capped DoT ECS reference identity changed')
-verify_capped_dot_pair(capped_rust, capped_original)
+verify_capped_dot_pair(capped_rust, capped_original, require_current=False)
+capped_dot_current = s05 / f'resolver-ecs-capped-dot-rust-{current_s05_short}.json'
+verify_group(ROOT, [capped_dot_current], '827e8fb0110f689a0cfee459be6cb8ddfd5cbbd96db70e53506e904fa8cc8217',
+             'S05 current capped DoT ECS candidate')
+new_dot = json.loads(capped_dot_current.read_bytes())
+if new_dot['reference_sha256'] != capped_rust['reference_sha256'] or new_dot['source_commit'] != CURRENT_S05_RUNTIME:
+    raise ValueError('S05 refreshed DoT ECS run or original oracle differs')
+verify_capped_dot_pair(new_dot, capped_original)
 print('S05 capped DoT ECS matched one cold request and warm reuse. Cold source prefix and upstream DO differ.')
+
+capped_doh_path = s05 / 'resolver-ecs-capped-doh2-reference.json'
+verify_group(ROOT, [capped_doh_path], 'e8ea7afcc5e59e9d6a9abaa38989f944f4c5866290fbffe01f3f2a9094797389',
+             'S05 original HTTP/2 scoped ECS pair')
+capped_doh = json.loads(capped_doh_path.read_bytes())
+verify_ecs_provenance(capped_doh['provenance'], capped_spec, 'DnsServer UDP/DoH Forwarder')
+require_doh(capped_doh['observation'])
+if (capped_doh['input_sha256'] != capped_original['input_sha256']
+        or len(capped_doh['process_ids']) != 2 or len(set(capped_doh['process_ids'])) != 2
+        or capped_doh['provenance']['peer_observer_control'] is not True
+        or capped_doh['provenance']['ecs_enabled'] is not True
+        or subprocess.run(['git', 'merge-base', '--is-ancestor', capped_doh['source_commit'], 'HEAD'],
+                          cwd=ROOT, check=False).returncode
+        or capped_doh['runner_tree'] != subprocess.check_output(
+            ['git', 'rev-parse', capped_doh['source_commit'] + ':tools/reference/ResolverReply'],
+            cwd=ROOT, text=True).strip()
+        or {k: v for k, v in capped_doh['observation'].items() if k != 'http'}
+        != {k: v for k, v in capped_original['observation'].items() if k != 'tls_names'}):
+    raise ValueError('S05 original HTTP/2 capped ECS provenance or DNS outcomes changed')
+print('S05 original HTTPS ECS pair matched DoT cold and warm cache results over HTTP/2 POST.')
 
 ecs_unsolicited_dot_input_path = s05 / 'resolver-ecs-unsolicited-dot-inputs.json'
 ecs_unsolicited_dot_report_path = s05 / 'resolver-ecs-unsolicited-dot-reference.json'
@@ -3514,10 +3551,13 @@ pq_mtl_previous_runtime = verify_pq_mtl_record(s05 / 'pq-dnssec-algorithms-a869b
 pq_mtl_retry = verify_pq_mtl_record(s05 / 'pq-dnssec-algorithms-4dfe4c3.json',
     '84c0b9b72f5be7db74e0bbb85e71e830f0dc4f990419ab7befc94d1599bead04',
     '4dfe4c3c3658d93c29a9956b66d0af8d518e782b', require_current=False)
-pq_mtl_current = verify_pq_mtl_record(s05 / f'pq-dnssec-algorithms-{current_s05_short}.json',
+pq_mtl_ede = verify_pq_mtl_record(s05 / 'pq-dnssec-algorithms-baad7c8.json',
     'd0200cd881760732ce01639400bc51dab6a2afaa4ca8972dc77a396e263dd00d',
-    current_s05_runtime, require_current=True)
-if not (pq_mtl_current['cases'] == pq_mtl_retry['cases'] == pq_mtl_previous_runtime['cases']
+    'baad7c87a603b45c7318b3439f49068271b13645', require_current=False)
+pq_mtl_current = verify_pq_mtl_record(s05 / f'pq-dnssec-algorithms-{current_s05_short}.json',
+    'e74ecd463b8c8f77158aa3b839a5c4c291f45705bbd38d69646ecf695995714b',
+    CURRENT_S05_RUNTIME, require_current=True)
+if not (pq_mtl_current['cases'] == pq_mtl_ede['cases'] == pq_mtl_retry['cases'] == pq_mtl_previous_runtime['cases']
         == pq_mtl_policy_source['cases'] == pq_mtl_previous['cases'] == pq_mtl_summary['cases']):
     raise ValueError('S05 MTL DNSSEC current outcomes differ from the earlier 42-workload record')
 pq_old_rows = {row['workload']: row for row in pq_current['cases']}
@@ -3555,9 +3595,11 @@ previous_policy = checked_policy('pq-dnssec-policy-a869b00.json',
     'c1a00d19ae91042ffb933da938bcc6cd647fa1dd908c495ea52f6e18977dd512', require_current=False)
 retry_policy = checked_policy('pq-dnssec-policy-4dfe4c3.json',
     'a86fb785e5aba51a16aafc8e1a0962a381e4b4470f282185fbd0c8c9af34b245', require_current=False)
+ede_policy = checked_policy('pq-dnssec-policy-baad7c8.json',
+    '56166cecae51897f9106ec8c700ca05774541e4c537637429c446f6b98e45018', require_current=False)
 current_policy = checked_policy(f'pq-dnssec-policy-{current_s05_short}.json',
-    '56166cecae51897f9106ec8c700ca05774541e4c537637429c446f6b98e45018', require_current=True)
-if not (current_policy['cases'] == retry_policy['cases'] == previous_policy['cases']):
+    '9e1ad50181929672274fbe2d112aa5483b59e1f13318e690ba9f40bef7fa9822', require_current=True)
+if not (current_policy['cases'] == ede_policy['cases'] == retry_policy['cases'] == previous_policy['cases']):
     raise ValueError('S05 advertised-PQ policy outcomes differ from the earlier 55-scenario record')
 print(f'S05 advertised-PQ policy at {current_s05_short} retains 55 scenarios from two isolated runs across five routes, with ordinary/strict, cold/warm, CD, hybrid TLS and ECS controls.')
 

@@ -99,10 +99,10 @@ def replay(spec, original):
                 upstream_opt_flags=options[0].ttl, upstream_udp_payload=options[0].dns_class)
 
 
-def verify_pair(report, reference):
+def verify_pair(report, reference, *, require_current=True):
     commit = report['source_commit']
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT, check=True)
-    validate_runtime_source(report['runtime_source'], ROOT, commit)
+    validate_runtime_source(report['runtime_source'], ROOT, commit, require_current=require_current)
     require(report['case'] == reference['case'] and report['input_sha256'] == reference['input_sha256'],
             'original and Rust inputs differ')
     runs = report['runs']

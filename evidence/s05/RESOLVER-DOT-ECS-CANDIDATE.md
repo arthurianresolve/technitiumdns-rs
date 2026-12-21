@@ -30,8 +30,48 @@ Keep the Rust cold reply behavior in `S05-NATIVE-DOT-ECS`. RFC 7871 requires
 the ECS family, source prefix length and address in a response to match the
 corresponding query. The /24 controls what the forwarder discloses upstream.
 The original client supplied /32. Independent review of the deviation and the
-upstream DO difference remains open. Native DoH with explicit ECS remains
-gated separately. [RFC 7871 §7.2](https://www.rfc-editor.org/rfc/rfc7871#section-7.2)
+upstream DO difference remains open. [RFC 7871 §7.2](https://www.rfc-editor.org/rfc/rfc7871#section-7.2)
+
+## Capped ECS over HTTP/2
+
+Before `9f3b9e2`, the daemon exited before readiness with `native DNS-over-HTTPS
+ECS is not yet verified`. Native HTTPS forwarders can now enable `ecs` with
+the same prefix cap, response checks and scoped cache used by the DoT route.
+Both transports reuse the parent route's TLS configuration for each capped
+prefix. The default configuration still has ECS disabled.
+
+Two pinned-original processes used the same DNS fixture over HTTP/2 POST
+to `https://localhost/dns-query` on the synthetic peer's port. The cold and
+warm client results, peer counts, upstream DO and direct warm cache lookup
+matched the original DoT column above. Each run passed the HTTP observer
+control and the comparator rejected five altered observations.
+[Original HTTP/2 capture](resolver-ecs-capped-doh2-reference.json)
+
+The Rust daemon regression checks both /32 clients, the actual /24 sent
+upstream, the two returned client addresses and /24 scopes, A and TTL,
+SNI, ALPN, HTTP authority, method, path and media types. It detects a
+second request on the original HTTP/2 connection and watches the listener
+for 100 ms for a new connection. The same schedule passed with required
+hybrid TLS and with classical TLS under the default policy. Required mode
+rejected a classical-only peer, a trusted wrong-name certificate and an
+untrusted certificate before an application query. These are nonvalidating
+IPv4 forwarding trials. Signed DoH ECS, IPv6 route comparison and direct
+Rust cache enumeration remain open under Q043.
+[Daemon regression](../../crates/tdnsd/tests/resolver_tls_policy.rs)
+
+At `9f3b9e2`, the locked workspace passed 957 tests with 14 ignored.
+The DNSCrypt-enabled resolver suite passed 176 tests, strict workspace
+Clippy passed and the offline verifier passed 257 tests. The original
+unsolicited-ECS HTTP/2 capture reproduced its frozen report byte for byte
+after one attempt timed out during reference web server startup. The
+capped DoT and concurrent fallback original replays retained their earlier
+outcomes. On the same Rust runtime the [42 algorithm workloads](pq-dnssec-algorithms-9f3b9e2.json)
+and [55 policy scenarios](pq-dnssec-policy-9f3b9e2.json) passed twice each.
+Those policy scenarios use DoT for their encrypted routes.
+
+Reproduce the original and Rust HTTP/2 cases with
+`bash tools/reference/capture_resolver_reply.sh --ecs-capped-doh2` and
+`cargo +1.99.1 test --locked --offline -p tdnsd --test resolver_tls_policy`.
 
 ## Reproduction
 

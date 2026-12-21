@@ -7,6 +7,9 @@ from compare_resolver_validation import same_record
 from compare_transport import EXPECTED as TRANSPORT_EXCHANGES
 
 
+CURRENT_S05_RUNTIME = '9f3b9e2c08d2d25170bf9dabfc80b93dece90994'
+
+
 def verify_s00(folder):
     # The accepted set has 27 entries. Check its identity before following any filenames.
     data = (folder / 'sha256.json').read_bytes()

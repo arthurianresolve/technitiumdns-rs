@@ -35,7 +35,7 @@ with the provider default or silently change policy. Native setup owns its
 cache and flights, so another setup's TLS policy cannot share that state.
 UDP, TCP, iterative and child-authority transports retain their configured
 behavior. The flag also remains effective for listeners and legacy encrypted
-forwarders. Native DoQ and DoH ECS remain unavailable.
+forwarders. Native DoQ remains unavailable. Native HTTPS ECS is covered by the [HTTP/2 replay](RESOLVER-DOT-ECS-CANDIDATE.md#capped-ecs-over-http2).
 
 The direct `rustls-platform-verifier` dependency reuses the already locked
 package: workspace 0.7.0, standalone probe 0.7.1. No package version changed.
@@ -44,14 +44,14 @@ its default certificate verification is the same backend selected by Hickory.
 
 ## Candidate checks
 
-`crates/tdnsd/tests/resolver_tls_policy.rs` runs 25 synthetic process trials
+`crates/tdnsd/tests/resolver_tls_policy.rs` runs 30 synthetic process trials
 in three tests, with cold and warm queries. It records the actual negotiated
 key-exchange group and TLS version at the peer; successful resolution alone
 is not the group oracle.
 
 - DoT and DoH default, conditional and named routes accept a hybrid-only
   authenticated TLS 1.3 peer and reject a classical-only peer.
-- DoT ECS variants repeat both outcomes and verify the capped upstream prefix.
+- DoT and DoH ECS variants repeat both outcomes and verify the capped upstream prefix. The HTTP/2 ECS route also exercises default classical TLS, wrong-name and untrusted peers.
 - Both transports reject TLS 1.2-only peers in required mode, and accept
   classical TLS 1.3 and TLS 1.2 peers with the provider-default policy.
 - Both transports reject a trusted certificate with the wrong name and an
@@ -81,7 +81,7 @@ workspace verifier version.
 | S03-PQ-NATIVE-SELECT | `tdnsd::run`: `config.require_hybrid` | Default fallback and required rejection trials; runtime MC/DC mapping unmeasured. |
 | S03-PQ-NATIVE-CONFIG | `backend::tls::client_config`: `policy == ProviderDefault` | Both policy outcomes exercised; runtime MC/DC mapping unmeasured. |
 | S03-PQ-NATIVE-TRANSPORT | `Backend::build`: `matches!(target.mode, Mode::Tls \| Mode::Https)` | DoT, DoH and UDP cases; exhaustive compiled pattern mapping remains open. |
-| S03-PQ-NATIVE-INSTALL | `Backend::build_with_ecs`: `if let Some(tls)` | Default, conditional, named and DoT ECS outcomes; pattern mapping remains open. |
+| S03-PQ-NATIVE-INSTALL | `Backend::build_with_ecs`: `if let Some(tls)` | Default, conditional, named and DoT/DoH ECS outcomes; pattern mapping remains open. |
 
 These functional checks supply no measured structural coverage credit.
 Independent comparison/review, non-Linux platform-verifier runs, negotiated
