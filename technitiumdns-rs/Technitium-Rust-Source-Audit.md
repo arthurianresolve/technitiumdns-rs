@@ -76,10 +76,20 @@ Its [candidate record](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md) and
 [decision scope](Technitium-Rust-Decision-Coverage.md#reply-admission-and-dual-signature-scope)
 remain separate from the historical upstream audit.
 
+The later `db8a27e` network patch authenticates a non-root DNSKEY RRset
+with a configured named anchor before seeking parent DS records. The
+[patch notes](../vendor/hickory-net/PATCHES.md) retain both corrections and
+the standalone test-support boundary. Its [KSK-anchored route](../evidence/s05/PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md),
+[signed parent-DS adapter controls](../evidence/s05/PQ-DNSSEC-BIND-DS-CHAIN-CANDIDATE.md)
+and [live BIND parent-DS scenarios](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md)
+are separate evidence at their recorded builds. Runtime `e2b7d5e` retains
+these changes; the full BIND source/build provenance and independent review
+remain open.
+
 | Local source | Change and retained provenance | Verification boundary |
 |---|---|---|
-| [`vendor/hickory-proto`](../vendor/hickory-proto/PATCHES.md) | Algorithm-18 parsing, advertisement, DNSKEY decoding and ML-DSA-44 verification using locked RustCrypto `ml-dsa` 0.1.3; upstream MIT/Apache-2.0 notices retained | Candidate adapter and daemon checks, [PowerDNS/BIND vectors](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md) and [BIND signed-zone wire](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md) pass; full resolver-route interoperability, algorithm 19, signing and release qualification remain open |
-| [`vendor/hickory-net`](../vendor/hickory-net/PATCHES.md) | Shared DNSKEY RRset validation correction, affecting classical and algorithm-18 chains; upstream MIT/Apache-2.0 notices retained | The [26-workload candidate replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md) covers DNSKEY/leaf expiry and denial outcomes; independent review and compatibility disposition remain open |
+| [`vendor/hickory-proto`](../vendor/hickory-proto/PATCHES.md) | Algorithm-18 parsing, advertisement, DNSKEY decoding and ML-DSA-44 verification using locked RustCrypto `ml-dsa` 0.1.3; upstream MIT/Apache-2.0 notices retained | Candidate adapter and daemon checks, [PowerDNS/BIND vectors](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md) and [BIND signed-zone wire](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md) pass; KSK-anchored and signed parent-DS BIND routes are recorded above; PowerDNS served-zone interoperability, pinned BIND provenance, algorithm 19, signing and release qualification remain open |
+| [`vendor/hickory-net`](../vendor/hickory-net/PATCHES.md) | Shared DNSKEY RRset validation and named trust-anchor/parent-DS selection corrections, affecting classical and algorithm-18 chains; upstream MIT/Apache-2.0 notices retained | The [26-workload candidate replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md) covers DNSKEY/leaf expiry and denial outcomes. The later named-anchor red/green controls and live BIND routes above cover the second correction; broader current-source integration, independent review and compatibility disposition remain open |
 
 This supplement records current dependency provenance, not a byte audit of the
 vendored trees or a revision of the historical 1,115-file ledger. Do not count

@@ -3,8 +3,8 @@
     "rule": "DC-TRACE-2",
     "profile": "release",
     "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
-    "inputs": "d40877e8b121628eb6c5696aa087b7f20a3dabb754c032b9b83560d8edca8bd3",
-    "workspace": "6c6b4ff2d63fc4ade9130519737484d5d6ef2a7fa107dad632ba8f16b0b801c3",
+    "inputs": "7fb2aebc9904677369cb77252b9e0b22aab92e234aa819b16c64e4f6991e0f7d",
+    "workspace": "a214f0d8eaef6348b0cace47161879a5d027f40ac144c7cdfb343419b69862bf",
     "executable": "5db84ea6a6934fb76800c09c17224e65ae1b03082f25182ac0a82d87b9bd723d",
     "events": "2ec848f9d2f9a28eb5c1b35850c378814827c0085323b8ef42ee62b8190754f7",
     "sites": {
@@ -979,9 +979,9 @@
     "rule": "DC-TRACE-2",
     "profile": "release",
     "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
-    "inputs": "d2e11c77880d61629940ea7114da99eb2a37c48cf0b14f7a9de2ec90d618679e",
-    "workspace": "6c6b4ff2d63fc4ade9130519737484d5d6ef2a7fa107dad632ba8f16b0b801c3",
-    "executable": "65b18f81d8206fe44ed16a3b95632fe11cd7979d7a97006806e520060e564a5f",
+    "inputs": "c45f68850ca3fd8aba3a3e82c7b638491a2907926c364d98e4c667fc9dfd3614",
+    "workspace": "a214f0d8eaef6348b0cace47161879a5d027f40ac144c7cdfb343419b69862bf",
+    "executable": "814d61596ad0fea2fac48d27d8529a6a5347bf34a14b761384603891cc37a478",
     "events": "1ee303c3196c42fdc885594592f2e8d502ddc247c3dac037c65e44704ba0acb1",
     "sites": {
       "request": {
@@ -1291,6 +1291,6 @@
         ]
       }
     },
-    "plain_executable": "06d8eeb7165a4212f53a27067c802095719ab92107d3d3c1804af60752ac9e29"
+    "plain_executable": "5a527f891dbefc848dddabbabbe79f3126cdf7931700653a0d8b9937f978e928"
   }
 }

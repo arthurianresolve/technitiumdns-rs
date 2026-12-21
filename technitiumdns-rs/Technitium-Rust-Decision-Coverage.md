@@ -10,7 +10,7 @@ Modified condition/decision coverage (MC/DC) asks whether each condition can ind
 
 ## Scope before measurement
 
-For DNSCrypt, use the [release-profile observations](../evidence/dnscrypt/REVIEW.md#decision-evidence) to seed the critical inventory. The [earlier maintenance record](../evidence/s05/EVIDENCE-MAINTENANCE-2026-12-20.md) preserves the `049ffb3` refresh. The [vendored-runtime refresh](../evidence/dnscrypt/SOURCE-REFRESH-FC8A9AC.md) records a full capture and independent replay at `fc8a9ac`, including both patched Hickory packages. Neither refresh adds coverage credit. Run `python3 -B tools/decision-coverage/dnscrypt.py --freshness` before relying on its source mapping. A full release-profile capture and an independent `python3 tools/decision-coverage/dnscrypt.py --release --check` replay are required to refresh the record after locked fetch. Use the [DNSCrypt gap register](../evidence/dnscrypt/DECISIONS.md) for unmatched conditions and mapping constraints. Review each skipped operand independently and reconcile additional guards and the compiled release configuration before assigning credit. The two test binaries supply separate observations.
+For DNSCrypt, use the [release-profile observations](../evidence/dnscrypt/REVIEW.md#decision-evidence) to seed the critical inventory. The [earlier maintenance record](../evidence/s05/EVIDENCE-MAINTENANCE-2026-12-20.md) preserves the `049ffb3` refresh. The [vendored-runtime refresh](../evidence/dnscrypt/SOURCE-REFRESH-FC8A9AC.md) records a full capture and independent replay at `fc8a9ac`, including both patched Hickory packages. Neither refresh adds coverage credit. Run `python3 -B tools/decision-coverage/dnscrypt.py --freshness` before relying on its source mapping. A full release-profile capture and an independent `python3 tools/decision-coverage/dnscrypt.py --release --check` replay are required to refresh the record after locked fetch. Use the [DNSCrypt gap register](../evidence/dnscrypt/DECISIONS.md) for unmatched conditions and mapping constraints. Review each skipped operand independently and reconcile additional guards and the compiled release configuration before assigning credit. The two test binaries supply separate observations. The [source refresh at `f13be0b`](../evidence/dnscrypt/SOURCE-REFRESH-F13BE0B.md) records the current decision inputs and an independently repeated release capture; earlier workspace provenance remains attributed to its original build. This adds no release MC/DC credit.
 
 Use the [scope table](Technitium-Rust-Decision-Scope.tsv) to plan the first cases. Its rows point to audited C# methods. The prefix identifies the slice responsible for the check. Carry earlier cases forward, for example from S09 restore to S14 interrupted migration. One area may map to many Rust decisions. Count each compiled occurrence once even when several areas exercise it.
 
@@ -34,14 +34,14 @@ For S09, use the [API scenarios](Technitium-Rust-API-Checks.md#mandatory-scenari
 ### Project-owned vendored changes
 
 The historical C# source pointers in the scope table do not exclude local Rust
-dependency modifications. For candidate `63f278f`, `S05-VALIDATION` also covers
+dependency modifications. Through runtime candidate `e2b7d5e`, `S05-VALIDATION` covers
 these project-owned patch sites; retain unchanged upstream internals outside
 the project denominator.
 
 | Local implementation | Case and observed functional scope | Remaining structural work |
 |---|---|---|
 | [`hickory-proto` algorithm selection](../vendor/hickory-proto/src/dnssec/algorithm.rs), [supported algorithms](../vendor/hickory-proto/src/dnssec/supported_algorithm.rs) and [public-key verification](../vendor/hickory-proto/src/dnssec/public_key.rs) | `S05-PQ-DNSSEC-001`: supported 14/15/18, valid and corrupted signatures, unsupported and mixed DS/RRSIG cases | Inventory the actual local match arms, guards, length/error checks and compiled feature paths. Leave unsupported constructs and missing independence observations visible. |
-| [`hickory-net::verify_dnskey_rrset`](../vendor/hickory-net/src/dnssec/mod.rs) | `S05-PQ-DNSSEC-001`: DNSKEY signature expiry for 14/15/18 and algorithm-18 missing/corrupted signatures, leaf expiry and denial controls | Map the local trust-anchor fallback and its closure/iterator conditions to compiled decisions. No independence pair is credited by the daemon outcomes. |
+| [`hickory-net::verify_dnskey_rrset`](../vendor/hickory-net/src/dnssec/mod.rs) | `S05-PQ-DNSSEC-001`: DNSKEY signature expiry for 14/15/18, algorithm-18 missing/corrupted signatures, named KSK anchoring, signed parent DS, leaf expiry and denial controls | Map both the local trust-anchor fallback and named-anchor parent-DS selection guards, including their closure/iterator conditions, to compiled decisions. No independence pair is credited by the daemon outcomes. |
 | [`tdns-resolver` reply admission](../crates/tdns-resolver/src/reply.rs) | `S05-PQ-DNSSEC-001`: dual Ed25519/ML-DSA-44 RRsets, one valid signature, both invalid, proving-signature expiry and unused-signature lifetime | Inventory secure-data admission, signature association and lifetime selection at compiled condition sites. The dual-chain replay gives functional outcomes, not MC/DC independence pairs. |
 
 These are scope obligations, not a completed decision inventory or coverage
@@ -49,6 +49,15 @@ measurement. The [patch provenance](Technitium-Rust-Source-Audit.md#runtime-patc
 and [candidate replay](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md)
 identify the tested sources. Independent mapping and skipped-input review,
 the release denominator and release MC/DC remain open.
+
+The named-anchor correction at `db8a27e` adds a distinct parent-DS selection
+obligation in `verify_dnskey_rrset`: vary whether no DNSKEY is already secure
+and whether the RRset owner is root. Retain the actual
+`dnskey_proofs.iter().all(|p| !p.0.is_secure())` occurrences and the root
+short-circuit separately from the all-keys-anchored fallback. Hold the named
+anchor fixed while varying DNSKEY RRSIG validity. The [BIND route evidence](../evidence/s05/PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md)
+and [live parent-DS cases](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md)
+supply functional observations, not compiled condition mappings or MC/DC pairs.
 
 ### Reply admission and dual-signature scope
 

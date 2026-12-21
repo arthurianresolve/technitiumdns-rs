@@ -219,3 +219,15 @@ and all seven input-boundary controls pass. CI watches both vendored trees.
 The retained missing-manifest failure describes the old copy setup. This
 refresh adds no MC/DC credit, independent mapping review, release approval or
 compatibility acceptance. Relevant later source changes require fresh evidence.
+
+
+### Source refresh at `f13be0b`
+
+The [current refresh](SOURCE-REFRESH-F13BE0B.md) records new full release
+and independent `--check` captures after the vendored DNSSEC changes.
+All 57 protocol and 18 administration site maps and event digests match the
+preceding record. Source-input freshness and the seven boundary controls pass.
+The full workspace digest retains its `f13be0b` provenance; later unrelated
+integration-test changes require no claim of a newer workspace capture.
+This supplies no additional MC/DC credit, independent engineering approval
+or release acceptance.
