@@ -217,6 +217,10 @@ def main():
     require(source['runner_sha256'] == sha(args.run / 'bin/ResolverReply.dll'),
             'concurrent fallback runner digest differs')
     result['source'] = source
+    result['process_ids'] = [first[0]['process'], second[0]['process']]
+    result['raw_sha256'] = {
+        tag: sha(args.run / f'reference-{tag}.jsonl') for tag in ('a', 'b')
+    }
     result['input_sha256'] = hashlib.sha256(input_bytes).hexdigest()
     result['controls_rejected'] = list(CONTROLS)
     (args.run / 'resolver-timeout-fallback-concurrent-comparison.json').write_text(
