@@ -5746,6 +5746,138 @@ fn s05_forward_002_http2_and_wrong_name_replay_pinned_reference() {
 }
 
 #[test]
+fn s05_forward_003_doh_reuse_daemon_reuses_only_within_the_same_view() {
+    let scratch = Scratch::new();
+    let ca = scratch.0.join("upstream-ca.pem");
+    let config = scratch.0.join("forwarding.json");
+    let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+    std::fs::write(
+        &ca,
+        format!(
+            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+            base64::engine::general_purpose::STANDARD.encode(pair.cert.der().as_ref()),
+        ),
+    )
+    .unwrap();
+    let identity = TlsIdentity::from_der(
+        vec![pair.cert.der().clone()],
+        PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
+    )
+    .unwrap();
+    let (ready_tx, ready_rx) = mpsc::channel();
+    let (observed_tx, observed_rx) = mpsc::channel();
+    let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
+    let server = thread::spawn(move || {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(async {
+                let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+                ready_tx.send(listener.local_addr().unwrap()).unwrap();
+                serve_doh2(
+                    listener,
+                    &identity,
+                    IngressLimits::default(),
+                    move |request| {
+                        let query = Message::from_vec(&request.payload).unwrap();
+                        assert_eq!(query.metadata.id, 0);
+                        observed_tx
+                            .send((request.ingress.peer, query.queries[0].name.to_string()))
+                            .unwrap();
+                        let mut answer =
+                            Message::new(0, MessageType::Response, query.metadata.op_code);
+                        answer.queries.clone_from(&query.queries);
+                        answer.add_answer(Record::from_rdata(
+                            query.queries[0].name.clone(),
+                            60,
+                            RData::A(A::new(192, 0, 2, 45)),
+                        ));
+                        std::future::ready(Some(answer.to_vec().unwrap()))
+                    },
+                    async {
+                        let _ = stop_rx.await;
+                    },
+                )
+                .await
+                .unwrap();
+            });
+    });
+    let peer = ready_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+    let names = [
+        "reuse-a.lab.example.com",
+        "reuse-b.lab.example.com",
+        "reuse-c.lab.example.com",
+    ];
+    std::fs::write(&config, serde_json::json!({
+        "networkGroupMap": {"127.0.0.1/32":"one", "127.0.0.2/32":"two"},
+        "forwarders": [{"name":"peer","forwarderProtocol":"Https","dnssecValidation":false,
+            "forwarderAddresses":[format!("https://localhost:{}/dns-query ({peer})", peer.port())]}],
+        "groups": [
+            {"name":"one","forwardings":[{"domains":names,"forwarders":["peer"]}]},
+            {"name":"two","forwardings":[{"domains":names,"forwarders":["peer"]}]},
+        ]
+    }).to_string()).unwrap();
+    let clients = ["127.0.0.1:0", "127.0.0.2:0"].map(|address| {
+        let client = UdpSocket::bind(address).unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        client
+    });
+    for (reuse, flags) in [(false, &[][..]), (true, &["--forwarder-doh-reuse"][..])] {
+        let (mut daemon, listener) = start_with_options(&config, None, Some(&ca), flags);
+        let mut connections = Vec::new();
+        for (index, (client, name)) in [
+            (0, names[0]),
+            (0, names[1]),
+            (1, names[1]),
+            (0, names[2]),
+            (0, names[2]),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let id = 32300 + index as u16;
+            let mut query = Message::new(id, MessageType::Query, OpCode::Query);
+            query.metadata.recursion_desired = true;
+            query.add_query(Query::query(
+                Name::from_ascii(format!("{name}.")).unwrap(),
+                RecordType::A,
+            ));
+            let client = &clients[client];
+            client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+            let mut buffer = [0; 512];
+            let (size, from) = client.recv_from(&mut buffer).unwrap();
+            assert_eq!(from, listener);
+            let reply = Message::from_vec(&buffer[..size]).unwrap();
+            assert_eq!(reply.metadata.id, id);
+            assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+            assert_eq!(reply.queries, query.queries);
+            assert_eq!(reply.answers.len(), 1);
+            assert_eq!(reply.answers[0].data, RData::A(A::new(192, 0, 2, 45)));
+            if index < 4 {
+                let (connection, observed) =
+                    observed_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+                assert_eq!(observed, format!("{name}."));
+                connections.push(connection);
+            }
+        }
+        let [first, second, other_view, third] = connections.try_into().unwrap();
+        assert_ne!(first, other_view);
+        assert_eq!(first == second, reuse);
+        assert_eq!(first == third, reuse);
+        assert!(matches!(
+            observed_rx.recv_timeout(Duration::from_millis(100)),
+            Err(mpsc::RecvTimeoutError::Timeout)
+        ));
+        stop(&mut daemon);
+    }
+    stop_tx.send(()).unwrap();
+    server.join().unwrap();
+}
+
+#[test]
 fn s05_forward_002_http1_fallback_replays_pinned_reference() {
     let reference: serde_json::Value = serde_json::from_str(include_str!(
         "../../../evidence/s05/resolver-doh-forwarding-reference.json"

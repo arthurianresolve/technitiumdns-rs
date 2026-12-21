@@ -151,6 +151,91 @@ async fn advertised_pq_policy_reuses_only_current_request_ds_signal() {
     }
 }
 
+#[tokio::test]
+async fn advertised_pq_policy_checks_ds_at_the_explicit_alias_owner() {
+    let root = signer(Name::root());
+    let target = Name::from_ascii("target.").unwrap();
+    let target_signer = signer(target.clone());
+    let target_key = pq_public_key(
+        include_bytes!("../../../hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire"),
+        Algorithm::MLDSA44,
+    );
+    let owner = Name::from_ascii("alias.").unwrap();
+    let next = Name::from_ascii("www.target.").unwrap();
+    let mut responses = HashMap::new();
+    canned_response(
+        &mut responses,
+        root.signer_name(),
+        RecordType::DNSKEY,
+        sign([dnskey(&root)], &root),
+    );
+    canned_response(
+        &mut responses,
+        &target,
+        RecordType::DNSKEY,
+        sign([dnskey(&target_signer)], &target_signer),
+    );
+    canned_response(
+        &mut responses,
+        &target,
+        RecordType::DS,
+        sign(
+            [Record::from_rdata(
+                target.clone(),
+                TTL,
+                RData::DNSSEC(DNSSECRData::DS(
+                    DS::from_key(&target_key, &target, DigestType::SHA256).unwrap(),
+                )),
+            )],
+            &root,
+        ),
+    );
+    let alias = sign(
+        [Record::from_rdata(
+            owner.clone(),
+            TTL,
+            RData::CNAME(CNAME(next.clone())),
+        )],
+        &root,
+    );
+    let denial = sign(
+        [Record::from_rdata(
+            next,
+            TTL,
+            RData::DNSSEC(DNSSECRData::NSEC(NSEC::new(
+                target.clone(),
+                [RecordType::A, RecordType::NSEC, RecordType::RRSIG],
+            ))),
+        )],
+        &root,
+    );
+    for (signed, truncated) in [(true, false), (true, true), (false, false)] {
+        let mut message = Message::query();
+        message.metadata.truncation = truncated;
+        if signed {
+            message.add_answers(alias.clone());
+        } else {
+            message.add_answer(alias[0].clone());
+        }
+        message.add_authorities(sign([unsigned_soa(&target)], &target_signer));
+        message.add_authorities(denial.clone());
+        let mut responses = responses.clone();
+        responses.insert((LowerName::from(&owner), RecordType::DS), message);
+        let (handle, queries) = test_handle(responses, &root);
+        let strict = handle.validation_policy(ValidationPolicy::RequireAdvertisedPostQuantum);
+        let signal = strict
+            .has_authenticated_pq_ds(&owner, DnsRequestOptions::default())
+            .await;
+        if signed && !truncated {
+            assert!(!signal.unwrap());
+            assert_eq!(queries.count(&target, RecordType::DS), 0);
+            assert_eq!(queries.count(&target, RecordType::DNSKEY), 0);
+        } else {
+            assert!(signal.is_err(), "signed={signed}, truncated={truncated}");
+        }
+    }
+}
+
 #[test]
 fn authenticated_ds_signal_checks_ttl_signature_time_and_response_shape() {
     let root = signer(Name::root());

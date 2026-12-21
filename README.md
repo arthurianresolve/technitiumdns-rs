@@ -186,6 +186,11 @@ Two optional controls are disabled by default.
 * With `--forwarding-config`, `--forwarder-health` delays a repeatedly failing target
   by 50 ms when a sibling can start immediately. A recovering target can take longer
   to win. See the [loopback results and limitations](evidence/s05/ROUTE-AND-CACHE-TRIALS.md).
+* With `--forwarding-config`, `--forwarder-doh-reuse` keeps a bounded idle HTTP/2
+  connection for explicit HTTPS forwarders. It shares sessions across matched domains
+  within one policy view and isolates views, peer identity, TLS name, trust and source
+  binding. The option is off by default; the [candidate profile](evidence/s05/DOH-CONNECTION-PROFILE.md)
+  records the current loopback test and open original-server comparison.
 
 Core list blocking is opt-in. Add `--blocking-config policy.json` alongside a
 DNS listener. The following example uses a disposable loopback HTTP feed.
@@ -233,9 +238,10 @@ over TCP, and retries a truncated upstream UDP answer over TCP to that peer.
 The opt-in `--resolver-config` path above implements iterative resolution,
 DNSSEC validation, negative and failure caching, and configurable stale
 serving and prefetch. `--forwarding-config` adds native multi-target routes.
-These paths still need the integrated S05/S06 review; general upstream
-connection reuse remains open. A [loopback DoT profile](evidence/s05/DOT-CONNECTION-PROFILE.md)
-records the current cold-connection cost without claiming release performance.
+These paths still need the integrated S05/S06 review. The opt-in DoH/2 pool
+and existing DoT pool have separate evidence; neither has completed original
+connection-count comparison or release workload review. The [DoT profile](evidence/s05/DOT-CONNECTION-PROFILE.md)
+and [DoH profile](evidence/s05/DOH-CONNECTION-PROFILE.md) record their tested scopes.
 The native `--resolver-config` path supports opt-in ECS on UDP, TCP, DoT and HTTP/2 DoH forwarders,
 with scoped cache entries, bounded source prefixes and private-source
 suppression. Its [pinned private-source capture](evidence/s05/RESOLVER-ECS-PRIVATE.md)

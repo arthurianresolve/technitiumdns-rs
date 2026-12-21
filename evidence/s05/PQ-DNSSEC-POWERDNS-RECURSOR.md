@@ -19,6 +19,8 @@ Cold leaf queries reached the authority over UDP and retried over TCP. On this s
 
 On the same Rust runtime tree, the algorithms 14–19 and advertised-PQ suites each passed twice at `6b4d61c`. The live Recursor comparison covers algorithm 18 over UDP with TCP fallback. Cross-zone mixed-policy aliases, algorithm-18 DNSKEY/DS rollover, equivalent encrypted routes and independent compatibility review remain open. [42 algorithm workloads](pq-dnssec-algorithms-6b4d61c.json) · [55 policy scenarios](pq-dnssec-policy-6b4d61c.json)
 
+Later adapter and DNSSEC changes make the `244aff0` comparison historical for the current candidate. Its verifier still checks its recorded source and outcomes without claiming current-source coverage. Repeat the paired comparison after the next source-bound algorithm and policy runs.
+
 ## Reproduction
 
 Use the [PowerDNS Authority packages and prerequisites](PQ-DNSSEC-POWERDNS-AUTHORITY.md#reproduction) and the [Debian 13 amd64 Recursor package](https://repo.powerdns.com/debian/pool/main/p/pdns-recursor/pdns-recursor_5.6.0~alpha0+master.215.g3c046737b-1pdns.debian13_amd64.deb). Both builds identify [PowerDNS source `3c04673`](https://github.com/PowerDNS/pdns/tree/3c046737bd0f18543d325cc30071b9f393c033db). The signed package index identifies the Recursor package SHA-256 as `f66ffbbc30bb06d7bcdc07d0706874d211fc6a44e1a43ce5711d15b7ae50e207`. The runner checks the extracted executable digest and the reported `libcrypto-mldsa44` capability.

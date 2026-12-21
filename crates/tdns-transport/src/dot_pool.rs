@@ -9,7 +9,6 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Waker};
 use std::time::Duration;
 use tokio::io::{AsyncRead, ReadBuf};
-use tokio::net::TcpSocket;
 use tokio::time::Instant;
 
 const MAX_IDLE: usize = 16;
@@ -43,19 +42,6 @@ fn quiet(stream: &mut DotStream) -> bool {
     let mut buf = [0];
     let mut read = ReadBuf::new(&mut buf);
     Pin::new(stream).poll_read(&mut cx, &mut read).is_pending()
-}
-
-fn source_available(sources: OutboundSources, peer: SocketAddr) -> io::Result<()> {
-    let (_, local) = sources.datagram_binding(peer);
-    if local.ip().is_unspecified() {
-        return Ok(());
-    }
-    let socket = if local.is_ipv4() {
-        TcpSocket::new_v4()?
-    } else {
-        TcpSocket::new_v6()?
-    };
-    socket.bind(local)
 }
 
 /// Shared by clones of one configured forwarder. Active work is bounded by the resolver.
@@ -108,7 +94,7 @@ impl<K: Eq + Send + 'static> DotPool<K> {
             && live(now, entry.opened, entry.last)
             && quiet(&mut entry.stream)
         {
-            source_available(sources, peer)?;
+            sources.check_tcp_source(peer)?;
             return Ok(Lease {
                 entry,
                 pool: Arc::clone(self),

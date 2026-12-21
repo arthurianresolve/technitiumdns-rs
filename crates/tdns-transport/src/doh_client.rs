@@ -28,9 +28,27 @@ pub async fn exchange_doh(
     query: &[u8],
     deadline: Instant,
 ) -> io::Result<(Vec<u8>, u64)> {
+    check_query(query)?;
+    check_endpoint(peer, name, uri)?;
+    let stream = trust.connect_doh(sources, peer, name, deadline).await?;
+    if stream.get_ref().1.alpn_protocol() == Some(b"h2") {
+        H2Connection::new(stream, deadline)
+            .await?
+            .exchange(uri, query, deadline)
+            .await
+    } else {
+        exchange_h1(stream, uri, query, deadline).await
+    }
+}
+
+pub(super) fn check_query(query: &[u8]) -> io::Result<()> {
     if query.is_empty() || query.len() > MAX_DNS_MESSAGE {
         return Err(invalid("invalid DoH DNS message length"));
     }
+    Ok(())
+}
+
+pub(super) fn check_endpoint(peer: SocketAddr, name: &str, uri: &Uri) -> io::Result<()> {
     if uri.scheme_str() != Some("https")
         || !uri.authority().is_some_and(|authority| {
             !authority.as_str().contains('@')
@@ -44,27 +62,38 @@ pub async fn exchange_doh(
     {
         return Err(invalid("DoH URI differs from authenticated peer"));
     }
-    let stream = trust.connect_doh(sources, peer, name, deadline).await?;
-    if stream.get_ref().1.alpn_protocol() == Some(b"h2") {
-        exchange_h2(stream, uri, query, deadline).await
-    } else {
-        exchange_h1(stream, uri, query, deadline).await
-    }
+    Ok(())
 }
 
-async fn exchange_h2(
-    stream: TlsStream<TcpStream>,
-    uri: &Uri,
-    query: &[u8],
-    deadline: Instant,
-) -> io::Result<(Vec<u8>, u64)> {
-    let (mut sender, connection) = timeout_at(deadline, h2::client::handshake(stream))
-        .await?
-        .map_err(io::Error::other)?;
-    let mut driver = JoinSet::new();
-    driver.spawn(connection);
-    let result = async {
-        sender = timeout_at(deadline, sender.ready())
+pub(super) struct H2Connection {
+    sender: h2::client::SendRequest<Bytes>,
+    driver: JoinSet<Result<(), h2::Error>>,
+}
+
+impl H2Connection {
+    pub(super) async fn new(stream: TlsStream<TcpStream>, deadline: Instant) -> io::Result<Self> {
+        let (sender, connection) = timeout_at(deadline, h2::client::handshake(stream))
+            .await?
+            .map_err(io::Error::other)?;
+        let mut driver = JoinSet::new();
+        driver.spawn(connection);
+        Ok(Self { sender, driver })
+    }
+
+    pub(super) async fn available(&mut self, deadline: Instant) -> io::Result<bool> {
+        Ok(self.driver.try_join_next().is_none()
+            && timeout_at(deadline, self.sender.clone().ready())
+                .await?
+                .is_ok())
+    }
+
+    pub(super) async fn exchange(
+        &mut self,
+        uri: &Uri,
+        query: &[u8],
+        deadline: Instant,
+    ) -> io::Result<(Vec<u8>, u64)> {
+        let mut sender = timeout_at(deadline, self.sender.clone().ready())
             .await?
             .map_err(io::Error::other)?;
         let request = Request::builder()
@@ -89,15 +118,16 @@ async fn exchange_h2(
         while let Some(chunk) = timeout_at(deadline, response_body.data()).await? {
             let chunk = chunk.map_err(io::Error::other)?;
             append_wire(&mut wire, &chunk)?;
+            response_body
+                .flow_control()
+                .release_capacity(chunk.len())
+                .map_err(io::Error::other)?;
         }
         finish_wire(wire).map(|wire| (wire, age_seconds))
     }
-    .await;
-    driver.abort_all();
-    result
 }
 
-async fn exchange_h1(
+pub(super) async fn exchange_h1(
     stream: TlsStream<TcpStream>,
     uri: &Uri,
     query: &[u8],

@@ -30,7 +30,7 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--ecs-max-v4 0..32] [--ecs-max-v6 0..128]\n\
     [--resolver-active 1..64] [--resolver-waiters 1..256] [--forwarder-cache-entries 1..1048576]\n\
     [--dns-request-timeout-ms 100..60000]\n\
-    [--dns-slots-per-peer 1..128] [--proxy-client-waiters 1..127] [--forwarder-health]
+    [--dns-slots-per-peer 1..128] [--proxy-client-waiters 1..127] [--forwarder-health] [--forwarder-doh-reuse]
     [--resolver-config JSON_PATH] [--authority-config JSON_PATH] [--authority-state DIR]";
 
 struct Args {
@@ -43,6 +43,7 @@ struct Args {
     forwarding: Option<PathBuf>,
     forwarding_ca: Option<PathBuf>,
     health: bool,
+    doh_reuse: bool,
     proxy_waiters: Option<NonZeroUsize>,
     require_hybrid: bool,
     stale_window: Option<u64>,
@@ -69,6 +70,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut forwarding = None;
     let mut forwarding_ca = None;
     let mut health = false;
+    let mut doh_reuse = false;
     let mut proxy_waiters = None;
     let mut require_hybrid = false;
     let mut stale_window = None;
@@ -165,6 +167,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                 forwarding = Some(args.next().ok_or(USAGE)?.into());
             }
             "--forwarder-health" if !health => health = true,
+            "--forwarder-doh-reuse" if !doh_reuse => doh_reuse = true,
             "--proxy-client-waiters" if proxy_waiters.is_none() => {
                 proxy_waiters = Some(resolver_limit(&mut args, 127, "proxy client waiter limit")?);
             }
@@ -256,6 +259,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     if health && forwarding.is_none() {
         return Err("--forwarder-health requires --forwarding-config".into());
     }
+    if doh_reuse && forwarding.is_none() {
+        return Err("--forwarder-doh-reuse requires --forwarding-config".into());
+    }
     if let Some(limit) = proxy_waiters {
         if dns.proxy_udp.is_none() && dns.proxy_tcp.is_none() {
             return Err("--proxy-client-waiters requires a proxy listener".into());
@@ -329,6 +335,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         forwarding,
         forwarding_ca,
         health,
+        doh_reuse,
         proxy_waiters,
         require_hybrid,
         stale_window,
@@ -522,6 +529,7 @@ async fn run(config: Args) -> io::Result<()> {
             limits,
             dns::ResolverConfig {
                 health: config.health,
+                doh_reuse: config.doh_reuse,
                 forwarding,
                 upstream_udp,
                 stale_window: config.stale_window,

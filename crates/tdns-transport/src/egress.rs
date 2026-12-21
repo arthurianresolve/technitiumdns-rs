@@ -162,6 +162,19 @@ pub struct OutboundSources {
 }
 
 impl OutboundSources {
+    pub(crate) fn check_tcp_source(self, peer: SocketAddr) -> io::Result<()> {
+        let (_, local) = self.datagram_binding(peer);
+        if local.ip().is_unspecified() {
+            return Ok(());
+        }
+        let socket = if local.is_ipv4() {
+            TcpSocket::new_v4()?
+        } else {
+            TcpSocket::new_v6()?
+        };
+        socket.bind(local)
+    }
+
     /// An IPv6 address may include a scope ID. Local port selection is left to the kernel.
     pub fn new(ipv4: Option<Ipv4Addr>, ipv6: Option<SocketAddrV6>) -> io::Result<Self> {
         if ipv4.is_some_and(|ip| ip.is_unspecified() || ip.is_multicast() || ip.is_broadcast())

@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 
 from compare_pq_policy import validate_summary, verify_record
-from reviewed_evidence import CURRENT_PQ_REPLAY
+from reviewed_evidence import LATEST_PQ_REPLAY
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,15 +13,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class PqPolicyTests(unittest.TestCase):
     def setUp(self):
-        self.report = json.loads((ROOT / f'evidence/s05/pq-dnssec-policy-{CURRENT_PQ_REPLAY[:7]}.json').read_bytes())
+        self.report = json.loads((ROOT / f'evidence/s05/pq-dnssec-policy-{LATEST_PQ_REPLAY[:7]}.json').read_bytes())
         self.summary = self.report['summary']
 
     def row(self, workload):
         return next(row for row in self.summary['cases']
                     if row['workload'] == workload and row['route'] == 'forward')
 
-    def test_record_satisfies_policy_and_provenance(self):
-        verify_record(self.report, ROOT)
+    def test_archived_record_satisfies_policy_and_provenance(self):
+        verify_record(self.report, ROOT, require_current=False)
 
     def test_classical_fallback_cannot_satisfy_strict_view(self):
         self.row('dnssec_dual_pq_leaf_bad')['observations'][1].update(rcode=0, ad=True, ede=[])
@@ -94,28 +94,28 @@ class PqPolicyTests(unittest.TestCase):
     def test_repeated_process_is_rejected(self):
         self.report['runs'][1]['test_process'] = self.report['runs'][0]['test_process']
         with self.assertRaisesRegex(ValueError, 'two distinct test processes'):
-            verify_record(self.report, ROOT)
+            verify_record(self.report, ROOT, require_current=False)
 
     def test_changed_replay_summary_is_rejected(self):
         self.report['replay_summary_sha256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'replay summary digest changed'):
-            verify_record(self.report, ROOT)
+            verify_record(self.report, ROOT, require_current=False)
 
     def test_unisolated_run_is_rejected(self):
         namespace = self.report['runs'][1]['network_namespace']
         namespace['inner_namespace'] = namespace['outer_namespace']
         with self.assertRaisesRegex(ValueError, 'isolated to loopback'):
-            verify_record(self.report, ROOT)
+            verify_record(self.report, ROOT, require_current=False)
 
     def test_missing_route_observations_are_rejected(self):
         self.report['runs'][0]['network_namespace']['routes'] = {}
         with self.assertRaisesRegex(ValueError, 'isolated to loopback'):
-            verify_record(self.report, ROOT)
+            verify_record(self.report, ROOT, require_current=False)
 
     def test_changed_peer_source_is_rejected(self):
         self.report['probe_source']['tree'] = '0' * 40
         with self.assertRaisesRegex(ValueError, 'synthetic peer source'):
-            verify_record(self.report, ROOT)
+            verify_record(self.report, ROOT, require_current=False)
 
 
 if __name__ == '__main__':

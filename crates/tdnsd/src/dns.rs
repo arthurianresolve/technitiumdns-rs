@@ -557,6 +557,7 @@ pub(crate) struct DispatchLimits {
 
 pub(crate) struct ResolverConfig {
     pub(crate) health: bool,
+    pub(crate) doh_reuse: bool,
     pub(crate) forwarding: Option<Prepared>,
     pub(crate) upstream_udp: Option<SocketAddr>,
     pub(crate) stale_window: Option<u64>,
@@ -578,6 +579,7 @@ pub(crate) fn start(
 ) -> io::Result<()> {
     let ResolverConfig {
         health,
+        doh_reuse,
         forwarding,
         upstream_udp,
         stale_window,
@@ -626,7 +628,8 @@ pub(crate) fn start(
                 },
             )
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?
-            .with_endpoint_health(health);
+            .with_endpoint_health(health)
+            .with_doh_reuse(doh_reuse);
             match stale_window {
                 Some(window) => forwarder
                     .with_stale_policy(StalePolicy {

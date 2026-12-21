@@ -15,7 +15,9 @@ use http::Uri;
 use ipnet::IpNet;
 use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
-use tdns_transport::{DoqTrust, OutboundSources, TlsTrust, exchange_doh, exchange_doq};
+use tdns_transport::{
+    DohEndpoint, DohPool, DoqTrust, OutboundSources, TlsTrust, exchange_doh, exchange_doq,
+};
 use tdns_wire::datagram::{Datagram, EcsOption, ResponseCode, WireError};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, watch};
@@ -282,6 +284,7 @@ pub struct PeerForwarder {
     protocol: PeerProtocol,
     tls: Option<TlsRoute>,
     dot: Arc<tdns_transport::DotPool<Namespace>>,
+    doh: Option<Arc<DohPool<Namespace>>>,
     health: Option<Arc<health::Health>>,
     sources: OutboundSources,
     limits: ForwarderLimits,
@@ -722,6 +725,7 @@ impl PeerForwarder {
             protocol,
             tls: None,
             dot: Arc::default(),
+            doh: None,
             health: None,
             sources,
             active: Arc::new(Semaphore::new(limits.active.get())),
@@ -736,6 +740,12 @@ impl PeerForwarder {
             stale: None,
             started: Instant::now(),
         })
+    }
+
+    /// Opt in to bounded HTTP/2 reuse for explicit HTTPS peers on this forwarder.
+    pub fn with_doh_reuse(mut self, enabled: bool) -> Self {
+        self.doh = enabled.then(Arc::default);
+        self
     }
 
     pub fn with_stale_policy(mut self, stale: StalePolicy) -> Result<Self, ResolveError> {
@@ -1739,7 +1749,10 @@ impl PeerForwarder {
                 self.tls_exchange(query, query_bytes, namespace, deadline)
                     .await
             }
-            PeerProtocol::Https => self.doh_exchange(query_bytes, deadline).await,
+            PeerProtocol::Https => {
+                self.doh_exchange(query, query_bytes, namespace, deadline)
+                    .await
+            }
             PeerProtocol::Quic => self.doq_exchange(query_bytes, deadline).await,
         }
     }
@@ -1789,7 +1802,9 @@ impl PeerForwarder {
 
     async fn doh_exchange(
         &self,
+        query: &Datagram,
         query_bytes: &[u8],
+        namespace: Namespace,
         deadline: Instant,
     ) -> Result<(Datagram, usize), ResolveError> {
         let route = self.tls.as_ref().ok_or(ResolveError::Unsupported)?;
@@ -1798,8 +1813,40 @@ impl PeerForwarder {
         };
         let uri = route.uri.as_ref().ok_or(ResolveError::Unsupported)?;
         let mut doh_query = query_bytes.to_vec();
-        let client_id = [doh_query[0], doh_query[1]];
         doh_query[..2].copy_from_slice(&0u16.to_be_bytes());
+        if let Some(pool) = &self.doh {
+            // Namespace route IDs include the matched domain. The connection
+            // is safe to share across routes in the same policy generation
+            // because the exact peer, URI, name, trust and source are also in
+            // the pool key. Keep the private client view and validation
+            // generations as isolation boundaries.
+            let pool_scope = Namespace {
+                route: 0,
+                ..namespace
+            };
+            return pool
+                .exchange(
+                    pool_scope,
+                    DohEndpoint {
+                        sources: self.sources,
+                        peer: self.peer,
+                        name: &route.key.name,
+                        uri,
+                        trust,
+                    },
+                    &doh_query,
+                    deadline,
+                    |wire, age| {
+                        let answer = doh_response(wire, query.id(), age);
+                        let correlated = answer.as_ref().is_ok_and(|(response, _)| {
+                            response.is_answer_to(query) && !response.is_truncated()
+                        });
+                        (answer, correlated)
+                    },
+                )
+                .await
+                .map_err(map_io)?;
+        }
         let (wire, age_seconds) = exchange_doh(
             trust,
             self.sources,
@@ -1811,16 +1858,7 @@ impl PeerForwarder {
         )
         .await
         .map_err(map_io)?;
-        let response = Datagram::decode(&wire)?;
-        if response.id() != 0 {
-            return Err(ResolveError::InvalidResponse);
-        }
-        let mut client_wire = wire;
-        client_wire[..2].copy_from_slice(&client_id);
-        let length = client_wire.len();
-        let mut response = Datagram::decode(&client_wire)?;
-        response.age_resource_records(age_seconds);
-        Ok((response, length))
+        doh_response(wire, query.id(), age_seconds)
     }
 
     async fn doq_exchange(
@@ -1856,6 +1894,23 @@ impl PeerForwarder {
         let response = Datagram::decode(&wire)?;
         Ok((response, length))
     }
+}
+
+fn doh_response(
+    wire: Vec<u8>,
+    client_id: u16,
+    age: u64,
+) -> Result<(Datagram, usize), ResolveError> {
+    let response = Datagram::decode(&wire)?;
+    if response.id() != 0 {
+        return Err(ResolveError::InvalidResponse);
+    }
+    let mut client_wire = wire;
+    client_wire[..2].copy_from_slice(&client_id.to_be_bytes());
+    let length = client_wire.len();
+    let mut response = Datagram::decode(&client_wire)?;
+    response.age_resource_records(age);
+    Ok((response, length))
 }
 
 async fn framed_exchange(

@@ -213,6 +213,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         result: Result<DnsResponse, NetError>,
         query: Query,
         options: DnsRequestOptions,
+        inspect_ds_signal: bool,
     ) -> Result<DnsResponse, NetError> {
         let mut message = match result {
             Ok(response) => response,
@@ -316,13 +317,47 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         let additionals = mem::take(&mut message.additionals);
 
         let answers = self
-            .verify_rrsets(&query, answers, options, current_time, &mtl_ladders)
+            .verify_rrsets(
+                &query,
+                answers,
+                options,
+                current_time,
+                &mtl_ladders,
+                inspect_ds_signal,
+            )
             .await;
+        // A proven explicit CNAME cannot coexist with DS at its owner. A
+        // policy probe needs no proof about the target.
+        if inspect_ds_signal
+            && !message.truncation
+            && matches!(
+                message.response_code,
+                ResponseCode::NoError | ResponseCode::NXDomain
+            )
+            && authenticated_ds_alias(&query, &answers)
+        {
+            message.insert_answers(answers);
+            return Ok(message);
+        }
         let authorities = self
-            .verify_rrsets(&query, authorities, options, current_time, &mtl_ladders)
+            .verify_rrsets(
+                &query,
+                authorities,
+                options,
+                current_time,
+                &mtl_ladders,
+                false,
+            )
             .await;
         let additionals = self
-            .verify_rrsets(&query, additionals, options, current_time, &mtl_ladders)
+            .verify_rrsets(
+                &query,
+                additionals,
+                options,
+                current_time,
+                &mtl_ladders,
+                false,
+            )
             .await;
 
         // If we have any wildcard records, they must be validated with covering
@@ -389,8 +424,9 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         // transition periods, as per RFC 5515 10.4.3 and
         // 10.5.2
         // RFC 2308 §2.1: a CNAME owner exists even when its target does not.
-        // Validate the denial for the last target only after authenticating
-        // every explicit alias. Wildcard aliases need their own denial proofs.
+        // Check the denial against the terminal name once each explicit
+        // alias has a determinate security status. Wildcard aliases need
+        // their own denial proofs.
         let terminal = if !must_validate_nsec && (!nsecs.is_empty() || !nsec3s.is_empty()) {
             negative_alias_target(&query, &message)
         } else {
@@ -492,6 +528,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         options: DnsRequestOptions,
         current_time: u32,
         mtl_ladders: &Arc<[RRSIG]>,
+        inspect_ds_signal: bool,
     ) -> Vec<Record> {
         // In order of first appearance: the records are rebuilt in this order, and a
         // hash order would shuffle a CNAME chain the recursor has already ordered.
@@ -500,15 +537,22 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         for rrset in records
             .iter()
             .filter(|rr| {
-                rr.record_type() != RecordType::RRSIG &&
-                // if we are at a depth greater than 1, we are only interested in proving evaluation chains
-                //   this means that only DNSKEY, DS, NSEC, and NSEC3 are interesting at that point.
-                //   this protects against looping over things like NS records and DNSKEYs in responses.
-                // TODO: is there a cleaner way to prevent cycles in the evaluations?
-                (self.request_depth <= 1 || matches!(
-                    rr.record_type(),
-                    RecordType::DNSKEY | RecordType::DS | RecordType::NSEC | RecordType::NSEC3 | RecordType::SOA,
-                ))
+                let kind = rr.record_type();
+                // Nested lookups only need the records that establish a chain
+                // of trust and the alias at the exact DS policy probe name.
+                kind != RecordType::RRSIG
+                    && (self.request_depth <= 1
+                        || matches!(
+                            kind,
+                            RecordType::DNSKEY
+                                | RecordType::DS
+                                | RecordType::NSEC
+                                | RecordType::NSEC3
+                                | RecordType::SOA
+                        )
+                        || (inspect_ds_signal
+                            && kind == RecordType::CNAME
+                            && rr.name == query.name))
             })
             .map(|rr| (rr.name.clone(), rr.record_type()))
         {
@@ -1410,9 +1454,12 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         // Applying this policy to the lookup itself would recursively ask
         // whether its parent-side DS and denial RRsets need the same signal.
         let query = Query::query(zone.clone(), RecordType::DS);
-        let mut lookup = self.clone_with_context();
+        let mut lookup = self.clone();
         lookup.validation_policy = ValidationPolicy::AnyValid;
-        let response = lookup.lookup(query.clone(), options).first_answer().await;
+        let response = lookup
+            .send_for_validation(DnsRequest::from_query(query.clone(), options), true)
+            .first_answer()
+            .await;
         let response = match response {
             Ok(response) => response,
             Err(net) => {
@@ -1464,18 +1511,11 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
     pub fn inner(&self) -> &H {
         &self.handle
     }
-}
-
-impl<H: DnsHandle> DnsHandle for DnssecDnsHandle<H> {
-    type Response = Pin<Box<dyn Stream<Item = Result<DnsResponse, NetError>> + Send>>;
-    type Runtime = H::Runtime;
-
-    fn is_verifying_dnssec(&self) -> bool {
-        // This handler is always verifying...
-        true
-    }
-
-    fn send(&self, mut request: DnsRequest) -> Self::Response {
+    fn send_for_validation(
+        &self,
+        mut request: DnsRequest,
+        inspect_ds_signal: bool,
+    ) -> <Self as DnsHandle>::Response {
         // backstop
         if self.request_depth > request.options().max_request_depth {
             error!("exceeded max validation depth");
@@ -1513,8 +1553,21 @@ impl<H: DnsHandle> DnsHandle for DnssecDnsHandle<H> {
         Box::pin(self.handle.send(request).then(move |result| {
             handle
                 .clone()
-                .verify_response(result, query.clone(), options)
+                .verify_response(result, query.clone(), options, inspect_ds_signal)
         }))
+    }
+}
+
+impl<H: DnsHandle> DnsHandle for DnssecDnsHandle<H> {
+    type Response = Pin<Box<dyn Stream<Item = Result<DnsResponse, NetError>> + Send>>;
+    type Runtime = H::Runtime;
+
+    fn is_verifying_dnssec(&self) -> bool {
+        true
+    }
+
+    fn send(&self, request: DnsRequest) -> Self::Response {
+        self.send_for_validation(request, false)
     }
 }
 
@@ -2153,9 +2206,27 @@ impl Hash for ValidationCacheKey {
     }
 }
 
-/// Return the terminal question for a bounded, fully authenticated CNAME-only
-/// chain with an authoritative negative response. Leave positive answers and
-/// other response shapes to their normal validation paths.
+fn authenticated_ds_alias(query: &Query, answers: &[Record]) -> bool {
+    let owner = query.name();
+    let at_owner = || answers.iter().filter(|record| &record.name == owner);
+    let mut aliases = at_owner().filter(|record| record.record_type() == RecordType::CNAME);
+    aliases
+        .next()
+        .is_some_and(|alias| alias.proof == Proof::Secure)
+        && aliases.next().is_none()
+        && !at_owner().any(|record| record.record_type() == RecordType::DS)
+        && at_owner().any(|record| {
+            record.proof == Proof::Secure
+                && record.try_borrow::<RRSIG>().is_some_and(|sig| {
+                    sig.data().input().type_covered == RecordType::CNAME
+                        && sig.data().input().num_labels == owner.num_labels()
+                })
+        })
+}
+
+/// Return the terminal question for an unambiguous bounded CNAME chain. Each
+/// hop must be secure or provably insecure. An insecure hop keeps its proof
+/// status when the signed denial at the target verifies.
 fn negative_alias_target(query: &Query, message: &DnsResponse) -> Option<Query> {
     if matches!(
         query.query_type(),
@@ -2172,7 +2243,9 @@ fn negative_alias_target(query: &Query, message: &DnsResponse) -> Option<Query> 
     let mut aliases = Vec::new();
     for record in &message.answers {
         match &record.data {
-            RData::CNAME(target) if record.proof == Proof::Secure && aliases.len() < 8 => {
+            RData::CNAME(target)
+                if matches!(record.proof, Proof::Secure | Proof::Insecure) && aliases.len() < 8 =>
+            {
                 aliases.push((&record.name, &target.0));
             }
             RData::DNSSEC(DNSSECRData::RRSIG(sig))
@@ -2601,7 +2674,7 @@ mod test {
     use test_support::subscribe;
 
     #[test]
-    fn authenticated_alias_denial_uses_only_a_complete_unambiguous_chain() {
+    fn alias_denial_uses_only_a_complete_unambiguous_chain_with_known_proofs() {
         use crate::proto::op::{DnsResponse, Message, OpCode};
         let name = |s: &str| Name::from_ascii(s).unwrap();
         let start = name("alias.test.");
@@ -2654,9 +2727,17 @@ mod test {
         ] {
             assert!(target(chain, &query, &soa).is_none());
         }
-        let mut unverified = last;
-        unverified.proof = Proof::Indeterminate;
-        assert!(target(vec![first.clone(), unverified], &query, &soa).is_none());
+        let mut insecure = last;
+        insecure.proof = Proof::Insecure;
+        assert_eq!(
+            target(vec![first.clone(), insecure.clone()], &query, &soa),
+            Some(Query::query(end, A))
+        );
+        for proof in [Proof::Indeterminate, Proof::Bogus] {
+            let mut unverified = insecure.clone();
+            unverified.proof = proof;
+            assert!(target(vec![first.clone(), unverified], &query, &soa).is_none());
+        }
         assert!(target(vec![first.clone()], &Query::query(start.clone(), DS), &soa).is_none());
         soa.proof = Proof::Insecure;
         assert!(target(vec![first], &query, &soa).is_none());
