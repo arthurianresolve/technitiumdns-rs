@@ -43,8 +43,10 @@ records the earlier startup rejection and current daemon checks. Cases:
 
 Required hybrid TLS also passed the capped DoH ECS forwarding trial.
 Separate signed paired replays covered IPv4 and IPv6 client subnets over
-HTTP/2 on IPv4 loopback. Native IPv6 transport endpoints and direct Rust
-cache inspection remain open for Q043.
+HTTP/2 on IPv4 loopback. Direct Rust cache observations verified the selected
+scope and proof. A separate [IPv6 BIND replay](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#ipv6-encrypted-forwarding-and-pinned-bind-reproduction) measured hybrid and
+classical-only groups over native DoT and DoH/2. Signed ECS on that IPv6
+transport remains open for Q043.
 [Signed DoH ECS evidence](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signed-ipv6-ecs-over-http2)
 
 These are local candidate checks. Historical S03 acceptance and integrated

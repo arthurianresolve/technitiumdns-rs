@@ -14,6 +14,8 @@ from observe_expired_stale_cache import check_record as verify_expired_stale_cac
 from observe_plain_cache import verify_record as verify_plain_cache_record
 from replay_stale_referral_recovery import verify_recovery
 from signed_doh_ecs_record import verify as verify_signed_doh_ecs
+from check_bind_ipv6_forwarding import verify as verify_bind_ipv6
+from check_bind_parent_ds import check_trial as verify_bind_iterative_trial
 from observe_signed_doh_cache import check_cache as verify_signed_doh_cache
 from observe_stale_referral_cache import verify_record as verify_stale_referral_cache_record
 from runtime_source import validate_runtime_source
@@ -3556,6 +3558,23 @@ pq_previous_peer = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-9f3b9e2.j
 pq_ipv6_peer = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-b8f2a51.json',
     '2c6d9b54bb15d293f4a46aa67a6f3a13721a39413f884cae8e8da6e58da23cfa',
     'b8f2a51864ac46bcae5afdfa824e31b41ce3e58e', require_current=False)
+bind_paths = [s05 / f'pq-dnssec-bind-{route}-4b36462.json' for route in ('ipv6', 'iterative')]
+verify_group(ROOT, bind_paths, '206aaabf71f6d4580f4f397d376de3343894640d77df3f0b59a7297b2320cf3c',
+             'S05 BIND encrypted IPv6 and iterative reruns')
+bind_ipv6, bind_iterative = [json.loads(p.read_bytes()) for p in bind_paths]
+verify_bind_ipv6(bind_ipv6)
+bind_previous = json.loads((s05 / bind_iterative['matching_trials_from']).read_bytes())
+if (any(bind_iterative[k] != bind_ipv6[k] for k in ('daemon_sha256', 'named_sha256', 'source_commit'))
+        or bind_iterative['fixture_sha256'] != bind_previous['fixture_sha256']
+        or bind_iterative['cargo_lock_sha256'] != hashlib.sha256((ROOT / 'Cargo.lock').read_bytes()).hexdigest()
+        or bind_iterative['trials_sha256'] != hashlib.sha256(json.dumps(
+            bind_previous['trials'], sort_keys=True, separators=(',', ':')).encode()).hexdigest()):
+    raise ValueError('BIND iterative repetition differs from the original schedule or build pair')
+for row in bind_previous['trials']:
+    for run in ('first', 'repeat'):
+        verify_bind_iterative_trial(row[run])
+print('S05 BIND IPv6 DoT and DoH passed 64 trials. The 14 iterative trials reproduced the earlier outcomes.')
+
 pq_short = CURRENT_PQ_REPLAY[:7]
 pq_mtl_current = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
     '9c67e0a5d4e421da92a7219780bfc51e857c9ddffd4f209a41bda9ecda6e27b0',

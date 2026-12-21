@@ -249,7 +249,8 @@ independent deviation review remain open.
 For Q043, the signed HTTP/2 replay retained the recorded fixture outcomes for
 IPv4 and IPv6 client ECS prefixes over IPv4 loopback. A disposable Rust
 observer verified the returned cache entry, proof and scope on all 48 lookups.
-Native IPv6 transport endpoints, broader view and route coverage, and deviation
+A separate [BIND replay](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#ipv6-encrypted-forwarding-and-pinned-bind-reproduction) covers IPv6 DoT and DoH with algorithm 18.
+Signed ECS on IPv6 transport, broader view and route coverage, and deviation
 review remain open.
 [Signed DoH ECS cache comparison](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#selected-rust-cache-entries-over-http2)
 
