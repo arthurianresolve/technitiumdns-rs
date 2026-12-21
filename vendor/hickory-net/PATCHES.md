@@ -65,3 +65,11 @@ chain (RFC 2308 §2.1). Each CNAME must already be secure, the chain must be
 unambiguous and bounded, and the SOA must be secure. Wildcard expansion and
 DS/DNSKEY lookups retain their existing proof paths. The PowerDNS Recursor
 comparison exercises the public daemon path for algorithm-18 NSEC responses.
+
+The strict advertised-PQ validator reuses authenticated positive DS
+classification from DNSKEY validation within a single validation request.
+The bounded table keeps the signer name, policy signal and validity window.
+It admits an exact signed DS answer and checks the monotonic TTL and RRSIG
+times before reuse. A later client request still checks its delegation.
+The focused regression counts DS queries on distinct A and AAAA lookups.
+The lifetime controls cover zero TTL, truncated and insecure responses.

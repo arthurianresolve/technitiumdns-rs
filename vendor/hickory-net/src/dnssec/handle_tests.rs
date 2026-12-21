@@ -2,7 +2,7 @@
 
 use std::{
     collections::HashMap,
-    net::Ipv4Addr,
+    net::{Ipv4Addr, Ipv6Addr},
     pin::Pin,
     sync::{Arc, Mutex},
     time::Duration,
@@ -14,7 +14,7 @@ use futures_util::{
 };
 use time::OffsetDateTime;
 
-use super::{DnssecDnsHandle, ValidationPolicy};
+use super::{AuthenticatedDsSignal, DnssecDnsHandle, ValidationPolicy};
 use crate::{
     error::NetError,
     proto::{
@@ -24,10 +24,10 @@ use crate::{
             Algorithm, DigestType, DnssecSigner, Proof, PublicKey, PublicKeyBuf, SigningKey,
             TrustAnchors,
         },
-        op::{DnsRequest, DnsRequestOptions, DnsResponse, Message, Query, ResponseCode},
+        op::{DnsRequest, DnsRequestOptions, DnsResponse, Message, OpCode, Query, ResponseCode},
         rr::{
-            rdata::{A, CNAME, NS, SOA},
-            DNSClass, LowerName, Name, RData, Record, RecordSet, RecordType,
+            rdata::{A, AAAA, CNAME, NS, SOA},
+            DNSClass, LowerName, Name, RData, Record, RecordSet, RecordType, SerialNumber,
         },
     },
     runtime::TokioRuntimeProvider,
@@ -93,6 +93,103 @@ async fn unanchored_dnskey_authenticates_through_parent_ds() {
     let response = lookup_dnskeys(&handle, &zone).await.unwrap();
     assert!(response.answers.iter().any(|r| r.proof == Proof::Secure));
     assert_eq!(queries.count(&zone, RecordType::DS), 1);
+}
+
+/// Reuse an authenticated positive delegation for the strict-policy check
+/// during one request. A later question must check the delegation again.
+#[tokio::test]
+async fn advertised_pq_policy_reuses_only_current_request_ds_signal() {
+    let root = signer(Name::root());
+    let zone = Name::from_ascii("child.").unwrap();
+    let child = signer(zone.clone());
+    let mut responses = HashMap::new();
+    canned_response(
+        &mut responses,
+        &Name::root(),
+        RecordType::DNSKEY,
+        sign([dnskey(&root)], &root),
+    );
+    canned_response(
+        &mut responses,
+        &zone,
+        RecordType::DS,
+        sign([ds(&child, &child.key().to_public_key().unwrap())], &root),
+    );
+    canned_response(
+        &mut responses,
+        &zone,
+        RecordType::DNSKEY,
+        sign([dnskey(&child)], &child),
+    );
+    for (record_type, data) in [
+        (RecordType::A, RData::A(A(Ipv4Addr::new(192, 0, 2, 1)))),
+        (RecordType::AAAA, RData::AAAA(AAAA(Ipv6Addr::LOCALHOST))),
+    ] {
+        canned_response(
+            &mut responses,
+            &zone,
+            record_type,
+            sign([Record::from_rdata(zone.clone(), TTL, data)], &child),
+        );
+    }
+    let (handle, queries) = test_handle(responses, &root);
+    let strict = handle.validation_policy(ValidationPolicy::RequireAdvertisedPostQuantum);
+    for (record_type, expected_ds_queries) in [(RecordType::A, 1), (RecordType::AAAA, 2)] {
+        let reply = strict
+            .lookup(
+                Query::query(zone.clone(), record_type),
+                DnsRequestOptions::default(),
+            )
+            .first_answer()
+            .await
+            .unwrap();
+        assert!(reply
+            .answers
+            .iter()
+            .any(|r| r.proof == Proof::Secure && r.record_type() == record_type));
+        assert_eq!(queries.count(&zone, RecordType::DS), expected_ds_queries);
+    }
+}
+
+#[test]
+fn authenticated_ds_signal_checks_ttl_signature_time_and_response_shape() {
+    let root = signer(Name::root());
+    let zone = Name::from_ascii("child.").unwrap();
+    let child = signer(zone.clone());
+    let mut records = sign([ds(&child, &child.key().to_public_key().unwrap())], &root);
+    for record in &mut records {
+        record.proof = Proof::Secure;
+    }
+    let mut message = Message::response(0, OpCode::Query);
+    message.add_answers(records);
+    let started = std::time::Instant::now();
+    let response = |message| DnsResponse::from_message(message).unwrap();
+    let signal =
+        AuthenticatedDsSignal::from_response(&response(message.clone()), &zone, started).unwrap();
+    assert!(!signal.requires_pq);
+    assert!(signal.is_live(signal.inception, started));
+    assert!(!signal.is_live(signal.inception, started + Duration::from_secs(TTL.into())));
+    assert!(!signal.is_live(signal.expiration, started));
+    assert!(!signal.is_live(
+        SerialNumber::new(signal.inception.get().wrapping_sub(1)),
+        started
+    ));
+
+    let mut zero_ttl = message.clone();
+    zero_ttl.answers[0].ttl = 0;
+    let zero = AuthenticatedDsSignal::from_response(&response(zero_ttl), &zone, started).unwrap();
+    assert!(!zero.is_live(zero.inception, started));
+
+    let mut insecure = message.clone();
+    insecure.answers[0].proof = Proof::Insecure;
+    assert!(AuthenticatedDsSignal::from_response(&response(insecure), &zone, started).is_none());
+    let unrelated = Name::from_ascii("another.").unwrap();
+    assert!(
+        AuthenticatedDsSignal::from_response(&response(message.clone()), &unrelated, started)
+            .is_none()
+    );
+    message.metadata.truncation = true;
+    assert!(AuthenticatedDsSignal::from_response(&response(message), &zone, started).is_none());
 }
 
 /// S05-PQ-DNSSEC-001 (Q044): BIND's independently signed algorithm-18 DNSKEY

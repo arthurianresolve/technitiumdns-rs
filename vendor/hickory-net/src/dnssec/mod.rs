@@ -76,6 +76,12 @@ fn post_quantum_algorithm(algorithm: Algorithm) -> bool {
     matches!(algorithm, Algorithm::MLDSA44 | Algorithm::MTLMLDSA44)
 }
 
+fn supported_pq_ds(ds: &DS) -> bool {
+    ds.algorithm().is_supported()
+        && post_quantum_algorithm(ds.algorithm())
+        && ds.digest_type().is_supported()
+}
+
 fn pq_path_required(rrset: &RecordSet) -> ProofError {
     ProofError::new(
         Proof::Bogus,
@@ -102,6 +108,8 @@ pub struct DnssecDnsHandle<H> {
     validation_cache: ValidationCache,
     mtl_ladder_cache: Arc<MtlLadderCache>,
     validation_policy: ValidationPolicy,
+    // The top-level strict request creates this table for its validation clones.
+    ds_signals: Option<Arc<Mutex<LruCache<LowerName, AuthenticatedDsSignal>>>>,
 }
 
 impl<H: DnsHandle> DnssecDnsHandle<H> {
@@ -134,6 +142,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             validation_cache: ValidationCache::new(DEFAULT_VALIDATION_CACHE_SIZE),
             mtl_ladder_cache: Arc::new(MtlLadderCache::default()),
             validation_policy: ValidationPolicy::AnyValid,
+            ds_signals: None,
         }
     }
 
@@ -911,6 +920,11 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         zone: Name,
         options: DnsRequestOptions,
     ) -> Result<Vec<Record<DS>>, ProofError> {
+        let signal_window = self
+            .ds_signals
+            .as_ref()
+            .filter(|_| self.validation_policy == ValidationPolicy::RequireAdvertisedPostQuantum)
+            .map(|signals| (signals, Instant::now()));
         let mut response = match self
             .lookup(Query::query(zone.clone(), RecordType::DS), options)
             .first_answer()
@@ -935,6 +949,12 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             .any(|r| r.proof.is_secure())
         {
             // This is a secure DS RRset.
+            if let Some((signals, signal)) = signal_window.and_then(|(signals, started)| {
+                AuthenticatedDsSignal::from_response(&response, &zone, started)
+                    .map(|signal| (signals, signal))
+            }) {
+                signals.lock().insert(LowerName::from(&zone), signal);
+            }
             let all_records = mem::take(&mut response.answers)
                 .into_iter()
                 .filter_map(|r| {
@@ -1374,6 +1394,18 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             return Ok(false);
         }
 
+        if let Some(signals) = &self.ds_signals {
+            let signal = signals.lock().get_mut(&LowerName::from(zone)).copied();
+            if let Some(signal) = signal.filter(|signal| {
+                let wall = SerialNumber::new(
+                    <H::Runtime as RuntimeProvider>::Timer::current_time() as u32,
+                );
+                signal.is_live(wall, Instant::now())
+            }) {
+                return Ok(signal.requires_pq);
+            }
+        }
+
         // Inspect the authenticated DS signal using ordinary DNSSEC rules.
         // Applying this policy to the lookup itself would recursively ask
         // whether its parent-side DS and denial RRsets need the same signal.
@@ -1405,9 +1437,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             if !record.proof.is_secure() {
                 return Err(ProofError::ds_should_exist(zone.clone()));
             }
-            requires_pq |= ds.data().algorithm().is_supported()
-                && post_quantum_algorithm(ds.data().algorithm())
-                && ds.data().digest_type().is_supported();
+            requires_pq |= supported_pq_ds(ds.data());
         }
 
         Ok(requires_pq)
@@ -1426,6 +1456,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             validation_cache: self.validation_cache.clone(),
             mtl_ladder_cache: Arc::clone(&self.mtl_ladder_cache),
             validation_policy: self.validation_policy,
+            ds_signals: self.ds_signals.clone(),
         }
     }
 
@@ -1467,7 +1498,12 @@ impl<H: DnsHandle> DnsHandle for DnssecDnsHandle<H> {
             ))));
         };
 
-        let handle = self.clone_with_context();
+        let mut handle = self.clone_with_context();
+        if self.request_depth == 0
+            && self.validation_policy == ValidationPolicy::RequireAdvertisedPostQuantum
+        {
+            handle.ds_signals = Some(Arc::new(Mutex::new(LruCache::new(16))));
+        }
         request.edns.get_or_insert_with(Edns::new).enable_dnssec();
 
         request.metadata.authentic_data = true;
@@ -1906,6 +1942,60 @@ struct RrsetProof {
     adjusted_ttl: Option<u32>,
     rrsig_index: Option<usize>,
     mtl_signature: Option<Vec<u8>>,
+}
+
+#[derive(Clone, Copy)]
+struct AuthenticatedDsSignal {
+    requires_pq: bool,
+    expires_at: Instant,
+    inception: SerialNumber,
+    expiration: SerialNumber,
+}
+
+impl AuthenticatedDsSignal {
+    fn from_response(response: &DnsResponse, zone: &Name, started: Instant) -> Option<Self> {
+        if response.response_code != ResponseCode::NoError || response.truncation {
+            return None;
+        }
+
+        let mut requires_pq = false;
+        let mut ds_ttl = None::<u32>;
+        let mut signature = None;
+        for record in &response.answers {
+            if &record.name != zone {
+                return None;
+            }
+            match &record.data {
+                RData::DNSSEC(DNSSECRData::DS(ds)) if record.proof.is_secure() => {
+                    requires_pq |= supported_pq_ds(ds);
+                    ds_ttl = Some(ds_ttl.map_or(record.ttl, |ttl| ttl.min(record.ttl)));
+                }
+                RData::DNSSEC(DNSSECRData::RRSIG(sig))
+                    if sig.input().type_covered == RecordType::DS =>
+                {
+                    if record.proof.is_secure() {
+                        signature = Some((sig.input(), record.ttl));
+                    }
+                }
+                _ => return None,
+            }
+        }
+
+        let (sig, sig_ttl) = signature?;
+        // The signed answer can spend part of its TTL waiting for parent
+        // authentication, so measure the reuse window from lookup start.
+        let ttl = ds_ttl?.min(sig_ttl).min(sig.original_ttl);
+        Some(Self {
+            requires_pq,
+            expires_at: started + Duration::from_secs(ttl.into()),
+            inception: sig.sig_inception,
+            expiration: sig.sig_expiration,
+        })
+    }
+
+    fn is_live(self, wall: SerialNumber, now: Instant) -> bool {
+        now < self.expires_at && wall >= self.inception && wall < self.expiration
+    }
 }
 
 #[derive(Clone)]
