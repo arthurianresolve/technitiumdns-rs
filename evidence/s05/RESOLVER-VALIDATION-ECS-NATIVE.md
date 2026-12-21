@@ -98,3 +98,6 @@ The comparator command was:
 The exact run used `git fetch origin dev` and checked HEAD and origin/dev
 before each test and comparison. Production Rust builds and offline evidence
 replay require no .NET runtime or development trust-anchor feature.
+
+The [signed IPv4 DoH replay](RESOLVER-DOT-ECS-CANDIDATE.md#signed-ipv4-ecs-over-http2)
+repeated the six-client valid and altered-signature schedules over authenticated HTTP/2.

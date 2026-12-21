@@ -1,0 +1,51 @@
+import json
+from pathlib import Path
+import unittest
+
+from replay_stale_referral_recovery import verify_recovery
+
+
+BASE = Path(__file__).resolve().parents[2] / 'evidence/s05'
+
+
+class RecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.record = json.loads((BASE / 'resolver-stale-referral-recovery-9f3b9e2.json').read_bytes())
+        self.publication = json.loads((BASE / 'resolver-stale-referral-cache-9f3b9e2.json').read_bytes())
+        stock = json.loads((BASE / self.publication['reports'][2]['path']).read_bytes())
+        self.stock_sha = stock['provenance']['daemon_executable_sha256']
+
+    def rejects(self, reason):
+        with self.assertRaisesRegex(ValueError, reason):
+            verify_recovery(self.record, self.publication, self.stock_sha)
+
+    def test_missing_client_phases(self):
+        self.record['observer'][0]['phases'].clear()
+        self.rejects('schedule differs')
+
+    def test_wrong_retry_interval(self):
+        self.record['stock'][1]['retry_secs'] = 0
+        self.rejects('schedule differs')
+
+    def test_stale_warm_reply(self):
+        self.record['stock'][0]['phases'][-1]['reply']['address'] = '192.0.2.1'
+        self.rejects('warm recovery reply differs')
+
+    def test_recovery_after_both_deadlines(self):
+        for trial, reason in zip(self.record['observer'], ('retry expiry', 'stale expiry'), strict=True):
+            with self.subTest(stale_secs=trial['stale_secs']):
+                for phase in trial['phases'][3:]:
+                    phase['start_ns'] += 30_000_000_000
+                    phase['finish_ns'] += 30_000_000_000
+                self.rejects(reason)
+                for phase in trial['phases'][3:]:
+                    phase['start_ns'] -= 30_000_000_000
+                    phase['finish_ns'] -= 30_000_000_000
+
+    def test_active_retry_after_replacement(self):
+        self.record['publications'][-1]['entries'][0]['retry_active'] = True
+        self.rejects('replacement retained stale retry state')
+
+    def test_observer_binary_substitution(self):
+        self.record['observer'][0]['daemon_sha256'] = self.stock_sha
+        self.rejects('executable differs')

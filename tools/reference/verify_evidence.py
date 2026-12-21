@@ -12,6 +12,8 @@ from compare_resolver_ecs_unsolicited_doh2 import require_doh
 from observe_cache import verify_pair as verify_cache_pair
 from observe_expired_stale_cache import check_record as verify_expired_stale_cache
 from observe_plain_cache import verify_record as verify_plain_cache_record
+from replay_stale_referral_recovery import verify_recovery
+from signed_doh_ecs_record import verify as verify_signed_doh_ecs
 from observe_stale_referral_cache import verify_record as verify_stale_referral_cache_record
 from runtime_source import validate_runtime_source
 from compare_pq_policy import verify_record as verify_pq_policy_record
@@ -1963,6 +1965,14 @@ for revision, expected_digest in [
             raise ValueError(f'S05 {revision} stale-referral client or peer outcome changed')
 print(f'S05 current {current_s05_short} stale-referral stock and observer pairs retain historical client, peer and cache publication outcomes; independent review remains open.')
 
+recovery_path = s05 / 'resolver-stale-referral-recovery-9f3b9e2.json'
+verify_group(ROOT, [recovery_path], 'ed057002db918bdfd2684fdd8b523c9d99e6a7c6703b32c59f16269b4022d1a5',
+             'S05 stale-referral deadline recovery')
+publication = json.loads((s05 / 'resolver-stale-referral-cache-9f3b9e2.json').read_bytes())
+stock = json.loads((s05 / publication['reports'][2]['path']).read_bytes())
+verify_recovery(json.loads(recovery_path.read_bytes()), publication, stock['provenance']['daemon_executable_sha256'])
+print('S05 stale-referral recovery verified both deadline orders on the stock and instrumented executables.')
+
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)
 validation_reference_bytes = (s05 / 'resolver-validation-reference.json').read_bytes()
@@ -2979,6 +2989,12 @@ if (capped_doh['input_sha256'] != capped_original['input_sha256']
         != {k: v for k, v in capped_original['observation'].items() if k != 'tls_names'}):
     raise ValueError('S05 original HTTP/2 capped ECS provenance or DNS outcomes changed')
 print('S05 original HTTPS ECS pair matched DoT cold and warm cache results over HTTP/2 POST.')
+
+signed_doh_path = s05 / 'resolver-validation-ecs-doh2.json'
+verify_group(ROOT, [signed_doh_path], '6ef505fbb7ff840e4594c8c57c5961cfedef645f274d9205e518f3589684ef88',
+             'S05 signed IPv4 ECS over HTTP/2')
+verify_signed_doh_ecs(json.loads(signed_doh_path.read_bytes()))
+print('S05 signed HTTP/2 ECS verified 48 client observations and ordered peer traces in two isolated captures.')
 
 ecs_unsolicited_dot_input_path = s05 / 'resolver-ecs-unsolicited-dot-inputs.json'
 ecs_unsolicited_dot_report_path = s05 / 'resolver-ecs-unsolicited-dot-reference.json'

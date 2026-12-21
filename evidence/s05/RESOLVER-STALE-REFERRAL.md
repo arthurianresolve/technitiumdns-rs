@@ -202,6 +202,27 @@ At `baad7c8` the [stock and instrumented repeats](resolver-stale-referral-cache-
 again retained one 1,134-byte eligible A with active retry and zero failures
 or flights. The capture also exercised recovery under both deadline orders.
 
+## Offline recovery check at `9f3b9e2`
+
+The recovery checker previously accepted a trial with its five client replies
+removed and another with the retry interval set to zero. The corrected checker
+validates each client ID, response, TTL range, EDE, phase and configured
+deadline. Monotonic send and receive times bound each publication and show
+that the recovery query finished before the second deadline. The replay
+used capture tools at `05b172e`. It links the four process IDs and executable digests to the stock
+and observer binaries from the [publication capture](resolver-stale-referral-cache-9f3b9e2.json).
+The [recovery record](resolver-stale-referral-recovery-9f3b9e2.json) includes
+the observations needed for offline verification.
+
+With the retry deadline first (10 s retry, 20 s stale window) and with the
+stale deadline first (10 s retry, 3 s stale window), the client received the
+stale A during backoff, then the replacement A at recovery and on the warm read.
+Each observer recorded the original 1,134-byte entry with active retry after
+the referral. Replacement published a single fresh TTL-60 entry with retry
+cleared, zero failure entries and zero flights. The frozen original schedule
+ends before recovery. Its empty response to the referral remains a pending
+compatibility decision.
+
 ## Reproduce
 
 Run from the repository root with the pinned isolated reference build present:

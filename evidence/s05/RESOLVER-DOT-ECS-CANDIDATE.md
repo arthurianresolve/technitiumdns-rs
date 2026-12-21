@@ -55,8 +55,7 @@ for 100 ms for a new connection. The same schedule passed with required
 hybrid TLS and with classical TLS under the default policy. Required mode
 rejected a classical-only peer, a trusted wrong-name certificate and an
 untrusted certificate before an application query. These are nonvalidating
-IPv4 forwarding trials. Signed DoH ECS, IPv6 route comparison and direct
-Rust cache enumeration remain open under Q043.
+IPv4 forwarding trials. The signed IPv4 comparison below uses the default TLS policy.
 [Daemon regression](../../crates/tdnsd/tests/resolver_tls_policy.rs)
 
 At `9f3b9e2`, the locked workspace passed 957 tests with 14 ignored.
@@ -72,6 +71,33 @@ Those policy scenarios use DoT for their encrypted routes.
 Reproduce the original and Rust HTTP/2 cases with
 `bash tools/reference/capture_resolver_reply.sh --ecs-capped-doh2` and
 `cargo +1.99.1 test --locked --offline -p tdnsd --test resolver_tls_policy`.
+
+## Signed IPv4 ECS over HTTP/2
+
+Two loopback-only captures replayed the six frozen S05-ECS-001 client queries
+on each implementation with a valid Ed25519 A RRset and with its altered
+signature. All 48 client replies and the ordered peer observations matched
+each implementation’s reviewed UDP fixture on the compared fields. A separate
+authenticated HTTP/2 read of each peer’s DNSKEY and signed A bound the client
+RRSIG bytes to the fixture. The capture verified Ed25519 validity for the
+valid fixture and rejection for the altered one. This case covers algorithm 15.
+[Paired record](resolver-validation-ecs-doh2.json)
+
+| Observation | Pinned original | Rust daemon |
+| --- | --- | --- |
+| Cumulative peer requests after cold/warm CD on two subnets, then cold/warm checking on the first | 8, 8, 9, 9, 9, 9 | 1, 1, 2, 2, 10, 10 |
+| Valid signed reply with CD set | AD set | AD clear |
+| Checked replies, including the warm repeat | Valid A with AD, altered signature yields SERVFAIL | Same |
+| A and validation metadata queries | A carried capped /24 ECS, DNSKEY and DS carried no ECS | Same |
+| Client ECS response | Cold CD returned /24, other reads returned the client /32 | All reads returned the client /32 |
+
+The original runner also queried its cache directly. Rust warm reuse is
+inferred from the client reply and unchanged peer count. IPv6 DoH ECS,
+direct Rust cache enumeration for this schedule and independent compatibility
+review remain open. Reproduce with `bash tools/reference/capture_signed_doh_ecs.sh`
+after reference bootstrap, with curl HTTP/2 and Python cryptography 43.0.0.
+The offline check reconstructs the observation digests from the committed
+fixtures and needs only the Python standard library and Git.
 
 ## Reproduction
 
