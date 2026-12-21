@@ -410,3 +410,13 @@ race replay, direct cache-state evidence and independent review remain open.
 The `8dd1782` source-bound pairs above predate this change. The offline
 verifier checks them against their captured commits and does not claim that
 they establish behavior on this candidate.
+
+Two [current-source timeout-fallback daemon runs](resolver-timeout-fallback-native-current-35982ed/comparison.json)
+at `35982ed` again returned the original A/TTL and `[2,0]` peer work. Nine
+mutation controls rejected altered reports. A separate [current-source
+TTL-zero denial pair](resolver-ecs-zero-denial-native-current-35982ed/comparison.json)
+kept the prior typed client and peer outcomes and rejected nine controls.
+These sequential schedules do not exercise late plain versus complete reply
+ordering. The ignored `.reference/` captures retain raw traces; only the
+synthetic reports are committed. Direct daemon cache-state observation,
+individual deviation review and integrated S05 acceptance remain open.
