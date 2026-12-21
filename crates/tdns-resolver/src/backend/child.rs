@@ -19,7 +19,7 @@ use hickory_resolver::{
             rdata::{DNSKEY, RRSIG},
         },
         op::{DnsRequest, DnsRequestOptions, DnsResponse, Message, Query, ResponseCode},
-        rr::{LowerName, Name, RecordType},
+        rr::{LowerName, Name, Record, RecordType},
     },
 };
 use std::{
@@ -137,13 +137,40 @@ impl Authority {
             msg.authorities.clear();
         }
         if self.anchors.is_some() {
-            let mut records = msg.answers.iter().chain(&msg.authorities).peekable();
-            if records.peek().is_none() || records.any(|rr| rr.proof != Proof::Secure) {
+            if msg.answers.is_empty() && msg.authorities.is_empty() {
                 return Err(Failure::Bogus);
             }
+            keep_verified(&mut msg.answers)?;
+            keep_verified(&mut msg.authorities)?;
         }
         Ok(msg)
     }
+}
+
+// Hickory marks the signature it used to authenticate an RRset. During a
+// rollover the other signatures on that RRset can remain unverified.
+fn keep_verified(records: &mut Vec<Record>) -> Result<(), Failure> {
+    if records.iter().all(|rr| rr.proof == Proof::Secure) {
+        return Ok(());
+    }
+
+    let rrset = |rr: &Record| {
+        rr.try_borrow::<RRSIG>()
+            .map(|sig| sig.data().input().type_covered)
+    };
+    let proven: std::collections::HashSet<_> = records
+        .iter()
+        .filter(|rr| rr.proof == Proof::Secure)
+        .filter_map(|rr| Some((&rr.name, rr.dns_class, rrset(rr)?)))
+        .collect();
+    for rr in records.iter().filter(|rr| rr.proof != Proof::Secure) {
+        let covered = rrset(rr).ok_or(Failure::Bogus)?;
+        if !proven.contains(&(&rr.name, rr.dns_class, covered)) {
+            return Err(Failure::Bogus);
+        }
+    }
+    records.retain(|rr| rr.proof == Proof::Secure);
+    Ok(())
 }
 
 /// Apply the same cut to the client's question and validator-generated work.
@@ -209,4 +236,58 @@ fn terminal(zone: &Name, query: &Query, reply: &DnsResponse) -> bool {
                     None => requested(rr.record_type()),
                 }
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hickory_resolver::proto::rr::DNSClass;
+
+    #[test]
+    fn s05_pq_dnssec_002_child_keeps_only_proven_rollover_signatures() {
+        let wire =
+            include_bytes!("../../../../vendor/hickory-proto/src/dnssec/testdata/mtl_full.wire");
+        let mut records = Message::from_vec(wire).unwrap().answers;
+        for rr in &mut records {
+            rr.proof = Proof::Secure;
+        }
+        let mut alternate = records
+            .iter()
+            .find(|rr| {
+                rr.try_borrow::<RRSIG>()
+                    .is_some_and(|sig| sig.data().input().type_covered == RecordType::A)
+            })
+            .unwrap()
+            .clone();
+        alternate.proof = Proof::Indeterminate;
+        let mut overlap = records.clone();
+        overlap.push(alternate.clone());
+        keep_verified(&mut overlap).unwrap();
+        assert_eq!(overlap.len(), records.len());
+        assert!(overlap.iter().all(|rr| rr.proof == Proof::Secure));
+
+        let mut different_owner = alternate.clone();
+        different_owner.name = Name::root();
+        let mut different_class = alternate.clone();
+        different_class.dns_class = DNSClass::CH;
+        let mut bad_data = records
+            .iter()
+            .find(|rr| rr.record_type() == RecordType::A)
+            .unwrap()
+            .clone();
+        bad_data.proof = Proof::Bogus;
+        for rr in [different_owner, different_class, bad_data] {
+            let mut section = records.clone();
+            section.push(rr);
+            assert!(matches!(keep_verified(&mut section), Err(Failure::Bogus)));
+        }
+
+        // A secure AAAA signature cannot vouch for an unproven A signature.
+        records.retain(|rr| {
+            !rr.try_borrow::<RRSIG>()
+                .is_some_and(|sig| sig.data().input().type_covered == RecordType::A)
+        });
+        records.push(alternate);
+        assert!(matches!(keep_verified(&mut records), Err(Failure::Bogus)));
+    }
 }
