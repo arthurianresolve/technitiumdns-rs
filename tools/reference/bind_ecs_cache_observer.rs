@@ -10,7 +10,7 @@ impl Pool {
         let result = self
             .lookup_before_observation(key.clone(), address, ingress_deadline)
             .await;
-        if key.query.name().to_ascii() == "www.example.test." {
+        if address.is_some() {
             let state = self.state.lock().unwrap();
             let selected = result.as_ref().ok().and_then(|hit| {
                 state.scoped.values().flatten().find_map(|scope| {

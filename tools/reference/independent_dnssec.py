@@ -41,7 +41,7 @@ ROOT, COM, PARENT, LEAF = ZONES = tuple(map(dns.name.from_text, (
 EXPECTED = {'signed': 'secure', 'wrong_delegation_key': 'bogus', 'insecure_delegation': 'insecure'}
 
 
-def generate(spec, now, algorithm='ED25519'):
+def generate(spec, now, algorithm='ED25519', *, scoped_leaves=()):
     """Reuse the exact DNSKEYs, signed answer and upstream chain across all cases."""
     require(spec['name'] + '.' == LEAF.to_text(), 'unexpected S05 origin')
     if algorithm == 'ED25519':
@@ -56,7 +56,7 @@ def generate(spec, now, algorithm='ED25519'):
     def signed(signer, rrset):
         sig = dnssec.sign(rrset, private[signer], signer, keys[signer],
                           inception=now - 60, expiration=now + 3600)
-        return rrset, dns.rrset.from_rdata(rrset.name, TTL, sig)
+        return rrset, dns.rrset.from_rdata(rrset.name, rrset.ttl, sig)
 
     def delegation(parent, child, key):
         digest = dnssec.make_ds(child, key, 'SHA256')
@@ -79,6 +79,9 @@ def generate(spec, now, algorithm='ED25519'):
         'insecure_delegation': common | {(LEAF, DS): signed(PARENT, soa) + signed(PARENT, nsec),
                                          (LEAF, A): common[LEAF, A][:1]},
     }
+    for label, address, ttl in scoped_leaves:
+        require(label not in cases, 'duplicate synthetic DNSSEC variant')
+        cases[label] = common | {(LEAF, A): signed(LEAF, dns.rrset.from_text(LEAF, ttl, 'IN', 'A', address))}
     return keys[ROOT].key, cases
 
 
