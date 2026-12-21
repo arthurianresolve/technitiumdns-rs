@@ -97,6 +97,18 @@ these forks as unmodified crates.io packages. Project-owned changes remain in
 [critical decision scope](Technitium-Rust-Decision-Coverage.md#project-owned-vendored-changes);
 unchanged upstream implementation stays outside the project-owned denominator.
 
+### MTL runtime supplement — 21 December 2026
+
+Runtime `e55fb8f` adds algorithm-19 draft-07 verification in the project-owned
+Hickory patches. It uses RustCrypto ML-DSA-44 and cSHAKE128, resolver-owned
+bounded ladder caches, response-wide ladder selection and complete proof
+serving. The [candidate record](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
+links independent VeriSign vectors, OpenSSL/PyCryptodome DNS wire fixtures,
+the response-order before/after regression and two passing 42-workload daemon
+runs. Source-bound operational replays now include the full vendored runtime.
+This supplement leaves the historical source ledger unchanged; live fork
+interoperability, signing, MC/DC and independent acceptance remain open.
+
 ## 2. Source-to-port findings
 
 The links below point to immutable revisions. Findings describe inspected code, while the recommendations and impact statements are design proposals.

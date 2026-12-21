@@ -56,8 +56,63 @@ Its original Insecure result remains in the historical 32-workload reports.
 The pre-update assertion failure at `cf26740` was reproduced in
 `.reference/q044-mtl-before.log`.
 
-A clean-source daemon replay and final workspace checks are pending for this
-increment. The independent wire regression passes; it is not a live NSD or
-Unbound served-zone interoperability result. Q044, independent compatibility
-review, current integrated S05/S06 acceptance, signing, rollover, optional
-authenticated-DS require-PQ policy and S15 qualification remain open.
+## Source-bound daemon replay
+
+Two fresh isolated daemon runs passed all **42 workloads** at
+`e55fb8fae8ef9e2f49adfa59f2a50b4f8d065545`, with Rust 1.99.1 and locked offline
+dependencies. The [typed record](pq-dnssec-mtl-e55fb8f.json) retains both run
+manifests, binary hashes and the runtime source snapshot. The test PIDs were
+3513164 and 3514560; each run had only a loopback interface and a network
+namespace distinct from its parent. Namespace inode reuse between runs is
+permitted and was observed.
+
+Thirty-one historical cases retain exactly the `66f2fb9` typed outcomes.
+The mismatched algorithm-19 DS now yields Bogus, as required for a supported
+algorithm. Ten new algorithm-19 cases match their algorithm-18 counterparts
+for AD/CD, response codes, EDE, denial semantics, peer counts and UDP-to-TCP
+fallback. The offline verifier checks this correspondence, source binding,
+run identity and the SHA-256 of the public record. It does not derive new
+expected outcomes from the candidate output.
+
+Raw runs remain in `.reference/q044-dnssec-algorithm-runs/` under
+`run-3513164-1797821838289698115` and `run-3514560-1797821876477754798`.
+The existing reproduction command in the
+[earlier route record](PQ-DNSSEC-32-WORKLOAD-66F2FB9.md) runs the expanded
+suite. Disposable signing keys, traces and daemon logs remain outside Git.
+
+## Operational evidence refresh
+
+At the same source revision, two fresh runs passed each of:
+
+- [TTL-zero scoped denial](resolver-ecs-zero-denial-native-current-e55fb8f/comparison.json),
+  with nine comparator controls and independently checked original packets.
+- [EDNS timeout fallback](resolver-timeout-fallback-native-current-e55fb8f/comparison.json),
+  retaining the original cold/warm peer counts `[2, 0]` and nine controls.
+- [Late plain-reply cache publication](resolver-plain-late-cache-current-e55fb8f.json),
+  using a disposable instrumented daemon. Both processes retained one fresh
+  complete entry after the late plain reply; all six controls rejected changes.
+
+Earlier records remain historical. Current evidence now binds the complete
+`crates` and `vendor` trees, Cargo files, toolchain, optional `.cargo` settings
+and provenance checker. Four focused checker regressions cover modified and
+untracked vendor code, build settings, missing snapshots and historical
+verification. An initial checker assumed `.cargo` was tracked; the repository
+has no such tree. That harness failure was corrected by recording absence
+explicitly and rejecting ignored local settings before these captures.
+
+The independent wire and daemon results do not establish live NSD or Unbound
+served-zone interoperability. Q044, independent compatibility review,
+integrated S05/S06 acceptance, signing, rollover, optional authenticated-DS
+require-PQ policy and S15 qualification remain open.
+
+## Verification
+
+At `e55fb8f`, locked offline Rust 1.99.1 workspace build and tests pass:
+**952 passed, 0 failed, 13 ignored**. The two isolated 42-workload DNSSEC runs
+are separate from that ordinary suite. Workspace Clippy passes with warnings
+denied. The standalone Hickory network suite passes **43 DNSSEC tests** and
+Clippy with warnings denied. Formatting and API-plan consistency checks pass;
+upstream/client API source comparisons were not run for this change.
+The updated offline evidence verifier passes **230 comparator tests**,
+retains 70 pending deviation entries and checks 69 engineering dispositions;
+those counts confer no independent review or acceptance.

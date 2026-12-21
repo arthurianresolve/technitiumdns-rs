@@ -9,6 +9,7 @@ import unittest
 from compare import compare, ROOT
 from observe_cache import verify_pair as verify_cache_pair
 from observe_plain_cache import verify_record as verify_plain_cache_record
+from runtime_source import validate_runtime_source
 from compare_authority import verify as verify_authority
 from compare_decode import verify as verify_decode
 from compare_native_admission import verify as verify_native_admission
@@ -513,9 +514,18 @@ zero_denial_native_current_paths = [zero_denial_native_current_dir / name for na
                                     ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
 verify_group(ROOT, zero_denial_native_current_paths,
              'f3539984edf7c38e77165871f732db5db5b1d0d1469bc865c4a3a8cc7b5d6388',
-             'S05 current e2b7d5e native TTL-zero scoped denial pair')
+    'S05 archived e2b7d5e native TTL-zero scoped denial pair')
 verify_native_zero_denial_export(zero_denial_native_current_dir,
                                  zero_denial_spec, zero_denial_reference,
+    require_current=False)
+zero_denial_native_current_dir = s05 / 'resolver-ecs-zero-denial-native-current-e55fb8f'
+zero_denial_native_current_paths = [zero_denial_native_current_dir / name for name in
+    ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
+verify_group(ROOT, zero_denial_native_current_paths,
+    '02fda63a83af01cac6d9a419ff7dbb49c0a5c351e5b37ce5a3557ffe4e85ba48',
+    'S05 current native TTL-zero scoped denial pair including vendored runtime')
+verify_native_zero_denial_export(zero_denial_native_current_dir,
+    zero_denial_spec, zero_denial_reference,
                                  require_current=True)
 print('S05 TTL-zero denial pair matches current source; earlier pairs and cache-publication observations remain historical.')
 signed_ecs_paths = [s05 / name for name in (
@@ -2051,18 +2061,36 @@ timeout_fallback_current_runs = [timeout_fallback_current_dir / name for name in
                                  ('candidate-a.json', 'candidate-b.json')]
 timeout_fallback_current_pair = timeout_fallback_current_dir / 'comparison.json'
 if json.loads(timeout_fallback_current_pair.read_bytes()) != compare_native_timeout_fallback(
-        *timeout_fallback_current_runs, require_current=True):
-    raise ValueError('S05 current timeout-fallback pair comparison changed')
+        *timeout_fallback_current_runs, require_current=False):
+    raise ValueError('S05 archived e2b7d5e timeout-fallback pair comparison changed')
 verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
                     s05 / 'resolver-timeout-fallback-reference.json',
                     *timeout_fallback_current_runs, timeout_fallback_current_pair],
              'a23f1cd8e8dceb380ce67709bca04052400ef5cf7b0b7e0c998863acd737ebe9',
-             'S05 current proof-aware native EDNS timeout-fallback source-bound pair')
+    'S05 archived e2b7d5e proof-aware native EDNS timeout-fallback source-bound pair')
+timeout_fallback_current_dir = s05 / 'resolver-timeout-fallback-native-current-e55fb8f'
+timeout_fallback_current_runs = [timeout_fallback_current_dir / name for name in
+    ('candidate-a.json', 'candidate-b.json')]
+timeout_fallback_current_pair = timeout_fallback_current_dir / 'comparison.json'
+if json.loads(timeout_fallback_current_pair.read_bytes()) != compare_native_timeout_fallback(
+        *timeout_fallback_current_runs, require_current=True):
+    raise ValueError('S05 current timeout-fallback pair comparison changed')
+verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
+    s05 / 'resolver-timeout-fallback-reference.json',
+    *timeout_fallback_current_runs, timeout_fallback_current_pair],
+    '9a92d5696ff507ac070e17432bf57e548186c06d417372e361d475e0d9702195',
+    'S05 current native EDNS timeout-fallback pair including vendored runtime')
 print('S05 current proof-aware EDNS timeout-fallback pair matched the original [2,0] peer counts; nine controls rejected.')
 plain_cache_record_path = s05 / 'resolver-plain-late-cache-current-c362780.json'
 verify_group(ROOT, [plain_cache_record_path],
              'afb05c173fd941ce2b4a4fe527d9859ba8d3037e3548eb7947884168626a1e59',
-             'S05 current late-plain daemon cache publication observation')
+    'S05 archived c362780 late-plain daemon cache publication observation')
+verify_plain_cache_record(json.loads(plain_cache_record_path.read_bytes()),
+    require_current=False)
+plain_cache_record_path = s05 / 'resolver-plain-late-cache-current-e55fb8f.json'
+verify_group(ROOT, [plain_cache_record_path],
+    '8d19e622c3914b4a31f1c759b49ed20731220b760fba03c20b62130fb6c00a04',
+    'S05 current late-plain daemon cache publication observation including vendored runtime')
 verify_plain_cache_record(json.loads(plain_cache_record_path.read_bytes()),
                           require_current=True)
 print('S05 current disposable daemon observer retained the fresh complete one-slot entry after late plain publication in two processes; six controls rejected.')
@@ -3242,7 +3270,58 @@ if (pq_current['case'] != 'S05-PQ-DNSSEC-001'
         != '62f5504c556c683f20b8e859657a34996bfdd47d'
         or pq_current['cases'] != pq_dual['cases']):
     raise ValueError('S05 current DNSSEC algorithm outcomes or source changed')
-print('S05 current DNSSEC route rerun retained all 32 historical typed outcomes, including ML-DSA-44 dual chains.')
+print('S05 historical DNSSEC route rerun retained all 32 earlier typed outcomes, including ML-DSA-44 dual chains.')
+pq_mtl_path = s05 / 'pq-dnssec-mtl-e55fb8f.json'
+pq_mtl_bytes = pq_mtl_path.read_bytes()
+if hashlib.sha256(pq_mtl_bytes).hexdigest() != 'f27fb16ed352a7105313432397e2635e4fa26ad7177c5ce7708ba53bebc32b99':
+    raise ValueError('S05 MTL DNSSEC candidate summary changed')
+pq_mtl = json.loads(pq_mtl_bytes)
+pq_mtl_summary = pq_mtl['summary']
+pq_mtl_commit = pq_mtl_summary['source_commit']
+if (pq_mtl_summary['case'] != 'S05-PQ-DNSSEC-001'
+        or pq_mtl_commit != 'e55fb8fae8ef9e2f49adfa59f2a50b4f8d065545'
+        or subprocess.run(['git', 'merge-base', '--is-ancestor', pq_mtl_commit, 'HEAD'],
+                          cwd=ROOT, check=False).returncode != 0
+        or len(pq_mtl_summary['cases']) != 42
+        or len(pq_mtl['runs']) != 2
+        or pq_mtl['runs'][0]['test_process'] == pq_mtl['runs'][1]['test_process']):
+    raise ValueError('S05 MTL DNSSEC source, independent runs or case count changed')
+validate_runtime_source(pq_mtl['runtime_source'], ROOT, pq_mtl_commit, require_current=True)
+for run in pq_mtl['runs']:
+    namespace = run['network_namespace']
+    if (run['source_commit'] != pq_mtl_commit
+            or not run['rustc'].startswith('rustc 1.99.1 ')
+            or run['cargo_lock_sha256'] != hashlib.sha256((ROOT / 'Cargo.lock').read_bytes()).hexdigest()
+            or namespace['inner_namespace'] == namespace['outer_namespace']
+            or {link['ifname'] for link in namespace['interfaces']} != {'lo'}
+            or any(route['dev'] != 'lo' for routes in namespace['routes'].values()
+                   for route in routes)
+            or any(run[key] != pq_mtl_summary[key] for key in
+                   ('test_binary_sha256', 'daemon_binary_sha256', 'peer_binary_sha256'))):
+        raise ValueError('S05 MTL DNSSEC run identity or isolation changed')
+pq_old_rows = {row['workload']: row for row in pq_current['cases']}
+pq_mtl_rows = {row['workload']: row for row in pq_mtl_summary['cases']}
+if (len(pq_mtl_rows) != 42
+        or any(pq_mtl_rows.get(name) != row for name, row in pq_old_rows.items()
+               if name != 'dnssec_unsupported_ds_19')
+        or pq_mtl_rows['dnssec_unsupported_ds_19']['expected'] != 'bogus'
+        or pq_mtl_rows['dnssec_unsupported_ds_19']['observations']
+        != pq_old_rows['dnssec_unsupported_ds_18']['observations']):
+    raise ValueError('S05 MTL DNSSEC historical dispositions changed')
+pq_mtl_new = {name for name in pq_mtl_rows if name not in pq_old_rows}
+pq_mtl_expected = {name.replace('dnssec_algorithm_18', 'dnssec_algorithm_19')
+                   for name in pq_old_rows if name.startswith('dnssec_algorithm_18')}
+if pq_mtl_new != pq_mtl_expected or len(pq_mtl_new) != 10:
+    raise ValueError('S05 MTL DNSSEC workload membership changed')
+for name in pq_mtl_new:
+    normalized = json.loads(json.dumps(pq_mtl_rows[name]))
+    normalized['workload'] = name.replace('dnssec_algorithm_19', 'dnssec_algorithm_18')
+    for observation in normalized['observations']:
+        observation['denial_algorithms'] = [18 if algorithm == 19 else algorithm
+                                            for algorithm in observation['denial_algorithms']]
+    if normalized != pq_old_rows[normalized['workload']]:
+        raise ValueError(f'S05 MTL DNSSEC validation or peer-work disposition changed: {name}')
+print('S05 current MTL DNSSEC evidence retains 42 workloads from two isolated runs, ten algorithm-19 cases and the intended supported-DS disposition.')
 
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')

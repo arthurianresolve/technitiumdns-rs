@@ -7,7 +7,9 @@ reject corrupted signatures. Hickory `0.26.4` is patched locally: algorithm 18
 is parsed and verified with RustCrypto `ml-dsa` 0.1.3. Algorithm 19
 (MTL-ML-DSA-44) now has a [draft-07 verifier candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
 with independent VeriSign vectors, OpenSSL/PyCryptodome DNS wire checks,
-resolver-owned bounded ladder caches and response-wide ladder selection. Algorithms 16 (Ed448) and 17 (SM2/SM3) also
+resolver-owned bounded ladder caches and response-wide ladder selection. Its
+42-workload daemon suite passed twice at `e55fb8f`, including ten algorithm-19
+chain, lifetime and signed-denial cases. Algorithms 16 (Ed448) and 17 (SM2/SM3)
 remain unsupported. This is resolver verification support only; the Rust
 DNSSEC signer does not produce ML-DSA keys or signatures.
 
