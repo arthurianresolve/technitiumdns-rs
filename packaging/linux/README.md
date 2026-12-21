@@ -20,5 +20,10 @@ Pass `--baseline PREVIOUS_ARCHIVE` to compare two independently produced
 versions. Verify CI rehearses the lifecycle using the same archive twice.
 The [Verify run at `1b60960`](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50863498108/job/156991262566)
 passed the same-archive rehearsal with the occupied admin port case.
+At source commit `cd2bcac`, `python3 packaging/linux/package.py` built the
+current archive and `python3 -B packaging/linux/smoke.py
+target/linux-package/tdnsd-0.1.0-x86_64-unknown-linux-gnu.tar.gz` passed the
+same-archive rehearsal, including occupied DNS UDP and admin TCP ports and
+successful reuse of the released DNS port.
 System service manager integration and installed management API rollback
 remain separate S14 checks.

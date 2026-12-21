@@ -41,3 +41,7 @@ python3 fuzz/seed_corpus.py --target udp_response_budget "$FUZZ_CORPUS_DIR"
 cargo +1.99.1 fuzz run --fuzz-dir fuzz --sanitizer none udp_response_budget \
   "$FUZZ_CORPUS_DIR" -- -runs=10000 -max_len=4096 -seed=20261221
 ```
+
+At source commit `cd2bcac`, the synthetic corpus and fixed-seed command
+completed 10,000 executions without a crash. This bounded result supplements
+the socket cases; it does not establish conformance or exhaustive safety.

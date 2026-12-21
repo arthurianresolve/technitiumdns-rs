@@ -25,6 +25,8 @@ A [focused cancellation regression](../../crates/tdns-transport/src/doh_pool.rs)
 checks out an idle HTTP/2 session, waits until the peer observes the request,
 and cancels while the response is held. It verifies that the peer connection
 closes without another request and that the pool has no idle lease to reuse.
-This test drives the pool over an in-memory stream. Daemon cancellation and
+This test drives the pool over an in-memory stream. At source commit `cd2bcac`,
+the focused cancellation test, the full `tdns-transport` test suite, and the
+daemon same-view reuse test passed under Rust 1.99.1. Daemon cancellation and
 reconnect tests, a pinned-original connection count, dedicated-host load
 measurements, and independent review remain open. Keep reuse opt-in.
