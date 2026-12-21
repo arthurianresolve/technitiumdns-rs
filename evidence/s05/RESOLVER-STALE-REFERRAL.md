@@ -223,6 +223,13 @@ cleared, zero failure entries and zero flights. The frozen original schedule
 ends before recovery. Its empty response to the referral remains a pending
 compatibility decision.
 
+At `023c40b`, [stock and instrumented repeats](resolver-stale-referral-cache-023c40b.json)
+retained the same 1,134-byte stale A and active retry after the referral.
+[Recovery under both deadline orders](resolver-stale-referral-recovery-023c40b.json)
+cleared the retry on replacement. In the [separate late-failure schedule](resolver-expired-stale-cache-023c40b.json),
+stale eligibility expired before failure publication. The observer saw the
+expired entry removed, the caller’s failure cached, and fresh recovery.
+
 ## Reproduce
 
 Run from the repository root with the pinned isolated reference build present:

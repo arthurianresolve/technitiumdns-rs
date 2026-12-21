@@ -1,6 +1,7 @@
 import json
 import unittest
 
+from reviewed_evidence import CURRENT_S05_RUNTIME
 from signed_doh_ecs_record import (
     BASE, CLIENT_FIELDS, HOST, ORIGINAL, PEER_FIELDS, fixtures, observation_digest, verify,
 )
@@ -8,7 +9,7 @@ from signed_doh_ecs_record import (
 
 class SignedDohTests(unittest.TestCase):
     def setUp(self):
-        self.record = json.loads((BASE / 'resolver-validation-ecs-doh2.json').read_bytes())
+        self.record = json.loads((BASE / f'resolver-validation-ecs-doh2-v4-{CURRENT_S05_RUNTIME[:7]}.json').read_bytes())
         trial = json.loads(ORIGINAL.read_bytes())['trials'][0]
         self.replies = [{k: row[k] for k in (*CLIENT_FIELDS, 'cache_lookup')} for row in trial['replies']]
         self.peer = [dict({k: row[k] for k in PEER_FIELDS}, transport='doh2', alpn='h2',
@@ -50,7 +51,7 @@ class SignedDohTests(unittest.TestCase):
 
 class SignedDohIpv6Tests(unittest.TestCase):
     def test_dnskey_subnet_and_full_uplink_are_rejected(self):
-        record = json.loads((BASE / 'resolver-validation-ecs-doh2-v6-b8f2a51.json').read_bytes())
+        record = json.loads((BASE / f'resolver-validation-ecs-doh2-v6-{CURRENT_S05_RUNTIME[:7]}.json').read_bytes())
         spec, _, rust, _ = fixtures(6)
         trial = rust['trials'][0]
         replies = [{k: row[k] for k in CLIENT_FIELDS} for row in trial['replies']]

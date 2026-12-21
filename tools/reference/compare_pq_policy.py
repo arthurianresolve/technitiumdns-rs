@@ -91,6 +91,22 @@ def validate_client_ecs(observed, encrypted):
             'hybrid DoT policy route lost client ECS address or response scope')
 
 
+def verify_loopback_namespace(namespace):
+    require(isinstance(namespace, dict), 'PQ DNSSEC run was not isolated to loopback')
+    identifiers = [namespace.get(k) for k in ('inner_namespace', 'outer_namespace')]
+    interfaces = namespace.get('interfaces')
+    routes = namespace.get('routes')
+    require(all(isinstance(value, str) and re.fullmatch(r'net:\[\d+\]', value) for value in identifiers)
+            and identifiers[0] != identifiers[1]
+            and isinstance(interfaces, list) and len(interfaces) == 1
+            and isinstance(interfaces[0], dict) and interfaces[0].get('ifname') == 'lo'
+            and isinstance(routes, dict) and set(routes) == {'ipv4', 'ipv6'}
+            and all(isinstance(rows, list) and rows and
+                    all(isinstance(row, dict) and row.get('dev') == 'lo'
+                        and row.get('dst') != 'default' and row.get('gateway') is None for row in rows)
+                    for rows in routes.values()), 'PQ DNSSEC run was not isolated to loopback')
+
+
 def verify_probe_source(probe_source, root, commit, *, require_current):
     probe_tree = subprocess.check_output(
         ['git', 'rev-parse', f'{commit}:tools/resolver-spike'], cwd=root, text=True).strip()
@@ -140,10 +156,5 @@ def verify_record(report, root, *, require_current=True):
         require(all(re.fullmatch(r'[0-9a-f]{64}', run[key]) is not None
                     and run[key] == runs[0][key] for key in BINARY_DIGESTS),
                 'PQ policy repeated executable identity changed')
-        namespace = run['network_namespace']
-        require(namespace['inner_namespace'] != namespace['outer_namespace']
-                and {link['ifname'] for link in namespace['interfaces']} == {'lo'}
-                and all(route['dev'] == 'lo' for routes in namespace['routes'].values()
-                        for route in routes),
-                'PQ policy run was not isolated to loopback')
+        verify_loopback_namespace(run.get('network_namespace'))
     return summary

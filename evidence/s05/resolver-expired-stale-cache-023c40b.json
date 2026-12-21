@@ -1,0 +1,340 @@
+{
+  "schema": 1,
+  "case": "S05-FAILURE-001",
+  "source_commit": "023c40b98fc71eb84ece13aa4c55ee61815a7937",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "82cea501fe341ce24c1289cf3835a24a8fcba9b5",
+      "vendor": "b9e548b285f6513ecfaab7078c36fe018b6b23b6",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "76d411a2e2a12304481678b5febf31161e5cf377",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "reference_tools_tree": "ac8810793a85061a462e4cc24a1ea4656b005367",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "fixtures": {
+    "evidence/s05/resolver-expired-stale-failure-inputs.json": "4d25e62b5a24e4230a2d703f294fd566ca25b92ff3a16c4e78e79b8c09d65642",
+    "evidence/s05/resolver-expired-stale-failure-reference.json": "a7559b52371731b31c60bab765df61b25ba303e80eaa78f6f57957e134eedd90"
+  },
+  "overlay_sha256": "8e34dc97a4a68331ee4ff0a54c6df19e51a73c604b7613b4bebbdba00d4d9e50",
+  "runs": [
+    {
+      "pid": 410929,
+      "daemon_sha256": "7e24077c72e6102160de30f5dbe0a59be2a5eb35fd5ddd82cf6c547eb926722d",
+      "peer_port": 53503,
+      "replies": {
+        "prime": {
+          "rcode": 0,
+          "answer": "192.0.2.1",
+          "ttl": 1,
+          "ede": []
+        },
+        "first": {
+          "rcode": 2,
+          "answer": null,
+          "ttl": null,
+          "ede": [
+            22,
+            13
+          ]
+        },
+        "repeat": {
+          "rcode": 2,
+          "answer": null,
+          "ttl": null,
+          "ede": [
+            22,
+            13
+          ]
+        },
+        "recovered": {
+          "rcode": 0,
+          "answer": "192.0.2.9",
+          "ttl": 60,
+          "ede": []
+        },
+        "warm": {
+          "rcode": 0,
+          "answer": "192.0.2.9",
+          "ttl": 60,
+          "ede": []
+        }
+      },
+      "variant": "stock",
+      "snapshots": []
+    },
+    {
+      "pid": 411290,
+      "daemon_sha256": "7e24077c72e6102160de30f5dbe0a59be2a5eb35fd5ddd82cf6c547eb926722d",
+      "peer_port": 60306,
+      "replies": {
+        "prime": {
+          "rcode": 0,
+          "answer": "192.0.2.1",
+          "ttl": 1,
+          "ede": []
+        },
+        "first": {
+          "rcode": 2,
+          "answer": null,
+          "ttl": null,
+          "ede": [
+            22,
+            13
+          ]
+        },
+        "repeat": {
+          "rcode": 2,
+          "answer": null,
+          "ttl": null,
+          "ede": [
+            22,
+            13
+          ]
+        },
+        "recovered": {
+          "rcode": 0,
+          "answer": "192.0.2.9",
+          "ttl": 60,
+          "ede": []
+        },
+        "warm": {
+          "rcode": 0,
+          "answer": "192.0.2.9",
+          "ttl": 60,
+          "ede": []
+        }
+      },
+      "variant": "stock",
+      "snapshots": []
+    },
+    {
+      "pid": 411697,
+      "daemon_sha256": "710e8a63dc1643b83df5a783044a9062ea2737c6b5cf5e31ba22ace4339c4aca",
+      "peer_port": 50532,
+      "replies": {
+        "prime": {
+          "rcode": 0,
+          "answer": "192.0.2.1",
+          "ttl": 1,
+          "ede": []
+        },
+        "first": {
+          "rcode": 2,
+          "answer": null,
+          "ttl": null,
+          "ede": [
+            22,
+            13
+          ]
+        },
+        "repeat": {
+          "rcode": 2,
+          "answer": null,
+          "ttl": null,
+          "ede": [
+            22,
+            13
+          ]
+        },
+        "recovered": {
+          "rcode": 0,
+          "answer": "192.0.2.9",
+          "ttl": 60,
+          "ede": []
+        },
+        "warm": {
+          "rcode": 0,
+          "answer": "192.0.2.9",
+          "ttl": 60,
+          "ede": []
+        }
+      },
+      "variant": "observer",
+      "snapshots": [
+        {
+          "bytes": 1204,
+          "entries": 1,
+          "entry": {
+            "charge": 1204,
+            "eligible": true,
+            "fresh": true,
+            "retry_active": false,
+            "retry_set": false,
+            "ttl": 1
+          },
+          "failure": null,
+          "failure_order": 0,
+          "failures": 0,
+          "flights": 0,
+          "need_signatures": true,
+          "order": 1,
+          "ordered_failure_key": false,
+          "ordered_key": true,
+          "pid": 411697,
+          "question": "expires-during-refresh.lab.example.com.",
+          "scopes": 0
+        },
+        {
+          "bytes": 0,
+          "entries": 0,
+          "entry": null,
+          "failure": {
+            "configured_secs": 2,
+            "remaining_ms": 1999,
+            "servfail_peer": "127.0.0.1:50532"
+          },
+          "failure_order": 1,
+          "failures": 1,
+          "flights": 0,
+          "need_signatures": true,
+          "order": 0,
+          "ordered_failure_key": true,
+          "ordered_key": false,
+          "pid": 411697,
+          "question": "expires-during-refresh.lab.example.com.",
+          "scopes": 0
+        },
+        {
+          "bytes": 1204,
+          "entries": 1,
+          "entry": {
+            "charge": 1204,
+            "eligible": true,
+            "fresh": true,
+            "retry_active": false,
+            "retry_set": false,
+            "ttl": 60
+          },
+          "failure": null,
+          "failure_order": 0,
+          "failures": 0,
+          "flights": 0,
+          "need_signatures": true,
+          "order": 1,
+          "ordered_failure_key": false,
+          "ordered_key": true,
+          "pid": 411697,
+          "question": "expires-during-refresh.lab.example.com.",
+          "scopes": 0
+        }
+      ]
+    },
+    {
+      "pid": 412150,
+      "daemon_sha256": "710e8a63dc1643b83df5a783044a9062ea2737c6b5cf5e31ba22ace4339c4aca",
+      "peer_port": 59717,
+      "replies": {
+        "prime": {
+          "rcode": 0,
+          "answer": "192.0.2.1",
+          "ttl": 1,
+          "ede": []
+        },
+        "first": {
+          "rcode": 2,
+          "answer": null,
+          "ttl": null,
+          "ede": [
+            22,
+            13
+          ]
+        },
+        "repeat": {
+          "rcode": 2,
+          "answer": null,
+          "ttl": null,
+          "ede": [
+            22,
+            13
+          ]
+        },
+        "recovered": {
+          "rcode": 0,
+          "answer": "192.0.2.9",
+          "ttl": 60,
+          "ede": []
+        },
+        "warm": {
+          "rcode": 0,
+          "answer": "192.0.2.9",
+          "ttl": 60,
+          "ede": []
+        }
+      },
+      "variant": "observer",
+      "snapshots": [
+        {
+          "bytes": 1204,
+          "entries": 1,
+          "entry": {
+            "charge": 1204,
+            "eligible": true,
+            "fresh": true,
+            "retry_active": false,
+            "retry_set": false,
+            "ttl": 1
+          },
+          "failure": null,
+          "failure_order": 0,
+          "failures": 0,
+          "flights": 0,
+          "need_signatures": true,
+          "order": 1,
+          "ordered_failure_key": false,
+          "ordered_key": true,
+          "pid": 412150,
+          "question": "expires-during-refresh.lab.example.com.",
+          "scopes": 0
+        },
+        {
+          "bytes": 0,
+          "entries": 0,
+          "entry": null,
+          "failure": {
+            "configured_secs": 2,
+            "remaining_ms": 1999,
+            "servfail_peer": "127.0.0.1:59717"
+          },
+          "failure_order": 1,
+          "failures": 1,
+          "flights": 0,
+          "need_signatures": true,
+          "order": 0,
+          "ordered_failure_key": true,
+          "ordered_key": false,
+          "pid": 412150,
+          "question": "expires-during-refresh.lab.example.com.",
+          "scopes": 0
+        },
+        {
+          "bytes": 1204,
+          "entries": 1,
+          "entry": {
+            "charge": 1204,
+            "eligible": true,
+            "fresh": true,
+            "retry_active": false,
+            "retry_set": false,
+            "ttl": 60
+          },
+          "failure": null,
+          "failure_order": 0,
+          "failures": 0,
+          "flights": 0,
+          "need_signatures": true,
+          "order": 1,
+          "ordered_failure_key": false,
+          "ordered_key": true,
+          "pid": 412150,
+          "question": "expires-during-refresh.lab.example.com.",
+          "scopes": 0
+        }
+      ]
+    }
+  ]
+}

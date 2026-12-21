@@ -122,6 +122,12 @@ Omit `--ipv6` to run the IPv4 control. [IPv6 inputs](resolver-validation-ecs-v6-
 [IPv6 capture](resolver-validation-ecs-doh2-v6-b8f2a51.json) ·
 [IPv4 control](resolver-validation-ecs-doh2-v4-b8f2a51.json)
 
+The `023c40b` named-anchor correction reproduced both signed schedules and
+their peer counts on [IPv4 ECS](resolver-validation-ecs-doh2-v4-023c40b.json)
+and [IPv6 ECS](resolver-validation-ecs-doh2-v6-023c40b.json). The paired
+[capped DoT replay](resolver-ecs-capped-dot-rust-023c40b.json) also retained
+the original client and upstream differences.
+
 ## Reproduction
 
 Run the original capture first. Its printed directory contains the normalized

@@ -1952,7 +1952,8 @@ for revision, expected_digest in [
         ('356b477', '979d84fb9065bfec7d974783f73e93d0287a4b5814b5d8bfc2ea8563f99ac563'),
         ('4dfe4c3', '394766683a95e535323173027b3b293e51a0ef0273dc8dbbcb3fec647f8965e2'),
         ('baad7c8', '2ddd7c5b6a4fe94d67f40264c36a16315db3743e1d518b9068c30cb1108d4180'),
-        (current_s05_short, '7ef42d58bfb1c01162ef1a4b429f8d742ee6d639886149366048579023d0865a')]:
+        ('9f3b9e2', '7ef42d58bfb1c01162ef1a4b429f8d742ee6d639886149366048579023d0865a'),
+        (current_s05_short, '1d90d4252e8f4e01357d131cc386cdd07c34136a63867e238ac4b63a5440436a')]:
     path = s05 / f'resolver-stale-referral-cache-{revision}.json'
     verify_group(ROOT, [path], expected_digest, f'S05 {revision} stale-referral cache publication')
     record = json.loads(path.read_bytes())
@@ -1965,12 +1966,14 @@ for revision, expected_digest in [
             raise ValueError(f'S05 {revision} stale-referral client or peer outcome changed')
 print(f'S05 current {current_s05_short} stale-referral stock and observer pairs retain historical client, peer and cache publication outcomes; independent review remains open.')
 
-recovery_path = s05 / 'resolver-stale-referral-recovery-9f3b9e2.json'
-verify_group(ROOT, [recovery_path], 'ed057002db918bdfd2684fdd8b523c9d99e6a7c6703b32c59f16269b4022d1a5',
-             'S05 stale-referral deadline recovery')
-publication = json.loads((s05 / 'resolver-stale-referral-cache-9f3b9e2.json').read_bytes())
-stock = json.loads((s05 / publication['reports'][2]['path']).read_bytes())
-verify_recovery(json.loads(recovery_path.read_bytes()), publication, stock['provenance']['daemon_executable_sha256'])
+for revision, expected_digest in [
+        ('9f3b9e2', 'ed057002db918bdfd2684fdd8b523c9d99e6a7c6703b32c59f16269b4022d1a5'),
+        (current_s05_short, '8b040552f6280544037d52f22816f6bd4883f9a2fa793856ed8b27e6159ccb76')]:
+    recovery_path = s05 / f'resolver-stale-referral-recovery-{revision}.json'
+    verify_group(ROOT, [recovery_path], expected_digest, 'S05 stale-referral deadline recovery')
+    publication = json.loads((s05 / f'resolver-stale-referral-cache-{revision}.json').read_bytes())
+    stock = json.loads((s05 / publication['reports'][2]['path']).read_bytes())
+    verify_recovery(json.loads(recovery_path.read_bytes()), publication, stock['provenance']['daemon_executable_sha256'])
 print('S05 stale-referral recovery verified both deadline orders on the stock and instrumented executables.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
@@ -2041,10 +2044,12 @@ verify_group(ROOT, [expired_observer],
              'cdfc6a90fdd533a1d2cc91df56a817d3b0660a57dc143802b6190ef22fb1af32',
              'S05 expired-stale failure daemon publications')
 verify_expired_stale_cache(json.loads(expired_observer.read_bytes()), require_current=False)
-expired_current = s05 / f'resolver-expired-stale-cache-{current_s05_short}.json'
-verify_group(ROOT, [expired_current], '52829330b76115586aac1178382a37c9a64662496e64c931214755c8d15cd0ea',
-             'S05 current expired-stale failure daemon publications')
-verify_expired_stale_cache(json.loads(expired_current.read_bytes()))
+for revision, expected_digest in [
+        ('9f3b9e2', '52829330b76115586aac1178382a37c9a64662496e64c931214755c8d15cd0ea'),
+        (current_s05_short, 'f8d145c3a3a92485c3d58192c56cb2537415cd833eb412483a5bd81fa3f70216')]:
+    expired_path = s05 / f'resolver-expired-stale-cache-{revision}.json'
+    verify_group(ROOT, [expired_path], expected_digest, 'S05 expired-stale failure daemon publications')
+    verify_expired_stale_cache(json.loads(expired_path.read_bytes()), require_current=revision == current_s05_short)
 print('S05 stock and instrumented daemon pairs matched five replies. Both observers recorded expired-entry removal, caller-key failure backoff and fresh recovery.')
 
 print('S05 original cold SERVFAIL was cached until expiry with matching peer and client observations.')
@@ -2961,13 +2966,15 @@ if (len(capped_original['process_ids']) != 2 or len(set(capped_original['process
             cwd=ROOT, text=True).strip()):
     raise ValueError('S05 capped DoT ECS reference identity changed')
 verify_capped_dot_pair(capped_rust, capped_original, require_current=False)
-capped_dot_current = s05 / f'resolver-ecs-capped-dot-rust-{current_s05_short}.json'
-verify_group(ROOT, [capped_dot_current], '827e8fb0110f689a0cfee459be6cb8ddfd5cbbd96db70e53506e904fa8cc8217',
-             'S05 current capped DoT ECS candidate')
-new_dot = json.loads(capped_dot_current.read_bytes())
-if new_dot['reference_sha256'] != capped_rust['reference_sha256'] or new_dot['source_commit'] != CURRENT_S05_RUNTIME:
-    raise ValueError('S05 refreshed DoT ECS run or original oracle differs')
-verify_capped_dot_pair(new_dot, capped_original)
+for commit, expected_digest in [
+        ('9f3b9e2c08d2d25170bf9dabfc80b93dece90994', '827e8fb0110f689a0cfee459be6cb8ddfd5cbbd96db70e53506e904fa8cc8217'),
+        (CURRENT_S05_RUNTIME, '516a3b90b94ccd5b61d2200741588317ebe9c7cf977babd266dfb7c63ea5454e')]:
+    path = s05 / f'resolver-ecs-capped-dot-rust-{commit[:7]}.json'
+    verify_group(ROOT, [path], expected_digest, 'S05 capped DoT ECS candidate')
+    new_dot = json.loads(path.read_bytes())
+    if new_dot['reference_sha256'] != capped_rust['reference_sha256'] or new_dot['source_commit'] != commit:
+        raise ValueError('S05 refreshed DoT ECS run or original oracle differs')
+    verify_capped_dot_pair(new_dot, capped_original, require_current=commit == CURRENT_S05_RUNTIME)
 print('S05 capped DoT ECS matched one cold request and warm reuse. Cold source prefix and upstream DO differ.')
 
 capped_doh_path = s05 / 'resolver-ecs-capped-doh2-reference.json'
@@ -2993,18 +3000,20 @@ print('S05 original HTTPS ECS pair matched DoT cold and warm cache results over 
 signed_doh_path = s05 / 'resolver-validation-ecs-doh2.json'
 verify_group(ROOT, [signed_doh_path], '6ef505fbb7ff840e4594c8c57c5961cfedef645f274d9205e518f3589684ef88',
              'S05 signed IPv4 ECS over HTTP/2')
-verify_signed_doh_ecs(json.loads(signed_doh_path.read_bytes()))
+verify_signed_doh_ecs(json.loads(signed_doh_path.read_bytes()), require_current=False)
 print('S05 signed HTTP/2 ECS verified 48 client observations and ordered peer traces in two isolated captures.')
 
-signed_family_paths = [s05 / f'resolver-validation-ecs-doh2-v{family}-b8f2a51.json' for family in (4, 6)]
-verify_group(ROOT, signed_family_paths, '8fc28d1a54282659ee63a14bef83796fae9f137715442caad0565ba252ed0d28',
-             'S05 signed IPv4 and IPv6 ECS over HTTP/2')
-signed_families = [json.loads(path.read_bytes()) for path in signed_family_paths]
-for family, report in zip((4, 6), signed_families, strict=True):
-    if report['ecs_family'] != family or report['binary_sha256'] != signed_families[0]['binary_sha256']:
-        raise ValueError('S05 signed ECS family or shared binaries differ')
-    verify_signed_doh_ecs(report)
-print('S05 signed DoH replay verified 96 IPv4/IPv6 ECS client replies and their ordered peer work.')
+for revision, expected_digest in [
+        ('b8f2a51', '8fc28d1a54282659ee63a14bef83796fae9f137715442caad0565ba252ed0d28'),
+        (current_s05_short, 'c2944c131a82a8921920f6c1a30c74ad90fa70ccdca5a95f93456e1906bd80b0')]:
+    paths = [s05 / f'resolver-validation-ecs-doh2-v{family}-{revision}.json' for family in (4, 6)]
+    verify_group(ROOT, paths, expected_digest, 'S05 signed IPv4 and IPv6 ECS over HTTP/2')
+    records = [json.loads(path.read_bytes()) for path in paths]
+    for family, report in zip((4, 6), records, strict=True):
+        if report['ecs_family'] != family or report['binary_sha256'] != records[0]['binary_sha256']:
+            raise ValueError('S05 signed ECS family or shared binaries differ')
+        verify_signed_doh_ecs(report, require_current=revision == current_s05_short)
+print(f'S05 signed DoH replay at {current_s05_short} verified 96 IPv4/IPv6 ECS client replies and ordered peer work.')
 
 ecs_unsolicited_dot_input_path = s05 / 'resolver-ecs-unsolicited-dot-inputs.json'
 ecs_unsolicited_dot_report_path = s05 / 'resolver-ecs-unsolicited-dot-reference.json'
@@ -3532,12 +3541,16 @@ pq_mtl_ede = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-baad7c8.json',
 pq_previous_peer = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-9f3b9e2.json',
     'e74ecd463b8c8f77158aa3b839a5c4c291f45705bbd38d69646ecf695995714b',
     '9f3b9e2c08d2d25170bf9dabfc80b93dece90994', require_current=False)
+pq_ipv6_peer = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-b8f2a51.json',
+    '2c6d9b54bb15d293f4a46aa67a6f3a13721a39413f884cae8e8da6e58da23cfa',
+    'b8f2a51864ac46bcae5afdfa824e31b41ce3e58e', require_current=False)
 pq_short = CURRENT_PQ_REPLAY[:7]
 pq_mtl_current = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
-    '2c6d9b54bb15d293f4a46aa67a6f3a13721a39413f884cae8e8da6e58da23cfa',
+    '9c67e0a5d4e421da92a7219780bfc51e857c9ddffd4f209a41bda9ecda6e27b0',
     CURRENT_PQ_REPLAY, require_current=True)
-if not (pq_previous_peer['cases'] == pq_mtl_current['cases'] == pq_mtl_ede['cases'] == pq_mtl_retry['cases'] == pq_mtl_previous_runtime['cases']
-        == pq_mtl_policy_source['cases'] == pq_mtl_previous['cases'] == pq_mtl_summary['cases']):
+if any(previous['cases'] != pq_mtl_current['cases'] for previous in (
+        pq_ipv6_peer, pq_previous_peer, pq_mtl_ede, pq_mtl_retry, pq_mtl_previous_runtime,
+        pq_mtl_policy_source, pq_mtl_previous, pq_mtl_summary)):
     raise ValueError('S05 MTL DNSSEC current outcomes differ from the earlier 42-workload record')
 pq_old_rows = {row['workload']: row for row in pq_current['cases']}
 pq_mtl_rows = {row['workload']: row for row in pq_mtl_summary['cases']}
@@ -3578,9 +3591,12 @@ ede_policy = checked_policy('pq-dnssec-policy-baad7c8.json',
     '56166cecae51897f9106ec8c700ca05774541e4c537637429c446f6b98e45018', require_current=False)
 previous_peer_policy = checked_policy('pq-dnssec-policy-9f3b9e2.json',
     '9e1ad50181929672274fbe2d112aa5483b59e1f13318e690ba9f40bef7fa9822', require_current=False)
+ipv6_policy = checked_policy('pq-dnssec-policy-b8f2a51.json',
+    '89986e9d0516f7cfaf79ce8e9c3bd450041c046bcaadd4e80f76cefec90ccf8c', require_current=False)
 current_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
-    '89986e9d0516f7cfaf79ce8e9c3bd450041c046bcaadd4e80f76cefec90ccf8c', require_current=True)
-if not (previous_peer_policy['cases'] == current_policy['cases'] == ede_policy['cases'] == retry_policy['cases'] == previous_policy['cases']):
+    '84e7b2adb34716dd00c0513d41c5c0bb2a7d008be9a1937d8227a7be4a81f485', require_current=True)
+if any(previous['cases'] != current_policy['cases'] for previous in (
+        ipv6_policy, previous_peer_policy, ede_policy, retry_policy, previous_policy)):
     raise ValueError('S05 advertised-PQ policy outcomes differ from the earlier 55-scenario record')
 print(f'S05 advertised-PQ policy at {pq_short} retains 55 scenarios from two isolated runs across five routes, with ordinary/strict, cold/warm, CD, hybrid TLS and ECS controls.')
 

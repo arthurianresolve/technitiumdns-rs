@@ -246,3 +246,12 @@ valid and altered signatures, and peer query counts. A trust-store regression
 covers exact, descendant, sibling, enclosing and root anchor configurations.
 The original C# server has no observed counterpart for this opt-in policy.
 Independent compatibility review remains pending under S05-PQ-DNSSEC-002.
+
+At `023c40b`, the complete validation-profile test suite passed all 13
+tests, including the formerly failing named-anchor case and the new
+enclosing-parent control. Both the [42-workload algorithm matrix](pq-dnssec-algorithms-023c40b.json)
+and [55-scenario policy matrix](pq-dnssec-policy-023c40b.json) passed twice in
+fresh network namespaces with the same typed results as `b8f2a51`. The
+offline verifier now checks the tested peer against the current committed
+peer for both matrices. Regressions reject an older peer tree presented as
+current and a run with missing IPv4 or IPv6 route observations.

@@ -107,6 +107,11 @@ class PqPolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'isolated to loopback'):
             verify_record(self.report, ROOT)
 
+    def test_missing_route_observations_are_rejected(self):
+        self.report['runs'][0]['network_namespace']['routes'] = {}
+        with self.assertRaisesRegex(ValueError, 'isolated to loopback'):
+            verify_record(self.report, ROOT)
+
     def test_changed_peer_source_is_rejected(self):
         self.report['probe_source']['tree'] = '0' * 40
         with self.assertRaisesRegex(ValueError, 'synthetic peer source'):

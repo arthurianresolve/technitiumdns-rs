@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import unittest
 
+from reviewed_evidence import CURRENT_S05_RUNTIME
 from replay_stale_referral_recovery import verify_recovery
 
 
@@ -10,8 +11,8 @@ BASE = Path(__file__).resolve().parents[2] / 'evidence/s05'
 
 class RecoveryTests(unittest.TestCase):
     def setUp(self):
-        self.record = json.loads((BASE / 'resolver-stale-referral-recovery-9f3b9e2.json').read_bytes())
-        self.publication = json.loads((BASE / 'resolver-stale-referral-cache-9f3b9e2.json').read_bytes())
+        self.record = json.loads((BASE / f'resolver-stale-referral-recovery-{CURRENT_S05_RUNTIME[:7]}.json').read_bytes())
+        self.publication = json.loads((BASE / f'resolver-stale-referral-cache-{CURRENT_S05_RUNTIME[:7]}.json').read_bytes())
         stock = json.loads((BASE / self.publication['reports'][2]['path']).read_bytes())
         self.stock_sha = stock['provenance']['daemon_executable_sha256']
 

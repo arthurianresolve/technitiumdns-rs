@@ -90,11 +90,11 @@ def fixtures(family):
     return spec, original, candidate, (INPUT, INPUT6, ORIGINAL, RUST)
 
 
-def verify(record):
+def verify(record, *, require_current=True):
     spec, original, candidate, inputs = fixtures(record.get('ecs_family', 4))
     commit = record['source_commit']
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT, check=True)
-    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
     for path, oid in record['source_trees'].items():
         require(oid == subprocess.check_output(['git', 'rev-parse', f'{commit}:{path}'],
                                                cwd=ROOT, text=True).strip(), 'capture source differs')
