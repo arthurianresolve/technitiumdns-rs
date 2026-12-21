@@ -7,13 +7,11 @@ fallback by default. `tdnsd --tls-require-hybrid` restricts TLS listeners and
 encrypted forwarders to `X25519MLKEM768` and TLS 1.3. Classical-only and TLS
 1.2-only peers fail the handshake.
 
-The flag covers native `--resolver-config` DoT and DoH routes: defaults,
-conditional rules, named forwarders and DoT ECS variants. Native clients retain
-platform certificate and hostname verification. ECS variants clone the route's
-TLS configuration, preserving its policy and avoiding repeated trust setup.
-Native DoQ and ECS over DoH remain unavailable. UDP/TCP and iterative routes
-retain their configured transports; the flag does not require every DNS hop to
-be encrypted.
+The flag covers native `--resolver-config` DoT and DoH routes, including
+defaults, conditional rules and named forwarders. Native DoT and HTTP/2 DoH
+forwarders support opt-in capped ECS. Each ECS variant reuses its route's
+TLS configuration, including certificate and hostname verification. UDP/TCP
+and iterative routes keep their configured transports. [Capped ECS over HTTP/2](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#capped-ecs-over-http2)
 
 Legacy `--forwarding-config` DoT, DoH and DoQ use the same required-hybrid
 policy. Library callers can select `TlsKeyExchangePolicy::RequireHybrid` for
@@ -43,6 +41,12 @@ records the earlier startup rejection and current daemon checks. Cases:
   Controls reject classical-only, TLS 1.2-only, wrong-name and untrusted peers;
   default-policy fallback and ordinary UDP forwarding also pass.
 
+Required hybrid TLS also passed the capped DoH ECS forwarding trial.
+Separate signed paired replays covered IPv4 and IPv6 client subnets over
+HTTP/2 on IPv4 loopback. Native IPv6 transport endpoints and direct Rust
+cache inspection remain open for Q043.
+[Signed DoH ECS evidence](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signed-ipv6-ecs-over-http2)
+
 These are local candidate checks. Historical S03 acceptance and integrated
 S05/S06 acceptance remain separate. The compatibility deviation is pending
 independent review; release MC/DC coverage remains unmeasured.
@@ -53,11 +57,13 @@ The project-owned Hickory `0.26.4` patch verifies candidate ML-DSA-44 DNSSEC
 signatures under algorithm 18. A separate [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
 adds draft-07 MTL proof verification and independent wire tests; it does not
 add signing or establish production readiness.
-The current [42-workload algorithm 14–19 suite](../evidence/s05/pq-dnssec-algorithms-baad7c8.json)
-and [55-scenario advertised-PQ policy suite](../evidence/s05/pq-dnssec-policy-baad7c8.json)
-each passed twice at `baad7c8`, including hybrid DoT and capped ECS. Both
-records retain source and binary identities; `57748d1` and earlier observations
-remain historical.
+At `023c40b`, the 42-workload algorithm suite and 55-scenario policy suite
+each passed twice. Policy routes included hybrid DoT and capped ECS. The
+separate named trust-anchor controls cover isolated anchors and anchors
+with a trusted enclosing parent. Earlier runs retain their recorded source
+and binary identities. [Algorithm suite](../evidence/s05/pq-dnssec-algorithms-023c40b.json)
+· [Policy suite](../evidence/s05/pq-dnssec-policy-023c40b.json)
+· [Named-anchor evidence](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors)
 
 The [earlier source-bound route replays](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
 cover valid/bogus algorithm-18 chains and large-answer UDP truncation followed
