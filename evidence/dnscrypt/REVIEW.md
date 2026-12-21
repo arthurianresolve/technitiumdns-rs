@@ -223,7 +223,7 @@ compatibility acceptance. Relevant later source changes require fresh evidence.
 
 ### Source refresh at `f13be0b`
 
-The [current refresh](SOURCE-REFRESH-F13BE0B.md) records new full release
+The [historical refresh](SOURCE-REFRESH-F13BE0B.md) records new full release
 and independent `--check` captures after the vendored DNSSEC changes.
 All 57 protocol and 18 administration site maps and event digests match the
 preceding record. Source-input freshness and the seven boundary controls pass.
@@ -231,3 +231,12 @@ The full workspace digest retains its `f13be0b` provenance; later unrelated
 integration-test changes require no claim of a newer workspace capture.
 This supplies no additional MC/DC credit, independent engineering approval
 or release acceptance.
+
+### Source refresh at `63c8e81`
+
+The [current refresh](SOURCE-REFRESH-63C8E81.md) follows the algorithm-19
+implementation and excludes generated vendored build artifacts from source
+digests. A full release capture and independent replay preserve all 75 site
+maps and event digests. Source freshness and the seven boundary controls pass.
+Workspace provenance remains attributed to the primary capture. No new
+MC/DC credit or acceptance is assigned.

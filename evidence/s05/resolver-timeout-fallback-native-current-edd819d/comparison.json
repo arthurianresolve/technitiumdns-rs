@@ -1,0 +1,26 @@
+{
+  "case": "S05-FAILURE-001",
+  "source_commit": "edd819dc716d5d7f496744fa6ce6dd732bf5cac6",
+  "daemon_executable_sha256": "d3beef2d2a25cd16e5a3d49e1e26d385a9ec0cd5204d679d781dae88b4fee3bc",
+  "first_sha256": "05e38e1a4df3c255a30c53a8a288fe9af1626c1e2d8a31abb4766fb85b5a65e9",
+  "second_sha256": "3cae499288e93edbee908416008d1ce7b31c722d5dad2f3b3d41e88e2b3f1843",
+  "process_ids": [
+    3604908,
+    3605024
+  ],
+  "network_namespaces": [
+    "net:[4026532641]",
+    "net:[4026532641]"
+  ],
+  "controls_rejected": [
+    "cold client result changed",
+    "warm client result changed",
+    "warm peer packet added",
+    "peer DO bit changed",
+    "source digest changed",
+    "daemon executable digest changed",
+    "daemon process reused",
+    "network namespace isolation removed",
+    "frozen reference digest changed"
+  ]
+}

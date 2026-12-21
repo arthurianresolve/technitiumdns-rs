@@ -40,6 +40,8 @@ original CI reproduction is also retained in
 `.reference/q044-mtl-ci-service-before.log`.
 
 The original DO=1 warm-read behavior for this exact cache combination was not
-captured. The new warm-read controls are Rust functional evidence. Current
-source-bound evidence refresh, independent integrated acceptance and mapping
-of the new condition occurrences to MC/DC remain separate requirements.
+captured. The new warm-read controls are Rust functional evidence. The
+[source-bound refresh at `edd819d`](PQ-DNSSEC-MTL-CANDIDATE.md#refresh-after-the-cache-retry-correction)
+passes two 42-workload DNSSEC runs, paired TTL-zero denial and timeout-fallback
+captures, and two disposable cache-observer runs. Independent integrated
+acceptance and mapping of the new condition occurrences to MC/DC remain open.

@@ -116,3 +116,30 @@ upstream/client API source comparisons were not run for this change.
 The updated offline evidence verifier passes **230 comparator tests**,
 retains 70 pending deviation entries and checks 69 engineering dispositions;
 those counts confer no independent review or acceptance.
+
+## Refresh after the cache retry correction
+
+At `edd819dc716d5d7f496744fa6ce6dd732bf5cac6`, two fresh isolated runs passed
+all 42 workloads after the [stale retry fix](STALE-PROOF-RETRY-CANDIDATE.md).
+Their summaries are identical, and all case outcomes equal the earlier
+`e55fb8f` record. The [current typed record](pq-dnssec-mtl-edd819d.json) retains
+both manifests, binary digests and complete runtime source provenance.
+Test processes were 3607354 and 3607597. Raw runs remain under
+`.reference/q044-dnssec-algorithm-runs/` in
+`run-3607354-1797823338092799034` and `run-3607597-1797823348863983407`.
+
+The same committed runtime passed fresh paired
+[TTL-zero denial](resolver-ecs-zero-denial-native-current-edd819d/comparison.json)
+and [EDNS timeout fallback](resolver-timeout-fallback-native-current-edd819d/comparison.json)
+captures, each with nine rejected controls, and a fresh two-process
+[late plain-reply cache observation](resolver-plain-late-cache-current-edd819d.json)
+with six rejected controls. The offline verifier keeps the `e55fb8f` records
+historical and requires these new records to match current runtime sources.
+Historical lockfiles are checked against their recorded commits.
+
+Locked offline Rust 1.99.1 workspace build and tests pass: **954 passed,
+0 failed, 13 ignored**. Workspace Clippy passes with warnings denied. The
+full isolated service replay also passes, including all eight original stale
+scenarios. DNSCrypt has a separate [release source refresh](../dnscrypt/SOURCE-REFRESH-63C8E81.md).
+The additional executions do not close Q044, live fork interoperability,
+independent review, signing, rollover, require-PQ policy or release gates.

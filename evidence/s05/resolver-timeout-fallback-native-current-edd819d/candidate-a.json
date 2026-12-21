@@ -1,0 +1,160 @@
+{
+  "case": "S05-FAILURE-001",
+  "path": "--resolver-config/udp",
+  "process_id": 3604908,
+  "network_namespace": "net:[4026532641]",
+  "provenance": {
+    "source_commit": "edd819dc716d5d7f496744fa6ce6dd732bf5cac6",
+    "source_sha256": {
+      "tools/reference/capture_native_timeout_fallback.sh": "07902c444012acb642bc5560077f137abafdbf493177568e81e967f47c8ded25",
+      "tools/reference/replay_native_timeout_fallback.py": "6b494e09de5e2a3a3826254e805d950c0e3eed4bd64fd7f8e4fa39775c39dbc7",
+      "tools/reference/compare_resolver_timeout_fallback.py": "a19a3d7a8fcc3affea4392f961192633c744f0c39b134791f21a714096a00ae9",
+      "tools/reference/compare_resolver_positive_ede.py": "a679c10828d4179910671e69828899786e0806718b5d8d754c5cdf96cb7f54b3",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+      "evidence/s05/resolver-timeout-fallback-inputs.json": "532ea2fd955c9a4acf2d855f13594699699941f75c9bb8a7344e9329710eddd9",
+      "evidence/s05/resolver-timeout-fallback-reference.json": "2230ee9c92bc562054cecd1dbcc2aa3d409fcf641d00f66c6dba26fa24bda2f2",
+      "crates/tdns-resolver/src/backend.rs": "5901b74a7e863ebe5b986c37ccb1d1d103ce5a92ad75e2c6fec3f05964eeb885",
+      "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+      "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+      "crates/tdns-resolver/src/config.rs": "41df9c418513bdb79867a8da8dc7c30e3bf46a045cde2121e42c8101140059b3",
+      "crates/tdns-resolver/src/native.rs": "ceaa36eff2732b139e518b6d3f2fb420adc2b50448423a9d894b1bb139060e14",
+      "crates/tdns-resolver/src/pool.rs": "51d7e830e84dbdf5a44e475ba432abbf36cabca6a4f12dfa2c61954e83ff234e",
+      "crates/tdns-resolver/src/reply.rs": "fcc1a30f93f846ed6ad15fa127e5968bc86535e73689f7d48da62cee2e3e4ccf",
+      "crates/tdnsd/src/dns.rs": "b38391babdafef4fb21de778ccaf171fd6c1273866c4a005889e5bdc01c90363",
+      "crates/tdnsd/src/main.rs": "580f31bcc0420ee2a77ea7302f8a66d04d36f062e50819940c94d542760b41d5",
+      "Cargo.toml": "2cba75a9ad2698b596a2a91d3dc99b421777027699f9b54f7f3cb3f2d0e25a64",
+      "Cargo.lock": "55a2a0617dfe0f575c59794be247bf85885b3c7eafd19cb323ff32483d982b84"
+    },
+    "runtime_source": {
+      "schema": 1,
+      "objects": {
+        "crates": "7c6ea24be7aa1e31ad514ce5954b12a9b83dc9d5",
+        "vendor": "e9b54935498bbda1974d9b2eb5e11d98f65e8ca1",
+        "Cargo.toml": "0801642d8d69bc8ed89ca1056d8ac83a8233cee9",
+        "Cargo.lock": "d0a7e3dcb391fd88a1a3c3b0979d1fc25cdc54f0",
+        "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+        ".cargo": null,
+        "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+      }
+    },
+    "workspace_crates_tree": "7c6ea24be7aa1e31ad514ce5954b12a9b83dc9d5",
+    "input_sha256": "532ea2fd955c9a4acf2d855f13594699699941f75c9bb8a7344e9329710eddd9",
+    "original_reference_sha256": "2230ee9c92bc562054cecd1dbcc2aa3d409fcf641d00f66c6dba26fa24bda2f2",
+    "parent_network_namespace": "net:[4026531840]",
+    "daemon_executable_sha256": "d3beef2d2a25cd16e5a3d49e1e26d385a9ec0cd5204d679d781dae88b4fee3bc",
+    "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+  },
+  "rows": [
+    {
+      "phase": "first",
+      "client": {
+        "id": 54300,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.29",
+        "answer_ttl": 60,
+        "edns_present": true,
+        "ede": []
+      },
+      "peer": [
+        {
+          "edns": true,
+          "do": true
+        },
+        {
+          "edns": false,
+          "do": false
+        }
+      ],
+      "within_client_budget": true,
+      "late_peer_request": false,
+      "direct_cache_state_observed": false
+    },
+    {
+      "phase": "next",
+      "client": {
+        "id": 54301,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.29",
+        "answer_ttl": 60,
+        "edns_present": true,
+        "ede": []
+      },
+      "peer": [],
+      "within_client_budget": true,
+      "late_peer_request": false,
+      "direct_cache_state_observed": false
+    }
+  ],
+  "reference_comparison": {
+    "original_replies": {
+      "first": {
+        "id": 54300,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 60,
+            "address": "192.0.2.29",
+            "serial": null
+          }
+        ],
+        "ede": []
+      },
+      "next": {
+        "id": 54301,
+        "rcode": 0,
+        "records": [
+          {
+            "type": 1,
+            "ttl": 60,
+            "address": "192.0.2.29",
+            "serial": null
+          }
+        ],
+        "ede": []
+      }
+    },
+    "rust_replies": {
+      "first": {
+        "id": 54300,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.29",
+        "answer_ttl": 60,
+        "edns_present": true,
+        "ede": []
+      },
+      "next": {
+        "id": 54301,
+        "flags": 33152,
+        "rcode": 0,
+        "answer": "192.0.2.29",
+        "answer_ttl": 60,
+        "edns_present": true,
+        "ede": []
+      }
+    },
+    "original_peer_counts": [
+      2,
+      0
+    ],
+    "rust_peer_counts": [
+      2,
+      0
+    ],
+    "original_direct_cache": {
+      "rcode": 0,
+      "records": [
+        {
+          "type": 1,
+          "ttl": 60
+        }
+      ],
+      "ede": []
+    },
+    "rust_direct_cache_state_observed": false
+  }
+}
