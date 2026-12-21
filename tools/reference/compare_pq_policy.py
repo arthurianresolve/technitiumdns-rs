@@ -1,0 +1,113 @@
+"""Check opt-in PQ policy outcomes against the declared policy, not Rust output."""
+
+import hashlib
+import re
+import subprocess
+
+from compare_policy_lists import require
+from runtime_source import validate_runtime_source
+
+
+CASE = 'S05-PQ-DNSSEC-002'
+# Ordinary/strict expectations come from the synthetic signing inputs and the
+# policy in PQ-DNSSEC-POLICY-CANDIDATE.md. They are never inferred from AD.
+EXPECTED = {
+    'dnssec_algorithm_15': (True, True),
+    'dnssec_algorithm_18': (True, True),
+    'dnssec_algorithm_19': (True, True),
+    'dnssec_dual_valid': (True, True),
+    'dnssec_dual_classical_leaf_bad': (True, True),
+    'dnssec_dual_pq_leaf_bad': (True, False),
+    'dnssec_dual_both_leaf_bad': (False, False),
+    'dnssec_dual_pq_only_valid': (True, True),
+    'dnssec_dual_pq_only_bad_dnskey': (False, False),
+    'dnssec_mixed_ds_18': (True, False),
+    'dnssec_mixed_ds_19': (True, False),
+}
+ROUTES = ('forward', 'conditional', 'iterative')
+BINARY_DIGESTS = ('test_binary_sha256', 'daemon_binary_sha256', 'peer_binary_sha256')
+
+
+def validate_summary(summary):
+    require(summary['case'] == CASE, 'PQ policy case identity changed')
+    cases = summary['cases']
+    identities = [(row['workload'], row['route']) for row in cases]
+    expected = {(workload, route) for workload in EXPECTED for route in ROUTES}
+    require(len(identities) == len(expected) and set(identities) == expected,
+            'PQ policy workload/route matrix is incomplete or duplicated')
+    for row in cases:
+        ordinary, strict = EXPECTED[row['workload']]
+        require(row['ordinary_secure'] is ordinary and row['strict_secure'] is strict,
+                'PQ policy declared expectation differs from the independent expectation')
+        observations = row['observations']
+        require(len(observations) == (4 if strict else 5),
+                'PQ policy cold/warm or CD observation missing')
+        for observed, (warm, required, secure) in zip(observations[:4], (
+                (False, False, ordinary), (False, True, strict),
+                (True, False, ordinary), (True, True, strict))):
+            require(observed['warm'] is warm and observed['require_pq'] is required,
+                    'PQ policy view or cache phase changed')
+            codes = {entry['code'] for entry in observed['ede']}
+            require(observed['rcode'] == (0 if secure else 2)
+                    and observed['ad'] is secure and (6 in codes) == (not secure),
+                    'PQ policy default/strict validation outcome changed')
+        if not strict:
+            unchecked = observations[4]
+            require(unchecked['cd'] is True and unchecked['rcode'] == 0
+                    and unchecked['ad'] is False,
+                    'PQ policy CD must allow unchecked data without AD')
+        require(type(row['cold_peer_queries']) is int and row['cold_peer_queries'] > 0,
+                'PQ policy positive peer observer is missing')
+    # The source-bound daemon regression asserts zero additional warm peer work.
+    # Its summary records only cold counts; do not invent warm-count observations.
+
+
+def verify_record(report, root, *, require_current=True):
+    require(report['schema'] == 1, 'PQ policy report schema changed')
+    summary = report['summary']
+    validate_summary(summary)
+    commit = summary['source_commit']
+    require(re.fullmatch(r'[0-9a-f]{40}', commit) is not None,
+            'PQ policy source commit is invalid')
+    require(subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                           cwd=root, check=False).returncode == 0,
+            'PQ policy source is not an ancestor of this checkout')
+    validate_runtime_source(report['runtime_source'], root, commit,
+                            require_current=require_current)
+    probe_tree = subprocess.check_output(
+        ['git', 'rev-parse', f'{commit}:tools/resolver-spike'], cwd=root, text=True).strip()
+    probe_lock = subprocess.check_output(
+        ['git', 'show', f'{commit}:tools/resolver-spike/Cargo.lock'], cwd=root)
+    require(report['probe_source'] == {
+        'tree': probe_tree, 'cargo_lock_sha256': hashlib.sha256(probe_lock).hexdigest()},
+        'PQ policy synthetic peer source changed')
+    if require_current:
+        current_tree = subprocess.check_output(
+            ['git', 'rev-parse', 'HEAD:tools/resolver-spike'], cwd=root, text=True).strip()
+        dirty = subprocess.check_output(
+            ['git', 'status', '--porcelain', '--untracked-files=all', '--',
+             'tools/resolver-spike'], cwd=root, text=True).strip()
+        require(probe_tree == current_tree and not dirty,
+                'PQ policy synthetic peer differs from current source')
+    runs = report['runs']
+    require(len(runs) == 2 and all(type(run['test_process']) is int
+                                  and run['test_process'] > 0 for run in runs)
+            and runs[0]['test_process'] != runs[1]['test_process'],
+            'PQ policy requires two distinct test processes')
+    lock_digest = hashlib.sha256(subprocess.check_output(
+        ['git', 'show', f'{commit}:Cargo.lock'], cwd=root)).hexdigest()
+    for run in runs:
+        require(run['case'] == CASE and run['source_commit'] == commit
+                and run['rustc'].startswith('rustc 1.99.1 ')
+                and run['cargo_lock_sha256'] == lock_digest,
+                'PQ policy run identity or locked toolchain changed')
+        require(all(re.fullmatch(r'[0-9a-f]{64}', run[key]) is not None
+                    and run[key] == runs[0][key] for key in BINARY_DIGESTS),
+                'PQ policy repeated executable identity changed')
+        namespace = run['network_namespace']
+        require(namespace['inner_namespace'] != namespace['outer_namespace']
+                and {link['ifname'] for link in namespace['interfaces']} == {'lo'}
+                and all(route['dev'] == 'lo' for routes in namespace['routes'].values()
+                        for route in routes),
+                'PQ policy run was not isolated to loopback')
+    return summary

@@ -13,11 +13,9 @@ on:
       - 'crates/tdns-transport/**'
       - 'crates/tdns-wire/**'
       - 'tools/resolver-spike/**'
-      - 'crates/tdns-resolver/**'
-      - 'crates/tdns-transport/**'
-      - 'crates/tdns-wire/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
+      - 'vendor/hickory-proto/**'
+      - 'vendor/hickory-net/**'
+      - 'vendor/hickory-resolver/**'
       - 'tools/reference/**'
       - 'evidence/s05/**'
       - '.github/workflows/resolver-spike.yml'
@@ -34,11 +32,9 @@ on:
       - 'crates/tdns-transport/**'
       - 'crates/tdns-wire/**'
       - 'tools/resolver-spike/**'
-      - 'crates/tdns-resolver/**'
-      - 'crates/tdns-transport/**'
-      - 'crates/tdns-wire/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
+      - 'vendor/hickory-proto/**'
+      - 'vendor/hickory-net/**'
+      - 'vendor/hickory-resolver/**'
       - 'tools/reference/**'
       - 'evidence/s05/**'
       - '.github/workflows/resolver-spike.yml'
@@ -135,6 +131,33 @@ jobs:
               sysctl -qw net.ipv4.ip_unprivileged_port_start=0
               exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs python3 -Bu tools/reference/replay_signed_routes.py target/debug/tdnsd tools/resolver-spike/target/debug/tdns-resolver-spike "$3"
             ' sh "$(id -u)" "$(id -g)" "$outer"
+          done
+      - name: Replay PQ algorithms and advertised-PQ policy twice
+        working-directory: .
+        run: |
+          set -euo pipefail
+          cargo +1.99.1 test --locked --offline -p tdnsd --features tdns-resolver/fixture-roots \
+            --test resolver_ecs_validation --no-run --message-format=json > "$RUNNER_TEMP/pq-tests.jsonl"
+          test_binary=$(python3 -c '
+          import json, sys
+          records = [json.loads(line) for line in open(sys.argv[1])]
+          paths = [record["executable"] for record in records
+                   if record.get("reason") == "compiler-artifact"
+                   and record["target"]["name"] == "resolver_ecs_validation"
+                   and record.get("executable")]
+          assert len(paths) == 1, paths
+          print(paths[0])' "$RUNNER_TEMP/pq-tests.jsonl")
+          outer=$(readlink /proc/self/ns/net)
+          for pass in 1 2; do
+            timeout 180 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              sysctl -qw net.ipv4.ip_unprivileged_port_start=0
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                env PATH="$6" RUSTUP_HOME="$7" CARGO_HOME="$8" \
+                TDNS_SIGNED_PEER_BIN="$3" TDNS_OUTER_NETNS="$4" \
+                "$5" s05_pq_dnssec_ --ignored --nocapture --test-threads=1
+            ' sh "$(id -u)" "$(id -g)" "$PWD/tools/resolver-spike/target/debug/tdns-resolver-spike" \
+              "$outer" "$test_binary" "$PATH" "${RUSTUP_HOME:-$HOME/.rustup}" "${CARGO_HOME:-$HOME/.cargo}"
           done
       - name: Replay signed-negative daemon matrix twice
         working-directory: .

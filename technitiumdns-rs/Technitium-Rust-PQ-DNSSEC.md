@@ -1,63 +1,49 @@
 # Post-quantum DNSSEC readiness and adoption
 
 ## Current status
-Candidate tests cover DNSSEC algorithms 14 through 19. Algorithms 14 (ECDSA
-P-384), 15 (Ed25519), and 18 (ML-DSA-44) verify synthetic signed chains and
-reject corrupted signatures. Hickory `0.26.4` is patched locally: algorithm 18
-is parsed and verified with RustCrypto `ml-dsa` 0.1.3. Algorithm 19
-(MTL-ML-DSA-44) now has a [draft-07 verifier candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
-with independent VeriSign vectors, OpenSSL/PyCryptodome DNS wire checks,
-resolver-owned bounded ladder caches and response-wide ladder selection. Its
-42-workload daemon suite passed twice at `edd819d`, including ten algorithm-19
-chain, lifetime and signed-denial cases. Algorithms 16 (Ed448) and 17 (SM2/SM3)
-remain unsupported. This is resolver verification support only; the Rust
-DNSSEC signer does not produce ML-DSA keys or signatures.
 
-The [adapter tests](../tools/resolver-spike/src/validation_trials/pq.rs) cover
-valid and corrupted 14/15/18/19 chains, plus unsupported-only and mixed DS and
-mismatched RRSIG behavior for 16–19 and dual Ed25519/ML-DSA-44 chains. The
-[historical integrated route evidence](../evidence/s05/PQ-DNSSEC-INTEGRATED-14-19.md)
-predates the patch. The [earlier source-bound replay](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
-verified valid/bogus algorithm-18 routes, DS controls and large-answer
-UDP-to-TCP retry. The [26-workload replay at `fc8a9ac`](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md)
-adds DNSKEY/leaf expiry and signed-denial checks and remains historical.
-The [historical 32-workload dual-chain replay at `63f278f`](../evidence/s05/PQ-DNSSEC-DUAL-CHAIN-63F278F.md)
-extends that scope with six mixed classical/PQ and PQ-only DS workloads.
-It preserves both signature algorithms on successful answers and rejects
-both invalid leaf signatures or an invalid PQ DNSKEY signature when only
-its PQ DS authenticates the child. These are candidate functional results.
-The [source-bound 32-workload rerun at `66f2fb9`](../evidence/s05/PQ-DNSSEC-32-WORKLOAD-66F2FB9.md)
-passed twice after the later resolver and cache changes. The two typed summaries
-are identical, and all case outcomes equal the earlier `63f278f` report. This
-refreshes those candidate observations; broader integration, live BIND reruns
-and independent acceptance remain separate.
+Candidate validation covers DNSSEC algorithms 14 (ECDSA P-384), 15 (Ed25519),
+18 (ML-DSA-44) and 19 (MTL-ML-DSA-44). Algorithms 16 (Ed448) and 17 (SM2/SM3)
+remain unsupported and retain explicit unsupported-algorithm controls. The
+locally patched Hickory `0.26.4` packages use RustCrypto `ml-dsa` 0.1.3 for
+algorithm 18. The [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
+implements draft-07 verification with bounded, resolver-owned ladder caches
+and response-wide ladder selection.
 
-The [external vector check](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md)
-verifies a PowerDNS draft signature and matches BIND's DNSKEY key tag and DS.
-The [BIND authoritative-wire check](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md)
-verifies independently signed DNSKEY and A RRsets. One [BIND-to-Rust KSK-anchored resolver route](../evidence/s05/PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md) also passes:
-the corrected resolver returns an authenticated algorithm-18 A answer after
-UDP truncation and TCP retry. A [BIND wire plus signed parent-DS adapter
-check](../evidence/s05/PQ-DNSSEC-BIND-DS-CHAIN-CANDIDATE.md) also passes valid
-and bogus controls. The [live BIND parent-DS route](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md)
-passes seven scenarios twice, including mixed signatures and bogus controls.
-With a PQ-only parent DS, the validator still accepts a valid Ed25519 A
-signature when the PQ A signature is corrupted. This confirms current
-any-valid-signature behavior; it does not implement a require-PQ policy.
-Pinned BIND provenance, rollover transitions, a PowerDNS served-zone check,
-authenticated-DS policy design, original comparison and independent review
-remain open before Q044 can close.
+The [42-workload daemon record](../evidence/s05/pq-dnssec-mtl-497990e.json)
+passed twice at `497990e`, with every `edd819d` outcome unchanged. It covers
+valid/bogus chains, DNSKEY/leaf expiry, signed denial, dual classical/PQ
+signatures and large-answer TCP fallback. The adapter additionally checks
+algorithm-18/19 dual chains and explicit trust anchors. This is resolver
+validation support; the Rust authoritative signer does not produce PQ keys
+or signatures, and production acceptance remains open.
+
+Independent evidence includes VeriSign full/condensed MTL vectors,
+OpenSSL/PyCryptodome DNS wire fixtures, the [PowerDNS signature and BIND DS
+check](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md), [BIND signed-zone
+wire](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md), a [KSK-anchored route](../evidence/s05/PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md),
+a [signed parent-DS adapter check](../evidence/s05/PQ-DNSSEC-BIND-DS-CHAIN-CANDIDATE.md)
+and [seven live BIND parent-DS scenarios](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md).
+Each observation remains tied to its recorded source. Those ordinary-policy
+routes accept a valid classical leaf signature even when its PQ sibling is
+corrupt and a PQ-only parent DS authenticated the DNSKEY set.
 
 ## Optional advertised-PQ policy candidate
 
-The [new policy candidate](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md)
-implements per-view `require_pq_dnssec` for native routes. Authenticated usable
-PQ DS data or an explicit PQ trust anchor requires a valid PQ DNSKEY and data
-path. Ordinary any-valid behavior remains the default; explicit CD retains
-unchecked-data semantics without AD on failed validation. Focused policy,
-cache-isolation, independent wire and dual-chain tests pass. Committed-source
-daemon replay, mixed-zone transitions, rollover and independent review remain
-open. Earlier route records describe the policy that existed at their revisions.
+The [opt-in policy](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md) adds per-view
+`require_pq_dnssec` to native routes. Authenticated DS data advertising
+algorithm 18 or 19 with a supported digest, or an explicit PQ trust anchor,
+requires a valid PQ DNSKEY and data path. Classical-only delegations retain
+ordinary behavior. The policy does not assert PQ protection above the
+triggering delegation. Default any-valid validation remains unchanged;
+explicit CD permits unchecked data without AD for failed validation.
+
+Two source-bound **33-scenario daemon runs** at `497990e` cover default,
+conditional and iterative routes with ordinary/strict views, cold/warm cache
+reads and CD controls. Focused policy, cache-isolation, independent wire and
+dual-chain tests also pass. Mixed-zone alias/denial transitions, DS rollover,
+live PowerDNS and MTL-fork interoperability, resource qualification, the
+pinned-original policy evidence gap and independent review remain open.
 
 ## External implementation and deployment evidence
 
@@ -202,11 +188,12 @@ budgeting before broad migration.
 
    Pin the BIND build, add rollover transitions and a PowerDNS served zone,
    and review the observed any-valid leaf result independently. Broader
-   interoperability and a separately designed require-PQ policy remain open.
+   interoperability and independent advertised-PQ policy review remain open.
 4. Preserve ordinary DNSSEC downgrade and unsupported-algorithm behavior as
    the default. Review the [explicit per-view `require_pq_dnssec` candidate](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md)
-   and its authenticated-DS activation separately. Extend daemon, rollover and
-   mixed-zone tests before acceptance. Keep this policy distinct from TLS hybrid enforcement.
+   and its authenticated-DS activation separately. Preserve the two passing
+   33-scenario daemon runs; add rollover and mixed-zone tests before acceptance.
+   Keep this policy distinct from TLS hybrid enforcement.
 5. Add operational telemetry for configured hybrid policy and the negotiated
    TLS key-exchange group. Distinguish hybrid, classical fallback and failed
    handshakes; do not treat session counts as group evidence. Include DoT,
@@ -216,14 +203,11 @@ budgeting before broad migration.
    interoperability peers, resource costs, downgrade policy, and a release
    decision. S15 must keep algorithm 18 and 19 claims separate.
 
-S05 case `S05-PQ-DNSSEC-001` tracks algorithm-18 validation and mixed-DS
-behavior, now extended with algorithm-19 verification under the
-[MTL candidate record](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md). The [source-bound 32-workload
-rerun at `66f2fb9`](../evidence/s05/PQ-DNSSEC-32-WORKLOAD-66F2FB9.md) passed twice,
-including the expiry/denial cases, six dual-chain workloads and large-answer
-TCP fallback. Its typed case outcomes equal the historical `63f278f` record.
-The earlier seven-scenario live parent-DS route records the observed
-any-valid-signature behavior. Q044 remains open for broader interoperability,
-authenticated-DS policy, rollover transitions, original comparison and
-independent review. These scoped observations do not establish production PQ
-readiness or integrated slice acceptance.
+S05 case `S05-PQ-DNSSEC-001` tracks algorithm validation and mixed-chain
+behavior; `S05-PQ-DNSSEC-002` tracks the optional advertised-PQ policy.
+The current [policy and default replay record](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md)
+links two 33-scenario policy runs, two unchanged 42-workload default runs and
+fresh operational evidence. Q044 remains open for broader interoperability,
+policy transitions, rollover, original comparison and independent review.
+These observations do not establish production PQ readiness or integrated
+slice acceptance.

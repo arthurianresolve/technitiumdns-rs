@@ -122,7 +122,7 @@ those counts confer no independent review or acceptance.
 At `edd819dc716d5d7f496744fa6ce6dd732bf5cac6`, two fresh isolated runs passed
 all 42 workloads after the [stale retry fix](STALE-PROOF-RETRY-CANDIDATE.md).
 Their summaries are identical, and all case outcomes equal the earlier
-`e55fb8f` record. The [current typed record](pq-dnssec-mtl-edd819d.json) retains
+`e55fb8f` record. The [typed record at that source](pq-dnssec-mtl-edd819d.json) retains
 both manifests, binary digests and complete runtime source provenance.
 Test processes were 3607354 and 3607597. Raw runs remain under
 `.reference/q044-dnssec-algorithm-runs/` in
@@ -143,3 +143,14 @@ full isolated service replay also passes, including all eight original stale
 scenarios. DNSCrypt has a separate [release source refresh](../dnscrypt/SOURCE-REFRESH-63C8E81.md).
 The additional executions do not close Q044, live fork interoperability,
 independent review, signing, rollover, require-PQ policy or release gates.
+
+## Refresh after the optional PQ policy
+
+At `497990e`, the [42-workload record](pq-dnssec-mtl-497990e.json) passed twice
+with identical summaries and unchanged `edd819d` outcomes. The separate
+[advertised-PQ policy record](PQ-DNSSEC-POLICY-CANDIDATE.md) adds two passing
+33-scenario runs for ordinary and opt-in strict views. It also links fresh
+operational captures at the unchanged runtime source `1d1e804`. The offline
+verifier now treats `edd819d` as historical and requires these newer records
+to match current runtime sources. Policy review, rollover, live fork
+interoperability and production qualification remain open.

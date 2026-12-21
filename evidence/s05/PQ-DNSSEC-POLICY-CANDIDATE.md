@@ -52,15 +52,16 @@ its trusted local parent's DS set advertises a usable PQ algorithm.
   chains for 18 and 19, missing/corrupt PQ signatures, both-invalid controls,
   PQ-only DS and classical-only DS.
 - `crates/tdnsd/tests/resolver_ecs_validation/pq_policy.rs` defines an isolated
-  two-view daemon replay with default and conditional routes, warm-cache
-  separation and explicit CD controls. A committed-source run is still needed.
+  two-view daemon replay with default, conditional and iterative routes,
+  warm-cache separation and explicit CD controls. The source-bound results
+  below cover all three route types.
 
 The first focused run returned Secure where the selected policy required
 Bogus for a signed mixed DS set advertising algorithm 18. The failure is
 retained at `.reference/q044-pq-policy-before.log`; the corrected policy and
 cache test passes. The standalone DNSSEC suite passes **44 tests**, including
-the independent BIND and MTL wire checks. Additional workspace, daemon,
-source-bound operational and release evidence is pending.
+the independent BIND and MTL wire checks. Three focused resolver-probe tests
+also pass, including algorithm-18/19 dual chains and explicit trust anchors.
 
 Independent review, mixed-zone CNAME and denial policy transitions, live
 external strict-policy interoperability, parent-DS rollover, resource costs,
@@ -79,7 +80,63 @@ under `.reference/q044-pq-policy-runs/run-3653566-1797824865782281395` and
 The synthetic peer now accepts TCP at the root and all three child
 authorities, preserving the selected listener for UDP and TCP observations.
 No daemon runtime behavior or frozen original result changes in this harness
-correction. The source-bound policy replay will cover default, conditional
-and iterative routes. Storage exhaustion interrupted two builds separately;
+correction. The source-bound policy replay covers default, conditional and
+iterative routes. Storage exhaustion interrupted two builds separately;
 their logs remain in `.reference/*-no-space.log`. Only rebuildable incremental
 compiler caches were removed, retaining raw observations and fixtures.
+
+## Source-bound daemon replay
+
+At `497990e9132e636b27b4ada4f81919611168bb76`, two fresh isolated processes
+passed **33 scenarios each**: eleven workloads across default forwarding,
+conditional forwarding and iteration. Their typed summaries are identical.
+The [policy record](pq-dnssec-policy-497990e.json) retains both manifests,
+binary identities, locked toolchain, complete runtime trees and the corrected
+synthetic peer tree and lockfile. Test processes were 3677753 and 3680602.
+
+The workloads cover valid classical, algorithm-18 and algorithm-19 chains;
+valid dual signatures; individually corrupt classical or PQ signatures;
+both-invalid signatures; valid and invalid PQ-only DS paths; and mixed DS
+sets advertising algorithms 18 or 19 without a valid matching PQ key path.
+Cold and warm ordinary/strict views produce the declared results independently.
+The test asserts no additional warm peer work; the typed summary records
+the positive cold peer count, not separate warm-count measurements. Failed
+strict validation yields SERVFAIL/EDE 6, while explicit CD returns unchecked
+data without AD. This matrix does not include mixed-zone aliases or rollover.
+
+The [default DNSSEC record](pq-dnssec-mtl-497990e.json) also passed **42
+workloads twice**. Both summaries match, and all case outcomes equal the
+earlier `edd819d` record. Earlier reference expectations were not regenerated.
+The new [offline policy comparator](../../tools/reference/compare_pq_policy.py)
+uses fixed expectations from the policy and fixture inputs. Eleven tests
+cover a valid report and changes to outcomes, route membership, warm policy
+separation, CD, the peer observer, run independence, isolation and peer source.
+
+The runtime introduced at `1d1e804` is unchanged by `497990e`. Its fresh
+[TTL-zero denial pair](resolver-ecs-zero-denial-native-current-1d1e804/comparison.json)
+and [EDNS timeout-fallback pair](resolver-timeout-fallback-native-current-1d1e804/comparison.json)
+each reject nine controls. The two-process
+[late plain-reply cache observation](resolver-plain-late-cache-current-1d1e804.json)
+retains the complete fresh entry and rejects six controls. The offline
+verifier keeps preceding captures historical and requires these records to
+match the complete current runtime, including all three Hickory vendors.
+
+## Verification and retained limits
+
+Locked Rust 1.99.1 workspace build and tests pass: **955 passed, 0 failed,
+14 ignored**. Workspace and standalone Hickory network Clippy pass with
+warnings denied. The ignored PQ daemon tests were executed separately as
+described above. The full isolated service replay passes, including all eight
+original stale scenarios, encrypted routing and iterative source binding.
+The offline verifier passes **241 comparator tests** and retains **71 pending
+deviations / 70 engineering dispositions**. DNSCrypt has a separate
+[release source refresh](../dnscrypt/SOURCE-REFRESH-1D1E804.md).
+
+The [Resolver trial workflow](../../.github/workflows/resolver-spike.yml) now
+executes both PQ daemon suites twice in isolated namespaces and reruns on
+changes to any Hickory vendor. The same test selection passed twice locally
+using unprivileged user/network namespaces; the CI `sudo` wrapper is not
+available without a password on this host. Raw captures, synthetic private
+keys and build logs stay under `.reference/`. These candidate results do not supply the missing pinned
+C# policy observation, independent approval, MC/DC, live fork interoperability,
+S10 signing or S15 production qualification.

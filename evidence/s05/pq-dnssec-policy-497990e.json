@@ -1,0 +1,2236 @@
+{
+  "summary": {
+    "case": "S05-PQ-DNSSEC-002",
+    "cases": [
+      {
+        "cold_peer_queries": 19,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "forward",
+        "strict_secure": true,
+        "workload": "dnssec_algorithm_15"
+      },
+      {
+        "cold_peer_queries": 19,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "conditional",
+        "strict_secure": true,
+        "workload": "dnssec_algorithm_15"
+      },
+      {
+        "cold_peer_queries": 25,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "iterative",
+        "strict_secure": true,
+        "workload": "dnssec_algorithm_15"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "forward",
+        "strict_secure": true,
+        "workload": "dnssec_algorithm_18"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "conditional",
+        "strict_secure": true,
+        "workload": "dnssec_algorithm_18"
+      },
+      {
+        "cold_peer_queries": 28,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "iterative",
+        "strict_secure": true,
+        "workload": "dnssec_algorithm_18"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "forward",
+        "strict_secure": true,
+        "workload": "dnssec_algorithm_19"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "conditional",
+        "strict_secure": true,
+        "workload": "dnssec_algorithm_19"
+      },
+      {
+        "cold_peer_queries": 28,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "iterative",
+        "strict_secure": true,
+        "workload": "dnssec_algorithm_19"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "forward",
+        "strict_secure": true,
+        "workload": "dnssec_dual_valid"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "conditional",
+        "strict_secure": true,
+        "workload": "dnssec_dual_valid"
+      },
+      {
+        "cold_peer_queries": 28,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "iterative",
+        "strict_secure": true,
+        "workload": "dnssec_dual_valid"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "forward",
+        "strict_secure": true,
+        "workload": "dnssec_dual_classical_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "conditional",
+        "strict_secure": true,
+        "workload": "dnssec_dual_classical_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 28,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "iterative",
+        "strict_secure": true,
+        "workload": "dnssec_dual_classical_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 23,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "forward",
+        "strict_secure": false,
+        "workload": "dnssec_dual_pq_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 23,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "conditional",
+        "strict_secure": false,
+        "workload": "dnssec_dual_pq_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 29,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "iterative",
+        "strict_secure": false,
+        "workload": "dnssec_dual_pq_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "route": "forward",
+        "strict_secure": false,
+        "workload": "dnssec_dual_both_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "route": "conditional",
+        "strict_secure": false,
+        "workload": "dnssec_dual_both_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 28,
+        "observations": [
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "route": "iterative",
+        "strict_secure": false,
+        "workload": "dnssec_dual_both_leaf_bad"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "forward",
+        "strict_secure": true,
+        "workload": "dnssec_dual_pq_only_valid"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "conditional",
+        "strict_secure": true,
+        "workload": "dnssec_dual_pq_only_valid"
+      },
+      {
+        "cold_peer_queries": 28,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": true,
+            "warm": true
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "iterative",
+        "strict_secure": true,
+        "workload": "dnssec_dual_pq_only_valid"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "route": "forward",
+        "strict_secure": false,
+        "workload": "dnssec_dual_pq_only_bad_dnskey"
+      },
+      {
+        "cold_peer_queries": 22,
+        "observations": [
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "route": "conditional",
+        "strict_secure": false,
+        "workload": "dnssec_dual_pq_only_bad_dnskey"
+      },
+      {
+        "cold_peer_queries": 28,
+        "observations": [
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": false,
+        "route": "iterative",
+        "strict_secure": false,
+        "workload": "dnssec_dual_pq_only_bad_dnskey"
+      },
+      {
+        "cold_peer_queries": 18,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "forward",
+        "strict_secure": false,
+        "workload": "dnssec_mixed_ds_18"
+      },
+      {
+        "cold_peer_queries": 18,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "conditional",
+        "strict_secure": false,
+        "workload": "dnssec_mixed_ds_18"
+      },
+      {
+        "cold_peer_queries": 24,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "iterative",
+        "strict_secure": false,
+        "workload": "dnssec_mixed_ds_18"
+      },
+      {
+        "cold_peer_queries": 18,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "forward",
+        "strict_secure": false,
+        "workload": "dnssec_mixed_ds_19"
+      },
+      {
+        "cold_peer_queries": 18,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "conditional",
+        "strict_secure": false,
+        "workload": "dnssec_mixed_ds_19"
+      },
+      {
+        "cold_peer_queries": 24,
+        "observations": [
+          {
+            "ad": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": false
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": false
+          },
+          {
+            "ad": true,
+            "ede": [],
+            "rcode": 0,
+            "require_pq": false,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 2,
+            "require_pq": true,
+            "warm": true
+          },
+          {
+            "ad": false,
+            "cd": true,
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "rcode": 0
+          }
+        ],
+        "ordinary_secure": true,
+        "route": "iterative",
+        "strict_secure": false,
+        "workload": "dnssec_mixed_ds_19"
+      }
+    ],
+    "source_commit": "497990e9132e636b27b4ada4f81919611168bb76"
+  },
+  "runs": [
+    {
+      "cargo_lock_sha256": "adfc6d8a61f08a527ac8ed3987072e6af514ce0b24ca9663c0430d014681da31",
+      "case": "S05-PQ-DNSSEC-002",
+      "daemon_binary_sha256": "7d16554c4ae249000d829f1e7d91a8987f65bfcb8d2eb5daec6f1d6fa529b75e",
+      "network_namespace": {
+        "inner_namespace": "net:[4026532641]",
+        "interfaces": [
+          {
+            "address": "00:00:00:00:00:00",
+            "broadcast": "00:00:00:00:00:00",
+            "flags": [
+              "LOOPBACK",
+              "UP",
+              "LOWER_UP"
+            ],
+            "group": "default",
+            "ifindex": 1,
+            "ifname": "lo",
+            "link_type": "loopback",
+            "linkmode": "DEFAULT",
+            "mtu": 65536,
+            "operstate": "UNKNOWN",
+            "qdisc": "noqueue",
+            "txqlen": 1000
+          }
+        ],
+        "outer_namespace": "net:[4026531840]",
+        "routes": {
+          "ipv4": [
+            {
+              "dev": "lo",
+              "dst": "127.0.0.0/8",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "host",
+              "table": "local",
+              "type": "local"
+            },
+            {
+              "dev": "lo",
+              "dst": "127.0.0.1",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "host",
+              "table": "local",
+              "type": "local"
+            },
+            {
+              "dev": "lo",
+              "dst": "127.255.255.255",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "link",
+              "table": "local",
+              "type": "broadcast"
+            }
+          ],
+          "ipv6": [
+            {
+              "dev": "lo",
+              "dst": "::1",
+              "flags": [],
+              "metric": 0,
+              "pref": "medium",
+              "protocol": "kernel",
+              "table": "local",
+              "type": "local"
+            }
+          ]
+        }
+      },
+      "peer_binary_sha256": "60e0b35f23a3d34dadd1ee2f987ba6590cd4f33a1155988dbece12cd7febe43c",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "source_commit": "497990e9132e636b27b4ada4f81919611168bb76",
+      "test_binary_sha256": "b8ac47a90f5540ddbf7bf55b86788220fd4c2a503bd256d4e80508fd5f8fffc3",
+      "test_process": 3677753
+    },
+    {
+      "cargo_lock_sha256": "adfc6d8a61f08a527ac8ed3987072e6af514ce0b24ca9663c0430d014681da31",
+      "case": "S05-PQ-DNSSEC-002",
+      "daemon_binary_sha256": "7d16554c4ae249000d829f1e7d91a8987f65bfcb8d2eb5daec6f1d6fa529b75e",
+      "network_namespace": {
+        "inner_namespace": "net:[4026532641]",
+        "interfaces": [
+          {
+            "address": "00:00:00:00:00:00",
+            "broadcast": "00:00:00:00:00:00",
+            "flags": [
+              "LOOPBACK",
+              "UP",
+              "LOWER_UP"
+            ],
+            "group": "default",
+            "ifindex": 1,
+            "ifname": "lo",
+            "link_type": "loopback",
+            "linkmode": "DEFAULT",
+            "mtu": 65536,
+            "operstate": "UNKNOWN",
+            "qdisc": "noqueue",
+            "txqlen": 1000
+          }
+        ],
+        "outer_namespace": "net:[4026531840]",
+        "routes": {
+          "ipv4": [
+            {
+              "dev": "lo",
+              "dst": "127.0.0.0/8",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "host",
+              "table": "local",
+              "type": "local"
+            },
+            {
+              "dev": "lo",
+              "dst": "127.0.0.1",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "host",
+              "table": "local",
+              "type": "local"
+            },
+            {
+              "dev": "lo",
+              "dst": "127.255.255.255",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "link",
+              "table": "local",
+              "type": "broadcast"
+            }
+          ],
+          "ipv6": [
+            {
+              "dev": "lo",
+              "dst": "::1",
+              "flags": [],
+              "metric": 0,
+              "pref": "medium",
+              "protocol": "kernel",
+              "table": "local",
+              "type": "local"
+            }
+          ]
+        }
+      },
+      "peer_binary_sha256": "60e0b35f23a3d34dadd1ee2f987ba6590cd4f33a1155988dbece12cd7febe43c",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "source_commit": "497990e9132e636b27b4ada4f81919611168bb76",
+      "test_binary_sha256": "b8ac47a90f5540ddbf7bf55b86788220fd4c2a503bd256d4e80508fd5f8fffc3",
+      "test_process": 3680602
+    }
+  ],
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "9ff68167e126691179253bd893bbc439e2bdfe88",
+      "vendor": "b1fe2a613470a383aaa85122cf239cd4af905dc8",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "76d411a2e2a12304481678b5febf31161e5cf377",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "schema": 1,
+  "probe_source": {
+    "tree": "ae83e4ede92544c8d1ffdda54f32547ce8db5ad4",
+    "cargo_lock_sha256": "9224007ca0360fb363ff47e5f8bcadd9aaa122a2a19fb543a6e130112b248b90"
+  }
+}

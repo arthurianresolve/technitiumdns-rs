@@ -10,6 +10,7 @@ from compare import compare, ROOT
 from observe_cache import verify_pair as verify_cache_pair
 from observe_plain_cache import verify_record as verify_plain_cache_record
 from runtime_source import validate_runtime_source
+from compare_pq_policy import verify_record as verify_pq_policy_record
 from compare_authority import verify as verify_authority
 from compare_decode import verify as verify_decode
 from compare_native_admission import verify as verify_native_admission
@@ -531,6 +532,14 @@ zero_denial_native_current_paths = [zero_denial_native_current_dir / name for na
     ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
 verify_group(ROOT, zero_denial_native_current_paths,
     '488b3ab836c3b977b12123f20f72b4934ea0326564b728ecc1adaa7082d28946',
+    'S05 archived edd819d native TTL-zero scoped denial pair including vendored runtime')
+verify_native_zero_denial_export(zero_denial_native_current_dir,
+    zero_denial_spec, zero_denial_reference, require_current=False)
+zero_denial_native_current_dir = s05 / 'resolver-ecs-zero-denial-native-current-1d1e804'
+zero_denial_native_current_paths = [zero_denial_native_current_dir / name for name in
+    ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
+verify_group(ROOT, zero_denial_native_current_paths,
+    '7bf3355466dcdd5c7121e9955ebfb255b457382d71e1c2d4116b09ff0bb9cc80',
     'S05 current native TTL-zero scoped denial pair including vendored runtime')
 verify_native_zero_denial_export(zero_denial_native_current_dir,
     zero_denial_spec, zero_denial_reference,
@@ -2093,12 +2102,24 @@ timeout_fallback_current_runs = [timeout_fallback_current_dir / name for name in
     ('candidate-a.json', 'candidate-b.json')]
 timeout_fallback_current_pair = timeout_fallback_current_dir / 'comparison.json'
 if json.loads(timeout_fallback_current_pair.read_bytes()) != compare_native_timeout_fallback(
+        *timeout_fallback_current_runs, require_current=False):
+    raise ValueError('S05 archived edd819d timeout-fallback pair comparison changed')
+verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
+    s05 / 'resolver-timeout-fallback-reference.json',
+    *timeout_fallback_current_runs, timeout_fallback_current_pair],
+    'a212c6720aa67490aca22901f664b3e69de21feaaed284bf3f47afff81392c35',
+    'S05 archived edd819d native EDNS timeout-fallback pair including vendored runtime')
+timeout_fallback_current_dir = s05 / 'resolver-timeout-fallback-native-current-1d1e804'
+timeout_fallback_current_runs = [timeout_fallback_current_dir / name for name in
+    ('candidate-a.json', 'candidate-b.json')]
+timeout_fallback_current_pair = timeout_fallback_current_dir / 'comparison.json'
+if json.loads(timeout_fallback_current_pair.read_bytes()) != compare_native_timeout_fallback(
         *timeout_fallback_current_runs, require_current=True):
     raise ValueError('S05 current timeout-fallback pair comparison changed')
 verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
     s05 / 'resolver-timeout-fallback-reference.json',
     *timeout_fallback_current_runs, timeout_fallback_current_pair],
-    'a212c6720aa67490aca22901f664b3e69de21feaaed284bf3f47afff81392c35',
+    '8103ffca2afe3dbc7c22ffa265ec7dd8614ef8c335ce190ee584aaac12574dca',
     'S05 current native EDNS timeout-fallback pair including vendored runtime')
 print('S05 current proof-aware EDNS timeout-fallback pair matched the original [2,0] peer counts; nine controls rejected.')
 plain_cache_record_path = s05 / 'resolver-plain-late-cache-current-c362780.json'
@@ -2116,6 +2137,12 @@ verify_plain_cache_record(json.loads(plain_cache_record_path.read_bytes()),
 plain_cache_record_path = s05 / 'resolver-plain-late-cache-current-edd819d.json'
 verify_group(ROOT, [plain_cache_record_path],
     '960eaeaa497bb352d154c644b9c9ffcf73c80e0529b214e68bdbb52fef157f1f',
+    'S05 archived edd819d late-plain daemon cache publication observation including vendored runtime')
+verify_plain_cache_record(json.loads(plain_cache_record_path.read_bytes()),
+    require_current=False)
+plain_cache_record_path = s05 / 'resolver-plain-late-cache-current-1d1e804.json'
+verify_group(ROOT, [plain_cache_record_path],
+    '74abed25bebcf88a7c029b95776ea2c6e1cc4d792665cf51585e8f88c137b4c2',
     'S05 current late-plain daemon cache publication observation including vendored runtime')
 verify_plain_cache_record(json.loads(plain_cache_record_path.read_bytes()),
                           require_current=True)
@@ -3333,10 +3360,13 @@ def verify_pq_mtl_record(path, digest, commit, *, require_current):
 pq_mtl_summary = verify_pq_mtl_record(s05 / 'pq-dnssec-mtl-e55fb8f.json',
     'f27fb16ed352a7105313432397e2635e4fa26ad7177c5ce7708ba53bebc32b99',
     'e55fb8fae8ef9e2f49adfa59f2a50b4f8d065545', require_current=False)
-pq_mtl_current = verify_pq_mtl_record(s05 / 'pq-dnssec-mtl-edd819d.json',
+pq_mtl_previous = verify_pq_mtl_record(s05 / 'pq-dnssec-mtl-edd819d.json',
     '694b046604a95ebd707fc7161548f48e1a44c9605a9e175afa4e278f7b08912d',
-    'edd819dc716d5d7f496744fa6ce6dd732bf5cac6', require_current=True)
-if pq_mtl_current['cases'] != pq_mtl_summary['cases']:
+    'edd819dc716d5d7f496744fa6ce6dd732bf5cac6', require_current=False)
+pq_mtl_current = verify_pq_mtl_record(s05 / 'pq-dnssec-mtl-497990e.json',
+    'cf6384ab694d136cce542cafc98d2fef1f01369d485022f7c475829c31ab6262',
+    '497990e9132e636b27b4ada4f81919611168bb76', require_current=True)
+if not pq_mtl_current['cases'] == pq_mtl_previous['cases'] == pq_mtl_summary['cases']:
     raise ValueError('S05 MTL DNSSEC current outcomes differ from the earlier 42-workload record')
 pq_old_rows = {row['workload']: row for row in pq_current['cases']}
 pq_mtl_rows = {row['workload']: row for row in pq_mtl_summary['cases']}
@@ -3361,6 +3391,13 @@ for name in pq_mtl_new:
     if normalized != pq_old_rows[normalized['workload']]:
         raise ValueError(f'S05 MTL DNSSEC validation or peer-work disposition changed: {name}')
 print('S05 current MTL DNSSEC evidence retains 42 workloads from two isolated runs, ten algorithm-19 cases and the intended supported-DS disposition.')
+
+pq_policy_path = s05 / 'pq-dnssec-policy-497990e.json'
+pq_policy_bytes = pq_policy_path.read_bytes()
+if hashlib.sha256(pq_policy_bytes).hexdigest() != '52c116e2935091a8177363a79ddabd52e1df07b727fce07548037033a4c2a775':
+    raise ValueError('S05 advertised-PQ policy evidence changed')
+verify_pq_policy_record(json.loads(pq_policy_bytes), ROOT)
+print('S05 advertised-PQ policy retains 33 default/conditional/iterative scenarios from two isolated runs, with ordinary/strict, cold/warm and CD controls.')
 
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')

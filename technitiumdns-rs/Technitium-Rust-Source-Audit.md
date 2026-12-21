@@ -109,7 +109,7 @@ runs. Source-bound operational replays now include the full vendored runtime.
 This supplement leaves the historical source ledger unchanged; live fork
 interoperability, signing, MC/DC and independent acceptance remain open.
 
-The [advertised-PQ policy candidate](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md) adds explicit view policy separately from trust anchors. It vendors the same Hickory resolver 0.26.4 package to expose policy hooks; package provenance and the narrow source changes are recorded in [PATCHES.md](../vendor/hickory-resolver/PATCHES.md). Historical inventory pins remain unchanged.
+The [advertised-PQ policy candidate](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md) adds explicit view policy separately from trust anchors. It vendors the same Hickory resolver 0.26.4 package to expose policy hooks; package provenance and the narrow source changes are recorded in [PATCHES.md](../vendor/hickory-resolver/PATCHES.md). Two source-bound 33-scenario policy runs and two unchanged 42-workload default runs pass at `497990e`; independent review remains open. Historical inventory pins remain unchanged.
 
 ## 2. Source-to-port findings
 

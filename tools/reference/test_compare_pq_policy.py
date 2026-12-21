@@ -1,0 +1,82 @@
+"""Negative controls for policy outcomes, completeness and capture provenance."""
+
+import json
+from pathlib import Path
+import unittest
+
+from compare_pq_policy import validate_summary, verify_record
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class PqPolicyTests(unittest.TestCase):
+    def setUp(self):
+        self.report = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-497990e.json').read_bytes())
+        self.summary = self.report['summary']
+
+    def row(self, workload):
+        return next(row for row in self.summary['cases']
+                    if row['workload'] == workload and row['route'] == 'forward')
+
+    def test_record_satisfies_policy_and_provenance(self):
+        verify_record(self.report, ROOT)
+
+    def test_classical_fallback_cannot_satisfy_strict_view(self):
+        self.row('dnssec_dual_pq_leaf_bad')['observations'][1].update(rcode=0, ad=True, ede=[])
+        with self.assertRaisesRegex(ValueError, 'validation outcome'):
+            validate_summary(self.summary)
+
+    def test_default_view_keeps_classical_alternative(self):
+        self.row('dnssec_dual_pq_leaf_bad')['observations'][0].update(
+            rcode=2, ad=False, ede=[{'code': 6, 'text': ''}])
+        with self.assertRaisesRegex(ValueError, 'validation outcome'):
+            validate_summary(self.summary)
+
+    def test_outcomes_cannot_redefine_expected_policy(self):
+        self.row('dnssec_mixed_ds_19')['strict_secure'] = True
+        with self.assertRaisesRegex(ValueError, 'independent expectation'):
+            validate_summary(self.summary)
+
+    def test_missing_and_duplicate_routes_are_rejected(self):
+        self.summary['cases'].pop()
+        with self.assertRaisesRegex(ValueError, 'workload/route matrix'):
+            validate_summary(self.summary)
+        self.summary['cases'].append(self.summary['cases'][0])
+        with self.assertRaisesRegex(ValueError, 'workload/route matrix'):
+            validate_summary(self.summary)
+
+    def test_warm_proof_cannot_cross_policy(self):
+        self.row('dnssec_mixed_ds_18')['observations'][3]['ad'] = True
+        with self.assertRaisesRegex(ValueError, 'validation outcome'):
+            validate_summary(self.summary)
+
+    def test_cd_cannot_assert_authentication_for_failed_validation(self):
+        self.row('dnssec_dual_both_leaf_bad')['observations'][4]['ad'] = True
+        with self.assertRaisesRegex(ValueError, 'CD must allow unchecked'):
+            validate_summary(self.summary)
+
+    def test_missing_peer_observer_is_rejected(self):
+        self.row('dnssec_algorithm_19')['cold_peer_queries'] = 0
+        with self.assertRaisesRegex(ValueError, 'positive peer observer'):
+            validate_summary(self.summary)
+
+    def test_repeated_process_is_rejected(self):
+        self.report['runs'][1]['test_process'] = self.report['runs'][0]['test_process']
+        with self.assertRaisesRegex(ValueError, 'two distinct test processes'):
+            verify_record(self.report, ROOT)
+
+    def test_unisolated_run_is_rejected(self):
+        namespace = self.report['runs'][1]['network_namespace']
+        namespace['inner_namespace'] = namespace['outer_namespace']
+        with self.assertRaisesRegex(ValueError, 'isolated to loopback'):
+            verify_record(self.report, ROOT)
+
+    def test_changed_peer_source_is_rejected(self):
+        self.report['probe_source']['tree'] = '0' * 40
+        with self.assertRaisesRegex(ValueError, 'synthetic peer source'):
+            verify_record(self.report, ROOT)
+
+
+if __name__ == '__main__':
+    unittest.main()
