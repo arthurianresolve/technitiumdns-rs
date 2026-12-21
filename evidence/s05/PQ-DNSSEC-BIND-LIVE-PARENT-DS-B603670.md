@@ -107,3 +107,41 @@ Across 384 single-view replies, the DNSSEC outcomes and ordered peer queries mat
 The shared-daemon runs used separate IPv6 client source addresses to select ordinary and strict policy. Both views received identical client ECS options. Trials exercised a valid ML-DSA-44 leaf and a mixed-signature leaf with a corrupted PQ signature under mixed or PQ-only parent DS. For both mixed-leaf cases the ordinary view returned AD and the strict view returned SERVFAIL with EDE 6. Reversing which view populated its cache first preserved both results. All 192 reads matched the corresponding isolated-view reply and ordered peer work. Each view fetched its own cold chain. Every warm read added zero queries. These are client and peer observations. The separate Ed25519 replay measures internal cache entries.
 
 To reproduce the ECS rows, run the IPv6 forwarding runner above with `--ecs-family 4` or `--ecs-family 6`. Add `--paired-views` for the shared-daemon schedule. The offline verifier checks the two repetitions, peer binary, signed zones, source revisions, client echo, validation queries, and agreement between isolated and shared views. The [MTL-NSD DoT replay](PQ-DNSSEC-MTL-CANDIDATE.md#native-dot-with-a-signed-parent-and-ecs) covers algorithm 19 with ECS. The pinned-original PQ-policy comparison remains open.
+
+### Cache entries selected by the two views
+
+For Q043 (`S05-ECS-001`), the stock runtime at `9409208` reproduced the
+192 replies and ordered upstream query sequences from `415bd15`. An
+instrumented daemon built from the same runtime tree at `7ea55cb` repeated
+the schedule and matched the live replies and peer work. The observer matched
+the answer returned by the pool to the stored object in the ECS scope index.
+The peer binary matched the earlier pinned BIND build. [Stock, observer and provenance records](resolver-bind-ecs-cache-7ea55cb.json)
+
+| Observation | Result |
+|---|---|
+| Views | Each cold read created a separate route entry. Reversing which view queried first preserved the two route identities. |
+| ECS selection | All 192 reads selected a covering entry on their own route. The reported scope was zero in both address families. |
+| Valid data | 128 reads selected the authenticated answer with a 60-second lifetime and stale eligibility. |
+| Mixed signatures in the strict view | 64 reads selected the five-second DNSSEC diagnostic with stale service disabled. |
+| Warm reuse | 96 warm reads used the stored object and caused zero additional peer queries. No retry, failure-map entry or flight remained at the observed reads. |
+
+All client connections to the Rust daemon used IPv6. Client ECS covered
+IPv4 and IPv6, and the upstream connections used IPv6 DoT or DoH/2. The
+BIND fixture reports scope zero. Overlapping positive scopes, exact-source
+fallback and expiry still need a separate signed replay across both views.
+The pinned Technitium comparison and independent review remain open.
+
+```sh
+python3 -B tools/reference/check_bind_ipv6_forwarding.py \
+  --named "$BIND_NAMED" --paired-views --ecs-family 4 > "$STOCK_IPV4"
+python3 -B tools/reference/check_bind_ipv6_forwarding.py \
+  --named "$BIND_NAMED" --paired-views --ecs-family 6 > "$STOCK_IPV6"
+python3 -B tools/reference/observe_bind_ecs_views.py \
+  --named "$BIND_NAMED" --stock "$STOCK_IPV4" "$STOCK_IPV6"
+python3 -B tools/reference/verify_evidence.py
+```
+
+The observer builds in a detached worktree and applies its probe to that
+copy. Offline controls reject a route substitution, altered lifetime or
+stale status, a missing read, a false cache-hit flag and reuse of the stock
+executable identity. [Controls](../../tools/reference/test_bind_ecs_cache_observer.py)

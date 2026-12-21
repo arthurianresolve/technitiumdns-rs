@@ -16,6 +16,7 @@ from observe_plain_cache import verify_record as verify_plain_cache_record
 from replay_stale_referral_recovery import verify_recovery
 from signed_doh_ecs_record import verify as verify_signed_doh_ecs
 from check_bind_ipv6_forwarding import verify as verify_bind_ipv6, verify_ecs_matrix
+from observe_bind_ecs_views import verify as verify_bind_ecs_cache
 from check_mtl_forks import verify as verify_mtl_forks
 from check_mtl_dot import verify as verify_mtl_dot
 from check_mtl_ksk import verify as verify_mtl_ksk
@@ -3704,6 +3705,12 @@ verify_group(ROOT, bind_ecs_paths, 'bbb5498818cc0cde4b892297ba5be78e718e20af63fb
 bind_ecs = [json.loads(path.read_bytes()) for path in bind_ecs_paths]
 verify_ecs_matrix(bind_ecs[0], bind_ecs[1:3], bind_ecs[3:], json.loads((s05 / 'pq-dnssec-bind-ipv6-23bea84.json').read_bytes()), require_current=False)
 print('S05 BIND matched 384 single-view replies and 192 shared-view reads for algorithm 18 over IPv6 DoT and DoH.')
+
+bind_cache_path = s05 / 'resolver-bind-ecs-cache-7ea55cb.json'
+verify_group(ROOT, [bind_cache_path], 'ae01dce4723ed28a80f840d6083c33ae8a498b1b62d01be8b7c77bdca69cd67f',
+             'S05 BIND ECS cache entry selection across policy views')
+verify_bind_ecs_cache(json.loads(bind_cache_path.read_bytes()), require_current=False)
+print('S05 BIND cache observer verified route-local selection for 192 signed ECS lookups.')
 
 pq_short = CURRENT_PQ_REPLAY[:7]
 named_anchor_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-023c40b.json',
