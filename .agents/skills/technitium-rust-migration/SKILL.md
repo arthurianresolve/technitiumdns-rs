@@ -14,19 +14,25 @@ description: >-
 
 | Request | Action |
 |---|---|
-| Status, evaluation, explanation or review | Read existing evidence. Report the answer or findings with file locations, impact and missing proof. Leave files unchanged. |
+| Status, evaluation, explanation or review | Read existing evidence. Report the answer or findings with file locations, impact and missing proof. For external recommendations, use the [comparison checks](references/slice-checks.md#comparative-reviews). Leave files unchanged unless edits are requested. |
 | Refine a plan or design tests | For a proposal, describe the changes without editing. When asked to edit, update affected gates, questions and decision areas together. Check links and IDs. Keep proposed tests distinct from executions. |
 | Implement or resume | Check prerequisites, choose the smallest unverified behaviour in scope, reproduce it, implement the change and run the relevant checks. Preserve unrelated work. |
 | Verify or diagnose | Reproduce the first discrepancy with a focused case. Distinguish product, fixture, observer and environment failures before proposing a correction. |
 
-Follow explicit scope. A question about design alone does not authorise a build, deployment or toolchain change. Use [slice checks](references/slice-checks.md) for the selected behaviour. Open the [capture and replay procedure](references/evidence.md) only for evidence or implementation work.
+Follow explicit scope. A question about design alone does not authorise a build, deployment or toolchain change. Use [slice checks](references/slice-checks.md) for the selected behaviour and the [evidence procedures](references/evidence.md) for evidence review, capture or replay.
 
 ## Locate the correct plan
 
 1. Confirm the working directory, target and applicable `AGENTS.md` files. In a checkout inspect `git status --short --branch`, `git rev-parse HEAD` and relevant staged and unstaged diffs. Preserve the active branch and user edits. Treat a supplied snapshot as a snapshot.
-2. Locate `technitiumdns-rs/Technitium-Rust-Architecture.md`. Use the requested revision. If the candidate lacks planning files, resolve an available local `plan` or `origin/plan` to one commit and read all plan files at that commit. For remote-only work resolve the branch once through GitHub. Never switch branches to read the plan. Distinguish plan commit, candidate commit, local edits and pinned upstreams.
+2. Locate `technitiumdns-rs/Technitium-Rust-Architecture.md`. Use the requested revision. If the candidate lacks planning files, resolve an available local `plan` or `origin/plan` to one commit and read all plan files at that commit. Read refs directly so the checkout stays in place. Distinguish the plan commit, candidate commit, local edits and pinned upstreams.
 3. Read the selected slice in section 5, its design and verification rules in sections 6–8, and relevant rows of `Technitium-Rust-Behaviour-Questions.tsv`. Check the first gate, later integration reruns and actual linked acceptance evidence. Reopen affected conclusions if inputs have changed. The plan governs if these notes drift. Follow a case through the register even when its prefix differs from its first gate.
 4. For an unspecified implementation task, start at the earliest unmet prerequisite. While S00 is open, limit implementation to reference capture, evidence and the test harness. Later design and review can proceed. If the plan is unavailable, state which evidence is missing and continue independent analysis.
+
+### Work against the current branch
+
+For work targeting current `dev`, check the live remote tip before starting or resuming implementation or verification, and again before committing for or pushing to that branch. Use the confirmed SHA for each pass. Treat an explicitly requested snapshot as fixed. If the remote is unavailable, state which local ref you used and that its freshness is unverified.
+
+If another session advances `dev`, compare the relevant changes, including shared plans, registers and evidence checkers. Reconcile overlapping edits in a separate worktree when the active checkout contains unrelated work. Rerun checks whose inputs changed. Record the published tip, the local candidate and the revision that produced the evidence. After an authorised push, verify the intended commit is on the remote branch.
 
 ### Optional offline lookup
 
@@ -50,4 +56,4 @@ Choose one command. With no selector, inspect the first unaccepted slice. Supply
 
 ## Conclude with evidence
 
-Give the answer or change first. Include the slice, relevant IDs, tested revision, commands and observed results. Link durable evidence when present. Distinguish exact matches, approved differences, failures and unverified claims. Name the first mismatch or missing prerequisite and its effect on acceptance. Never infer completion from an inventory, mock, partial pass or successful build. Do not mark a gate accepted without a reviewed record.
+Give the answer or change first. Include the slice, relevant IDs, tested revision, commands and observed results. Link durable evidence when present. Distinguish exact matches, approved differences, failures and unverified claims. Name the first mismatch or missing prerequisite and its effect on acceptance. State whether changes are local edits, a local commit or confirmed on the remote. Never infer completion from an inventory, mock, partial pass or successful build. Do not mark a gate accepted without a reviewed record.
