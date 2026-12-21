@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from compare import compare, ROOT
 from observe_cache import verify_pair as verify_cache_pair
+from observe_plain_cache import verify_record as verify_plain_cache_record
 from compare_authority import verify as verify_authority
 from compare_decode import verify as verify_decode
 from compare_native_admission import verify as verify_native_admission
@@ -2058,6 +2059,13 @@ verify_group(ROOT, [s05 / 'resolver-timeout-fallback-inputs.json',
              'a23f1cd8e8dceb380ce67709bca04052400ef5cf7b0b7e0c998863acd737ebe9',
              'S05 current proof-aware native EDNS timeout-fallback source-bound pair')
 print('S05 current proof-aware EDNS timeout-fallback pair matched the original [2,0] peer counts; nine controls rejected.')
+plain_cache_record_path = s05 / 'resolver-plain-late-cache-current-c362780.json'
+verify_group(ROOT, [plain_cache_record_path],
+             'afb05c173fd941ce2b4a4fe527d9859ba8d3037e3548eb7947884168626a1e59',
+             'S05 current late-plain daemon cache publication observation')
+verify_plain_cache_record(json.loads(plain_cache_record_path.read_bytes()),
+                          require_current=True)
+print('S05 current disposable daemon observer retained the fresh complete one-slot entry after late plain publication in two processes; six controls rejected.')
 if not same_record(json.loads((s05 / 'resolver-forwarded-validation-gap.json').read_bytes()),
                    compare_forwarded_validation()):
     raise ValueError('S05 forwarded validation comparison changed')

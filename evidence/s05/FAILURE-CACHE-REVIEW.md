@@ -405,8 +405,8 @@ previously replaced the complete entry. The focused
 regression failed before the correction because the complete entry was gone.
 The candidate returns the late plain response to its waiting caller while
 keeping the complete answer available to both DO=0 and DO=1 cache reads.
-The pinned original has no concurrent completion-order observation; direct
-cache-state evidence and independent review remain open.
+The pinned original has no concurrent completion-order observation;
+independent review remains open.
 The `8dd1782` source-bound pairs above predate this change. The offline
 verifier checks them against their captured commits and does not claim that
 they establish behavior on this candidate.
@@ -418,8 +418,8 @@ TTL-zero denial pair](resolver-ecs-zero-denial-native-current-35982ed/comparison
 kept the prior typed client and peer outcomes and rejected nine controls.
 These sequential schedules do not exercise late plain versus complete reply
 ordering. The ignored `.reference/` captures retain raw traces; only the
-synthetic reports are committed. Direct daemon cache-state observation,
-individual deviation review and integrated S05 acceptance remain open.
+synthetic reports are committed. Individual deviation review and integrated
+S05 acceptance remain open.
 
 The full-daemon
 [`s05_failure_001_late_plain_reply_keeps_complete_cache_entry`](../../crates/tdnsd/tests/resolver_failure.rs)
@@ -429,8 +429,8 @@ and DO=0 reads both receive A31 without another peer query. At `04d7bbb`
 with only this test applied, the warm DO=1 read failed after the late plain
 reply evicted the complete entry. On the corrected source it passed three
 runs, including the full nine-test resolver failure file. This is a
-candidate-only daemon regression; the pinned-original comparison,
-direct cache metadata and independent adjudication remain open.
+candidate-only daemon regression; the pinned-original comparison and
+independent adjudication remain open.
 
 At `e2b7d5e`, the [current timeout-fallback pair](resolver-timeout-fallback-native-current-e2b7d5e/comparison.json)
 again matched the original A/TTL and `[2,0]` peer work. The [current TTL-zero
@@ -462,8 +462,8 @@ caller receives A32 while both warm paths reuse A31. The original schedule
 cannot exercise a late plain response after a distinct complete answer
 under this same task key. The Rust ordering rule is a candidate-only
 proof-preservation policy. Its different peer work and DO=1 answer still
-require individual compatibility review; direct Rust daemon cache metadata
-and integrated S05 acceptance remain open. Rerunning the older
+require individual compatibility review and integrated S05 acceptance remain
+open. Rerunning the older
 timeout-fallback capture with the extended runner produced an identical
 normalized trial, control list and loaded assembly identities.
 
@@ -472,4 +472,27 @@ normalized trial, control list and loaded assembly identities.
 | Peer work before release | EDNS then plain retry; no second request | EDNS then plain retry, plus separate DO=1 EDNS request |
 | Waiting DO=0 / DO=1 replies | A32 / A32 | A32 / A31 |
 | Warm DO=0 / DO=1 replies | A32 / A32; no peer work | A31 / A31; no peer work |
-| Cache state | Direct original query found A32 at TTL 60 | Inferred from warm answers; direct daemon state unobserved |
+| Cache state | Direct original query found A32 at TTL 60 | Stock daemon: warm answers. Disposable instrumented daemon: complete entry retained after each publication, with no plain entry. |
+
+### Direct candidate cache observation
+
+The [source-bound synthetic report](resolver-plain-late-cache-current-c362780.json)
+records two independent runs of the full-daemon race test at `c362780`.
+The [development-only observer](../../tools/reference/observe_plain_cache.py)
+added a read-only publication snapshot in a disposable source worktree; the
+stock resolver source and ordinary daemon build were not modified. After the
+complete A31 publication and again after the late plain A32 publication, the
+one-slot cache contained one fresh, eligible, signature-capable entry with TTL
+60. No plain entry was stored. Each snapshot charged the entry and total
+cache bytes as 1,144, with zero retained failures; the in-flight count fell
+from one to zero. The two daemon processes had distinct PIDs `3372669` and
+`3372676` and identical normalized cache states. Six mutations to publisher
+order, entry presence, plain admission, bytes, flights and process identity
+were rejected. The offline evidence verifier pins the source and instrumented
+overlay digests. Raw logs remain ignored under `.reference/`.
+
+This establishes direct cache state for the instrumented one-entry schedule
+at the recorded source. The stock daemon regression independently establishes
+the client answers and absence of warm peer work. Broader cache sizes and
+completion orders, the pinned original's coalesced versus Rust's split-flight
+behavior, MC/DC, individual review and integrated S05 acceptance remain open.
