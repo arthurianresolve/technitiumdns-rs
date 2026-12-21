@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from check_signed_ecs_overlap import ROOT, check_trial
+from check_signed_ecs_overlap import ROOT, check_exact, check_trial, verify
 
 
 class SignedEcsOverlapTests(unittest.TestCase):
@@ -30,3 +30,29 @@ class SignedEcsOverlapTests(unittest.TestCase):
         with patch.dict(self.trial['cache'][-1], entries=3):
             with self.assertRaisesRegex(ValueError, 'selected cache entry differs'):
                 check_trial(self.trial, True)
+
+
+class SignedDohEcsTests(unittest.TestCase):
+    def setUp(self):
+        path = ROOT / 'evidence/s05/resolver-signed-ecs-doh-exact-84b98c6.json'
+        self.record = json.loads(path.read_bytes())
+        self.trial = self.record['observer']['trials'][0]
+
+    def test_requires_http2_observation_for_doh(self):
+        with patch.dict(self.trial['queries'][0], transport='dot'):
+            with self.assertRaisesRegex(ValueError, 'peer source or transport differs'):
+                verify(self.record, require_current=False)
+
+    def test_shorter_and_capped_client_queries_must_miss_exact_entry(self):
+        replies = self.trial['replies']
+        for index in (2, 3):
+            with self.subTest(index=index), patch.dict(replies[index], peer_queries=replies[index - 1]['peer_queries']):
+                with self.assertRaisesRegex(ValueError, 'lookup peer work differs'):
+                    check_exact(self.trial, True, 'h2')
+
+    def test_final_query_must_prefer_covering_entry(self):
+        exact = self.trial['cache'][0]['selected'].copy()
+        exact['cached_hit'] = True
+        with patch.dict(self.trial['cache'][4], selected=exact):
+            with self.assertRaisesRegex(ValueError, 'selected cache entry differs'):
+                check_exact(self.trial, True, 'h2')

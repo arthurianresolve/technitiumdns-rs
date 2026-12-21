@@ -206,8 +206,8 @@ covers validation outcomes that differ between the ordinary and strict views.
 
 The fixture uses new synthetic chains with dnspython 2.9.2. The paired
 [original Technitium overlap observations](ECS-CACHE-REVIEW.md) exercise
-different unsigned schedules. Signed overlap through DoH, signed
-exact-source fallback and independent compatibility review remain open.
+different unsigned schedules. See the [encrypted follow-up](#signed-doh-overlap-and-exact-source-fallback)
+for DoH overlap and signed exact-source selection.
 
 ```sh
 RUSTUP_TOOLCHAIN=1.99.1 python3 -B tools/reference/replay_signed_ecs_overlap.py
@@ -218,6 +218,48 @@ Run the live command from a clean checkout in a virtual environment with
 `dnspython[dnssec]==2.9.2`, OpenSSL and Linux user/network namespaces. It
 builds the fixture-enabled daemon twice in a disposable worktree and
 outputs normalized JSON.
+
+### Signed DoH overlap and exact-source fallback
+
+At `84b98c6`, the same held-query schedule ran over IPv6 DoH using
+HTTP/2. The peer verified ALPN, accepted DNS POSTs to `/dns-query` and
+recorded the outbound source and ECS option on every DNS request. The
+stock and instrumented daemons selected the narrower answer while both
+scopes were live and switched to the broader answer after expiry in both
+views, address families and insertion orders.
+
+The additional exact-source schedule first cached a response whose
+reported scope exceeded the client's source length. A repeat at that
+length reused it. A shorter source and a source that reached the configured
+cap each caused a peer request. When the capped request installed a covering
+entry, a query at the original source length selected the covering entry
+while the exact-source entry remained live.
+
+| Schedule | Isolated runs | Checked replies | Selected cache entries |
+|---|---:|---:|---:|
+| [DoH overlap and expiry](resolver-signed-ecs-doh-overlap-84b98c6.json) | 16 | 128 | 64 |
+| [DoH exact-source selection](resolver-signed-ecs-doh-exact-84b98c6.json) | 8 | 80 | 40 |
+| [DoT exact-source selection](resolver-signed-ecs-dot-exact-84b98c6.json) | 8 | 80 | 40 |
+
+All 288 replies carried AD and passed an independent signature check. None
+of the 128 warm and post-expiry reads sent an upstream query. The two
+source-length controls in each view were /23 and a client host capped at
+/25 for IPv4, and /55 and a client host capped at /57 for IPv6. The
+original source lengths were /24 and /56. The [pinned Technitium overlap
+and exact-source observations](ECS-CACHE-REVIEW.md) use the earlier
+unsigned scenarios. Independent compatibility and decision-coverage
+review remain open.
+
+To repeat the live DoH run, install `h2==4.3.0` in the same disposable
+environment as dnspython and use the commands below. The DoT schedule
+uses the standard-library TLS peer. The normal offline verifier uses the
+normalized records and needs neither signing library.
+
+```sh
+python3 -B tools/reference/replay_signed_ecs_overlap.py --transport doh --schedule overlap
+python3 -B tools/reference/replay_signed_ecs_overlap.py --transport doh --schedule exact
+python3 -B tools/reference/replay_signed_ecs_overlap.py --transport dot --schedule exact
+```
 
 ## Reproduction
 

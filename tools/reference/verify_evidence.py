@@ -3719,6 +3719,15 @@ verify_group(ROOT, [signed_overlap_path], '244cc28c0fa7b6e6f0c81577e5d378536e86e
 verify_signed_ecs_overlap(json.loads(signed_overlap_path.read_bytes()), require_current=False)
 print('S05 signed DoT ECS overlap and expiry passed 128 reads and matched 64 cache observations.')
 
+for profile, digest in [
+        ('doh-overlap', '94d30590a673d7ec5f9f803e29b0494ab27bc3c4fe6e43055e25f405cbb1f8eb'),
+        ('doh-exact', '2febbb1d03eb60fc82d49df04a8906ebd5930543bbcbc715c728f876f57c347a'),
+        ('dot-exact', 'b68bb342c287dbd5bc522944535eb479aa6c18db8d2e722d5ade779286646fc2')]:
+    path = s05 / f'resolver-signed-ecs-{profile}-84b98c6.json'
+    verify_group(ROOT, [path], digest, f'S05 signed ECS {profile}')
+    verify_signed_ecs_overlap(json.loads(path.read_bytes()), require_current=False)
+print('S05 signed DoH overlap and encrypted exact-source selection passed 288 reads and 144 cache observations.')
+
 pq_short = CURRENT_PQ_REPLAY[:7]
 named_anchor_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-023c40b.json',
     '9c67e0a5d4e421da92a7219780bfc51e857c9ddffd4f209a41bda9ecda6e27b0',
