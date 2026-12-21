@@ -99,8 +99,8 @@ def response(wire):
             "ede": ede, "bytes": len(wire)}
 
 
-def tcp_exchange(address, query):
-    with socket.create_connection(address, timeout=4) as tcp, tcp.makefile("rb") as stream:
+def tcp_exchange(address, query, *, source=None):
+    with socket.create_connection(address, timeout=4, source_address=source) as tcp, tcp.makefile("rb") as stream:
         tcp.sendall(struct.pack("!H", len(query)) + query)
         prefix = stream.read(2)
         if len(prefix) != 2:

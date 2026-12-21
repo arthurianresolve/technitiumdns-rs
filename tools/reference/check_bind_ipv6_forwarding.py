@@ -34,6 +34,9 @@ PROFILES += [('valid', False, 'X25519', False), ('valid', False, 'X25519', True)
 CLIENT_ECS = {4: ('198.51.100.17', '198.51.100.91'), 6: ('2001:db8:1:101::17', '2001:db8:1:1fa::91')}
 CAPPED_ECS = {4: '198.51.100.0/24/0', 6: '2001:db8:1:100::/56/0'}
 QUERY_LINE = re.compile(r'client (?:@\S+ )?(\S+)#(\d+) \(.*?\): query: (\S+) IN (\S+) \S+ \(([^)]+)\)(?: \[ECS ([^\]]+)\])?$')
+PAIRED_PROFILES = [(scenario, first_strict, HYBRID, True)
+                   for scenario in ('valid', 'mixed_bad_pq', 'pqonly_bad_pq') for first_strict in (False, True)]
+VIEW_CLIENTS = {False: '2001:db8::31', True: '2001:db8::32'}
 BASE_CHAIN = {(NAME, 'A'), ('example.test', 'DNSKEY'), ('example.test', 'DS'),
               ('test', 'DNSKEY'), ('test', 'DS'), ('.', 'DNSKEY')}
 
@@ -87,13 +90,13 @@ def tls_control(root, mode, group):
                 alpn=fields['ALPN protocol'], verification=fields['Verify return code'])
 
 
-def client_lookup(identifier, client_ecs=None):
+def client_lookup(identifier, client_ecs=None, *, source=None):
     options = b''
     if client_ecs is not None:
         address = ipaddress.ip_address(client_ecs)
         options = ecs_option(address, address.max_prefixlen, 0)
     packet = query_wire(identifier, False, options=options)
-    wire = tcp_exchange(('::1', 15354), packet)
+    wire = tcp_exchange(('::1', 15354), packet, source=(source, 0) if source else None)
     ident, flags, questions = struct.unpack_from('!HHH', wire)
     owner, end = read_name(wire, 12)
     require(ident == identifier and flags & 0xFFD0 == 0x8180 and questions == 1
@@ -122,9 +125,26 @@ def client_lookup(identifier, client_ecs=None):
     return result
 
 
-def trial(named, daemon, mode, scenario, strict, group, require_hybrid, ecs_family=None):
+def paired_reads(named_log, ecs_family, first_strict):
+    reads, previous = [], []
+    for phase, address in zip(('cold', 'warm'), CLIENT_ECS[ecs_family], strict=True):
+        for strict in (first_strict, not first_strict):
+            source = VIEW_CLIENTS[strict]
+            reply = client_lookup(0x4420 + len(reads), address, source=source)
+            queries = peer_queries(named_log, ecs_family)
+            require(queries[:len(previous)] == previous, 'BIND query log changed between view reads')
+            reads.append(dict(phase=phase, strict=strict, source=source, client_ecs=address, reply=reply,
+                              queries=[row[3:] for row in queries[len(previous):]]))
+            previous = queries
+    return dict(reads=reads), previous
+
+
+def trial(named, daemon, mode, scenario, strict, group, require_hybrid, ecs_family=None, paired=False):
     require_isolated_namespace()
     subprocess.run(['ip', '-6', 'addr', 'add', SOURCE + '/128', 'dev', 'lo', 'nodad'], check=True)
+    if paired:
+        for source in VIEW_CLIENTS.values():
+            subprocess.run(['ip', '-6', 'addr', 'add', source + '/128', 'dev', 'lo', 'nodad'], check=True)
     spec = json.loads((FIXTURES / 'manifest.json').read_bytes())
     with tempfile.TemporaryDirectory() as path:
         root = Path(path)
@@ -152,8 +172,10 @@ controls {{}};
         route = dict(mode=mode, address=f'[{PEER}]:8854', source=SOURCE, tls_name=HOST,
                      validate=True, fixture_key=list(base64.b64decode(spec['root_anchor_base64'])))
         route['ecs'] = ecs_family is not None
-        (root / 'resolver.json').write_text(json.dumps(dict(views=[
-            dict(clients='::1/128', default=route, require_pq_dnssec=strict)])))
+        clients = VIEW_CLIENTS.items() if paired else [(strict, '::1')]
+        views = [dict(clients=client + '/128', default=route, require_pq_dnssec=policy)
+                 for policy, client in clients]
+        (root / 'resolver.json').write_text(json.dumps(dict(views=views)))
         named_log = root / 'named.log'
         with service([named, '-g', '-n', '1', '-c', 'named.conf'], root, named_log,
                      dict(env, OPENSSL_CONF=str(root / 'openssl.cnf'))) as server:
@@ -168,25 +190,76 @@ controls {{}};
                 require(Path(f'/proc/{server.pid}/exe').samefile(named)
                         and Path(f'/proc/{resolver.pid}/exe').samefile(daemon),
                         'running executables differ from build')
-                cold_client, warm_client = CLIENT_ECS[ecs_family] if ecs_family else (None, None)
-                cold = client_lookup(0x4410, cold_client)
-                queries = peer_queries(named_log, ecs_family)
-                warm = client_lookup(0x4411, warm_client)
-                repeat = peer_queries(named_log, ecs_family)
-                require(repeat[:len(queries)] == queries, 'BIND query log changed between reads')
+                if paired:
+                    result, repeat = paired_reads(named_log, ecs_family, strict)
+                else:
+                    cold_client, warm_client = CLIENT_ECS[ecs_family] if ecs_family else (None, None)
+                    cold = client_lookup(0x4410, cold_client)
+                    queries = peer_queries(named_log, ecs_family)
+                    warm = client_lookup(0x4411, warm_client)
+                    repeat = peer_queries(named_log, ecs_family)
+                    require(repeat[:len(queries)] == queries, 'BIND query log changed between reads')
+                    result = dict(cold=cold, warm=warm, cold_queries=[r[3:] for r in queries],
+                                  warm_queries=[r[3:] for r in repeat[len(queries):]])
             return dict(mode=mode, scenario=scenario, strict=strict, peer_group=group,
                         require_hybrid=require_hybrid, named_pid=server.pid,
                         daemon_pid=resolver.pid, namespace=os.readlink('/proc/self/ns/net'),
                         outer_namespace=os.environ['TDNS_STALE_PARENT_NETNS'], tls_control=control,
                         sources=sorted({row[0] for row in repeat}), connections=len({r[:2] for r in repeat}),
-                        listeners=sorted({row[2] for row in repeat}), cold=cold, warm=warm,
-                        cold_queries=[r[3:] for r in queries], warm_queries=[r[3:] for r in repeat[len(queries):]])
+                        listeners=sorted({row[2] for row in repeat}), **result)
 
 
-def check_trials(trials, ecs_family=None):
+def check_reply(reply, scenario, strict, transport_failure, client_ecs):
+    bogus = scenario in ('bad_ds', 'bad_leaf') or (strict and scenario in ('mixed_bad_pq', 'pqonly_bad_pq'))
+    if transport_failure or bogus:
+        expected = dict(rcode=2, ad=False, addresses=[], signatures=[], ede=[6] if bogus else [])
+    else:
+        expected = dict(rcode=0, ad=True, addresses=['192.0.2.81'],
+                        signatures=[18] if scenario == 'valid' else [15, 18], ede=[])
+    if client_ecs is not None:
+        addr = ipaddress.ip_address(client_ecs)
+        expected['ecs'] = dict(address=str(addr), family=1 if addr.version == 4 else 2,
+                               source=addr.max_prefixlen, scope=0)
+    require(json.dumps(reply, sort_keys=True) == json.dumps(expected, sort_keys=True),
+            f'{scenario}/strict={strict}: client outcome differs')
+
+
+def check_queries(cold, warm, ecs_family, transport_failure):
+    if ecs_family is not None:
+        for name, kind, subnet in cold:
+            require(subnet == (CAPPED_ECS[ecs_family] if (name, kind) == (NAME, 'A') else None),
+                    'BIND upstream ECS prefix or validation query differs')
+        cold = [q[:2] for q in cold]
+    require({tuple(q) for q in cold} == (set() if transport_failure else BASE_CHAIN)
+            and warm == [], 'cold chain or warm peer work differs')
+
+
+def check_reads(trial, ecs_family, paired, transport_failure):
+    addresses = CLIENT_ECS[ecs_family] if ecs_family is not None else (None, None)
+    if paired:
+        policies = (trial['strict'], not trial['strict'])
+        schedule = [(phase, policy, addr) for phase, addr in zip(('cold', 'warm'), addresses, strict=True)
+                    for policy in policies]
+        cold_queries = {}
+        for (phase, strict, addr), read in zip(schedule, trial['reads'], strict=True):
+            require(read['phase'] == phase and read['strict'] is strict and read['client_ecs'] == addr
+                    and read['source'] == VIEW_CLIENTS[strict], 'view schedule, source or client ECS differs')
+            check_reply(read['reply'], trial['scenario'], strict, transport_failure, addr)
+            if phase == 'cold':
+                cold_queries[strict] = read['queries']
+            else:
+                check_queries(cold_queries[strict], read['queries'], ecs_family, transport_failure)
+        return
+    for phase, addr in zip(('cold', 'warm'), addresses, strict=True):
+        check_reply(trial[phase], trial['scenario'], trial['strict'], transport_failure, addr)
+    check_queries(trial['cold_queries'], trial['warm_queries'], ecs_family, transport_failure)
+
+
+def check_trials(trials, ecs_family=None, *, paired=False):
     require(ecs_family in (None, 4, 6), 'unexpected client ECS family')
+    profiles = PAIRED_PROFILES if paired else PROFILES
     expected = [(mode, scenario, strict, group, hybrid) for mode in MODES
-                for scenario, strict, group, hybrid in PROFILES for _ in range(2)]
+                for scenario, strict, group, hybrid in profiles for _ in range(2)]
     pids = set()
     for trial, profile in zip(trials, expected, strict=True):
         mode, scenario, strict, group, hybrid = profile
@@ -201,33 +274,15 @@ def check_trials(trials, ecs_family=None):
         require(trial['tls_control'] == dict(protocol='TLSv1.3', group=group, verification='0 (ok)',
                 alpn='h2' if mode == 'https' else 'dot'), 'TLS peer negotiation differs')
         transport_failure = hybrid and group == 'X25519'
-        bogus = scenario in ('bad_ds', 'bad_leaf') or (strict and scenario in ('mixed_bad_pq', 'pqonly_bad_pq'))
-        if transport_failure or bogus:
-            reply = dict(rcode=2, ad=False, addresses=[], signatures=[], ede=[6] if bogus else [])
-        else:
-            signatures = [18] if scenario == 'valid' else [15, 18]
-            reply = dict(rcode=0, ad=True, addresses=['192.0.2.81'], signatures=signatures, ede=[])
-        for i, phase in enumerate(('cold', 'warm')):
-            if ecs_family is not None:
-                addr = ipaddress.ip_address(CLIENT_ECS[ecs_family][i])
-                reply['ecs'] = dict(address=str(addr), family=1 if ecs_family == 4 else 2,
-                                    source=addr.max_prefixlen, scope=0)
-            require(json.dumps(trial[phase], sort_keys=True) == json.dumps(reply, sort_keys=True),
-                    f'{mode}/{scenario}/{phase}: client outcome differs')
+        check_reads(trial, ecs_family, paired, transport_failure)
+        connections = 0 if transport_failure else 2 if paired else 1
         require(trial['sources'] == ([] if transport_failure else [SOURCE])
                 and trial['listeners'] == ([] if transport_failure else [PEER + '#8854'])
-                and type(trial['connections']) is int and trial['connections'] == int(not transport_failure),
+                and type(trial['connections']) is int and trial['connections'] == connections,
                 'BIND source, listener or connection reuse differs')
-        queries = trial['cold_queries']
-        if ecs_family is not None:
-            for name, kind, subnet in queries:
-                require(subnet == (CAPPED_ECS[ecs_family] if (name, kind) == (NAME, 'A') else None),
-                        'BIND upstream ECS prefix or validation query differs')
-            queries = [q[:2] for q in queries]
-        require({tuple(q) for q in queries} == (set() if transport_failure else BASE_CHAIN)
-                and trial['warm_queries'] == [], 'cold chain or warm peer work differs')
     for first, repeat in zip(trials[::2], trials[1::2], strict=True):
-        require(first['cold_queries'] == repeat['cold_queries'], 'independent cold peer sequences differ')
+        field = 'reads' if paired else 'cold_queries'
+        require(first[field] == repeat[field], 'independent cold peer sequences differ')
 
 
 def fixture_hashes():
@@ -248,7 +303,10 @@ def verify(record, *, require_current=True):
             and record['named_version'].startswith('BIND ')
             and any('MLDSA44' in line for line in record['named_build']),
             'BIND build, tools or signed fixture identity differs')
-    check_trials(record['trials'], record.get('ecs_family'))
+    paired = record.get('paired_views', False)
+    require(type(paired) is bool and (not paired or record.get('ecs_family') in CLIENT_ECS),
+            'paired views require explicit ECS')
+    check_trials(record['trials'], record.get('ecs_family'), paired=paired)
 
 
 def main():
@@ -257,17 +315,20 @@ def main():
     parser.add_argument('--daemon', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--child', choices=MODES)
     parser.add_argument('--scenario', choices=SCENARIOS)
+    parser.add_argument('--paired-views', action='store_true', help='alternate ordinary and strict views on the same daemon')
     parser.add_argument('--ecs-family', choices=(4, 6), type=int)
     parser.add_argument('--strict', action='store_true')
     parser.add_argument('--classical-peer', action='store_true')
     parser.add_argument('--require-hybrid', action='store_true')
     args = parser.parse_args()
+    if args.paired_views and not args.ecs_family:
+        parser.error('--paired-views needs --ecs-family')
     named = args.named.resolve()
     if args.child:
         require(args.daemon is not None and args.scenario in SCENARIOS, 'child needs binary and zone')
         daemon = args.daemon.resolve()
         print(json.dumps(trial(named, daemon, args.child, args.scenario, args.strict,
-                               'X25519' if args.classical_peer else HYBRID, args.require_hybrid, args.ecs_family)))
+                               'X25519' if args.classical_peer else HYBRID, args.require_hybrid, args.ecs_family, args.paired_views)))
         return
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     require(not args.daemon, 'parent capture builds the daemon from its measured source')
@@ -293,12 +354,18 @@ def main():
                   trials=[])
     if args.ecs_family:
         record['ecs_family'] = args.ecs_family
+    profiles = PROFILES
+    if args.paired_views:
+        record['paired_views'] = True
+        profiles = PAIRED_PROFILES
     for mode in MODES:
-        for scenario, strict, peer_group, require_hybrid in PROFILES:
+        for scenario, strict, peer_group, require_hybrid in profiles:
             for _ in range(2):
                 cmd = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable,
                        '-B', __file__, '--named', named, '--daemon', daemon, '--child', mode,
                        '--scenario', scenario]
+                if args.paired_views:
+                    cmd.append('--paired-views')
                 if args.ecs_family:
                     cmd.extend(['--ecs-family', str(args.ecs_family)])
                 if strict:
