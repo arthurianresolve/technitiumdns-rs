@@ -177,6 +177,48 @@ The instrumented Rust build matched the stock outcomes and reported 96 selected 
 
 To reproduce the last row, run `bash tools/reference/capture_signed_doh_ecs.sh --ipv6 --ipv6-transport`. Pass the printed stock path to the same command with `--observe-cache STOCK_RECORD`. Omit `--ipv6` for IPv4 ECS or `--ipv6-transport` for an IPv4 upstream.
 
+## Signed overlapping scopes across two views
+
+For Q043 (`S05-ECS-001`), stock and instrumented Rust 1.99.1 daemons at
+`58c9b2c` forwarded signed answers over IPv6 DoT. Each view received
+distinct Ed25519-signed A records for its narrow and broad scopes. The
+controlled peer held both initial leaf requests, then released them in
+the requested order. This populated a live overlap even when the broad
+response arrived first. The replay repeated both insertion orders and both
+ECS families twice on each build. [Source-bound record](resolver-signed-ecs-overlap-58c9b2c.json)
+
+| Phase | Client and cache observation |
+|---|---|
+| Prime | Each view admitted its own narrow and broad records. The IPv4 scopes were /25 and /24. The IPv6 scopes were /57 and /56. |
+| Both entries live | A lower-half client received its view's narrow record and matching ECS scope, whichever record arrived first. |
+| After the narrow TTL expired | The same client received its view's broad record with AD and the broader ECS scope. The observer saw removal of the expired narrow entry and retained the live broad entries. |
+
+All 128 replies had AD and passed an independent signature check. None of the
+64 overlap or expiry reads reached the peer. The instrumented trials checked
+the returned object, route, scope, entry count and in-flight work. The strict
+view used a classical-only delegation in this schedule. All trials observed
+16 cold upstream queries from the ordinary view and 32 from the strict view,
+including two leaf queries per view. The extra queries were DS and DNSKEY
+lookups. These counts apply to the two simultaneously admitted ECS scopes.
+The [BIND scope-zero
+replay](PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#cache-entries-selected-by-the-two-views)
+covers validation outcomes that differ between the ordinary and strict views.
+
+The fixture uses new synthetic chains with dnspython 2.9.2. The paired
+[original Technitium overlap observations](ECS-CACHE-REVIEW.md) exercise
+different unsigned schedules. Signed overlap through DoH, signed
+exact-source fallback and independent compatibility review remain open.
+
+```sh
+RUSTUP_TOOLCHAIN=1.99.1 python3 -B tools/reference/replay_signed_ecs_overlap.py
+python3 -B tools/reference/verify_evidence.py
+```
+
+Run the live command from a clean checkout in a virtual environment with
+`dnspython[dnssec]==2.9.2`, OpenSSL and Linux user/network namespaces. It
+builds the fixture-enabled daemon twice in a disposable worktree and
+outputs normalized JSON.
+
 ## Reproduction
 
 Run the original capture first. Its printed directory contains the normalized

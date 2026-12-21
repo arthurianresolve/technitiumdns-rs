@@ -17,6 +17,7 @@ from replay_stale_referral_recovery import verify_recovery
 from signed_doh_ecs_record import verify as verify_signed_doh_ecs
 from check_bind_ipv6_forwarding import verify as verify_bind_ipv6, verify_ecs_matrix
 from observe_bind_ecs_views import verify as verify_bind_ecs_cache
+from check_signed_ecs_overlap import verify as verify_signed_ecs_overlap
 from check_mtl_forks import verify as verify_mtl_forks
 from check_mtl_dot import verify as verify_mtl_dot
 from check_mtl_ksk import verify as verify_mtl_ksk
@@ -3711,6 +3712,12 @@ verify_group(ROOT, [bind_cache_path], 'ae01dce4723ed28a80f840d6083c33ae8a498b1b6
              'S05 BIND ECS cache entry selection across policy views')
 verify_bind_ecs_cache(json.loads(bind_cache_path.read_bytes()), require_current=False)
 print('S05 BIND cache observer verified route-local selection for 192 signed ECS lookups.')
+
+signed_overlap_path = s05 / 'resolver-signed-ecs-overlap-58c9b2c.json'
+verify_group(ROOT, [signed_overlap_path], '244cc28c0fa7b6e6f0c81577e5d378536e86e5f22737823dbadf3c63c85974cc',
+             'S05 signed ECS overlap and expiry across two DoT views')
+verify_signed_ecs_overlap(json.loads(signed_overlap_path.read_bytes()), require_current=False)
+print('S05 signed DoT ECS overlap and expiry passed 128 reads and matched 64 cache observations.')
 
 pq_short = CURRENT_PQ_REPLAY[:7]
 named_anchor_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-023c40b.json',
