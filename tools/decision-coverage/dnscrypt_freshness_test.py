@@ -43,6 +43,7 @@ def main():
     fixture = changed(f"evidence/s05/{collector.S05_FIXTURES[0]}")
     vendor_proto = changed("vendor/hickory-proto/src/dnssec/algorithm.rs")
     vendor_net = changed("vendor/hickory-net/src/dnssec/mod.rs")
+    vendor_resolver = changed("vendor/hickory-resolver/src/resolver.rs")
     if not (
         resolver[:2] == baseline[:2] and resolver[2] != baseline[2]
         and all(a != b for a, b in zip(protocol, baseline))
@@ -52,6 +53,7 @@ def main():
         and fixture[:2] == baseline[:2] and fixture[2] != baseline[2]
         and all(a != b for a, b in zip(vendor_proto, baseline))
         and all(a != b for a, b in zip(vendor_net, baseline))
+        and all(a != b for a, b in zip(vendor_resolver, baseline))
     ):
         raise SystemExit("DNSCrypt source-input boundary control failed")
     print("DNSCrypt source-input boundary controls passed")

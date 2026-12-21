@@ -14,14 +14,14 @@ use futures_util::{
 };
 use time::OffsetDateTime;
 
-use super::DnssecDnsHandle;
+use super::{DnssecDnsHandle, ValidationPolicy};
 use crate::{
     error::NetError,
     proto::{
         dnssec::{
             crypto::Ed25519SigningKey,
             rdata::{DNSSECRData, DNSKEY, DS, NSEC, RRSIG},
-            DigestType, DnssecSigner, Proof, PublicKeyBuf, SigningKey, TrustAnchors,
+            Algorithm, DigestType, DnssecSigner, Proof, PublicKeyBuf, SigningKey, TrustAnchors,
         },
         op::{DnsRequest, DnsRequestOptions, DnsResponse, Message, Query, ResponseCode},
         rr::{
@@ -118,12 +118,119 @@ async fn bind_mldsa44_rrsets_authenticate_through_parent_ds() {
         .data()
         .clone();
 
-    for (valid_ds, valid_signature, expected) in [
-        (true, true, Proof::Secure),
-        (false, true, Proof::Bogus),
-        (true, false, Proof::Bogus),
+    for policy in [
+        ValidationPolicy::AnyValid,
+        ValidationPolicy::RequireAdvertisedPostQuantum,
+    ] {
+        for (valid_ds, valid_signature, expected) in [
+            (true, true, Proof::Secure),
+            (false, true, Proof::Bogus),
+            (true, false, Proof::Bogus),
+        ] {
+            let parent = signer(Name::root());
+            let mut responses = HashMap::new();
+            canned_response(
+                &mut responses,
+                &Name::root(),
+                RecordType::DNSKEY,
+                sign([dnskey(&parent)], &parent),
+            );
+            let ds_key = if valid_ds {
+                ksk.public_key().clone()
+            } else {
+                signer(zone.clone()).key().to_public_key().unwrap()
+            };
+            let ds = DS::from_key(&ds_key, &zone, DigestType::SHA256).unwrap();
+            canned_response(
+                &mut responses,
+                &zone,
+                RecordType::DS,
+                sign(
+                    [Record::from_rdata(
+                        zone.clone(),
+                        TTL,
+                        RData::DNSSEC(DNSSECRData::DS(ds)),
+                    )],
+                    &parent,
+                ),
+            );
+            canned_response(
+                &mut responses,
+                &zone,
+                RecordType::DNSKEY,
+                dnskey_reply.answers.clone(),
+            );
+            let mut leaf_answers = leaf_reply.answers.clone();
+            if !valid_signature {
+                let signature = leaf_answers
+                    .iter_mut()
+                    .find(|record| record.record_type() == RecordType::RRSIG)
+                    .unwrap();
+                let RData::DNSSEC(DNSSECRData::RRSIG(rrsig)) = &mut signature.data else {
+                    unreachable!();
+                };
+                let mut corrupted = rrsig.sig().to_vec();
+                corrupted[100] ^= 1;
+                *rrsig = RRSIG::from_sig(rrsig.input().clone(), corrupted);
+            }
+            canned_response(&mut responses, &leaf, RecordType::A, leaf_answers);
+            let (handle, queries) = test_handle(responses, &parent);
+            let handle = handle.validation_policy(policy);
+            let reply = handle
+                .lookup(
+                    Query::query(leaf.clone(), RecordType::A),
+                    DnsRequestOptions::default(),
+                )
+                .first_answer()
+                .await
+                .unwrap();
+            let answer = reply
+                .answers
+                .iter()
+                .find(|record| record.record_type() == RecordType::A)
+                .unwrap();
+            assert_eq!(
+                answer.proof, expected,
+                "DS={valid_ds} signature={valid_signature}"
+            );
+            assert_eq!(queries.count(&zone, RecordType::DS), 1);
+        }
+    }
+}
+
+/// S05-PQ-DNSSEC-002: an authenticated, usable PQ DS is an explicit policy
+/// signal, even when a classical path is independently valid. A spare RRSIG
+/// or an unsupported algorithm/digest must not activate that requirement.
+#[tokio::test]
+async fn advertised_pq_policy_keeps_classical_zones_and_isolates_warm_cache() {
+    let zone = Name::from_ascii("pq-policy.example.").unwrap();
+    let leaf = Name::from_ascii("www.pq-policy.example.").unwrap();
+    for (algorithm, digest, expected) in [
+        (None, DigestType::SHA256, Proof::Secure),
+        (
+            Some(Algorithm::Unknown(16)),
+            DigestType::SHA256,
+            Proof::Secure,
+        ),
+        (
+            Some(Algorithm::Unknown(17)),
+            DigestType::SHA256,
+            Proof::Secure,
+        ),
+        (Some(Algorithm::MLDSA44), DigestType::SHA256, Proof::Bogus),
+        (
+            Some(Algorithm::MTLMLDSA44),
+            DigestType::SHA256,
+            Proof::Bogus,
+        ),
+        (
+            Some(Algorithm::MLDSA44),
+            DigestType::Unknown(250),
+            Proof::Secure,
+        ),
     ] {
         let parent = signer(Name::root());
+        let child = signer(zone.clone());
         let mut responses = HashMap::new();
         canned_response(
             &mut responses,
@@ -131,64 +238,91 @@ async fn bind_mldsa44_rrsets_authenticate_through_parent_ds() {
             RecordType::DNSKEY,
             sign([dnskey(&parent)], &parent),
         );
-        let ds_key = if valid_ds {
-            ksk.public_key().clone()
-        } else {
-            signer(zone.clone()).key().to_public_key().unwrap()
-        };
-        let ds = DS::from_key(&ds_key, &zone, DigestType::SHA256).unwrap();
+        let ds = DS::from_key(
+            &child.key().to_public_key().unwrap(),
+            &zone,
+            DigestType::SHA256,
+        )
+        .unwrap();
+        let mut records = vec![Record::from_rdata(
+            zone.clone(),
+            TTL,
+            RData::DNSSEC(DNSSECRData::DS(ds.clone())),
+        )];
+        if let Some(algorithm) = algorithm {
+            records.push(Record::from_rdata(
+                zone.clone(),
+                TTL,
+                RData::DNSSEC(DNSSECRData::DS(DS::new(
+                    ds.key_tag(),
+                    algorithm,
+                    digest,
+                    ds.digest().to_vec(),
+                ))),
+            ));
+        }
         canned_response(
             &mut responses,
             &zone,
             RecordType::DS,
-            sign(
-                [Record::from_rdata(
-                    zone.clone(),
-                    TTL,
-                    RData::DNSSEC(DNSSECRData::DS(ds)),
-                )],
-                &parent,
-            ),
+            sign(records, &parent),
         );
         canned_response(
             &mut responses,
             &zone,
             RecordType::DNSKEY,
-            dnskey_reply.answers.clone(),
+            sign([dnskey(&child)], &child),
         );
-        let mut leaf_answers = leaf_reply.answers.clone();
-        if !valid_signature {
-            let signature = leaf_answers
-                .iter_mut()
-                .find(|record| record.record_type() == RecordType::RRSIG)
-                .unwrap();
-            let RData::DNSSEC(DNSSECRData::RRSIG(rrsig)) = &mut signature.data else {
-                unreachable!();
-            };
-            let mut corrupted = rrsig.sig().to_vec();
-            corrupted[100] ^= 1;
-            *rrsig = RRSIG::from_sig(rrsig.input().clone(), corrupted);
-        }
-        canned_response(&mut responses, &leaf, RecordType::A, leaf_answers);
-        let (handle, queries) = test_handle(responses, &parent);
-        let reply = handle
-            .lookup(
-                Query::query(leaf.clone(), RecordType::A),
-                DnsRequestOptions::default(),
-            )
-            .first_answer()
-            .await
-            .unwrap();
-        let answer = reply
-            .answers
+        let mut answers = sign(
+            [Record::from_rdata(
+                leaf.clone(),
+                TTL,
+                RData::A(A(Ipv4Addr::new(192, 0, 2, 1))),
+            )],
+            &child,
+        );
+        // An unauthenticated extra PQ signature alone is not a policy signal.
+        let sig = answers
             .iter()
-            .find(|record| record.record_type() == RecordType::A)
+            .find_map(|r| r.try_borrow::<RRSIG>())
             .unwrap();
-        assert_eq!(
-            answer.proof, expected,
-            "DS={valid_ds} signature={valid_signature}"
-        );
-        assert_eq!(queries.count(&zone, RecordType::DS), 1);
+        let mut input = sig.data().input().clone();
+        input.algorithm = Algorithm::MLDSA44;
+        answers.push(Record::from_rdata(
+            leaf.clone(),
+            TTL,
+            RData::DNSSEC(DNSSECRData::RRSIG(RRSIG::from_sig(input, vec![0; 2420]))),
+        ));
+        canned_response(&mut responses, &leaf, RecordType::A, answers);
+        let (ordinary, _) = test_handle(responses, &parent);
+        // Deliberately share the validation cache across policy variants.
+        let strict = ordinary
+            .clone()
+            .validation_policy(ValidationPolicy::RequireAdvertisedPostQuantum);
+        for (handle, proof) in [
+            (&ordinary, Proof::Secure),
+            (&strict, expected),
+            (&ordinary, Proof::Secure),
+            (&strict, expected),
+        ] {
+            let reply = handle
+                .lookup(
+                    Query::query(leaf.clone(), RecordType::A),
+                    DnsRequestOptions::default(),
+                )
+                .first_answer()
+                .await
+                .unwrap();
+            let answer = reply
+                .answers
+                .iter()
+                .find(|r| r.record_type() == RecordType::A)
+                .unwrap();
+            assert_eq!(
+                answer.proof, proof,
+                "algorithm={algorithm:?} digest={digest:?}"
+            );
+        }
     }
 }
 
@@ -218,90 +352,96 @@ async fn mtl_response_ladder_authenticates_condensed_rrset_through_parent_ds() {
     let deduplicated =
         include_bytes!("../../../hickory-proto/src/dnssec/testdata/mtl_deduplicated.wire")
             .as_slice();
-    for (wire, valid_ds, valid_ladder, expected) in [
-        (deduplicated, true, true, Proof::Secure),
-        (full, true, true, Proof::Secure),
-        (deduplicated, false, true, Proof::Bogus),
-        (deduplicated, true, false, Proof::Bogus),
+    for policy in [
+        ValidationPolicy::AnyValid,
+        ValidationPolicy::RequireAdvertisedPostQuantum,
     ] {
-        let parent = signer(Name::root());
-        let mut responses = HashMap::new();
-        canned_response(
-            &mut responses,
-            &Name::root(),
-            RecordType::DNSKEY,
-            sign([dnskey(&parent)], &parent),
-        );
-        let public = if valid_ds {
-            key.public_key().clone()
-        } else {
-            signer(zone.clone()).key().to_public_key().unwrap()
-        };
-        let ds = DS::from_key(&public, &zone, DigestType::SHA256).unwrap();
-        canned_response(
-            &mut responses,
-            &zone,
-            RecordType::DS,
-            sign(
-                [Record::from_rdata(
-                    zone.clone(),
-                    TTL,
-                    RData::DNSSEC(DNSSECRData::DS(ds)),
-                )],
-                &parent,
-            ),
-        );
-        canned_response(
-            &mut responses,
-            &zone,
-            RecordType::DNSKEY,
-            dnskeys.answers.clone(),
-        );
-        let mut answer = Message::from_vec(wire).unwrap();
-        if !valid_ladder {
-            for record in &mut answer.answers {
-                if let RData::DNSSEC(DNSSECRData::RRSIG(sig)) = &mut record.data {
-                    if sig.input().type_covered == RecordType::AAAA {
-                        let mut bytes = sig.sig().to_vec();
-                        *bytes.last_mut().unwrap() ^= 1;
-                        *sig = RRSIG::from_sig(sig.input().clone(), bytes);
+        for (wire, valid_ds, valid_ladder, expected) in [
+            (deduplicated, true, true, Proof::Secure),
+            (full, true, true, Proof::Secure),
+            (deduplicated, false, true, Proof::Bogus),
+            (deduplicated, true, false, Proof::Bogus),
+        ] {
+            let parent = signer(Name::root());
+            let mut responses = HashMap::new();
+            canned_response(
+                &mut responses,
+                &Name::root(),
+                RecordType::DNSKEY,
+                sign([dnskey(&parent)], &parent),
+            );
+            let public = if valid_ds {
+                key.public_key().clone()
+            } else {
+                signer(zone.clone()).key().to_public_key().unwrap()
+            };
+            let ds = DS::from_key(&public, &zone, DigestType::SHA256).unwrap();
+            canned_response(
+                &mut responses,
+                &zone,
+                RecordType::DS,
+                sign(
+                    [Record::from_rdata(
+                        zone.clone(),
+                        TTL,
+                        RData::DNSSEC(DNSSECRData::DS(ds)),
+                    )],
+                    &parent,
+                ),
+            );
+            canned_response(
+                &mut responses,
+                &zone,
+                RecordType::DNSKEY,
+                dnskeys.answers.clone(),
+            );
+            let mut answer = Message::from_vec(wire).unwrap();
+            if !valid_ladder {
+                for record in &mut answer.answers {
+                    if let RData::DNSSEC(DNSSECRData::RRSIG(sig)) = &mut record.data {
+                        if sig.input().type_covered == RecordType::AAAA {
+                            let mut bytes = sig.sig().to_vec();
+                            *bytes.last_mut().unwrap() ^= 1;
+                            *sig = RRSIG::from_sig(sig.input().clone(), bytes);
+                        }
                     }
                 }
             }
-        }
-        canned_response(&mut responses, &leaf, RecordType::A, answer.answers);
-        let (handle, queries) = test_handle(responses, &parent);
-        let reply = handle
-            .lookup(
-                Query::query(leaf.clone(), RecordType::A),
-                DnsRequestOptions::default(),
-            )
-            .first_answer()
-            .await
-            .unwrap();
-        let a = reply
-            .answers
-            .iter()
-            .find(|r| r.record_type() == RecordType::A)
-            .unwrap();
-        assert_eq!(
-            a.proof,
-            expected,
-            "DS={valid_ds} ladder={valid_ladder} bytes={}",
-            wire.len()
-        );
-        assert_eq!(queries.count(&zone, RecordType::DS), 1);
-        if expected == Proof::Secure {
-            let sig = reply
+            canned_response(&mut responses, &leaf, RecordType::A, answer.answers);
+            let (handle, queries) = test_handle(responses, &parent);
+            let handle = handle.validation_policy(policy);
+            let reply = handle
+                .lookup(
+                    Query::query(leaf.clone(), RecordType::A),
+                    DnsRequestOptions::default(),
+                )
+                .first_answer()
+                .await
+                .unwrap();
+            let a = reply
                 .answers
                 .iter()
-                .filter_map(|r| r.try_borrow::<RRSIG>())
-                .find(|r| r.data().input().type_covered == RecordType::A)
+                .find(|r| r.record_type() == RecordType::A)
                 .unwrap();
-            // The returned proof remains independently verifiable even after the
-            // other RRset and this resolver's ladder cache are discarded.
-            key.verify_rrsig(&leaf, DNSClass::IN, sig.data(), [a].into_iter())
-                .unwrap();
+            assert_eq!(
+                a.proof,
+                expected,
+                "DS={valid_ds} ladder={valid_ladder} bytes={}",
+                wire.len()
+            );
+            assert_eq!(queries.count(&zone, RecordType::DS), 1);
+            if expected == Proof::Secure {
+                let sig = reply
+                    .answers
+                    .iter()
+                    .filter_map(|r| r.try_borrow::<RRSIG>())
+                    .find(|r| r.data().input().type_covered == RecordType::A)
+                    .unwrap();
+                // The returned proof remains independently verifiable even after the
+                // other RRset and this resolver's ladder cache are discarded.
+                key.verify_rrsig(&leaf, DNSClass::IN, sig.data(), [a].into_iter())
+                    .unwrap();
+            }
         }
     }
 }

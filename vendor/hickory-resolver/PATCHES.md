@@ -1,0 +1,24 @@
+# Hickory resolver policy integration
+
+Base: crates.io `hickory-resolver` **0.26.4**, upstream commit
+`12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa` (`crates/resolver`). The published
+crate SHA-256 is `e847eb9a1b4e6bd038c2ff9400aff8ba02b450baa7f691bc56359c9af0418145`.
+The upstream MIT and Apache-2.0 licences, source metadata, edition and MSRV
+are retained. The daemon and standalone resolver probe use the workspace's
+locked dependency graphs on Rust 1.99.1; the package's original Cargo.lock is
+upstream metadata, not the daemon build lockfile.
+
+The local changes expose `ValidationPolicy` through `ResolverBuilder` and
+the recursor's `DnssecConfig`, passing it to the existing `DnssecDnsHandle`.
+Ordinary any-valid validation remains the default. The project-owned
+validator implementation is in the separately vendored `hickory-net`.
+No resolver engine or cryptographic primitive is replaced.
+
+Vendoring also exposed an upstream unused-variable warning for builds with
+TLS but no HTTP/3. `NameServer::new` now gates its `h3` local with `__h3`,
+matching the corresponding field and use.
+
+The [policy candidate record](../../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md)
+tracks focused and daemon checks, source provenance and remaining review.
+Retire these adapters when an upstream release provides equivalent,
+interoperable policy hooks; re-run the recorded default and strict cases.

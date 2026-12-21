@@ -14,7 +14,7 @@ if not __debug__:
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path("crates/tdns-dnscrypt/src")
-VENDORED = ("hickory-proto", "hickory-net")
+VENDORED = ("hickory-proto", "hickory-net", "hickory-resolver")
 S05_FIXTURES = tuple(sorted(set(re.findall(
     r'include_str!\(\s*"\.\./\.\./\.\./evidence/s05/([^"]+)"\s*\)',
     (ROOT / "crates/tdnsd/src/dns.rs").read_text(),

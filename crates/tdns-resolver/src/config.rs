@@ -50,6 +50,8 @@ struct Config {
 #[serde(deny_unknown_fields)]
 struct View {
     clients: String,
+    #[serde(default)]
+    require_pq_dnssec: bool,
     default: Target,
     #[serde(default)]
     rules: Vec<Rule>,
@@ -73,14 +75,34 @@ pub(super) struct Binding {
     pub index: usize,
     pub ip: IpAddr,
     anchor: Option<DNSKEY>,
+    require_pq_dnssec: bool,
 }
 
 impl Binding {
     pub fn accepts(&self, cut: &tdns_engine::Delegation) -> bool {
         // A locally published DS cannot be bypassed by selecting an unsigned
         // route or by reusing a checked result after the parent has changed.
+        let pq_advertised = self.require_pq_dnssec
+            && cut.signers.iter().any(|record| {
+                record.try_borrow::<DS>().is_some_and(|ds| {
+                    matches!(
+                        ds.data().algorithm(),
+                        hickory_resolver::proto::dnssec::Algorithm::MLDSA44
+                            | hickory_resolver::proto::dnssec::Algorithm::MTLMLDSA44
+                    ) && ds.data().digest_type().is_supported()
+                })
+            });
         cut.signers.is_empty()
             || self.anchor.as_ref().is_some_and(|key| {
+                if pq_advertised
+                    && !matches!(
+                        key.public_key().algorithm(),
+                        hickory_resolver::proto::dnssec::Algorithm::MLDSA44
+                            | hickory_resolver::proto::dnssec::Algorithm::MTLMLDSA44
+                    )
+                {
+                    return false;
+                }
                 let tag = key.calculate_key_tag().ok();
                 cut.signers.iter().any(|record| {
                     let Some(ds) = record.try_borrow::<DS>() else {
@@ -138,6 +160,8 @@ pub(super) struct Target {
     #[cfg(feature = "dnscrypt")]
     pub stamp: Option<String>,
     pub validate: bool,
+    #[serde(skip)]
+    pub require_pq_dnssec: bool,
     #[serde(default)]
     pub ecs: bool,
     pub address: Option<SocketAddr>,
@@ -147,6 +171,17 @@ pub(super) struct Target {
     pub roots: Vec<IpAddr>,
     #[cfg(feature = "fixture-roots")]
     pub fixture_key: Option<[u8; 32]>,
+}
+
+pub(super) fn validation_policy(
+    require_pq: bool,
+) -> hickory_resolver::net::dnssec::ValidationPolicy {
+    use hickory_resolver::net::dnssec::ValidationPolicy;
+    if require_pq {
+        ValidationPolicy::RequireAdvertisedPostQuantum
+    } else {
+        ValidationPolicy::AnyValid
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Deserialize)]
@@ -301,8 +336,12 @@ impl Setup {
             }
             networks.push((network, groups.len()));
             let default = backends.len();
+            let build = |mut target: Target| {
+                target.require_pq_dnssec = view.require_pq_dnssec;
+                Backend::build(target, limits, tls_policy)
+            };
             let require_validation = view.default.validate;
-            backends.push(Backend::build(view.default, limits, tls_policy)?);
+            backends.push(build(view.default)?);
             let mut rules = Vec::new();
             for rule in view.rules {
                 if rule.domains.is_empty() {
@@ -317,7 +356,7 @@ impl Setup {
                     ForwardRule::new(rule.domains, vec![target])
                         .ok_or_else(|| invalid("invalid forwarding rule"))?,
                 );
-                backends.push(Backend::build(rule.target, limits, tls_policy)?);
+                backends.push(build(rule.target)?);
             }
             // Each view and named target gets its own backend index. The index
             // also partitions cache entries, coalescing, prefetch and stale data.
@@ -337,7 +376,7 @@ impl Setup {
                     Arc::<str>::from(name),
                     Arc::<[ForwardTarget]>::from([route]),
                 );
-                backends.push(Backend::build(target, limits, tls_policy)?);
+                backends.push(build(target)?);
             }
             match &mut shared {
                 Some(names) => names.retain(|name| forwarders.contains_key(name)),
@@ -374,6 +413,7 @@ impl Setup {
                     child.source,
                     anchor.as_ref(),
                     limits,
+                    validation_policy(view.require_pq_dnssec),
                 )?);
                 delegations.insert(
                     zone,
@@ -381,6 +421,7 @@ impl Setup {
                         index,
                         ip: child.address.ip(),
                         anchor,
+                        require_pq_dnssec: view.require_pq_dnssec,
                     },
                 );
             }
@@ -416,6 +457,39 @@ impl Setup {
 mod tests {
     use super::*;
     use serde_json::{Value, json};
+
+    #[tokio::test]
+    async fn s05_pq_dnssec_002_requires_validation_on_every_route_in_the_view() {
+        let target = json!({"mode":"udp","address":"127.0.0.1:8854","validate":true});
+        let view = json!({
+            "clients":"127.0.0.0/8", "require_pq_dnssec":true, "default":target,
+            "rules":[{"domains":["example.com"],"target":target}],
+            "forwarders":[{"name":"secure","target":target}]
+        });
+        let read = |view| Setup::read(json!({"views":[view]}).to_string().as_bytes());
+        read(view.clone()).unwrap_or_else(|error| panic!("valid PQ view rejected: {error}"));
+        for path in [
+            "/default/validate",
+            "/rules/0/target/validate",
+            "/forwarders/0/target/validate",
+        ] {
+            let mut candidate = view.clone();
+            *candidate.pointer_mut(path).unwrap() = json!(false);
+            assert!(
+                read(candidate).is_err(),
+                "accepted a nonvalidating route at {path}"
+            );
+        }
+        let mut candidate = view.clone();
+        candidate["require_pq_dnssec"] = json!("true");
+        assert!(read(candidate).is_err());
+        let mut candidate = view;
+        candidate["default"]["require_pq_dnssec"] = json!(false);
+        assert!(
+            read(candidate).is_err(),
+            "accepted a per-target policy override"
+        );
+    }
 
     #[test]
     fn native_ecs_requires_an_explicit_supported_forwarder_and_valid_caps() {
@@ -453,8 +527,9 @@ mod tests {
         use hickory_resolver::proto::rr::{RData, Record, RecordType};
         // Independent dnspython SHA-256 digest over child.example. and
         // synthetic Ed25519 public octets 0..31, flags 256.
-        let binding = Binding {
+        let mut binding = Binding {
             index: 1,
+            require_pq_dnssec: false,
             ip: IpAddr::from([127, 0, 0, 19]),
             anchor: Some(
                 child_anchor("256 3 15 AAECAwQFBgcICQoLDA0ODxAREhMUFRYX GBkaGxwdHh8=").unwrap(),
@@ -485,6 +560,15 @@ mod tests {
         }
         cut.signers.push(ds("62735 15", digest));
         assert!(binding.accepts(&cut));
+        binding.require_pq_dnssec = true;
+        assert!(binding.accepts(&cut));
+        cut.signers.push(ds("62735 18", digest));
+        assert!(
+            !binding.accepts(&cut),
+            "PQ parent DS must not select a classical-only child anchor"
+        );
+        binding.require_pq_dnssec = false;
+        assert!(binding.accepts(&cut), "ordinary mixed-DS policy changed");
     }
 
     #[tokio::test]

@@ -1,6 +1,6 @@
 [workspace]
 members = ["crates/tdns-authority", "crates/tdns-cache", "crates/tdns-config", "crates/tdns-dnscrypt", "crates/tdns-engine", "crates/tdns-legacy", "crates/tdns-policy", "crates/tdns-resolver", "crates/tdns-testkit", "crates/tdns-transport", "crates/tdns-wire", "crates/tdnsd", "vendor/hickory-proto"]
-exclude = ["vendor/hickory-net"]
+exclude = ["vendor/hickory-net", "vendor/hickory-resolver"]
 resolver = "3"
 
 [workspace.package]
@@ -41,6 +41,7 @@ zeroize = "1.9.0"
 [patch.crates-io]
 hickory-proto = { path = "vendor/hickory-proto" }
 hickory-net = { path = "vendor/hickory-net" }
+hickory-resolver = { path = "vendor/hickory-resolver" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -1,5 +1,11 @@
 # Hickory network DNSSEC patch set
 
+The optional [advertised-PQ policy](../../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md)
+requires a PQ path after authenticated usable PQ DS data or an explicit PQ
+trust anchor. It separates policy cache keys and retains ordinary any-valid
+behavior by default. Configuration is passed through the vendored resolver;
+the wire and cryptographic algorithms remain unchanged by this policy.
+
 Base: Hickory DNS `hickory-net` 0.26.4, upstream commit
 [`12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa`](https://github.com/hickory-dns/hickory-dns/tree/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa)
 (`v0.26.4`). The workspace and standalone resolver probe patch crates.io to

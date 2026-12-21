@@ -36,7 +36,7 @@ use crate::{
         dnssec::{
             mtl_has_signed_ladder,
             rdata::{DNSSECRData, DNSKEY, DS, NSEC, RRSIG},
-            Algorithm, MtlLadderCache, Proof, TrustAnchors, Verifier, TBS,
+            Algorithm, MtlLadderCache, Proof, PublicKey, TrustAnchors, Verifier, TBS,
         },
         op::{
             DnsRequest, DnsRequestOptions, DnsResponse, Edns, Message, OpCode, Query, ResponseCode,
@@ -59,6 +59,33 @@ use nsec3::{verify_nsec3, verify_nsec3_insecure_delegation};
 #[cfg(all(test, feature = "tokio"))]
 mod handle_tests;
 
+/// Local validation requirements, separate from configured trust anchors.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Hash)]
+pub enum ValidationPolicy {
+    /// Accept any valid DNSSEC path, as required by ordinary DNSSEC validation.
+    #[default]
+    AnyValid,
+    /// Require a post-quantum path when authenticated parent DS data advertises
+    /// a supported post-quantum algorithm and digest, or a configured PQ trust
+    /// anchor starts the chain. This does not require the chain above that
+    /// delegation to be post-quantum.
+    RequireAdvertisedPostQuantum,
+}
+
+fn post_quantum_algorithm(algorithm: Algorithm) -> bool {
+    matches!(algorithm, Algorithm::MLDSA44 | Algorithm::MTLMLDSA44)
+}
+
+fn pq_path_required(rrset: &RecordSet) -> ProofError {
+    ProofError::new(
+        Proof::Bogus,
+        ProofErrorKind::PostQuantumPathRequired {
+            name: rrset.name().clone(),
+            record_type: rrset.record_type(),
+        },
+    )
+}
+
 /// Performs DNSSEC validation of all DNS responses from the wrapped DnsHandle
 ///
 /// This wraps a DnsHandle, changing the implementation `send()` to validate all
@@ -74,6 +101,7 @@ pub struct DnssecDnsHandle<H> {
     nsec3_hard_iteration_limit: u16,
     validation_cache: ValidationCache,
     mtl_ladder_cache: Arc<MtlLadderCache>,
+    validation_policy: ValidationPolicy,
 }
 
 impl<H: DnsHandle> DnssecDnsHandle<H> {
@@ -105,7 +133,14 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             nsec3_hard_iteration_limit: 500,
             validation_cache: ValidationCache::new(DEFAULT_VALIDATION_CACHE_SIZE),
             mtl_ladder_cache: Arc::new(MtlLadderCache::default()),
+            validation_policy: ValidationPolicy::AnyValid,
         }
+    }
+
+    /// Set an explicit local validation policy. The default accepts any valid path.
+    pub fn validation_policy(mut self, policy: ValidationPolicy) -> Self {
+        self.validation_policy = policy;
+        self
     }
 
     /// Set custom NSEC3 iteration limits
@@ -504,7 +539,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 current_time,
                 mtl_ladders,
             };
-            let key = context.key();
+            let key = context.key(self.validation_policy);
             let proof = match self.validation_cache.get(&key, &context) {
                 Some(cached) => cached,
                 None => {
@@ -655,12 +690,15 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         dnskey_proofs.resize(rrset.records_count(), (Proof::Bogus, None, None));
 
         // Check if the DNSKEYs are in the trust anchors.
+        let mut anchored_pq = false;
         for (r, proof) in rrset.records(false).zip(dnskey_proofs.iter_mut()) {
             let Some(dnskey) = r.try_borrow::<DNSKEY>() else {
                 continue;
             };
 
             proof.0 = self.is_dnskey_in_root_store(&dnskey, &rrset.name().into());
+            anchored_pq |= proof.0.is_secure()
+                && post_quantum_algorithm(dnskey.data().public_key().algorithm());
         }
         // A DS match authenticates a key for checking the DNSKEY RRset's RRSIG;
         // it does not authenticate the entire RRset when that RRSIG is absent,
@@ -679,6 +717,9 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 debug!("ignoring DS lookup for root zone or registered keys");
                 Vec::default()
             };
+        let require_pq = self.requires_pq_ds(&ds_records)
+            || (self.validation_policy == ValidationPolicy::RequireAdvertisedPostQuantum
+                && anchored_pq);
 
         // if the DS records are not empty and they also have no supported algorithms, then this is INSECURE
         // for secure DS records the BOGUS check happens after DNSKEYs are evaluated against the DS
@@ -722,6 +763,9 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             let Some(rrsig) = rrsig.try_borrow::<RRSIG>() else {
                 continue;
             };
+            if require_pq && !post_quantum_algorithm(rrsig.data().input().algorithm) {
+                continue;
+            }
             let signer_name = &rrsig.data().input().signer_name;
 
             let rrset_proof = rrset
@@ -762,6 +806,10 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 rrsig_index: proof.2,
                 mtl_signature: None,
             });
+        }
+
+        if require_pq {
+            return Err(pq_path_required(rrset));
         }
 
         if !ds_records.is_empty() {
@@ -1128,15 +1176,8 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             "default rrset validation",
         );
 
-        // we can validate with any of the rrsigs...
-        //  i.e. the first that validates is good enough
-        //  TODO: could there be a cert downgrade attack here with a MITM stripping stronger RRSIGs?
-        //         we could check for the strongest RRSIG and only use that...
-        //         though, since the entire package isn't signed any RRSIG could have been injected,
-        //         right? meaning if there is an attack on any of the acceptable algorithms, we'd be
-        //         susceptible until that algorithm is removed as an option.
-        //        dns over TLS will mitigate this.
-        //  TODO: strip RRSIGS to accepted algorithms and make algorithms configurable.
+        // Any valid signature suffices by default. The opt-in policy rejects
+        // classical alternatives only when authenticated DS data requires PQ.
         let verifications = rrset
             .rrsigs()
             .iter()
@@ -1178,8 +1219,20 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 Some(
                     self.lookup(query.clone(), *options)
                         .first_answer()
-                        .map(move |result| match result {
+                        .then(move |result| async move { match result {
                             Ok(message) => {
+                                // An explicit trust anchor establishes the start of
+                                // this chain; a PQ anchor is also a local PQ requirement.
+                                let mut anchored = None;
+                                if self.validation_policy == ValidationPolicy::RequireAdvertisedPostQuantum {
+                                    for key in message.answers.iter().filter_map(|r| r.try_borrow::<DNSKEY>()) {
+                                        if self.is_dnskey_in_root_store(&key,
+                                            &LowerName::from(&rrsig.data().input().signer_name)).is_secure() {
+                                            anchored = Some(anchored.unwrap_or(false)
+                                                || post_quantum_algorithm(key.data().public_key().algorithm()));
+                                        }
+                                    }
+                                }
                                 // Report a failed signature as an error, so that select_ok()
                                 // below tries the remaining RRSIGs.
                                 match verify_rrsig_with_keys(
@@ -1191,6 +1244,18 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                                     mtl_ladders,
                                 ) {
                                     Some(mut proof) => {
+                                        if proof.proof.is_secure()
+                                            && self.validation_policy == ValidationPolicy::RequireAdvertisedPostQuantum
+                                            && !post_quantum_algorithm(rrsig.data().input().algorithm)
+                                            && match anchored {
+                                                Some(required) => required,
+                                                None => self.requires_pq_signature(
+                                                    &rrsig.data().input().signer_name, *options,
+                                                ).await?,
+                                            }
+                                        {
+                                            return Err(pq_path_required(rrset));
+                                        }
                                         proof.rrsig_index = Some(i);
                                         Ok(proof)
                                     }
@@ -1207,7 +1272,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                                 Proof::Bogus,
                                 ProofErrorKind::Net { query, net },
                             )),
-                        }),
+                        }}).boxed(),
                 )
             })
             .collect::<Vec<_>>();
@@ -1230,6 +1295,27 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         Ok(proof)
     }
 
+    fn requires_pq_ds(&self, records: &[Record<DS>]) -> bool {
+        self.validation_policy == ValidationPolicy::RequireAdvertisedPostQuantum
+            && records.iter().any(|record| {
+                record.proof.is_secure()
+                    && post_quantum_algorithm(record.data.algorithm())
+                    && record.data.digest_type().is_supported()
+            })
+    }
+
+    async fn requires_pq_signature(
+        &self,
+        signer: &Name,
+        options: DnsRequestOptions,
+    ) -> Result<bool, ProofError> {
+        if self.validation_policy == ValidationPolicy::AnyValid || signer.is_root() {
+            return Ok(false);
+        }
+        let records = self.fetch_ds_records(signer.clone(), options).await?;
+        Ok(self.requires_pq_ds(&records))
+    }
+
     /// An internal function used to clone the handle, but maintain some information back to the
     ///  original handle, such as the request_depth such that infinite recursion does
     ///  not occur.
@@ -1242,6 +1328,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             nsec3_hard_iteration_limit: self.nsec3_hard_iteration_limit,
             validation_cache: self.validation_cache.clone(),
             mtl_ladder_cache: Arc::clone(&self.mtl_ladder_cache),
+            validation_policy: self.validation_policy,
         }
     }
 
@@ -1823,8 +1910,9 @@ impl<'a> RrsetVerificationContext<'a> {
     // Build a cache lookup key based on the query, rrset, and rrsigs contents, minus the TTLs
     // for each, since the recursor cache will return an adjusted TTL for each request and
     // cause cache misses.
-    fn key(&self) -> ValidationCacheKey {
+    fn key(&self, policy: ValidationPolicy) -> ValidationCacheKey {
         let mut hasher = DefaultHasher::new();
+        policy.hash(&mut hasher);
         self.query.name().hash(&mut hasher);
         self.query.query_class().hash(&mut hasher);
         self.query.query_type().hash(&mut hasher);
@@ -1850,6 +1938,7 @@ impl<'a> RrsetVerificationContext<'a> {
         };
         mtl_ladders.hash(&mut hasher);
         ValidationCacheKey {
+            policy,
             mtl_ladders,
             hash: hasher.finish(),
             query: self.query.clone(),
@@ -1862,6 +1951,7 @@ impl<'a> RrsetVerificationContext<'a> {
 
 #[derive(Eq, PartialEq)]
 struct ValidationCacheKey {
+    policy: ValidationPolicy,
     hash: u64,
     query: Query,
     rrset_name: Name,
@@ -2244,6 +2334,7 @@ const DEFAULT_VALIDATION_CACHE_SIZE: usize = 1_048_576;
 
 #[cfg(test)]
 mod test {
+    use super::ValidationPolicy;
     use std::{
         net::Ipv4Addr,
         time::{Duration, Instant},
@@ -3303,14 +3394,14 @@ mod test {
                 Proof::Bogus,
                 ProofErrorKind::Msg("forced bogus".into()),
             )),
-            cx.key(),
+            cx.key(ValidationPolicy::AnyValid),
             &cx,
         );
 
         let stored_until = cache
             .inner
             .lock()
-            .get_mut(&cx.key())
+            .get_mut(&cx.key(ValidationPolicy::AnyValid))
             .expect("entry just inserted")
             .0;
         let lifetime = stored_until.duration_since(before);

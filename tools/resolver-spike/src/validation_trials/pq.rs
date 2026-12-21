@@ -291,10 +291,21 @@ async fn s05_dnssec_alg_001_supported_algorithms_14_15_18_19_validate_and_reject
 
 #[tokio::test]
 async fn s05_pq_dnssec_001_dual_classical_and_ml_dsa_44_chains() {
+    dual_chain_policy(Algorithm::MLDSA44, false).await;
+}
+
+#[tokio::test]
+async fn s05_pq_dnssec_002_requires_advertised_pq_paths() {
+    dual_chain_policy(Algorithm::MLDSA44, true).await;
+    dual_chain_policy(Algorithm::MTLMLDSA44, false).await;
+    dual_chain_policy(Algorithm::MTLMLDSA44, true).await;
+}
+
+async fn dual_chain_policy(pq_algorithm: Algorithm, require_pq: bool) {
     let fixture = Fixture::new().await.unwrap();
     let parent = zone_signer(PARENT).unwrap();
     let classical = zone_signer(QUESTION).unwrap();
-    let pq = zone_signer_with_algorithm(QUESTION, Algorithm::MLDSA44).unwrap();
+    let pq = zone_signer_with_algorithm(QUESTION, pq_algorithm).unwrap();
     let zone = Arc::new(SignedZone::with_keys(&parent, &classical, FIRST_ANSWER).unwrap());
     let owner = classical.signer_name();
     let ds = signed_rrset(
@@ -323,35 +334,85 @@ async fn s05_pq_dnssec_001_dual_classical_and_ml_dsa_44_chains() {
         &[&classical, &pq],
     )
     .unwrap();
-    for (name, bad_key, bad_leaf, pq_only_ds, secure) in [
-        ("both_valid", None, None, false, true),
+    for (name, bad_key, bad_leaf, pq_only_ds, ordinary_secure, strict_secure) in [
+        ("both_valid", None, None, false, true, true),
         (
             "classical_dnskey_bad",
             Some(Algorithm::ED25519),
             None,
             false,
             true,
+            true,
         ),
-        ("pq_dnskey_bad", Some(Algorithm::MLDSA44), None, false, true),
-        ("both_dnskey_bad", None, None, false, false),
+        (
+            "pq_dnskey_bad",
+            Some(pq_algorithm),
+            None,
+            false,
+            true,
+            false,
+        ),
+        ("both_dnskey_bad", None, None, false, false, false),
         (
             "classical_leaf_bad",
             None,
             Some(Algorithm::ED25519),
             false,
             true,
+            true,
         ),
-        ("pq_leaf_bad", None, Some(Algorithm::MLDSA44), false, true),
-        ("both_leaf_bad", None, None, false, false),
-        ("pq_only_ds", None, None, true, true),
+        ("pq_leaf_bad", None, Some(pq_algorithm), false, true, false),
+        ("both_leaf_bad", None, None, false, false, false),
+        ("pq_only_ds", None, None, true, true, true),
+        ("pq_anchor_valid", None, None, false, true, true),
         (
-            "pq_only_ds_bad_pq_dnskey",
-            Some(Algorithm::MLDSA44),
+            "pq_anchor_bad_leaf",
             None,
+            Some(pq_algorithm),
+            false,
             true,
             false,
         ),
+        (
+            "pq_anchor_bad_dnskey",
+            Some(pq_algorithm),
+            None,
+            false,
+            false,
+            false,
+        ),
+        (
+            "classical_anchor_bad_pq_leaf",
+            None,
+            Some(pq_algorithm),
+            false,
+            true,
+            true,
+        ),
+        ("pq_dnskey_missing", None, None, false, true, false),
+        ("pq_leaf_missing", None, None, false, true, false),
+        (
+            "classical_only_ds",
+            None,
+            Some(pq_algorithm),
+            false,
+            true,
+            true,
+        ),
+        (
+            "pq_only_ds_bad_pq_dnskey",
+            Some(pq_algorithm),
+            None,
+            true,
+            false,
+            false,
+        ),
     ] {
+        let secure = if require_pq {
+            strict_secure
+        } else {
+            ordinary_secure
+        };
         let mut keys = dnskeys.clone();
         let mut answer = leaf.clone();
         if let Some(algorithm) = bad_key {
@@ -362,13 +423,40 @@ async fn s05_pq_dnssec_001_dual_classical_and_ml_dsa_44_chains() {
         }
         if name == "both_dnskey_bad" {
             corrupt_signature(&mut keys, Algorithm::ED25519).unwrap();
-            corrupt_signature(&mut keys, Algorithm::MLDSA44).unwrap();
+            corrupt_signature(&mut keys, pq_algorithm).unwrap();
         }
         if name == "both_leaf_bad" {
             corrupt_signature(&mut answer, Algorithm::ED25519).unwrap();
-            corrupt_signature(&mut answer, Algorithm::MLDSA44).unwrap();
+            corrupt_signature(&mut answer, pq_algorithm).unwrap();
         }
-        let ds = if pq_only_ds {
+        if name == "pq_dnskey_missing" || name == "pq_leaf_missing" {
+            let records = if name == "pq_dnskey_missing" {
+                &mut keys
+            } else {
+                &mut answer
+            };
+            records.retain(|record| {
+                !record
+                    .try_borrow::<RRSIG>()
+                    .is_some_and(|sig| sig.data().input().algorithm == pq_algorithm)
+            });
+        }
+        let ds = if name == "classical_only_ds" {
+            signed_rrset(
+                owner,
+                RecordType::DS,
+                [RData::DNSSEC(DNSSECRData::DS(
+                    DS::from_key(
+                        &classical.key().to_public_key().unwrap(),
+                        owner,
+                        DigestType::SHA256,
+                    )
+                    .unwrap(),
+                ))],
+                &[&parent],
+            )
+            .unwrap()
+        } else if pq_only_ds {
             signed_rrset(
                 owner,
                 RecordType::DS,
@@ -399,10 +487,30 @@ async fn s05_pq_dnssec_001_dual_classical_and_ml_dsa_44_chains() {
             }
             Ok(reply)
         });
+        let anchor = if name.starts_with("pq_anchor_") || name == "classical_anchor_bad_pq_leaf" {
+            let key = if name.starts_with("pq_anchor_") {
+                &pq
+            } else {
+                &classical
+            };
+            let mut anchors = TrustAnchors::empty();
+            anchors.insert_with_name(
+                &key.key().to_public_key().unwrap(),
+                hickory_resolver::proto::rr::LowerName::from(owner),
+            );
+            Arc::new(anchors)
+        } else {
+            Arc::clone(&zone.anchor)
+        };
         let validator = fixture
             .forwarder(Transport::Dot, HOST, true)
             .unwrap()
-            .with_trust_anchor(Arc::clone(&zone.anchor))
+            .with_validation_policy(if require_pq {
+                hickory_resolver::net::dnssec::ValidationPolicy::RequireAdvertisedPostQuantum
+            } else {
+                hickory_resolver::net::dnssec::ValidationPolicy::AnyValid
+            })
+            .with_trust_anchor(anchor)
             .build()
             .unwrap();
         let adapter = Adapter::HickoryForward(Box::new(validator));
@@ -439,11 +547,13 @@ async fn s05_pq_dnssec_001_dual_classical_and_ml_dsa_44_chains() {
             !secure,
             "{name}: {result:?}"
         );
-        assert!(
+        assert_eq!(
             trace
                 .queries
                 .iter()
-                .any(|row| row.query_type == RecordType::DS)
+                .any(|row| row.query_type == RecordType::DS),
+            !(name.starts_with("pq_anchor_") || name == "classical_anchor_bad_pq_leaf"),
+            "configured anchors must not fetch parent DS: {name}",
         );
         assert!(
             trace

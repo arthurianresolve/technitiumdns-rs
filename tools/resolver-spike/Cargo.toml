@@ -49,3 +49,4 @@ unsafe_code = "forbid"
 [patch.crates-io]
 hickory-proto = { path = "../../vendor/hickory-proto" }
 hickory-net = { path = "../../vendor/hickory-net" }
+hickory-resolver = { path = "../../vendor/hickory-resolver" }

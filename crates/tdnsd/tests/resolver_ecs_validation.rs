@@ -22,6 +22,9 @@ const NAME: &str = "lab.example.com.";
 const REVIEWED_REFERENCE_SHA256: &str =
     "32014b967be37791973659dd4c36b63e2c63e232ec2a4d0607cbf76884024ddd";
 
+#[path = "resolver_ecs_validation/pq_policy.rs"]
+mod pq_policy;
+
 struct Process(Child);
 
 impl Drop for Process {

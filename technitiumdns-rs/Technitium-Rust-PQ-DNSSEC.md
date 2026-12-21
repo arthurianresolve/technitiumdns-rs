@@ -48,6 +48,17 @@ Pinned BIND provenance, rollover transitions, a PowerDNS served-zone check,
 authenticated-DS policy design, original comparison and independent review
 remain open before Q044 can close.
 
+## Optional advertised-PQ policy candidate
+
+The [new policy candidate](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md)
+implements per-view `require_pq_dnssec` for native routes. Authenticated usable
+PQ DS data or an explicit PQ trust anchor requires a valid PQ DNSKEY and data
+path. Ordinary any-valid behavior remains the default; explicit CD retains
+unchecked-data semantics without AD on failed validation. Focused policy,
+cache-isolation, independent wire and dual-chain tests pass. Committed-source
+daemon replay, mixed-zone transitions, rollover and independent review remain
+open. Earlier route records describe the policy that existed at their revisions.
+
 ## External implementation and deployment evidence
 
 The IANA registry assigns 18 to ML-DSA-44 and 19 to MTL-ML-DSA-44. Both have
@@ -193,10 +204,9 @@ budgeting before broad migration.
    and review the observed any-valid leaf result independently. Broader
    interoperability and a separately designed require-PQ policy remain open.
 4. Preserve ordinary DNSSEC downgrade and unsupported-algorithm behavior as
-   the default. Consider an explicit per-view `require-pq-dnssec` policy only
-   after independent algorithm-18 interoperability and authenticated DS-based
-   activation are reviewed, with tests proving that a failed PQ path cannot
-   fall back to a classical path. Keep that policy distinct from TLS hybrid enforcement.
+   the default. Review the [explicit per-view `require_pq_dnssec` candidate](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md)
+   and its authenticated-DS activation separately. Extend daemon, rollover and
+   mixed-zone tests before acceptance. Keep this policy distinct from TLS hybrid enforcement.
 5. Add operational telemetry for configured hybrid policy and the negotiated
    TLS key-exchange group. Distinguish hybrid, classical fallback and failed
    handshakes; do not treat session counts as group evidence. Include DoT,

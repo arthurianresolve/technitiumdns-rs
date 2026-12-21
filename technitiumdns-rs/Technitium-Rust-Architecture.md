@@ -210,9 +210,11 @@ Q044 with independent VeriSign vectors, OpenSSL/PyCryptodome DNS wire fixtures,
 response-wide ladder resolution and per-validator bounded ladder caches.
 Its 42-workload daemon suite passed twice at `edd819d`; live fork
 interoperability and independent review remain open. Subsequent PQ work remains in scope:
-authenticated-DS require-PQ policy in S05, negotiated-group telemetry in S08,
+independent require-PQ policy review in S05, negotiated-group telemetry in S08,
 certificate rotation in S09/S14, signing and rollover in S10, and measured
 cross-product interoperability and resource budgets in S15.
+
+The [opt-in advertised-PQ policy candidate](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md) now connects view configuration to forwarding and recursor validation. Focused policy, cache and dual-chain checks pass; committed-source daemon replay and independent policy review remain open.
 
 ### Resolver component decision
 

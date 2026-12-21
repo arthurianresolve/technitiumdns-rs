@@ -8,7 +8,9 @@ use hickory_resolver::{
     NameServerPool, PoolContext, TlsConfig,
     config::{NameServerConfig, ResolverOpts},
     net::{
-        DnsHandle, NetError, dnssec::DnssecDnsHandle, runtime::TokioRuntimeProvider,
+        DnsHandle, NetError,
+        dnssec::{DnssecDnsHandle, ValidationPolicy},
+        runtime::TokioRuntimeProvider,
         xfer::FirstAnswer,
     },
     proto::{
@@ -31,6 +33,7 @@ pub(super) struct Authority {
     context: Arc<PoolContext>,
     provider: Provider,
     anchors: Option<Arc<TrustAnchors>>,
+    validation_policy: ValidationPolicy,
 }
 
 impl Backend {
@@ -40,6 +43,7 @@ impl Backend {
         source: Option<IpAddr>,
         anchor: Option<&DNSKEY>,
         limits: Limits,
+        validation_policy: ValidationPolicy,
     ) -> io::Result<Self> {
         if address.port() == 0
             || !usable(address.ip())
@@ -82,6 +86,7 @@ impl Backend {
                     ecs: None,
                 },
                 anchors,
+                validation_policy,
             }))
         };
         Ok(Self {
@@ -116,6 +121,7 @@ impl Authority {
             None => pool.lookup(query, options).first_answer().await,
             Some(anchors) => {
                 DnssecDnsHandle::with_trust_anchor(pool, anchors.clone())
+                    .validation_policy(self.validation_policy)
                     .validation_cache_size(64)
                     .lookup(query, options)
                     .first_answer()

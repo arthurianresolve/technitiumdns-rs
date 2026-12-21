@@ -5,10 +5,10 @@ use thiserror::Error;
 use crate::{
     error::NetError,
     proto::{
-        ProtoError,
         dnssec::{Algorithm, Proof},
         op::Query,
         rr::{Name, RecordType},
+        ProtoError,
     },
 };
 
@@ -17,6 +17,14 @@ use crate::{
 #[derive(Debug, Error, Clone)]
 #[non_exhaustive]
 pub enum ProofErrorKind {
+    /// An authenticated DS requires a PQ path under the selected local policy.
+    #[error("local policy requires a valid post-quantum path for: {name}, type: {record_type}")]
+    PostQuantumPathRequired {
+        /// Owner of the RRset rejected by local policy.
+        name: Name,
+        /// Type of the RRset rejected by local policy.
+        record_type: RecordType,
+    },
     /// An error with an arbitrary message, stored as String
     #[error("{0}")]
     Msg(String),

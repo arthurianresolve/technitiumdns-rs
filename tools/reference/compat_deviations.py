@@ -59,6 +59,7 @@ def check(root: Path, register: Path | None = None, required: frozenset[str] = R
                     path.suffix != '.rs'
                     or (path.parts[0] != 'crates' and path.parts[:2] not in {
                         ('vendor', 'hickory-net'), ('vendor', 'hickory-proto'),
+                        ('vendor', 'hickory-resolver'),
                     })
                 ):
                     raise ValueError(f'non-Rust compatibility deviation implementation: {identifier}: {item}')

@@ -503,6 +503,12 @@ impl Backend {
         tls_config: Option<rustls::ClientConfig>,
         ecs: Option<IpNet>,
     ) -> io::Result<Self> {
+        if target.require_pq_dnssec && !target.validate {
+            return Err(invalid(
+                "require_pq_dnssec requires DNSSEC validation on every view route",
+            ));
+        }
+        let validation_policy = super::config::validation_policy(target.require_pq_dnssec);
         if target.source.is_some_and(|ip| !usable(ip)) {
             return Err(invalid("invalid resolver source"));
         }
@@ -607,6 +613,7 @@ impl Backend {
                         cfg.trust_anchor = anchor.clone();
                     }
                     cfg.validation_cache_size = Some(64);
+                    cfg.validation_policy = validation_policy;
                     DnssecPolicy::ValidateWithStaticKey(cfg)
                 } else {
                     DnssecPolicy::ValidationDisabled
@@ -657,6 +664,7 @@ impl Backend {
             }
             let config = ResolverConfig::from_name_servers(vec![server]);
             let mut builder = Resolver::builder_with_config(config, provider);
+            builder = builder.with_validation_policy(validation_policy);
             if let Some(tls) = &tls_config {
                 builder = builder.with_tls_config(tls.clone());
             }

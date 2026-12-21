@@ -74,6 +74,13 @@ routes and DoT ECS variants; certificate and hostname verification remain
 required. See the [TLS policy](technitiumdns-rs/Technitium-Rust-TLS-PQ.md)
 for scope, fallback and candidate evidence.
 
+For native DNSSEC validation, a view may set `"require_pq_dnssec": true`.
+Every route in that view must enable `validate`. An authenticated usable PQ
+DS, or an explicit PQ trust anchor, then requires a valid PQ path instead of
+accepting a classical-only fallback. The default retains ordinary DNSSEC
+behavior. See the [policy candidate](evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md)
+for CD semantics, algorithms 18/19, evidence and remaining qualification.
+
 ```json
 {
   "views": [
