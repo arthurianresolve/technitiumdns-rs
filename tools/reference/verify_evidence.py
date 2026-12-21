@@ -2009,6 +2009,23 @@ if (cold_failure['input_sha256'] != hashlib.sha256(cold_failure_inputs).hexdiges
         or {row['identity'].split(', ', 1)[0]: row['sha256'] for row in cold_assemblies} != expected):
     raise ValueError('S05 cold-failure provenance or controls changed')
 validate_cold_failure_report(cold_failure, json.loads(cold_failure_inputs))
+expired_inputs = s05 / 'resolver-expired-stale-failure-inputs.json'
+expired_reference = s05 / 'resolver-expired-stale-failure-reference.json'
+verify_group(ROOT, [expired_inputs, expired_reference],
+             'fefde8db81b9a5e5eeff326b3c6f2f170936be21d2baa88d0d5e7150a0614599',
+             'S05 original expired-stale failure inputs and paired reference')
+expired = json.loads(expired_reference.read_bytes())
+expired_commit = expired['source_commit']
+if (subprocess.run(['git', 'merge-base', '--is-ancestor', expired_commit, 'HEAD'], cwd=ROOT).returncode
+        or subprocess.check_output(['git', 'rev-parse', f'{expired_commit}:tools/reference/ResolverReply'],
+                                   text=True, cwd=ROOT).strip() != expired['runner_tree']
+        or expired['input_sha256'] != hashlib.sha256(expired_inputs.read_bytes()).hexdigest()
+        or any(expired[k] != cold_failure['provenance'][k] for k in ('runtime', 'culture', 'assemblies'))
+        or len(expired['runs']) != 2 or len({run['pid'] for run in expired['runs']}) != 2
+        or len({run['raw_sha256'] for run in expired['runs']}) != 2):
+    raise ValueError('S05 expired-stale failure reference provenance changed')
+print('S05 paired original runs observed stale expiry before SERVFAIL, a two-second FailureCache, warm reuse and positive recovery.')
+
 print('S05 original cold SERVFAIL was cached until expiry with matching peer and client observations.')
 cold_timeout_inputs = (s05 / 'resolver-timeout-inputs.json').read_bytes()
 cold_timeout_reference = (s05 / 'resolver-timeout-reference.json').read_bytes()

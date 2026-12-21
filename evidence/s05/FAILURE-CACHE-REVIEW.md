@@ -519,6 +519,37 @@ In two isolated [daemon replays](../../tools/reference/replay_expired_stale_fail
 the prime, late failure, immediate repeat, recovery and warm read returned
 RCODEs `[0,2,2,0,0]` with peer counts `[1,1,0,1,0]`. Both failure replies
 carried EDE 22 and 13. After the failure interval expired, the peer returned
-`192.0.2.9` and the warm lookup reused it. The exact delayed-failure schedule
-has no pinned C# observation. The two-second interval exercises Rust
-configuration. Q027, independent review and compiled decision coverage remain open.
+`192.0.2.9` and the warm lookup reused it. The Rust replay at that checkpoint used a 2,000 ms stale wait.
+
+### Pinned original comparison
+
+Two independent [pinned C# runs](resolver-expired-stale-failure-reference.json)
+at harness revision `12d7368` exercised the same deadline order with a 1,800 ms
+stale wait, the original's maximum. Both used a DO=1 client, a one-second
+A TTL, a one-second stale window and a two-second failure TTL. A direct cache
+query found stale A with EDE 3 while the peer held the refresh. The same query
+missed before the peer released SERVFAIL. The first client was still waiting.
+
+After failure, both fresh-only and stale-enabled cache queries returned
+SERVFAIL with EDE 22 and 13. Direct enumeration found one `FailureCache`
+entry with original TTL 2 and no expiry reset. The repeat reused the failure.
+After expiry the next read fetched `192.0.2.9`, TTL 60, and the final warm
+read returned it. Peer counts were `[1,1,0,1,0]`. Five mutated captures
+were rejected, covering eligibility at release, publication type, an extra
+peer request, a different warm A and a changed cached error code.
+
+The [Rust replay](../../tools/reference/replay_expired_stale_failure.py) now
+uses the [same settings](resolver-expired-stale-failure-inputs.json) and
+checks the five client answers against the frozen original. Both preserve
+the failed peer's diagnostics across the repeat. The original cleared DO
+on upstream requests and client replies. Rust set DO on both. Only Rust
+added EDE 33 to the three positive client replies. The pinned original
+calls 33 `NegativeTrustAnchor` and emits it for a conditional forwarding
+exception to enabled validation. This trial disabled validation globally.
+That diagnostic difference needs correction or explicit adjudication. Direct
+Rust daemon failure-cache enumeration and compiled decision coverage remain open.
+
+Reproduce the original with `bash tools/reference/capture_expired_stale_failure.sh`.
+Raw packets and disposable configs stay under `.reference/`. The existing
+eight stale schedules and cold-failure schedule reproduced their frozen
+reports byte for byte after the shared C# harness change.
