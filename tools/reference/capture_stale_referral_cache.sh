@@ -20,7 +20,8 @@ stock_b="resolver-stale-referral-daemon-current-$short_commit-b.json"
 report_a="resolver-stale-referral-cache-$short_commit-a.json"
 report_b="resolver-stale-referral-cache-$short_commit-b.json"
 summary="resolver-stale-referral-cache-$short_commit.json"
-for path in "$stock_a" "$stock_b" "$report_a" "$report_b" "$summary"; do
+recovery_report="resolver-stale-referral-recovery-$short_commit.json"
+for path in "$recovery_report" "$stock_a" "$stock_b" "$report_a" "$report_b" "$summary"; do
     if test -e "evidence/s05/$path"; then
         printf 'refusing to overwrite stale-referral evidence: %s\n' "$path" >&2
         exit 1
@@ -83,12 +84,13 @@ for variant in stock instrumented; do
         python3 -B "$recovery" "$trial_binary" > "$record/$variant-recovery.jsonl" \
         2> "$record/$variant-recovery.log"
 done
-python3 -B "$recovery" --check-observer "$record/instrumented-recovery.jsonl" \
-    "$record/instrumented-recovery.log"
+python3 -B "$recovery" --record-recovery "$record/stock-recovery.jsonl" \
+    "$record/instrumented-recovery.jsonl" "$record/instrumented-recovery.log" \
+    "$record/$summary" > "$record/$recovery_report"
 
 # Publish only verified files, with the summary last. Concurrent captures
 # for the same commit contend on the first link and cannot overwrite it.
-for path in "$stock_a" "$stock_b" "$report_a" "$report_b" "$summary"; do
+for path in "$stock_a" "$stock_b" "$report_a" "$report_b" "$recovery_report" "$summary"; do
     ln -- "$record/$path" "evidence/s05/$path"
 done
 cat "$record/$summary"
