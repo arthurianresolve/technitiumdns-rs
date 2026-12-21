@@ -100,6 +100,8 @@ For the optional transport, run the [separate DNSCrypt cases](Technitium-Rust-DN
 
 ## Q043 · ECS cache scope selection
 
+The [signed DoH family matrix](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signed-ecs-across-upstream-address-families) checks cold and warm cache selection for each pairing of IPv4/IPv6 ECS with IPv4/IPv6 upstream sockets. Both resolvers use one view in this schedule.
+
 **S05.** The pinned [CacheZone.QueryRecords](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/CacheZone.cs#L390-L430) chooses the shortest eligible ECS prefix. [RFC 7871 §7.3.2](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3.2) requires the longest matching prefix for an eligible cached RRset. Keep the compatibility observation and the standards expectation separate; see the [source review](../evidence/s05/ECS-CACHE-REVIEW.md).
 
 - `S05-ECS-001`. In isolated forwarding mode, use one query tuple and two controlled answers with distinct A data and TTLs. Populate overlapping /16 and /24 scopes in both orders, then query a client address covered by both. Record the exact client and upstream ECS source/scope fields, cache entries, answer, TTL and peer count. Repeat for a client covered only by /16, after /24 expiry, with a second policy view, and with IPv6 prefixes. Reject a /24 entry that is ineligible under RFC 7871 §7.3.1 even if its address matches. Compare pinned-server behavior and the Rust candidate separately with the RFC oracle.

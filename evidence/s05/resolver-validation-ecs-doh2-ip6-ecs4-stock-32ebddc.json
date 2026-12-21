@@ -1,0 +1,141 @@
+{
+  "ecs_family": 4,
+  "transport_family": 6,
+  "case": "S05-ECS-001",
+  "source_commit": "32ebddce9b707354c0ad2e0b26066ac4e6278a1e",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "e37d4d482585267f588f9ec943bad94c50d421ae",
+      "vendor": "94997acfa01cae11ff04525678ed9eff174e28ca",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "76d411a2e2a12304481678b5febf31161e5cf377",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "crypto_version": "43.0.0",
+  "source_trees": {
+    "tools/reference": "9713827d1eee9521e9c70c48ba43fb5f3b0ddcd8",
+    "tools/resolver-spike": "f202ee993a43945782cd5bb8ef743c3d1ab77189"
+  },
+  "binary_sha256": {
+    "daemon": "4dd4f8ea887c6ab69d0055bb2d5bcb6fbcda50a76959e23a6ed914a864a2bab8",
+    "peer": "b89aa4b9dd747baac2a7917650e856436f049a2233f505d0e367352c54ed7d23",
+    "runner": "1caaf7eaf4e322c9a19142251bfe2fec5c9e24bac9e40d9ebdaa1acf2617ec35"
+  },
+  "fixture_sha256": {
+    "resolver-validation-ecs-inputs.json": "3108052841d2cd2e8f31925935cfa790ba1bb015a3a2c3f0b840da8e6520ccd6",
+    "resolver-validation-ecs-reference.json": "32014b967be37791973659dd4c36b63e2c63e232ec2a4d0607cbf76884024ddd",
+    "resolver-validation-ecs-native-candidate-a.json": "e93bde7d0b39feb41c430258bc622ebc85540594545aff98a0fed1451f2a13f6"
+  },
+  "captures": [
+    {
+      "namespace": "net:[4026532641]",
+      "runs": [
+        {
+          "implementation": "original",
+          "scenario": "signed_ecs",
+          "pid": 917551,
+          "peer_pid": 917511,
+          "anchor_sha256": "b0bf1845dfc2558a486bd52b91fd2bc45bc68a72bdedd12149f41b073ac5f7d9",
+          "peer_socket": {
+            "source": "::1",
+            "listener": "[::1]:8854"
+          },
+          "observation_sha256": "d589c1cbd937eb5a0e0e05e4b8ad985c6ae2748c0aef0eb43c9e8eb6931dd745"
+        },
+        {
+          "implementation": "original",
+          "scenario": "altered_signature_ecs",
+          "pid": 917828,
+          "peer_pid": 917793,
+          "anchor_sha256": "3d58e370d2d398ae0242ae2997b29f8a3cc0ff86ce3859e89e503781ada1e838",
+          "peer_socket": {
+            "source": "::1",
+            "listener": "[::1]:8854"
+          },
+          "observation_sha256": "47a2ed23816552bf09c060f4e28dc62af0bad026bf48548637b5420051c3bf13"
+        },
+        {
+          "implementation": "rust",
+          "scenario": "signed_ecs",
+          "pid": 918080,
+          "peer_pid": 918069,
+          "anchor_sha256": "3462fb3b0ad1d77e0284c280d942611ac8ecf347a7310a7ac9d85ef694f97343",
+          "peer_socket": {
+            "source": "2001:db8::22",
+            "listener": "[::1]:8854"
+          },
+          "observation_sha256": "cb4d5c080ea0578430374b646b471fc3f15ed83a6ea84865101fbb72c8e25935"
+        },
+        {
+          "implementation": "rust",
+          "scenario": "altered_signature_ecs",
+          "pid": 918185,
+          "peer_pid": 918174,
+          "anchor_sha256": "d10448f95d249ed18ba3e3568c116712d32bed30e41dcdb70a254f86eef640fb",
+          "peer_socket": {
+            "source": "2001:db8::22",
+            "listener": "[::1]:8854"
+          },
+          "observation_sha256": "35dda0f97b803e92b2844a3dda01cf5ec61a515f0d8f71957c466fd75a623a4d"
+        }
+      ]
+    },
+    {
+      "namespace": "net:[4026532808]",
+      "runs": [
+        {
+          "implementation": "original",
+          "scenario": "signed_ecs",
+          "pid": 918465,
+          "peer_pid": 918417,
+          "anchor_sha256": "65b21426525d9f8dc09ef7ccfb23d0b9cb14a639ebfbea91048aabd5761e6003",
+          "peer_socket": {
+            "source": "::1",
+            "listener": "[::1]:8854"
+          },
+          "observation_sha256": "d589c1cbd937eb5a0e0e05e4b8ad985c6ae2748c0aef0eb43c9e8eb6931dd745"
+        },
+        {
+          "implementation": "original",
+          "scenario": "altered_signature_ecs",
+          "pid": 918632,
+          "peer_pid": 918624,
+          "anchor_sha256": "8e7adfe0357a309ffe0b7d57d1329e7bc71fb78c7f5f700e5ca7539e996e5b00",
+          "peer_socket": {
+            "source": "::1",
+            "listener": "[::1]:8854"
+          },
+          "observation_sha256": "47a2ed23816552bf09c060f4e28dc62af0bad026bf48548637b5420051c3bf13"
+        },
+        {
+          "implementation": "rust",
+          "scenario": "signed_ecs",
+          "pid": 918871,
+          "peer_pid": 918843,
+          "anchor_sha256": "2d0ad55e71498037dcf07442908558c83ae84795f0ac2cbd02f17fa49a75b34b",
+          "peer_socket": {
+            "source": "2001:db8::22",
+            "listener": "[::1]:8854"
+          },
+          "observation_sha256": "cb4d5c080ea0578430374b646b471fc3f15ed83a6ea84865101fbb72c8e25935"
+        },
+        {
+          "implementation": "rust",
+          "scenario": "altered_signature_ecs",
+          "pid": 918931,
+          "peer_pid": 918918,
+          "anchor_sha256": "049a530dc30bec272281178ea9626dd4791bd4e1140adb4f7e86d7409bdf1898",
+          "peer_socket": {
+            "source": "2001:db8::22",
+            "listener": "[::1]:8854"
+          },
+          "observation_sha256": "35dda0f97b803e92b2844a3dda01cf5ec61a515f0d8f71957c466fd75a623a4d"
+        }
+      ]
+    }
+  ]
+}

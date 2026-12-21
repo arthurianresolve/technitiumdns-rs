@@ -37,6 +37,13 @@ def observation_digest(replies, peer):
     return hashlib.sha256(data).hexdigest()
 
 
+def peer_socket(events):
+    sockets = {(event['source'], event['listener']) for event in events}
+    require(len(sockets) == 1, 'signed DoH exchange used unexpected peer sockets')
+    source, listener = sockets.pop()
+    return dict(source=source, listener=listener)
+
+
 def client_query(spec, index):
     query = spec['queries'][index]
     subnet = query['client_ecs']
@@ -141,6 +148,8 @@ def verify(record, *, require_current=True):
             require(row['implementation'] == impl and row['scenario'] == expected['scenario']
                     and row['observation_sha256'] == observation_digest(replies, peer),
                     'signed DoH client or peer observations differ')
+            if 'transport_family' in record:
+                require(row.get('peer_socket') == peer_socket(peer), 'signed DoH socket observation differs')
             require(len(bytes.fromhex(row['anchor_sha256'])) == 32, 'invalid anchor digest')
             anchors.add(row['anchor_sha256'])
             pids.update([row['pid'], row['peer_pid']])
@@ -154,7 +163,10 @@ def combine(paths):
     for capture in captures:
         trials = capture.pop('runs')
         for row in trials:
-            row['observation_sha256'] = observation_digest(row.pop('replies'), row.pop('peer'))
+            peer = row.pop('peer')
+            if 'transport_family' in capture:
+                row['peer_socket'] = peer_socket(peer)
+            row['observation_sha256'] = observation_digest(row.pop('replies'), peer)
         runs.append(dict(namespace=capture.pop('namespace'), runs=trials))
     require(captures[0] == captures[1], 'capture sources or binaries differ between runs')
     result = dict(captures[0], captures=runs)

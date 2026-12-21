@@ -4,15 +4,20 @@ from unittest.mock import patch
 
 from observe_signed_doh_cache import check_cache
 
-from reviewed_evidence import CURRENT_S05_RUNTIME
+from reviewed_evidence import CURRENT_SIGNED_DOH
 from signed_doh_ecs_record import (
     BASE, CLIENT_FIELDS, HOST, ORIGINAL, PEER_FIELDS, fixtures, observation_digest, verify,
 )
 
 
+def current_record(ecs, transport, role='stock'):
+    name = f'resolver-validation-ecs-doh2-ip{transport}-ecs{ecs}-{role}-{CURRENT_SIGNED_DOH[:7]}.json'
+    return json.loads((BASE / name).read_bytes())
+
+
 class SignedDohTests(unittest.TestCase):
     def setUp(self):
-        self.record = json.loads((BASE / f'resolver-validation-ecs-doh2-v4-{CURRENT_S05_RUNTIME[:7]}.json').read_bytes())
+        self.record = current_record(4, 4)
         trial = json.loads(ORIGINAL.read_bytes())['trials'][0]
         self.replies = [{k: row[k] for k in (*CLIENT_FIELDS, 'cache_lookup')} for row in trial['replies']]
         self.peer = [dict({k: row[k] for k in PEER_FIELDS}, transport='doh2', alpn='h2',
@@ -58,8 +63,30 @@ class SignedDohTests(unittest.TestCase):
 
 
 class SignedDohIpv6Tests(unittest.TestCase):
+    def test_ipv6_socket_trace(self):
+        record = current_record(4, 6)
+        _, _, rust, _ = fixtures(4, 6)
+        trial = rust['trials'][0]
+        replies = [{k: row[k] for k in CLIENT_FIELDS} for row in trial['replies']]
+        peer = [dict({k: row[k] for k in PEER_FIELDS}, transport='doh2', alpn='h2',
+                     sni=HOST, listener='[::1]:8854') for row in trial['peer']]
+        observed = record['captures'][0]['runs'][2]
+        self.assertEqual(observed['observation_sha256'], observation_digest(replies, peer))
+        with patch.dict(observed['peer_socket'], source='::1'):
+            with self.assertRaisesRegex(ValueError, 'socket observation differs'):
+                verify(record)
+        for fields in (dict(source='::1'), dict(source='127.0.0.22'), dict(listener='127.0.0.12:8854')):
+            with self.subTest(fields=fields), patch.dict(peer[0], fields):
+                observed['observation_sha256'] = observation_digest(replies, peer)
+                with self.assertRaisesRegex(ValueError, 'observations differ'):
+                    verify(record)
+
+    def test_observer_must_use_stock_socket_family(self):
+        with self.assertRaisesRegex(ValueError, 'observer differs'):
+            check_cache(current_record(6, 4, 'cache'), current_record(6, 6))
+
     def test_dnskey_subnet_and_full_uplink_are_rejected(self):
-        record = json.loads((BASE / f'resolver-validation-ecs-doh2-v6-{CURRENT_S05_RUNTIME[:7]}.json').read_bytes())
+        record = current_record(6, 4)
         spec, _, rust, _ = fixtures(6)
         trial = rust['trials'][0]
         replies = [{k: row[k] for k in CLIENT_FIELDS} for row in trial['replies']]
@@ -75,8 +102,8 @@ class SignedDohIpv6Tests(unittest.TestCase):
 
 class SignedDohCacheTests(unittest.TestCase):
     def setUp(self):
-        self.stock = json.loads((BASE / f'resolver-validation-ecs-doh2-v6-{CURRENT_S05_RUNTIME[:7]}.json').read_bytes())
-        self.record = json.loads((BASE / f'resolver-validation-ecs-doh2-cache-v6-{CURRENT_S05_RUNTIME[:7]}.json').read_bytes())
+        self.stock = current_record(6, 4)
+        self.record = current_record(6, 4, 'cache')
 
     def test_selected_entry_matches_query_and_proof(self):
         for index, field, value in [(1, 'cached_hit', False), (2, 'network', '2001:db8::/32'),

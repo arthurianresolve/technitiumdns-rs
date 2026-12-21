@@ -32,7 +32,7 @@ from compare_update_permission import verify as verify_update_permission
 from compare_zone_transfer import check_report as verify_zone_transfer_report, controls as zone_transfer_controls
 from verify_encrypted import verify as verify_encrypted
 from compare_zones import verify as verify_zones
-from reviewed_evidence import CURRENT_PQ_REPLAY, CURRENT_S05_RUNTIME, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
+from reviewed_evidence import CURRENT_PQ_REPLAY, CURRENT_S05_RUNTIME, CURRENT_SIGNED_DOH, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
@@ -3020,20 +3020,19 @@ for revision, expected_digest in [
         ('b8f2a51', '8fc28d1a54282659ee63a14bef83796fae9f137715442caad0565ba252ed0d28'),
         ('023c40b', 'c2944c131a82a8921920f6c1a30c74ad90fa70ccdca5a95f93456e1906bd80b0'),
         ('72ac421', 'edbfafe6d4845c882df0e78b052456b4a6ebaf99c332f8dd93bd92f2610354f7'),
-        (current_s05_short, 'c99124881b321abd8425512301200f4d2cb2355e4a54347e5a0f630ca0711770')]:
+        ('23bea84', 'c99124881b321abd8425512301200f4d2cb2355e4a54347e5a0f630ca0711770')]:
     paths = [s05 / f'resolver-validation-ecs-doh2-v{family}-{revision}.json' for family in (4, 6)]
     verify_group(ROOT, paths, expected_digest, 'S05 signed IPv4 and IPv6 ECS over HTTP/2')
     records = [json.loads(path.read_bytes()) for path in paths]
     for family, report in zip((4, 6), records, strict=True):
         if report['ecs_family'] != family or report['binary_sha256'] != records[0]['binary_sha256']:
             raise ValueError('S05 signed ECS family or shared binaries differ')
-        verify_signed_doh_ecs(report, require_current=revision == current_s05_short)
-print(f'S05 signed DoH replay at {current_s05_short} verified 96 IPv4/IPv6 ECS client replies and ordered peer work.')
+        verify_signed_doh_ecs(report, require_current=False)
 
 for revision, stock_role, expected_digest in [
         ('e763487', 'stock-', 'a5ab3748588eca8bf37d13b9c9d29723dbc4b2b2cf2b70002b985acbf93eb3bc'),
         ('72ac421', '', '95cd8b73cc34ede128337b570991eef3d6997bb40410316773a959b3db5d863a'),
-        (current_s05_short, '', 'e5365d31f52bb7b6980e2a56ad52f298bdda71615ea1b159c7a35326046e45ac')]:
+        ('23bea84', '', 'e5365d31f52bb7b6980e2a56ad52f298bdda71615ea1b159c7a35326046e45ac')]:
     paths = [s05 / f'resolver-validation-ecs-doh2-{role}v{family}-{revision}.json'
              for family in (4, 6) for role in (stock_role, 'cache-')]
     verify_group(ROOT, paths, expected_digest, 'S05 signed DoH stock and cache observer')
@@ -3041,8 +3040,27 @@ for revision, stock_role, expected_digest in [
         stock = json.loads(stock_path.read_bytes())
         if stock['ecs_family'] != family:
             raise ValueError('signed DoH cache control family differs')
-        verify_signed_doh_cache(json.loads(cache_path.read_bytes()), stock, require_current=revision == current_s05_short)
-print('S05 signed DoH cache observer matched 48 returned entries to their scope, proof and hit state.')
+        verify_signed_doh_cache(json.loads(cache_path.read_bytes()), stock, require_current=False)
+
+signed_paths = []
+stock_binaries = None
+for transport_family in (4, 6):
+    for ecs_family in (4, 6):
+        stock_path, cache_path = [
+            s05 / f'resolver-validation-ecs-doh2-ip{transport_family}-ecs{ecs_family}-{role}-{CURRENT_SIGNED_DOH[:7]}.json'
+            for role in ('stock', 'cache')]
+        signed_paths.extend((stock_path, cache_path))
+        stock = json.loads(stock_path.read_bytes())
+        cache = json.loads(cache_path.read_bytes())
+        if (stock['transport_family'] != transport_family or stock['ecs_family'] != ecs_family
+                or stock['source_commit'] != CURRENT_SIGNED_DOH or cache['replay']['source_commit'] != CURRENT_SIGNED_DOH
+                or stock_binaries is not None and stock['binary_sha256'] != stock_binaries):
+            raise ValueError('signed DoH socket family, ECS family, build or source differs')
+        verify_signed_doh_cache(cache, stock)
+        stock_binaries = stock['binary_sha256']
+verify_group(ROOT, signed_paths, 'a79edb380e2d81441ca1f32d5684aaf58bdc3d3dfca0d6eceb49448fb5431656',
+             'S05 signed DoH transport and ECS address family matrix')
+print('S05 signed DoH verified 192 stock client replies and 96 selected Rust cache entries over four family combinations.')
 
 ecs_unsolicited_dot_input_path = s05 / 'resolver-ecs-unsolicited-dot-inputs.json'
 ecs_unsolicited_dot_report_path = s05 / 'resolver-ecs-unsolicited-dot-reference.json'
@@ -3627,11 +3645,14 @@ named_anchor_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-02
 compact_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-72ac421.json',
     '88951547f288d4e85443a360d05f38e30fd0c1d50fc707b53fa21dab55cc9d21',
     '72ac421cc4d83fc9fe751c2326ca7c82b382ebd6', require_current=False)
-pq_mtl_current = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+rollover_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-23bea84.json',
     '863e2f9c8e7de1492c696667dde2ea1c0ab39686f4711fdfd799ae9629abb8f3',
+    '23bea8491506a89e0a2f135f2fae78118318fb2b', require_current=False)
+pq_mtl_current = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+    '20f85f93c4069c1fe92a32c724248d6788ce477f117660a6fb942721ae482877',
     CURRENT_PQ_REPLAY, require_current=True)
 if any(previous['cases'] != pq_mtl_current['cases'] for previous in (
-        compact_algorithms, named_anchor_algorithms, pq_ipv6_peer, pq_previous_peer, pq_mtl_ede, pq_mtl_retry, pq_mtl_previous_runtime,
+        rollover_algorithms, compact_algorithms, named_anchor_algorithms, pq_ipv6_peer, pq_previous_peer, pq_mtl_ede, pq_mtl_retry, pq_mtl_previous_runtime,
         pq_mtl_policy_source, pq_mtl_previous, pq_mtl_summary)):
     raise ValueError('S05 MTL DNSSEC current outcomes differ from the earlier 42-workload record')
 pq_old_rows = {row['workload']: row for row in pq_current['cases']}
@@ -3679,10 +3700,12 @@ named_anchor_policy = checked_policy('pq-dnssec-policy-023c40b.json',
     '84e7b2adb34716dd00c0513d41c5c0bb2a7d008be9a1937d8227a7be4a81f485', require_current=False)
 compact_policy = checked_policy('pq-dnssec-policy-72ac421.json',
     'f3a68467982f948b5619ffa51de2cc01f31972085f086ef6a2927389e383dab0', require_current=False)
+rollover_policy = checked_policy('pq-dnssec-policy-23bea84.json',
+    'c4d022b3971a1f109613eb43e2337a7833f73d4a04623aeb5cb7ac534a335e3c', require_current=False)
 current_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
-    'c4d022b3971a1f109613eb43e2337a7833f73d4a04623aeb5cb7ac534a335e3c', require_current=True)
+    '955874280c5f57252cb3639f6307c0a87f6c4387ca50038e720c806cbd30afde', require_current=True)
 if any(previous['cases'] != current_policy['cases'] for previous in (
-        compact_policy, named_anchor_policy, ipv6_policy, previous_peer_policy, ede_policy, retry_policy, previous_policy)):
+        rollover_policy, compact_policy, named_anchor_policy, ipv6_policy, previous_peer_policy, ede_policy, retry_policy, previous_policy)):
     raise ValueError('S05 advertised-PQ policy outcomes differ from the earlier 55-scenario record')
 print(f'S05 advertised-PQ policy at {pq_short} retains 55 scenarios from two isolated runs across five routes, with ordinary/strict, cold/warm, CD, hybrid TLS and ECS controls.')
 

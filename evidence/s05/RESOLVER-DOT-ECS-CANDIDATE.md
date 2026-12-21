@@ -115,7 +115,7 @@ Both resolvers authenticated checked valid A records and returned SERVFAIL
 for the altered checked signature. The CD behavior and cumulative peer
 counts matched the IPv4 table. Two full captures per family covered 96
 client replies across 16 resolver processes. All trials used Ed25519
-and HTTP/2 over IPv4 loopback. Native IPv6 transport endpoints remain open.
+and HTTP/2 over IPv4 loopback. The later [upstream family matrix](#signed-ecs-across-upstream-address-families) adds IPv6 sockets.
 
 Reproduce with `bash tools/reference/capture_signed_doh_ecs.sh --ipv6`.
 Omit `--ipv6` to run the IPv4 control. [IPv6 inputs](resolver-validation-ecs-v6-inputs.json) ·
@@ -159,6 +159,23 @@ both builds so that the reference runner and peer have matching digests.
 Runtime `72ac421` reproduced the signed HTTP/2 stock outcomes and all 48
 selected cache entries across the two client address families. Both families
 used IPv4 transport. [IPv4 observer](resolver-validation-ecs-doh2-cache-v4-72ac421.json) · [IPv6 observer](resolver-validation-ecs-doh2-cache-v6-72ac421.json)
+
+## Signed ECS across upstream address families
+
+At `32ebddc`, two isolated captures per combination compared the pinned Technitium server and Rust. Each stock capture used four fresh resolver/peer pairs, covering valid and altered Ed25519 signatures with six client queries per pair. All 192 stock replies and the ordered peer queries matched their respective fixture expectations. Clients contacted the resolver on IPv4 loopback in every trial.
+
+| Upstream HTTP/2 socket | Client ECS option | Evidence |
+| --- | --- | --- |
+| IPv4 | IPv4 | [Stock](resolver-validation-ecs-doh2-ip4-ecs4-stock-32ebddc.json) · [Cache observer](resolver-validation-ecs-doh2-ip4-ecs4-cache-32ebddc.json) |
+| IPv4 | IPv6 | [Stock](resolver-validation-ecs-doh2-ip4-ecs6-stock-32ebddc.json) · [Cache observer](resolver-validation-ecs-doh2-ip4-ecs6-cache-32ebddc.json) |
+| IPv6 | IPv4 | [Stock](resolver-validation-ecs-doh2-ip6-ecs4-stock-32ebddc.json) · [Cache observer](resolver-validation-ecs-doh2-ip6-ecs4-cache-32ebddc.json) |
+| IPv6 | IPv6 | [Stock](resolver-validation-ecs-doh2-ip6-ecs6-stock-32ebddc.json) · [Cache observer](resolver-validation-ecs-doh2-ip6-ecs6-cache-32ebddc.json) |
+
+The IPv6 peer listened on `[::1]:8854`. Its accepted sockets showed source `::1` for the pinned server and the configured `2001:db8::22` for Rust. On both transports the peer negotiated HTTP/2 with the expected SNI, received /24 or /56 on A queries, and received no ECS on DS or DNSKEY queries. Checked valid data returned AD. Checked altered data returned SERVFAIL with AD clear. Warm reads added zero peer queries. The pinned server echoed the capped prefix on the cold CD reads and set AD for valid CD data. Rust echoed the client host prefix and cleared AD on CD reads.
+
+The instrumented Rust build matched the stock outcomes and reported 96 selected cache entries. Covering cache hits, checked and CD isolation, TTL, proof and diagnostic state matched the earlier IPv4 schedule. The fixture used one view and Ed25519. Multi-view evidence, an algorithm-18/19 signed ECS peer and independent deviation review remain open.
+
+To reproduce the last row, run `bash tools/reference/capture_signed_doh_ecs.sh --ipv6 --ipv6-transport`. Pass the printed stock path to the same command with `--observe-cache STOCK_RECORD`. Omit `--ipv6` for IPv4 ECS or `--ipv6-transport` for an IPv4 upstream.
 
 ## Reproduction
 
