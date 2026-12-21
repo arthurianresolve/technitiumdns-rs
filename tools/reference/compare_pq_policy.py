@@ -1,6 +1,7 @@
 """Check opt-in PQ policy outcomes against the declared policy, not Rust output."""
 
 import hashlib
+import json
 import re
 import subprocess
 
@@ -94,6 +95,9 @@ def verify_record(report, root, *, require_current=True):
     require(report['schema'] == 2, 'PQ policy report schema changed')
     summary = report['summary']
     validate_summary(summary)
+    replay_summary = json.dumps(summary, separators=(',', ':'), sort_keys=True).encode()
+    require(report.get('replay_summary_sha256') == hashlib.sha256(replay_summary).hexdigest(),
+            'PQ policy replay summary digest changed')
     commit = summary['source_commit']
     require(re.fullmatch(r'[0-9a-f]{40}', commit) is not None,
             'PQ policy source commit is invalid')

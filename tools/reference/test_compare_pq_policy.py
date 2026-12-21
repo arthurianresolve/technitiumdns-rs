@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class PqPolicyTests(unittest.TestCase):
     def setUp(self):
-        self.report = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-cd5aa23.json').read_bytes())
+        self.report = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-57748d1.json').read_bytes())
         self.summary = self.report['summary']
 
     def row(self, workload):
@@ -93,6 +93,11 @@ class PqPolicyTests(unittest.TestCase):
     def test_repeated_process_is_rejected(self):
         self.report['runs'][1]['test_process'] = self.report['runs'][0]['test_process']
         with self.assertRaisesRegex(ValueError, 'two distinct test processes'):
+            verify_record(self.report, ROOT)
+
+    def test_changed_replay_summary_is_rejected(self):
+        self.report['replay_summary_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'replay summary digest changed'):
             verify_record(self.report, ROOT)
 
     def test_unisolated_run_is_rejected(self):

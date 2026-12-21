@@ -53,10 +53,11 @@ The project-owned Hickory `0.26.4` patch verifies candidate ML-DSA-44 DNSSEC
 signatures under algorithm 18. A separate [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
 adds draft-07 MTL proof verification and independent wire tests; it does not
 add signing or establish production readiness.
-Its 42-workload daemon suite passed twice at `cd5aa23`, with unchanged
-`497990e` outcomes. The separate [advertised-PQ policy](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md)
-passed 55 daemon scenarios twice across five routes, including hybrid DoT and
-capped ECS. Both records retain source and binary identities.
+The current [42-workload algorithm 14–19 suite](../evidence/s05/pq-dnssec-algorithms-57748d1.json)
+and [55-scenario advertised-PQ policy suite](../evidence/s05/pq-dnssec-policy-57748d1.json)
+each passed twice at `57748d1`, including hybrid DoT and capped ECS. Both
+records retain source and binary identities; earlier `cd5aa23` observations
+remain historical.
 
 The [earlier source-bound route replays](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
 cover valid/bogus algorithm-18 chains and large-answer UDP truncation followed

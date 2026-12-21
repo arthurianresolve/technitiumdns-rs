@@ -106,23 +106,23 @@ strict validation yields SERVFAIL/EDE 6, while explicit CD returns unchecked
 data without AD. This matrix does not include mixed-zone aliases or rollover.
 
 The [default DNSSEC record at `497990e`](pq-dnssec-mtl-497990e.json) is
-historical. A [current-source replay](pq-dnssec-mtl-cd5aa23.json) also passed
-**42 workloads twice** at `cd5aa23`; both summaries match, and every case
-outcome equals the earlier records. Earlier reference expectations were not
-regenerated.
+historical. The later [42-workload replay](pq-dnssec-mtl-cd5aa23.json) passed
+twice at `cd5aa23`; both summaries match, and every case outcome equals the
+earlier records. It is also historical at `57748d1`. Earlier reference
+expectations were not regenerated.
 The new [offline policy comparator](../../tools/reference/compare_pq_policy.py)
 uses fixed expectations from the policy and fixture inputs. Its tests cover a
 valid report and changes to outcomes, route membership, hybrid TLS and ECS
 observations, warm policy separation, CD, the peer observer, run independence,
-isolation and peer source.
+isolation, peer source and typed-summary integrity.
 
-The `1d1e804` runtime captures remain historical. Fresh [TTL-zero denial]
+The `1d1e804` runtime captures remain historical. The [TTL-zero denial]
 (resolver-ecs-zero-denial-native-current-cd5aa23/comparison.json),
 [EDNS timeout-fallback](resolver-timeout-fallback-native-current-cd5aa23/comparison.json)
 and [late-plain cache](resolver-plain-late-cache-current-cd5aa23.json) records
-are now source-bound to `cd5aa23`. The offline verifier binds each record to
-its respective committed runtime snapshot, including all three Hickory
-vendors.
+were captured at `cd5aa23` and remain source-bound to that commit. The offline
+verifier checks each against its recorded runtime snapshot, including all
+three Hickory vendors; these records are historical at `57748d1`.
 
 ## Hybrid DoT and ECS policy replay
 
@@ -139,7 +139,7 @@ and the client observed its original `/32` source with that returned scope.
 The replay checks this for valid, bogus and CD responses. It also checks that
 the default and strict policy views remain isolated on warm cache hits and
 that those hits add no peer queries. Plain DNS routes reject unexpected ECS.
-The [source-bound record](pq-dnssec-policy-cd5aa23.json) retains both run
+The [historical source-bound record](pq-dnssec-policy-cd5aa23.json) retains both run
 manifests, executable digests, the locked Rust 1.99.1 toolchain, route data,
 complete runtime source and synthetic peer source.
 
@@ -149,28 +149,51 @@ independent review, live external interoperability, S10 signing or S15
 production qualification. The policy remains a candidate and Q044 remains
 open.
 
+## Current-source algorithms 14–19 replay
+
+At `57748d1e36f4259b6569e4e77ac87b010529382f`, two isolated daemon runs
+passed **42 DNSSEC workloads** with byte-identical typed summaries. The cases
+cover algorithms 14 through 19, valid and invalid signatures, DNSKEY and
+RRSIG expiry, denial, mixed chains, DS handling, CD and large-answer TCP
+fallback. The [current-source record](pq-dnssec-algorithms-57748d1.json) binds
+both run manifests, binary digests, toolchain and committed runtime source.
+
+## Current-source hybrid DoT and ECS replay
+
+At `57748d1e36f4259b6569e4e77ac87b010529382f`, two fresh source-bound runs
+passed **55 scenarios each** across eleven workloads and five routes: forwarding,
+conditional forwarding, iteration, native DoT and conditional DoT. The typed
+summaries are byte-identical (SHA-256 `be10f9e21a790fdacf153dd01f9167760842d9aaf87a6f3980c4b99b8e039458`).
+Both encrypted routes require hybrid TLS 1.3, validate the synthetic peer
+certificate and name, and exercise capped ECS. The test also checks ordinary
+and strict views, cold and warm cache separation, CD behavior, and no new warm
+peer work. This replay includes the ancestor-boundary follow-up.
+
+The [current-source record](pq-dnssec-policy-57748d1.json) binds both run
+manifests, the typed summary, executable digests, Rust 1.99.1, the committed
+runtime source and the synthetic peer source. The older `cd5aa23` run remains
+historical. Mixed-zone alias and denial transitions, DS rollover, live
+PowerDNS and MTL-fork interoperability, resource qualification, pinned-original
+policy evidence and independent review remain open; Q044 is not accepted.
+
 ## Ancestor-signature boundary follow-up
 
-The working tree based on `0438c84` now checks authenticated DS RRsets at
-each suffix between a data owner and its RRSIG signer. The ancillary DS query
-uses ordinary DNSSEC validation to avoid recursive strict-policy checks.
-This detects a PQ DS even when an ancestor's otherwise valid classical
-signature appears below the delegation, without trusting unsigned NS data as
-a discovery hint. Parent-side DS and delegation NS records remain evaluated
-against the parent signer; a child's PQ DS does not require the parent to sign
-those records with the child's key. Explicit PQ trust anchors apply the same
-boundary rule.
+At `57748d1`, the Hickory adapter checks authenticated DS RRsets at each
+suffix between an RRset owner and an ancestor RRSIG signer. These DS lookups
+use ordinary DNSSEC validation, avoiding recursive strict-policy checks. This
+finds a PQ delegation even when a valid classical ancestor signature appears
+below it, without trusting unsigned NS hints. Parent-side DS and delegation NS
+remain validated against the parent signer. Named PQ trust anchors apply the
+same boundary rule.
 
-Focused Hickory adapter regressions cover ancestor-signed data below
-authenticated algorithm-18 and algorithm-19 DS records and named PQ anchors,
-the classical no-PQ case, and parent-signed delegation NS/DS records for both
-PQ algorithms. The locked standalone
-Hickory network suite passes **88 tests**, including all 15 DNSSEC handle
-tests; the `tdns-resolver` suite passes **104 unit tests** and its integration
-tests. The 55-scenario daemon replay above is bound to `cd5aa23` and predates
-this working-tree change. The ignored source-bound daemon replay requires a
-committed candidate; route-level mixed-zone replay, rollover, independent
-review and Q044 acceptance therefore remain open.
+Focused regressions cover algorithms 18 and 19 for ancestor-signed data below
+authenticated PQ DS and named PQ anchors, plus classical-only behavior and
+parent-signed delegation NS/DS. The locked standalone Hickory network suite
+passes **88 tests**; Hickory proto passes **328 unit, 2 integration and 48
+doc tests**; `tdns-resolver` passes **104 unit tests** and its integration
+tests. The current-source 55-scenario daemon policy replay passed twice as
+described above. Route-level mixed-zone transitions, rollover, external live
+interoperability, independent policy review and Q044 acceptance remain open.
 
 ## Verification and retained limits
 
@@ -179,7 +202,7 @@ Locked Rust 1.99.1 workspace build and tests pass: **955 passed, 0 failed,
 warnings denied. The ignored PQ daemon tests were executed separately as
 described above. The full isolated service replay passes, including all eight
 original stale scenarios, encrypted routing and iterative source binding.
-The offline verifier passes **241 comparator tests** and retains **71 pending
+The offline verifier passes **246 comparator tests** and retains **71 pending
 deviations / 70 engineering dispositions**. DNSCrypt has a separate
 [release source refresh](../dnscrypt/SOURCE-REFRESH-1D1E804.md).
 
