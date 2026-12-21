@@ -1,0 +1,289 @@
+"""S05-PQ-DNSSEC-001/002 and Q031: forward signed zones to BIND over IPv6 DoT/DoH."""
+
+import argparse
+import base64
+import contextlib
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+
+from check_bind_parent_ds import FIXTURES, ROOT, SCENARIOS, query_wire, sha256, tcp_exchange, wait_port
+from compare_policy_lists import require
+from policy_report_wire import read_name, record_sections, report_text
+from replay_daemon_dnssec import certificates
+from replay_native_stale_referral import require_isolated_namespace
+from runtime_source import capture_runtime_source, validate_runtime_source
+
+HOST = 'peer.lab.example.com'
+SOURCE = '2001:db8::22'
+PEER = '::1'
+NAME = 'www.example.test'
+MODES = ('tls', 'https')
+HYBRID = 'X25519MLKEM768'
+PROFILES = [(scenario, strict, HYBRID, True) for scenario in SCENARIOS for strict in (False, True)]
+PROFILES += [('valid', False, 'X25519', False), ('valid', False, 'X25519', True)]
+QUERY_LINE = re.compile(r'client (?:@\S+ )?(\S+)#(\d+) \(.*?\): query: (\S+) IN (\S+) \S+ \(([^)]+)\)')
+BASE_CHAIN = {(NAME, 'A'), ('example.test', 'DNSKEY'), ('example.test', 'DS'),
+              ('test', 'DNSKEY'), ('test', 'DS'), ('.', 'DNSKEY')}
+
+
+@contextlib.contextmanager
+def service(command, folder, log, env):
+    with log.open('w') as stream, subprocess.Popen(
+        command, cwd=folder, env=env, stdout=stream, stderr=subprocess.STDOUT,
+    ) as process:
+        try:
+            yield process
+        except Exception:
+            print(log.read_text()[-4000:], file=sys.stderr)
+            raise
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=4)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
+
+def peer_queries(path):
+    lines = [line for line in path.read_text().splitlines() if ': query: ' in line]
+    rows = []
+    for line in lines:
+        match = QUERY_LINE.search(line)
+        require(match is not None, f'unrecognized BIND query log: {line}')
+        source, port, name, kind, listener = match.groups()
+        require(source == SOURCE and listener == PEER + '#8854', f'unexpected BIND socket: {line}')
+        rows.append((source, port, listener, name, kind))
+    return rows
+
+
+def tls_control(root, mode, group):
+    alpn = 'h2' if mode == 'https' else 'dot'
+    cmd = ['openssl', 's_client', '-connect', f'[{PEER}]:8854', '-servername', HOST,
+           '-verify_hostname', HOST, '-verify_return_error', '-CAfile', str(root / 'ca.crt'),
+           '-tls1_3', '-groups', group, '-alpn', alpn]
+    output = subprocess.run(cmd, input='', text=True, capture_output=True, timeout=4, check=True).stdout
+    fields = {}
+    group_label = 'Peer Temp Key' if group == 'X25519' else 'Negotiated TLS1.3 group'
+    for key in ('Protocol', group_label, 'ALPN protocol', 'Verify return code'):
+        match = re.search(r'^\s*' + re.escape(key) + r':\s*([^\n]+)', output, re.MULTILINE)
+        require(match is not None, f'missing OpenSSL control field: {key}')
+        fields[key] = match[1].strip()
+    return dict(protocol=fields['Protocol'], group=fields[group_label].split(',')[0],
+                alpn=fields['ALPN protocol'], verification=fields['Verify return code'])
+
+
+def client_lookup(identifier):
+    packet = query_wire(identifier, False)
+    wire = tcp_exchange(('::1', 15354), packet)
+    ident, flags, questions = struct.unpack_from('!HHH', wire)
+    owner, end = read_name(wire, 12)
+    require(ident == identifier and flags & 0xFFD0 == 0x8180 and questions == 1
+            and owner == NAME and wire[end:end + 4] == struct.pack('!HH', 1, 1),
+            'client header or question differs')
+    answers, authority, extra = record_sections(wire)
+    require(not authority and len(extra) == 1 and extra[0].kind == 41
+            and all(rr.owner == NAME and rr.dns_class == 1 for rr in answers),
+            'client reply sections differ')
+    _, errors = report_text((), [(41, extra[0].ttl, extra[0].data)])
+    signatures, addresses = [], []
+    for rr in answers:
+        require(0 < rr.ttl <= 60, 'answer TTL outside fixture range')
+        if rr.kind == 1:
+            addresses.append(str(ipaddress.IPv4Address(rr.data)))
+        else:
+            require(rr.kind == 46 and rr.data[:2] == b'\x00\x01', 'unexpected answer record')
+            signatures.append(rr.data[2])
+    return dict(rcode=flags & 15, ad=bool(flags & 32), addresses=addresses,
+                signatures=sorted(signatures), ede=[item['code'] for item in errors])
+
+
+def trial(named, daemon, mode, scenario, strict, group, require_hybrid):
+    require_isolated_namespace()
+    subprocess.run(['ip', '-6', 'addr', 'add', SOURCE + '/128', 'dev', 'lo', 'nodad'], check=True)
+    spec = json.loads((FIXTURES / 'manifest.json').read_bytes())
+    with tempfile.TemporaryDirectory() as path:
+        root = Path(path)
+        env = certificates(root)
+        subprocess.run(['openssl', 'x509', '-inform', 'DER', '-in', 'cert.der', '-out', 'cert.pem'],
+                       cwd=root, check=True)
+        (root / 'openssl.cnf').write_text(
+            'openssl_conf = init\n[init]\nssl_conf = config\n[config]\nsystem_default = tls\n'
+            f'[tls]\nGroups = {group}\n')
+        zones = []
+        for origin, key in zip(('.', 'test.', 'example.test.'), spec['scenarios'][scenario], strict=True):
+            fixture = FIXTURES / spec['zones'][key]
+            zones.append(f'zone "{origin}" {{ type primary; file "{fixture}"; }};')
+        http = ' http default' if mode == 'https' else ''
+        (root / 'named.conf').write_text(f'''
+tls local-tls {{ cert-file "{root}/cert.pem"; key-file "{root}/leaf.key"; protocols {{ TLSv1.3; }}; }};
+options {{
+    directory "{root}"; listen-on {{ none; }};
+    listen-on-v6 port 8854 tls local-tls{http} {{ {PEER}; }};
+    allow-query {{ {SOURCE}; }}; recursion no; dnssec-validation no; querylog yes;
+    pid-file "{root}/named.pid"; session-keyfile "{root}/session.key";
+}};
+controls {{}};
+''' + '\n'.join(zones))
+        route = dict(mode=mode, address=f'[{PEER}]:8854', source=SOURCE, tls_name=HOST,
+                     validate=True, fixture_key=list(base64.b64decode(spec['root_anchor_base64'])))
+        (root / 'resolver.json').write_text(json.dumps(dict(views=[
+            dict(clients='::1/128', default=route, require_pq_dnssec=strict)])))
+        named_log = root / 'named.log'
+        with service([named, '-g', '-n', '1', '-c', 'named.conf'], root, named_log,
+                     dict(env, OPENSSL_CONF=str(root / 'openssl.cnf'))) as server:
+            wait_port((PEER, 8854), server)
+            control = tls_control(root, mode, group)
+            args = [daemon, '--admin-listen', '[::1]:0', '--dns-listen', '[::1]:15354',
+                    '--resolver-config', 'resolver.json']
+            if require_hybrid:
+                args.append('--tls-require-hybrid')
+            with service(args, root, root / 'daemon.log', env) as resolver:
+                wait_port(('::1', 15354), resolver)
+                require(Path(f'/proc/{server.pid}/exe').samefile(named)
+                        and Path(f'/proc/{resolver.pid}/exe').samefile(daemon),
+                        'running executables differ from build')
+                cold = client_lookup(0x4410)
+                queries = peer_queries(named_log)
+                warm = client_lookup(0x4411)
+                repeat = peer_queries(named_log)
+                require(repeat[:len(queries)] == queries, 'BIND query log changed between reads')
+            return dict(mode=mode, scenario=scenario, strict=strict, peer_group=group,
+                        require_hybrid=require_hybrid, named_pid=server.pid,
+                        daemon_pid=resolver.pid, namespace=os.readlink('/proc/self/ns/net'),
+                        outer_namespace=os.environ['TDNS_STALE_PARENT_NETNS'], tls_control=control,
+                        sources=sorted({row[0] for row in repeat}), connections=len({r[:2] for r in repeat}),
+                        listeners=sorted({row[2] for row in repeat}), cold=cold, warm=warm,
+                        cold_queries=[r[3:] for r in queries], warm_queries=[r[3:] for r in repeat[len(queries):]])
+
+
+def check_trials(trials):
+    expected = [(mode, scenario, strict, group, hybrid) for mode in MODES
+                for scenario, strict, group, hybrid in PROFILES for _ in range(2)]
+    pids = set()
+    for trial, profile in zip(trials, expected, strict=True):
+        mode, scenario, strict, group, hybrid = profile
+        require((trial['mode'], trial['scenario'], trial['peer_group']) == (mode, scenario, group)
+                and trial['strict'] is strict and trial['require_hybrid'] is hybrid,
+                'BIND forwarding profile differs')
+        for pid in (trial['named_pid'], trial['daemon_pid']):
+            require(type(pid) is int and pid > 0 and pid not in pids, 'reused process')
+            pids.add(pid)
+        require(all(re.fullmatch(r'net:\[[0-9]+\]', trial[k]) for k in ('namespace', 'outer_namespace'))
+                and trial['namespace'] != trial['outer_namespace'], 'missing network isolation')
+        require(trial['tls_control'] == dict(protocol='TLSv1.3', group=group, verification='0 (ok)',
+                alpn='h2' if mode == 'https' else 'dot'), 'TLS peer negotiation differs')
+        transport_failure = hybrid and group == 'X25519'
+        bogus = scenario in ('bad_ds', 'bad_leaf') or (strict and scenario in ('mixed_bad_pq', 'pqonly_bad_pq'))
+        if transport_failure or bogus:
+            reply = dict(rcode=2, ad=False, addresses=[], signatures=[], ede=[6] if bogus else [])
+        else:
+            signatures = [18] if scenario == 'valid' else [15, 18]
+            reply = dict(rcode=0, ad=True, addresses=['192.0.2.81'], signatures=signatures, ede=[])
+        for phase in ('cold', 'warm'):
+            require(json.dumps(trial[phase], sort_keys=True) == json.dumps(reply, sort_keys=True),
+                    f'{mode}/{scenario}/{phase}: client outcome differs')
+        require(trial['sources'] == ([] if transport_failure else [SOURCE])
+                and trial['listeners'] == ([] if transport_failure else [PEER + '#8854'])
+                and type(trial['connections']) is int and trial['connections'] == int(not transport_failure),
+                'BIND source, listener or connection reuse differs')
+        queries = trial['cold_queries']
+        require({tuple(q) for q in queries} == (set() if transport_failure else BASE_CHAIN)
+                and trial['warm_queries'] == [], 'cold chain or warm peer work differs')
+    for first, repeat in zip(trials[::2], trials[1::2], strict=True):
+        require(first['cold_queries'] == repeat['cold_queries'], 'independent cold peer sequences differ')
+
+
+def fixture_hashes():
+    spec = json.loads((FIXTURES / 'manifest.json').read_bytes())
+    return {name: sha256(FIXTURES / name) for name in ('manifest.json', *spec['zones'].values())}
+
+
+def verify(record):
+    commit = record['source_commit']
+    require(record['case'] == 'S05-PQ-DNSSEC-002' and re.fullmatch(r'[0-9a-f]{40}', commit),
+            'BIND forwarding record identity differs')
+    subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT, check=True)
+    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    tools_tree = subprocess.check_output(['git', 'rev-parse', f'{commit}:tools/reference'],
+                                         cwd=ROOT, text=True).strip()
+    require(record['reference_tools_tree'] == tools_tree and record['fixtures'] == fixture_hashes()
+            and all(re.fullmatch(r'[0-9a-f]{64}', record[k]) for k in ('daemon_sha256', 'named_sha256'))
+            and record['named_version'].startswith('BIND ')
+            and any('MLDSA44' in line for line in record['named_build']),
+            'BIND build, tools or signed fixture identity differs')
+    check_trials(record['trials'])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--named', required=True, type=Path)
+    parser.add_argument('--daemon', type=Path, help=argparse.SUPPRESS)
+    parser.add_argument('--child', choices=MODES)
+    parser.add_argument('--scenario', choices=SCENARIOS)
+    parser.add_argument('--strict', action='store_true')
+    parser.add_argument('--classical-peer', action='store_true')
+    parser.add_argument('--require-hybrid', action='store_true')
+    args = parser.parse_args()
+    named = args.named.resolve()
+    if args.child:
+        require(args.daemon is not None and args.scenario in SCENARIOS, 'child needs binary and zone')
+        daemon = args.daemon.resolve()
+        print(json.dumps(trial(named, daemon, args.child, args.scenario, args.strict,
+                               'X25519' if args.classical_peer else HYBRID, args.require_hybrid)))
+        return
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    require(not args.daemon, 'parent capture builds the daemon from its measured source')
+    snapshot = capture_runtime_source(ROOT, commit)
+    paths = ['tools/reference', str(FIXTURES.relative_to(ROOT))]
+    require(not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all', '--', *paths],
+                                        cwd=ROOT), 'commit capture tools and signed fixtures before measuring')
+    build = subprocess.check_output(['cargo', '+1.99.1', 'build', '--locked', '--offline',
+        '-p', 'tdnsd', '--features', 'tdns-resolver/fixture-roots', '--message-format=json'], cwd=ROOT, text=True)
+    executables = [row['executable'] for row in map(json.loads, build.splitlines())
+                   if row.get('executable') and row['target']['name'] == 'tdnsd']
+    require(len(executables) == 1, 'expected one tdnsd build artifact')
+    daemon = Path(executables[0])
+    version = subprocess.check_output([named, '-V'], text=True).splitlines()
+    record = dict(case='S05-PQ-DNSSEC-002', source_commit=commit,
+                  runtime_source=snapshot,
+                  daemon_sha256=sha256(daemon), named_sha256=sha256(named),
+                  named_version=version[0], named_build=[s for s in version if s.startswith((
+                      'built by ', 'built with ', 'linked to OpenSSL version:', 'DNSSEC algorithms:'))],
+                  reference_tools_tree=subprocess.check_output(
+                      ['git', 'rev-parse', f'{commit}:tools/reference'], cwd=ROOT, text=True).strip(),
+                  fixtures=fixture_hashes(),
+                  trials=[])
+    for mode in MODES:
+        for scenario, strict, peer_group, require_hybrid in PROFILES:
+            for _ in range(2):
+                cmd = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable,
+                       '-B', __file__, '--named', named, '--daemon', daemon, '--child', mode,
+                       '--scenario', scenario]
+                if strict:
+                    cmd.append('--strict')
+                if peer_group == 'X25519':
+                    cmd.append('--classical-peer')
+                if require_hybrid:
+                    cmd.append('--require-hybrid')
+                raw = subprocess.check_output(cmd, timeout=25, env=dict(
+                    os.environ, TDNS_STALE_PARENT_NETNS=os.readlink('/proc/self/ns/net')))
+                record['trials'].append(json.loads(raw))
+    require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip() == commit
+            and not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all', '--', *paths],
+                                            cwd=ROOT)
+            and sha256(daemon) == record['daemon_sha256'] and sha256(named) == record['named_sha256'],
+            'capture sources or binaries changed during replay')
+    verify(record)
+    print(json.dumps(record, indent=2))
+
+
+if __name__ == '__main__':
+    main()

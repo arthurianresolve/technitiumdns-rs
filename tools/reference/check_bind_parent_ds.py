@@ -99,6 +99,19 @@ def response(wire):
             "ede": ede, "bytes": len(wire)}
 
 
+def tcp_exchange(address, query):
+    with socket.create_connection(address, timeout=4) as tcp, tcp.makefile("rb") as stream:
+        tcp.sendall(struct.pack("!H", len(query)) + query)
+        prefix = stream.read(2)
+        if len(prefix) != 2:
+            raise EOFError("short DNS-over-TCP length prefix")
+        length, = struct.unpack("!H", prefix)
+        reply = stream.read(length)
+        if len(reply) != length:
+            raise EOFError("short DNS-over-TCP message")
+        return reply
+
+
 def dns_query(cd):
     query = query_wire(0x4410 + cd, cd)
     address = ("127.0.0.1", 15354)
@@ -106,18 +119,7 @@ def dns_query(cd):
         udp.settimeout(4)
         udp.sendto(query, address)
         udp_reply = udp.recv(65535)
-    with socket.create_connection(address, timeout=4) as tcp:
-        tcp.sendall(struct.pack("!H", len(query)) + query)
-        size = tcp.recv(2)
-        while len(size) < 2:
-            size += tcp.recv(2 - len(size))
-        length = struct.unpack("!H", size)[0]
-        tcp_reply = b""
-        while len(tcp_reply) < length:
-            part = tcp.recv(length - len(tcp_reply))
-            if not part:
-                raise RuntimeError("short TCP answer")
-            tcp_reply += part
+    tcp_reply = tcp_exchange(address, query)
     return {"cd": cd, "udp": response(udp_reply), "tcp": response(tcp_reply)}
 
 
