@@ -82,6 +82,7 @@ jobs:
             for run in a b; do
               record=$(mktemp -d)
               # Only namespace setup needs privilege. Drop it before running the probe.
+              # shellcheck disable=SC2016
               timeout 25 sudo unshare --net -- sh -ec '
                 ip link set lo up
                 sysctl -qw net.ipv4.ip_unprivileged_port_start=0
@@ -102,8 +103,9 @@ jobs:
               prefetch) check=compare_resolver_prefetch.py ;;
               sharing-clients) check=compare_sharing_clients.py ;;
             esac
-            for pass in a b; do
+            for _pass in a b; do
               record=$(mktemp)
+              # shellcheck disable=SC2016
               timeout 25 sudo unshare --net -- sh -ec '
                 ip link set lo up
                 sysctl -qw net.ipv4.ip_unprivileged_port_start=0
@@ -125,7 +127,8 @@ jobs:
           git rev-parse HEAD HEAD:crates
           sha256sum Cargo.lock target/debug/tdnsd tools/resolver-spike/Cargo.lock tools/resolver-spike/target/debug/tdns-resolver-spike
           outer=$(readlink /proc/self/ns/net)
-          for pass in 1 2; do
+          for _pass in 1 2; do
+            # shellcheck disable=SC2016
             timeout 90 sudo unshare --net -- sh -ec '
               ip link set lo up
               sysctl -qw net.ipv4.ip_unprivileged_port_start=0
@@ -148,7 +151,15 @@ jobs:
           assert len(paths) == 1, paths
           print(paths[0])' "$RUNNER_TEMP/pq-tests.jsonl")
           outer=$(readlink /proc/self/ns/net)
-          for pass in 1 2; do
+          policy_root=.reference/q044-pq-policy-runs
+          algorithm_root=.reference/q044-dnssec-algorithm-runs
+          mkdir -p "$policy_root" "$algorithm_root"
+          policy_before="$RUNNER_TEMP/pq-policy-before.txt"
+          algorithm_before="$RUNNER_TEMP/pq-algorithm-before.txt"
+          find "$policy_root" -mindepth 1 -maxdepth 1 -type d -name 'run-*' -print | sort > "$policy_before"
+          find "$algorithm_root" -mindepth 1 -maxdepth 1 -type d -name 'run-*' -print | sort > "$algorithm_before"
+          for _pass in 1 2; do
+            # shellcheck disable=SC2016
             timeout 180 sudo unshare --net -- sh -ec '
               ip link set lo up
               sysctl -qw net.ipv4.ip_unprivileged_port_start=0
@@ -159,12 +170,31 @@ jobs:
             ' sh "$(id -u)" "$(id -g)" "$PWD/tools/resolver-spike/target/debug/tdns-resolver-spike" \
               "$outer" "$test_binary" "$PATH" "${RUSTUP_HOME:-$HOME/.rustup}" "${CARGO_HOME:-$HOME/.cargo}"
           done
+          mapfile -t policy_runs < <(comm -13 "$policy_before" <(find "$policy_root" -mindepth 1 -maxdepth 1 -type d -name 'run-*' -print | sort))
+          mapfile -t algorithm_runs < <(comm -13 "$algorithm_before" <(find "$algorithm_root" -mindepth 1 -maxdepth 1 -type d -name 'run-*' -print | sort))
+          test "${#policy_runs[@]}" -eq 2
+          test "${#algorithm_runs[@]}" -eq 2
+          python3 -B tools/reference/export_pq_dnssec_replays.py \
+            --policy-run-a "${policy_runs[0]}" --policy-run-b "${policy_runs[1]}" \
+            --algorithm-run-a "${algorithm_runs[0]}" --algorithm-run-b "${algorithm_runs[1]}" \
+            --policy-output "$RUNNER_TEMP/pq-dnssec-policy.json" \
+            --algorithm-output "$RUNNER_TEMP/pq-dnssec-algorithms.json"
+      - name: Preserve source-bound PQ DNSSEC replay records
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pq-dnssec-replay-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/pq-dnssec-algorithms.json
+            ${{ runner.temp }}/pq-dnssec-policy.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Replay signed-negative daemon matrix twice
         working-directory: .
         run: |
           set -euo pipefail
           outer=$(readlink /proc/self/ns/net)
-          for pass in 1 2; do
+          for _pass in 1 2; do
+            # shellcheck disable=SC2016
             timeout 60 sudo unshare --net -- sh -ec '
               ip link set lo up
               exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
@@ -177,7 +207,8 @@ jobs:
         run: |
           set -euo pipefail
           outer=$(readlink /proc/self/ns/net)
-          for pass in 1 2; do
+          for _pass in 1 2; do
+            # shellcheck disable=SC2016
             timeout 30 sudo unshare --net -- sh -ec '
               ip link set lo up
               sysctl -qw net.ipv4.ip_unprivileged_port_start=0
