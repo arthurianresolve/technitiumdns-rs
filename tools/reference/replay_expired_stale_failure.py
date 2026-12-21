@@ -1,10 +1,12 @@
 """S05-STALE-002 / S05-FAILURE-001: let stale eligibility expire during refresh."""
 
+import hashlib
 import ipaddress
 import json
 from pathlib import Path
 import select
 import struct
+import sys
 import time
 
 from compare_policy_lists import require
@@ -17,7 +19,7 @@ from replay_resolver_service import channel, daemon, hold, quiet, release
 EVIDENCE = Path(__file__).resolve().parents[2] / 'evidence/s05'
 
 
-def expired_stale_failure():
+def expired_stale_failure(*, observe=False):
     spec = json.loads((EVIDENCE / 'resolver-expired-stale-failure-inputs.json').read_bytes())
     original = json.loads((EVIDENCE / 'resolver-expired-stale-failure-reference.json').read_bytes())
     reference = original['observation']['replies']
@@ -26,10 +28,16 @@ def expired_stale_failure():
     opt = struct.pack('!BHHIH', 0, 41, spec['udp_limit'], 0x8000, 0)
     quiet_secs = spec['quiet_window_ms'] / 1000
 
-    with channel() as peer, daemon(peer, stale_secs=spec['stale_window'],
+    processes = []
+    replies = {}
+    with channel() as peer, daemon(peer, processes=processes, stale_secs=spec['stale_window'],
                                    stale_wait_ms=spec['refresh_wait_ms'], failure_secs=spec['failure_ttl'],
                                    client_ms=spec['client_timeout_ms'],
                                    worker_ms=spec['forwarder_timeout_ms']) as (client, _):
+        if observe:
+            pid = processes[0].pid
+            binary_sha = hashlib.sha256(Path(f'/proc/{pid}/exe').read_bytes()).hexdigest()
+
         def lookup(ident):
             client.send(struct.pack('!6H', ident, 0x0100, 1, 0, 0, 1) + q + opt)
 
@@ -54,6 +62,12 @@ def expired_stale_failure():
                 detail = f"127.0.0.1:{peer.getsockname()[1]} returned RCODE=ServerFailure for {name}. A IN"
                 require([item['text'] for item in diagnostics] == [detail, f"{name}. A IN"],
                         f'{phase}: cached failure text changed')
+            replies[phase] = {
+                'rcode': wire[3] & 15,
+                'answer': str(ipaddress.ip_address(answers[0].data)) if answers else None,
+                'ttl': answers[0].ttl if answers else None,
+                'ede': [item['code'] for item in diagnostics],
+            }
             return diagnostics
 
         ident = spec['first_id']
@@ -79,9 +93,15 @@ def expired_stale_failure():
         lookup(ident + 4)
         reply(ident + 4, 'warm')
         quiet(peer, quiet_secs)
-        print('S05-FAILURE-001 expired stale refresh: matched failure reuse and fresh recovery')
+        peer_port = peer.getsockname()[1]
+    if observe:
+        return {'pid': pid, 'daemon_sha256': binary_sha, 'peer_port': peer_port, 'replies': replies}
+    print('S05-FAILURE-001 expired stale refresh: matched failure reuse and fresh recovery')
 
 
 if __name__ == '__main__':
     require_isolated_namespace()
-    expired_stale_failure()
+    if sys.argv[2:] == ['--observe']:
+        print(json.dumps(expired_stale_failure(observe=True)))
+    else:
+        expired_stale_failure()
