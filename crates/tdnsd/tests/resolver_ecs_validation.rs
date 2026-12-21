@@ -4,7 +4,7 @@
 use std::fmt::Write as _;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, Read as _, Write as _};
-use std::net::{SocketAddr, TcpStream, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
@@ -202,7 +202,17 @@ fn wait_for_key(path: &Path, peer: &mut Process) -> [u8; 32] {
 }
 
 fn start_daemon(config: &Path, directory: &Path) -> (Process, SocketAddr) {
-    let mut child = Command::new(DAEMON)
+    start_daemon_with_tls(config, directory, None, false)
+}
+
+fn start_daemon_with_tls(
+    config: &Path,
+    directory: &Path,
+    trust_store: Option<&Path>,
+    require_hybrid: bool,
+) -> (Process, SocketAddr) {
+    let mut command = Command::new(DAEMON);
+    command
         .args([
             "--admin-listen",
             "127.0.0.1:0",
@@ -214,9 +224,14 @@ fn start_daemon(config: &Path, directory: &Path) -> (Process, SocketAddr) {
         .stdout(Stdio::piped())
         .stderr(Stdio::from(
             File::create(directory.join("daemon.stderr")).unwrap(),
-        ))
-        .spawn()
-        .unwrap();
+        ));
+    if let Some(trust_store) = trust_store {
+        command.env("SSL_CERT_FILE", trust_store);
+    }
+    if require_hybrid {
+        command.arg("--tls-require-hybrid");
+    }
+    let mut child = command.spawn().unwrap();
     let stdout = child.stdout.take().unwrap();
     let output = directory.join("daemon.stdout");
     let (send, receive) = mpsc::channel();

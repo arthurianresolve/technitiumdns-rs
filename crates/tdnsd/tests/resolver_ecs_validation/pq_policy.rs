@@ -3,6 +3,8 @@ use super::*;
 #[test]
 #[ignore = "requires isolated network namespace, validation peer binary and tdns-resolver/fixture-roots"]
 fn s05_pq_dnssec_002_native_views_require_advertised_pq_paths() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+
     let peer_binary = PathBuf::from(std::env::var_os("TDNS_SIGNED_PEER_BIN").unwrap());
     let outer_ns = PathBuf::from(std::env::var_os("TDNS_OUTER_NETNS").unwrap());
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -48,19 +50,43 @@ fn s05_pq_dnssec_002_native_views_require_advertised_pq_paths() {
         ("dnssec_mixed_ds_18", true, false),
         ("dnssec_mixed_ds_19", true, false),
     ] {
-        for route_mode in ["forward", "conditional", "iterative"] {
+        for route_mode in [
+            "forward",
+            "conditional",
+            "iterative",
+            "dot",
+            "conditional_dot",
+        ] {
             let case_dir = run.join(format!("{workload}-{route_mode}"));
             fs::create_dir(&case_dir).unwrap();
+            let dot = route_mode.ends_with("dot");
+            let trust_store = dot.then(|| {
+                let cert =
+                    rcgen::generate_simple_self_signed(vec!["peer.lab.example.com".to_owned()])
+                        .unwrap();
+                fs::write(case_dir.join("cert.der"), cert.cert.der().as_ref()).unwrap();
+                fs::write(case_dir.join("key.der"), cert.signing_key.serialize_der()).unwrap();
+                let ca = case_dir.join("ca.pem");
+                fs::write(
+                    &ca,
+                    format!(
+                        "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+                        STANDARD.encode(cert.cert.der().as_ref()),
+                    ),
+                )
+                .unwrap();
+                ca
+            });
             let peer_trace = case_dir.join("peer.jsonl");
             let mut peer = Process(
                 Command::new(&peer_binary)
                     .arg(&outer_ns)
                     .args([
                         "--daemon-peer",
-                        if route_mode == "iterative" {
-                            "iterative"
-                        } else {
-                            "validation"
+                        match route_mode {
+                            "iterative" => "iterative",
+                            "dot" | "conditional_dot" => "tls",
+                            _ => "validation",
                         },
                         workload,
                     ])
@@ -73,32 +99,40 @@ fn s05_pq_dnssec_002_native_views_require_advertised_pq_paths() {
                     .unwrap(),
             );
             let key = wait_for_key(&case_dir.join("key"), &mut peer);
-            let target = if route_mode == "iterative" {
-                json!({"mode":"iterative", "roots":["127.0.0.12"],
-                    "source":"127.0.0.22", "validate":true, "fixture_key":key})
-            } else {
-                json!({"mode":"udp", "address":"127.0.0.12:8854",
-                    "source":"127.0.0.22", "validate":true, "fixture_key":key})
+            let target = match route_mode {
+                "iterative" => json!({"mode":"iterative", "roots":["127.0.0.12"],
+                    "source":"127.0.0.22", "validate":true, "fixture_key":key}),
+                "dot" | "conditional_dot" => json!({"mode":"tls",
+                    "address":"127.0.0.12:8854", "source":"127.0.0.22",
+                    "tls_name":"peer.lab.example.com", "validate":true,
+                    "ecs":true, "fixture_key":key}),
+                _ => json!({"mode":"udp", "address":"127.0.0.12:8854",
+                    "source":"127.0.0.22", "validate":true, "fixture_key":key}),
             };
             let mut views = Vec::new();
             for (client, require_pq) in [(31, false), (32, true)] {
                 let mut view = json!({"clients":format!("127.0.0.{client}/32"),
                     "default":target, "require_pq_dnssec":require_pq});
-                if route_mode == "conditional" {
+                if matches!(route_mode, "conditional" | "conditional_dot") {
                     view["rules"] = json!([{"domains":["lab.example.com"], "target":target}]);
                 }
                 views.push(view);
             }
             let config = case_dir.join("resolver.json");
-            fs::write(&config, json!({"views":views}).to_string()).unwrap();
-            let (mut daemon, listener) = start_daemon(&config, &case_dir);
+            fs::write(
+                &config,
+                json!({"views":views, "limits":{"max_ecs_v4":24}}).to_string(),
+            )
+            .unwrap();
+            let (mut daemon, listener) =
+                start_daemon_with_tls(&config, &case_dir, trust_store.as_deref(), dot);
             let mut observations = Vec::new();
             let mut cold_queries = 0;
             for warm in [false, true] {
                 for (client, require_pq, secure) in
                     [(31, false, ordinary_secure), (32, true, strict_secure)]
                 {
-                    let reply = policy_query(client, listener, false);
+                    let reply = policy_query(client, listener, false, dot);
                     assert_eq!(
                         reply.metadata.response_code,
                         if secure {
@@ -119,9 +153,15 @@ fn s05_pq_dnssec_002_native_views_require_advertised_pq_paths() {
                     if !secure {
                         assert!(ede(&reply).iter().any(|entry| entry["code"] == 6));
                     }
-                    observations.push(json!({"require_pq":require_pq, "warm":warm,
+                    observations.push(
+                        json!({"client":client, "require_pq":require_pq, "warm":warm,
                         "rcode":u16::from(reply.metadata.response_code),
-                        "ad":reply.metadata.authentic_data, "ede":ede(&reply)}));
+                        "ad":reply.metadata.authentic_data, "ede":ede(&reply),
+                        "ecs":ecs(&reply).map(|subnet| json!({
+                            "address":subnet.addr().to_string(),
+                            "source":subnet.source_prefix(), "scope":subnet.scope_prefix()
+                        }))}),
+                    );
                 }
                 thread::sleep(Duration::from_millis(20));
                 let peer_queries = trace(&peer_trace).len();
@@ -137,7 +177,7 @@ fn s05_pq_dnssec_002_native_views_require_advertised_pq_paths() {
             }
             if !strict_secure {
                 // CD explicitly requests unchecked data, never an authenticated result.
-                let reply = policy_query(32, listener, true);
+                let reply = policy_query(32, listener, true, dot);
                 assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
                 assert!(!reply.metadata.authentic_data);
                 assert!(reply.metadata.checking_disabled);
@@ -147,14 +187,34 @@ fn s05_pq_dnssec_002_native_views_require_advertised_pq_paths() {
                         .iter()
                         .any(|r| r.record_type() == RecordType::A)
                 );
-                observations.push(json!({"cd":true, "rcode":0, "ad":false, "ede":ede(&reply)}));
+                observations.push(json!({"cd":true, "client":32, "rcode":0,
+                "ad":false, "ede":ede(&reply),
+                "ecs":ecs(&reply).map(|subnet| json!({
+                    "address":subnet.addr().to_string(),
+                    "source":subnet.source_prefix(), "scope":subnet.scope_prefix()
+                }))}));
             }
+            let trace = trace(&peer_trace);
+            let upstream_ecs = trace
+                .iter()
+                .filter_map(|entry| entry.get("ecs_request"))
+                .filter(|value| !value.is_null())
+                .cloned()
+                .collect::<Vec<_>>();
+            let returned_ecs = trace
+                .iter()
+                .filter_map(|entry| entry.get("ecs_response"))
+                .filter(|value| !value.is_null())
+                .cloned()
+                .collect::<Vec<_>>();
             assert!(peer.0.try_wait().unwrap().is_none());
             daemon.0.kill().unwrap();
             daemon.0.wait().unwrap();
             summaries.push(json!({"workload":workload, "route":route_mode,
                 "ordinary_secure":ordinary_secure, "strict_secure":strict_secure,
-                "observations":observations, "cold_peer_queries":cold_queries}));
+                "observations":observations, "cold_peer_queries":cold_queries,
+                "hybrid_required":dot, "upstream_ecs":upstream_ecs,
+                "returned_ecs":returned_ecs}));
         }
     }
     assert_eq!(committed_source(&root), commit);
@@ -169,7 +229,7 @@ fn s05_pq_dnssec_002_native_views_require_advertised_pq_paths() {
     println!("S05-PQ-DNSSEC-002 observations: {}", run.display());
 }
 
-fn policy_query(client: u8, listener: SocketAddr, cd: bool) -> Message {
+fn policy_query(client: u8, listener: SocketAddr, cd: bool, with_ecs: bool) -> Message {
     let socket = UdpSocket::bind((std::net::Ipv4Addr::new(127, 0, 0, client), 0)).unwrap();
     socket
         .set_read_timeout(Some(Duration::from_secs(5)))
@@ -182,7 +242,16 @@ fn policy_query(client: u8, listener: SocketAddr, cd: bool) -> Message {
         hickory_proto::rr::Name::from_ascii(NAME).unwrap(),
         RecordType::A,
     ));
-    query.set_edns(hickory_proto::op::Edns::new());
+    let mut edns = hickory_proto::op::Edns::new();
+    if with_ecs {
+        edns.options_mut()
+            .insert(EdnsOption::Subnet(ClientSubnet::new(
+                IpAddr::V4(Ipv4Addr::new(198, 51, 100, client)),
+                32,
+                0,
+            )));
+    }
+    query.set_edns(edns);
     socket.send_to(&query.to_vec().unwrap(), listener).unwrap();
     let mut bytes = [0; 4096];
     let (size, from) = socket.recv_from(&mut bytes).unwrap();

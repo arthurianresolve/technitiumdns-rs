@@ -1032,7 +1032,8 @@ pub(crate) async fn serve_at(
         {
             reply.add_answer(signature.clone());
         }
-        let ecs_workload = matches!(workload, "signed_ecs" | "altered_signature_ecs");
+        let ecs_workload = matches!(workload, "signed_ecs" | "altered_signature_ecs")
+            || one_ecs(&message)?.is_some();
         if ecs_workload && name == QUESTION && kind == RecordType::A {
             let subnet = one_ecs(&message)?
                 .ok_or_else(|| io::Error::other("signed ECS peer leaf request omitted ECS"))?;
