@@ -478,9 +478,6 @@ impl Backend {
         limits: Limits,
         tls_policy: TlsKeyExchangePolicy,
     ) -> io::Result<Self> {
-        if target.ecs && (limits.max_ecs_v4 == 0 || limits.max_ecs_v6 == 0) {
-            return Err(invalid("native ECS requires positive source caps"));
-        }
         if target.ecs && matches!(target.mode, Mode::Iterative) {
             return Err(invalid("native iterative ECS is not supported"));
         }

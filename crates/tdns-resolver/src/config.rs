@@ -492,7 +492,7 @@ mod tests {
     }
 
     #[test]
-    fn native_ecs_requires_an_explicit_supported_forwarder_and_valid_caps() {
+    fn native_ecs_requires_an_explicit_supported_forwarder_and_accepts_zero_caps() {
         let read = |target: Value, limits: Value| {
             Setup::read(
                 json!({"views":[{"clients":"127.0.0.0/8", "default":target}],
@@ -505,8 +505,8 @@ mod tests {
         assert!(read(forward.clone(), json!({})).is_ok());
         assert!(read(forward.clone(), json!({"max_ecs_v4":33})).is_err());
         assert!(read(forward.clone(), json!({"max_ecs_v6":129})).is_err());
-        assert!(read(forward.clone(), json!({"max_ecs_v4":0})).is_err());
-        assert!(read(forward.clone(), json!({"max_ecs_v6":0})).is_err());
+        assert!(read(forward.clone(), json!({"max_ecs_v4":0})).is_ok());
+        assert!(read(forward.clone(), json!({"max_ecs_v6":0})).is_ok());
         let iterative =
             json!({"mode":"iterative","roots":["127.0.0.1"],"validate":false,"ecs":true});
         assert!(read(iterative, json!({})).is_err());

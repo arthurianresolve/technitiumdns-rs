@@ -71,12 +71,16 @@ fn service(socket: &UdpSocket) -> Arc<Service> {
 }
 
 fn service_at(address: SocketAddr, mode: &str) -> Arc<Service> {
+    service_at_max_ecs_v4(address, mode, 24)
+}
+
+fn service_at_max_ecs_v4(address: SocketAddr, mode: &str, max_ecs_v4: u8) -> Arc<Service> {
     let config = json!({
         "views":[{"clients":"127.0.0.0/8", "default":{
             "mode":mode, "address":address,
             "validate":false, "ecs":true
         }}],
-        "limits":{"max_ecs_v4":24,"failure_secs":1}
+        "limits":{"max_ecs_v4":max_ecs_v4,"failure_secs":1}
     });
     Arc::new(Setup::read(config.to_string().as_bytes()).unwrap().service)
 }
@@ -906,6 +910,59 @@ async fn s05_ecs_001_native_no_client_ecs_uses_capped_socket_and_no_public_optio
         .unwrap();
     assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 7));
     assert_eq!(warm.ecs_option().unwrap().unwrap().scope_prefix, 24);
+    assert!(
+        timeout(Duration::from_millis(50), receive(&socket))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn s05_ecs_001_native_zero_source_cap_sends_and_reuses_global_scope() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let service = service_at_max_ecs_v4(socket.local_addr().unwrap(), "udp", 0);
+    let first = query(603, Ipv4Addr::new(198, 51, 100, 77));
+    let worker = {
+        let service = Arc::clone(&service);
+        tokio::spawn(async move {
+            service
+                .lookup(&first, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+
+    let upstream = receive(&socket).await;
+    let sent = outbound_ecs(&upstream.0);
+    assert_eq!(sent.addr(), IpAddr::V4(Ipv4Addr::UNSPECIFIED));
+    assert_eq!(sent.source_prefix(), 0);
+    assert_eq!(sent.scope_prefix(), 0);
+    respond(&socket, upstream, Ipv4Addr::new(192, 0, 2, 8), Some(0)).await;
+    let cold = worker.await.unwrap();
+    assert_eq!(answer(&cold), Ipv4Addr::new(192, 0, 2, 8));
+    let cold_ecs = cold.ecs_option().unwrap().unwrap();
+    assert_eq!(
+        cold_ecs.address,
+        IpAddr::V4(Ipv4Addr::new(198, 51, 100, 77))
+    );
+    assert_eq!(cold_ecs.source_prefix, 32);
+    assert_eq!(cold_ecs.scope_prefix, 0);
+
+    let warm_query = query(604, Ipv4Addr::new(198, 51, 100, 88));
+    let warm = service
+        .lookup(&warm_query, ingress(), 0, 0)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(answer(&warm), Ipv4Addr::new(192, 0, 2, 8));
+    let warm_ecs = warm.ecs_option().unwrap().unwrap();
+    assert_eq!(
+        warm_ecs.address,
+        IpAddr::V4(Ipv4Addr::new(198, 51, 100, 88))
+    );
+    assert_eq!(warm_ecs.source_prefix, 32);
+    assert_eq!(warm_ecs.scope_prefix, 0);
     assert!(
         timeout(Duration::from_millis(50), receive(&socket))
             .await
