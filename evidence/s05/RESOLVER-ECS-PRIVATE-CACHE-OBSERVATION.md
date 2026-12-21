@@ -32,3 +32,24 @@ This is historical candidate-only cache-state evidence at `27c2296`. The later
 from this observer's stock daemon. These snapshots do not establish cache state
 for that later executable. The instrumented binary digest above agrees with
 [the retained typed record](resolver-ecs-private-cache-observation.json). It does not expose the pinned server's internal cache object, establish cache policy for other routes or transports, or adjudicate the response-ECS difference for the explicit private client and the inferred-ECS difference for the public socket. Q043 remains open pending the remaining route, view and validation matrix and independent review of the deviations.
+
+## Source-bound replay at `67341aa`
+
+Two stock runs and two instrumented runs each started a fresh daemon for
+each of the three UDP scenarios. All 12 processes returned A `192.0.2.71`
+with TTL 60 on both reads. Each cold read produced one peer request and each
+warm read produced zero, with an 80 ms late-query observation window.
+All six instrumented publications had an exact cache entry, an empty scope
+index for the key, absent client-source and upstream ECS prefixes, and no
+failure or flight. Each publication carries the PID of the daemon that
+answered the corresponding client. [Typed results](resolver-ecs-private-publication-67341aa.json)
+
+Two compatibility differences persist. Rust echoed the explicit private ECS
+option with scope zero on the warm reply. The pinned original omitted it.
+For the TEST-NET socket, the original sent an inferred /24 upstream and Rust
+omitted ECS. The trials used one route and generation with validation disabled.
+
+Reproduce with `python3 -B tools/reference/observe_private_cache.py --capture`
+on Linux with user and network namespaces enabled. The command builds stock
+and instrumented executables in a disposable checkout and prints the resulting
+record path. Run `python3 -B tools/reference/verify_evidence.py` for offline replay.

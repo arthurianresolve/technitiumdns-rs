@@ -58,7 +58,9 @@ def check(record):
         require([entry['pid'] for entry in publications] == ids, 'private ECS publication count or process differs')
         for entry in publications:
             cache = entry['cache']
-            require(cache['name'] == 'lab.example.com.' and cache['exact'] is True
+            require(type(cache['route']) is int and cache['route'] == 0
+                    and type(cache['generation']) is int and cache['generation'] == 0
+                    and cache['name'] == 'lab.example.com.' and cache['exact'] is True
                     and cache['source'] is None and cache['outbound'] is None and cache['entries'] == []
                     and cache['flight'] is False and cache['failure'] is False,
                     'private ECS unscoped publication differs')

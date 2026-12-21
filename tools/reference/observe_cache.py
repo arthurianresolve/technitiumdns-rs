@@ -1,6 +1,8 @@
 """S05-STALE-ZERO-DENIAL. Instrument only a disposable copy and compare against stock."""
+import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -51,8 +53,14 @@ def verify(rows, spec):
                 expected[network] = dict(network=network, ttl=ttl,
                                          stale_until_secs=ttl + spec['stale_window'],
                                          validating=False, retry=False, fresh=True)
+            entries = row['entries']
+            require(isinstance(entries, list)
+                    and all(entry['fresh'] is True and entry['validating'] is False
+                        and entry['retry'] is False and type(entry['ttl']) is int
+                        and type(entry['stale_until_secs']) is int for entry in entries), 'invalid scoped cache state or counters')
             require(row['name'].rstrip('.') == scenario['name'] and
-                    row['route'] == rows[0]['route'] and row['generation'] == rows[0]['generation']
+                    type(row['route']) is int and row['route'] == 0 and
+                    type(row['generation']) is int and row['generation'] == 0
                     and row['source'] == step['source'] and row['outbound'] == spec['max_source']
                     and row['exact'] is (index != 2) and row['failure'] is False
                     and row['flight'] is False and row['entries'] == [expected[k] for k in sorted(expected)],
@@ -61,14 +69,24 @@ def verify(rows, spec):
 
 def verify_pair(record, spec, stock_paths):
     a, b = json.loads(record.read_bytes())
-    require(a['pid'] != b['pid'] and a['rows'] == b['rows'] and a['binary'] == b['binary']
-            and a['instrumented_pool'] == b['instrumented_pool'], 'instrumented pair differs')
+    require(a['rows'] == b['rows'] and a['binary'] == b['binary']
+            and re.fullmatch('[a-f0-9]{64}', a['binary']), 'instrumented pair differs')
+    pids = []
     for item, stock in zip((a, b), stock_paths, strict=True):
-        provenance = json.loads(stock.read_bytes())['provenance']
-        require(item['source'] == provenance['source_commit'] and item['stock'] == replay.sha(stock)
-                and item['probe'] == replay.sha(PROBE) and item['controls'] == 6
+        report = json.loads(stock.read_bytes())
+        provenance = report['provenance']
+        commit = provenance['source_commit']
+        probe, pool = [subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=replay.ROOT)
+                       for path in ('tools/reference/cache_observer.rs', POOL)]
+        expected = instrumented_source(pool.decode(), probe.decode())
+        require(item['source'] == commit and item['stock'] == replay.sha(stock)
+                and item['probe'] == hashlib.sha256(probe).hexdigest() and item['controls'] == 6
+                and item['instrumented_pool'] == hashlib.sha256(expected.encode()).hexdigest()
                 and item['binary'] != provenance['daemon_executable_sha256'], 'cache provenance differs')
+        pids.extend((item['pid'], report['process_id']))
         verify(item['rows'], spec)
+    require(len(set(pids)) == 4 and all(type(pid) is int and pid > 0 for pid in pids),
+            'stock and observer processes must be distinct')
 
 
 def run():

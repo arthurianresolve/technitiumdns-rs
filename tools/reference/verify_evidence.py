@@ -10,6 +10,7 @@ from compare import compare, ROOT
 from replay_capped_dot_ecs import verify_pair as verify_capped_dot_pair
 from compare_resolver_ecs_unsolicited_doh2 import require_doh
 from observe_cache import verify_pair as verify_cache_pair
+from observe_private_cache import check as verify_private_cache
 from observe_expired_stale_cache import check_record as verify_expired_stale_cache
 from observe_plain_cache import verify_record as verify_plain_cache_record
 from replay_stale_referral_recovery import verify_recovery
@@ -570,7 +571,14 @@ verify_group(ROOT, zero_denial_native_current_paths,
 verify_native_zero_denial_export(zero_denial_native_current_dir,
                                  zero_denial_spec, zero_denial_reference,
                                  require_current=False)
-print('S05 TTL-zero denial pair remains verified at its recorded cd5aa23 source; current PQ validation evidence is refreshed separately.')
+denial_publication = s05 / 'resolver-ecs-zero-denial-native-current-67341aa'
+denial_files = [denial_publication / name for name in ('candidate-a.json', 'candidate-b.json',
+                                                      'comparison.json', 'cache.json')]
+verify_group(ROOT, denial_files, 'd75cbe6bb58026c7a781275b49ae4baf6fa6df426a114c6ef70cc768f4328082',
+             'S05 TTL-zero denial stock and cache publications')
+verify_native_zero_denial_export(denial_publication, zero_denial_spec, zero_denial_reference, require_current=False)
+verify_cache_pair(denial_files[3], zero_denial_spec, denial_files[:2])
+print('S05 TTL-zero scoped denial matched both stock replays and 16 cache publications at 67341aa.')
 signed_ecs_paths = [s05 / name for name in (
     'resolver-validation-ecs-inputs.json',
     'resolver-validation-ecs-reference.json',
@@ -1083,6 +1091,12 @@ for row in cache_observation['scenarios']:
             or row['flight_active']):
         raise ValueError(f"S05 private ECS native cache publication changed: {row['name']}")
 print('S05 historical native ECS private-source replay matched six captured daemon outcomes; historical 27c2296 publication probes confirmed unscoped cache entries in three UDP scenarios.')
+private_publication = s05 / 'resolver-ecs-private-publication-67341aa.json'
+verify_group(ROOT, [private_publication], 'e0bf37f2bcd00baedd6bb64e6136c41dbed19a20d3fdc383c6b448e598dfa5c4',
+             'S05 private-source ECS wire and cache publications')
+verify_private_cache(json.loads(private_publication.read_bytes()))
+print('S05 private ECS matched 12 daemon trials and six process-bound cache publications at 67341aa.')
+
 historical_benchmark_input = s05 / 'resolver-ecs-benchmark-source-two-client-inputs.json'
 historical_benchmark_reference = s05 / 'resolver-ecs-benchmark-source-two-client-reference.json'
 historical_benchmark_native_paths = [

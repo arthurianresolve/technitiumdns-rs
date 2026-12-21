@@ -220,3 +220,17 @@ archived pair and verifies this `f689781` pair as the current source-bound
 wire run. The pair does not observe direct cache metadata, approve any
 compatibility deviation, or extend S05 acceptance. The independent review and
 the broader cache-state and integrated S05/S06 gates remain open.
+
+## Cache publications at `67341aa`
+
+Two stock daemons and two instrumented daemons each ran both unsigned UDP
+schedules. For both NXDOMAIN and NODATA the TTL-zero SOA removed the older
+covering /16 A. At that publication only the disjoint /24 A remained. The
+next covered read fetched A99, and the disjoint read returned A113 without a
+peer query. All four daemons agreed on the typed wire outcomes and peer
+counts. The two instrumented processes produced 16 publications in total.
+The replay also checks the observer source overlay against the measured
+revision and requires four distinct daemon PIDs. The original's stale
+retention and TTL differences still require independent review.
+[Stock comparison](resolver-ecs-zero-denial-native-current-67341aa/comparison.json) ·
+[Cache publications](resolver-ecs-zero-denial-native-current-67341aa/cache.json)
