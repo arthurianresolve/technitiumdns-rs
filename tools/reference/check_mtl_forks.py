@@ -129,7 +129,7 @@ def rust_command(root, daemon, anchor, ds):
                '--resolver-config', 'resolver.json', '--authority-config', 'parent.json']
 
 
-def unbound_command(root, unbound, anchor, tag_enabled, *, downstream=False):
+def unbound_command(root, unbound, anchor, tag_enabled, *, downstream=False, port=18554):
     if downstream:
         upstream = f"""forward-zone:
     name: "{ZONE}"
@@ -140,7 +140,7 @@ def unbound_command(root, unbound, anchor, tag_enabled, *, downstream=False):
     name: "{ZONE}"
     stub-addr: {NSD[0]}@{NSD[1]}"""
     (root / 'unbound.conf').write_text(f'''server:
-    interface: 127.0.0.1@{18555 if downstream else 18554}
+    interface: 127.0.0.1@{port}
     username: ""
     chroot: ""
     directory: "{root}"
@@ -161,7 +161,7 @@ def downstream_trial(root, binary, anchor, *, wrong_anchor):
         key = bytearray(base64.b64decode(anchor[3], validate=True))
         key[-1] ^= 1
         anchor = [*anchor[:3], base64.b64encode(key).decode('ascii')]
-    command = unbound_command(root, binary, anchor, False, downstream=True)
+    command = unbound_command(root, binary, anchor, False, downstream=True, port=18555)
     endpoint = ('127.0.0.1', 18555)
     with service(command, root, root / 'downstream.log', os.environ) as resolver:
         wait_port(endpoint, resolver)
@@ -171,21 +171,17 @@ def downstream_trial(root, binary, anchor, *, wrong_anchor):
         return dict(pid=resolver.pid, wrong_anchor=wrong_anchor, replies=replies)
 
 
-def trial(args):
-    require_isolated_namespace()
-    with tempfile.TemporaryDirectory() as folder:
-        root = Path(folder)
-        zone = FIXTURE.read_text()
-        records = [line.partition(';')[0].split() for line in zone.splitlines()]
-        anchor, = [rr[4:] for rr in records if rr[2:7] == ['IN', 'DNSKEY', '257', '3', '19']]
-        key = struct.pack('!HBB', 257, 3, 19) + base64.b64decode(anchor[3], validate=True)
-        words = sum(value << (8 if i % 2 == 0 else 0) for i, value in enumerate(key))
-        ds = f'{(words + (words >> 16)) & 65535} 19 2 ' + hashlib.sha256(wire_name(ZONE) + key).hexdigest()
-        if args.altered:
-            require(zone.count('192.0.2.19') == 1, 'unexpected A record fixture')
-            zone = zone.replace('192.0.2.19', '192.0.2.99')
-        (root / 'signed.zone').write_text(zone)
-        (root / 'nsd.conf').write_text(f'''server:
+def zone_anchor(zone):
+    records = [line.partition(';')[0].split() for line in zone.splitlines()]
+    anchor, = [rr[4:] for rr in records if rr[2:7] == ['IN', 'DNSKEY', '257', '3', '19']]
+    key = struct.pack('!HBB', 257, 3, 19) + base64.b64decode(anchor[3], validate=True)
+    words = sum(value << (8 if i % 2 == 0 else 0) for i, value in enumerate(key))
+    ds = f'{(words + (words >> 16)) & 65535} 19 2 ' + hashlib.sha256(wire_name(ZONE) + key).hexdigest()
+    return anchor, ds
+
+
+def nsd_command(root, nsd):
+    (root / 'nsd.conf').write_text(f'''server:
     ip-address: {NSD[0]}@{NSD[1]}
     zonesdir: "{root}"
     username: ""
@@ -201,7 +197,20 @@ zone:
     name: "{ZONE}"
     zonefile: "signed.zone"
 ''')
-        with service([args.nsd, '-d', '-c', 'nsd.conf'], root, root / 'nsd.log', os.environ) as nsd:
+    return [nsd, '-d', '-c', 'nsd.conf']
+
+
+def trial(args):
+    require_isolated_namespace()
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        zone = FIXTURE.read_text()
+        anchor, ds = zone_anchor(zone)
+        if args.altered:
+            require(zone.count('192.0.2.19') == 1, 'unexpected A record fixture')
+            zone = zone.replace('192.0.2.19', '192.0.2.99')
+        (root / 'signed.zone').write_text(zone)
+        with service(nsd_command(root, args.nsd), root, root / 'nsd.log', os.environ) as nsd:
             wait_port(NSD, nsd)
             authority = probe_authority()
             endpoint = ('127.0.0.1', 18554)
@@ -314,26 +323,32 @@ def verify(record, *, compact=False, require_current=True):
     check_trials(record['trials'], compact=compact)
 
 
-def capture(args):
-    inputs = ['tools/reference', str(FIXTURE.relative_to(ROOT))]
-    def clean():
-        require(not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all', '--', *inputs],
-                                            cwd=ROOT), 'commit measured tools and fixture first')
-        return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+def clean_source(inputs):
+    require(not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all', '--', *inputs],
+                                        cwd=ROOT), 'commit measured tools and fixture first')
+    return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
 
-    commit = clean()
-    snapshot = capture_runtime_source(ROOT, commit)
+
+def build_binaries(nsd, unbound):
     output = subprocess.check_output(['cargo', '+1.99.1', 'build', '--locked', '--offline',
                                       '-p', 'tdnsd', '--message-format=json'], cwd=ROOT, text=True)
     binary, = [r['executable'] for r in map(json.loads, output.splitlines())
                if r.get('executable') and r['target']['name'] == 'tdnsd']
-    binaries = dict(nsd=args.nsd, unbound=args.unbound, daemon=Path(binary))
+    binaries = dict(nsd=nsd, unbound=unbound, daemon=Path(binary))
     for role, pin in PINS.items():
         # Use the binary in the build tree. Autoconf regenerates build inputs.
         directory = binaries[role].parent
         revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=directory, text=True).strip()
         require(revision == pin, f'{role} source differs from the intended fork')
         subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', '*.c', '*.h'], cwd=directory, check=True)
+    return binaries
+
+
+def capture(args):
+    inputs = ['tools/reference', str(FIXTURE.relative_to(ROOT))]
+    commit = clean_source(inputs)
+    snapshot = capture_runtime_source(ROOT, commit)
+    binaries = build_binaries(args.nsd, args.unbound)
     record = dict(case='S05-PQ-DNSSEC-001', source_commit=commit, runtime_source=snapshot,
                   reference_tools_tree=subprocess.check_output(
                       ['git', 'rev-parse', f'{commit}:tools/reference'], cwd=ROOT, text=True).strip(),
@@ -351,7 +366,7 @@ def capture(args):
                 output = subprocess.check_output(command, timeout=30, env=dict(
                     os.environ, TDNS_STALE_PARENT_NETNS=os.readlink('/proc/self/ns/net')))
                 record['trials'].append(json.loads(output))
-    require(clean() == commit and {k: sha256(v) for k, v in binaries.items()} == record['binary_sha256'],
+    require(clean_source(inputs) == commit and {k: sha256(v) for k, v in binaries.items()} == record['binary_sha256'],
             'capture revision or binaries changed during replay')
     verify(record, compact=True)
     return record
