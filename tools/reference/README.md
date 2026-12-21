@@ -175,19 +175,20 @@ the current-source gate.
 
 The [stale-referral record](../../evidence/s05/RESOLVER-STALE-REFERRAL.md)
 includes a disposable source-overlay observer for the daemon cache at the prime
-and NS-only refresh publication points. Run it from the repository root after
-the source-bound stock pair named in that record exists:
+and NS-only refresh publication points. Run it from the repository root with
+committed replay and observer sources:
 
 ```sh
 bash tools/reference/capture_stale_referral_cache.sh
 python3 -B tools/reference/verify_evidence.py
 ```
 
-The wrapper builds a detached worktree with one observer inserted after cache
-publication, then replays the frozen input in two fresh loopback-only network
-namespaces. It checks the source overlay, cache contents, retry state, process
-independence and stock-versus-instrumented wire outcomes. Only normalized
-snapshots are written to `evidence/s05`; build output and logs remain under the
+The wrapper builds a stock daemon and then an instrumented daemon from the
+same detached commit. Each binary replays the frozen input in two fresh
+loopback-only network namespaces. The wrapper checks the source overlay,
+cache contents, retry state, process independence and stock-versus-instrumented
+wire outcomes. Typed reports and normalized snapshots are written to
+`evidence/s05`; build output and logs remain under the
 ignored `.reference/` directory. This is a narrow state observation for the
 unscoped UDP NS-only schedule, not S05 acceptance.
 
