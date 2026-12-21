@@ -154,6 +154,42 @@ fn doh_age_saturates_ttls_in_each_dns_record_section() {
 }
 
 #[test]
+fn s03_udp_002_keeps_complete_packet_when_capped_recompression_would_grow() {
+    let name = Name::from_ascii("example.com.").unwrap();
+    let glue = Name::from_ascii("host.fixture.example.").unwrap();
+    let mut query = Message::query();
+    query.metadata.id = 0x1234;
+    query.add_query(Query::query(name.clone(), RecordType::A));
+    let mut client_edns = Edns::new();
+    client_edns.set_max_payload(512);
+    query.set_edns(client_edns);
+    let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+
+    let mut response = Message::new(0x1234, MessageType::Response, OpCode::Query);
+    response.queries.clone_from(&query.queries);
+    response.add_answer(Record::from_rdata(
+        name,
+        60,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 1))),
+    ));
+    for last_octet in 0..27 {
+        response.add_additional(Record::from_rdata(
+            glue.clone(),
+            60,
+            RData::A(A(Ipv4Addr::new(192, 0, 2, last_octet))),
+        ));
+    }
+    let mut server_edns = Edns::new();
+    server_edns.set_max_payload(1232);
+    response.set_edns(server_edns);
+    let answer = Datagram::decode(&response.to_vec().unwrap()).unwrap();
+    let complete = answer.encode_public().unwrap();
+    assert!(complete.len() <= 512);
+
+    assert_eq!(answer.encode_public_udp(&request, 1232).unwrap(), complete);
+}
+
+#[test]
 fn many_failure_diagnostics_keep_the_newest_reply_encodable() {
     let mut query = Message::new(47000, MessageType::Query, OpCode::Query);
     query.metadata.recursion_desired = true;

@@ -119,8 +119,6 @@ dependencies = [
 [[package]]
 name = "hickory-proto"
 version = "0.26.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "927c672dc4fd1e4b7cfcb7b751fe1d5766638080b8d243b78165ef660c2061e7"
 dependencies = [
  "data-encoding",
  "idna",
@@ -545,6 +543,7 @@ dependencies = [
 name = "tdns-wire-fuzz"
 version = "0.0.0"
 dependencies = [
+ "hickory-proto",
  "libfuzzer-sys",
  "tdns-wire",
 ]

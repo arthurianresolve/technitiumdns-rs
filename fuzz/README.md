@@ -1,4 +1,4 @@
-# Isolated DNS datagram fuzz target
+# Isolated DNS datagram fuzz targets
 
 This development-only Cargo workspace exercises `tdns-wire::Datagram` with
 arbitrary DNS payloads. It reaches the bounded decoder, opaque/private record
@@ -24,3 +24,19 @@ Neither run changes the host default toolchain. A bounded run is a crash check,
 not conformance or proof that every wire input is safe. The clean temporary
 corpus and fixed fuzzer seed make the bounded run repeatable. Retain any crash under
 ignored `fuzz/artifacts/` and add a focused regression before fixing it.
+
+## Public UDP response budget
+
+`udp_response_budget` exercises `S03-UDP-002` at the public response encoder.
+Mutations vary the client EDNS offer, server cap and response. The synthetic
+corpus includes budget edges, compressed SOA, EDE, and service records with
+glue. The target checks the negotiated length, response correlation and
+section contents after reparsing. It uses the same vendored Hickory protocol
+crate as the daemon.
+
+```sh
+FUZZ_CORPUS_DIR=$(mktemp -d)
+python3 fuzz/seed_corpus.py --target udp_response_budget "$FUZZ_CORPUS_DIR"
+cargo +1.99.1 fuzz run --fuzz-dir fuzz --sanitizer none udp_response_budget \
+  "$FUZZ_CORPUS_DIR" -- -runs=10000 -max_len=4096 -seed=20261221
+```

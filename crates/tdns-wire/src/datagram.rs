@@ -1085,6 +1085,14 @@ impl Datagram {
         }
         self.check_public()?;
         let limit = server_limit.min(request.0.max_payload());
+        // A capped encoder can choose different compression pointers and grow
+        // a packet that fits when encoded normally. Preserve the complete
+        // packet whenever that bounded form already fits the negotiated size.
+        match self.encode_public() {
+            Ok(full) if full.len() <= usize::from(limit) => return Ok(full),
+            Ok(_) | Err(WireError::Oversized) => {}
+            Err(error) => return Err(error),
+        }
         match self.encode_exact(limit) {
             Err(WireError::Oversized) => {}
             result => return result,

@@ -9,6 +9,7 @@ publish = false
 cargo-fuzz = true
 
 [dependencies]
+hickory-proto = { version = "=0.26.4", default-features = false, features = ["std"] }
 libfuzzer-sys = "=0.4.13"
 tdns-wire = { path = "../crates/tdns-wire" }
 
@@ -19,4 +20,14 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "udp_response_budget"
+path = "fuzz_targets/udp_response_budget.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]
+
+[patch.crates-io]
+hickory-proto = { path = "../vendor/hickory-proto" }

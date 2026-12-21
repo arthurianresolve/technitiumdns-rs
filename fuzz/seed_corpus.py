@@ -3,6 +3,7 @@
 
 import argparse
 from pathlib import Path
+import struct
 
 
 SEEDS = {
@@ -26,18 +27,64 @@ SEEDS = {
 }
 
 
+def budget_seeds():
+    def record(kind, data, owner=b"\xc0\x0c"):
+        return owner + struct.pack("!HHIH", kind, 1, 60, len(data)) + data
+
+    def reply(kind, answers, additional=(), authority=()):
+        return (struct.pack("!6H", 0x1234, 0x8180, 1, len(answers), len(authority), len(additional))
+                + b"\x07example\x03com\0" + struct.pack("!HH", kind, 1)
+                + b"".join((*answers, *authority, *additional)))
+
+    def seed(wire, offered=1232, cap=1232):
+        return struct.pack("!BHH", offered is not None, offered or 0, cap) + wire
+
+    def opt(ede=b""):
+        options = struct.pack("!HH", 15, len(ede)) + ede if ede else b""
+        return b"\0" + struct.pack("!HHIH", 41, 1232, 0, len(options)) + options
+
+    for offer, cap, limit in [(None, 1232, 512), (480, 1232, 512), (1232, 1232, 1232),
+                              (1400, 1232, 1232), (900, 1232, 900)]:
+        for size in (limit - 1, limit, limit + 1):
+            remaining = size - 41  # Header, question and TXT RR header.
+            chunks = []
+            while remaining:
+                length = min(255, remaining - 1)
+                chunks.append(bytes([length]) + b"t" * length)
+                remaining -= length + 1
+            wire = reply(16, [record(16, b"".join(chunks))])
+            assert len(wire) == size
+            yield f"txt-{offer}-{cap}-{size}", seed(wire, offer, cap)
+
+    target = b"\x04host\x07fixture\x07example\0"
+    glue = [record(1, bytes([192, 0, 2, i]), target) for i in range(25)]
+    for kind, prefix in [(15, b"\0\x0a"), (33, b"\0\x0a\0\x05\x01\xbb"),
+                         (64, b"\0\x01"), (65, b"\0\x01")]:
+        wire = reply(kind, [record(kind, prefix + target)], [*glue, opt()])
+        yield f"service-{kind}-glue", seed(wire, 512)
+    soa = record(6, b"\x02ns\xc0\x0c\x04mail\xc0\x0c" + struct.pack("!5I", 1, 3600, 600, 86400, 60))
+    ede = opt(b"\0\x03" + b"cached " * 80)
+    yield "compressed-soa-ede", seed(reply(6, [soa], [ede]), 512)
+    yield "compressed-a", seed(bytes.fromhex(SEEDS["compressed-a-response"]), None)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "corpus",
         nargs="?",
         type=Path,
-        default=Path(__file__).parent / "corpus" / "dns_datagram",
     )
-    corpus = parser.parse_args().corpus
+    parser.add_argument("--target", choices=("dns_datagram", "udp_response_budget"),
+                        default="dns_datagram")
+    args = parser.parse_args()
+    corpus = args.corpus or Path(__file__).parent / "corpus" / args.target
     corpus.mkdir(parents=True, exist_ok=True)
-    for name, hex_bytes in SEEDS.items():
-        (corpus / name).write_bytes(bytes.fromhex(hex_bytes))
+    seeds = budget_seeds() if args.target == "udp_response_budget" else (
+        (name, bytes.fromhex(value)) for name, value in SEEDS.items()
+    )
+    for name, wire in seeds:
+        (corpus / name).write_bytes(wire)
 
 
 if __name__ == "__main__":
