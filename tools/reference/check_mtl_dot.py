@@ -76,8 +76,10 @@ remote-control:
         clients='::1/128', default=route, require_pq_dnssec=True)])))
 
 
-def authority_question(context, owner, kind, ident):
-    packet = struct.pack('!6H', ident, 0, 1, 0, 0, 0) + wire_name(owner) + struct.pack('!HH', kind, 1)
+def authority_question(context, owner, kind, ident, *, dnssec=False):
+    packet = struct.pack('!6H', ident, 0, 1, 0, 0, int(dnssec)) + wire_name(owner) + struct.pack('!HH', kind, 1)
+    if dnssec:
+        packet += struct.pack('!BHHIH', 0, 41, 1232, 0x8000, 0)
     with socket.create_connection(PEER, timeout=3) as raw, context.wrap_socket(raw, server_hostname=HOST) as tls:
         require(tls.selected_alpn_protocol() == 'dot', 'missing DoT ALPN on marker')
         tls.sendall(struct.pack('!H', len(packet)) + packet)
@@ -228,6 +230,10 @@ def check_fixtures():
     bad, = ds_fields(PARENTS / 'example-bad-ds.zone', ZONE)
     require(good == ds.split() and bad[:3] == good[:3] and bad[-1][:-1] == good[-1][:-1]
             and bad[-1][-1] != good[-1][-1], 'algorithm-19 parent DS control differs')
+    check_root_ds()
+
+
+def check_root_ds():
     parent_keys = [line.split()[7] for line in (PARENTS / 'example.zone').read_text().splitlines()
                    if line.split()[:7] == ['example.', '60', 'IN', 'DNSKEY', '257', '3', '15']]
     key, = parent_keys

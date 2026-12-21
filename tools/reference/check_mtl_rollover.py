@@ -33,13 +33,13 @@ def key_id(data):
     return [(total + (total >> 16)) & 65535, hashlib.sha256(data).hexdigest()]
 
 
-def keys_from_zone(text):
+def keys_from_zone(text, *, ttl=3):
     keys = []
     for line in text.splitlines():
         fields = line.partition(';')[0].split()
         if fields[3] == 'DNSKEY':
             flags, protocol, algorithm = map(int, fields[4:7])
-            require(fields[0] == ZONE and fields[1:3] == ['3', 'IN'] and protocol == 3 and algorithm == 19,
+            require(fields[0] == ZONE and fields[1:3] == [str(ttl), 'IN'] and protocol == 3 and algorithm == 19,
                     'unexpected DNSKEY owner, lifetime or algorithm')
             data = struct.pack('!HBB', flags, protocol, algorithm) + base64.b64decode(fields[7], validate=True)
             keys.append(key_id(data))

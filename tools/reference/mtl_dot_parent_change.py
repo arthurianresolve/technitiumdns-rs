@@ -63,16 +63,20 @@ def observed_parent(context):
     return dict(serial=struct.unpack_from('!I', soa.data, len(soa.data) - 20)[0], ds=ds.data.hex(), ttl=ds.ttl)
 
 
+def replace_zonefile(target, text):
+    temp = target.with_suffix('.next')
+    temp.write_text(text)
+    # NSD compares zonefile mtimes at whole-second resolution.
+    stamp = int(target.stat().st_mtime) + 1
+    os.utime(temp, (stamp, stamp))
+    temp.replace(target)
+
+
 def publish(root, authority, context, serial):
     path = PARENTS_BY_SERIAL[serial - 1]
     if serial > 1:
         target = root / 'parent.zone'
-        temp = root / 'next.zone'
-        temp.write_text(short_ttl(path.read_text(), PARENT_TTL))
-        # NSD compares zonefile mtimes at whole-second resolution.
-        stamp = int(target.stat().st_mtime) + 1
-        os.utime(temp, (stamp, stamp))
-        temp.replace(target)
+        replace_zonefile(target, short_ttl(path.read_text(), PARENT_TTL))
         authority.send_signal(signal.SIGHUP)
     deadline = time.monotonic() + 5
     while time.monotonic() < deadline:
@@ -98,6 +102,12 @@ def read_leaf(endpoint, phase, family, host):
                 signatures=signature_observations(wire, answers + auth))
 
 
+def resolver_service(root, daemon, endpoint, env):
+    return service([daemon, '--admin-listen', '[::1]:0', '--dns-listen', f'[::1]:{endpoint[1]}',
+                    '--resolver-config', 'resolver.json', '--tls-require-hybrid'],
+                   root, root / f'daemon-{endpoint[1]}.log', env)
+
+
 def trial(nsd, daemon, family):
     require_isolated_namespace()
     subprocess.run(['ip', '-6', 'addr', 'add', SOURCE + '/128', 'dev', 'lo', 'nodad'], check=True)
@@ -115,14 +125,9 @@ def trial(nsd, daemon, family):
         context = ssl.create_default_context(cafile=root / 'ca.crt')
         context.set_alpn_protocols(['dot'])
 
-        def resolver(endpoint):
-            return service([daemon, '--admin-listen', '[::1]:0', '--dns-listen', f'[::1]:{endpoint[1]}',
-                            '--resolver-config', 'resolver.json', '--tls-require-hybrid'],
-                           root, root / f'daemon-{endpoint[1]}.log', env)
-
         rows, parents, cold_pids = [], [], []
         with service([nsd, '-d', '-c', 'nsd.conf'], root, root / 'nsd.log',
-                     dict(env, OPENSSL_CONF=str(root / 'openssl.cnf'))) as authority, resolver(RESOLVER) as warm:
+                     dict(env, OPENSSL_CONF=str(root / 'openssl.cnf'))) as authority, resolver_service(root, daemon, RESOLVER, env) as warm:
             wait_port(PEER, authority)
             wait_port(RESOLVER, warm)
             require(Path(f'/proc/{authority.pid}/exe').samefile(nsd) and Path(f'/proc/{warm.pid}/exe').samefile(daemon),
@@ -136,7 +141,7 @@ def trial(nsd, daemon, family):
                 parents.append(publish(root, authority, context, serial))
                 time.sleep(max(0, (published + PARENT_TTL * SECOND - time.monotonic_ns()) / SECOND) + 0.15)
                 rows.append(read_leaf(RESOLVER, phase + '-warm', family, 1))
-                with resolver(COLD) as cold:
+                with resolver_service(root, daemon, COLD, env) as cold:
                     wait_port(COLD, cold)
                     require(Path(f'/proc/{cold.pid}/exe').samefile(daemon), 'cold control executable differs')
                     cold_pids.append(cold.pid)
@@ -201,15 +206,14 @@ def fixture_digests():
     return {**fixture_hashes(), **{str(p.relative_to(ROOT)): sha256(p) for p in [FIXED_CONTROLS, *PARENTS_BY_SERIAL[1:]]}}
 
 
-def verify(record):
+def verify_schedule(record, fixtures, check_trial, process_count):
     commit = record['source_commit']
     require(re.fullmatch(r'[0-9a-f]{40}', commit), 'invalid measured revision')
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT, check=True)
     validate_runtime_source(record['runtime_source'], ROOT, commit)
     tools_tree = subprocess.check_output(['git', 'rev-parse', f'{commit}:tools/reference'], cwd=ROOT, text=True).strip()
-    check_fixtures()
     require(record['case'] == 'S05-PQ-DNSSEC-002' and record['nsd_commit'] == PINS['nsd']
-            and record['tools_tree'] == tools_tree and record['fixtures'] == fixture_digests()
+            and record['tools_tree'] == tools_tree and record['fixtures'] == fixtures
             and all(re.fullmatch(r'[0-9a-f]{64}', record[k]) for k in ('nsd_sha256', 'daemon_sha256')),
             'transition provenance differs')
     observed = set()
@@ -220,22 +224,27 @@ def verify(record):
         require(result['tls_control'] == dict(protocol='TLSv1.3', group=HYBRID, alpn='dot', verification='0 (ok)'),
                 'native DoT control differs')
         pids = result['pids']
-        require(len(pids) == len(set(pids)) == 4 and all(type(pid) is int and pid > 0 for pid in pids)
+        require(len(pids) == len(set(pids)) == process_count and all(type(pid) is int and pid > 0 for pid in pids)
                 and observed.isdisjoint(pids), 'process identity reused')
         observed.update(pids)
-        verify_trial(result)
+        check_trial(result)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def verify(record):
+    check_fixtures()
+    verify_schedule(record, fixture_digests(), verify_trial, 4)
+
+
+def capture_schedule(script, description, fixtures, run_trial, check_trial, check_record):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument('--nsd', required=True, type=lambda s: Path(s).resolve())
     parser.add_argument('--daemon', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--family', type=int, choices=(4, 6), help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.daemon:
-        print(json.dumps(trial(args.nsd, args.daemon.resolve(), args.family)))
+        print(json.dumps(run_trial(args.nsd, args.daemon.resolve(), args.family)))
         return
-    inputs = ['tools/reference', *fixture_digests()]
+    inputs = ['tools/reference', *fixtures]
     commit = clean_source(inputs)
     runtime = capture_runtime_source(ROOT, commit)
     check_nsd_build(args.nsd, observed=False)
@@ -243,21 +252,21 @@ def main():
     daemon_sha, nsd_sha = sha256(daemon), sha256(args.nsd)
     trials = []
     for family in (4, 4, 6, 6):
-        cmd = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable, '-B', __file__,
+        cmd = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable, '-B', script,
                '--nsd', args.nsd, '--daemon', daemon, '--family', str(family)]
-        result = json.loads(subprocess.check_output(cmd, timeout=45, env=dict(os.environ,
+        result = json.loads(subprocess.check_output(cmd, timeout=60, env=dict(os.environ,
                             TDNS_STALE_PARENT_NETNS=os.readlink('/proc/self/ns/net'))))
-        verify_trial(result)
+        check_trial(result)
         trials.append(result)
     require(clean_source(inputs) == commit and (sha256(daemon), sha256(args.nsd)) == (daemon_sha, nsd_sha),
             'transition inputs changed during capture')
     record = dict(case='S05-PQ-DNSSEC-002', source_commit=commit, runtime_source=runtime, nsd_commit=PINS['nsd'],
                   tools_tree=subprocess.check_output(['git', 'rev-parse', f'{commit}:tools/reference'], cwd=ROOT,
                                                      text=True).strip(), daemon_sha256=daemon_sha, nsd_sha256=nsd_sha,
-                  fixtures=fixture_digests(), trials=trials)
-    verify(record)
+                  fixtures=fixtures, trials=trials)
+    check_record(record)
     print(json.dumps(record, indent=2))
 
 
 if __name__ == '__main__':
-    main()
+    capture_schedule(__file__, __doc__, fixture_digests(), trial, verify_trial, verify)
