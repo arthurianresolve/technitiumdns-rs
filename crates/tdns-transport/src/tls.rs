@@ -227,6 +227,72 @@ mod tests {
     }
 
     #[test]
+    fn s03_pq_tls_006_default_tls13_classical_handshake_flights() {
+        use rustls::NamedGroup;
+        use rustls::crypto::aws_lc_rs::{default_provider, kx_group};
+
+        let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+        let cert = pair.cert.der().clone();
+        let key = PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap();
+        let mut roots = RootCertStore::empty();
+        roots.add(cert.clone()).unwrap();
+        let identity = TlsIdentity::from_der(vec![cert], key).unwrap();
+
+        // A fresh classical client sends a share for its first group.
+        let cases = [
+            (
+                &[kx_group::X25519, kx_group::SECP256R1, kx_group::SECP384R1][..],
+                NamedGroup::secp384r1,
+                HandshakeKind::FullWithHelloRetryRequest,
+            ),
+            (
+                &[kx_group::X25519][..],
+                NamedGroup::X25519,
+                HandshakeKind::Full,
+            ),
+            (
+                &[kx_group::SECP384R1][..],
+                NamedGroup::secp384r1,
+                HandshakeKind::Full,
+            ),
+        ];
+        for alpn in [b"dot".as_slice(), b"h2".as_slice()] {
+            let server_config = Arc::new(identity.server_config(alpn, false).unwrap());
+            for (groups, expected_group, expected_kind) in cases {
+                let mut provider = default_provider();
+                provider.kx_groups = groups.to_vec();
+                let mut config = ClientConfig::builder_with_provider(Arc::new(provider))
+                    .with_protocol_versions(&[&rustls::version::TLS13])
+                    .unwrap()
+                    .with_root_certificates(roots.clone())
+                    .with_no_client_auth();
+                config.alpn_protocols = vec![alpn.to_vec()];
+                let host = ServerName::try_from("localhost").unwrap();
+                let mut client = ClientConnection::new(Arc::new(config), host).unwrap();
+                let mut server = ServerConnection::new(Arc::clone(&server_config)).unwrap();
+
+                transfer(&mut client, &mut server);
+                transfer(&mut server, &mut client);
+                assert_eq!(client.handshake_kind(), Some(expected_kind));
+
+                for _ in 0..4 {
+                    transfer(&mut client, &mut server);
+                    transfer(&mut server, &mut client);
+                    if !client.is_handshaking() && !server.is_handshaking() {
+                        break;
+                    }
+                }
+                assert!(!client.is_handshaking() && !server.is_handshaking());
+                assert_eq!(client.alpn_protocol(), Some(alpn));
+                assert_eq!(
+                    client.negotiated_key_exchange_group().unwrap().name(),
+                    expected_group
+                );
+            }
+        }
+    }
+
+    #[test]
     fn s03_pq_tls_003_required_hybrid_rejects_classical_only_peer() {
         let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
         let cert = pair.cert.der().clone();

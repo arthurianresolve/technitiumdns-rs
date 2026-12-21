@@ -40,6 +40,7 @@ records the earlier startup rejection and current daemon checks. Cases:
   version across default, conditional and named routes, plus DoT ECS variants.
   Controls reject classical-only, TLS 1.2-only, wrong-name and untrusted peers;
   default-policy fallback and ordinary UDP forwarding also pass.
+- `S03-PQ-TLS-006` exercises the default DoT and HTTP/2 DoH listener configurations in memory with locked rustls 0.23.49. A classical client that sends an X25519 share and advertises P-384 receives `HelloRetryRequest` and negotiates P-384. X25519-only and P-384-only clients complete without a retry. [Rust regression](../crates/tdns-transport/src/tls.rs) · [Numa experiment](https://github.com/razvandimescu/numa/blob/b3d2e3c1d38fcff844bc2660e037a5752fa1ab5a/src/tls.rs#L358-L381)
 
 Required hybrid TLS also passed the capped DoH ECS forwarding trial.
 Separate signed paired replays covered IPv4 and IPv6 client subnets over
