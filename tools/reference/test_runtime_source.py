@@ -63,6 +63,18 @@ class RuntimeSourceTests(unittest.TestCase):
             validate_runtime_source(self.snapshot, self.root, self.revision,
                                     require_current=False)
 
+    def test_absent_cargo_directory_is_bound_and_ignored_config_is_rejected(self):
+        self.git('rm', '-qr', '.cargo')
+        self.commit()
+        revision = self.git('rev-parse', 'HEAD').strip()
+        snapshot = capture_runtime_source(self.root, revision)
+        self.assertIsNone(snapshot['objects']['.cargo'])
+        (self.root / '.git/info/exclude').write_text('.cargo/\n')
+        (self.root / '.cargo').mkdir()
+        (self.root / '.cargo/config.toml').write_text('ignored build settings\n')
+        with self.assertRaisesRegex(ValueError, 'dirty or has untracked'):
+            validate_runtime_source(snapshot, self.root, revision)
+
 
 if __name__ == '__main__':
     unittest.main()

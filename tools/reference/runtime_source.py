@@ -15,11 +15,11 @@ SOURCE_PATHS = (
 def objects(root, commit):
     entries = subprocess.check_output(
         ['git', 'ls-tree', '-z', commit, '--', *SOURCE_PATHS], cwd=root)
-    result = {}
-    for entry in entries.rstrip(b'\0').split(b'\0'):
+    result = dict.fromkeys(SOURCE_PATHS)
+    for entry in filter(None, entries.split(b'\0')):
         metadata, path = entry.split(b'\t', 1)
         result[path.decode()] = metadata.split()[2].decode()
-    require(result.keys() == set(SOURCE_PATHS),
+    require(all(value is not None for path, value in result.items() if path != '.cargo'),
             'runtime source snapshot is incomplete')
     return result
 
@@ -38,7 +38,11 @@ def validate_runtime_source(snapshot, root, commit, *, require_current=True):
         dirty = subprocess.check_output(
             ['git', 'status', '--porcelain', '--untracked-files=all', '--',
              *SOURCE_PATHS], cwd=root, text=True).strip()
-        require(not dirty, 'runtime source is dirty or has untracked source')
+        ignored_config = subprocess.check_output(
+            ['git', 'ls-files', '--others', '--ignored', '--exclude-standard',
+             '--', '.cargo'], cwd=root, text=True).strip()
+        require(not dirty and not ignored_config,
+                'runtime source is dirty or has untracked source')
 
 
 def capture_runtime_source(root: Path, commit: str):
