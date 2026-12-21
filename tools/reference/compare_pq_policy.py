@@ -55,13 +55,13 @@ def validate_summary(summary):
             require(observed['rcode'] == (0 if secure else 2)
                     and observed['ad'] is secure and (6 in codes) == (not secure),
                     'PQ policy default/strict validation outcome changed')
-            validate_client_ecs(observed, encrypted, secure)
+            validate_client_ecs(observed, encrypted)
         if not strict:
             unchecked = observations[4]
             require(unchecked['cd'] is True and unchecked['rcode'] == 0
                     and unchecked['ad'] is False,
                     'PQ policy CD must allow unchecked data without AD')
-            validate_client_ecs(unchecked, encrypted, True)
+            validate_client_ecs(unchecked, encrypted)
         require(type(row['cold_peer_queries']) is int and row['cold_peer_queries'] > 0,
                 'PQ policy positive peer observer is missing')
         upstream = row['upstream_ecs']
@@ -80,14 +80,13 @@ def validate_summary(summary):
     # Its summary records only cold counts; do not invent warm-count observations.
 
 
-def validate_client_ecs(observed, encrypted, secure):
+def validate_client_ecs(observed, encrypted):
     subnet = observed['ecs']
     if not encrypted:
         require(subnet is None, 'plain DNS policy route returned ECS')
         return
     client = observed['client']
-    scope = 24 if secure else 0
-    require(subnet == {'address': f'198.51.100.{client}', 'source': 32, 'scope': scope},
+    require(subnet == {'address': f'198.51.100.{client}', 'source': 32, 'scope': 24},
             'hybrid DoT policy route lost client ECS address or response scope')
 
 

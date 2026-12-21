@@ -161,7 +161,7 @@ fn s05_pq_dnssec_002_native_views_require_advertised_pq_paths() {
                             IpAddr::V4(Ipv4Addr::new(198, 51, 100, client))
                         );
                         assert_eq!(subnet.source_prefix(), 32);
-                        assert_eq!(subnet.scope_prefix(), if secure { 24 } else { 0 });
+                        assert_eq!(subnet.scope_prefix(), 24, "{workload} route={route_mode}");
                     } else {
                         assert!(returned_subnet.is_none(), "plain DNS reply included ECS");
                     }
