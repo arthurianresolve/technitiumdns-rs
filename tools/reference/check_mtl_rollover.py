@@ -92,7 +92,7 @@ def trial(binaries):
         with service(nsd_command(root, binaries['nsd']), root, root / 'nsd.log', os.environ) as nsd:
             wait_port(NSD, nsd)
             with service(rust_command(root, binaries['daemon'], anchor, ds), root, root / 'rust.log', os.environ) as rust, \
-                 service(unbound_command(root, binaries['unbound'], anchor, True, port=UNBOUND[1]),
+                 service(unbound_command(root, binaries['unbound'], anchor, False, port=UNBOUND[1]),
                          root, root / 'unbound.log', os.environ) as unbound:
                 wait_port(RUST, rust)
                 wait_port(UNBOUND, unbound)
@@ -106,14 +106,14 @@ def trial(binaries):
                         install_zone(root, zone, serial, nsd)
                         # Avoid accepting a previous answer or DNSKEY from the
                         # three-second cache. Unbound's default bogus TTL is 60 s.
-                        time.sleep(61 if phase == 'recovered' else 3.2)
+                        time.sleep(61 if phase == 'recovered' else 5)
                     started = time.monotonic_ns()
                     clients = {}
                     for role, endpoint in [('authority', NSD), ('rust', RUST), ('unbound', UNBOUND)]:
                         clients[role] = dict(leaf=query(endpoint, LEAF, 201),
-                                             guard=query(endpoint, GUARD, 202),
-                                             denial=query(endpoint, ABSENT, 203),
-                                             keys=query(endpoint, ZONE, 204, 48))
+                                             keys=query(endpoint, ZONE, 202, 48),
+                                             guard=query(endpoint, GUARD, 203),
+                                             denial=query(endpoint, ABSENT, 204))
                     phases.append(dict(phase=phase, serial=authority_serial(), start_ns=started,
                                        finish_ns=time.monotonic_ns(), clients=clients))
                 require(all(proc.poll() is None for proc in processes.values()), 'service exited during rollover')
@@ -172,7 +172,7 @@ def check_run(run, *, baseline):
         require(set(row['clients']) == {'authority', 'rust', 'unbound'}, 'missing rollover observer')
         for role, client in row['clients'].items():
             aa = role == 'authority'
-            require(list(client) == ['leaf', 'guard', 'denial', 'keys'], 'client query order differs')
+            require(list(client) == ['leaf', 'keys', 'guard', 'denial'], 'client query order differs')
             for name, response in client.items():
                 denial = name == 'denial'
                 bogus_guard = phase == 'retired' and name == 'guard' and not aa
@@ -185,7 +185,7 @@ def check_run(run, *, baseline):
                         and response['ede'] == ([6] if bogus and role == 'rust' else [])
                         and response['addresses'] == ([] if bogus else addresses.get(name, []))
                         and response['keys'] == (keys if name == 'keys' else []),
-                        f'{phase}/{role}/{name}: DNSSEC outcome or published keys differ')
+                        f'{phase}/{role}/{name}: DNSSEC outcome or published keys differ: {response}')
                 sigs = response['signatures']
                 if bogus:
                     require(not sigs, 'bogus reply carried proofs')
@@ -194,7 +194,7 @@ def check_run(run, *, baseline):
                 emitted = set()
                 for sig in sigs:
                     identity = (sig['owner'], sig['covered'], sig['tag'], sig['full'])
-                    require(expected.get(identity) == sig, 'signature differs from the signed zone')
+                    require(expected.get(identity) == sig, f'{phase}/{role}/{name}: signature differs: {sig}')
                     ladder = (sig['tag'], sig['sid'])
                     require(sig['full'] or ladder in emitted, 'condensed path preceded its signed ladder')
                     emitted.add(ladder)
@@ -244,13 +244,20 @@ def main():
     snapshot = capture_runtime_source(ROOT, commit)
     binaries = build_binaries(args.nsd, args.unbound)
     digests = {k: sha256(v) for k, v in binaries.items()}
+    raw_dir = ROOT / '.reference/mtl-rollover-runs'
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    capture_dir = Path(tempfile.mkdtemp(prefix='run-', dir=raw_dir))
+    print(f'Isolated observations: {capture_dir}', file=sys.stderr)
     runs = []
-    for _ in range(2):
+    for repeat in ('first', 'repeat'):
         command = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable, '-B', __file__,
                    '--child-daemon', binaries['daemon'], '--nsd', args.nsd, '--unbound', args.unbound]
         raw = subprocess.check_output(command, timeout=160,
                                       env=dict(os.environ, TDNS_STALE_PARENT_NETNS=os.readlink('/proc/self/ns/net')))
-        runs.append(json.loads(raw))
+        (capture_dir / f'{repeat}.json').write_bytes(raw)
+        run = json.loads(raw)
+        check_run(run, baseline=args.expect_old_denial_failure)
+        runs.append(run)
     require(clean_source(inputs) == commit and digests == {k: sha256(v) for k, v in binaries.items()},
             'rollover inputs changed during capture')
     record = dict(case='S05-PQ-DNSSEC-002', source_commit=commit, runtime_source=snapshot, forks=PINS,
