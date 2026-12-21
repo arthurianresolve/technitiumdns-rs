@@ -37,7 +37,7 @@ PHASES = ('leaf', 'warm_leaf', 'denial', 'warm_denial')
 MARK = 0x6600
 
 
-def configure(root, scenario, observed):
+def configure(root, scenario, observed, *, parent_path=None):
     zone = FIXTURE.read_text()
     if scenario == 'altered':
         require(zone.count('192.0.2.19') == 1, 'positive fixture changed')
@@ -65,7 +65,7 @@ def configure(root, scenario, observed):
 remote-control:
     control-enable: no
 {tap}''' + ''.join(f'zone:\n    name: "{origin}"\n    zonefile: "{path}"\n'
-                  for origin, path in [('.', PARENTS / 'root.zone'), ('example.', PARENTS / parent),
+                  for origin, path in [('.', PARENTS / 'root.zone'), ('example.', parent_path or PARENTS / parent),
                                        (ZONE, root / 'mtl.zone')]))
     keys = [line.split()[7] for line in (PARENTS / 'root.zone').read_text().splitlines()
             if line.split()[:7] == ['.', '60', 'IN', 'DNSKEY', '257', '3', '15']]
@@ -76,18 +76,23 @@ remote-control:
         clients='::1/128', default=route, require_pq_dnssec=True)])))
 
 
-def marker(context, index):
-    # A direct SOA query brackets each interval in the authority's own event stream.
-    packet = struct.pack('!6H', MARK + index, 0, 1, 0, 0, 0) + wire_name(ZONE) + struct.pack('!HH', 6, 1)
+def authority_question(context, owner, kind, ident):
+    packet = struct.pack('!6H', ident, 0, 1, 0, 0, 0) + wire_name(owner) + struct.pack('!HH', kind, 1)
     with socket.create_connection(PEER, timeout=3) as raw, context.wrap_socket(raw, server_hostname=HOST) as tls:
         require(tls.selected_alpn_protocol() == 'dot', 'missing DoT ALPN on marker')
         tls.sendall(struct.pack('!H', len(packet)) + packet)
         with tls.makefile('rb') as stream:
             size, = struct.unpack('!H', stream.read(2))
             wire = stream.read(size)
-        require(len(wire) == size and struct.unpack_from('!H', wire)[0] == MARK + index
-                and any(rr.kind == 6 and rr.owner + '.' == ZONE for rr in record_sections(wire)[0]),
-                'authority marker did not complete')
+        require(len(wire) == size and struct.unpack_from('!H', wire)[0] == ident, 'incomplete authority answer')
+        return wire
+
+
+def marker(context, index):
+    # A direct SOA query brackets each interval in the authority's own event stream.
+    wire = authority_question(context, ZONE, 6, MARK + index)
+    require(any(rr.kind == 6 and rr.owner + '.' == ZONE for rr in record_sections(wire)[0]),
+            'authority marker did not complete')
 
 
 def read_tap(path, descriptor):
@@ -149,15 +154,20 @@ def read_tap(path, descriptor):
     return groups[:-1]
 
 
+def prepare_tls(root):
+    env = certificates(root)
+    subprocess.run(['openssl', 'x509', '-inform', 'DER', '-in', 'cert.der', '-out', 'cert.pem'], cwd=root, check=True)
+    (root / 'openssl.cnf').write_text('openssl_conf = init\n[init]\nssl_conf = config\n[config]\nsystem_default = tls\n'
+                                     f'[tls]\nGroups = {HYBRID}\n')
+    return env
+
+
 def trial(nsd, daemon, family, scenario, collector=None, protoc=None):
     require_isolated_namespace()
     subprocess.run(['ip', '-6', 'addr', 'add', SOURCE + '/128', 'dev', 'lo', 'nodad'], check=True)
     with tempfile.TemporaryDirectory() as folder, contextlib.ExitStack() as stack:
         root = Path(folder)
-        env = certificates(root)
-        subprocess.run(['openssl', 'x509', '-inform', 'DER', '-in', 'cert.der', '-out', 'cert.pem'], cwd=root, check=True)
-        (root / 'openssl.cnf').write_text('openssl_conf = init\n[init]\nssl_conf = config\n[config]\nsystem_default = tls\n'
-                                         f'[tls]\nGroups = {HYBRID}\n')
+        env = prepare_tls(root)
         configure(root, scenario, collector is not None)
         if collector:
             proto = nsd.parent / 'dnstap/dnstap.proto'
@@ -315,6 +325,24 @@ def verify(record, *, require_current=True):
             require(sequences.setdefault(key, sequence) == sequence, 'independent dnstap query order differs')
 
 
+def build_fixture_daemon():
+    artifacts = subprocess.check_output(['cargo', '+1.99.1', 'build', '--locked', '--offline', '-p', 'tdnsd',
+        '--features', 'tdns-resolver/fixture-roots', '--message-format=json'], cwd=ROOT, text=True)
+    daemon, = [Path(row['executable']) for row in map(json.loads, artifacts.splitlines())
+               if row.get('executable') and row['target']['name'] == 'tdnsd']
+    return daemon
+
+
+def check_nsd_build(path, *, observed):
+    directory = path.parent
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=directory, text=True).strip()
+    require(revision == PINS['nsd'], 'unexpected NSD revision')
+    subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', '*.h', '*.c', '*.proto'], cwd=directory, check=True)
+    config = (directory / 'config.h').read_text().splitlines()
+    require(('#define USE_DNSTAP 1' in config) is observed
+            and '#define MTL_MODE_FULL_CODE 65050' in config, 'NSD build options differ')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for role in ('stock', 'observer', 'collector', 'protoc'):
@@ -331,19 +359,10 @@ def main():
     inputs = ['tools/reference', str(PARENTS.relative_to(ROOT)), str(FIXTURE.relative_to(ROOT))]
     commit = clean_source(inputs)
     snapshot = capture_runtime_source(ROOT, commit)
-    artifacts = subprocess.check_output(['cargo', '+1.99.1', 'build', '--locked', '--offline', '-p', 'tdnsd',
-        '--features', 'tdns-resolver/fixture-roots', '--message-format=json'], cwd=ROOT, text=True)
-    daemon, = [Path(row['executable']) for row in map(json.loads, artifacts.splitlines())
-               if row.get('executable') and row['target']['name'] == 'tdnsd']
+    daemon = build_fixture_daemon()
     bins = {k: getattr(args, k) for k in ('stock', 'observer', 'collector', 'protoc')}
     for role in ('stock', 'observer'):
-        directory = bins[role].parent
-        revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=directory, text=True).strip()
-        require(revision == PINS['nsd'], 'unexpected NSD revision')
-        subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', '*.h', '*.c', '*.proto'], cwd=directory, check=True)
-        config = (directory / 'config.h').read_text().splitlines()
-        require(('#define USE_DNSTAP 1' in config) is (role == 'observer')
-                and '#define MTL_MODE_FULL_CODE 65050' in config, 'NSD build options differ')
+        check_nsd_build(bins[role], observed=role == 'observer')
     digests = {k: sha256(v) for k, v in dict(bins, daemon=daemon).items()}
     common = [sys.executable, '-B', __file__, '--daemon', str(daemon)]
     for k, path in bins.items():
