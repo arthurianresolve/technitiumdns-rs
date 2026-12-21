@@ -1,5 +1,10 @@
 # Integrated DNSSEC algorithm routes 14–19
 
+This is the historical pre-ML-DSA-44 route probe at `1535783`. The
+[current-source 32-workload rerun](PQ-DNSSEC-32-WORKLOAD-66F2FB9.md) covers
+the later algorithm-18 implementation; the unsupported-algorithm statements
+below describe this recorded historical build.
+
 Case: `S05-PQ-DNSSEC-001`. Status: **two isolated daemon runs passed; Q044
 remains open.** This evidence checks current resolver route behavior with
 independently generated synthetic signed zones. It does not claim support for

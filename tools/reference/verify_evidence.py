@@ -3228,6 +3228,22 @@ for workload, (rcode, ad) in dual_expectations.items():
         raise ValueError(f'S05 dual-chain disposition changed: {workload}')
 print('S05 dual classical/ML-DSA-44 candidate summary retains 32 workloads and six dual-chain dispositions.')
 
+pq_current_path = s05 / 'pq-dnssec-current-66f2fb9.json'
+pq_current_bytes = pq_current_path.read_bytes()
+if hashlib.sha256(pq_current_bytes).hexdigest() != '30243d3e05deb4a2d6221d4c804303a29bc71d0626205caec798f43ca34df9f6':
+    raise ValueError('S05 current DNSSEC algorithm summary changed')
+pq_current = json.loads(pq_current_bytes)
+if (pq_current['case'] != 'S05-PQ-DNSSEC-001'
+        or pq_current['source_commit'] != '66f2fb9a577a15c495036b3676cab1726889f2bf'
+        or subprocess.run(['git', 'merge-base', '--is-ancestor', pq_current['source_commit'], 'HEAD'],
+                          cwd=ROOT, check=False).returncode != 0
+        or subprocess.check_output(['git', 'rev-parse', f"{pq_current['source_commit']}:crates"],
+                                   cwd=ROOT, text=True).strip()
+        != '62f5504c556c683f20b8e859657a34996bfdd47d'
+        or pq_current['cases'] != pq_dual['cases']):
+    raise ValueError('S05 current DNSSEC algorithm outcomes or source changed')
+print('S05 current DNSSEC route rerun retained all 32 historical typed outcomes, including ML-DSA-44 dual chains.')
+
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')
