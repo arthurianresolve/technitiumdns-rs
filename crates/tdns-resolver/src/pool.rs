@@ -534,6 +534,19 @@ impl Pool {
         }
     }
 
+    #[cfg(test)]
+    pub(super) fn ecs_cache_snapshot(&self) -> Vec<(IpNet, Option<u8>, UpstreamEcsScope)> {
+        self.state
+            .lock()
+            .unwrap()
+            .cache
+            .iter()
+            .filter_map(|(key, cached)| {
+                Some((key.ecs?, key.client_source, cached.answer.ecs_scope?))
+            })
+            .collect()
+    }
+
     fn start(&self, state: &mut State, key: &Key, background: bool) -> Option<Receiver> {
         if let Some(existing) = state.flights.get(key) {
             return Some(existing.result.clone());

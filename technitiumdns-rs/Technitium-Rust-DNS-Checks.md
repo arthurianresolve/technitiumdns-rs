@@ -115,6 +115,14 @@ The [two-view signed replay](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signe
 - A broad-first normal resolver lookup can satisfy the later narrow-address query before that query reaches the peer. The [measured broad-first control](../evidence/s05/resolver-ecs-overlap-reverse-reference.json) records one retained /16 entry and peer counts `[1, 0, 0]`. Use direct cache priming for the two-entry reverse insertion comparison; do not report the normal broad-first sequence as a dual-entry selection test.
 - For `S05-ECS-001`, repeat with a client ECS source longer than the configured maximum and with source `/0`. Record the outgoing address and prefix, echoed upstream fields, client response prefix and reported scope, cache eligibility and warm peer count. Capture the pinned server under the same maximum before classifying a compatibility difference. Keep a `/0` entry caused by a `/0` query distinct from a genuinely broad response scope `/0`.
 
+The configured zero-cap route has both a native service regression and a daemon
+wire regression. The service test checks the cached upstream source `0.0.0.0/0`,
+client source `/32`, and reported scope `/0` after cold and warm reads. The
+daemon test checks the upstream `/0` packet, client ECS echo, and zero peer
+requests on warm reuse. These assertions cover this configuration only; direct
+daemon cache metadata, the rest of the Q043 matrix, and independent review
+remain open.
+
 For the ineligible-entry control, configure a maximum source `/32`, prime a response with source `/24` and scope `/32`, and query source `/24`, `/25` and `/23`. Record the original direct-cache hit or miss and reported scope separately from the RFC exact-source rule. The original UDP client-wire rerun uses a positive peer observer; repeat it through the integrated Rust resolver. Preserve the upstream reported scope separately from the `/24` storage key in the Rust cache.
 
 For the second-view control, also send identical public ECS from clients in two private forwarding views. Compare cold and warm response ECS scope, the upstream ECS option, each route and peer, and both retained cache entries. [RFC 7871 §7.3](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3) treats an upstream response without ECS as scope 0; a private view marker supplies no public scope. Record the pinned server's differing warm scope and require a separate reviewed deviation before candidate acceptance.
