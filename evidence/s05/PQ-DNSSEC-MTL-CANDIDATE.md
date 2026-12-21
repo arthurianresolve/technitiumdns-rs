@@ -144,13 +144,16 @@ scenarios. DNSCrypt has a separate [release source refresh](../dnscrypt/SOURCE-R
 The additional executions do not close Q044, live fork interoperability,
 independent review, signing, rollover, require-PQ policy or release gates.
 
-## Refresh after the optional PQ policy
+## Refresh after hybrid DoT and ECS policy coverage
 
-At `497990e`, the [42-workload record](pq-dnssec-mtl-497990e.json) passed twice
-with identical summaries and unchanged `edd819d` outcomes. The separate
-[advertised-PQ policy record](PQ-DNSSEC-POLICY-CANDIDATE.md) adds two passing
-33-scenario runs for ordinary and opt-in strict views. It also links fresh
-operational captures at the unchanged runtime source `1d1e804`. The offline
-verifier now treats `edd819d` as historical and requires these newer records
-to match current runtime sources. Policy review, rollover, live fork
-interoperability and production qualification remain open.
+The [42-workload record at `497990e`](pq-dnssec-mtl-497990e.json) is now
+historical. At `cd5aa234382f98e50b418ce51c82af1401e42964`, two fresh isolated
+processes passed all 42 workloads again with byte-identical typed summaries
+and unchanged outcomes from `497990e`. The [current source-bound record](pq-dnssec-mtl-cd5aa23.json)
+retains both manifests, executable digests, network isolation and complete
+runtime source binding. The same source has two passing 55-scenario
+[advertised-PQ policy runs](PQ-DNSSEC-POLICY-CANDIDATE.md) across forwarding, conditional forwarding,
+iteration, DoT and conditional DoT with hybrid TLS and capped ECS. The
+offline verifier keeps earlier records historical and requires the `cd5aa23`
+MTL and policy records to match current runtime sources. Policy review,
+rollover, live fork interoperability and production qualification remain open.

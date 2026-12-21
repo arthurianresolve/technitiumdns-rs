@@ -132,7 +132,7 @@ jobs:
               exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs python3 -Bu tools/reference/replay_signed_routes.py target/debug/tdnsd tools/resolver-spike/target/debug/tdns-resolver-spike "$3"
             ' sh "$(id -u)" "$(id -g)" "$outer"
           done
-      - name: Replay PQ algorithms and advertised-PQ policy twice
+      - name: Replay PQ algorithms and hybrid-DoT/ECS advertised-PQ policy twice
         working-directory: .
         run: |
           set -euo pipefail

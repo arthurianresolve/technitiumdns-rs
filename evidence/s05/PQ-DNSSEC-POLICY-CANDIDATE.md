@@ -52,9 +52,10 @@ its trusted local parent's DS set advertises a usable PQ algorithm.
   chains for 18 and 19, missing/corrupt PQ signatures, both-invalid controls,
   PQ-only DS and classical-only DS.
 - `crates/tdnsd/tests/resolver_ecs_validation/pq_policy.rs` defines an isolated
-  two-view daemon replay with default, conditional and iterative routes,
-  warm-cache separation and explicit CD controls. The source-bound results
-  below cover all three route types.
+  two-view daemon replay with default, conditional and iterative routes, plus
+  native DoT and conditional DoT routes requiring hybrid TLS. The encrypted
+  routes exercise capped outbound ECS, response scope, warm-cache separation
+  and explicit CD controls.
 
 The first focused run returned Secure where the selected policy required
 Bogus for a signed mixed DS set advertising algorithm 18. The failure is
@@ -104,22 +105,49 @@ the positive cold peer count, not separate warm-count measurements. Failed
 strict validation yields SERVFAIL/EDE 6, while explicit CD returns unchecked
 data without AD. This matrix does not include mixed-zone aliases or rollover.
 
-The [default DNSSEC record](pq-dnssec-mtl-497990e.json) also passed **42
-workloads twice**. Both summaries match, and all case outcomes equal the
-earlier `edd819d` record. Earlier reference expectations were not regenerated.
+The [default DNSSEC record at `497990e`](pq-dnssec-mtl-497990e.json) is
+historical. A [current-source replay](pq-dnssec-mtl-cd5aa23.json) also passed
+**42 workloads twice** at `cd5aa23`; both summaries match, and every case
+outcome equals the earlier records. Earlier reference expectations were not
+regenerated.
 The new [offline policy comparator](../../tools/reference/compare_pq_policy.py)
-uses fixed expectations from the policy and fixture inputs. Eleven tests
-cover a valid report and changes to outcomes, route membership, warm policy
-separation, CD, the peer observer, run independence, isolation and peer source.
+uses fixed expectations from the policy and fixture inputs. Its tests cover a
+valid report and changes to outcomes, route membership, hybrid TLS and ECS
+observations, warm policy separation, CD, the peer observer, run independence,
+isolation and peer source.
 
-The runtime introduced at `1d1e804` is unchanged by `497990e`. Its fresh
-[TTL-zero denial pair](resolver-ecs-zero-denial-native-current-1d1e804/comparison.json)
-and [EDNS timeout-fallback pair](resolver-timeout-fallback-native-current-1d1e804/comparison.json)
-each reject nine controls. The two-process
-[late plain-reply cache observation](resolver-plain-late-cache-current-1d1e804.json)
-retains the complete fresh entry and rejects six controls. The offline
-verifier keeps preceding captures historical and requires these records to
-match the complete current runtime, including all three Hickory vendors.
+The `1d1e804` runtime captures remain historical. Fresh [TTL-zero denial]
+(resolver-ecs-zero-denial-native-current-cd5aa23/comparison.json),
+[EDNS timeout-fallback](resolver-timeout-fallback-native-current-cd5aa23/comparison.json)
+and [late-plain cache](resolver-plain-late-cache-current-cd5aa23.json) records
+are now source-bound to `cd5aa23`. The offline verifier binds each record to
+its respective committed runtime snapshot, including all three Hickory
+vendors.
+
+## Hybrid DoT and ECS policy replay
+
+At `cd5aa234382f98e50b418ce51c82af1401e42964`, two isolated source-bound runs
+passed **55 scenarios each**: eleven policy workloads over default forwarding,
+conditional forwarding, iteration, native DoT and conditional DoT. Their typed
+summaries are identical. Both DoT routes start `tdnsd` with
+`--tls-require-hybrid`; the isolated peer uses a generated certificate and
+the policy route validates its name.
+
+The DoT client requests carried ECS to the synthetic peer with source prefix
+`/24`, matching the configured cap. The peer returned ECS with `/24` scope,
+and the client observed its original `/32` source with that returned scope.
+The replay checks this for valid, bogus and CD responses. It also checks that
+the default and strict policy views remain isolated on warm cache hits and
+that those hits add no peer queries. Plain DNS routes reject unexpected ECS.
+The [source-bound record](pq-dnssec-policy-cd5aa23.json) retains both run
+manifests, executable digests, the locked Rust 1.99.1 toolchain, route data,
+complete runtime source and synthetic peer source.
+
+This adds candidate coverage for native encrypted transport; it does not
+provide pinned C# policy observations, mixed-zone or rollover coverage,
+independent review, live external interoperability, S10 signing or S15
+production qualification. The policy remains a candidate and Q044 remains
+open.
 
 ## Verification and retained limits
 

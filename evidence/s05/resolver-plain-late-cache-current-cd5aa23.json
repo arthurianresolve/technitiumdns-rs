@@ -1,0 +1,119 @@
+{
+  "case": "S05-FAILURE-001",
+  "test": "s05_failure_001_late_plain_reply_keeps_complete_cache_entry",
+  "source_commit": "cd5aa234382f98e50b418ce51c82af1401e42964",
+  "source_sha256": {
+    "tools/reference/observe_plain_cache.py": "8ff03d0bb41e20573ac7eb4ded5ab798a762522e8a01d91740337339cd66de64",
+    "tools/reference/capture_plain_cache_observer.sh": "51aa9d06aca38c89b2fdf50d9c6fd5e37b03dc8b3c7026166fe82504fe035ed0",
+    "tools/reference/plain_cache_observer.rs": "c26795db267e88fcad2781a76011825d496ca58c51d6edcd88727856c4d67c53",
+    "crates/tdnsd/tests/resolver_failure.rs": "da6d90084bb735e56e77a176bbc92a47f13e8b80395fc9802c23c676e2f7815b",
+    "crates/tdns-resolver/src/pool.rs": "51d7e830e84dbdf5a44e475ba432abbf36cabca6a4f12dfa2c61954e83ff234e",
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "adfc6d8a61f08a527ac8ed3987072e6af514ce0b24ca9663c0430d014681da31",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1"
+  },
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "c08ab44d265265d1db7312b76bc32efcd972a182",
+      "vendor": "b1fe2a613470a383aaa85122cf239cd4af905dc8",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "76d411a2e2a12304481678b5febf31161e5cf377",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "crates_tree": "c08ab44d265265d1db7312b76bc32efcd972a182",
+  "stock_pool_sha256": "51d7e830e84dbdf5a44e475ba432abbf36cabca6a4f12dfa2c61954e83ff234e",
+  "instrumented_pool_sha256": "78efe6ff417ff96e44b0137267553eab2ea854b54d6ce45396b1fd36a208c776",
+  "test_binary_sha256": "79b94fd416ced7da48f9dc8019df15c39e0f48b959647cda5d6f998fabc8d86d",
+  "daemon_binary_sha256": "ee6d052c429e67e2a88ec6791fb723f382b1bc43d2b423c3fa953df7da4ef163",
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "log_sha256": {
+    "first": "66a06605a74d5343d50367de3479b3ac01cc39797b4a964887db789792c3b386",
+    "second": "c37a61a27619502bc1df9778684e1b4d7bf83abfcf41928366edda9a79460724"
+  },
+  "runs": [
+    [
+      {
+        "bytes": 1144,
+        "complete": {
+          "charge": 1144,
+          "eligible": true,
+          "fresh": true,
+          "requested_signatures": true,
+          "ttl": 60
+        },
+        "entries": 1,
+        "failures": 0,
+        "flights": 1,
+        "order": 1,
+        "pid": 3786930,
+        "plain": null,
+        "publisher_need_signatures": true
+      },
+      {
+        "bytes": 1144,
+        "complete": {
+          "charge": 1144,
+          "eligible": true,
+          "fresh": true,
+          "requested_signatures": true,
+          "ttl": 60
+        },
+        "entries": 1,
+        "failures": 0,
+        "flights": 0,
+        "order": 1,
+        "pid": 3786930,
+        "plain": null,
+        "publisher_need_signatures": false
+      }
+    ],
+    [
+      {
+        "bytes": 1144,
+        "complete": {
+          "charge": 1144,
+          "eligible": true,
+          "fresh": true,
+          "requested_signatures": true,
+          "ttl": 60
+        },
+        "entries": 1,
+        "failures": 0,
+        "flights": 1,
+        "order": 1,
+        "pid": 3786938,
+        "plain": null,
+        "publisher_need_signatures": true
+      },
+      {
+        "bytes": 1144,
+        "complete": {
+          "charge": 1144,
+          "eligible": true,
+          "fresh": true,
+          "requested_signatures": true,
+          "ttl": 60
+        },
+        "entries": 1,
+        "failures": 0,
+        "flights": 0,
+        "order": 1,
+        "pid": 3786938,
+        "plain": null,
+        "publisher_need_signatures": false
+      }
+    ]
+  ],
+  "controls_rejected": [
+    "publisher order changed",
+    "complete entry removed",
+    "plain entry admitted",
+    "byte accounting changed",
+    "flight accounting changed",
+    "daemon process reused"
+  ]
+}
