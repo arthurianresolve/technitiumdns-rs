@@ -156,6 +156,10 @@ the printed stock report to the same script with `--observe-cache STOCK_RECORD`.
 For IPv6 ECS, put `--ipv6` first on both commands. Use the same checkout for
 both builds so that the reference runner and peer have matching digests.
 
+Runtime `72ac421` reproduced the signed HTTP/2 stock outcomes and all 48
+selected cache entries across the two client address families. Both families
+used IPv4 transport. [IPv4 observer](resolver-validation-ecs-doh2-cache-v4-72ac421.json) · [IPv6 observer](resolver-validation-ecs-doh2-cache-v6-72ac421.json)
+
 ## Reproduction
 
 Run the original capture first. Its printed directory contains the normalized

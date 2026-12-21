@@ -75,8 +75,8 @@ class SignedDohIpv6Tests(unittest.TestCase):
 
 class SignedDohCacheTests(unittest.TestCase):
     def setUp(self):
-        self.stock = json.loads((BASE / 'resolver-validation-ecs-doh2-stock-v6-e763487.json').read_bytes())
-        self.record = json.loads((BASE / 'resolver-validation-ecs-doh2-cache-v6-e763487.json').read_bytes())
+        self.stock = json.loads((BASE / f'resolver-validation-ecs-doh2-v6-{CURRENT_S05_RUNTIME[:7]}.json').read_bytes())
+        self.record = json.loads((BASE / f'resolver-validation-ecs-doh2-cache-v6-{CURRENT_S05_RUNTIME[:7]}.json').read_bytes())
 
     def test_selected_entry_matches_query_and_proof(self):
         for index, field, value in [(1, 'cached_hit', False), (2, 'network', '2001:db8::/32'),

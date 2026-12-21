@@ -206,12 +206,12 @@ def fixture_hashes():
     return {name: sha256(FIXTURES / name) for name in ('manifest.json', *spec['zones'].values())}
 
 
-def verify(record):
+def verify(record, *, require_current=True):
     commit = record['source_commit']
     require(record['case'] == 'S05-PQ-DNSSEC-002' and re.fullmatch(r'[0-9a-f]{40}', commit),
             'BIND forwarding record identity differs')
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT, check=True)
-    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
     tools_tree = subprocess.check_output(['git', 'rev-parse', f'{commit}:tools/reference'],
                                          cwd=ROOT, text=True).strip()
     require(record['reference_tools_tree'] == tools_tree and record['fixtures'] == fixture_hashes()

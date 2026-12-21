@@ -34,10 +34,10 @@ def instrument(directory):
         target.write_text(overlay(path, target.read_text(), (ROOT / PROBE).read_text()))
 
 
-def check_cache(record, stock):
+def check_cache(record, stock, *, require_current=True):
     replay = record['replay']
-    verify(replay)
-    verify(stock)
+    verify(replay, require_current=require_current)
+    verify(stock, require_current=require_current)
     family = replay['ecs_family']
     spec, _, _, _ = fixtures(family)
     require(family == stock['ecs_family'] and replay['runtime_source'] == stock['runtime_source']

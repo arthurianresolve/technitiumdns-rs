@@ -195,3 +195,44 @@ cached proofs. Verify standalone answers, truncation, downstream validation
 and cross-key rollover. The repeated client reads did not measure upstream
 cache work. Pinned-C# comparison, Rust authoritative signing and independent
 review remain open. [Draft-07 §5.4](https://www.ietf.org/archive/id/draft-kaizer-dnsop-ml-dsa-mtl-dnssec-07.html#section-5.4)
+
+## Response-local ladder deduplication
+
+At `72ac421`, the native resolver renders a complete algorithm-19 RRSIG first.
+A later authenticated RRSIG with the same signer, key tag and identical signed
+ladder carries only its own authentication path. The set of emitted ladders
+starts empty for every reply and follows the selected answer and authority
+records in wire order. Cache entries retain their full proofs. Direct RRSIG
+queries keep the full form.
+
+| Measured outcome on the same signed zone | Rust at `5dc1b6f` | Rust at `72ac421` | MTL-Unbound |
+|---|---:|---:|---:|
+| Authenticated NXDOMAIN over TCP | 5,513 bytes | 2,989 bytes | 2,992 bytes |
+| Bytes in repeated signed ladders | 2,524 | 0 | 0 |
+
+All 12 isolated fork trials passed again. On both denial reads the Rust TCP
+reply contained a full NSEC proof followed by a condensed SOA proof. The
+1,232-byte UDP schedule returned TC and no partial proof. Four Rust trials
+each ran two fresh downstream MTL-Unbound processes forwarding to Rust over
+TCP. With the fixture KSK, both denial reads and a standalone A authenticated.
+With a changed anchor all three returned SERVFAIL with AD clear. These 24
+downstream replies supplement the 60 direct client replies. The Rust
+regression compares both cold and cached rendering to the independent wire
+fixture, checks cached proof bytes and separates different signers, key tags,
+proof status and ladder bytes. A live rollover, pinned C# comparison, MC/DC
+and independent review remain open.
+[Paired fork record](pq-dnssec-mtl-forks-72ac421.json) · [Renderer and regression](../../crates/tdns-resolver/src/reply.rs)
+
+The source-bound [42-workload algorithm suite](pq-dnssec-algorithms-72ac421.json)
+and [55-scenario policy suite](pq-dnssec-policy-72ac421.json) each passed twice.
+The [BIND IPv6 forwarding trials](pq-dnssec-bind-ipv6-72ac421.json) and
+[IPv4 iterative rerun](pq-dnssec-bind-iterative-72ac421.json) retained the
+algorithm-18 outcomes. The first IPv6 capture was discarded when a concurrent
+Cargo build replaced its executable. The published capture used a dedicated
+build directory and verified the executable digest before and after the trials.
+
+Locked offline Rust 1.99.1 workspace tests passed with default features (959
+passed, 14 ignored) and with `tdnsd/dnscrypt` (964 passed, 14 ignored).
+Strict all-target workspace Clippy passed for both builds. The explicit PQ
+replays above ran separately from the ordinary workspace suites. The offline
+evidence verifier passed 290 tests.

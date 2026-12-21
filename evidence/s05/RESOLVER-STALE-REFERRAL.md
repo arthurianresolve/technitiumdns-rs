@@ -245,6 +245,11 @@ The recovery verifier also compares prime and active-retry cache snapshots to th
 [Recovery controls](../../tools/reference/test_recovery_evidence.py) ·
 [Cache-key controls](../../tools/reference/test_observe_stale_referral_cache.py)
 
+At `72ac421`, stock and observer runs again retained the stale A with an
+active retry after the referral and cleared it on fresh replacement under both
+deadline orders. The late-failure pair removed the expired entry and cleared
+the cached failure on recovery. [Deadline-order rerun](resolver-stale-referral-recovery-72ac421.json) · [Failure publications](resolver-expired-stale-cache-72ac421.json)
+
 ## Reproduce
 
 Run from the repository root with the pinned isolated reference build present:

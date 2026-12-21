@@ -44,3 +44,20 @@ class MtlForkEvidenceTests(unittest.TestCase):
                 with self.subTest(client=trial['client'], field=field), patch.dict(denial, {field: value}):
                     with self.assertRaisesRegex(ValueError, 'proof encoding'):
                         check_trials(self.trials)
+
+    def test_downstream_controls(self):
+        path = ROOT / 'evidence/s05/pq-dnssec-mtl-forks-72ac421.json'
+        trials = json.loads(path.read_bytes())['trials']
+        rust = trials[0]
+        good, bad = rust['downstream']
+        for target, changes, reason in [
+            (rust['denial_udp'], {'proofs': [[47, 'full']]}, 'truncated denial'),
+            (good, {'pid': rust['pids'][1]}, 'process identity'),
+            (bad, {'wrong_anchor': False}, 'wrong downstream anchor'),
+            (bad['replies'][0], {'ad': True}, 'downstream validation'),
+            (good['replies'][0], {'rcode': 2}, 'downstream validation'),
+            (rust['replies'][3], {'repeated_ladder_bytes': 2524}, 'proof encoding'),
+        ]:
+            with self.subTest(changes=changes), patch.dict(target, changes):
+                with self.assertRaisesRegex(ValueError, reason):
+                    check_trials(trials, compact=True)
