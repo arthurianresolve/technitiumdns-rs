@@ -35,39 +35,39 @@
       "inventory": "incomplete",
       "eligible_release_profile_harness_pairs": 0,
       "shared_release_profile_harness_pairs": 0,
-      "observed_daemon_release_pairs": 10,
-      "eligible_daemon_release_pairs": 10,
+      "observed_daemon_release_pairs": 14,
+      "eligible_daemon_release_pairs": 14,
       "release_candidate_sites": 25,
       "release_mapping_disparity_sites": 0,
       "release_complementary_singleton_candidates": 0,
       "release_folded_sites": 12,
-      "mapped_unpaired_occurrences": 27
+      "mapped_unpaired_occurrences": 23
     },
     "S03-EGRESS": {
       "eligible_test_build_pairs": 0,
       "inventory": "incomplete",
       "eligible_release_profile_harness_pairs": 11,
       "shared_release_profile_harness_pairs": 0,
-      "observed_daemon_release_pairs": 20,
-      "eligible_daemon_release_pairs": 20,
+      "observed_daemon_release_pairs": 22,
+      "eligible_daemon_release_pairs": 22,
       "release_candidate_sites": 59,
       "release_mapping_disparity_sites": 0,
       "release_complementary_singleton_candidates": 0,
       "release_folded_sites": 17,
-      "mapped_unpaired_occurrences": 76
+      "mapped_unpaired_occurrences": 74
     },
     "S03-EARLY": {
       "eligible_test_build_pairs": 0,
       "inventory": "incomplete",
       "eligible_release_profile_harness_pairs": 1,
       "shared_release_profile_harness_pairs": 2,
-      "observed_daemon_release_pairs": 6,
-      "eligible_daemon_release_pairs": 6,
+      "observed_daemon_release_pairs": 40,
+      "eligible_daemon_release_pairs": 40,
       "release_candidate_sites": 54,
       "release_mapping_disparity_sites": 0,
       "release_complementary_singleton_candidates": 0,
       "release_folded_sites": 46,
-      "mapped_unpaired_occurrences": 156
+      "mapped_unpaired_occurrences": 122
     },
     "S03-TLS-POLICY": {
       "eligible_test_build_pairs": 0,
@@ -106,5 +106,6 @@
   "release_folded_locations": 94,
   "daemon_matrix_report": "daemon-matrix.json",
   "daemon_branch_ledger": "daemon-branch-ledger.json",
-  "mapped_unpaired_occurrences": 277
+  "mapped_unpaired_occurrences": 237,
+  "daemon_stream_report": "daemon-streams.json"
 }

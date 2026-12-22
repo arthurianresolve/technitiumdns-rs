@@ -17,10 +17,11 @@ from verify_s03_dot_policy import validate as validate_dot_policy
 
 COMMIT = '25cdaf3ca3620f66f2eece1454dcac5a3747ff9b'
 CHECKSUMS = {
+    'evidence/s03/daemon-streams.json': '106f65386776a44e78f8735bbe656984cde6672abc5fe2014d98af4251f66426',
     'evidence/s03/release-reconciliation.json': '44616acd651404c36eebf85913cc1ec099f3cc5f766251abb222029addd0a781',
     'evidence/s03/daemon-matrix.json': 'a1c9e543fff8ff2a111997d59631de49215fa1ef6e4a978e00038a29406b9e60',
-    'evidence/s03/daemon-branch-ledger.json': '39a437557ff0761d8eb7a376932bf1b6a7f2ca2e69d1c116f4e081b686c8273b',
-    'evidence/s03/critical-coverage-status.json': '818ed22013150c2b9f54ff3cf80e25c8eb1522adf1fee89b3dcf55397cf05398',
+    'evidence/s03/daemon-branch-ledger.json': '8c90f591791ee68d1501ca06e85294e1db557b8dd3c1c736b7665dd345f7d654',
+    'evidence/s03/critical-coverage-status.json': '14436e81a2156833066c97187840f770de304bf0f357931e7f3cd3ce7ce4b8fc',
     'evidence/s03/recursion-counter-replay-25cdaf3.json': '12ab567561fae5611ed66586565b7751058dd4102010ae9b02db5fd7e7709394',
     'evidence/s03/udp-counter-replay-25cdaf3.json': 'f1915dc865804858a5551eff75e5aaa9484ae201a108d52eb48e502f1c48d156',
     'evidence/s03/udp-destination-decisions-25cdaf3.json': 'c82bafd8fc1efe31d6e7ad1c9da4930c02efb103b2c1717c36c9716df377ae9f',
@@ -926,6 +927,7 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
             and all({key: value[field] for key, value in status['critical_scopes'].items()}
                     == branch_ledger['paired']
                     for field in ('observed_daemon_release_pairs', 'eligible_daemon_release_pairs'))
+            and status['daemon_stream_report'] == 'daemon-streams.json'
             and status['daemon_matrix_report'] == 'daemon-matrix.json'
             and status['daemon_branch_ledger'] == 'daemon-branch-ledger.json'
             and status['mapped_unpaired_occurrences'] == sum(branch_ledger['unpaired'].values())
@@ -1060,7 +1062,8 @@ def verify(root):
         reports['evidence/s03/release-instrumentation-a7dd593.json'])
     validate_reconciliation(root, reports['evidence/s03/release-reconciliation.json'],
                             release_occurrences)
-    branch_ledger = ledger(root, release_occurrences, reports['evidence/s03/daemon-matrix.json'])
+    branch_ledger = ledger(root, release_occurrences, reports['evidence/s03/daemon-matrix.json'],
+                           reports['evidence/s03/daemon-streams.json'])
     require(branch_ledger == reports['evidence/s03/daemon-branch-ledger.json'],
             'S03 daemon branch ledger differs')
     validate_status(root, reports['evidence/s03/critical-coverage-status.json'],

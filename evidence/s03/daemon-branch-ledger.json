@@ -1,21 +1,20 @@
 {
   "schema": "technitiumdns-rs.s03-daemon-branch-ledger.v1",
   "occurrence_sha256": "4699678c1db82f970cf4704de1826723dcd2b76e46ef5b36a03037769cb33f72",
-  "rule": "unique-cause-compatible/matrix-v1",
   "review_status": "pending independent review",
   "paired": {
     "S03-RECURSE": 20,
-    "S03-UDP": 10,
+    "S03-UDP": 14,
     "S03-TLS-POLICY": 16,
-    "S03-EARLY": 6,
-    "S03-EGRESS": 20,
+    "S03-EARLY": 40,
+    "S03-EGRESS": 22,
     "S03-UDP-DEST": 6
   },
   "unpaired": {
-    "S03-UDP": 27,
+    "S03-UDP": 23,
     "S03-RECURSE": 4,
-    "S03-EGRESS": 76,
-    "S03-EARLY": 156,
+    "S03-EGRESS": 74,
+    "S03-EARLY": 122,
     "S03-TLS-POLICY": 8,
     "S03-UDP-DEST": 6
   },
@@ -27,7 +26,8 @@
       "line": 244,
       "column": 35,
       "branch_index": 0,
-      "pair": "S03-RECURSE.dispatch.allowed.C1"
+      "pair": "S03-RECURSE.dispatch.allowed.C1",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "0.1",
@@ -54,7 +54,8 @@
           false
         ],
         "non_target_proof": "Resolver configured for both clients."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "1.0",
@@ -63,7 +64,8 @@
       "line": 244,
       "column": 46,
       "branch_index": 1,
-      "pair": "S03-RECURSE.dispatch_resolver.C2"
+      "pair": "S03-RECURSE.dispatch_resolver.C2",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "1.1",
@@ -90,7 +92,8 @@
           false
         ],
         "non_target_proof": "Explicit client admission stays true."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "2.0",
@@ -99,7 +102,8 @@
       "line": 323,
       "column": 16,
       "branch_index": 3,
-      "pair": "S03-UDP.kind_any.323:16"
+      "pair": "S03-UDP.kind_any.323:16",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "2.1",
@@ -125,7 +129,8 @@
           true
         ],
         "non_target_proof": "UDP fixed, only QTYPE changes."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "3.0",
@@ -160,7 +165,8 @@
           true
         ],
         "non_target_proof": "Same authoritative owner, type A versus ANY."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "4.0",
@@ -196,7 +202,8 @@
           false
         ],
         "non_target_proof": "Same admitted client and active resolver."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "5.0",
@@ -232,7 +239,8 @@
           false
         ],
         "non_target_proof": "RD set on both requests."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "6.0",
@@ -268,7 +276,8 @@
           true
         ],
         "non_target_proof": "Both UDP questions have type A."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "7.0",
@@ -304,7 +313,8 @@
           true
         ],
         "non_target_proof": "Both clients can recurse and set RD."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "8.0",
@@ -313,7 +323,8 @@
       "line": 372,
       "column": 12,
       "branch_index": 9,
-      "pair": "S03-RECURSE.guard.C1.S03-RECURSE-001.S03-RECURSE-002"
+      "pair": "S03-RECURSE.guard.C1.S03-RECURSE-001.S03-RECURSE-002",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "8.1",
@@ -340,7 +351,8 @@
           true
         ],
         "non_target_proof": "The same client is admitted by both policies."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "9.0",
@@ -349,7 +361,8 @@
       "line": 372,
       "column": 42,
       "branch_index": 10,
-      "pair": "S03-RECURSE.guard.C2.S03-RECURSE-001.S03-RECURSE-003"
+      "pair": "S03-RECURSE.guard.C2.S03-RECURSE-001.S03-RECURSE-003",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "9.1",
@@ -376,7 +389,8 @@
           true
         ],
         "non_target_proof": "Both ANY questions set RD."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "10.0",
@@ -385,7 +399,8 @@
       "line": 375,
       "column": 12,
       "branch_index": 11,
-      "pair": "S03-UDP.any_udp_route.375:12"
+      "pair": "S03-UDP.any_udp_route.375:12",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "10.1",
@@ -411,7 +426,8 @@
           true
         ],
         "non_target_proof": "Native miss with RD and permission, A versus ANY."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "11.0",
@@ -420,7 +436,8 @@
       "line": 392,
       "column": 12,
       "branch_index": 14,
-      "pair": "S03-RECURSE.route_resolver.C1"
+      "pair": "S03-RECURSE.route_resolver.C1",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "11.1",
@@ -446,7 +463,8 @@
           true
         ],
         "non_target_proof": "Same explicit allow policy with and without a resolver."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "12.0",
@@ -490,7 +508,8 @@
           true
         ],
         "non_target_proof": "Native TLS route with required versus default policy."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "14.0",
@@ -642,7 +661,8 @@
           true
         ],
         "non_target_proof": "Same DoT listener identity and TLS 1.2 peer."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "22.0",
@@ -668,7 +688,8 @@
           true
         ],
         "non_target_proof": "Same DoT trust input under both policies."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "23.0",
@@ -677,7 +698,7 @@
       "line": 46,
       "column": 24,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "23.1",
@@ -695,7 +716,26 @@
       "line": 47,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOH2-GOOD",
+          "S03-STREAM-NATIVE-DOH2-NO-ALPN"
+        ],
+        "operands": [
+          "23.0",
+          "24.0"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both TLS handshakes completed."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "24.1",
@@ -722,7 +762,8 @@
           false
         ],
         "non_target_proof": "Both TLS handshakes completed."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "25.0",
@@ -803,7 +844,7 @@
       "line": 32,
       "column": 9,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "29.1",
@@ -812,7 +853,7 @@
       "line": 32,
       "column": 9,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "30.0",
@@ -821,7 +862,7 @@
       "line": 46,
       "column": 20,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "30.1",
@@ -830,7 +871,7 @@
       "line": 46,
       "column": 20,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "31.0",
@@ -839,7 +880,7 @@
       "line": 63,
       "column": 20,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "31.1",
@@ -848,7 +889,7 @@
       "line": 63,
       "column": 20,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "32.0",
@@ -857,7 +898,7 @@
       "line": 93,
       "column": 9,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "32.1",
@@ -866,7 +907,7 @@
       "line": 93,
       "column": 9,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "33.0",
@@ -875,7 +916,7 @@
       "line": 106,
       "column": 19,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "independence or invocation unproven"
     },
     {
       "slot": "33.1",
@@ -884,7 +925,7 @@
       "line": 106,
       "column": 19,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "independence or invocation unproven"
     },
     {
       "slot": "34.0",
@@ -911,7 +952,25 @@
       "line": 114,
       "column": 16,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-H3-SMALL",
+          "S03-STREAM-NATIVE-H3-LARGE"
+        ],
+        "operands": [
+          "35.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Last chunk of a POST without Content-Length. Overflow immediately returns 413."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "35.1",
@@ -920,7 +979,25 @@
       "line": 114,
       "column": 16,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-H3-SMALL",
+          "S03-STREAM-CONFIGURED-H3-LARGE"
+        ],
+        "operands": [
+          "35.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Last chunk of a POST without Content-Length. Overflow immediately returns 413."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "36.0",
@@ -929,7 +1006,25 @@
       "line": 126,
       "column": 20,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-H3-POST",
+          "S03-STREAM-NATIVE-H3-MISMATCH"
+        ],
+        "operands": [
+          "36.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same POST body, declared length correct versus one byte larger."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "36.1",
@@ -938,7 +1033,25 @@
       "line": 126,
       "column": 20,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-H3-POST",
+          "S03-STREAM-CONFIGURED-H3-MISMATCH"
+        ],
+        "operands": [
+          "36.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same POST body, declared length correct versus one byte larger."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "37.0",
@@ -947,7 +1060,7 @@
       "line": 170,
       "column": 8,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "37.1",
@@ -956,7 +1069,7 @@
       "line": 170,
       "column": 8,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "38.0",
@@ -1109,7 +1222,7 @@
       "line": 43,
       "column": 20,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "46.1",
@@ -1118,7 +1231,7 @@
       "line": 43,
       "column": 20,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "47.0",
@@ -1127,7 +1240,25 @@
       "line": 49,
       "column": 21,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-IDLE",
+          "S03-STREAM-NATIVE-DOQ-GOOD"
+        ],
+        "operands": [
+          "47.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First accept result before connection close, zero versus one request."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "47.1",
@@ -1136,7 +1267,25 @@
       "line": 49,
       "column": 21,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-IDLE",
+          "S03-STREAM-CONFIGURED-DOQ-GOOD"
+        ],
+        "operands": [
+          "47.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First accept result before connection close, zero versus one request."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "48.0",
@@ -1145,7 +1294,7 @@
       "line": 51,
       "column": 20,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "48.1",
@@ -1154,7 +1303,7 @@
       "line": 51,
       "column": 20,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "49.0",
@@ -1163,7 +1312,7 @@
       "line": 55,
       "column": 20,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "49.1",
@@ -1172,7 +1321,7 @@
       "line": 55,
       "column": 20,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "50.0",
@@ -1181,7 +1330,25 @@
       "line": 99,
       "column": 9,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-PREFIX",
+          "S03-STREAM-NATIVE-DOQ-GOOD"
+        ],
+        "operands": [
+          "50.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "A single octet versus a complete length prefix."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "50.1",
@@ -1190,7 +1357,25 @@
       "line": 99,
       "column": 9,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-PREFIX",
+          "S03-STREAM-CONFIGURED-DOQ-GOOD"
+        ],
+        "operands": [
+          "50.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "A single octet versus a complete length prefix."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "51.0",
@@ -1199,7 +1384,27 @@
       "line": 103,
       "column": 8,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-GOOD",
+          "S03-STREAM-NATIVE-DOQ-LENGTH"
+        ],
+        "operands": [
+          "51.0",
+          "52.0",
+          "53.0"
+        ],
+        "traces": [
+          "FFF",
+          "T--"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same 30-byte payload and zero ID, only prefix differs."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "51.1",
@@ -1208,7 +1413,27 @@
       "line": 103,
       "column": 8,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-GOOD",
+          "S03-STREAM-CONFIGURED-DOQ-LENGTH"
+        ],
+        "operands": [
+          "51.1",
+          "52.1",
+          "53.1"
+        ],
+        "traces": [
+          "FFF",
+          "T--"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same 30-byte payload and zero ID, only prefix differs."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "52.0",
@@ -1217,7 +1442,27 @@
       "line": 104,
       "column": 12,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-GOOD",
+          "S03-STREAM-NATIVE-DOQ-SHORT"
+        ],
+        "operands": [
+          "51.0",
+          "52.0",
+          "53.0"
+        ],
+        "traces": [
+          "FFF",
+          "FT-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both lengths match their payloads. Both IDs are zero."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "52.1",
@@ -1226,7 +1471,27 @@
       "line": 104,
       "column": 12,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-GOOD",
+          "S03-STREAM-CONFIGURED-DOQ-SHORT"
+        ],
+        "operands": [
+          "51.1",
+          "52.1",
+          "53.1"
+        ],
+        "traces": [
+          "FFF",
+          "FT-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both lengths match their payloads. Both IDs are zero."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "53.0",
@@ -1235,7 +1500,27 @@
       "line": 105,
       "column": 12,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-GOOD",
+          "S03-STREAM-NATIVE-DOQ-ID"
+        ],
+        "operands": [
+          "51.0",
+          "52.0",
+          "53.0"
+        ],
+        "traces": [
+          "FFF",
+          "FFT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same length and question, only the DNS ID changes."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "53.1",
@@ -1244,7 +1529,27 @@
       "line": 105,
       "column": 12,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-GOOD",
+          "S03-STREAM-CONFIGURED-DOQ-ID"
+        ],
+        "operands": [
+          "51.1",
+          "52.1",
+          "53.1"
+        ],
+        "traces": [
+          "FFF",
+          "FFT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same length and question, only the DNS ID changes."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "54.0",
@@ -1253,7 +1558,7 @@
       "line": 111,
       "column": 9,
       "branch_index": 4,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "54.1",
@@ -1262,7 +1567,7 @@
       "line": 111,
       "column": 9,
       "branch_index": 4,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "55.0",
@@ -1271,7 +1576,25 @@
       "line": 128,
       "column": 9,
       "branch_index": 5,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-IGNORE",
+          "S03-STREAM-NATIVE-DOQ-GOOD"
+        ],
+        "operands": [
+          "55.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "A response packet versus a query, both with zero ID."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "55.1",
@@ -1280,7 +1603,25 @@
       "line": 128,
       "column": 9,
       "branch_index": 5,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-IGNORE",
+          "S03-STREAM-CONFIGURED-DOQ-GOOD"
+        ],
+        "operands": [
+          "55.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "A response packet versus a query, both with zero ID."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "56.0",
@@ -1289,7 +1630,7 @@
       "line": 132,
       "column": 8,
       "branch_index": 6,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "56.1",
@@ -1298,7 +1639,7 @@
       "line": 132,
       "column": 8,
       "branch_index": 6,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "57.0",
@@ -1307,7 +1648,7 @@
       "line": 133,
       "column": 12,
       "branch_index": 7,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "57.1",
@@ -1316,7 +1657,7 @@
       "line": 133,
       "column": 12,
       "branch_index": 7,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "58.0",
@@ -1342,7 +1683,8 @@
           true
         ],
         "non_target_proof": "DoQ CA file contains one certificate versus none."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "59.0",
@@ -1530,7 +1872,8 @@
           true
         ],
         "non_target_proof": "DoT CA file contains one certificate versus none."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "69.0",
@@ -1556,7 +1899,8 @@
           true
         ],
         "non_target_proof": "Same outbound DoT route and trust input."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "70.0",
@@ -1582,7 +1926,8 @@
           true
         ],
         "non_target_proof": "One TLS route with dot versus h2 ALPN."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "71.0",
@@ -1645,7 +1990,26 @@
       "line": 180,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-EGRESS-SOURCE-IPV4-VALID",
+          "S03-EGRESS-SOURCE-IPV4-UNSPECIFIED"
+        ],
+        "operands": [
+          "75.0",
+          "79.0"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Only one source family configured. The other Option is None."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "76.0",
@@ -1654,7 +2018,8 @@
       "line": 180,
       "column": 34,
       "branch_index": 0,
-      "pair": "S03-EGRESS-SOURCE.ipv4-unspecified.C1"
+      "pair": "S03-EGRESS-SOURCE.ipv4-unspecified.C1",
+      "rule": "masking"
     },
     {
       "slot": "77.0",
@@ -1663,7 +2028,8 @@
       "line": 180,
       "column": 57,
       "branch_index": 1,
-      "pair": "S03-EGRESS-SOURCE.ipv4-multicast.C1"
+      "pair": "S03-EGRESS-SOURCE.ipv4-multicast.C1",
+      "rule": "masking"
     },
     {
       "slot": "78.0",
@@ -1672,7 +2038,8 @@
       "line": 180,
       "column": 78,
       "branch_index": 2,
-      "pair": "S03-EGRESS-SOURCE.ipv4-broadcast.C1"
+      "pair": "S03-EGRESS-SOURCE.ipv4-broadcast.C1",
+      "rule": "masking"
     },
     {
       "slot": "79.0",
@@ -1681,7 +2048,26 @@
       "line": 181,
       "column": 16,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-EGRESS-SOURCE-IPV6-VALID",
+          "S03-EGRESS-SOURCE-IPV6-UNSPECIFIED"
+        ],
+        "operands": [
+          "75.0",
+          "79.0"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Only one source family configured. The other Option is None."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "80.0",
@@ -1690,7 +2076,8 @@
       "line": 183,
       "column": 17,
       "branch_index": 0,
-      "pair": "S03-EGRESS-SOURCE.ipv6-unspecified.C1"
+      "pair": "S03-EGRESS-SOURCE.ipv6-unspecified.C1",
+      "rule": "masking"
     },
     {
       "slot": "81.0",
@@ -1699,7 +2086,8 @@
       "line": 184,
       "column": 24,
       "branch_index": 1,
-      "pair": "S03-EGRESS-SOURCE.ipv6-multicast.C1"
+      "pair": "S03-EGRESS-SOURCE.ipv6-multicast.C1",
+      "rule": "masking"
     },
     {
       "slot": "82.0",
@@ -1708,7 +2096,8 @@
       "line": 185,
       "column": 24,
       "branch_index": 2,
-      "pair": "S03-EGRESS-SOURCE.ipv6-mapped.C1"
+      "pair": "S03-EGRESS-SOURCE.ipv6-mapped.C1",
+      "rule": "masking"
     },
     {
       "slot": "83.0",
@@ -1717,7 +2106,8 @@
       "line": 186,
       "column": 25,
       "branch_index": 3,
-      "pair": "S03-EGRESS-SOURCE.ipv6-linklocal.C1"
+      "pair": "S03-EGRESS-SOURCE.ipv6-linklocal.C1",
+      "rule": "masking"
     },
     {
       "slot": "84.0",
@@ -1726,7 +2116,8 @@
       "line": 186,
       "column": 55,
       "branch_index": 4,
-      "pair": "S03-EGRESS-SOURCE.ipv6-scope.C1"
+      "pair": "S03-EGRESS-SOURCE.ipv6-scope.C1",
+      "rule": "masking"
     },
     {
       "slot": "85.0",
@@ -1735,7 +2126,8 @@
       "line": 187,
       "column": 24,
       "branch_index": 5,
-      "pair": "S03-EGRESS-SOURCE.ipv6-port.C1"
+      "pair": "S03-EGRESS-SOURCE.ipv6-port.C1",
+      "rule": "masking"
     },
     {
       "slot": "86.0",
@@ -1770,7 +2162,8 @@
           true
         ],
         "non_target_proof": "Namespace-local unicast versus loopback upstream."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "88.0",
@@ -1796,7 +2189,8 @@
           true
         ],
         "non_target_proof": "Kernel-selected source for both loopback families."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "89.0",
@@ -2012,7 +2406,8 @@
           true
         ],
         "non_target_proof": "Both upstream endpoints are IPv6 socket addresses."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "98.0",
@@ -2021,7 +2416,25 @@
       "line": 167,
       "column": 24,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-UDP-GOOD",
+          "S03-STREAM-NATIVE-PROXY-UDP-GOOD"
+        ],
+        "operands": [
+          "98.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same DNS request with PROXY disabled versus enabled."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "98.1",
@@ -2047,7 +2460,8 @@
           true
         ],
         "non_target_proof": "Plain versus trusted PROXY UDP listener."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "99.0",
@@ -2092,7 +2506,25 @@
       "line": 187,
       "column": 46,
       "branch_index": 3,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-UDP-GOOD",
+          "S03-STREAM-NATIVE-PROXY-UDP-GOOD"
+        ],
+        "operands": [
+          "101.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same DNS request with PROXY disabled versus enabled."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "101.1",
@@ -2118,7 +2550,8 @@
           true
         ],
         "non_target_proof": "Same inner DNS packet, PROXY v2 LOCAL on the trusted listener."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "102.0",
@@ -2127,7 +2560,25 @@
       "line": 188,
       "column": 25,
       "branch_index": 4,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-PROXY-UDP-DROP",
+          "S03-STREAM-NATIVE-PROXY-UDP-GOOD"
+        ],
+        "operands": [
+          "102.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same trusted client without versus with the required PROXY header."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "102.1",
@@ -2153,7 +2604,8 @@
           true
         ],
         "non_target_proof": "Same trusted peer with and without the PROXY v2 header."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "103.0",
@@ -2162,7 +2614,25 @@
       "line": 193,
       "column": 20,
       "branch_index": 5,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-UDP-GOOD",
+          "S03-STREAM-NATIVE-UDP-SHORT"
+        ],
+        "operands": [
+          "103.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One whole packet versus an eleven-byte packet."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "103.1",
@@ -2188,7 +2658,8 @@
           true
         ],
         "non_target_proof": "One request of valid size versus eleven bytes."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "104.0",
@@ -2260,7 +2731,8 @@
           true
         ],
         "non_target_proof": "First call is the kernel peer. Both peer and listener are IPv6 socket addresses."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "108.0",
@@ -2269,7 +2741,7 @@
       "line": 293,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "108.1",
@@ -2287,7 +2759,7 @@
       "line": 293,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "108.3",
@@ -2305,7 +2777,7 @@
       "line": 293,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "108.5",
@@ -2323,7 +2795,7 @@
       "line": 293,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "108.7",
@@ -2332,7 +2804,7 @@
       "line": 293,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "109.0",
@@ -2341,7 +2813,7 @@
       "line": 296,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "109.1",
@@ -2359,7 +2831,7 @@
       "line": 296,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "109.3",
@@ -2377,7 +2849,7 @@
       "line": 296,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "109.5",
@@ -2395,7 +2867,7 @@
       "line": 296,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "109.7",
@@ -2404,7 +2876,7 @@
       "line": 296,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "110.0",
@@ -2557,7 +3029,7 @@
       "line": 306,
       "column": 24,
       "branch_index": 4,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "112.1",
@@ -2575,7 +3047,7 @@
       "line": 306,
       "column": 24,
       "branch_index": 4,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "112.3",
@@ -2593,7 +3065,7 @@
       "line": 306,
       "column": 24,
       "branch_index": 4,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "112.5",
@@ -2611,7 +3083,7 @@
       "line": 306,
       "column": 24,
       "branch_index": 4,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "112.7",
@@ -2620,7 +3092,7 @@
       "line": 306,
       "column": 24,
       "branch_index": 4,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "113.0",
@@ -2629,7 +3101,7 @@
       "line": 309,
       "column": 28,
       "branch_index": 5,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "113.1",
@@ -2647,7 +3119,7 @@
       "line": 309,
       "column": 28,
       "branch_index": 5,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "113.3",
@@ -2665,7 +3137,7 @@
       "line": 309,
       "column": 28,
       "branch_index": 5,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "113.5",
@@ -2683,7 +3155,7 @@
       "line": 309,
       "column": 28,
       "branch_index": 5,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "113.7",
@@ -2692,7 +3164,7 @@
       "line": 309,
       "column": 28,
       "branch_index": 5,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "114.0",
@@ -2845,7 +3317,25 @@
       "line": 362,
       "column": 15,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOT-EOF",
+          "S03-STREAM-NATIVE-DOT-GOOD"
+        ],
+        "operands": [
+          "116.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First read sees EOF versus one complete frame."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "116.1",
@@ -2854,7 +3344,25 @@
       "line": 362,
       "column": 15,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOT-EOF",
+          "S03-STREAM-CONFIGURED-DOT-GOOD"
+        ],
+        "operands": [
+          "116.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First read sees EOF versus one complete frame."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "116.2",
@@ -2863,7 +3371,25 @@
       "line": 362,
       "column": 15,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-PROXY-TCP-EOF",
+          "S03-STREAM-NATIVE-PROXY-TCP-GOOD"
+        ],
+        "operands": [
+          "116.2"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First read sees EOF versus one complete frame."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "116.3",
@@ -2872,7 +3398,25 @@
       "line": 362,
       "column": 15,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-TCP-EOF",
+          "S03-STREAM-NATIVE-TCP-GOOD"
+        ],
+        "operands": [
+          "116.3"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First read sees EOF versus one complete frame."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "116.4",
@@ -2881,7 +3425,25 @@
       "line": 362,
       "column": 15,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-PROXY-TCP-EOF",
+          "S03-STREAM-CONFIGURED-PROXY-TCP-GOOD"
+        ],
+        "operands": [
+          "116.4"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First read sees EOF versus one complete frame."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "116.5",
@@ -2907,7 +3469,8 @@
           true
         ],
         "non_target_proof": "First read returns EOF versus a frame followed by EOF."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "117.0",
@@ -2916,7 +3479,25 @@
       "line": 376,
       "column": 20,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOT-IGNORE",
+          "S03-STREAM-NATIVE-DOT-GOOD"
+        ],
+        "operands": [
+          "117.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Response versus query with the same question."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "117.1",
@@ -2925,7 +3506,25 @@
       "line": 376,
       "column": 20,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOT-IGNORE",
+          "S03-STREAM-CONFIGURED-DOT-GOOD"
+        ],
+        "operands": [
+          "117.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Response versus query with the same question."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "117.2",
@@ -2934,7 +3533,25 @@
       "line": 376,
       "column": 20,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-PROXY-TCP-IGNORE",
+          "S03-STREAM-NATIVE-PROXY-TCP-GOOD"
+        ],
+        "operands": [
+          "117.2"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Response versus query with the same question."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "117.3",
@@ -2943,7 +3560,25 @@
       "line": 376,
       "column": 20,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-TCP-IGNORE",
+          "S03-STREAM-NATIVE-TCP-GOOD"
+        ],
+        "operands": [
+          "117.3"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Response versus query with the same question."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "117.4",
@@ -2952,7 +3587,25 @@
       "line": 376,
       "column": 20,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-PROXY-TCP-IGNORE",
+          "S03-STREAM-CONFIGURED-PROXY-TCP-GOOD"
+        ],
+        "operands": [
+          "117.4"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Response versus query with the same question."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "117.5",
@@ -2978,7 +3631,8 @@
           true
         ],
         "non_target_proof": "One framed DNS response versus one query."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "118.0",
@@ -2987,7 +3641,25 @@
       "line": 392,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOT-LENGTH",
+          "S03-STREAM-NATIVE-DOT-EOF"
+        ],
+        "operands": [
+          "118.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Prefix read returns two bytes versus zero."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "118.1",
@@ -2996,7 +3668,25 @@
       "line": 392,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-PROXY-TCP-LENGTH",
+          "S03-STREAM-NATIVE-PROXY-TCP-EOF"
+        ],
+        "operands": [
+          "118.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Prefix read returns two bytes versus zero."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "118.2",
@@ -3022,7 +3712,8 @@
           true
         ],
         "non_target_proof": "First prefix read returns two bytes versus EOF."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "119.0",
@@ -3031,7 +3722,25 @@
       "line": 397,
       "column": 8,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOT-GOOD",
+          "S03-STREAM-NATIVE-DOT-LENGTH"
+        ],
+        "operands": [
+          "119.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Valid frame versus an eleven-byte length."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "119.1",
@@ -3040,7 +3749,25 @@
       "line": 397,
       "column": 8,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-PROXY-TCP-GOOD",
+          "S03-STREAM-NATIVE-PROXY-TCP-LENGTH"
+        ],
+        "operands": [
+          "119.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Valid frame versus an eleven-byte length."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "119.2",
@@ -3066,7 +3793,8 @@
           true
         ],
         "non_target_proof": "One valid length versus an eleven-byte declaration."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "120.0",
@@ -3084,7 +3812,7 @@
       "line": 413,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "120.2",
@@ -3093,7 +3821,7 @@
       "line": 413,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "120.3",
@@ -3120,7 +3848,7 @@
       "line": 421,
       "column": 11,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "independence or invocation unproven"
     },
     {
       "slot": "121.2",
@@ -3129,7 +3857,7 @@
       "line": 421,
       "column": 11,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "independence or invocation unproven"
     },
     {
       "slot": "121.3",
@@ -3156,7 +3884,7 @@
       "line": 423,
       "column": 12,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "122.2",
@@ -3165,7 +3893,7 @@
       "line": 423,
       "column": 12,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "122.3",
@@ -3237,7 +3965,7 @@
       "line": 105,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "129.1",
@@ -3246,7 +3974,7 @@
       "line": 105,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "130.0",
@@ -3255,7 +3983,7 @@
       "line": 107,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "130.1",
@@ -3264,7 +3992,7 @@
       "line": 107,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "131.0",
@@ -3273,7 +4001,25 @@
       "line": 113,
       "column": 32,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-ALPN",
+          "S03-STREAM-NATIVE-DOQ-IDLE"
+        ],
+        "operands": [
+          "131.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "DoQ listener with incompatible versus matching ALPN."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "131.1",
@@ -3282,7 +4028,25 @@
       "line": 113,
       "column": 32,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-ALPN",
+          "S03-STREAM-CONFIGURED-DOQ-IDLE"
+        ],
+        "operands": [
+          "131.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "DoQ listener with incompatible versus matching ALPN."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "132.0",
@@ -3308,7 +4072,8 @@
           true
         ],
         "non_target_proof": "Same DoT listener with a certificate versus empty PEM."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "133.0",
@@ -3335,7 +4100,8 @@
           true
         ],
         "non_target_proof": "Both listeners use default key exchange."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "134.0",
@@ -3344,7 +4110,8 @@
       "line": 77,
       "column": 41,
       "branch_index": 1,
-      "pair": "S03-TLS-POLICY.dot.policy"
+      "pair": "S03-TLS-POLICY.dot.policy",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "135.0",
@@ -3353,7 +4120,25 @@
       "line": 117,
       "column": 24,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOT-HYBRID",
+          "S03-STREAM-NATIVE-DOT-GOOD"
+        ],
+        "operands": [
+          "135.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "DoT handshake succeeds versus rejection of a TLS 1.2 peer."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "135.1",
@@ -3362,7 +4147,8 @@
       "line": 117,
       "column": 24,
       "branch_index": 0,
-      "pair": "S03-EARLY.dot.handshake"
+      "pair": "S03-EARLY.dot.handshake",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "136.0",
@@ -3371,7 +4157,8 @@
       "line": 18,
       "column": 12,
       "branch_index": 0,
-      "pair": "S03-UDP-DEST-D01"
+      "pair": "S03-UDP-DEST-D01",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "137.0",
@@ -3397,7 +4184,8 @@
           true
         ],
         "non_target_proof": "First receive on the sole socket. Its bound address is immutable across polls."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "138.0",
@@ -3406,7 +4194,8 @@
       "line": 44,
       "column": 23,
       "branch_index": 0,
-      "pair": "S03-UDP-DEST-D03"
+      "pair": "S03-UDP-DEST-D03",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "139.0",
@@ -3441,7 +4230,8 @@
           true
         ],
         "non_target_proof": "One datagram at the wildcard socket, valid versus larger than the receive buffer."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "141.0",
@@ -3467,7 +4257,8 @@
           true
         ],
         "non_target_proof": "Single IPv6 packet on the same wildcard listener, loopback versus link-local destination."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "142.0",
@@ -3592,7 +4383,8 @@
           true
         ],
         "non_target_proof": "Same 512-byte UDP budget with 32 A records versus one."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "154.0",
@@ -3663,7 +4455,8 @@
           true
         ],
         "non_target_proof": "No identity versus the certificate and key for DoT."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "160.0",
@@ -3689,7 +4482,8 @@
           true
         ],
         "non_target_proof": "Only listener key exchange policy changes."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "161.0",
@@ -3716,7 +4510,8 @@
           false
         ],
         "non_target_proof": "Both forwarding configurations have no peers."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "162.0",
@@ -3743,7 +4538,8 @@
           false
         ],
         "non_target_proof": "The stale window is ten seconds."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "163.0",
@@ -3770,7 +4566,8 @@
           false
         ],
         "non_target_proof": "Both forwarding configurations have no peers."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "164.0",
@@ -3797,7 +4594,8 @@
           false
         ],
         "non_target_proof": "The outbound source is 127.0.0.1."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "165.0",
@@ -3806,7 +4604,8 @@
       "line": 681,
       "column": 28,
       "branch_index": 4,
-      "pair": "S03-RECURSE.start.resolver.C1"
+      "pair": "S03-RECURSE.start.resolver.C1",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "166.0",
@@ -3815,7 +4614,8 @@
       "line": 681,
       "column": 44,
       "branch_index": 5,
-      "pair": "S03-RECURSE.start.policy.C2"
+      "pair": "S03-RECURSE.start.policy.C2",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "167.0",
@@ -3824,7 +4624,8 @@
       "line": 694,
       "column": 13,
       "branch_index": 0,
-      "pair": "S03-RECURSE.client.network.C1"
+      "pair": "S03-RECURSE.client.network.C1",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "168.0",
@@ -3833,7 +4634,8 @@
       "line": 697,
       "column": 21,
       "branch_index": 1,
-      "pair": "S03-RECURSE.client.default.C1"
+      "pair": "S03-RECURSE.client.default.C1",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "169.0",
@@ -3842,7 +4644,8 @@
       "line": 697,
       "column": 41,
       "branch_index": 2,
-      "pair": "S03-RECURSE.client.loopback.C2"
+      "pair": "S03-RECURSE.client.loopback.C2",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "170.0",
@@ -3851,7 +4654,8 @@
       "line": 702,
       "column": 25,
       "branch_index": 6,
-      "pair": "S03-RECURSE.start.dispatcher.C1"
+      "pair": "S03-RECURSE.start.dispatcher.C1",
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "171.0",
@@ -3886,7 +4690,8 @@
           true
         ],
         "non_target_proof": "One DoT forward target under each policy."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "173.0",
@@ -3921,7 +4726,8 @@
           true
         ],
         "non_target_proof": "One HTTPS forward target under each policy."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "175.0",
@@ -3956,7 +4762,8 @@
           true
         ],
         "non_target_proof": "One QUIC forward target under each policy."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "177.0",
@@ -4012,7 +4819,8 @@
           false
         ],
         "non_target_proof": "No IPv6 override, upstream or forwarding file."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "181.0",
@@ -4041,7 +4849,8 @@
           false
         ],
         "non_target_proof": "No IPv4 override, upstream or forwarding file."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "182.0",
@@ -4070,7 +4879,8 @@
           false
         ],
         "non_target_proof": "Same IPv4 override, no IPv6 override or forwarding file."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "183.0",
@@ -4099,7 +4909,8 @@
           false
         ],
         "non_target_proof": "Same IPv4 override, no IPv6 override or upstream."
-      }
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "184.0",
@@ -4125,7 +4936,8 @@
           true
         ],
         "non_target_proof": "Same native TLS setup under each policy."
-      }
+      },
+      "rule": "unique-cause-compatible"
     }
   ]
 }
