@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 
 from compare_policy_lists import require
+from verify_s03_matrix import ledger, validate_reconciliation
 from compare_wildcard_udp import compare, frozen_reference
 from verify_s03_daemon_egress import validate as validate_daemon_egress_sources
 from verify_s03_recursion_availability import validate as validate_recursion_availability
@@ -16,7 +17,10 @@ from verify_s03_dot_policy import validate as validate_dot_policy
 
 COMMIT = '25cdaf3ca3620f66f2eece1454dcac5a3747ff9b'
 CHECKSUMS = {
-    'evidence/s03/critical-coverage-status.json': 'ece68da4dd194e53d81a1130b1c986a82696add873f6d5410fe52d67e09fd051',
+    'evidence/s03/release-reconciliation.json': '44616acd651404c36eebf85913cc1ec099f3cc5f766251abb222029addd0a781',
+    'evidence/s03/daemon-matrix.json': 'a1c9e543fff8ff2a111997d59631de49215fa1ef6e4a978e00038a29406b9e60',
+    'evidence/s03/daemon-branch-ledger.json': '39a437557ff0761d8eb7a376932bf1b6a7f2ca2e69d1c116f4e081b686c8273b',
+    'evidence/s03/critical-coverage-status.json': '818ed22013150c2b9f54ff3cf80e25c8eb1522adf1fee89b3dcf55397cf05398',
     'evidence/s03/recursion-counter-replay-25cdaf3.json': '12ab567561fae5611ed66586565b7751058dd4102010ae9b02db5fd7e7709394',
     'evidence/s03/udp-counter-replay-25cdaf3.json': 'f1915dc865804858a5551eff75e5aaa9484ae201a108d52eb48e502f1c48d156',
     'evidence/s03/udp-destination-decisions-25cdaf3.json': 'c82bafd8fc1efe31d6e7ad1c9da4930c02efb103b2c1717c36c9716df377ae9f',
@@ -882,8 +886,7 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
                     listener_tls, egress_source, daemon_destination, daemon_recursion,
                     release_occurrences, recursion_start_pairs, udp_d01_callsite,
                     daemon_egress_source, recursion_availability, loopback_policy, any_udp,
-                    dot_policy,
-                    current_crates):
+                    dot_policy, branch_ledger, current_crates):
     scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
     scoped = set()
     for line in scope_lines:
@@ -920,18 +923,13 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
                  in status['critical_scopes'].items()} == harness_pairs
             and {key: value['shared_release_profile_harness_pairs'] for key, value
                  in status['critical_scopes'].items()} == shared_pairs
-            and {key: value['observed_daemon_release_pairs'] for key, value
-                 in status['critical_scopes'].items()} == {
-                     scope: (2 if scope in ('S03-UDP-DEST', 'S03-UDP') else 11 if scope == 'S03-RECURSE'
-                             else 9 if scope == 'S03-EGRESS'
-                             else 1 if scope in ('S03-EARLY', 'S03-TLS-POLICY') else 0)
-                     for scope in scoped}
-            and {key: value['eligible_daemon_release_pairs'] for key, value
-                 in status['critical_scopes'].items()} == {
-                     scope: (2 if scope in ('S03-UDP-DEST', 'S03-UDP') else 11 if scope == 'S03-RECURSE'
-                             else 9 if scope == 'S03-EGRESS'
-                             else 1 if scope in ('S03-EARLY', 'S03-TLS-POLICY') else 0)
-                     for scope in scoped}
+            and all({key: value[field] for key, value in status['critical_scopes'].items()}
+                    == branch_ledger['paired']
+                    for field in ('observed_daemon_release_pairs', 'eligible_daemon_release_pairs'))
+            and status['daemon_matrix_report'] == 'daemon-matrix.json'
+            and status['daemon_branch_ledger'] == 'daemon-branch-ledger.json'
+            and status['mapped_unpaired_occurrences'] == sum(branch_ledger['unpaired'].values())
+            and status['release_reconciliation_report'] == 'release-reconciliation.json'
             and status['daemon_release_binary_sha256'] == daemon_destination['binary_sha256']
             and status['udp_d01_callsite_report'] == 'udp-d01-callsite-pair-d43ed0b.json'
             and status['egress_source_daemon_report'] == 'egress-source-daemon-pairs-72b75e2.json'
@@ -950,11 +948,14 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
             and status['release_candidate_source_locations'] == release_occurrences['unique_source_locations']
             and status['release_candidate_file_branch_records'] == release_occurrences['file_branch_records']
             and status['release_candidate_function_branch_records'] == release_occurrences['compiled_branch_records']
-            and status['release_mapping_disparity_locations'] == 94
+            and status['release_mapping_disparity_locations'] == 0
+            and status['release_folded_locations'] == 94
             and status['release_complementary_singleton_candidates'] == 9
             and all(value['release_candidate_sites'] == len([
                 site for site in release_occurrences['sites'] if scope in site['scopes']])
-                and value['release_mapping_disparity_sites'] == len([
+                and value['release_mapping_disparity_sites'] == 0
+                and value['mapped_unpaired_occurrences'] == branch_ledger['unpaired'][scope]
+                and value['release_folded_sites'] == len([
                     site for site in release_occurrences['sites'] if scope in site['scopes']
                     and site['mapping_status'].startswith('file/function cardinality differs')])
                 and value['release_complementary_singleton_candidates'] == sum(
@@ -1057,13 +1058,17 @@ def verify(root):
     validate_dot_policy(
         root, dot_policy,
         reports['evidence/s03/release-instrumentation-a7dd593.json'])
+    validate_reconciliation(root, reports['evidence/s03/release-reconciliation.json'],
+                            release_occurrences)
+    branch_ledger = ledger(root, release_occurrences, reports['evidence/s03/daemon-matrix.json'])
+    require(branch_ledger == reports['evidence/s03/daemon-branch-ledger.json'],
+            'S03 daemon branch ledger differs')
     validate_status(root, reports['evidence/s03/critical-coverage-status.json'],
                     recursion, udp, destination, release_pairs, receive_pair,
                     listener_tls, egress_source, daemon_destination, daemon_recursion,
                     release_occurrences, recursion_start_pairs, udp_d01_callsite,
                     daemon_egress_source, recursion_availability, loopback_policy, any_udp,
-                    dot_policy,
-                    current_crates)
+                    dot_policy, branch_ledger, current_crates)
     for report, paths in (
         (recursion, {
             'source_sha256': 'crates/tdns-engine/src/lib.rs',

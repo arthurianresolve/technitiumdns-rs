@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
+from verify_s03_matrix import ledger, validate_reconciliation
 from verify_s03_followup import (validate_counter_records, validate_decisions,
                                  validate_daemon_destination_pairs,
                                  validate_daemon_recursion_pair,
@@ -53,6 +54,7 @@ class S03FollowupEvidence(unittest.TestCase):
         self.loopback_policy = record('recursion-loopback-daemon-pair-ed0664f.json')
         self.any_udp = record('udp-any-daemon-pairs-eba08a9.json')
         self.dot_policy = record('dot-policy-daemon-pairs-6398c15.json')
+        self.branch_ledger = record('daemon-branch-ledger.json')
         self.status = record('critical-coverage-status.json')
 
     def test_current_evidence(self):
@@ -91,7 +93,7 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.daemon_recursion, self.release_occurrences,
                             self.recursion_start_pairs, self.udp_d01_callsite,
                             self.daemon_egress_source, self.recursion_availability,
-                            self.loopback_policy, self.any_udp, self.dot_policy,
+                            self.loopback_policy, self.any_udp, self.dot_policy, self.branch_ledger,
                             self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
@@ -103,7 +105,7 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.daemon_recursion, self.release_occurrences,
                             self.recursion_start_pairs, self.udp_d01_callsite,
                             self.daemon_egress_source, self.recursion_availability,
-                            self.loopback_policy, self.any_udp, self.dot_policy,
+                            self.loopback_policy, self.any_udp, self.dot_policy, self.branch_ledger,
                             self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
@@ -115,8 +117,42 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.daemon_recursion, self.release_occurrences,
                             self.recursion_start_pairs, self.udp_d01_callsite,
                             self.daemon_egress_source, self.recursion_availability,
-                            self.loopback_policy, self.any_udp, self.dot_policy,
+                            self.loopback_policy, self.any_udp, self.dot_policy, self.branch_ledger,
                             self.handler['crate_tree'])
+
+    def test_reject_spurious_folded_attribution(self):
+        for mutation in ('missing', 'counted', 'active', 'duplicate'):
+            report = record('release-reconciliation.json')
+            row = report['folded'][0]
+            if mutation == 'missing':
+                report['folded'].pop()
+            elif mutation == 'counted':
+                row['file_branch'][4] = 1
+            elif mutation == 'active':
+                row['folded_symbol'] = self.release_occurrences['sites'][0]['occurrences'][0]['compiled_occurrence']
+            else:
+                report['folded'][1] = row
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                validate_reconciliation(ROOT, report, self.release_occurrences)
+
+    def test_reject_matrix_miscredit(self):
+        for mutation in ('duplicate', 'upstream', 'non-target', 'repeat', 'missing', 'mixed'):
+            matrix = record('daemon-matrix.json')
+            trial = matrix['trials'][1]
+            if mutation == 'duplicate':
+                trial['plain']['profile_sha256'] = matrix['trials'][0]['plain']['profile_sha256']
+            elif mutation == 'upstream':
+                trial['cut-good']['outcome'][3] = 1
+            elif mutation == 'non-target':
+                trial['cut-any']['counts']['6.1'][:2] = [1, 0]
+            elif mutation == 'repeat':
+                trial['link']['counts']['141.0'][:2] = [2, 0]
+            elif mutation == 'missing':
+                del trial['cut-deny']['counts']['5.1']
+            else:
+                trial['wild']['counts']['137.0'][:2] = [2, 1]
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                ledger(ROOT, self.release_occurrences, matrix)
 
     def test_reject_recursion_availability_miscredit(self):
         report = copy.deepcopy(self.recursion_availability)

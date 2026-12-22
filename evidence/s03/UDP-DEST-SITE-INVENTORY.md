@@ -13,11 +13,11 @@ below are LLVM true/false branch counts for those two individual profiles.
 | Site | Rust occurrence | Wildcard | Concrete | Current evidence state |
 | --- | --- | --- | --- | --- |
 | `S03-UDP-DEST-D01` | `Destination::new`, `udp_destination.rs:18`, bound unspecified | 1/0 | 0/1 | Eligible test-build singleton and attributed daemon release pair; independent review pending |
-| `S03-UDP-DEST-D02` | `Destination::receive`, line 29, bound unspecified | 3/0 | 0/4 | Listener tests remain unattributed; a separate [single-receive release-profile harness pair](udp-destination-harness-pairs-2ea9ffb.json) measured 1/0 and 0/1, pending independent review |
+| `S03-UDP-DEST-D02` | `Destination::receive`, line 29, bound unspecified | 3/0 | 0/4 | The daemon matrix attributes the first receive and checks every poll against the immutable binding. Independent review pending. |
 | `S03-UDP-DEST-D03` | `Destination::send`, line 44, bound unspecified | 1/0 | 0/1 | Eligible singleton pair; independent review pending |
 | `S03-UDP-DEST-D04` | `Destination::send`, line 49, short send | 0/1 | 0/1 | Uncovered: no short-send observation |
-| `S03-UDP-DEST-D05` | `receive_with_destination`, line 98, `MSG_TRUNC` | 0/1 | 0/0 | Listener tests lack an isolated opposite outcome; the [release-profile harness](udp-destination-harness-pairs-2ea9ffb.json) measured 0/1 and 1/0, pending independent review |
-| `S03-UDP-DEST-D06` | `receive_with_destination`, line 135, link-local scope | 0/1 | 0/0 | Uncovered: Q045 functional link-local capture has no compiled pair here |
+| `S03-UDP-DEST-D05` | `receive_with_destination`, line 98, `MSG_TRUNC` | 0/1 | 0/0 | The daemon matrix isolates one MSG_TRUNC evaluation per process. Independent review pending. |
+| `S03-UDP-DEST-D06` | `receive_with_destination`, line 135, link-local scope | 0/1 | 0/0 | The daemon matrix compares loopback and scoped link-local IPv6 in an isolated namespace. Independent review pending. |
 | `S03-UDP-DEST-D07` | `receive_with_destination`, line 148, unspecified local IP | 0/1 | 0/0 | Uncovered: only concrete destinations observed |
 | `S03-UDP-DEST-D08` | `receive_with_destination`, line 148, multicast local IP | 0/1 | 0/0 | Uncovered: only unicast destinations observed |
 | `S03-UDP-DEST-D09` | `receive_with_destination`, line 158, read `WouldBlock` retry guard | 1/0 | 0/0 | Blocked: no attributed opposite invocation |
@@ -67,8 +67,7 @@ one execution at each of those two source calls in every raw profile, and the
 pinned source has exactly those two calls. Both use the same UDP socket, so
 each invocation changes from wildcard to concrete with the case while the
 other inputs remain fixed. This supplies one eligible daemon release D01 pair
-pending independent review. D02 can evaluate
-repeatedly during readiness and shutdown; no daemon D02 pair is claimed.
+pending independent review. The later [daemon matrix](RELEASE-SOURCE-CLASSIFICATION.md) attributes D02 across repeated polls, D05 with an oversized datagram and D06 with two local IPv6 destinations.
 Run `python3 tools/decision-coverage/s03_daemon_udp_destination.py` and replay
 the printed run directory with `--replay`. Raw profiles remain ignored under
 `.reference`; the committed record is normalized synthetic evidence only.

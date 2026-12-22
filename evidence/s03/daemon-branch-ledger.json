@@ -1,0 +1,4131 @@
+{
+  "schema": "technitiumdns-rs.s03-daemon-branch-ledger.v1",
+  "occurrence_sha256": "4699678c1db82f970cf4704de1826723dcd2b76e46ef5b36a03037769cb33f72",
+  "rule": "unique-cause-compatible/matrix-v1",
+  "review_status": "pending independent review",
+  "paired": {
+    "S03-RECURSE": 20,
+    "S03-UDP": 10,
+    "S03-TLS-POLICY": 16,
+    "S03-EARLY": 6,
+    "S03-EGRESS": 20,
+    "S03-UDP-DEST": 6
+  },
+  "unpaired": {
+    "S03-UDP": 27,
+    "S03-RECURSE": 4,
+    "S03-EGRESS": 76,
+    "S03-EARLY": 156,
+    "S03-TLS-POLICY": 8,
+    "S03-UDP-DEST": 6
+  },
+  "slots": [
+    {
+      "slot": "0.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 244,
+      "column": 35,
+      "branch_index": 0,
+      "pair": "S03-RECURSE.dispatch.allowed.C1"
+    },
+    {
+      "slot": "0.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 244,
+      "column": 35,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-GOOD",
+          "S03-MATRIX-NATIVE-DENY"
+        ],
+        "operands": [
+          "0.1",
+          "1.1"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Resolver configured for both clients."
+      }
+    },
+    {
+      "slot": "1.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 244,
+      "column": 46,
+      "branch_index": 1,
+      "pair": "S03-RECURSE.dispatch_resolver.C2"
+    },
+    {
+      "slot": "1.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 244,
+      "column": 46,
+      "branch_index": 1,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-A",
+          "S03-MATRIX-NATIVE-OFF"
+        ],
+        "operands": [
+          "0.1",
+          "1.1"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Explicit client admission stays true."
+      }
+    },
+    {
+      "slot": "2.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 323,
+      "column": 16,
+      "branch_index": 3,
+      "pair": "S03-UDP.kind_any.323:16"
+    },
+    {
+      "slot": "2.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 323,
+      "column": 16,
+      "branch_index": 3,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-LOCAL-GOOD",
+          "S03-MATRIX-LOCAL-ANY"
+        ],
+        "operands": [
+          "2.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "UDP fixed, only QTYPE changes."
+      }
+    },
+    {
+      "slot": "3.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 325,
+      "column": 16,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "3.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 325,
+      "column": 16,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-LOCAL-GOOD",
+          "S03-MATRIX-LOCAL-ANY"
+        ],
+        "operands": [
+          "3.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same authoritative owner, type A versus ANY."
+      }
+    },
+    {
+      "slot": "4.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 355,
+      "column": 33,
+      "branch_index": 4,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "4.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 355,
+      "column": 33,
+      "branch_index": 4,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-CUT-GOOD",
+          "S03-MATRIX-CUT-RD0"
+        ],
+        "operands": [
+          "4.1",
+          "5.1"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same admitted client and active resolver."
+      }
+    },
+    {
+      "slot": "5.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 355,
+      "column": 62,
+      "branch_index": 5,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "5.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 355,
+      "column": 62,
+      "branch_index": 5,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-CUT-GOOD",
+          "S03-MATRIX-CUT-DENY"
+        ],
+        "operands": [
+          "4.1",
+          "5.1"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "RD set on both requests."
+      }
+    },
+    {
+      "slot": "6.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 356,
+      "column": 20,
+      "branch_index": 6,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "6.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 356,
+      "column": 20,
+      "branch_index": 6,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-CUT-GOOD",
+          "S03-MATRIX-CUT-DENY"
+        ],
+        "operands": [
+          "6.1",
+          "7.1"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both UDP questions have type A."
+      }
+    },
+    {
+      "slot": "7.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 356,
+      "column": 34,
+      "branch_index": 7,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "7.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 356,
+      "column": 34,
+      "branch_index": 7,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-CUT-GOOD",
+          "S03-MATRIX-CUT-ANY"
+        ],
+        "operands": [
+          "6.1",
+          "7.1"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both clients can recurse and set RD."
+      }
+    },
+    {
+      "slot": "8.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 372,
+      "column": 12,
+      "branch_index": 9,
+      "pair": "S03-RECURSE.guard.C1.S03-RECURSE-001.S03-RECURSE-002"
+    },
+    {
+      "slot": "8.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 372,
+      "column": 12,
+      "branch_index": 9,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-GOOD",
+          "S03-MATRIX-NATIVE-RD0"
+        ],
+        "operands": [
+          "8.1",
+          "9.1"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The same client is admitted by both policies."
+      }
+    },
+    {
+      "slot": "9.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 372,
+      "column": 42,
+      "branch_index": 10,
+      "pair": "S03-RECURSE.guard.C2.S03-RECURSE-001.S03-RECURSE-003"
+    },
+    {
+      "slot": "9.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 372,
+      "column": 42,
+      "branch_index": 10,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-GOOD",
+          "S03-MATRIX-NATIVE-DENY"
+        ],
+        "operands": [
+          "8.1",
+          "9.1"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both ANY questions set RD."
+      }
+    },
+    {
+      "slot": "10.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 375,
+      "column": 12,
+      "branch_index": 11,
+      "pair": "S03-UDP.any_udp_route.375:12"
+    },
+    {
+      "slot": "10.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 375,
+      "column": 12,
+      "branch_index": 11,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-A",
+          "S03-MATRIX-NATIVE-GOOD"
+        ],
+        "operands": [
+          "10.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Native miss with RD and permission, A versus ANY."
+      }
+    },
+    {
+      "slot": "11.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 392,
+      "column": 12,
+      "branch_index": 14,
+      "pair": "S03-RECURSE.route_resolver.C1"
+    },
+    {
+      "slot": "11.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 392,
+      "column": 12,
+      "branch_index": 14,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-A",
+          "S03-MATRIX-NATIVE-OFF"
+        ],
+        "operands": [
+          "11.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same explicit allow policy with and without a resolver."
+      }
+    },
+    {
+      "slot": "12.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 496,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "12.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 496,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "13.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-resolver/src/backend/tls.rs",
+      "line": 9,
+      "column": 8,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-TLS-HYBRID",
+          "S03-MATRIX-NATIVE-TLS"
+        ],
+        "operands": [
+          "13.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Native TLS route with required versus default policy."
+      }
+    },
+    {
+      "slot": "14.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1834,
+      "column": 13,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "14.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1834,
+      "column": 13,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "15.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1850,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "15.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1850,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "16.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1850,
+      "column": 44,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "16.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1850,
+      "column": 44,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "17.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1864,
+      "column": 13,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "17.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1864,
+      "column": 13,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "18.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1870,
+      "column": 16,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "18.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1870,
+      "column": 16,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "19.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1895,
+      "column": 29,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "19.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1895,
+      "column": 29,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "20.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1895,
+      "column": 61,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "20.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1895,
+      "column": 61,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "21.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/crypto.rs",
+      "line": 18,
+      "column": 8,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-DOT-GOOD",
+          "S03-MATRIX-DOT-HYBRID"
+        ],
+        "operands": [
+          "21.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same DoT listener identity and TLS 1.2 peer."
+      }
+    },
+    {
+      "slot": "22.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/crypto.rs",
+      "line": 29,
+      "column": 8,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-TLS",
+          "S03-MATRIX-FWD-TLS-HYBRID"
+        ],
+        "operands": [
+          "22.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same DoT trust input under both policies."
+      }
+    },
+    {
+      "slot": "23.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 46,
+      "column": 24,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "23.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 46,
+      "column": 24,
+      "branch_index": 0,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "24.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 47,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "24.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 47,
+      "column": 24,
+      "branch_index": 1,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-DOH2-GOOD",
+          "S03-MATRIX-DOH2-NO-ALPN"
+        ],
+        "operands": [
+          "23.1",
+          "24.1"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both TLS handshakes completed."
+      }
+    },
+    {
+      "slot": "25.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 84,
+      "column": 21,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "25.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 84,
+      "column": 21,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "26.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 86,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "26.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 86,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "27.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 316,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "27.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 316,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "28.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 318,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "28.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 318,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "29.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 32,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "29.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 32,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "30.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 46,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "30.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 46,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "31.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 63,
+      "column": 20,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "31.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 63,
+      "column": 20,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "32.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 93,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "32.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 93,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "33.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 106,
+      "column": 19,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "33.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 106,
+      "column": 19,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "34.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 111,
+      "column": 52,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "34.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 111,
+      "column": 52,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "35.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 114,
+      "column": 16,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "35.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 114,
+      "column": 16,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "36.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 126,
+      "column": 20,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "36.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 126,
+      "column": 20,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "37.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 170,
+      "column": 8,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "37.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 170,
+      "column": 8,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "38.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 75,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "38.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 75,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "39.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 106,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "39.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 106,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "40.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 117,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "40.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 117,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "41.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 117,
+      "column": 34,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "41.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 117,
+      "column": 34,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "42.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 131,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "42.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 131,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "43.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 135,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "43.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 135,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "44.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 141,
+      "column": 23,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "44.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 141,
+      "column": 23,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "45.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 146,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "45.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 146,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "46.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 43,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "46.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 43,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "47.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 49,
+      "column": 21,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "47.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 49,
+      "column": 21,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "48.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 51,
+      "column": 20,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "48.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 51,
+      "column": 20,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "49.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 55,
+      "column": 20,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "49.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 55,
+      "column": 20,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "50.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 99,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "50.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 99,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "51.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 103,
+      "column": 8,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "51.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 103,
+      "column": 8,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "52.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 104,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "52.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 104,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "53.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 105,
+      "column": 12,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "53.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 105,
+      "column": 12,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "54.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 111,
+      "column": 9,
+      "branch_index": 4,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "54.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 111,
+      "column": 9,
+      "branch_index": 4,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "55.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 128,
+      "column": 9,
+      "branch_index": 5,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "55.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 128,
+      "column": 9,
+      "branch_index": 5,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "56.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 132,
+      "column": 8,
+      "branch_index": 6,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "56.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 132,
+      "column": 8,
+      "branch_index": 6,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "57.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 133,
+      "column": 12,
+      "branch_index": 7,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "57.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 133,
+      "column": 12,
+      "branch_index": 7,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "58.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 40,
+      "column": 12,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-QUIC",
+          "S03-MATRIX-FWD-QUIC-EMPTY"
+        ],
+        "operands": [
+          "58.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "DoQ CA file contains one certificate versus none."
+      }
+    },
+    {
+      "slot": "59.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 78,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "59.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 78,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "60.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 93,
+      "column": 16,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "60.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 93,
+      "column": 16,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "61.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 94,
+      "column": 16,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "61.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 94,
+      "column": 16,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "62.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 95,
+      "column": 16,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "62.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 95,
+      "column": 16,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "63.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 124,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "63.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 124,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "64.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 130,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "64.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 130,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "65.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 134,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "65.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 134,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "66.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 139,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "66.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 139,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "67.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 145,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "67.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 145,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "68.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 66,
+      "column": 12,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-TLS",
+          "S03-MATRIX-FWD-TLS-EMPTY"
+        ],
+        "operands": [
+          "68.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "DoT CA file contains one certificate versus none."
+      }
+    },
+    {
+      "slot": "69.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 82,
+      "column": 29,
+      "branch_index": 1,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-TLS",
+          "S03-MATRIX-FWD-TLS-HYBRID"
+        ],
+        "operands": [
+          "69.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same outbound DoT route and trust input."
+      }
+    },
+    {
+      "slot": "70.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 95,
+      "column": 36,
+      "branch_index": 2,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-TLS",
+          "S03-MATRIX-FWD-HTTPS"
+        ],
+        "operands": [
+          "70.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One TLS route with dot versus h2 ALPN."
+      }
+    },
+    {
+      "slot": "71.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 118,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "71.1",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 118,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "72.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 139,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "72.1",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 139,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "73.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 167,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "74.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 170,
+      "column": 25,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "75.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 180,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "76.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 180,
+      "column": 34,
+      "branch_index": 0,
+      "pair": "S03-EGRESS-SOURCE.ipv4-unspecified.C1"
+    },
+    {
+      "slot": "77.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 180,
+      "column": 57,
+      "branch_index": 1,
+      "pair": "S03-EGRESS-SOURCE.ipv4-multicast.C1"
+    },
+    {
+      "slot": "78.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 180,
+      "column": 78,
+      "branch_index": 2,
+      "pair": "S03-EGRESS-SOURCE.ipv4-broadcast.C1"
+    },
+    {
+      "slot": "79.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 181,
+      "column": 16,
+      "branch_index": 1,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "80.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 183,
+      "column": 17,
+      "branch_index": 0,
+      "pair": "S03-EGRESS-SOURCE.ipv6-unspecified.C1"
+    },
+    {
+      "slot": "81.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 184,
+      "column": 24,
+      "branch_index": 1,
+      "pair": "S03-EGRESS-SOURCE.ipv6-multicast.C1"
+    },
+    {
+      "slot": "82.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 185,
+      "column": 24,
+      "branch_index": 2,
+      "pair": "S03-EGRESS-SOURCE.ipv6-mapped.C1"
+    },
+    {
+      "slot": "83.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 186,
+      "column": 25,
+      "branch_index": 3,
+      "pair": "S03-EGRESS-SOURCE.ipv6-linklocal.C1"
+    },
+    {
+      "slot": "84.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 186,
+      "column": 55,
+      "branch_index": 4,
+      "pair": "S03-EGRESS-SOURCE.ipv6-scope.C1"
+    },
+    {
+      "slot": "85.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 187,
+      "column": 24,
+      "branch_index": 5,
+      "pair": "S03-EGRESS-SOURCE.ipv6-port.C1"
+    },
+    {
+      "slot": "86.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 188,
+      "column": 24,
+      "branch_index": 6,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "87.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 200,
+      "column": 12,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PEER-SELF",
+          "S03-MATRIX-PEER-V4"
+        ],
+        "operands": [
+          "87.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Namespace-local unicast versus loopback upstream."
+      }
+    },
+    {
+      "slot": "88.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 212,
+      "column": 16,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PEER-V6",
+          "S03-MATRIX-PEER-V4"
+        ],
+        "operands": [
+          "88.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Kernel-selected source for both loopback families."
+      }
+    },
+    {
+      "slot": "89.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 244,
+      "column": 29,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "89.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 244,
+      "column": 29,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "89.2",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 244,
+      "column": 29,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "90.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 249,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "90.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 249,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "90.2",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 249,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "91.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 281,
+      "column": 27,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "91.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 281,
+      "column": 27,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "92.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 284,
+      "column": 13,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "92.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 284,
+      "column": 13,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "93.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 284,
+      "column": 41,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "93.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 284,
+      "column": 41,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "94.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 286,
+      "column": 12,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "94.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 286,
+      "column": 12,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "95.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 302,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "95.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 302,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "95.2",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 302,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "95.3",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 302,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "95.4",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 302,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "95.5",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 302,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "96.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 313,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "independence or invocation unproven"
+    },
+    {
+      "slot": "97.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 314,
+      "column": 16,
+      "branch_index": 1,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PEER-V6",
+          "S03-MATRIX-PEER-MAPPED"
+        ],
+        "operands": [
+          "96.0",
+          "97.0"
+        ],
+        "traces": [
+          "TF",
+          "TT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both upstream endpoints are IPv6 socket addresses."
+      }
+    },
+    {
+      "slot": "98.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 167,
+      "column": 24,
+      "branch_index": 0,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "98.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 167,
+      "column": 24,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PLAIN",
+          "S03-MATRIX-PROXY"
+        ],
+        "operands": [
+          "98.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Plain versus trusted PROXY UDP listener."
+      }
+    },
+    {
+      "slot": "99.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 179,
+      "column": 35,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "99.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 179,
+      "column": 35,
+      "branch_index": 1,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "100.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 183,
+      "column": 20,
+      "branch_index": 2,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "100.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 183,
+      "column": 20,
+      "branch_index": 2,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "101.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 187,
+      "column": 46,
+      "branch_index": 3,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "101.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 187,
+      "column": 46,
+      "branch_index": 3,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PLAIN",
+          "S03-MATRIX-PROXY"
+        ],
+        "operands": [
+          "101.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same inner DNS packet, PROXY v2 LOCAL on the trusted listener."
+      }
+    },
+    {
+      "slot": "102.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 188,
+      "column": 25,
+      "branch_index": 4,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "102.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 188,
+      "column": 25,
+      "branch_index": 4,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PROXY-DROP",
+          "S03-MATRIX-PROXY"
+        ],
+        "operands": [
+          "102.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same trusted peer with and without the PROXY v2 header."
+      }
+    },
+    {
+      "slot": "103.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 193,
+      "column": 20,
+      "branch_index": 5,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "103.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 193,
+      "column": 20,
+      "branch_index": 5,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PLAIN",
+          "S03-MATRIX-SHORT"
+        ],
+        "operands": [
+          "103.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One request of valid size versus eleven bytes."
+      }
+    },
+    {
+      "slot": "104.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 208,
+      "column": 32,
+      "branch_index": 0,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "104.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 208,
+      "column": 32,
+      "branch_index": 0,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "105.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 209,
+      "column": 32,
+      "branch_index": 1,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "105.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 209,
+      "column": 32,
+      "branch_index": 1,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "106.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 223,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "independence or invocation unproven"
+    },
+    {
+      "slot": "107.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 224,
+      "column": 16,
+      "branch_index": 1,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-V6",
+          "S03-MATRIX-MAPPED"
+        ],
+        "operands": [
+          "106.0",
+          "107.0"
+        ],
+        "traces": [
+          "TF",
+          "TT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First call is the kernel peer. Both peer and listener are IPv6 socket addresses."
+      }
+    },
+    {
+      "slot": "108.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "108.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "108.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "108.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "108.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "108.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "108.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "108.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "109.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "109.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "109.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "109.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "109.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "109.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "109.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "109.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "110.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "110.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "110.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "110.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "110.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "110.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "110.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "110.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "111.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "111.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "111.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "111.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "111.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "111.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "111.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "111.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "112.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "112.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "112.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "112.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "112.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "112.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "112.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "112.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "113.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "113.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "113.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "113.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "113.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "113.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "113.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "113.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "114.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "114.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "114.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "114.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "114.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "114.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "114.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "114.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "115.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "115.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "115.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "115.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "115.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "115.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "115.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "115.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "116.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 362,
+      "column": 15,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "116.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 362,
+      "column": 15,
+      "branch_index": 0,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "116.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 362,
+      "column": 15,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "116.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 362,
+      "column": 15,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "116.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 362,
+      "column": 15,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "116.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 362,
+      "column": 15,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-TCP-EOF",
+          "S03-MATRIX-TCP-GOOD"
+        ],
+        "operands": [
+          "116.5"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First read returns EOF versus a frame followed by EOF."
+      }
+    },
+    {
+      "slot": "117.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 376,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "117.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 376,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "117.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 376,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "117.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 376,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "117.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 376,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "117.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 376,
+      "column": 20,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-TCP-IGNORE",
+          "S03-MATRIX-TCP-GOOD"
+        ],
+        "operands": [
+          "117.5"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One framed DNS response versus one query."
+      }
+    },
+    {
+      "slot": "118.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 392,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "118.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 392,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "118.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 392,
+      "column": 8,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-TCP-LENGTH",
+          "S03-MATRIX-TCP-EOF"
+        ],
+        "operands": [
+          "118.2"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First prefix read returns two bytes versus EOF."
+      }
+    },
+    {
+      "slot": "119.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 397,
+      "column": 8,
+      "branch_index": 1,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "119.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 397,
+      "column": 8,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "119.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 397,
+      "column": 8,
+      "branch_index": 1,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-TCP-GOOD",
+          "S03-MATRIX-TCP-LENGTH"
+        ],
+        "operands": [
+          "119.2"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One valid length versus an eleven-byte declaration."
+      }
+    },
+    {
+      "slot": "120.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 413,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "120.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 413,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "120.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 413,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "120.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 413,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "121.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 421,
+      "column": 11,
+      "branch_index": 1,
+      "matrix_gap": "independence or invocation unproven"
+    },
+    {
+      "slot": "121.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 421,
+      "column": 11,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "121.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 421,
+      "column": 11,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "121.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 421,
+      "column": 11,
+      "branch_index": 1,
+      "matrix_gap": "independence or invocation unproven"
+    },
+    {
+      "slot": "122.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 423,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "122.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 423,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "122.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 423,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "122.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 423,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "123.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 449,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "124.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 450,
+      "column": 16,
+      "branch_index": 1,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "125.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 468,
+      "column": 13,
+      "branch_index": 0,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "126.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 473,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "127.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 478,
+      "column": 16,
+      "branch_index": 2,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "128.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 479,
+      "column": 27,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "129.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 105,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "129.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 105,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "130.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 107,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "130.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 107,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "131.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 113,
+      "column": 32,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "131.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 113,
+      "column": 32,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "132.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/tls.rs",
+      "line": 42,
+      "column": 12,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-DOT-GOOD",
+          "S03-MATRIX-DOT-EMPTY"
+        ],
+        "operands": [
+          "132.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same DoT listener with a certificate versus empty PEM."
+      }
+    },
+    {
+      "slot": "133.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/tls.rs",
+      "line": 77,
+      "column": 33,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-DOT-GOOD",
+          "S03-MATRIX-DOQ-GOOD"
+        ],
+        "operands": [
+          "133.0",
+          "134.0"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both listeners use default key exchange."
+      }
+    },
+    {
+      "slot": "134.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/tls.rs",
+      "line": 77,
+      "column": 41,
+      "branch_index": 1,
+      "pair": "S03-TLS-POLICY.dot.policy"
+    },
+    {
+      "slot": "135.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/tls.rs",
+      "line": 117,
+      "column": 24,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "135.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/tls.rs",
+      "line": 117,
+      "column": 24,
+      "branch_index": 0,
+      "pair": "S03-EARLY.dot.handshake"
+    },
+    {
+      "slot": "136.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 18,
+      "column": 12,
+      "branch_index": 0,
+      "pair": "S03-UDP-DEST-D01"
+    },
+    {
+      "slot": "137.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 29,
+      "column": 12,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PLAIN",
+          "S03-MATRIX-WILD"
+        ],
+        "operands": [
+          "137.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First receive on the sole socket. Its bound address is immutable across polls."
+      }
+    },
+    {
+      "slot": "138.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 44,
+      "column": 23,
+      "branch_index": 0,
+      "pair": "S03-UDP-DEST-D03"
+    },
+    {
+      "slot": "139.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 49,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "140.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 98,
+      "column": 16,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-WILD",
+          "S03-MATRIX-TRUNC"
+        ],
+        "operands": [
+          "140.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One datagram at the wildcard socket, valid versus larger than the receive buffer."
+      }
+    },
+    {
+      "slot": "141.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 135,
+      "column": 40,
+      "branch_index": 1,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-V6",
+          "S03-MATRIX-LINK"
+        ],
+        "operands": [
+          "141.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Single IPv6 packet on the same wildcard listener, loopback versus link-local destination."
+      }
+    },
+    {
+      "slot": "142.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 148,
+      "column": 16,
+      "branch_index": 2,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "143.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 148,
+      "column": 47,
+      "branch_index": 3,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "144.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 158,
+      "column": 27,
+      "branch_index": 0,
+      "matrix_gap": "independence or invocation unproven"
+    },
+    {
+      "slot": "145.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 230,
+      "column": 27,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "146.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1103,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "147.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1120,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "148.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1121,
+      "column": 16,
+      "branch_index": 2,
+      "matrix_gap": "independence or invocation unproven"
+    },
+    {
+      "slot": "149.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1122,
+      "column": 16,
+      "branch_index": 3,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "150.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1123,
+      "column": 16,
+      "branch_index": 4,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "151.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1144,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "152.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1147,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "153.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1156,
+      "column": 25,
+      "branch_index": 2,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PEER-LARGE",
+          "S03-MATRIX-PEER-V4"
+        ],
+        "operands": [
+          "153.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same 512-byte UDP budget with 32 A records versus one."
+      }
+    },
+    {
+      "slot": "154.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1167,
+      "column": 12,
+      "branch_index": 3,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "155.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1174,
+      "column": 20,
+      "branch_index": 4,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "156.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1180,
+      "column": 12,
+      "branch_index": 5,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "157.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1181,
+      "column": 16,
+      "branch_index": 6,
+      "matrix_gap": "not evaluated"
+    },
+    {
+      "slot": "158.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1202,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "missing T"
+    },
+    {
+      "slot": "159.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 131,
+      "column": 16,
+      "branch_index": 4,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PLAIN",
+          "S03-MATRIX-DOT-GOOD"
+        ],
+        "operands": [
+          "159.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "No identity versus the certificate and key for DoT."
+      }
+    },
+    {
+      "slot": "160.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 134,
+      "column": 40,
+      "branch_index": 5,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-DOT-GOOD",
+          "S03-MATRIX-DOT-HYBRID"
+        ],
+        "operands": [
+          "160.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Only listener key exchange policy changes."
+      }
+    },
+    {
+      "slot": "161.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 655,
+      "column": 8,
+      "branch_index": 0,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-STALE-FORWARD",
+          "S03-MATRIX-EMPTY-FORWARD"
+        ],
+        "operands": [
+          "161.0",
+          "162.0"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both forwarding configurations have no peers."
+      }
+    },
+    {
+      "slot": "162.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 655,
+      "column": 34,
+      "branch_index": 1,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-STALE-FORWARD",
+          "S03-MATRIX-STALE-PEER"
+        ],
+        "operands": [
+          "161.0",
+          "162.0"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "The stale window is ten seconds."
+      }
+    },
+    {
+      "slot": "163.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 661,
+      "column": 8,
+      "branch_index": 2,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-OUT-FORWARD",
+          "S03-MATRIX-EMPTY-FORWARD"
+        ],
+        "operands": [
+          "163.0",
+          "164.0"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both forwarding configurations have no peers."
+      }
+    },
+    {
+      "slot": "164.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 661,
+      "column": 58,
+      "branch_index": 3,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-OUT-FORWARD",
+          "S03-MATRIX-OUT-PEER"
+        ],
+        "operands": [
+          "163.0",
+          "164.0"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "The outbound source is 127.0.0.1."
+      }
+    },
+    {
+      "slot": "165.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 681,
+      "column": 28,
+      "branch_index": 4,
+      "pair": "S03-RECURSE.start.resolver.C1"
+    },
+    {
+      "slot": "166.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 681,
+      "column": 44,
+      "branch_index": 5,
+      "pair": "S03-RECURSE.start.policy.C2"
+    },
+    {
+      "slot": "167.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 694,
+      "column": 13,
+      "branch_index": 0,
+      "pair": "S03-RECURSE.client.network.C1"
+    },
+    {
+      "slot": "168.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 697,
+      "column": 21,
+      "branch_index": 1,
+      "pair": "S03-RECURSE.client.default.C1"
+    },
+    {
+      "slot": "169.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 697,
+      "column": 41,
+      "branch_index": 2,
+      "pair": "S03-RECURSE.client.loopback.C2"
+    },
+    {
+      "slot": "170.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 702,
+      "column": 25,
+      "branch_index": 6,
+      "pair": "S03-RECURSE.start.dispatcher.C1"
+    },
+    {
+      "slot": "171.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/forwarding.rs",
+      "line": 93,
+      "column": 40,
+      "branch_index": 7,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "172.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/forwarding.rs",
+      "line": 95,
+      "column": 57,
+      "branch_index": 8,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-TLS",
+          "S03-MATRIX-FWD-TLS-HYBRID"
+        ],
+        "operands": [
+          "172.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One DoT forward target under each policy."
+      }
+    },
+    {
+      "slot": "173.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/forwarding.rs",
+      "line": 105,
+      "column": 40,
+      "branch_index": 9,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "174.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/forwarding.rs",
+      "line": 107,
+      "column": 61,
+      "branch_index": 10,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-HTTPS",
+          "S03-MATRIX-FWD-HTTPS-HYBRID"
+        ],
+        "operands": [
+          "174.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One HTTPS forward target under each policy."
+      }
+    },
+    {
+      "slot": "175.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/forwarding.rs",
+      "line": 117,
+      "column": 40,
+      "branch_index": 11,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "176.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/forwarding.rs",
+      "line": 119,
+      "column": 62,
+      "branch_index": 12,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-QUIC",
+          "S03-MATRIX-FWD-QUIC-HYBRID"
+        ],
+        "operands": [
+          "176.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One QUIC forward target under each policy."
+      }
+    },
+    {
+      "slot": "177.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 165,
+      "column": 39,
+      "branch_index": 11,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "178.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 206,
+      "column": 32,
+      "branch_index": 27,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "179.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 214,
+      "column": 32,
+      "branch_index": 28,
+      "matrix_gap": "missing F"
+    },
+    {
+      "slot": "180.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 324,
+      "column": 9,
+      "branch_index": 74,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-OUT-4",
+          "S03-MATRIX-PLAIN"
+        ],
+        "operands": [
+          "180.0",
+          "181.0",
+          "182.0",
+          "183.0"
+        ],
+        "traces": [
+          "T-TT",
+          "FF--"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "No IPv6 override, upstream or forwarding file."
+      }
+    },
+    {
+      "slot": "181.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 324,
+      "column": 34,
+      "branch_index": 75,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-OUT-6",
+          "S03-MATRIX-PLAIN"
+        ],
+        "operands": [
+          "180.0",
+          "181.0",
+          "182.0",
+          "183.0"
+        ],
+        "traces": [
+          "FTTT",
+          "FF--"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "No IPv4 override, upstream or forwarding file."
+      }
+    },
+    {
+      "slot": "182.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 325,
+      "column": 12,
+      "branch_index": 76,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-OUT-4",
+          "S03-MATRIX-OUT-PEER"
+        ],
+        "operands": [
+          "180.0",
+          "181.0",
+          "182.0",
+          "183.0"
+        ],
+        "traces": [
+          "T-TT",
+          "T-F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same IPv4 override, no IPv6 override or forwarding file."
+      }
+    },
+    {
+      "slot": "183.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 326,
+      "column": 12,
+      "branch_index": 77,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-OUT-4",
+          "S03-MATRIX-OUT-FORWARD"
+        ],
+        "operands": [
+          "180.0",
+          "181.0",
+          "182.0",
+          "183.0"
+        ],
+        "traces": [
+          "T-TT",
+          "T-TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same IPv4 override, no IPv6 override or upstream."
+      }
+    },
+    {
+      "slot": "184.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 706,
+      "column": 29,
+      "branch_index": 5,
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-TLS",
+          "S03-MATRIX-NATIVE-TLS-HYBRID"
+        ],
+        "operands": [
+          "184.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same native TLS setup under each policy."
+      }
+    }
+  ]
+}
