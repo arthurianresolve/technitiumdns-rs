@@ -1,4 +1,6 @@
 //! Development-only S05-ECS-001 and S05-CACHE-ADMISSION-001. No daemon input.
+mod cache_recency;
+
 use std::hint::black_box;
 use std::net::IpAddr;
 use std::num::NonZeroUsize;
@@ -89,6 +91,10 @@ fn context(ns: Namespace) -> [u64; 6] {
 
 fn main() {
     let path = std::env::args_os().nth(1).unwrap();
+    if path == "--recency" {
+        cache_recency::run();
+        return;
+    }
     if std::env::args_os().nth(2).is_none() {
         for v6 in [false, true] {
             for n in [1, 8, 16, 32, 64] {

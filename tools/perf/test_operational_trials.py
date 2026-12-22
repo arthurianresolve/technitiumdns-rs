@@ -1,5 +1,6 @@
 """Rejection controls for packet identity, publication and the cache sweep."""
 import json
+from collections import OrderedDict
 from pathlib import Path
 import subprocess
 import sys
@@ -9,7 +10,7 @@ from unittest.mock import patch
 
 from profile_forwarding_tls import query_wire, reply_for, verify_reply
 import report_forwarding_tls as reporter
-from run_operational_trials import cache_trial
+from run_operational_trials import cache_trial, recency_results
 from test_report_forwarding_tls import encode, profile
 
 
@@ -44,3 +45,37 @@ class OperationalTests(unittest.TestCase):
         for invalid in (rows[:-1], rows[:-1] + rows[:1]):
             with patch("subprocess.check_output", return_value="\n".join(invalid)), self.assertRaises(ValueError):
                 cache_trial(Path("trial"), Path("."))
+
+    def test_recency_counts_match_independent_eviction_model(self):
+        lines = []
+        for trace in ("resident", "scan", "hot_scan"):
+            counts = {}
+            for policy in ("fifo", "promote"):
+                cache = OrderedDict()
+                misses = writes = 0
+                hot = 0
+                for i in range(32768):
+                    if trace == "scan" or (trace == "hot_scan" and i % 4 == 3):
+                        key = ("scan", i)
+                    else:
+                        key = ("resident", hot % 32)
+                        hot += 1
+                    if key not in cache:
+                        misses += 1
+                        if len(cache) == 64:
+                            cache.popitem(last=False)
+                    elif policy == "fifo":
+                        continue
+                    cache[key] = True
+                    cache.move_to_end(key)
+                    writes += 1
+                counts[policy] = (misses, writes)
+            for pair in range(4):
+                for policy in (("fifo", "promote") if pair % 2 == 0 else ("promote", "fifo")):
+                    misses, writes = counts[policy]
+                    lines.append(f"{trace} {pair} {policy} 32768 {misses} {writes} 1000")
+        self.assertEqual(len(recency_results("\n".join(lines))), 24)
+        for invalid in (lines[:-1], lines[:1] + lines, lines[::-1],
+                        [lines[0].replace("32 32 ", "31 31 "), *lines[1:]]):
+            with self.assertRaises(ValueError):
+                recency_results("\n".join(invalid))

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import statistics
 import sys
 import tempfile
 
@@ -32,6 +33,27 @@ def pressure(binary):
                      "baseline_kib", "end_kib", "peak_kib"), map(int, match.groups()), strict=True))
 
 
+def recency_results(output):
+    # Independent counts for 32,768 accesses and a 64-entry cache. In the
+    # hot/scan mix a quarter of the keys are unique and 32 keys recur.
+    expected = {"resident": (32, 32), "scan": (32768, 32768), "hot_scan": (14336, 8224)}
+    lines = output.splitlines()
+    order = [(trace, pair, policy) for trace in expected for pair in range(4)
+             for policy in (("fifo", "promote") if pair % 2 == 0 else ("promote", "fifo"))]
+    rows = []
+    for line, (trace, pair, policy) in zip(lines, order, strict=True):
+        name, run, variant, accesses, misses, writes, elapsed = line.split()
+        fifo_misses, promoted_misses = expected[trace]
+        count = fifo_misses if policy == "fifo" else promoted_misses
+        if ((name, int(run), variant) != (trace, pair, policy) or int(accesses) != 32768
+                or int(misses) != count or int(writes) != (32768 if policy == "promote" else count)
+                or int(elapsed) <= 0):
+            raise ValueError(f"cache recency observations differ: {line}")
+        rows.append(dict(trace=trace, pair=pair, policy=policy, accesses=int(accesses),
+                         misses=int(misses), writes=int(writes), elapsed_ns=int(elapsed)))
+    return rows
+
+
 def cache_trial(binary, folder):
     cache = folder / "positive.cache"
     lines = subprocess.check_output([binary, cache], text=True, timeout=30).splitlines()
@@ -49,7 +71,8 @@ def cache_trial(binary, folder):
     restart = subprocess.check_output([binary, cache, "restore"], text=True, timeout=5).strip()
     if restart != "positive restart ttl=40 rejected_contexts=6 expiry=pass rollback=pass budget=pass":
         raise ValueError("positive restart observations differ")
-    return dict(lookups_per_row=200_000, selection=rows, restart=restart)
+    recency = subprocess.check_output([binary, "--recency"], text=True, timeout=30)
+    return dict(lookups_per_row=200_000, selection=rows, restart=restart, recency=recency_results(recency))
 
 
 def operational_markdown(results):
@@ -66,6 +89,14 @@ def operational_markdown(results):
         lines.append(f"| {row['scenario']} | {sum(b['offered'] for b in batches)} | {replies} | "
                      f"{sum(len(b['unanswered_ids']) for b in batches)} | {sum(b['upstream'] for b in batches)} | "
                      f"{rate:.1f} | {latency_summary(latencies)['p99_us']} | {cpu:.1f} | {row['process_peak_kib']} |")
+    lines += ["", "| Held batch | Offered | Upstream admissions | Verified replies | Unanswered IDs |",
+              "| --- | ---: | ---: | ---: | --- |"]
+    for row in sockets["scenarios"]:
+        if row["scenario"] in ("single", "distributed"):
+            for batch in row["batches"]:
+                ids = ", ".join(map(str, batch["unanswered_ids"])) or "none"
+                lines.append(f"| {row['scenario']} | {batch['offered']} | {batch['upstream']} | "
+                             f"{batch['replies']} | {ids} |")
     p, tls, proxy = results["pressure"], results["tls_lifecycle"], results["proxy"]
     lines += ["", "Rates use send-through-last-verified-reply batch windows. The single-IP and distributed "
               "trials include an intentional peer hold. Child CPU uses kernel clock ticks and can round to zero. "
@@ -92,6 +123,17 @@ def operational_markdown(results):
                      f"{lookup[n, True, False]} / {lookup[n, True, True]} |")
     lines += ["", f"Each cell uses {cache['lookups_per_row']:,} lookups. The synthetic restart retained "
               "a 40-second TTL and rejected six changed contexts, expired data, clock rollback and insufficient budget."]
+    lines += ["", "## Cache recency trial", "",
+              "| Trace | Policy | Misses | Cache writes | Median ns/access |",
+              "| --- | --- | ---: | ---: | ---: |"]
+    for trace in ("resident", "scan", "hot_scan"):
+        for policy in ("fifo", "promote"):
+            rows = [r for r in cache["recency"] if r["trace"] == trace and r["policy"] == policy]
+            median = statistics.median(r["elapsed_ns"] / r["accesses"] for r in rows)
+            lines.append(f"| {trace} | {policy} | {rows[0]['misses']} | {rows[0]['writes']} | {median:.1f} |")
+    lines += ["", "Each row summarizes four fresh caches with 32,768 accesses each, alternating policy order. "
+              "A write is one cache insertion or replacement. The trial measures cache operations and excludes "
+              "upstream resolution time. Promotion by reinsertion is development-only."]
     return "\n".join(lines) + "\n"
 
 
