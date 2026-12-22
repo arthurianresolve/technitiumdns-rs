@@ -1,0 +1,137 @@
+"""Publish a combined report after all isolated, correctness-checked scenarios complete."""
+import argparse
+from contextlib import redirect_stdout
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+import check_dot_reuse
+import check_route_limits
+from profile_forwarding_tls import ROOT, git, sha256
+from report_forwarding_tls import latency_summary, publish, summarize
+import socket_trial
+
+
+def pressure(binary):
+    # The historical service module is digest-pinned by ECS evidence. Use the
+    # current recursive observer and keep its positional daemon argument private.
+    code = ("from replay_recursive_service import recursive_observer, service\n"
+            "with recursive_observer(): service.pressure()")
+    output = subprocess.check_output([sys.executable, "-B", "-c", code, binary],
+                                     cwd=ROOT / "tools/reference", text=True, timeout=30)
+    print(output, file=sys.stderr, end="")
+    match = re.fullmatch(r"Q025 (\d+) cold lookups, (\d+) excess requests, (\d+) held workers in sequence, "
+                         r"p99_us (\d+) recovery_us (\d+) baseline/end/peak_KiB (\d+) (\d+) (\d+)\s*", output)
+    if not match:
+        raise ValueError("unrecognized pressure trial result")
+    return dict(zip(("cold_queries", "excess_unanswered", "held_windows", "p99_us", "recovery_us",
+                     "baseline_kib", "end_kib", "peak_kib"), map(int, match.groups()), strict=True))
+
+
+def cache_trial(binary, folder):
+    cache = folder / "positive.cache"
+    lines = subprocess.check_output([binary, cache], text=True, timeout=30).splitlines()
+    rows = []
+    for line in lines:
+        match = re.fullmatch(r"v6=(true|false) entries=(\d+) reverse=(true|false) ns/lookup=(\d+)", line)
+        if not match:
+            raise ValueError(f"unexpected ECS measurement: {line}")
+        family, entries, reverse, latency = match.groups()
+        rows.append(dict(ipv6=family == "true", entries=int(entries), reverse=reverse == "true",
+                         ns_per_lookup=int(latency)))
+    observed = [(r["ipv6"], r["entries"], r["reverse"]) for r in rows]
+    if observed != [(v6, n, rev) for v6 in (False, True) for n in (1, 8, 16, 32, 64) for rev in (False, True)]:
+        raise ValueError("incomplete or unexpected ECS selection sweep")
+    restart = subprocess.check_output([binary, cache, "restore"], text=True, timeout=5).strip()
+    if restart != "positive restart ttl=40 rejected_contexts=6 expiry=pass rollback=pass budget=pass":
+        raise ValueError("positive restart observations differ")
+    return dict(lookups_per_row=200_000, selection=rows, restart=restart)
+
+
+def operational_markdown(results):
+    sockets = results["socket"]
+    lines = ["", "## Verified UDP loopback batches", "",
+             "| Scenario | Offered | Verified | Unanswered | Peer queries | Replies/s | p99 µs | CPU µs/reply | Peak RSS KiB |",
+             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for row in sockets["scenarios"]:
+        batches = row["batches"]
+        replies = sum(b["replies"] for b in batches)
+        latencies = [us for b in batches for us in b["latency_us"]]
+        rate = replies * 1e9 / sum(b["elapsed_ns"] for b in batches)
+        cpu = row["cpu_ticks"] * 1e6 / sockets["clock_ticks_per_second"] / replies
+        lines.append(f"| {row['scenario']} | {sum(b['offered'] for b in batches)} | {replies} | "
+                     f"{sum(len(b['unanswered_ids']) for b in batches)} | {sum(b['upstream'] for b in batches)} | "
+                     f"{rate:.1f} | {latency_summary(latencies)['p99_us']} | {cpu:.1f} | {row['process_peak_kib']} |")
+    p, tls, proxy = results["pressure"], results["tls_lifecycle"], results["proxy"]
+    lines += ["", "Rates use send-through-last-verified-reply batch windows. The single-IP and distributed "
+              "trials include an intentional peer hold. Child CPU uses kernel clock ticks and can round to zero. "
+              "Peak RSS is the process high-water mark through each scenario.",
+              "", "## Lifecycle, admission and recovery", "",
+              f"- Two DoT views produced {tls['verified_replies']} verified replies, {tls['upstream_queries']} "
+              f"upstream queries and {tls['tls_handshakes']} handshakes including idle reconnection.",
+              f"- PROXY admission returned {proxy['replies']} of {proxy['requests']} replies with "
+              f"{proxy['peer_queries']} upstream queries.",
+              f"- The bounded cache completed {p['cold_queries']} cold queries. {p['excess_unanswered']} excess "
+              f"requests went unanswered in {p['held_windows']} held-worker windows. "
+              f"Recovery took {p['recovery_us']} µs. Peak RSS was {p['peak_kib']} KiB."]
+    for row in results["health"]:
+        lines.append(f"- With forwarder health {'enabled' if row['enabled'] else 'disabled'}, "
+                     f"{row['replies']} replies completed with {row['failing_calls']} failed peer calls. "
+                     f"The recovery request took {row['recovery_us']} µs.")
+    lines += ["", "## ECS selection and synthetic positive restart", "",
+              "| Entries | IPv4 forward / reverse (ns/lookup) | IPv6 forward / reverse (ns/lookup) |",
+              "| ---: | ---: | ---: |"]
+    cache = results["cache"]
+    lookup = {(r["entries"], r["ipv6"], r["reverse"]): r["ns_per_lookup"] for r in cache["selection"]}
+    for n in (1, 8, 16, 32, 64):
+        lines.append(f"| {n} | {lookup[n, False, False]} / {lookup[n, False, True]} | "
+                     f"{lookup[n, True, False]} / {lookup[n, True, True]} |")
+    lines += ["", f"Each cell uses {cache['lookups_per_row']:,} lookups. The synthetic restart retained "
+              "a 40-second TTL and rejected six changed contexts, expired data, clock rollback and insufficient budget."]
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--binary", required=True, type=Path)
+    parser.add_argument("--cache-trial", required=True, type=Path)
+    parser.add_argument("--profile", required=True, type=Path)
+    parser.add_argument("--output-dir", required=True, type=Path)
+    args = parser.parse_args()
+    if {line.split(":")[0].strip() for line in Path("/proc/net/dev").read_text().splitlines()[2:]} != {"lo"}:
+        parser.error("run in a disposable loopback-only network namespace")
+    binary, cache = args.binary.resolve(strict=True), args.cache_trial.resolve(strict=True)
+    report = summarize(args.profile.read_bytes())
+    p = report["provenance"]
+    identity = (git("rev-parse", "HEAD"), bool(git("status", "--porcelain")), sha256(binary),
+                sha256(ROOT / "Cargo.lock"), sha256(ROOT / "tools/perf/profile_forwarding_tls.py"))
+    if identity != tuple(p[k] for k in ("commit", "dirty", "binary_sha256", "lock_sha256", "harness_sha256")):
+        parser.error("profile and operational trial build or source identities differ")
+    report["operational_provenance"] = dict(cache_binary_sha256=sha256(cache),
+                                            affinity=sorted(os.sched_getaffinity(0)),
+                                            runner_sha256=sha256(__file__))
+    results = {}
+    with tempfile.TemporaryDirectory() as temporary:
+        folder = Path(temporary)
+        for key, collect in (
+            ("socket", lambda: socket_trial.run(binary, folder)),
+            ("pressure", lambda: pressure(binary)),
+            ("tls_lifecycle", lambda: check_dot_reuse.lifecycle(binary, folder)),
+            ("proxy", lambda: check_route_limits.fairness(binary)),
+            ("health", lambda: [check_route_limits.health(binary, folder, switch) for switch in (False, True)]),
+            ("cache", lambda: cache_trial(cache, folder)),
+        ):
+            with redirect_stdout(sys.stderr):
+                result = collect()
+            results[key] = result
+            print(json.dumps({"scenario": key, "result": result}, allow_nan=False), flush=True)
+    report["operations"] = results
+    publish(report, args.output_dir, operational_markdown(results))
+
+
+if __name__ == "__main__":
+    main()

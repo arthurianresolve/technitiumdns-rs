@@ -5,7 +5,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 record=$(mktemp)
 trap 'rm -f "$record"' EXIT
 for pass in 1 2; do
-    cargo +1.99.1 test --locked --offline -p tdns-authority --lib store::tests::publication \
+    # Exercise the store with the daemon's standard-library dependency features.
+    cargo +1.99.1 test --locked --offline -p tdnsd -p tdns-authority --lib store::tests::publication \
         -- --nocapture --test-threads=1 > "$record"
     cargo +1.99.1 test --locked --offline -p tdnsd --test authority \
         -- --nocapture --test-threads=1 publication:: delegation:: >> "$record"

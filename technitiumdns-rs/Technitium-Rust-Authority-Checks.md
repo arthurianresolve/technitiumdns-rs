@@ -137,6 +137,13 @@ Compare [Technitium deletion](https://github.com/TechnitiumSoftware/DnsServer/bl
 
 ## Q042 Socket performance and optional acceleration
 
+The [loopback diagnostic suite](../tools/perf/README.md) exercises the default
+16-per-IP and 128-total ingress boundaries with held cold requests. It records
+verified replies, unanswered IDs, peer work, CPU ticks, RSS, latency and elapsed
+batch time across local authority, policy, warm, cold and mixed queries.
+Q042 remains open for target-host budgets, allocation and stage-level accounting,
+matched comparisons, independent review and physical network measurements.
+
 The [current UDP path](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/crates/tdns-transport/src/ingress.rs#L164-L209) reuses the receive buffer, copies each accepted payload and schedules a task for it. The [S05 pressure exercise](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/tools/reference/replay_resolver_service.py#L498-L550) checks sequential cold lookups, overload and recovery on loopback. Its p99 includes the synthetic peer. It cannot establish physical network throughput or the benefit of a different backend.
 
 - `S15-IO-001`. Establish a release-build socket baseline. Use the [default admission limits](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/crates/tdns-transport/src/ingress.rs#L92-L101) in an isolated run. Offer 15, 16 and 17 concurrent requests from one IP while holding work open. Then vary aggregate concurrency around 128 across enough addresses to stay below each peer limit. Record actual admissions before interpreting throughput.

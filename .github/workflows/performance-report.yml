@@ -1,0 +1,65 @@
+name: Performance diagnostic report
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - 'tools/perf/**'
+      - '.github/workflows/performance-report.yml'
+      - 'tools/reference/replay_recursive_service.py'
+      - 'tools/reference/replay_resolver_service.py'
+
+permissions:
+  contents: read
+
+jobs:
+  loopback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.1 --profile minimal
+      - run: python3 -B -m unittest discover -s tools/perf -p 'test_*.py'
+      - run: cargo +1.99.1 fetch --locked
+      - name: Record and build the locked release
+        run: |
+          mkdir -p .reference/perf
+          {
+            git rev-parse HEAD HEAD:crates
+            git status --porcelain
+            rustc +1.99.1 -Vv
+            printf '%s\n' 'cargo +1.99.1 build --release --locked --offline -p tdnsd -p tdns-cache'
+          } > .reference/perf/build.txt
+          cargo +1.99.1 build --release --locked --offline -p tdnsd -p tdns-cache >> .reference/perf/build.txt 2>&1
+          rustc +1.99.1 --edition 2024 -O -D warnings tools/perf/cache_trial.rs \
+            -L dependency=target/release/deps --extern tdns_cache=target/release/libtdns_cache.rlib \
+            -o "$RUNNER_TEMP/cache-trial"
+          lscpu >> .reference/perf/build.txt
+          sha256sum Cargo.lock target/release/tdnsd "$RUNNER_TEMP/cache-trial" >> .reference/perf/build.txt
+      - name: Run diagnostics on isolated loopback
+        run: |
+          # shellcheck disable=SC2016
+          if timeout 120 sudo unshare --net -- sh -ec '
+            ip link set lo up
+            exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+              bash tools/perf/collect.sh target/release/tdnsd "$3" .reference/perf
+          ' sh "$(id -u)" "$(id -g)" "$RUNNER_TEMP/cache-trial" 2> .reference/perf/run.log; then
+            echo 0 > .reference/perf/run.exit
+          else
+            status=$?
+            echo "$status" > .reference/perf/run.exit
+            cat .reference/perf/run.log >&2
+            exit "$status"
+          fi
+          cat .reference/perf/published/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain raw data and build/run logs, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: loopback-performance-diagnostic
+          path: .reference/perf/
+          include-hidden-files: true
+          if-no-files-found: warn

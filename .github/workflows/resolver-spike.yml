@@ -90,7 +90,12 @@ jobs:
               ' sh "$(id -u)" "$(id -g)" "$PWD/target/debug/tdns-resolver-spike" "$outer" "--$mode" "$record" > "$RUNNER_TEMP/$mode-$run.json"
             done
             diff -u "$RUNNER_TEMP/$mode-a.json" "$RUNNER_TEMP/$mode-b.json"
-            diff -u "../../evidence/s05/resolver-spike-$mode.json" "$RUNNER_TEMP/$mode-a.json"
+            baseline="../../evidence/s05/resolver-spike-$mode.json"
+            if [[ "$mode" == forwarded-validation || "$mode" == validation ]]; then
+              baseline="$RUNNER_TEMP/$mode-expected.json"
+              python3 -B ../reference/resolver_spike_expected.py "$mode" > "$baseline"
+            fi
+            diff -u "$baseline" "$RUNNER_TEMP/$mode-a.json"
             echo "Both $mode runs matched the recorded report."
           done
       - name: Compare validation, worker lifetimes and cache prefetch with the original twice

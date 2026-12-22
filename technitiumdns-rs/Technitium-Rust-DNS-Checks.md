@@ -210,6 +210,12 @@ Apply privacy before event persistence and inspect stored fields as well as API 
 
 ## Performance and release replay
 
+The [development diagnostic reports](../tools/perf/README.md) summarize the
+existing `S05-DOT-REUSE` and `S05-FORWARD-002` cold/warm DoT workload with raw
+samples, run identities and peer work. CI also exercises admission, recovery and mixed UDP batches. These reports are descriptive;
+its completeness checks do not replace packet verification, a matched
+reference comparison or the S15 load and recovery measurements below.
+
 Use [Q042](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration) to compare transport candidates. Preserve the S05 workload as a regression check. Separate cost per client answer from cost per upstream transaction, including the [reviewed DNSSEC request-count differences](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s05/EXIT.md#L106-L117).
 
 At S05 record operating limits and repeat Q025–Q027 at S15 using the [benchmark protocol](Technitium-Rust-Architecture.md#7-independent-quality-and-release-checks). Separate baseline, saturation and recovery windows. Compare a fixed number of identical questions with the same number of distinct names, then mix in cached and local queries. Record active, queued and waiting peaks, peer attempts, errors, loss, tail latency, memory high-water mark and time to return to the agreed baseline. Include zero-load cleanup and a successful post-load lookup.

@@ -4,7 +4,7 @@ Status: diagnostic baseline for the project-owned `--forwarding-config` DoT
 route. It does not establish S15 production performance acceptance or a
 Technitium reference comparison. The follow-up below tests sequential reuse.
 
-The immutable harness is [`tools/perf/profile_forwarding_tls.py`](../../tools/perf/profile_forwarding_tls.py)
+The immutable harness is [`tools/perf/profile_forwarding_tls.py`](https://github.com/arthurianresolve/technitiumdns-rs/blob/834c683f6c40c1ef82a2791e31e64ac661dadf67/tools/perf/profile_forwarding_tls.py)
 at `834c683f6c40c1ef82a2791e31e64ac661dadf67` (SHA-256
 `2bf7b650f9e4323f45789fe30ace79294c3c33cd180e9fcc4b27fd2e87e716d8`).
 It starts a fresh daemon and controlled loopback DoT peer for each run, uses a

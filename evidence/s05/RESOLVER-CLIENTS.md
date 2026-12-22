@@ -83,3 +83,37 @@ This trial covers one forwarded A record. It leaves service configuration, traff
 bash tools/reference/capture_resolver_reply.sh --prefetch
 bash tools/resolver-spike/run.sh --prefetch
 ```
+
+## Current resolver replay
+
+The historical candidate recordings include a second parent DNSKEY request on
+the validated insecure-delegation path. The current UDP, DoT and DoH/2
+expectations remove exactly that request. The checker derives the expected sequence from the historical
+candidate inputs and retains every other request,
+destination, flag and client outcome. The client replay continues to compare
+all 39 replies with the pinned original. The signed-route replay also checks the ordered
+request types for the validated insecure cut. This follows the earlier daemon replay at `a97327a`. Independent
+compatibility review remains pending.
+
+[Candidate expectations](../../tools/reference/resolver_spike_expected.py)
+
+For local verification, use a locked validation build of the standalone
+probe. Substitute the current mode in the following command and run it twice
+for each of `forwarded-validation` and `validation`. The launcher under
+`tools/resolver-spike` belongs to the source-bound historical replay.
+
+```sh
+set -eu
+mode=forwarded-validation
+cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
+out=$(mktemp -d)
+binary=${CARGO_TARGET_DIR:-tools/resolver-spike/target}/debug/tdns-resolver-spike
+outer=$(readlink /proc/self/ns/net)
+python3 -B tools/reference/resolver_spike_expected.py "$mode" > "$out/expected.json"
+for pass in a b; do
+  mkdir "$out/$pass"
+  timeout 25 unshare -Urn sh -ec 'ip link set lo up; exec "$@"' sh \
+    "$binary" "$outer" "--$mode" "$out/$pass" > "$out/$pass.json"
+  diff -u "$out/expected.json" "$out/$pass.json"
+done
+```

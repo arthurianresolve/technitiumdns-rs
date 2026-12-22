@@ -26,6 +26,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/reference"))
+from policy_report_wire import read_name, record_sections
+
 ADDRESS = b"\xc0\x00\x02\x09"
 
 
@@ -37,22 +40,10 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def name_end(packet, offset):
-    while True:
-        length = packet[offset]
-        if length & 0xC0 == 0xC0:
-            return offset + 2
-        if length == 0:
-            return offset + 1
-        if length & 0xC0 or length > 63:
-            raise ValueError("invalid DNS name")
-        offset += length + 1
-
-
 def reply_for(query):
     if len(query) < 17 or struct.unpack_from("!H", query, 4)[0] != 1:
         raise ValueError("expected one DNS question")
-    end = name_end(query, 12) + 4
+    end = read_name(query, 12)[1] + 4
     if query[end - 4 : end] != b"\x00\x01\x00\x01":
         raise ValueError("expected A IN")
     header = query[:2] + struct.pack("!HHHHH", 0x8180, 1, 1, 0, 0)
@@ -60,12 +51,16 @@ def reply_for(query):
     return header + query[12:end] + answer
 
 
-def receive_exact(stream, count):
+def receive_exact(stream, count, stop=None):
     data = bytearray()
     while len(data) < count:
         try:
             piece = stream.recv(count - len(data))
         except socket.timeout:
+            if stop is None:
+                raise
+            if stop.is_set():
+                return None
             continue
         if not piece:
             if not data:
@@ -89,7 +84,7 @@ class Peer:
         self.stop = threading.Event()
         self.lock = threading.Lock()
         self.handshakes = 0
-        self.queries = 0
+        self.questions = []
         self.errors = []
         self.workers = []
         self.acceptor = threading.Thread(target=self.accept, daemon=True)
@@ -114,22 +109,31 @@ class Peer:
                 with self.lock:
                     self.handshakes += 1
                 while not self.stop.is_set():
-                    length = receive_exact(stream, 2)
+                    length = receive_exact(stream, 2, self.stop)
                     if length is None:
                         return
-                    query = receive_exact(stream, int.from_bytes(length, "big"))
+                    query = receive_exact(stream, int.from_bytes(length, "big"), self.stop)
                     if query is None:
                         raise EOFError("missing DNS payload")
                     response = reply_for(query)
-                    stream.sendall(len(response).to_bytes(2, "big") + response)
                     with self.lock:
-                        self.queries += 1
+                        self.questions.append(read_name(query, 12)[0])
+                    stream.sendall(len(response).to_bytes(2, "big") + response)
         except (OSError, EOFError, ValueError) as error:
             if not self.stop.is_set():
                 with self.lock:
                     self.errors.append(str(error))
         finally:
             connection.close()
+
+    def snapshot(self):
+        with self.lock:
+            return self.handshakes, self.questions.copy(), self.errors.copy()
+
+    @property
+    def queries(self):
+        with self.lock:
+            return len(self.questions)
 
     def close(self):
         self.stop.set()
@@ -149,17 +153,17 @@ def verify_reply(query, response):
     if len(response) < 33 or response[:2] != query[:2]:
         raise ValueError("wrong response ID or length")
     flags, questions, answers = struct.unpack_from("!HHH", response, 2)
-    if flags & 0x800F != 0x8000 or (questions, answers) != (1, 1):
-        raise ValueError(f"wrong response code or counts: flags={flags:#06x} questions={questions} answers={answers}")
-    question_end = name_end(response, 12) + 4
-    if response[12:question_end] != query[12:]:
+    if flags & 0xFA0F != 0x8000 or (questions, answers) != (1, 1):
+        raise ValueError(f"wrong response flags or counts: {flags:#06x}, {questions}, {answers}")
+    name, end = read_name(response, 12)
+    if response[12:end + 4] != query[12:]:
         raise ValueError("wrong response question")
-    answer_start = name_end(response, question_end)
-    kind, dns_class, ttl, length = struct.unpack_from("!HHIH", response, answer_start)
-    if (kind, dns_class, length) != (1, 1, 4) or not 1 <= ttl <= 60:
-        raise ValueError("wrong answer type or TTL")
-    if response[answer_start + 10 : answer_start + 14] != ADDRESS:
-        raise ValueError("wrong answer address")
+    records, _, _ = record_sections(response)
+    answer, = records
+    if (answer.owner, answer.kind, answer.dns_class, answer.data) != (name, 1, 1, ADDRESS):
+        raise ValueError("wrong answer owner, type, class or address")
+    if not 1 <= answer.ttl <= 60:
+        raise ValueError("wrong answer TTL")
 
 
 def percentile(values, fraction):
@@ -200,6 +204,7 @@ def read_ready(process):
 def trial(binary, cert, key, questions, directory):
     peer = Peer(cert, key)
     process = None
+    completed = False
     try:
         endpoint = f"tls://peer.lab.example.com:{peer.address[1]} (127.0.0.1:{peer.address[1]})"
         config = {
@@ -227,17 +232,23 @@ def trial(binary, cert, key, questions, directory):
                     f"warm-up failed: {error}; peer handshakes={peer.handshakes}, "
                     f"queries={peer.queries}, errors={peer.errors}"
                 ) from error
+            _, primed, _ = peer.snapshot()
             cold = [exchange(client, listener, query_wire(i)) for i in range(questions)]
-            cold_connections = peer.handshakes
+            cold_connections, after_cold, _ = peer.snapshot()
             warm = [exchange(client, listener, query_wire(i)) for i in range(questions)]
-        if peer.errors or peer.queries != questions + 1 or peer.handshakes < 1:
-            raise ValueError(f"peer counts or errors: {peer.handshakes}, {peer.queries}, {peer.errors}")
+        warm_connections, after_warm, errors = peer.snapshot()
+        expected = [read_name(query_wire(i), 12)[0] for i in [questions, *range(questions)]]
+        if (errors or primed != expected[:1] or after_cold != expected or after_warm != expected
+                or not 1 <= cold_connections == warm_connections <= len(expected)):
+            raise ValueError(f"unexpected peer activity: {cold_connections}, {warm_connections}, {errors}")
+        completed = True
         return {"cold_us": cold, "warm_us": warm,
+                "upstream_after_warmup": len(primed), "upstream_after_cold": len(after_cold),
                 "cold_p50_us": statistics.median(cold), "cold_p95_us": percentile(cold, 0.95),
                 "warm_p50_us": statistics.median(warm), "warm_p95_us": percentile(warm, 0.95),
                 "tls_handshakes_after_cold": cold_connections,
-                "tls_handshakes_after_warm": peer.handshakes,
-                "upstream_queries": peer.queries}
+                "tls_handshakes_after_warm": warm_connections,
+                "upstream_queries": len(after_warm)}
     finally:
         if process is not None:
             process.send_signal(signal.SIGTERM)
@@ -247,6 +258,8 @@ def trial(binary, cert, key, questions, directory):
                 process.kill()
                 process.communicate()
         peer.close()
+        if completed and (process.returncode != 0 or peer.snapshot() != (warm_connections, after_warm, [])):
+            raise ValueError("late peer work, peer error or unsuccessful daemon shutdown")
 
 
 def main():
@@ -258,7 +271,7 @@ def main():
     if args.runs < 1 or not 1 <= args.questions <= 1000:
         parser.error("runs must be positive and questions must be 1..1000")
     binary = args.binary.resolve(strict=True)
-    print(json.dumps({"kind": "provenance", "commit": git("rev-parse", "HEAD"),
+    print(json.dumps({"kind": "provenance", "profile_version": 2, "commit": git("rev-parse", "HEAD"),
                       "dirty": bool(git("status", "--porcelain")),
                       "binary_sha256": sha256(binary), "harness_sha256": sha256(__file__),
                       "lock_sha256": sha256(ROOT / "Cargo.lock"),
