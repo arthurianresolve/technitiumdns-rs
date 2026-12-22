@@ -1,0 +1,475 @@
+{
+  "schema": "technitiumdns-rs.s03-recursion-start-pairs.v1",
+  "crate_tree": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
+  "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+  "occurrence_report_sha256": "4699678c1db82f970cf4704de1826723dcd2b76e46ef5b36a03037769cb33f72",
+  "udp_evidence_sha256": "6acfc23285dbf73fae0836a6c8db817019e81a8f75d95d3f0c878105e2f4eff8",
+  "recursion_evidence_sha256": "3147926fbd824f04a922da8465c65f546dcf2b1e76dc6e85b427b7759dc95279",
+  "collector_sha256": "97f412313566d008d947b2abe71f5ae08d9a31920e6c73d789987c1d3803d0dc",
+  "pairs": [
+    {
+      "id": "S03-RECURSE.start.resolver.C1",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 681,
+      "column": 28,
+      "expression": "has_resolver && policy.is_none()",
+      "compiled_occurrence": "_RNvNtCsbBE5fThT8AL_5tdnsd3dns5start",
+      "non_target_proof": "policy is None in both cases; the second operand is pure and skipped without a resolver",
+      "rule": "unique-cause-compatible/recursion-v1",
+      "repetitions": [
+        {
+          "profiles": [
+            "7e8542c58bc6d6c5940fc71b798d69b232c5e768712a1a94d1d1af9f1897e1cb",
+            "fa25ac85638e134e2c8cdeb8672f3a085d44d157b2db4c27a8f6b4f740802ac0"
+          ],
+          "cases": [
+            "S03-UDP-DEST-DAEMON-CONCRETE",
+            "S03-RECURSE-001"
+          ],
+          "variants": [
+            "udp:concrete",
+            "recursion:rd_on"
+          ],
+          "branch_counts": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "responses": [
+            "530181050001000000000000076578616d706c6504746573740000010001",
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235"
+          ],
+          "upstream_requests": [
+            null,
+            1
+          ]
+        },
+        {
+          "profiles": [
+            "87fcbad1ccf7895e7cd0b19cd04ccc04b9ad8b72d5f46754d1549b443be32ab8",
+            "1ce1d2cc4cc5402b6141e2c854099c11982d476168d5dc201fce519bb267f5a0"
+          ],
+          "cases": [
+            "S03-UDP-DEST-DAEMON-CONCRETE",
+            "S03-RECURSE-001"
+          ],
+          "variants": [
+            "udp:concrete",
+            "recursion:rd_on"
+          ],
+          "branch_counts": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "responses": [
+            "530181050001000000000000076578616d706c6504746573740000010001",
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235"
+          ],
+          "upstream_requests": [
+            null,
+            1
+          ]
+        }
+      ],
+      "verdict": "eligible daemon release condition pair; independent review pending"
+    },
+    {
+      "id": "S03-RECURSE.start.policy.C2",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 681,
+      "column": 44,
+      "expression": "has_resolver && policy.is_none()",
+      "compiled_occurrence": "_RNvNtCsbBE5fThT8AL_5tdnsd3dns5start",
+      "non_target_proof": "resolver is configured in both; only default versus explicit client policy changes",
+      "rule": "unique-cause-compatible/recursion-v1",
+      "repetitions": [
+        {
+          "profiles": [
+            "f3d0c869aef5cb991eb1405477cb5ddea31a79b31dc8c89440b84941aaa85d80",
+            "fa25ac85638e134e2c8cdeb8672f3a085d44d157b2db4c27a8f6b4f740802ac0"
+          ],
+          "cases": [
+            "S03-RECURSE-001",
+            "S03-RECURSE-001"
+          ],
+          "variants": [
+            "recursion:allowed",
+            "recursion:rd_on"
+          ],
+          "branch_counts": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "responses": [
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235",
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235"
+          ],
+          "upstream_requests": [
+            1,
+            1
+          ]
+        },
+        {
+          "profiles": [
+            "7459b0e27d89ef16d6c107544f7a6bf98856dbabcf983d889f8d99b84d97f6e3",
+            "1ce1d2cc4cc5402b6141e2c854099c11982d476168d5dc201fce519bb267f5a0"
+          ],
+          "cases": [
+            "S03-RECURSE-001",
+            "S03-RECURSE-001"
+          ],
+          "variants": [
+            "recursion:allowed",
+            "recursion:rd_on"
+          ],
+          "branch_counts": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "responses": [
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235",
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235"
+          ],
+          "upstream_requests": [
+            1,
+            1
+          ]
+        }
+      ],
+      "verdict": "eligible daemon release condition pair; independent review pending"
+    },
+    {
+      "id": "S03-RECURSE.start.dispatcher.C1",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 702,
+      "column": 25,
+      "expression": "if has_resolver",
+      "compiled_occurrence": "_RNvNtCsbBE5fThT8AL_5tdnsd3dns5start",
+      "non_target_proof": "the same loopback DNS query and listener have no resolver versus a synthetic UDP resolver",
+      "rule": "unique-cause-compatible/recursion-v1",
+      "repetitions": [
+        {
+          "profiles": [
+            "7e8542c58bc6d6c5940fc71b798d69b232c5e768712a1a94d1d1af9f1897e1cb",
+            "fa25ac85638e134e2c8cdeb8672f3a085d44d157b2db4c27a8f6b4f740802ac0"
+          ],
+          "cases": [
+            "S03-UDP-DEST-DAEMON-CONCRETE",
+            "S03-RECURSE-001"
+          ],
+          "variants": [
+            "udp:concrete",
+            "recursion:rd_on"
+          ],
+          "branch_counts": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "responses": [
+            "530181050001000000000000076578616d706c6504746573740000010001",
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235"
+          ],
+          "upstream_requests": [
+            null,
+            1
+          ]
+        },
+        {
+          "profiles": [
+            "87fcbad1ccf7895e7cd0b19cd04ccc04b9ad8b72d5f46754d1549b443be32ab8",
+            "1ce1d2cc4cc5402b6141e2c854099c11982d476168d5dc201fce519bb267f5a0"
+          ],
+          "cases": [
+            "S03-UDP-DEST-DAEMON-CONCRETE",
+            "S03-RECURSE-001"
+          ],
+          "variants": [
+            "udp:concrete",
+            "recursion:rd_on"
+          ],
+          "branch_counts": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "responses": [
+            "530181050001000000000000076578616d706c6504746573740000010001",
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235"
+          ],
+          "upstream_requests": [
+            null,
+            1
+          ]
+        }
+      ],
+      "verdict": "eligible daemon release condition pair; independent review pending"
+    },
+    {
+      "id": "S03-RECURSE.client.network.C1",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 694,
+      "column": 13,
+      "expression": "clients.iter().any(network.contains(peer))",
+      "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+      "non_target_proof": "same resolver and explicit empty policy group; only the client network changes",
+      "rule": "unique-cause-compatible/recursion-v1",
+      "repetitions": [
+        {
+          "profiles": [
+            "2f20cbda90d0dd267cf05421fe680365e144c72acf23c4bcbf2d6de58b512506",
+            "f3d0c869aef5cb991eb1405477cb5ddea31a79b31dc8c89440b84941aaa85d80"
+          ],
+          "cases": [
+            "S03-RECURSE-003",
+            "S03-RECURSE-001"
+          ],
+          "variants": [
+            "recursion:denied",
+            "recursion:allowed"
+          ],
+          "branch_counts": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "responses": [
+            "530181050001000000000000076578616d706c6504746573740000010001",
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235"
+          ],
+          "upstream_requests": [
+            0,
+            1
+          ]
+        },
+        {
+          "profiles": [
+            "71576dc39c5ea417d7f2c9c6ddad56493c571c2acb286b4544548c04aa78ea66",
+            "7459b0e27d89ef16d6c107544f7a6bf98856dbabcf983d889f8d99b84d97f6e3"
+          ],
+          "cases": [
+            "S03-RECURSE-003",
+            "S03-RECURSE-001"
+          ],
+          "variants": [
+            "recursion:denied",
+            "recursion:allowed"
+          ],
+          "branch_counts": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "responses": [
+            "530181050001000000000000076578616d706c6504746573740000010001",
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235"
+          ],
+          "upstream_requests": [
+            0,
+            1
+          ]
+        }
+      ],
+      "verdict": "eligible daemon release condition pair; independent review pending"
+    },
+    {
+      "id": "S03-RECURSE.client.default.C1",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 697,
+      "column": 21,
+      "expression": "clients.any || (default_loopback && peer.is_loopback())",
+      "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+      "non_target_proof": "clients.any is false in both; loopback peer is fixed, pure and skipped for explicit deny",
+      "rule": "unique-cause-compatible/recursion-v1",
+      "repetitions": [
+        {
+          "profiles": [
+            "2f20cbda90d0dd267cf05421fe680365e144c72acf23c4bcbf2d6de58b512506",
+            "fa25ac85638e134e2c8cdeb8672f3a085d44d157b2db4c27a8f6b4f740802ac0"
+          ],
+          "cases": [
+            "S03-RECURSE-003",
+            "S03-RECURSE-001"
+          ],
+          "variants": [
+            "recursion:denied",
+            "recursion:rd_on"
+          ],
+          "branch_counts": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "responses": [
+            "530181050001000000000000076578616d706c6504746573740000010001",
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235"
+          ],
+          "upstream_requests": [
+            0,
+            1
+          ]
+        },
+        {
+          "profiles": [
+            "71576dc39c5ea417d7f2c9c6ddad56493c571c2acb286b4544548c04aa78ea66",
+            "1ce1d2cc4cc5402b6141e2c854099c11982d476168d5dc201fce519bb267f5a0"
+          ],
+          "cases": [
+            "S03-RECURSE-003",
+            "S03-RECURSE-001"
+          ],
+          "variants": [
+            "recursion:denied",
+            "recursion:rd_on"
+          ],
+          "branch_counts": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "responses": [
+            "530181050001000000000000076578616d706c6504746573740000010001",
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235"
+          ],
+          "upstream_requests": [
+            0,
+            1
+          ]
+        }
+      ],
+      "verdict": "eligible daemon release condition pair; independent review pending"
+    },
+    {
+      "id": "S03-RECURSE.dispatch.allowed.C1",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 244,
+      "column": 35,
+      "expression": "allowed && self.has_resolver",
+      "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E8dispatch0BT_",
+      "non_target_proof": "resolver is configured in both; its check is pure and skipped for denied client",
+      "rule": "unique-cause-compatible/recursion-v1",
+      "repetitions": [
+        {
+          "profiles": [
+            "2f20cbda90d0dd267cf05421fe680365e144c72acf23c4bcbf2d6de58b512506",
+            "f3d0c869aef5cb991eb1405477cb5ddea31a79b31dc8c89440b84941aaa85d80"
+          ],
+          "cases": [
+            "S03-RECURSE-003",
+            "S03-RECURSE-001"
+          ],
+          "variants": [
+            "recursion:denied",
+            "recursion:allowed"
+          ],
+          "branch_counts": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "responses": [
+            "530181050001000000000000076578616d706c6504746573740000010001",
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235"
+          ],
+          "upstream_requests": [
+            0,
+            1
+          ]
+        },
+        {
+          "profiles": [
+            "71576dc39c5ea417d7f2c9c6ddad56493c571c2acb286b4544548c04aa78ea66",
+            "7459b0e27d89ef16d6c107544f7a6bf98856dbabcf983d889f8d99b84d97f6e3"
+          ],
+          "cases": [
+            "S03-RECURSE-003",
+            "S03-RECURSE-001"
+          ],
+          "variants": [
+            "recursion:denied",
+            "recursion:allowed"
+          ],
+          "branch_counts": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "responses": [
+            "530181050001000000000000076578616d706c6504746573740000010001",
+            "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235"
+          ],
+          "upstream_requests": [
+            0,
+            1
+          ]
+        }
+      ],
+      "verdict": "eligible daemon release condition pair; independent review pending"
+    }
+  ],
+  "release_denominator": null,
+  "review_status": "pending independent review"
+}

@@ -11,7 +11,7 @@ from compare_wildcard_udp import compare, frozen_reference
 
 COMMIT = '25cdaf3ca3620f66f2eece1454dcac5a3747ff9b'
 CHECKSUMS = {
-    'evidence/s03/critical-coverage-status.json': '7d8fdc4b1cfbece613f71d773df34f1fe6bbff95c1e04d77ca35c203111cc085',
+    'evidence/s03/critical-coverage-status.json': 'ecb43d4e40e06fb577d72edf5560dae906eb141c133140ff71e733745791cc78',
     'evidence/s03/recursion-counter-replay-25cdaf3.json': '12ab567561fae5611ed66586565b7751058dd4102010ae9b02db5fd7e7709394',
     'evidence/s03/udp-counter-replay-25cdaf3.json': 'f1915dc865804858a5551eff75e5aaa9484ae201a108d52eb48e502f1c48d156',
     'evidence/s03/udp-destination-decisions-25cdaf3.json': 'c82bafd8fc1efe31d6e7ad1c9da4930c02efb103b2c1717c36c9716df377ae9f',
@@ -23,6 +23,7 @@ CHECKSUMS = {
     'evidence/s03/udp-destination-daemon-pairs-804d233.json': '6acfc23285dbf73fae0836a6c8db817019e81a8f75d95d3f0c878105e2f4eff8',
     'evidence/s03/daemon-recursion-pair-e3ab05b.json': '3147926fbd824f04a922da8465c65f546dcf2b1e76dc6e85b427b7759dc95279',
     'evidence/s03/release-occurrences-8c8778e.json': '4699678c1db82f970cf4704de1826723dcd2b76e46ef5b36a03037769cb33f72',
+    'evidence/s03/recursion-start-pairs-d43ed0b.json': '8e71e6520bc0d91b43a4061ce96458312b2ee8f9041191862a3f1d6c4a24a406',
     'evidence/s03/listener-tls-pairs-7ece6e7.json': 'daa7aa4e7642fd9159b29d27a7e258ccee2b3b2300efb3e39bc3356b26609110',
     'evidence/s03/egress-source-pairs-e6cfebf.json': '3c15ffefd461af2058fefc6b19988c701191eb1ff9a7e59ae54f51f3093d1be5',
     'evidence/s03/q045/source-25cdaf3-reference.json': '5095182d6559e79da460475c43ea040f2dfbc101f612981eb32647afef4a8818',
@@ -744,9 +745,82 @@ def validate_release_occurrences(root, report, candidates, release, udp_daemon, 
             'S03 release occurrence totals differ')
 
 
+def validate_recursion_start_pairs(root, report, occurrences, udp_daemon, recursion_daemon):
+    require(report['schema'] == 'technitiumdns-rs.s03-recursion-start-pairs.v1'
+            and report['crate_tree'] == occurrences['crate_tree']
+            and report['binary_sha256'] == occurrences['binary_sha256']
+            and report['occurrence_report_sha256'] == sha(root / 'evidence/s03/release-occurrences-8c8778e.json')
+            and report['udp_evidence_sha256'] == sha(root / 'evidence/s03/udp-destination-daemon-pairs-804d233.json')
+            and report['recursion_evidence_sha256'] == sha(root / 'evidence/s03/daemon-recursion-pair-e3ab05b.json')
+            and report['collector_sha256'] == sha(root / 'tools/decision-coverage/s03_recursion_start_pairs.py')
+            and report['release_denominator'] is None
+            and report['review_status'] == 'pending independent review',
+            'S03 recursion startup pair identity differs')
+    specifications = (
+        ('start.resolver.C1', 'crates/tdnsd/src/dns.rs', 681, 28,
+         'udp:concrete', 'recursion:rd_on', 'has_resolver && policy.is_none()',
+         'policy is None in both cases; the second operand is pure and skipped without a resolver'),
+        ('start.policy.C2', 'crates/tdnsd/src/dns.rs', 681, 44,
+         'recursion:allowed', 'recursion:rd_on', 'has_resolver && policy.is_none()',
+         'resolver is configured in both; only default versus explicit client policy changes'),
+        ('start.dispatcher.C1', 'crates/tdnsd/src/dns.rs', 702, 25,
+         'udp:concrete', 'recursion:rd_on', 'if has_resolver',
+         'the same loopback DNS query and listener have no resolver versus a synthetic UDP resolver'),
+        ('client.network.C1', 'crates/tdnsd/src/dns.rs', 694, 13,
+         'recursion:denied', 'recursion:allowed',
+         'clients.iter().any(network.contains(peer))',
+         'same resolver and explicit empty policy group; only the client network changes'),
+        ('client.default.C1', 'crates/tdnsd/src/dns.rs', 697, 21,
+         'recursion:denied', 'recursion:rd_on',
+         'clients.any || (default_loopback && peer.is_loopback())',
+         'clients.any is false in both; loopback peer is fixed, pure and skipped for explicit deny'),
+        ('dispatch.allowed.C1', 'crates/tdns-engine/src/lib.rs', 244, 35,
+         'recursion:denied', 'recursion:allowed', 'allowed && self.has_resolver',
+         'resolver is configured in both; its check is pure and skipped for denied client'),
+    )
+    require(len(report['pairs']) == len(specifications), 'S03 recursion startup pair count differs')
+    labels = [row['label'] for row in occurrences['profile_inputs']]
+    sites = {(site['path'], site['line'], site['column']): site
+             for site in occurrences['sites']}
+    for pair, (name, path, line, column, left, right, expression, proof) in zip(
+            report['pairs'], specifications, strict=True):
+        require(pair['id'] == f'S03-RECURSE.{name}' and pair['path'] == path
+                and pair['line'] == line and pair['column'] == column
+                and pair['expression'] == expression and pair['non_target_proof'] == proof
+                and pair['rule'] == 'unique-cause-compatible/recursion-v1'
+                and pair['verdict'] == 'eligible daemon release condition pair; independent review pending'
+                and len(pair['repetitions']) == 2,
+                'S03 recursion startup pair definition differs')
+        site = sites[(path, line, column)]
+        for repetition, observation in enumerate(pair['repetitions'], 1):
+            indices = [labels.index(f'{variant}-{repetition}') for variant in (left, right)]
+            matches = [row for row in site['occurrences']
+                       if [row['counts'][index][:2] for index in indices]
+                       == [[0, 1], [1, 0]]
+                       and all(row['counts'][index][2] == 1 for index in indices)]
+            require(len(matches) == 1 and pair['compiled_occurrence']
+                    == matches[0]['compiled_occurrence'],
+                    'S03 recursion startup pair compiled occurrence differs')
+            cases = []
+            for variant in (left, right):
+                if variant == 'udp:concrete':
+                    cases.append(udp_daemon['repetitions'][repetition - 1][1])
+                else:
+                    index = ('rd_on', 'rd_off', 'allowed', 'denied').index(variant.split(':')[1])
+                    cases.append(recursion_daemon['repetitions'][repetition - 1][index])
+            require(observation == {
+                'profiles': [occurrences['profile_inputs'][index]['sha256'] for index in indices],
+                'cases': [case['case'] for case in cases], 'variants': [left, right],
+                'branch_counts': [[0, 1], [1, 0]],
+                'responses': [case.get('response_hex', case.get('reply_hex')) for case in cases],
+                'upstream_requests': [case.get('upstream_request_count') for case in cases],
+            } and all(case['exit_code'] == 0 for case in cases),
+                    'S03 recursion startup application evidence differs')
+
+
 def validate_status(root, status, recursion, udp, destination, release_pairs, receive_pair,
                     listener_tls, egress_source, daemon_destination, daemon_recursion,
-                    release_occurrences, current_crates):
+                    release_occurrences, recursion_start_pairs, current_crates):
     scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
     scoped = set()
     for line in scope_lines:
@@ -784,13 +858,15 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
                  in status['critical_scopes'].items()} == shared_pairs
             and {key: value['observed_daemon_release_pairs'] for key, value
                  in status['critical_scopes'].items()} == {
-                     scope: (2 if scope in ('S03-UDP-DEST', 'S03-RECURSE') else 0)
+                     scope: (2 if scope == 'S03-UDP-DEST' else 8 if scope == 'S03-RECURSE' else 0)
                      for scope in scoped}
             and {key: value['eligible_daemon_release_pairs'] for key, value
                  in status['critical_scopes'].items()} == {
-                     scope: (1 if scope == 'S03-UDP-DEST' else 2 if scope == 'S03-RECURSE' else 0)
+                     scope: (1 if scope == 'S03-UDP-DEST' else 8 if scope == 'S03-RECURSE' else 0)
                      for scope in scoped}
             and status['daemon_release_binary_sha256'] == daemon_destination['binary_sha256']
+            and status['recursion_start_pair_report'] == 'recursion-start-pairs-d43ed0b.json'
+            and len(recursion_start_pairs['pairs']) == 6
             and status['release_occurrence_report'] == 'release-occurrences-8c8778e.json'
             and status['release_candidate_source_locations'] == release_occurrences['unique_source_locations']
             and status['release_candidate_file_branch_records'] == release_occurrences['file_branch_records']
@@ -870,10 +946,14 @@ def verify(root):
         reports['evidence/s03/release-scope-candidates-a7dd593.json'],
         reports['evidence/s03/release-instrumentation-a7dd593.json'],
         daemon_destination, daemon_recursion)
+    recursion_start_pairs = reports['evidence/s03/recursion-start-pairs-d43ed0b.json']
+    validate_recursion_start_pairs(
+        root, recursion_start_pairs, release_occurrences,
+        daemon_destination, daemon_recursion)
     validate_status(root, reports['evidence/s03/critical-coverage-status.json'],
                     recursion, udp, destination, release_pairs, receive_pair,
                     listener_tls, egress_source, daemon_destination, daemon_recursion,
-                    release_occurrences, current_crates)
+                    release_occurrences, recursion_start_pairs, current_crates)
     for report, paths in (
         (recursion, {
             'source_sha256': 'crates/tdns-engine/src/lib.rs',

@@ -59,3 +59,27 @@ flipped 0/1 versus 1/0 while RD stayed fixed. Replay
 raw profiles with `python3 tools/decision-coverage/s03_daemon_recursion.py --replay <printed-run-directory>`; raw profiles remain ignored under
 `.reference`. Both pairs await independent review. The remaining recursion
 source inventory and full release denominator remain open.
+
+## Release daemon startup and dispatch pairs
+
+The [startup pair record](recursion-start-pairs-d43ed0b.json) compares the
+retained daemon profiles for a concrete listener without a resolver, a
+default-loopback resolver, and explicit allow and deny client policies. Each
+of six pairs uses distinct passing process profiles, one evaluation per case,
+the same compiled occurrence across two repetitions, and the linked response
+and upstream observations. It attributes these conditions:
+
+| Source condition | Pair cases | Non-target control |
+| --- | --- | --- |
+| `dns.rs:681:28` · resolver present | no resolver / default resolver | Policy is absent in both; skipped `is_none()` is pure. |
+| `dns.rs:681:44` · policy absent | explicit allow / default resolver | Resolver present in both. |
+| `dns.rs:702:25` · dispatcher resolver selector | no resolver / default resolver | Same loopback request and listener. |
+| `dns.rs:694:13` · client network match | explicit deny / explicit allow | Same resolver and otherwise empty policy group. |
+| `dns.rs:697:21` · default-loopback operand | explicit deny / default resolver | Client list result false in both; loopback peer fixed. |
+| `tdns-engine/src/lib.rs:244:35` · client allowed | explicit deny / explicit allow | Resolver present in both; skipped check is fixed. |
+
+The no-resolver UDP case has no upstream counter; its record leaves that value
+missing rather than calling it a measured zero. The explicit denial case has
+a measured zero. All six pairs await independent review. Referral, resolver
+availability after UDP admission, loopback predicate and other source-only
+paths remain open; the six-scope release denominator is still unmeasured.

@@ -7,6 +7,7 @@ from verify_s03_followup import (validate_counter_records, validate_decisions,
                                  validate_daemon_destination_pairs,
                                  validate_daemon_recursion_pair,
                                  validate_release_occurrences,
+                                 validate_recursion_start_pairs,
                                  validate_egress_source_pairs, validate_listener_tls_pairs,
                                  validate_release_mapping,
                                  validate_release_pairs,
@@ -39,6 +40,7 @@ class S03FollowupEvidence(unittest.TestCase):
         self.daemon_destination = record('udp-destination-daemon-pairs-804d233.json')
         self.daemon_recursion = record('daemon-recursion-pair-e3ab05b.json')
         self.release_occurrences = record('release-occurrences-8c8778e.json')
+        self.recursion_start_pairs = record('recursion-start-pairs-d43ed0b.json')
         self.status = record('critical-coverage-status.json')
 
     def test_current_evidence(self):
@@ -75,6 +77,7 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.destination, self.release_pairs, self.receive_pair,
                             self.listener_tls, self.egress_source, self.daemon_destination,
                             self.daemon_recursion, self.release_occurrences,
+                            self.recursion_start_pairs,
                             self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
@@ -84,6 +87,7 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.destination, self.release_pairs, self.receive_pair,
                             self.listener_tls, self.egress_source, self.daemon_destination,
                             self.daemon_recursion, self.release_occurrences,
+                            self.recursion_start_pairs,
                             self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
@@ -93,7 +97,21 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.destination, self.release_pairs, self.receive_pair,
                             self.listener_tls, self.egress_source, self.daemon_destination,
                             self.daemon_recursion, self.release_occurrences,
+                            self.recursion_start_pairs,
                             self.handler['crate_tree'])
+
+    def test_reject_recursion_start_pair_miscredit(self):
+        report = copy.deepcopy(self.recursion_start_pairs)
+        report['pairs'][3]['repetitions'][1]['upstream_requests'][0] = 1
+        with self.assertRaisesRegex(ValueError, 'application evidence differs'):
+            validate_recursion_start_pairs(ROOT, report, self.release_occurrences,
+                                           self.daemon_destination, self.daemon_recursion)
+
+        report = copy.deepcopy(self.recursion_start_pairs)
+        report['pairs'][5]['compiled_occurrence'] += 'wrong'
+        with self.assertRaisesRegex(ValueError, 'compiled occurrence differs'):
+            validate_recursion_start_pairs(ROOT, report, self.release_occurrences,
+                                           self.daemon_destination, self.daemon_recursion)
 
     def test_reject_release_occurrence_miscredit(self):
         report = copy.deepcopy(self.release_occurrences)
