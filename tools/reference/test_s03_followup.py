@@ -153,7 +153,7 @@ class S03FollowupEvidence(unittest.TestCase):
                 trial['wild']['counts']['137.0'][:2] = [2, 1]
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 ledger(ROOT, self.release_occurrences, matrix, record('daemon-streams.json'),
-                       record('daemon-admission.json'))
+                       record('daemon-admission.json'), record('daemon-upstreams.json'))
 
     def test_reject_stream_miscredit(self):
         matrix = record('daemon-matrix.json')
@@ -176,7 +176,7 @@ class S03FollowupEvidence(unittest.TestCase):
             else:
                 trial['native/h3/large']['counts']['35.0'][0] = 2
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
-                ledger(ROOT, self.release_occurrences, matrix, streams, record('daemon-admission.json'))
+                ledger(ROOT, self.release_occurrences, matrix, streams, record('daemon-admission.json'), record('daemon-upstreams.json'))
 
     def test_reject_ambiguous_admission(self):
         matrix = record('daemon-matrix.json')
@@ -192,7 +192,29 @@ class S03FollowupEvidence(unittest.TestCase):
             admission = record('daemon-admission.json')
             admission['trials'][0][case]['counts'][key][:2] = counts
             with self.subTest(case=case), self.assertRaises(ValueError):
-                ledger(ROOT, self.release_occurrences, matrix, streams, admission)
+                ledger(ROOT, self.release_occurrences, matrix, streams, admission, record('daemon-upstreams.json'))
+
+    def test_reject_upstream_miscredit(self):
+        matrix = record('daemon-matrix.json')
+        streams = record('daemon-streams.json')
+        admission = record('daemon-admission.json')
+        for case, key, value in (
+                ('tls/reuse', 'connections', 2),
+                ('tcp/bound', 'source', '192.0.2.1'),
+                ('https/default', 'alpn', 'http/1.1'),
+                ('tls/closed', '60.0', [2, 0]),
+                ('https/reuse', '43.0', [2, 0]),
+                ('https/wrong', '20.1', [1, 0]),
+                ('tcp/glue', '150.0', [2, 2]),
+                ('tcp/no-glue', '149.0', [0, 4])):
+            upstreams = record('daemon-upstreams.json')
+            row = upstreams['trials'][1][case]
+            if key in row['outcome']:
+                row['outcome'][key] = value
+            else:
+                row['counts'][key][:2] = value
+            with self.subTest(case=case), self.assertRaises(ValueError):
+                ledger(ROOT, self.release_occurrences, matrix, streams, admission, upstreams)
 
     def test_reject_recursion_availability_miscredit(self):
         report = copy.deepcopy(self.recursion_availability)

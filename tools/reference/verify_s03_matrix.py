@@ -7,6 +7,7 @@ import re
 
 from compare_policy_lists import require
 from s03_admission_stimuli import CASES as ADMISSION, TRANSPORTS, admission_expected, admission_inputs
+from s03_upstream_stimuli import CASES as UPSTREAMS, upstream_expected, upstream_inputs
 from s03_stimuli import CASES, expected, inputs
 from s03_stream_stimuli import CASES as STREAMS, stream_expected, stream_inputs
 
@@ -193,7 +194,34 @@ def trace(trial, case, indices, base):
         yes, no, calls = trial[case]['counts'][key]
         # Attribute the first evaluation only where source order or a constant
         # input proves it. A later successful iteration cannot rescue a miss.
-        if index == 144:
+        if index in (147, 148, 149, 150):
+            # Select the successful full public encode in the small control
+            # or the sole unsuccessful count check in the bounded retry.
+            # Other calls (upstream, complete encoding, final retry) must all
+            # have four false comparisons. Short-circuit only after a loss.
+            short = (case == 'tcp/no-glue' and index > 148)
+            mismatch = ((case == 'tcp/no-glue' and index == 148)
+                        or (case == 'tcp/glue' and index == 150))
+            require(calls == (5 if case == 'tcp/default' else 4)
+                    and yes == int(mismatch) and no == calls - int(short or mismatch)
+                    and trial[case]['counts']['153.0'] == ([1, 0, 1] if case == 'tcp/default' else [0, 1, 1]),
+                    'UDP bounded encode attribution differs')
+            no -= calls - 1
+        elif index in (43, 65):
+            # The first recycle starts the reaper. No expiry occurs between
+            # the two accepted requests sharing one connection.
+            repeated = case.endswith('/reuse')
+            require(calls == 1 + repeated and yes + no == calls and (no if index == 43 else yes) == 1,
+                    'pool reaper attribution differs')
+            if repeated:
+                yes -= int(index == 65)
+                no -= int(index == 43)
+        elif index in (60, 61, 62):
+            require(calls == 2 and yes + no == (2 if index == 60 else 1), 'DoT checkout count differs')
+            if index == 60:
+                require(no == 1, 'DoT initial cache miss differs')
+                no -= 1
+        elif index == 144:
             # One datagram, received before the next socket read. Only the
             # multicast case has a terminal invalid-data error. Select that
             # exit versus the sole WouldBlock guard in the unicast control.
@@ -321,6 +349,39 @@ def admission_pairs(base, report):
     return check_pairs(base, report, decisions, 'S03-ADMISSION-')
 
 
+def upstream_pairs(base, report):
+    decisions = [
+        ('pool-acceptance', (40, 41), (
+            ('https/default', 'TT', 'https/truncated', 'TF', 'Both are fresh HTTP/2 connections within the age limit.'),)),
+        ('dot-cache', (60, 61, 62), (
+            ('tls/reuse', 'TTT', 'tls/closed', 'TTF', 'Second checkout finds a live entry. Only the closed peer has EOF.'),)),
+        ('remove-glue', (156, 157), (
+            ('tcp/glue', 'TT', 'tcp/no-glue', 'F-', 'Both questions are MX and both answers exceed 512 bytes.'),
+            ('tcp/glue', 'TT', 'tcp/other', 'TF', 'Both oversized answers carry the same 32 additional addresses.'))),
+        ('section-counts', (147, 148, 149, 150), (
+            ('tcp/default', 'FFFF', 'tcp/no-glue', 'FT--',
+             'The capped MX answer loses answers. Both responses have zero authority and additional records and no EDNS.'),
+            ('tcp/default', 'FFFF', 'tcp/glue', 'FFFT',
+             'The single MX answer fits. Only additional addresses are lost in the capped encoding.'))),
+    ]
+    for proto, indices in (('tls', (15, 16)), ('https', (19, 20))):
+        decisions.append(('response-correlation', indices, (
+            (proto + '/default', 'TT', proto + '/wrong', 'F-', 'Only the echoed question changes. TC is clear in both replies.'),
+            (proto + '/default', 'TT', proto + '/truncated', 'TF', 'Only TC changes. Both replies echo the question and ID.'))))
+    for index, left, right, proof in (
+            (18, 'https/no-pool', 'https/default', 'Same HTTP/2 endpoint, connection reuse disabled versus enabled.'),
+            (39, 'https/default', 'https/h1', 'Same pooled DoH endpoint, HTTP/2 versus HTTP/1.1 negotiation.'),
+            (43, 'https/default', 'https/reuse', 'First versus second accepted HTTP/2 lease with one pool.'),
+            (65, 'tls/reuse', 'tls/default', 'Second versus first accepted DoT lease with one pool.'),
+            (73, 'tls/reuse-bound', 'tls/reuse', 'Second checkout with explicit versus unspecified local source.'),
+            (74, 'tls/reuse-v6', 'tls/reuse-bound', 'Explicit IPv6 versus IPv4 source on the second checkout.'),
+            (89, 'tcp/v6', 'tcp/bound', 'One connection to a namespace-local IPv6 versus IPv4 target.'),
+            (90, 'tcp/default', 'tcp/bound', 'One IPv4 connection, kernel versus explicit source.'),
+            (91, 'tls/default', 'https/default', 'Same authenticated endpoint, DoT versus HTTP/2.')):
+        decisions.append(('single', (index,), ((left, 'F', right, 'T', proof),)))
+    return check_pairs(base, report, decisions, 'S03-UPSTREAM-')
+
+
 def check_pairs(base, report, decisions, prefix):
     pairs = {}
     for name, indices, tests in decisions:
@@ -330,7 +391,7 @@ def check_pairs(base, report, decisions, prefix):
             def outcome(vector):
                 if name == 'source-options':
                     return 'T' in vector[:2] and vector[2:] == 'TT'
-                if name in ('referral-return', 'native-refusal', 'listener-versions', 'doq-frame', 'destination'):
+                if name in ('referral-return', 'native-refusal', 'listener-versions', 'doq-frame', 'destination', 'section-counts'):
                     return 'T' in vector
                 return all(value == 'T' for value in vector)
             require(outcome(a) != outcome(b), f'{name} decision did not change')
@@ -402,18 +463,21 @@ def source_option_pairs(root, base):
     return pairs
 
 
-def ledger(root, base, matrix, streams, admission):
+def ledger(root, base, matrix, streams, admission, upstreams):
     validate_trials(root, matrix, base, CASES, expected, inputs)
     validate_trials(root, streams, base, STREAMS, stream_expected, stream_inputs)
     validate_trials(root, admission, base, ADMISSION, admission_expected, admission_inputs)
+    validate_trials(root, upstreams, base, UPSTREAMS, upstream_expected, upstream_inputs)
+    require(upstreams['h2'] == '4.3.0', 'S03 HTTP/2 peer differs')
     require(streams['aioquic'] == admission['aioquic'] == '1.3.0', 'S03 stream peer differs')
-    profiles = [row['profile_sha256'] for report in (matrix, streams, admission)
+    profiles = [row['profile_sha256'] for report in (matrix, streams, admission, upstreams)
                 for trial in report['trials'] for row in trial.values()]
     require(len(profiles) == len(set(profiles)), 'S03 cross-report profile reuse')
     prior = prior_pairs(root, base)
     new = matrix_pairs(base, matrix)
     for extra in (source_option_pairs(root, base), stream_pairs(base, streams),
-                  admission_pairs(base, admission), write_loop_pairs(base, matrix, streams)):
+                  admission_pairs(base, admission), write_loop_pairs(base, matrix, streams),
+                  upstream_pairs(base, upstreams)):
         require(not new.keys() & extra.keys(), 'duplicate supplemental pair')
         new.update(extra)
     require(not prior.keys() & new.keys(), 'duplicate daemon pair')
@@ -430,7 +494,7 @@ def ledger(root, base, matrix, streams, admission):
             row['rule'] = ('masking' if int(key.split('.')[0]) in (76, 77, 78, 80, 81, 82, 83, 84, 85)
                            else 'unique-cause-compatible')
         else:
-            outcomes = {value for report in (matrix, streams, admission) for trial in report['trials'] for case in trial.values()
+            outcomes = {value for report in (matrix, streams, admission, upstreams) for trial in report['trials'] for case in trial.values()
                         for value, n in zip('TF', case['counts'].get(key, [0, 0])[:2]) if n}
             row['matrix_gap'] = {0: 'not evaluated', 1: 'missing ' + ''.join(set('TF') - outcomes),
                                  2: 'independence or invocation unproven'}[len(outcomes)]

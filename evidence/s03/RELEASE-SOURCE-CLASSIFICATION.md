@@ -44,7 +44,8 @@ It links 26 previous pairs, 52 from the [first matrix](daemon-matrix.json),
 Those outer guards compare valid and unspecified addresses with the other
 family absent. The closure operands have their own slots.
 The [admission cases](daemon-admission.json) add 24 pairs. Four write-loop
-pairs use distinct cases from the first two matrices. This gives 137
+pairs use distinct cases from the first two matrices. The
+[upstream cases](daemon-upstreams.json) add 19 pairs. This gives 156
 unique-cause-compatible pairs. The nine previous source-validation pairs
 use the separate masking rule.
 The matrix records unique-cause-compatible pairs with explicit skipped operands.
@@ -53,9 +54,9 @@ Counts below describe candidate slots only. Independent review is pending.
 | Scope | Folded memberships | Eligible daemon pairs | Unpaired slots |
 | --- | ---: | ---: | ---: |
 | S03-RECURSE | 9 | 20 | 4 |
-| S03-UDP | 12 | 16 | 21 |
+| S03-UDP | 12 | 20 | 17 |
 | S03-UDP-DEST | 10 | 8 | 4 |
-| S03-EGRESS | 17 | 24 | 72 |
+| S03-EGRESS | 17 | 39 | 57 |
 | S03-EARLY | 46 | 58 | 104 |
 | S03-TLS-POLICY | 1 | 20 | 4 |
 
@@ -102,6 +103,23 @@ successful write advances the slices and only the empty check exits.
 The verifier checks one frame entry, one terminal check, no zero-byte
 writes and matching payload bytes at the peer.
 
+The [upstream inputs](../../tools/reference/s03_upstream_stimuli.py) run 23
+cases twice. Each `S03-UPSTREAM-*` ID gives the forwarder protocol and
+variant. The synthetic peer verifies the question and records the selected
+source, protocol and connection count. Two distinct names require two
+exchanges in reuse cases. A peer closing after its first reply forces a
+second DoT connection. The control keeps the connection open. Separate
+cases change the echoed question or TC while preserving the other input.
+Both must produce SERVFAIL on the client wire.
+
+For section counts, the small control has four matching comparisons at
+every invocation of `encode_exact`. The two large MX responses each have
+one failing bounded encoding. One loses answer records with no authority
+or additional data in the input. The other retains the answer and loses
+additional addresses. The three other invocations must have no mismatches.
+A large NS response with the same additional addresses isolates the
+query-type guard in the glue-removal decision.
+
 Reproduce with the pinned binary and toolchain. The capture prints its private
 run directory. Keep profiles and certificate material outside Git.
 
@@ -114,6 +132,9 @@ unshare -Urn python3 tools/decision-coverage/s03_streams.py
 python3 tools/decision-coverage/s03_streams.py --replay .reference/s03-streams.h955419_
 unshare -Urn python3 tools/decision-coverage/s03_admission.py
 python3 tools/decision-coverage/s03_admission.py --replay .reference/s03-admission.huv87qm0
+# Upstream capture requires h2 4.3.0.
+unshare -Urn python3 tools/decision-coverage/s03_upstreams.py
+python3 tools/decision-coverage/s03_upstreams.py --replay .reference/s03-upstreams.h5qflrzh
 ```
 
 Three coordinates belong to two scopes: `ingress.rs:179:35` is shared by
