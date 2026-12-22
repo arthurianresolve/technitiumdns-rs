@@ -48,5 +48,6 @@ python3 -B tools/reference/check_bind_ksk.py --verify evidence/s05/pq-dnssec-bin
 
 The capture covers one strict view and native IPv4 encrypted forwarding.
 The [NSEC3 follow-up](PQ-DNSSEC-BIND-KSK-NSEC3-0EAD5A3.md) repeated the rollover
-with NSEC3 denial. Mixed-view rollover, applicable pinned Technitium
-comparisons, and independent review remain open.
+with NSEC3 denial. A separate [mixed-view replay](PQ-DNSSEC-BIND-KSK-VIEWS-921E83B.md)
+checked both validation views during the NSEC3 rollover. Applicable pinned
+Technitium comparisons and independent review remain open.

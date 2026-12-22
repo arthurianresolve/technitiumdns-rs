@@ -25,7 +25,9 @@ six requests on either route. These counts extend the Q040 peer-work evidence.
 The offline verifier checks the earlier TCP and NSEC profiles alongside the
 NSEC3 profile. Its ten controls include a changed NSEC3 algorithm identifier,
 a missing proof, and an authenticated-data flag on a failed denial.
-Mixed-view rollover, other NSEC3 configurations, and independent review remain open.
+The [mixed-view replay](PQ-DNSSEC-BIND-KSK-VIEWS-921E83B.md) repeated this
+schedule through two concurrent views. Other NSEC3 configurations and
+independent review remain open.
 
 ```sh
 python3 -B tools/reference/check_bind_ksk.py --bind-build "$BIND_SIGNING_BUILD" --encrypted-named "$BIND_DOH_NAMED" --nsec3

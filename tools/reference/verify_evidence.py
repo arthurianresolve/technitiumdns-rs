@@ -3806,6 +3806,12 @@ verify_group(ROOT, [bind_ksk_nsec3_path], '145070dfd2e95a21a4f9728a3fff1cf6fbd9b
 verify_bind_ksk(json.loads(bind_ksk_nsec3_path.read_bytes()))
 print('S05 BIND NSEC3 rollover verified 180 positive, denial and failure replies over DoT and HTTP/2 DoH.')
 
+bind_ksk_views_path = s05 / 'pq-dnssec-bind-ksk-views-921e83b.json'
+verify_group(ROOT, [bind_ksk_views_path], 'b01eb360f2bd43ced4ae2820d028063f666b3e7ac781b5c2a8c24df16d79e3df',
+             'S05 BIND encrypted ML-DSA-44 rollover across ordinary and strict views')
+verify_bind_ksk(json.loads(bind_ksk_views_path.read_bytes()))
+print('S05 BIND mixed-view rollover verified 360 replies and isolated cold peer work in both priming orders.')
+
 cross_zone_paths = [s05 / f'pq-dnssec-cross-zone-0ead5a3-{run}.json' for run in ('a', 'b')]
 verify_group(ROOT, cross_zone_paths, '3bda2a61794d859b14ab65df3acb23484b84f27fa6eff9cef89709aa6fd44424',
              'S05 PowerDNS and Rust cross-zone DNSSEC aliases')
