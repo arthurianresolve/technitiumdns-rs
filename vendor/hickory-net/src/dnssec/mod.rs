@@ -296,7 +296,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         // A condensed RRSIG may depend on a ladder attached to another RRset.
         // Collect before splitting sections or racing signature candidates. These
         // bytes remain untrusted until checked with an authenticated DNSKEY.
-        let mtl_ladders: Arc<[RRSIG]> = message
+        let mtl_ladders = message
             .answers
             .iter()
             .chain(message.authorities.iter())
@@ -309,6 +309,10 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             .take(64)
             .map(|sig| sig.data().clone())
             .collect();
+        let proofs = ResponseProofs {
+            mtl_ladders,
+            dnskeys: Mutex::default(),
+        };
 
         // group the record sets by name and type
         //  each rrset type needs to validated independently
@@ -322,7 +326,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 answers,
                 options,
                 current_time,
-                &mtl_ladders,
+                &proofs,
                 inspect_ds_signal,
             )
             .await;
@@ -340,24 +344,10 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             return Ok(message);
         }
         let authorities = self
-            .verify_rrsets(
-                &query,
-                authorities,
-                options,
-                current_time,
-                &mtl_ladders,
-                false,
-            )
+            .verify_rrsets(&query, authorities, options, current_time, &proofs, false)
             .await;
         let additionals = self
-            .verify_rrsets(
-                &query,
-                additionals,
-                options,
-                current_time,
-                &mtl_ladders,
-                false,
-            )
+            .verify_rrsets(&query, additionals, options, current_time, &proofs, false)
             .await;
 
         // If we have any wildcard records, they must be validated with covering
@@ -527,7 +517,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         records: Vec<Record>,
         options: DnsRequestOptions,
         current_time: u32,
-        mtl_ladders: &Arc<[RRSIG]>,
+        response: &ResponseProofs,
         inspect_ds_signal: bool,
     ) -> Vec<Record> {
         // In order of first appearance: the records are rebuilt in this order, and a
@@ -604,7 +594,8 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 rrset: &rrset,
                 options,
                 current_time,
-                mtl_ladders,
+                mtl_ladders: &response.mtl_ladders,
+                dnskeys: &response.dnskeys,
             };
             let key = context.key(self.validation_policy);
             let proof = match self.validation_cache.get(&key, &context) {
@@ -670,6 +661,20 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 rrsigs: current_rrsigs,
                 ..
             } = rrset.into_parts();
+
+            // A cached validation proof can have a longer TTL than the DNSKEY
+            // records just received. Keep the shorter wire lifetime for reuse.
+            let adjusted_ttl = if record_type == RecordType::DNSKEY {
+                adjusted_ttl.map(|ttl| {
+                    let signature = rrsig_idx.and_then(|index| current_rrsigs.get(index));
+                    current_rrset
+                        .iter()
+                        .chain(signature)
+                        .fold(ttl, |ttl, record| ttl.min(record.ttl))
+                })
+            } else {
+                adjusted_ttl
+            };
 
             for mut record in current_rrset {
                 record.proof = proof;
@@ -1202,6 +1207,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             current_time,
             options,
             mtl_ladders,
+            dnskeys,
         } = context;
 
         // Ensure that this method is not misused
@@ -1295,14 +1301,13 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 }
 
                 Some(
-                    self.lookup(query.clone(), *options)
-                        .first_answer()
+                    self.lookup_response_dnskeys(query.clone(), *options, dnskeys)
                         .then(move |result| async move { match result {
                             Ok(message) => {
                                 // Report a failed signature as an error, so that select_ok()
                                 // below tries the remaining RRSIGs.
                                 match verify_rrsig_with_keys(
-                                    message,
+                                    &message,
                                     &rrsig,
                                     rrset,
                                     *current_time,
@@ -1360,6 +1365,42 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         drop(rest);
 
         Ok(proof)
+    }
+
+    async fn lookup_response_dnskeys(
+        &self,
+        query: Query,
+        options: DnsRequestOptions,
+        cache: &Mutex<Vec<ResponseDnskeyEntry>>,
+    ) -> Result<Arc<DnsResponse>, NetError> {
+        let started = Instant::now();
+        {
+            let mut entries = cache.lock();
+            let wall =
+                SerialNumber::new(<H::Runtime as RuntimeProvider>::Timer::current_time() as u32);
+            entries.retain(|entry| entry.is_live(wall, started));
+            if let Some(entry) = entries.iter().find(|entry| entry.owner == query.name) {
+                return Ok(Arc::clone(&entry.response));
+            }
+        }
+
+        let response = Arc::new(self.lookup(query.clone(), options).first_answer().await?);
+        if let Some(entry) = ResponseDnskeyEntry::from_response(&query.name, &response, started) {
+            let mut entries = cache.lock();
+            let now = Instant::now();
+            let wall =
+                SerialNumber::new(<H::Runtime as RuntimeProvider>::Timer::current_time() as u32);
+            entries.retain(|entry| entry.is_live(wall, now));
+            // Sibling signature futures may have completed the same lookup
+            // while this one was pending. Keep the first published entry.
+            if entry.is_live(wall, now)
+                && entries.len() < 4
+                && entries.iter().all(|entry| entry.owner != query.name)
+            {
+                entries.push(entry);
+            }
+        }
+        Ok(response)
     }
 
     fn requires_pq_ds(&self, records: &[Record<DS>]) -> bool {
@@ -1572,7 +1613,7 @@ impl<H: DnsHandle> DnsHandle for DnssecDnsHandle<H> {
 }
 
 fn verify_rrsig_with_keys(
-    dnskey_message: DnsResponse,
+    dnskey_message: &DnsResponse,
     rrsig: &RecordRef<'_, RRSIG>,
     rrset: &RecordSet,
     current_time: u32,
@@ -2138,12 +2179,74 @@ impl ValidationCache {
     }
 }
 
+struct ResponseProofs {
+    mtl_ladders: Arc<[RRSIG]>,
+    // Scoped to one upstream response and its validation options. Nested
+    // responses have independent tables. No pending or failed lookup is stored.
+    dnskeys: Mutex<Vec<ResponseDnskeyEntry>>,
+}
+
+struct ResponseDnskeyEntry {
+    owner: Name,
+    expires: Instant,
+    inception: SerialNumber,
+    expiration: SerialNumber,
+    response: Arc<DnsResponse>,
+}
+
+impl ResponseDnskeyEntry {
+    fn from_response(owner: &Name, response: &Arc<DnsResponse>, started: Instant) -> Option<Self> {
+        // Bound retention to a few small, signed DNSKEY answers. Usable
+        // responses outside these bounds still go through normal verification.
+        if response.response_code != ResponseCode::NoError
+            || response.truncation
+            || response.as_buffer().len() > 16 * 1024
+        {
+            return None;
+        }
+        let mut key_ttl = None::<u32>;
+        let mut signature = None;
+        for record in &response.answers {
+            if &record.name != owner {
+                return None;
+            }
+            match &record.data {
+                RData::DNSSEC(DNSSECRData::DNSKEY(_)) if record.proof.is_secure() => {
+                    key_ttl = Some(key_ttl.map_or(record.ttl, |ttl| ttl.min(record.ttl)));
+                }
+                RData::DNSSEC(DNSSECRData::RRSIG(sig))
+                    if sig.input().type_covered == RecordType::DNSKEY =>
+                {
+                    if record.proof.is_secure() {
+                        signature = Some((sig.input(), record.ttl));
+                    }
+                }
+                _ => return None,
+            }
+        }
+        let (sig, sig_ttl) = signature?;
+        let ttl = key_ttl?.min(sig_ttl).min(sig.original_ttl);
+        Some(Self {
+            owner: owner.clone(),
+            expires: started + Duration::from_secs(ttl.into()),
+            inception: sig.sig_inception,
+            expiration: sig.sig_expiration,
+            response: Arc::clone(response),
+        })
+    }
+
+    fn is_live(&self, wall: SerialNumber, now: Instant) -> bool {
+        now < self.expires && wall >= self.inception && wall < self.expiration
+    }
+}
+
 struct RrsetVerificationContext<'a> {
     query: &'a Query,
     rrset: &'a RecordSet,
     options: DnsRequestOptions,
     current_time: u32,
     mtl_ladders: &'a Arc<[RRSIG]>,
+    dnskeys: &'a Mutex<Vec<ResponseDnskeyEntry>>,
 }
 
 impl<'a> RrsetVerificationContext<'a> {
@@ -3762,6 +3865,7 @@ mod test {
             options: DnsRequestOptions::default(),
             current_time: 0,
             mtl_ladders: &std::sync::Arc::from([]),
+            dnskeys: &parking_lot::Mutex::default(),
         };
 
         let cache = ValidationCache::new(8);

@@ -14,7 +14,7 @@ use futures_util::{
 };
 use time::OffsetDateTime;
 
-use super::{AuthenticatedDsSignal, DnssecDnsHandle, ValidationPolicy};
+use super::{AuthenticatedDsSignal, DnssecDnsHandle, ResponseDnskeyEntry, ValidationPolicy};
 use crate::{
     error::NetError,
     proto::{
@@ -93,6 +93,82 @@ async fn unanchored_dnskey_authenticates_through_parent_ds() {
     let response = lookup_dnskeys(&handle, &zone).await.unwrap();
     assert!(response.answers.iter().any(|r| r.proof == Proof::Secure));
     assert_eq!(queries.count(&zone, RecordType::DS), 1);
+}
+
+#[tokio::test]
+async fn signed_denial_reuses_live_dnskeys_only_within_one_response() {
+    let child = signer(Name::from_ascii("child.").unwrap());
+    let zone = child.signer_name().clone();
+    for (key_ttl, signature_ttl, per_response) in [(TTL, TTL, 1), (0, TTL, 2), (TTL, 0, 2)] {
+        let mut responses = HashMap::new();
+        let mut keys = sign([dnskey(&child)], &child);
+        keys[0].ttl = key_ttl;
+        keys[1].ttl = signature_ttl;
+        canned_response(&mut responses, &zone, RecordType::DNSKEY, keys);
+        let mut denial = Message::query();
+        denial.add_authorities(sign([unsigned_soa(&zone)], &child));
+        denial.add_authorities(sign(
+            [Record::from_rdata(
+                zone.clone(),
+                TTL,
+                RData::DNSSEC(DNSSECRData::NSEC(NSEC::new_cover_self(
+                    zone.clone(),
+                    [RecordType::SOA, RecordType::NSEC, RecordType::RRSIG],
+                ))),
+            )],
+            &child,
+        ));
+        responses.insert((LowerName::from(&zone), RecordType::AAAA), denial);
+        let (handle, queries) = test_handle(responses, &child);
+        let handle = handle.validation_cache_size(0);
+        for attempt in 1..=2 {
+            let reply = handle
+                .lookup(
+                    Query::query(zone.clone(), RecordType::AAAA),
+                    DnsRequestOptions::default(),
+                )
+                .first_answer()
+                .await
+                .unwrap();
+            assert!(reply.answers.is_empty());
+            assert_eq!(reply.response_code, ResponseCode::NoError);
+            assert_eq!(reply.authorities.len(), 4);
+            assert!(reply.authorities.iter().all(|rr| rr.proof == Proof::Secure));
+            assert_eq!(
+                queries.count(&zone, RecordType::DNSKEY),
+                attempt * per_response,
+                "DNSKEY queries after response {attempt} with key TTL {key_ttl} and signature TTL {signature_ttl}"
+            );
+        }
+    }
+}
+
+#[test]
+fn response_dnskeys_require_a_current_authenticated_signature() {
+    let child = signer(Name::from_ascii("child.").unwrap());
+    let zone = child.signer_name();
+    let mut keys = sign([dnskey(&child)], &child);
+    keys[0].proof = Proof::Secure;
+    let started = std::time::Instant::now();
+    let response = |records: Vec<Record>| {
+        let mut message = Message::response(0, OpCode::Query);
+        message.add_answers(records);
+        Arc::new(DnsResponse::from_message(message).unwrap())
+    };
+
+    assert!(ResponseDnskeyEntry::from_response(zone, &response(keys.clone()), started).is_none());
+    keys[1].proof = Proof::Secure;
+    let entry = ResponseDnskeyEntry::from_response(zone, &response(keys.clone()), started).unwrap();
+    assert!(entry.is_live(entry.inception, started));
+    assert!(!entry.is_live(
+        SerialNumber::new(entry.inception.get().wrapping_sub(1)),
+        started
+    ));
+    assert!(!entry.is_live(entry.expiration, started));
+    assert!(!entry.is_live(entry.inception, started + Duration::from_secs(TTL.into())));
+
+    keys[0].proof = Proof::Insecure;
+    assert!(ResponseDnskeyEntry::from_response(zone, &response(keys), started).is_none());
 }
 
 /// Reuse an authenticated positive delegation for the strict-policy check
