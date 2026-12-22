@@ -1,5 +1,6 @@
 """S03-UDP-DEST-001. Run inside a fresh loopback-only Linux network namespace."""
 import argparse
+from collections import Counter
 from contextlib import ExitStack
 import hashlib
 import re
@@ -135,7 +136,12 @@ def run(args, case, bind, destinations):
                     shutdown_rebind=True, pid=proc.pid)
         if args.actor == "reference":
             events = [json.loads(line) for line in log.read_text().splitlines() if line.startswith("{")]
-            data.update(events[0], context=events[1:])
+            context = events[1:-1]
+            counts = events[-1]["destination_counts"]
+            expected = Counter((row["ip"], row["port"]) for row in context)
+            require({(row["ip"], row["port"]): row["count"] for row in counts} == expected,
+                    "reference internal destination counts disagree with controller events")
+            data.update(events[0], context=context, destination_counts=counts)
             log_text = "\n".join(p.read_text() for p in (folder / "logs").glob("*.log"))
             data["failed_source_binds"] = re.findall(r"\[(\[.*?\]:\d+)\] \[UDP\] DNS Server failed to bind\.", log_text)
         else:

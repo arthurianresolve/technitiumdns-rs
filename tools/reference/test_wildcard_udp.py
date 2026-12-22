@@ -39,6 +39,17 @@ class WildcardUdpComparison(unittest.TestCase):
         for field in ('cases', 'assemblies', 'server_commit', 'library_commit', 'collision_exit'):
             self.assertEqual(original[field], self.original[field])
 
+    def test_internal_destination_counter_controls(self):
+        original = copy.deepcopy(self.original)
+        original['cases'][0]['destination_counts'] = [
+            {'ip': '127.0.0.2', 'port': 54053, 'count': 1},
+            {'ip': '127.0.0.3', 'port': 54053, 'count': 1},
+        ]
+        compare(original, self.candidate)
+        original['cases'][0]['destination_counts'][1]['count'] = 0
+        with self.assertRaisesRegex(ValueError, 'reference internal destination counts'):
+            compare(original, self.candidate)
+
     def test_reject_controls(self):
         for label, change in (
                 ('completion order', lambda r: r['cases'][0]['replies'].reverse()),

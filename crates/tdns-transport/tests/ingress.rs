@@ -50,7 +50,8 @@ fn ipv4() -> SocketAddr {
 #[cfg(target_os = "linux")]
 #[tokio::test]
 async fn wildcard_udp_replies_keep_each_query_destination() {
-    use std::sync::Arc;
+    use std::collections::HashMap;
+    use std::sync::{Arc, Mutex};
     use tokio::sync::Notify;
 
     timeout(WINDOW, async {
@@ -61,18 +62,26 @@ async fn wildcard_udp_replies_keep_each_query_destination() {
         let client = UdpSocket::bind(ipv4()).await.unwrap();
         let (stop, wait) = oneshot::channel();
         let (seen, mut log) = mpsc::unbounded_channel();
+        let destination_counts = Arc::new(Mutex::new(HashMap::new()));
         let release_first = Arc::new(Notify::new());
         let server = tokio::spawn(serve_udp(
             socket,
             IngressLimits::default(),
             {
                 let release_first = Arc::clone(&release_first);
+                let destination_counts = Arc::clone(&destination_counts);
                 move |request| {
                     let seen = seen.clone();
                     let release_first = Arc::clone(&release_first);
+                    let destination_counts = Arc::clone(&destination_counts);
                     async move {
                         let (ingress, answer) = reply(request);
                         let id = u16::from_be_bytes([answer[0], answer[1]]);
+                        *destination_counts
+                            .lock()
+                            .unwrap()
+                            .entry(ingress.listener)
+                            .or_insert(0) += 1;
                         seen.send((id, ingress.listener)).unwrap();
                         if id == 1 {
                             release_first.notified().await;
@@ -98,6 +107,10 @@ async fn wildcard_udp_replies_keep_each_query_destination() {
         let (len, source) = client.recv_from(&mut buffer).await.unwrap();
         assert_eq!(Message::from_vec(&buffer[..len]).unwrap().metadata.id, 1);
         assert_eq!(source, first);
+        assert_eq!(
+            *destination_counts.lock().unwrap(),
+            HashMap::from([(first, 1), (second, 1)])
+        );
         stop.send(()).unwrap();
         server.await.unwrap().unwrap();
     })

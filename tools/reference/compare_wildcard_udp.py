@@ -1,5 +1,6 @@
 """Compare independent Q045 repetitions, then compare the Rust daemon with the pinned original."""
 import argparse
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -79,6 +80,11 @@ def compare(original, candidate):
             require([r['id'] for r in record['replies']] == [101, 100], 'completion order')
         require(ref['context'] == [dict(id=100 + i, ip=dst.split('%')[0], port=54053)
                                    for i, dst in enumerate(destinations)], 'reference request context')
+        if 'destination_counts' in ref:
+            observed = {(row['ip'], row['port']): row['count'] for row in ref['destination_counts']}
+            expected = Counter((row['ip'], row['port']) for row in ref['context'])
+            require(len(observed) == len(ref['destination_counts']) and observed == expected,
+                    'reference internal destination counts')
         require(ref['failed_source_binds'] == (['[fe80::53]:54053'] if case == 'wildcard6' else []),
                 'reference source socket bind')
         require(rust['context_control'] is (case != 'concrete4'), 'Rust policy control')
@@ -109,8 +115,10 @@ def main():
     for actor, report in [('reference', original), ('rust', candidate)]:
         (args.run / f'wildcard-udp-{actor}.json').write_text(json.dumps(report, indent=2) + '\n')
     frozen = frozen_reference()
-    for key in ('cases', 'assemblies', 'server_commit', 'library_commit', 'collision_exit'):
+    for key in ('assemblies', 'server_commit', 'library_commit', 'collision_exit'):
         require(original[key] == frozen[key], f'pinned-original {key} differs')
+    require([{k: v for k, v in case.items() if k != 'destination_counts'} for case in original['cases']]
+            == frozen['cases'], 'pinned-original cases differ')
     print('Q045: two repetitions agree on each server. DNS bytes match. IPv6 link-local sources differ.')
 
 

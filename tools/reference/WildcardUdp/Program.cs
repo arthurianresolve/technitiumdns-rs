@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
@@ -32,7 +33,8 @@ server.Forwarders = [new NameServerAddress(IPEndPoint.Parse(args[4]))];
 server.ForwarderRetries = 1;
 server.ForwarderTimeout = 2000;
 var field = typeof(DnsApplicationManager).GetField("_dnsRequestControllers", BindingFlags.NonPublic | BindingFlags.Instance)!;
-field.SetValue(server.DnsApplicationManager, new IDnsRequestController[] { new Observer() });
+var observer = new Observer();
+field.SetValue(server.DnsApplicationManager, new IDnsRequestController[] { observer });
 try
 {
     await server.StartAsync(true);
@@ -45,14 +47,27 @@ catch (SocketException error) when (error.SocketErrorCode == SocketError.Address
 Console.WriteLine("ready");
 if (Console.ReadLine() != "stop") throw new InvalidDataException("missing shutdown command");
 await server.StopAsync();
+Console.WriteLine(JsonSerializer.Serialize(new
+{
+    destination_counts = observer.Snapshot().Select(row => new { ip = row.Ip, port = row.Port, count = row.Count })
+}));
 return 0;
 
 sealed class Observer : IDnsRequestController
 {
+    private readonly ConcurrentDictionary<IPEndPoint, int> _destinationCounts = new();
+
     public Task<DnsRequestControllerAction> GetRequestActionAsync(DnsDatagram request, IPEndPoint remoteEP, DnsTransportProtocol protocol)
     {
         var local = request.Metadata.NameServer.IPEndPoint;
+        _destinationCounts.AddOrUpdate(local, 1, (_, count) => count + 1);
         Console.WriteLine(JsonSerializer.Serialize(new { id = request.Identifier, ip = local.Address.ToString(), port = local.Port }));
         return Task.FromResult(DnsRequestControllerAction.Allow);
     }
+
+    public DestinationCount[] Snapshot() => _destinationCounts
+        .Select(item => new DestinationCount(item.Key.Address.ToString(), item.Key.Port, item.Value))
+        .OrderBy(item => item.Ip).ThenBy(item => item.Port).ToArray();
 }
+
+sealed record DestinationCount(string Ip, int Port, int Count);
