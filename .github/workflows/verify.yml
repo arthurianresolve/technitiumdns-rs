@@ -25,6 +25,8 @@ jobs:
       - run: cargo +1.99.1 build --workspace --locked --offline
       - run: cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings
       - run: cargo +1.99.1 test --workspace --locked --offline
+      - name: Check administration deadlines and shutdown under pressure
+        run: python3 tools/lifecycle/check_admin_deadlines.py target/debug/tdnsd
       - name: Compare DNS record boundaries and decoder work twice
         run: bash tools/reference/replay_decode.sh
       - name: Record service replay source and binary
@@ -119,6 +121,7 @@ jobs:
           cargo +1.99.1 test --locked --offline --workspace --features tdnsd/dnscrypt dnscrypt
           cargo +1.99.1 test --locked --offline -p tdns-dnscrypt
           cargo +1.99.1 build --locked --offline -p tdnsd -p tdns-dnscrypt --features tdnsd/dnscrypt
+          python3 tools/lifecycle/check_admin_deadlines.py target/debug/tdnsd
           timeout 25 python3 -B tools/transport/dnscrypt/admin.py target/debug
           node tools/transport/dnscrypt/admin_test.mjs
       - name: Replay DNSCrypt with independent development peers

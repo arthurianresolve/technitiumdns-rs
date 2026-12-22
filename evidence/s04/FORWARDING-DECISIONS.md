@@ -45,3 +45,25 @@ python3 tools/decision-coverage/s04_forwarding.py
 
 Keep the printed run directory for replay with `--replay`. It contains the
 binary and raw profiles, which stay outside Git.
+
+## Indexed selection follow-up
+
+The original precedence report above measures the scan in `forwarding.rs` at
+`2b9e40e`. The default group rule path now uses `RuleIndex::choose_rule` in
+`forwarding/index.rs`. The collector follows that compiled occurrence for
+precedence and still follows `ForwardingPolicy::select` for route suppression.
+
+On source `256c287def0f711d7319410c91d32c4d10780a75`, Rust 1.99.1
+passed the eight `S04-ROUTE-001` through `008` application cases against the
+unchanged pinned reference. The separate `nightly-2026-11-09` run observed
+eight single-case profiles, four eligible independence pairs and eight rejected
+controls. [Indexed decision report](forwarding-index-decisions.json) has SHA-256
+`aaa63782ffbc4706bd25e7abb04db9d7e13d04a71057ce182734221d1ba0ca52`.
+The report binds the compiled coordinates, both Rust source files, fixtures,
+collector, lockfile, compiler and binary. The ignored `.reference/s04-forwarding.*`
+run retains its binary and case profiles. The offline evidence verifier checks
+the published report and its input digests.
+
+The two unpaired suppression conditions, other forwarding decisions and the
+release decision denominator remain open. S05 still owns the integrated
+indexed forwarding replay against real resolver and authority paths.

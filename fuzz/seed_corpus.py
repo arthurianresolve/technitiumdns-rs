@@ -69,6 +69,15 @@ def budget_seeds():
     yield "compressed-a", seed(bytes.fromhex(SEEDS["compressed-a-response"]), None)
 
 
+def legacy_seeds():
+    fixtures = Path(__file__).resolve().parents[1] / "evidence/s02/legacy-zone/zones.tsv"
+    for line in fixtures.read_text().splitlines():
+        case, wire, *_ = line.split("\t")
+        yield case, bytes.fromhex(wire)
+    yield "unsupported-dz4", b"DZ\x04\x0e"
+    yield "over-budget", b"DZ\x02\xff\xff\xff\x7f"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -76,14 +85,17 @@ def main() -> None:
         nargs="?",
         type=Path,
     )
-    parser.add_argument("--target", choices=("dns_datagram", "udp_response_budget"),
+    parser.add_argument("--target", choices=("dns_datagram", "udp_response_budget", "legacy_zone"),
                         default="dns_datagram")
     args = parser.parse_args()
     corpus = args.corpus or Path(__file__).parent / "corpus" / args.target
     corpus.mkdir(parents=True, exist_ok=True)
-    seeds = budget_seeds() if args.target == "udp_response_budget" else (
-        (name, bytes.fromhex(value)) for name, value in SEEDS.items()
-    )
+    if args.target == "udp_response_budget":
+        seeds = budget_seeds()
+    elif args.target == "legacy_zone":
+        seeds = legacy_seeds()
+    else:
+        seeds = ((name, bytes.fromhex(value)) for name, value in SEEDS.items())
     for name, wire in seeds:
         (corpus / name).write_bytes(wire)
 

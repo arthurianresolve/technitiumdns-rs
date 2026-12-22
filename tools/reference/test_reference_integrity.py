@@ -15,7 +15,7 @@ from reviewed_evidence import (
     check_encrypted, check_encrypted_cancel, check_encrypted_reuse, check_resolver_egress,
     check_forwarded_validation, check_iterative_validation, check_transport,
     check_validation, check_worker_trials,
-    verify_s00, verify_s04_decisions,
+    verify_s00, verify_s04_decisions, verify_s04_indexed_decisions,
 )
 
 
@@ -258,3 +258,20 @@ class SupplementalEvidenceTests(unittest.TestCase):
             path.unlink()
             with self.assertRaisesRegex(ValueError, 'summary set'):
                 verify_s04_decisions(root)
+
+    def test_indexed_forwarding_report_tracks_current_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source_report = ROOT / 'evidence/s04/forwarding-index-decisions.json'
+            report = json.loads(source_report.read_bytes())
+            paths = [Path('evidence/s04/forwarding-index-decisions.json'),
+                     *(Path(path) for path in report['inputs'])]
+            for path in paths:
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((ROOT / path).read_bytes())
+            verify_s04_indexed_decisions(root)
+            source = root / 'crates/tdns-policy/src/forwarding/index.rs'
+            source.write_bytes(source.read_bytes() + b'\n')
+            with self.assertRaisesRegex(ValueError, 'indexed forwarding input changed'):
+                verify_s04_indexed_decisions(root)

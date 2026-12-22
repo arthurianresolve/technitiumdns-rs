@@ -1,4 +1,4 @@
-# Isolated DNS datagram fuzz targets
+# Isolated fuzz targets
 
 This development-only Cargo workspace exercises `tdns-wire::Datagram` with
 arbitrary DNS payloads. It reaches the bounded decoder, opaque/private record
@@ -45,3 +45,25 @@ cargo +1.99.1 fuzz run --fuzz-dir fuzz --sanitizer none udp_response_budget \
 At source commit `cd2bcac`, the synthetic corpus and fixed-seed command
 completed 10,000 executions without a crash. This bounded result supplements
 the socket cases; it does not establish conformance or exhaustive safety.
+
+## Early legacy zone import
+
+`legacy_zone` exercises the S02 DZ2 and DZ3 import, the DZ4 envelope rejection,
+record metadata, truncation and the 32-record budget. Its starting corpus uses
+the two reviewed synthetic [S02 zone fixtures](../evidence/s02/legacy-zone/zones.tsv)
+plus unsupported-version and over-budget controls. The input bytes and returned
+zone stay local to the development fuzz workspace.
+
+```sh
+python3 fuzz/seed_corpus.py --target legacy_zone fuzz/corpus/legacy_zone
+cargo +1.99.1 fuzz run --fuzz-dir fuzz --sanitizer none legacy_zone \
+  fuzz/corpus/legacy_zone -- -runs=100000 -max_len=4096 -seed=20261222
+mkdir -p .reference/s02-fuzz-clean
+python3 fuzz/seed_corpus.py --target legacy_zone .reference/s02-fuzz-clean
+cargo +nightly-2026-11-09 fuzz run --fuzz-dir fuzz --sanitizer address legacy_zone \
+  .reference/s02-fuzz-clean -- -runs=1000000 -max_len=4096 -seed=20261222
+```
+
+The [S02 fuzz follow-up](../evidence/s02/LEGACY-FUZZ.md) records both completed
+runs and their limits. The sanitizer uses an optional nightly toolchain. The
+production workspace still builds and tests on Rust 1.99.1.

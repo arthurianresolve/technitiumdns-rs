@@ -45,6 +45,9 @@ This supplemental observation is outside the frozen S04 input/reference
 digest list in [REVIEW-02.md](REVIEW-02.md#fixture-identity); it does not
 revise the accepted functional result.
 
+The later [scope review](CHECK-TIME-SCOPE.md) uses these external observations
+and the pinned source fields to adjudicate the internal clock assertion.
+
 ```sh
 bash tools/reference/capture_policy_lists.sh --check-time
 PYTHONDONTWRITEBYTECODE=1 python3 tools/reference/verify_evidence.py
