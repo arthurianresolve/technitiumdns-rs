@@ -1,4 +1,4 @@
-"""Apply the S05-DNSKEY-REUSE expectation to the historical candidate baseline."""
+"""Apply the authenticated insecure-delegation peer-work expectation to the historical candidate baseline."""
 import json
 from pathlib import Path
 import sys

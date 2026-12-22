@@ -50,11 +50,17 @@ def compare_mode(mode, native=False):
                     require(cold and all(x['source'] == '127.0.0.22' and not x.get('ecs', False) for x in cold),
                             f'wrong peer source or ECS {cold}')
                     require(sum(x['type'] == 1 for x in cold) == 1, f'terminal retry {cold}')
-                    insecure = row['scenario'] == 'insecure_delegation'
                     if mode == 'iterative':
-                        attempts = (12 if insecure else 11) if validate else 4
+                        attempts = 11 if validate else 4
                     else:
-                        attempts = (9 if insecure else 8) if validate else 1
+                        attempts = 8 if validate else 1
+                    if validate and row['scenario'] == 'insecure_delegation':
+                        # The parent DNSKEY is requested once on the insecure cut.
+                        types = [1, 2, 43, 48, 43, 48, 43, 48]
+                        if mode == 'iterative':
+                            types = [2, 2, 2, *types]
+                        require([peer['type'] for peer in cold] == types,
+                                f'{label} unexpected insecure-delegation query sequence')
                     require(len(cold) == attempts, f'{label} peer count changed: {cold}')
                     if mode == 'iterative':
                         require({x['listener'] for x in cold} == {f'127.0.0.{n}:53' for n in range(12, 16)}

@@ -80,36 +80,3 @@ retains its existing source binding for its tested paths.
 
 The locked Rust 1.99.1 workspace suite passed 973 tests with 14 ignored. The
 isolated PQ suites exercise their two cases separately.
-
-
-## Standalone resolver replay
-
-The historical candidate recordings include a second parent DNSKEY request on
-the validated insecure-delegation path. The current UDP, DoT and DoH/2
-expectations remove exactly that request. The checker applies the documented
-reuse rule to the historical candidate inputs and retains every other request,
-destination, flag and client outcome. The client replay continues to compare
-all 39 replies with the pinned original. The S05-DNSKEY-REUSE review is pending.
-
-[Candidate expectations](../../tools/reference/resolver_spike_expected.py)
-
-For local verification, use a locked validation build of the standalone
-probe. Substitute the current mode in the following command and run it twice
-for each of `forwarded-validation` and `validation`. The launcher under
-`tools/resolver-spike` belongs to the source-bound historical replay.
-
-```sh
-set -eu
-mode=forwarded-validation
-cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
-out=$(mktemp -d)
-binary=${CARGO_TARGET_DIR:-tools/resolver-spike/target}/debug/tdns-resolver-spike
-outer=$(readlink /proc/self/ns/net)
-python3 -B tools/reference/resolver_spike_expected.py "$mode" > "$out/expected.json"
-for pass in a b; do
-  mkdir "$out/$pass"
-  timeout 25 unshare -Urn sh -ec 'ip link set lo up; exec "$@"' sh \
-    "$binary" "$outer" "--$mode" "$out/$pass" > "$out/$pass.json"
-  diff -u "$out/expected.json" "$out/$pass.json"
-done
-```
