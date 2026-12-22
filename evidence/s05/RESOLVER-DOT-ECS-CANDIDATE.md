@@ -304,6 +304,8 @@ pinned processes and the Rust views performed separate validation work.
 These counts give a baseline for comparing the cost of trust-chain lookup
 and reuse while preserving the recorded scope and DNSSEC outcomes.
 
+The [source-bound matrix at `3db1b1a`](RESOLVER-SIGNED-ECS-3DB1B1A.md) repeated both encrypted transports and both schedules, including the pinned-original comparison. The new exact-source trial observed 24 cold peer queries in each Rust view.
+
 ## Reproduction
 
 Run the original capture first. Its printed directory contains the normalized

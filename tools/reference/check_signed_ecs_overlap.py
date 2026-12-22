@@ -169,7 +169,7 @@ def check_exact(trial, observed, transport, *, require_wire=False):
                 'signed exact-source selected cache entry differs')
 
 
-def verify(record, *, require_current=True):
+def verify(record, *, require_current=True, require_wire=True):
     transport = record['transport']
     schedule = record.get('schedule', 'overlap')
     require(record['case'] == 'S05-ECS-001' and transport in ('dot', 'doh')
@@ -200,6 +200,6 @@ def verify(record, *, require_current=True):
             seen.add(trial['daemon_pid'])
             anchors.add(trial['anchor_sha256'])
             check(trial, observed, 'h2' if transport == 'doh' else 'dot',
-                  require_wire=require_current)
+                  require_wire=require_wire)
     require(record['stock']['daemon_sha256'] != record['observer']['daemon_sha256'],
             'signed overlap observer used the stock executable')

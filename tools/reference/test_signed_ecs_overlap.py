@@ -41,7 +41,7 @@ class SignedDohEcsTests(unittest.TestCase):
     def test_requires_http2_observation_for_doh(self):
         with patch.dict(self.trial['queries'][0], transport='dot'):
             with self.assertRaisesRegex(ValueError, 'peer source or transport differs'):
-                verify(self.record, require_current=False)
+                verify(self.record, require_current=False, require_wire=False)
 
     def test_shorter_and_capped_client_queries_must_miss_exact_entry(self):
         replies = self.trial['replies']
