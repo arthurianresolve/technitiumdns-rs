@@ -46,6 +46,7 @@ python3 -B tools/reference/check_bind_ksk.py --bind-build "$BIND_SIGNING_BUILD" 
 python3 -B tools/reference/check_bind_ksk.py --verify evidence/s05/pq-dnssec-bind-ksk-encrypted-5fe8c5f.json
 ```
 
-The capture covers one strict view, native IPv4 encrypted forwarding and
-NSEC during an algorithm-18 KSK rollover. Rollover with NSEC3, mixed views,
-applicable pinned Technitium comparisons, and independent review remain open.
+The capture covers one strict view and native IPv4 encrypted forwarding.
+The [NSEC3 follow-up](PQ-DNSSEC-BIND-KSK-NSEC3-0EAD5A3.md) repeated the rollover
+with NSEC3 denial. Mixed-view rollover, applicable pinned Technitium
+comparisons, and independent review remain open.

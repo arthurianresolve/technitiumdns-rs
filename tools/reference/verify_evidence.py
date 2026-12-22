@@ -18,6 +18,7 @@ from replay_stale_referral_recovery import verify_recovery
 from signed_doh_ecs_record import verify as verify_signed_doh_ecs
 from check_bind_ipv6_forwarding import verify as verify_bind_ipv6, verify_ecs_matrix
 from check_bind_ksk import verify_record as verify_bind_ksk
+from verify_cross_zone_dnssec import verify as verify_cross_zone
 from observe_bind_ecs_views import verify as verify_bind_ecs_cache
 from check_signed_ecs_overlap import SOURCES as SIGNED_ECS_SOURCES, verify as verify_signed_ecs_overlap
 from check_original_signed_ecs import verify as verify_original_signed_ecs
@@ -3798,6 +3799,18 @@ verify_group(ROOT, [bind_ksk_encrypted_path], '5bd8fc1b83ad9442b58d664f04ff169bc
              'S05 BIND encrypted ML-DSA-44 rollover and signed denial')
 verify_bind_ksk(json.loads(bind_ksk_encrypted_path.read_bytes()))
 print('S05 BIND encrypted KSK rollover verified positive and signed denial replies over DoT and HTTP/2 DoH.')
+
+bind_ksk_nsec3_path = s05 / 'pq-dnssec-bind-ksk-nsec3-0ead5a3.json'
+verify_group(ROOT, [bind_ksk_nsec3_path], '145070dfd2e95a21a4f9728a3fff1cf6fbd9bc30d33cb7bf6c97d7c7b3da5810',
+             'S05 BIND NSEC3 during encrypted ML-DSA-44 rollover')
+verify_bind_ksk(json.loads(bind_ksk_nsec3_path.read_bytes()))
+print('S05 BIND NSEC3 rollover verified 180 positive, denial and failure replies over DoT and HTTP/2 DoH.')
+
+cross_zone_paths = [s05 / f'pq-dnssec-cross-zone-0ead5a3-{run}.json' for run in ('a', 'b')]
+verify_group(ROOT, cross_zone_paths, '3bda2a61794d859b14ab65df3acb23484b84f27fa6eff9cef89709aa6fd44424',
+             'S05 PowerDNS and Rust cross-zone DNSSEC aliases')
+verify_cross_zone(*(json.loads(path.read_bytes()) for path in cross_zone_paths))
+print('S05 PowerDNS and Rust cross-zone runs matched 120 typed replies and repeated the peer observations.')
 
 signed_overlap_path = s05 / 'resolver-signed-ecs-overlap-58c9b2c.json'
 verify_group(ROOT, [signed_overlap_path], '244cc28c0fa7b6e6f0c81577e5d378536e86e5f22737823dbadf3c63c85974cc',
