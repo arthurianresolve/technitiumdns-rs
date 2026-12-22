@@ -1,16 +1,16 @@
 {
   "case": "S05-ECS-001",
-  "source_commit": "738fbd11582e4b3c862d131093222a7a6089d740",
-  "daemon_executable_sha256": "fef45d2564e493d8d4cfb8f15155f7937f4c8ec107b8a9f808a125ed5e45aa32",
+  "source_commit": "380dab56066197fecb248bf0220d46370a676234",
+  "daemon_executable_sha256": "b6e8dd57040bbc16723ac956f6ee91077e882e3011b0b39a1a5acf9cb1c14313",
   "first_report": "evidence/s05/resolver-ecs-cap-zero-native-candidate-a.json",
-  "first_sha256": "6704fe29bd3cb84909f151ddb2ac8b3207ae6234f3feba73b3965064baf2f4e8",
+  "first_sha256": "9355f0aa4af8a7454773b47194e2938d43fe2049c0df98917e96a42b9bdbffa3",
   "second_report": "evidence/s05/resolver-ecs-cap-zero-native-candidate-b.json",
-  "second_sha256": "36a374f5749607eb2ef6d043ccb77f2185a7167c8081fea763db67d28d060619",
+  "second_sha256": "f2cc7c0020522d429d86b09a8566b883c836dd83a12ada516140dc0a5ddec5b5",
   "process_ids": [
-    3290445,
-    3290446,
-    3290884,
-    3290885
+    3387627,
+    3387654,
+    3388269,
+    3388294
   ],
   "controls_rejected": [
     "changed client answer",

@@ -9,7 +9,7 @@ replays. See [current replay evidence](PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md).
 At that historical baseline algorithm 19 remained `Unknown` and unsupported.
 The current candidate separately implements draft-07 algorithm-19
 verification; see the [MTL candidate](PQ-DNSSEC-MTL-CANDIDATE.md) and
-[algorithm-14–19 replay](pq-dnssec-algorithms-738fbd1.json). This is not S05
+[algorithm-14–19 replay](pq-dnssec-algorithms-380dab5.json). This is not S05
 acceptance.
 The Rust DNSSEC implementation must not claim PQ verification based on parsing
 the algorithm number or accepting an insecure delegation.

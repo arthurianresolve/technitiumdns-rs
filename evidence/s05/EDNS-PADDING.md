@@ -32,6 +32,5 @@ regression checks that the opt-in flag leaves both plaintext queries intact.
 Independent review and an original-server capture with padded peer replies
 are pending. The case measures DNS message sizes and reply behavior.
 
-The offline verifier reported that the saved native ECS zero-cap replay is
-stale for `crates/tdns-resolver/src/lib.rs`. Refresh source-bound S05 evidence
-against the committed candidate before integrated review.
+The [local source-bound refresh](S05-SOURCE-REFRESH-380DAB5.md) at `380dab5`
+repeated the native ECS zero-cap, stale-referral, and PQ DNSSEC suites.
