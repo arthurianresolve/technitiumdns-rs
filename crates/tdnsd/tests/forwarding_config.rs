@@ -5840,7 +5840,8 @@ fn check_encrypted_reuse(doq: bool) {
                     if doq {
                         for row in &peer_rows[..2] {
                             let peer = &row["peers"][0];
-                            if request.payload.as_slice() == from_hex(&peer["query_hex"]).as_slice() {
+                            if request.payload.as_slice() == from_hex(&peer["query_hex"]).as_slice()
+                            {
                                 return std::future::ready(Some(from_hex(&peer["response_hex"])));
                             }
                         }
