@@ -4,7 +4,8 @@ from pathlib import Path
 import unittest
 
 from verify_s03_followup import (validate_counter_records, validate_decisions,
-                                 validate_listener_tls_pairs, validate_release_mapping,
+                                 validate_egress_source_pairs, validate_listener_tls_pairs,
+                                 validate_release_mapping,
                                  validate_release_pairs,
                                  validate_receive_pair, validate_scope_candidates, validate_site_map,
                                  validate_status, verify)
@@ -31,6 +32,7 @@ class S03FollowupEvidence(unittest.TestCase):
         self.scope_candidates = record('release-scope-candidates-a7dd593.json')
         self.receive_pair = record('udp-destination-harness-pairs-2ea9ffb.json')
         self.listener_tls = record('listener-tls-pairs-7ece6e7.json')
+        self.egress_source = record('egress-source-pairs-e6cfebf.json')
         self.status = record('critical-coverage-status.json')
 
     def test_current_evidence(self):
@@ -65,14 +67,31 @@ class S03FollowupEvidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'full critical coverage was claimed'):
             validate_status(ROOT, status, self.recursion, self.udp,
                             self.destination, self.release_pairs, self.receive_pair,
-                            self.listener_tls, self.handler['crate_tree'])
+                            self.listener_tls, self.egress_source,
+                            self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
         status['critical_scopes']['S03-UDP-DEST']['eligible_test_build_pairs'] += 1
         with self.assertRaisesRegex(ValueError, 'full critical coverage was claimed'):
             validate_status(ROOT, status, self.recursion, self.udp,
                             self.destination, self.release_pairs, self.receive_pair,
-                            self.listener_tls, self.handler['crate_tree'])
+                            self.listener_tls, self.egress_source,
+                            self.handler['crate_tree'])
+
+    def test_reject_egress_source_pair_miscredit(self):
+        report = copy.deepcopy(self.egress_source)
+        for trial in report['repetitions']:
+            trial[3]['site']['180:78']['true_count'] = 0
+        with self.assertRaisesRegex(ValueError, 'egress pair does not match the compiled site'):
+            validate_egress_source_pairs(ROOT, report, self.scope_candidates,
+                                         self.handler['crate_tree'])
+
+        report = copy.deepcopy(self.egress_source)
+        report['repetitions'][1][0]['site']['180:78']['true_count'] = 1
+        report['repetitions'][1][0]['site']['180:78']['false_count'] = 0
+        with self.assertRaisesRegex(ValueError, 'egress source repeats differ'):
+            validate_egress_source_pairs(ROOT, report, self.scope_candidates,
+                                         self.handler['crate_tree'])
 
     def test_reject_listener_tls_pair_miscredit(self):
         report = copy.deepcopy(self.listener_tls)

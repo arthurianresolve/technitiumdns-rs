@@ -11,7 +11,7 @@ from compare_wildcard_udp import compare, frozen_reference
 
 COMMIT = '25cdaf3ca3620f66f2eece1454dcac5a3747ff9b'
 CHECKSUMS = {
-    'evidence/s03/critical-coverage-status.json': '6b8de75fa63a8c546ca4f9343fbe1a6644d015b607e722d81155a5272b64b607',
+    'evidence/s03/critical-coverage-status.json': '9d567a205aefcae27d906cef7c8db9e8ad29212324016df4ccb2374b982375b7',
     'evidence/s03/recursion-counter-replay-25cdaf3.json': '12ab567561fae5611ed66586565b7751058dd4102010ae9b02db5fd7e7709394',
     'evidence/s03/udp-counter-replay-25cdaf3.json': 'f1915dc865804858a5551eff75e5aaa9484ae201a108d52eb48e502f1c48d156',
     'evidence/s03/udp-destination-decisions-25cdaf3.json': 'c82bafd8fc1efe31d6e7ad1c9da4930c02efb103b2c1717c36c9716df377ae9f',
@@ -21,6 +21,7 @@ CHECKSUMS = {
     'evidence/s03/release-scope-candidates-a7dd593.json': 'a0121b33799e8bd1a5a529a6a3ac95e68320c3fa870c964f621962d32f9c6249',
     'evidence/s03/udp-destination-harness-pairs-2ea9ffb.json': 'b0ddd7fdbae1a7e5b837e8886288104dedc6499f1788c4a22065e5c368962e84',
     'evidence/s03/listener-tls-pairs-7ece6e7.json': 'daa7aa4e7642fd9159b29d27a7e258ccee2b3b2300efb3e39bc3356b26609110',
+    'evidence/s03/egress-source-pairs-e6cfebf.json': '3c15ffefd461af2058fefc6b19988c701191eb1ff9a7e59ae54f51f3093d1be5',
     'evidence/s03/q045/source-25cdaf3-reference.json': '5095182d6559e79da460475c43ea040f2dfbc101f612981eb32647afef4a8818',
     'evidence/s03/q045/source-25cdaf3-rust.json': 'e5dbbfeebfaf826ba7c1366ee87010132660bdc2ee8635131f9080c5b3a040c6',
     'evidence/s03/q045/handler-counters-25cdaf3.json': '008e1f33031a7377db022ff2f7d093b455443fbca42246532f73c8a3aa0f414f',
@@ -458,8 +459,92 @@ def validate_listener_tls_pairs(root, report, crate_tree):
             'S03 listener TLS repeat differs')
 
 
+def validate_egress_source_pairs(root, report, scope_map, crate_tree):
+    require(report['schema'] == 'technitiumdns-rs.s03-egress-source-profiles.v1'
+            and report['crate_tree'] == crate_tree
+            and report['source_sha256'] == sha(root / 'crates/tdns-transport/src/egress.rs')
+            and report['harness_sha256'] == sha(root / 'tools/decision-coverage/s03_egress_validation_cases.rs')
+            and report['collector_sha256'] == sha(root / 'tools/decision-coverage/s03_egress_validation_cases.py')
+            and report['scope_map_sha256'] == sha(root / 'evidence/s03/release-scope-candidates-a7dd593.json')
+            and report['profile'] == 'nightly optimized release harness'
+            and report['daemon_release_credit'] is False
+            and report['review_status'] == 'pending independent review',
+            'S03 egress source harness identity differs')
+    names = ('ipv4-valid', 'ipv4-unspecified', 'ipv4-multicast', 'ipv4-broadcast',
+             'ipv6-valid', 'ipv6-unspecified', 'ipv6-multicast', 'ipv6-mapped',
+             'ipv6-linklocal-zero', 'ipv6-linklocal-scoped', 'ipv6-port',
+             'ipv6-flowinfo')
+    accepted = {'ipv4-valid', 'ipv6-valid', 'ipv6-linklocal-scoped'}
+    locations = {f'{site["line"]}:{site["column"]}' for site in
+                 scope_map['scopes']['S03-EGRESS']['sites']
+                 if site['path'] == 'crates/tdns-transport/src/egress.rs'
+                 and 180 <= site['line'] <= 188}
+    require(len(locations) == 12 and len(report['repetitions']) == 2,
+            'S03 egress source site map differs')
+    profiles = set()
+    for trial in report['repetitions']:
+        require(len(trial) == len(names)
+                and [row['case'] for row in trial]
+                == [f'S03-EGRESS-SOURCE-{name.upper()}' for name in names],
+                'S03 egress source cases differ')
+        for name, row in zip(names, trial, strict=True):
+            require(row['application'] == ('accepted' if name in accepted
+                                           else 'rejected invalid source')
+                    and row['profile_sha256'] not in profiles
+                    and set(row['site']) == locations,
+                    'S03 egress source application or profile differs')
+            profiles.add(row['profile_sha256'])
+            for location, site in row['site'].items():
+                line, column = map(int, location.split(':'))
+                require('OutboundSources3new' in site['compiled_occurrence']
+                        and site['function_count'] in (0, 1)
+                        and site['true_count'] + site['false_count']
+                        <= site['function_count']
+                        and (line, column) in {(item['line'], item['column']) for item in
+                                               scope_map['scopes']['S03-EGRESS']['sites']
+                                               if item['path'] == 'crates/tdns-transport/src/egress.rs'},
+                        'S03 egress source compiled occurrence differs')
+    require(len(profiles) == 24
+            and [row['site'] for row in report['repetitions'][0]]
+            == [row['site'] for row in report['repetitions'][1]],
+            'S03 egress source repeats differ')
+    condition_pairs = (
+        ('ipv4-unspecified', '180:34', 'ipv4-valid', 'ipv4-unspecified'),
+        ('ipv4-multicast', '180:57', 'ipv4-valid', 'ipv4-multicast'),
+        ('ipv4-broadcast', '180:78', 'ipv4-valid', 'ipv4-broadcast'),
+        ('ipv6-unspecified', '183:17', 'ipv6-valid', 'ipv6-unspecified'),
+        ('ipv6-multicast', '184:24', 'ipv6-valid', 'ipv6-multicast'),
+        ('ipv6-mapped', '185:24', 'ipv6-valid', 'ipv6-mapped'),
+        ('ipv6-linklocal', '186:25', 'ipv6-valid', 'ipv6-linklocal-zero'),
+        ('ipv6-scope', '186:55', 'ipv6-linklocal-scoped', 'ipv6-linklocal-zero'),
+        ('ipv6-port', '187:24', 'ipv6-valid', 'ipv6-port'),
+        ('ipv6-flowinfo', '188:24', 'ipv6-valid', 'ipv6-flowinfo'),
+    )
+    outer_decisions = (
+        ('ipv4-invalid', '180:12', 'ipv4-valid', 'ipv4-unspecified'),
+        ('ipv6-invalid', '181:16', 'ipv6-valid', 'ipv6-unspecified'),
+    )
+    rows = {name: row for name, row in zip(names, report['repetitions'][0], strict=True)}
+    for definitions, recorded in ((condition_pairs, report['pairs']),
+                                  (outer_decisions, report['decision_outcomes'])):
+        require(len(recorded) == len(definitions), 'S03 egress pair count differs')
+        for (name, location, left, right), pair in zip(definitions, recorded, strict=True):
+            first, second = rows[left]['site'][location], rows[right]['site'][location]
+            require(pair['id'] == f'S03-EGRESS-SOURCE.{name}.C1'
+                    and pair['location'] == location
+                    and pair['cases'] == [rows[left]['case'], rows[right]['case']]
+                    and pair['compiled_occurrence'] == first['compiled_occurrence']
+                    == second['compiled_occurrence']
+                    and pair['method'] == 'masking pair; skipped later operands remain distinct'
+                    and pair['review_status'] == 'pending independent review'
+                    and first['function_count'] == second['function_count'] == 1
+                    and (first['true_count'], first['false_count']) == (0, 1)
+                    and (second['true_count'], second['false_count']) == (1, 0),
+                    'S03 egress pair does not match the compiled site')
+
+
 def validate_status(root, status, recursion, udp, destination, release_pairs, receive_pair,
-                    listener_tls, current_crates):
+                    listener_tls, egress_source, current_crates):
     scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
     scoped = set()
     for line in scope_lines:
@@ -471,7 +556,7 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
                   'S03-UDP': len(udp['pairs']),
                   'S03-EGRESS': 0, 'S03-EARLY': 0, 'S03-TLS-POLICY': 0}
     harness_pairs = {'S03-RECURSE': 0, 'S03-UDP-DEST': 2,
-                     'S03-UDP': 0, 'S03-EGRESS': 1,
+                     'S03-UDP': 0, 'S03-EGRESS': 11,
                      'S03-EARLY': 1, 'S03-TLS-POLICY': 5}
     shared_pairs = {'S03-RECURSE': 0, 'S03-UDP-DEST': 0,
                     'S03-UDP': 0, 'S03-EGRESS': 0,
@@ -483,6 +568,7 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
             and len(release_pairs['pairs']) == 4
             and len(receive_pair['pairs']) == 2
             and len(listener_tls['pairs']) == 3
+            and len(egress_source['pairs']) == 10
             and scoped == set(test_pairs) == set(status['critical_scopes'])
             and {key: value['eligible_test_build_pairs'] for key, value in status['critical_scopes'].items()}
             == test_pairs
@@ -535,9 +621,13 @@ def verify(root):
     validate_receive_pair(root, receive_pair, current_crates)
     listener_tls = reports['evidence/s03/listener-tls-pairs-7ece6e7.json']
     validate_listener_tls_pairs(root, listener_tls, current_crates)
+    egress_source = reports['evidence/s03/egress-source-pairs-e6cfebf.json']
+    validate_egress_source_pairs(
+        root, egress_source,
+        reports['evidence/s03/release-scope-candidates-a7dd593.json'], current_crates)
     validate_status(root, reports['evidence/s03/critical-coverage-status.json'],
                     recursion, udp, destination, release_pairs, receive_pair,
-                    listener_tls, current_crates)
+                    listener_tls, egress_source, current_crates)
     for report, paths in (
         (recursion, {
             'source_sha256': 'crates/tdns-engine/src/lib.rs',

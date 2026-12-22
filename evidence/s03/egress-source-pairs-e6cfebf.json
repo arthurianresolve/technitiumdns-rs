@@ -1,0 +1,2074 @@
+{
+  "schema": "technitiumdns-rs.s03-egress-source-profiles.v1",
+  "crate_tree": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
+  "source_sha256": "e5103d719f487f9b9ade581be43566caad914140c7c382936636444d78961639",
+  "harness_sha256": "ba5392c26b6bc3125041f6aeecb585726f054d6e66ab983d6cc6033e30f99b21",
+  "collector_sha256": "7fa4140c0feea93af7b1c5de1e216876fea3c85e1cedb0e5cd555849db99eb1e",
+  "scope_map_sha256": "a0121b33799e8bd1a5a529a6a3ac95e68320c3fa870c964f621962d32f9c6249",
+  "binary_sha256": "a816b4bd1f8d0dc53f2eb787f4c2fe5d4f33d3f6b1e4fae10e4f8d8609f94b5f",
+  "profile": "nightly optimized release harness",
+  "repetitions": [
+    [
+      {
+        "case": "S03-EGRESS-SOURCE-IPV4-VALID",
+        "application": "accepted",
+        "profile_sha256": "00a24db835e86da0b987ad48aa1a4267afae36b91350abb93a9174bb39cb87c4",
+        "export_sha256": "a9883c7f4b513a618d1b1e5cfdd5958aa462d61779440199a0c6f113f5a8c7c0",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV4-UNSPECIFIED",
+        "application": "rejected invalid source",
+        "profile_sha256": "f2af301c5537170b2c2426b22737a8bcfaa7d872ec4c94f056d73fa48ea44a2f",
+        "export_sha256": "e1b298e74a184e506a389c9d17cccb67b2c0d78efdb4db249dfee5e997624151",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV4-MULTICAST",
+        "application": "rejected invalid source",
+        "profile_sha256": "4b0371fa4ca863d811c9ea69bb28258d57f7749ea900ffd6cbed51343038308a",
+        "export_sha256": "39cb21dce6b42c22644afa6e50ad964cb1817a00205f9d107e6579275ae8d056",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV4-BROADCAST",
+        "application": "rejected invalid source",
+        "profile_sha256": "81b4057720292639a9c536486c5e2d66765b80298836f6f8a3bfeea110d0f601",
+        "export_sha256": "3cffdf485142937caee916feaf8f168d2cac6ab75794fac667da6afc19ae115e",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-VALID",
+        "application": "accepted",
+        "profile_sha256": "eeeae25df43efe3acd11f163ae0dafc193fdb33e509a1428540cbc1e89089a63",
+        "export_sha256": "9b52d3bbae299eaa8cb6a056714a8008b61189eedf758d27c2560948d74e0dd5",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-UNSPECIFIED",
+        "application": "rejected invalid source",
+        "profile_sha256": "d27035f6d0bb940924b00cb15c73e890b696935382763a714d0d6b20f1daa6ca",
+        "export_sha256": "5a69dcc98969223ccacf707ac72c07a50ce61efb5ff41931cdfcce6be3b31ebc",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-MULTICAST",
+        "application": "rejected invalid source",
+        "profile_sha256": "a0b0109f747b8b0e488671d64cff5288253b2d7742b499aeb12f604303605ed1",
+        "export_sha256": "7aa182a70f6e8cfda6a56e84d8c8b941f1548e7708bf1906c5ee192578c25bda",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-MAPPED",
+        "application": "rejected invalid source",
+        "profile_sha256": "2c1c0fd446ceed766682d10cd8ef1b76b4e199d1d97eb13869e2c444726df1df",
+        "export_sha256": "10e0f549e6454ffea7b9d5a0189ee6d0fa577864a2ed85cfa812a7a3634a1ea1",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-LINKLOCAL-ZERO",
+        "application": "rejected invalid source",
+        "profile_sha256": "ed07b03f8ebd21009ad91bbc47ac6ba4c90b33dbb15171dff1418bcb7912a56d",
+        "export_sha256": "25e51d9abc7e4f1a1c5d6366da1d78a3d609776aa77094fc2551cac89b9c1533",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-LINKLOCAL-SCOPED",
+        "application": "accepted",
+        "profile_sha256": "34c89eb1f15f25b2e7ea4269b7da174481709f8f3b7718632d1770a37d278eb0",
+        "export_sha256": "02eb29a53f0d3092e4766a64b35f7f18c7a5511b6a71a9c59c4bee6c4c6723d8",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-PORT",
+        "application": "rejected invalid source",
+        "profile_sha256": "c0ac8439d667cc7f7b84da0f97b4af69d6cc555fe35adee196eb2d456e83b1af",
+        "export_sha256": "2f1274c2b41cb18d915b2d811ae363577d964a3cb3849d2b726bd5f708b876bd",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-FLOWINFO",
+        "application": "rejected invalid source",
+        "profile_sha256": "7802d22e24c09e91de0ede2f1debeda7e6659834d95f2f3ede558ad007aec0ec",
+        "export_sha256": "39dd59abca5c9500dd3b6d20a3fdf2c53b0a7cd2d2f5ac26a11e73c922f195e4",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      }
+    ],
+    [
+      {
+        "case": "S03-EGRESS-SOURCE-IPV4-VALID",
+        "application": "accepted",
+        "profile_sha256": "000280f20a77b9ed8d138cb889dcae9e8dd12283d9f11778a3558d5326dfa9b2",
+        "export_sha256": "a9883c7f4b513a618d1b1e5cfdd5958aa462d61779440199a0c6f113f5a8c7c0",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV4-UNSPECIFIED",
+        "application": "rejected invalid source",
+        "profile_sha256": "ccc0d6aaf3cac831d235ffb6caf0caecf79da36f38dcbe3b79cf07ea80d9439f",
+        "export_sha256": "e1b298e74a184e506a389c9d17cccb67b2c0d78efdb4db249dfee5e997624151",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV4-MULTICAST",
+        "application": "rejected invalid source",
+        "profile_sha256": "acb00fc622a938bd6f657993ca9edf9bd54c0dc1f078cf198e8a611805a91cca",
+        "export_sha256": "39cb21dce6b42c22644afa6e50ad964cb1817a00205f9d107e6579275ae8d056",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV4-BROADCAST",
+        "application": "rejected invalid source",
+        "profile_sha256": "4943aed29bce28dca70336f999e76f08cfcd7ede888878ed7f24b54b44db558c",
+        "export_sha256": "3cffdf485142937caee916feaf8f168d2cac6ab75794fac667da6afc19ae115e",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-VALID",
+        "application": "accepted",
+        "profile_sha256": "78fdb831a5f507cd74c1c22dbbde9f08c9a452786c85cd8a642b8970f6f3a38a",
+        "export_sha256": "9b52d3bbae299eaa8cb6a056714a8008b61189eedf758d27c2560948d74e0dd5",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-UNSPECIFIED",
+        "application": "rejected invalid source",
+        "profile_sha256": "8a6fd0fa526e49aac60cdf72615c0b25025f20a7b7b5e8f64038f259704e8bb2",
+        "export_sha256": "5a69dcc98969223ccacf707ac72c07a50ce61efb5ff41931cdfcce6be3b31ebc",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-MULTICAST",
+        "application": "rejected invalid source",
+        "profile_sha256": "9ef01618630e75f030db99cb4dde7a8dd7d3618a84171faa33a4ea0cde7743c1",
+        "export_sha256": "7aa182a70f6e8cfda6a56e84d8c8b941f1548e7708bf1906c5ee192578c25bda",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-MAPPED",
+        "application": "rejected invalid source",
+        "profile_sha256": "0f474f637ff425bd6d2b7ae84d03b0b34e1b6144c3384cf185a70b45c625158f",
+        "export_sha256": "10e0f549e6454ffea7b9d5a0189ee6d0fa577864a2ed85cfa812a7a3634a1ea1",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-LINKLOCAL-ZERO",
+        "application": "rejected invalid source",
+        "profile_sha256": "15ce9d6bd90741f271e9b37e5568fd28031a69b030b1c7220b56840ca9fca099",
+        "export_sha256": "25e51d9abc7e4f1a1c5d6366da1d78a3d609776aa77094fc2551cac89b9c1533",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-LINKLOCAL-SCOPED",
+        "application": "accepted",
+        "profile_sha256": "fec9694de2977f255064bfde5ee249467f30b729bc370824382b12d66e8ee938",
+        "export_sha256": "02eb29a53f0d3092e4766a64b35f7f18c7a5511b6a71a9c59c4bee6c4c6723d8",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-PORT",
+        "application": "rejected invalid source",
+        "profile_sha256": "3fdfbd30f49ad3b8a7bac753cec7bb8d6b8863c45f977d3858f5de1b8f13f33a",
+        "export_sha256": "2f1274c2b41cb18d915b2d811ae363577d964a3cb3849d2b726bd5f708b876bd",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-EGRESS-SOURCE-IPV6-FLOWINFO",
+        "application": "rejected invalid source",
+        "profile_sha256": "074fd9207ed95fa2d977277ac5528561e0c93df54f0376fdc4650684b7796d6a",
+        "export_sha256": "39dd59abca5c9500dd3b6d20a3fdf2c53b0a7cd2d2f5ac26a11e73c922f195e4",
+        "site": {
+          "180:34": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:57": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "180:78": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "183:17": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "184:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "185:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:25": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "186:55": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          },
+          "187:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "188:24": {
+            "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "180:12": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "181:16": {
+            "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      }
+    ]
+  ],
+  "pairs": [
+    {
+      "id": "S03-EGRESS-SOURCE.ipv4-unspecified.C1",
+      "location": "180:34",
+      "cases": [
+        "S03-EGRESS-SOURCE-IPV4-VALID",
+        "S03-EGRESS-SOURCE-IPV4-UNSPECIFIED"
+      ],
+      "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+      "method": "masking pair; skipped later operands remain distinct",
+      "review_status": "pending independent review"
+    },
+    {
+      "id": "S03-EGRESS-SOURCE.ipv4-multicast.C1",
+      "location": "180:57",
+      "cases": [
+        "S03-EGRESS-SOURCE-IPV4-VALID",
+        "S03-EGRESS-SOURCE-IPV4-MULTICAST"
+      ],
+      "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+      "method": "masking pair; skipped later operands remain distinct",
+      "review_status": "pending independent review"
+    },
+    {
+      "id": "S03-EGRESS-SOURCE.ipv4-broadcast.C1",
+      "location": "180:78",
+      "cases": [
+        "S03-EGRESS-SOURCE-IPV4-VALID",
+        "S03-EGRESS-SOURCE-IPV4-BROADCAST"
+      ],
+      "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3new0B8_",
+      "method": "masking pair; skipped later operands remain distinct",
+      "review_status": "pending independent review"
+    },
+    {
+      "id": "S03-EGRESS-SOURCE.ipv6-unspecified.C1",
+      "location": "183:17",
+      "cases": [
+        "S03-EGRESS-SOURCE-IPV6-VALID",
+        "S03-EGRESS-SOURCE-IPV6-UNSPECIFIED"
+      ],
+      "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+      "method": "masking pair; skipped later operands remain distinct",
+      "review_status": "pending independent review"
+    },
+    {
+      "id": "S03-EGRESS-SOURCE.ipv6-multicast.C1",
+      "location": "184:24",
+      "cases": [
+        "S03-EGRESS-SOURCE-IPV6-VALID",
+        "S03-EGRESS-SOURCE-IPV6-MULTICAST"
+      ],
+      "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+      "method": "masking pair; skipped later operands remain distinct",
+      "review_status": "pending independent review"
+    },
+    {
+      "id": "S03-EGRESS-SOURCE.ipv6-mapped.C1",
+      "location": "185:24",
+      "cases": [
+        "S03-EGRESS-SOURCE-IPV6-VALID",
+        "S03-EGRESS-SOURCE-IPV6-MAPPED"
+      ],
+      "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+      "method": "masking pair; skipped later operands remain distinct",
+      "review_status": "pending independent review"
+    },
+    {
+      "id": "S03-EGRESS-SOURCE.ipv6-linklocal.C1",
+      "location": "186:25",
+      "cases": [
+        "S03-EGRESS-SOURCE-IPV6-VALID",
+        "S03-EGRESS-SOURCE-IPV6-LINKLOCAL-ZERO"
+      ],
+      "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+      "method": "masking pair; skipped later operands remain distinct",
+      "review_status": "pending independent review"
+    },
+    {
+      "id": "S03-EGRESS-SOURCE.ipv6-scope.C1",
+      "location": "186:55",
+      "cases": [
+        "S03-EGRESS-SOURCE-IPV6-LINKLOCAL-SCOPED",
+        "S03-EGRESS-SOURCE-IPV6-LINKLOCAL-ZERO"
+      ],
+      "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+      "method": "masking pair; skipped later operands remain distinct",
+      "review_status": "pending independent review"
+    },
+    {
+      "id": "S03-EGRESS-SOURCE.ipv6-port.C1",
+      "location": "187:24",
+      "cases": [
+        "S03-EGRESS-SOURCE-IPV6-VALID",
+        "S03-EGRESS-SOURCE-IPV6-PORT"
+      ],
+      "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+      "method": "masking pair; skipped later operands remain distinct",
+      "review_status": "pending independent review"
+    },
+    {
+      "id": "S03-EGRESS-SOURCE.ipv6-flowinfo.C1",
+      "location": "188:24",
+      "cases": [
+        "S03-EGRESS-SOURCE-IPV6-VALID",
+        "S03-EGRESS-SOURCE-IPV6-FLOWINFO"
+      ],
+      "compiled_occurrence": "_RNCNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB6_15OutboundSources3news_0B8_",
+      "method": "masking pair; skipped later operands remain distinct",
+      "review_status": "pending independent review"
+    }
+  ],
+  "decision_outcomes": [
+    {
+      "id": "S03-EGRESS-SOURCE.ipv4-invalid.C1",
+      "location": "180:12",
+      "cases": [
+        "S03-EGRESS-SOURCE-IPV4-VALID",
+        "S03-EGRESS-SOURCE-IPV4-UNSPECIFIED"
+      ],
+      "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+      "method": "masking pair; skipped later operands remain distinct",
+      "review_status": "pending independent review"
+    },
+    {
+      "id": "S03-EGRESS-SOURCE.ipv6-invalid.C1",
+      "location": "181:16",
+      "cases": [
+        "S03-EGRESS-SOURCE-IPV6-VALID",
+        "S03-EGRESS-SOURCE-IPV6-UNSPECIFIED"
+      ],
+      "compiled_occurrence": "_RNvMs_NtCs4Wv3rMElM9Z_14tdns_transport6egressNtB4_15OutboundSources3new",
+      "method": "masking pair; skipped later operands remain distinct",
+      "review_status": "pending independent review"
+    }
+  ],
+  "daemon_release_credit": false,
+  "review_status": "pending independent review"
+}

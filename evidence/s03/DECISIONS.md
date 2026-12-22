@@ -192,6 +192,11 @@ operand pairs are canonically owned by `S03-TLS-POLICY` and shared with
 `S03-EARLY`; the handshake guard pair belongs to `S03-EARLY`. They do not prove
 the full early-data dispatch path or daemon release coverage.
 
+A [source-validation harness](EGRESS-SOURCE-PAIR-REVIEW.md) replayed 24 profiles
+for twelve `OutboundSources::new` inputs. Ten leaf condition sites had isolated
+masking pairs; the two outer decision outcomes remain separate from that
+count. The source-only, skipped and unpaired egress paths remain visible.
+
 The [six-scope source review](RELEASE-SOURCE-CLASSIFICATION.md) now records
 188 mapped candidate memberships at 185 distinct source locations and names
 the remaining unsupported constructs. It also retains two source-only native
@@ -202,7 +207,7 @@ evaluations are still incomplete. Candidate counts do not supply a denominator.
 The six critical S03 scope rows still have no complete, reconciled release
 decision inventory. Other dispatcher, UDP encoder, egress, early-data and TLS
 policy conditions remain open. The only current structural claims are the
-fifteen unique eligible test-build and release-profile harness condition pairs above;
+twenty-five unique eligible test-build and release-profile harness condition pairs above;
 they do not establish full
 critical or release MC/DC coverage. The denominator and percentage remain
 **unmeasured** in the [checked scope status](critical-coverage-status.json),
