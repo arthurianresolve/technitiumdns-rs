@@ -54,7 +54,7 @@ python3 -B tools/reference/replay_native_stale_referral.py --compare \
 cp "$stock_first" "$record/$stock_a"
 cp "$stock_second" "$record/$stock_b"
 
-python3 -B tools/reference/observe_stale_referral_cache.py --instrument "$source" \
+python3 -B tools/reference/observe_stale_referral_cache.py --observe-reads --instrument "$source" \
     > "$record/instrumented-pool.sha256"
 cp "$source/crates/tdns-resolver/src/pool.rs" "$record/instrumented-pool.rs"
 (cd "$source" && cargo +1.99.1 build --locked --offline -p tdnsd \
@@ -70,7 +70,7 @@ second_path=$(replay "$binary" second)
 test "$(sha256sum "$binary" | cut -d' ' -f1)" = "$binary_sha"
 cp "$first_path" "$record/$report_a"
 cp "$second_path" "$record/$report_b"
-python3 -B tools/reference/observe_stale_referral_cache.py --verify \
+python3 -B tools/reference/observe_stale_referral_cache.py --observe-reads --verify \
     "$record/$report_a" "$record/$report_b" "$record/first.log" "$record/second.log" \
     "$record/$stock_a" "$record/$stock_b" "$record/instrumented-daemon.sha256" \
     > "$record/$summary"

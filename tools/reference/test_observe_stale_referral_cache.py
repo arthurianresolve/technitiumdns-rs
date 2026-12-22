@@ -7,7 +7,10 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from observe_stale_referral_cache import CAPTURE, ROOT, verify_record, verify_rows
+from observe_stale_referral_cache import (
+    CAPTURE, POOL, PROBE, READ_ANCHORS, ROOT, instrumented_source,
+    reject_read_controls, verify_reads, verify_record, verify_rows,
+)
 
 
 class ObserverProvenanceTests(unittest.TestCase):
@@ -85,3 +88,56 @@ class ObserverProvenanceTests(unittest.TestCase):
                 (directory / metadata['path']).write_bytes(data)
             with self.assertRaisesRegex(ValueError, 'stock executable identified as observer'):
                 verify_record(record, require_current=False, report_dir=directory)
+
+
+class CachedReadTests(unittest.TestCase):
+    def setUp(self):
+        evidence = ROOT / 'evidence/s05'
+        record = json.loads((evidence / 'resolver-stale-referral-cache-ea72324.json').read_bytes())
+        self.publications = record['runs'][0]['snapshots']
+        report = json.loads((evidence / record['reports'][0]['path']).read_bytes())
+        self.result = report['result']
+        # These are checker inputs, not executed read observations.
+        self.reads = [dict(copy.deepcopy(self.publications[1]), stage=stage,
+                           served_ttl=self.result[phase]['ttl'], cached=True,
+                           selected_entry_matches=True)
+                      for stage, phase in [('refresh-fallback', 'first'), ('retry-hit', 'next')]]
+
+    def test_reads_require_the_retained_generation_and_all_controls_reject(self):
+        verify_reads(self.reads, self.publications, self.result)
+        reject_read_controls(self.reads, self.publications, self.result)
+        for field, value in [('fresh', True), ('eligible', False), ('ecs', '192.0.2.0/24')]:
+            with self.subTest(field=field):
+                changed = copy.deepcopy(self.reads)
+                changed[1]['entries'][0][field] = value
+                with self.assertRaisesRegex(ValueError, 'retained entry changed'):
+                    verify_reads(changed, self.publications, self.result)
+
+    def test_both_reads_are_required_and_bound_to_the_actual_client_ttl(self):
+        for rows in [None, [], self.reads[:1], self.reads[1:]]:
+            with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, 'missing or reordered'):
+                verify_reads(rows, self.publications, self.result)
+        for value in [True, float(self.reads[0]['served_ttl'])]:
+            changed = copy.deepcopy(self.reads)
+            changed[0]['served_ttl'] = value
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'client TTL changed'):
+                verify_reads(changed, self.publications, self.result)
+
+    def test_read_counters_require_integers(self):
+        for field, value in [('entry_count', True), ('flight_count', False),
+                             ('bytes', float(self.reads[1]['bytes']))]:
+            with self.subTest(field=field):
+                changed = copy.deepcopy(self.reads)
+                changed[1][field] = value
+                with self.assertRaisesRegex(ValueError, 'noninteger publication field'):
+                    verify_reads(changed, self.publications, self.result)
+
+    def test_overlay_fails_if_either_selection_point_moves(self):
+        stock = (ROOT / POOL).read_bytes()
+        probe = (ROOT / PROBE).read_bytes()
+        instrumented_source(stock, probe, observe_reads=True)
+        for stage, anchor in READ_ANCHORS.items():
+            with self.subTest(stage=stage):
+                changed = stock.decode().replace(anchor, '', 1).encode()
+                with self.assertRaisesRegex(ValueError, f'{stage} point changed'):
+                    instrumented_source(changed, probe, observe_reads=True)

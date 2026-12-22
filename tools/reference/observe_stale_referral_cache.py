@@ -22,6 +22,7 @@ CAPTURE = Path('tools/reference/capture_stale_referral_cache.sh')
 REPLAY = Path('tools/reference/replay_native_stale_referral.py')
 OBSERVER = Path('tools/reference/observe_stale_referral_cache.py')
 MARKER = 'synthetic-stale-referral-cache '
+READ_MARKER = 'synthetic-stale-referral-read '
 ANCHOR = '            state.flights.remove(&self.key);\n            sender.send_replace(Some(result));'
 REPLACEMENT = '''            state.flights.remove(&self.key);
             let observation = observe_stale_referral_cache(&state, &self.key, self.limits);
@@ -30,6 +31,40 @@ REPLACEMENT = '''            state.flights.remove(&self.key);
             if let Some(observation) = observation {
                 eprintln!("synthetic-stale-referral-cache {observation}");
             }'''
+READ_ANCHORS = {
+    'retry-hit': '''            if let Some(entry) = stale
+                && (entry.backoff().is_some() || failure.is_some())
+            {
+                return Ok(entry.hit());
+            }''',
+    'refresh-fallback': '''                    if let Some(selected) = state.selected_key(&key, address, limits, false)
+                        && let Some(entry) = state.cache.get(&selected)
+                    {
+                        return Ok(entry.hit());
+                    }''',
+}
+READ_PROBE = '''
+fn observe_stale_referral_read(
+    state: &State,
+    key: &Key,
+    limits: Limits,
+    hit: &Hit,
+    stage: &str,
+) {
+    if let Some(mut observation) = observe_stale_referral_cache(state, key, limits) {
+        observation["stage"] = serde_json::json!(stage);
+        observation["served_ttl"] = serde_json::json!(hit.stale_ttl);
+        observation["cached"] = serde_json::json!(hit.cached);
+        observation["selected_entry_matches"] = serde_json::json!(
+            state.cache.iter().any(|(candidate, cached)| {
+                State::base(candidate) == State::base(key)
+                    && Arc::ptr_eq(&cached.answer, &hit.answer)
+            })
+        );
+        eprintln!("synthetic-stale-referral-read {observation}");
+    }
+}
+'''
 SOURCES = (POOL, PROBE, CAPTURE, REPLAY, OBSERVER)
 CONTROLS = (
     'publication count changed',
@@ -39,33 +74,53 @@ CONTROLS = (
     'wire result changed',
     'process identity reused',
 )
+READ_CONTROLS = (
+    'cached read missing or reordered',
+    'cached read retained entry changed',
+    'cached read retry state changed',
+    'cached read flight accounting changed',
+    'cached read selected generation changed',
+    'cached read process identity changed',
+    'cached read client TTL changed',
+)
 
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def instrumented_source(stock, probe):
+def instrumented_source(stock, probe, *, observe_reads=False):
     source = stock.decode()
     require(source.count(ANCHOR) == 1, 'stale-referral publication point changed')
-    return (source.replace(ANCHOR, REPLACEMENT) + '\n' + probe.decode()).encode()
+    source = source.replace(ANCHOR, REPLACEMENT)
+    if observe_reads:
+        for stage, anchor in READ_ANCHORS.items():
+            require(source.count(anchor) == 1, f'stale-referral {stage} point changed')
+            indentation = ' ' * (16 if stage == 'retry-hit' else 24)
+            replacement = anchor.replace('return Ok(entry.hit());',
+                'let hit = entry.hit();\n'
+                f'{indentation}observe_stale_referral_read(&state, &key, limits, &hit, "{stage}");\n'
+                f'{indentation}return Ok(hit);')
+            source = source.replace(anchor, replacement)
+    return (source + '\n' + probe.decode() + (READ_PROBE if observe_reads else '')).encode()
 
 
-def instrument(worktree):
+def instrument(worktree, *, observe_reads=False):
     root = Path(worktree).resolve()
     require(root != ROOT and (root / '.git').exists(),
             'cache observer must instrument a separate Git worktree')
     pool = root / POOL
-    pool.write_bytes(instrumented_source(pool.read_bytes(), (ROOT / PROBE).read_bytes()))
+    pool.write_bytes(instrumented_source(pool.read_bytes(), (ROOT / PROBE).read_bytes(),
+                                        observe_reads=observe_reads))
     print(sha(pool))
 
 
-def snapshots(log):
+def snapshots(log, *, marker=MARKER):
     rows = []
     for line in Path(log).read_text().splitlines():
-        offset = line.find(MARKER)
+        offset = line.find(marker)
         if offset >= 0:
-            rows.append(json.loads(line[offset + len(MARKER):]))
+            rows.append(json.loads(line[offset + len(marker):]))
     return rows
 
 
@@ -103,6 +158,47 @@ def verify_rows(rows):
     expected = dict(prime_entry, fresh=False, retry_set=True, retry_active=True)
     check_record(entry, expected, 'retained stale entry or charge')
     require(prime['bytes'] == referral['bytes'], 'cache accounting changed')
+
+
+def verify_reads(reads, publications, result):
+    require(type(reads) is list and [row.get('stage') for row in reads]
+            == ['refresh-fallback', 'retry-hit'], READ_CONTROLS[0])
+    referral = publications[1]
+    for row, phase in zip(reads, ('first', 'next'), strict=True):
+        require(row.get('pid') == referral['pid'], READ_CONTROLS[5])
+        require(row.get('cached') is True and row.get('selected_entry_matches') is True,
+                READ_CONTROLS[4])
+        require(type(row.get('served_ttl')) is int
+                and row['served_ttl'] == result[phase]['ttl'], READ_CONTROLS[6])
+        state = {key: value for key, value in row.items()
+                 if key not in ('stage', 'served_ttl', 'cached', 'selected_entry_matches')}
+        verify_publication_counts(state, READ_CONTROLS[3])
+        require(state['entries'][0].get('retry_set') is True
+                and state['entries'][0].get('retry_active') is True, READ_CONTROLS[2])
+        check_record(state, referral, READ_CONTROLS[1])
+
+
+def reject_read_controls(reads, publications, result):
+    def reject(label, changed):
+        try:
+            verify_reads(changed, publications, result)
+        except ValueError:
+            return
+        raise ValueError(f'stale-referral read control accepted: {label}')
+
+    reject(READ_CONTROLS[0], list(reversed(copy.deepcopy(reads))))
+    changes = [
+        (READ_CONTROLS[1], lambda row: row['entries'][0].update(charge=row['bytes'] + 1)),
+        (READ_CONTROLS[2], lambda row: row['entries'][0].update(retry_active=False)),
+        (READ_CONTROLS[3], lambda row: row.update(flight_count=1)),
+        (READ_CONTROLS[4], lambda row: row.update(selected_entry_matches=False)),
+        (READ_CONTROLS[5], lambda row: row.update(pid=row['pid'] + 1)),
+        (READ_CONTROLS[6], lambda row: row.update(served_ttl=row['served_ttl'] + 1)),
+    ]
+    for label, change in changes:
+        changed = copy.deepcopy(reads)
+        change(changed[1])
+        reject(label, changed)
 
 
 def reject_controls(first, second, first_rows, second_rows):
@@ -156,13 +252,15 @@ def verify(first_report, second_report, first_log, second_log, stock_first, stoc
 
 def verify_record(record, *, require_current=True, observer_commit=None, report_dir=None):
     commit = record.get('source_commit', '')
-    require(record.get('schema') == 1
+    observe_reads = record.get('schema') == 2
+    controls = CONTROLS + (READ_CONTROLS if observe_reads else ())
+    require(type(record.get('schema')) is int and record['schema'] in (1, 2)
             and record.get('case') == 'S05-STALE-002'
             and type(commit) is str
             and len(commit) == 40
             and subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                                cwd=ROOT, check=False, capture_output=True).returncode == 0
-            and record.get('controls_rejected') == list(CONTROLS)
+            and record.get('controls_rejected') == list(controls)
             and set(record.get('observer_sources_sha256', {})) == {str(path) for path in SOURCES}
             and len(record.get('instrumented_pool_sha256', '')) == 64
             and len(record.get('instrumented_daemon_sha256', '')) == 64
@@ -191,7 +289,7 @@ def verify_record(record, *, require_current=True, observer_commit=None, report_
                 'stale-referral cache probe differs from current source')
     stock_pool, probe = sources[POOL], sources[PROBE]
     require(record['instrumented_pool_sha256'] == hashlib.sha256(
-        instrumented_source(stock_pool, probe)).hexdigest(),
+        instrumented_source(stock_pool, probe, observe_reads=observe_reads)).hexdigest(),
         'stale-referral instrumented source overlay differs')
 
     expected_names = [
@@ -244,19 +342,25 @@ def verify_record(record, *, require_current=True, observer_commit=None, report_
     for row in runs:
         require(re.fullmatch(r'[0-9a-f]{64}', row.get('log_sha256', '')),
                 'invalid stale-referral observer log digest')
+    if observe_reads:
+        for row, report in zip(runs, cache_reports, strict=True):
+            verify_reads(row.get('reads'), row['snapshots'], report['result'])
+            reject_read_controls(row['reads'], row['snapshots'], report['result'])
     reject_controls(stock[0], stock[1], snapshots_by_run[0], snapshots_by_run[1])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--instrument', metavar='WORKTREE')
+    parser.add_argument('--observe-reads', action='store_true',
+                        help='also record stale answer selection and the next retry-cache read')
     parser.add_argument('--verify', nargs=7,
                         metavar=('REPORT_A', 'REPORT_B', 'LOG_A', 'LOG_B',
                                  'STOCK_A', 'STOCK_B', 'BINARY_SHA256'))
     args = parser.parse_args()
     if args.instrument:
         require(args.verify is None, 'instrument mode cannot verify a report')
-        instrument(args.instrument)
+        instrument(args.instrument, observe_reads=args.observe_reads)
         return
     if args.verify:
         first, second, first_rows, second_rows = verify(*args.verify[:6])
@@ -265,7 +369,7 @@ def main():
         require(len(binary_sha256) == 64 and bytes.fromhex(binary_sha256),
                 'instrumented daemon binary digest missing')
         record = {
-            'schema': 1,
+            'schema': 2 if args.observe_reads else 1,
             'case': 'S05-STALE-002',
             'probe': 'post-publication State cache snapshot in a disposable source overlay',
             'source_commit': commit,
@@ -287,6 +391,11 @@ def main():
             ],
             'controls_rejected': list(CONTROLS),
         }
+        if args.observe_reads:
+            record['probe'] = 'publication and cached stale reads in a disposable source overlay'
+            record['controls_rejected'].extend(READ_CONTROLS)
+            for row, log in zip(record['runs'], args.verify[2:4], strict=True):
+                row['reads'] = snapshots(log, marker=READ_MARKER)
         verify_record(record, report_dir=Path(args.verify[0]).parent)
         print(json.dumps(record, indent=2, sort_keys=True))
         return
