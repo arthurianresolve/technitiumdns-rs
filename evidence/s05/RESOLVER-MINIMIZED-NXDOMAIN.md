@@ -68,7 +68,7 @@ continue to require the corrected runtime.
 | MTL forks | [Twelve trials](pq-dnssec-mtl-forks-a3d859a.json), including downstream Unbound validation. |
 | Algorithm-19 rollover | [Two ZSK schedules](pq-dnssec-mtl-rollover-a3d859a.json) and [144 KSK/parent-DS transition replies](pq-dnssec-mtl-ksk-a3d859a.json). |
 | PowerDNS Authoritative | [Eighteen online/presigned algorithm-18 trials](pq-dnssec-powerdns-authority-a3d859a.json). |
-| PowerDNS Recursor | [Ten paired algorithm-18 scenarios](pq-dnssec-powerdns-recursor-a3d859a.json), covering 140 typed replies. |
+| PowerDNS Recursor | [Ten paired algorithm-18 scenarios](pq-dnssec-powerdns-recursor-a3d859a.json), covering 444 replies across the Recursor and both Rust views. |
 | BIND | [64 encrypted IPv6 trials](pq-dnssec-bind-ipv6-a3d859a.json) and [seven iterative scenarios twice](pq-dnssec-bind-live-parent-ds-a3d859a.json). |
 | Cross-zone aliases | [First run](pq-dnssec-cross-zone-a3d859a-a.json) and [repeat](pq-dnssec-cross-zone-a3d859a-b.json); 120 typed replies. |
 | Integrated algorithms and policy | [42-workload algorithm suite](pq-dnssec-algorithms-a3d859a.json) and [55-scenario policy suite](pq-dnssec-policy-a3d859a.json), each repeated in a fresh isolated process with unchanged typed summaries. |

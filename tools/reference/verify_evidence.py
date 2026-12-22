@@ -4022,38 +4022,21 @@ verify_group(ROOT, recursor_paths, 'c08bedac96365318c51c031aec750f8ad9cf5b4a56c0
              'PowerDNS Recursor alias regression and resolver comparison')
 verify_powerdns_recursor(json.loads(recursor_paths[0].read_bytes()), before=True)
 verify_powerdns_recursor(json.loads(recursor_paths[1].read_bytes()))
-recursor_current = s05 / 'pq-dnssec-powerdns-recursor-999407e.json'
-verify_group(ROOT, [recursor_current], '91a633341f2ae97c9051bd2a8d2846eed23f663d765b87c0820b5ef280f4c3c5',
-             'PowerDNS Recursor alias regression after DS signal reuse')
-verify_powerdns_recursor(json.loads(recursor_current.read_bytes()), require_current=False)
-print('Historical PowerDNS Recursor and Rust comparison authenticated signed terminal NXDOMAIN and NODATA; current-source replay is required.')
-recursor_current_path = s05 / 'pq-dnssec-powerdns-recursor-f8a8459.json'
-verify_group(ROOT, [recursor_current_path],
-             '6a483fe3bcc64d31931459a66d2b1c5f261a5dc7106c73d71f09bcd9c473dbe7',
-             'S05 historical-source PowerDNS Recursor and Rust algorithm-18 comparison')
-verify_powerdns_recursor(json.loads(recursor_current_path.read_bytes()), require_current=False)
-print('S05 historical-source PowerDNS Recursor and both Rust views matched 140 typed replies across ten scenarios.')
-
-recursor_current_path = s05 / 'pq-dnssec-powerdns-recursor-295f8ad.json'
-verify_group(ROOT, [recursor_current_path],
-             'bf6da794dfca725fd6a2ed5a7794d073fee5fca6fbcb1626c8e933125054531b',
-             'S05 historical-source PowerDNS Recursor and Rust algorithm-18 comparison')
-verify_powerdns_recursor(json.loads(recursor_current_path.read_bytes()), require_current=False)
-print('S05 historical-source PowerDNS Recursor and both Rust views matched 140 typed replies across ten scenarios.')
-
-recursor_current_path = s05 / 'pq-dnssec-powerdns-recursor-a3d859a.json'
-verify_group(ROOT, [recursor_current_path],
-             'cc32fc2d3c2ca86bebaebd03e16e5c3d724d6a6650fc3ef37907bfa70714e613',
-             'S05 historical-source PowerDNS Recursor and Rust algorithm-18 comparison')
-verify_powerdns_recursor(json.loads(recursor_current_path.read_bytes()), require_current=False)
-print('S05 historical-source PowerDNS Recursor and both Rust views matched 140 typed replies across ten scenarios.')
-
-recursor_current_path = s05 / 'pq-dnssec-powerdns-recursor-f81a7e3.json'
-verify_group(ROOT, [recursor_current_path],
-             'f00bab9c989b3e0877db07451252976bcf3df0f80a2b76bb19d4ca7a6d5e1e13',
-             'S05 current-source PowerDNS Recursor and Rust algorithm-18 comparison')
-verify_powerdns_recursor(json.loads(recursor_current_path.read_bytes()), require_current=True)
-print('S05 current-source PowerDNS Recursor and both Rust views matched 140 typed replies across ten scenarios.')
+for revision, expected_digest, current in [
+        ('999407e', '91a633341f2ae97c9051bd2a8d2846eed23f663d765b87c0820b5ef280f4c3c5', False),
+        ('f8a8459', '6a483fe3bcc64d31931459a66d2b1c5f261a5dc7106c73d71f09bcd9c473dbe7', False),
+        ('295f8ad', 'bf6da794dfca725fd6a2ed5a7794d073fee5fca6fbcb1626c8e933125054531b', False),
+        ('a3d859a', 'cc32fc2d3c2ca86bebaebd03e16e5c3d724d6a6650fc3ef37907bfa70714e613', False),
+        ('f81a7e3', 'f00bab9c989b3e0877db07451252976bcf3df0f80a2b76bb19d4ca7a6d5e1e13', True)]:
+    recursor_path = s05 / f'pq-dnssec-powerdns-recursor-{revision}.json'
+    verify_group(ROOT, [recursor_path], expected_digest,
+                 f'S05 PowerDNS Recursor and Rust algorithm-18 comparison at {revision}')
+    recursor_record = json.loads(recursor_path.read_bytes())
+    verify_powerdns_recursor(recursor_record, require_current=current)
+    pairs = recursor_record['pairs']
+    replies = sum(len(trial['rows']) for pair in pairs for trial in pair)
+    print(f'S05 PowerDNS Recursor and both Rust views at {revision} verified '
+          f'{replies} replies across {len(pairs)} paired scenarios.')
 
 for revision, expected_digest, current in [
         ('4b36462', '206aaabf71f6d4580f4f397d376de3343894640d77df3f0b59a7297b2320cf3c', False),

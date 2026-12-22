@@ -37,7 +37,7 @@ python3 -B tools/reference/verify_evidence.py
 
 ## Current-source Recursor comparison at `f8a8459`
 
-The pinned PowerDNS Recursor and Authoritative builds were replayed against the current Rust runtime in ten scenarios, each repeated in independent isolated processes. The schedule covered algorithm-18 valid and altered signatures, dual and PQ-only DS, signed CNAME denial, NSEC/NSEC3, UDP-to-TCP fallback, ordinary and strict advertised-PQ views, CD, and warm cache behavior. All 140 typed client observations passed the comparator, including the recorded EDE distinctions and peer work. The evidence binds package and executable digests, fixture inputs, resolver runtime tree, process identities and authority counters.
+The pinned PowerDNS Recursor and Authoritative builds were replayed against the current Rust runtime in ten scenarios, each repeated in independent isolated processes. The schedule covered algorithm-18 valid and altered signatures, dual and PQ-only DS, signed CNAME denial, NSEC/NSEC3, UDP-to-TCP fallback, ordinary and strict advertised-PQ views, CD, and warm cache behavior. The comparator verified 444 replies across both repetitions, including 148 each from the Recursor, ordinary Rust view and strict Rust view. It also checked the recorded EDE differences and peer work. The evidence binds package and executable digests, fixture inputs, resolver runtime tree, process identities and authority counters.
 
 [Current-source report](pq-dnssec-powerdns-recursor-f8a8459.json) · [Capture and verifier](../../tools/reference/check_powerdns_recursor.py)
 
